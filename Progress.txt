@@ -60,7 +60,24 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 80 (2026-11-28, saved ~16:55), item 706.
+  Last session:   Session 81 (2026-11-28, saved ~17:30), item 707.
+                  Context budget at save: high (START FRESH).
+                  ONE MIGRATION, APPLIED TO THE LIVE DB, no RLS policy
+                  touched: 0139 (settings.pos_quick_sale_layout 'row' |
+                  'tiles', default row). main == feature/sol-pawn-brief.
+                  Nothing is half-built.
+                  Built + pushed (122c89f): Settings > Quick sale has a
+                  "Layout on New sale" switch — Row (as before) or Tiles
+                  (big buttons, two across, in a column left of the cart,
+                  above the Customer box). Eddy's Jewelers is on Row (set to
+                  Tiles only for the screenshot, then back).
+                  ACTIVE FILES: src/components/pos/Cart.tsx,
+                  src/app/(staff)/settings/quick-sale/{page,content,actions}.tsx,
+                  src/lib/pos/quick-sale.ts, patches/0139.
+                  RESUME POINT: nothing half-built. Eddy picks the layout he
+                  wants on the live site.
+
+  Session 80 (2026-11-28, saved ~16:55), item 706.
                   Context budget at save: high (START FRESH).
                   No migration. main == feature/sol-pawn-brief. Nothing is
                   half-built.
@@ -1584,12 +1601,31 @@ sessions are there.)
        inventoryStatusLabel moved from inventory/content.tsx to
        lib/inventory/labels.ts (list + search share it). t.search EN + ES.
 
+--- Session 81 (2026-11-28) — Quick sale layout switch: Row or Tiles (0139) ---
+
+  707. QUICK SALE LAYOUT SWITCH (122c89f, 0139): Eddy (drawing on New
+       sale): "a switch in settings to choose 2 different versions of
+       showing quick sale buttons — the way now and a variation" = a column
+       of big square buttons left of the cart, above the Customer box.
+       settings.pos_quick_sale_layout ('row' | 'tiles', default 'row');
+       QUICK_SALE_LAYOUTS / quickSaleLayoutOf in lib/pos/quick-sale.ts.
+       saveQuickSaleLayoutAction (QUICK_SALE_EDIT_ROLES guard, then the
+       admin client: managers cannot write settings under its RLS, as
+       repair_labor_rate). Settings > Quick sale: two radio cards with a
+       small drawing of each layout. Cart.tsx: one quickButton(b, 'pill' |
+       'tile') renders both looks; Tiles = aside lg:w-[340px] with a 2-wide
+       grid (3-4 wide above the cart on narrow screens) + Edit buttons; the
+       row layout is unchanged (the wrapper is display: contents). New sale
+       reads the layout with default_tax_rate. Checked by switching Eddy's
+       shop to Tiles, screenshotting both pages (clean), and back to Row.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    Session 81 — Eddy picks Row or Tiles on Settings > Quick sale (live).
     Session 80 — have Eddy try the header search on the live site (a name,
     a phone, a ticket number, a SKU; Ctrl+K). Offer: "See all" for Repairs /
     POS needs those list pages to search the customer too.
