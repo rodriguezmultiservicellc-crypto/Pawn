@@ -60,7 +60,33 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 77 (2026-11-27, saved ~18:40), items 681-693.
+  Last session:   Session 78 (2026-11-28, saved ~10:30), items 694-697.
+                  Context budget at save: very high (compacted once; START FRESH).
+                  THREE MIGRATIONS, ALL APPLIED TO THE LIVE DB, no RLS policy
+                  touched: 0133 (market data warehouse revived — opt-out flag,
+                  karat TEXT, source_table check, write/remove/search
+                  functions, triggers on loans / collateral / sales /
+                  inventory_items, backfill), 0134 (market_data_set_embeddings
+                  batch write), 0135 (dropped the ivfflat index: exact search).
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  CLAUDE.md rule 36 (market data warehouse).
+                  Built + pushed: Admin > Tenants "Open" / tenant switcher no
+                  longer answer "unauthorized" (switchTenantAction, server
+                  action; /api/tenant/switch removed); /admin/market-data works:
+                  12,701 points (12,690 pawns, 10 sales, 1 buy) all embedded,
+                  defaults Last 365 days + threshold 0.4 + All time.
+                  ACTIVE FILES: src/lib/tenant-switch-action.ts,
+                  src/app/(admin)/admin/market-data/{actions,content}.tsx,
+                  src/lib/market-data/embed.ts,
+                  src/app/api/cron/embed-market-data/route.ts,
+                  patches/0133-0135.
+                  RESUME POINT: nothing half-built. Session 77's live checks
+                  are still owed (RT-000012 Confirm received -> Finish;
+                  drop-off approval; 3x5 envelope label; labor rate) — ask
+                  Eddy. Watch tomorrow that the 15-min embed cron keeps
+                  "Pending embedding" at 0 on Vercel.
+
+  Session 77 (2026-11-27, saved ~18:40), items 681-693.
                   Context budget at save: very high (compacted once; START FRESH).
                   FIVE MIGRATIONS, ALL APPLIED TO THE LIVE DB, no RLS policy
                   touched: 0128 (settings.repair_labor_rate), 0129 (inventory
@@ -3096,12 +3122,50 @@ sessions are there.)
        the Orient watch from RT-000011 himself (back to available).
   693. /progress — Session 77 checkpoint.
 
+
+--- Session 78 (2026-11-28) — Tenant switch "unauthorized", market data warehouse revived (0133-0135) ---
+
+  694. [BUG] ADMIN > TENANTS "OPEN" SHOWED "unauthorized" (ba4b103): the
+       button and the top-bar TenantSwitcher fetched /api/tenant/switch;
+       /api/* sits outside the proxy matcher, so no session refresh ran
+       there and an expired access token read as signed out (worked
+       locally, failed live). Now switchTenantAction
+       (src/lib/tenant-switch-action.ts) — a server action posts to the
+       page path, behind the proxy's refresh. Same membership / chain_admin
+       checks; the route is deleted. Verified locally: Open -> /dashboard.
+  695. [BUG] MARKET DATA NEVER RECORDED ANYTHING (49b9e46, 0133): patches/0036
+       was only partly applied — the live table came from an earlier draft
+       (karat NUMERIC, source_table 'buy_outright', its own index/policy
+       names) and there was NO tenants.share_market_data, NO write / search
+       function, NO trigger. 0133 rebuilds them for today's schema: pawn =
+       principal + first item (written by the first item's insert), sale =
+       one point per line at the price after line discount (retail /
+       layaway only, metal excluded), buy = inventory 'bought' acquired_cost;
+       points LEAVE on pawn / sale void, full return, deleted buy. Existing
+       read policy left as found (rule 1). Dry run first (counts + a void
+       removing its point), then applied. Backfill: 12,690 pawns (xPawn
+       history from 2004), 10 sales, 1 buy.
+  696. EMBEDDINGS IN BULK (0134): market_data_set_embeddings(ids, vectors)
+       writes a batch in one call; embed.ts takes 500 per OpenAI request and
+       loops ~45 s per run (route maxDuration 60). Backlog embedded locally in
+       3 runs (6,500 + 6,000 + 201), 0 failures.
+  697. EXACT SEARCH + PAGE DEFAULTS (0135): the ivfflat index was built on
+       the empty table (and ANN drops filtered matches) — dropped; exact scan.
+       Page: default Last 365 days, threshold 0.4 (short query vs long pawn
+       description scores ~0.6-0.75), new All time option. "14k gold chain"
+       last year: 9 pawns, median $350.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    Session 78 — on Vercel, check the embed cron keeps Pending embedding at
+    0 (new pawns get vectors within 15 min) and Admin > Tenants Open works
+    on the live site. The Market data admin page is English-only (it was;
+    the new "All time" option follows it) — i18n it if it ever leaves
+    superadmin.
     Session 77 — have Eddy try on the live site: RT-000012 (timer started
     before the weigh-in rule) -> Confirm received -> Finish (ending weight,
     goes to QA); a New repair with every item priced + "approved at drop-off"
