@@ -51,6 +51,33 @@ export function materialsCost(uses: ReadonlyArray<{ total_cost: number | null }>
   return r4(uses.reduce((s, u) => s + (u.total_cost ?? 0), 0))
 }
 
+/**
+ * Bench material written off, in dollars: what the shop lost. Two sources:
+ *   - a 'count' event that lowered a bench (a short count, or a full return
+ *     with grams missing — patches/0137): its −cost_delta, on its day;
+ *   - an unaccounted shortfall resolved 'written_off' (patches/0138): its
+ *     total_cost, on the day it was written off (the 'missing' event when it
+ *     was flagged is NOT a loss).
+ * `dayOf` turns a timestamp into the shop's calendar day (YYYY-MM-DD).
+ */
+export function writeOffTotals(args: {
+  countLosses: ReadonlyArray<{ cost_delta: number; at: string }>
+  writtenOff: ReadonlyArray<{ total_cost: number; at: string }>
+  /** The shop's current month, YYYY-MM. */
+  month: string
+  dayOf: (at: string) => string
+}): { month: number; allTime: number } {
+  let month = 0
+  let allTime = 0
+  const add = (amount: number, at: string) => {
+    allTime += amount
+    if (args.dayOf(at).slice(0, 7) === args.month) month += amount
+  }
+  for (const c of args.countLosses) if (c.cost_delta < 0) add(-c.cost_delta, c.at)
+  for (const w of args.writtenOff) add(w.total_cost, w.at)
+  return { month: r4(month), allTime: r4(allTime) }
+}
+
 /** The database's error tokens for bench materials. */
 export const MATERIAL_ERRORS = [
   'material_not_found',

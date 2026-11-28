@@ -40,14 +40,16 @@ export type UnaccountedView = {
 
 export type BenchEventView = {
   id: string
-  kind: 'issue' | 'use' | 'take_back' | 'count' | 'missing' | 'found'
+  /** Ledger kinds, plus a shortfall settled with no grams moving. */
+  kind: 'issue' | 'use' | 'take_back' | 'count' | 'missing' | 'found' | 'written_off' | 'found_shop'
   material: string
   technician: string
   by: string
   grams_delta: number
   cost_per_gram: number
   cost_delta: number
-  balance_after: number
+  /** Left on the bench after it; null for a settled shortfall (no bench move). */
+  balance_after: number | null
   ticket_id: string | null
   ticket_number: string | null
   notes: string | null
@@ -67,6 +69,7 @@ export default function BenchStockContent({
   technicians,
   history,
   unaccounted,
+  writeOffs,
 }: {
   materials: BenchMaterial[]
   holdings: HoldingRow[]
@@ -74,6 +77,8 @@ export default function BenchStockContent({
   history: BenchEventView[]
   /** Open shortfalls first, then the recently settled ones. */
   unaccounted: UnaccountedView[]
+  /** Material written off: this month (shop calendar) and all time. */
+  writeOffs: { month: number; allTime: number }
 }) {
   const { t } = useI18n()
   const tb = t.repair.bench
@@ -102,6 +107,15 @@ export default function BenchStockContent({
         </button>
       </header>
 
+      {writeOffs.allTime > 0 ? (
+        <p className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground">
+          <span className="font-bold">{tb.writtenOffTitle}:</span>{' '}
+          {tb.writtenOffTotals
+            .replace('{month}', formatMoney(writeOffs.month))
+            .replace('{all}', formatMoney(writeOffs.allTime))}
+        </p>
+      ) : null}
+
       {/* ── Unaccounted: shortfalls being looked into ──────────────────── */}
       {unaccounted.length > 0 ? (
         <section className="rounded-xl border border-warning/50 bg-card">
@@ -117,8 +131,8 @@ export default function BenchStockContent({
                   <th className={`${LABEL} pb-1`}>{tb.material}</th>
                   <th className={`${LABEL} pb-1`}>{tb.technician}</th>
                   <th className={`${LABEL} pb-1 text-right`}>{tb.grams}</th>
-                  <th className={`${LABEL} pb-1 text-right`}>{tb.value}</th>
-                  <th className={`${LABEL} pb-1`}>{tb.status}</th>
+                  <th className={`${LABEL} whitespace-nowrap pb-1 pl-6 text-right`}>{tb.value}</th>
+                  <th className={`${LABEL} pb-1 pl-6`}>{tb.status}</th>
                   <th className="pb-1" />
                 </tr>
               </thead>
@@ -132,8 +146,8 @@ export default function BenchStockContent({
                     </td>
                     <td className="py-2">{u.technician}</td>
                     <td className="py-2 text-right font-mono">{fmtGrams(u.grams)}</td>
-                    <td className="py-2 text-right font-mono">{formatMoney(u.total_cost)}</td>
-                    <td className="py-2">
+                    <td className="whitespace-nowrap py-2 pl-6 text-right font-mono">{formatMoney(u.total_cost)}</td>
+                    <td className="py-2 pl-6">
                       <span className={u.status === 'open' ? 'font-semibold text-warning' : u.status === 'written_off' ? 'text-danger' : 'text-success'}>
                         {tb.statuses[u.status]}
                       </span>
@@ -305,7 +319,7 @@ export default function BenchStockContent({
                   <tr key={e.id} className="border-t border-border align-top">
                     <td className="py-1.5 text-text-secondary">{shortDateTime(e.created_at)}</td>
                     <td className="py-1.5">
-                      {tb.kinds[e.kind]}
+                      <span className={isWriteOff(e) ? 'font-semibold text-danger' : ''}>{historyLabel(e, tb)}</span>
                       {e.ticket_id && e.ticket_number ? (
                         <>
                           {' '}
@@ -323,7 +337,7 @@ export default function BenchStockContent({
                       {fmtGrams(Math.abs(e.grams_delta))}
                     </td>
                     <td className="py-1.5 text-right font-mono">{formatMoney(Math.abs(e.cost_delta))}</td>
-                    <td className="py-1.5 text-right font-mono">{fmtGrams(e.balance_after)}</td>
+                    <td className="py-1.5 text-right font-mono">{e.balance_after == null ? '—' : fmtGrams(e.balance_after)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -730,4 +744,14 @@ function ErrorBox({ text }: { text: string }) {
       {text}
     </div>
   )
+}
+
+/** A row that is a loss to the shop: a short count / return, or a write-off. */
+function isWriteOff(e: BenchEventView): boolean {
+  return e.kind === 'written_off' || (e.kind === 'count' && e.grams_delta < 0)
+}
+
+function historyLabel(e: BenchEventView, tb: ReturnType<typeof useI18n>['t']['repair']['bench']): string {
+  if (e.kind === 'count') return e.grams_delta < 0 ? tb.kinds.written_off : tb.kinds.count
+  return tb.kinds[e.kind]
 }

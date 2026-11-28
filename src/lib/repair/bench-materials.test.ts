@@ -6,6 +6,7 @@ import {
   parsePositiveGrams,
   parseScaleGrams,
   previewUse,
+  writeOffTotals,
 } from './bench-materials'
 
 describe('parseScaleGrams', () => {
@@ -41,6 +42,23 @@ describe('previewUse', () => {
   })
   it('nothing typed yet', () => {
     expect(previewUse(20, null, 65).used).toBeNull()
+  })
+})
+
+describe('writeOffTotals', () => {
+  const dayOf = (at: string) => at.slice(0, 10)
+  it('adds short counts and written-off shortfalls; this month by the shop day', () => {
+    const t = writeOffTotals({
+      countLosses: [
+        { cost_delta: -520, at: '2026-11-28T17:00:00Z' },
+        { cost_delta: 98, at: '2026-11-28T17:00:00Z' }, // a gain is not a write-off
+        { cost_delta: -100, at: '2026-10-02T12:00:00Z' },
+      ],
+      writtenOff: [{ total_cost: 260, at: '2026-11-29T09:00:00Z' }],
+      month: '2026-11',
+      dayOf,
+    })
+    expect(t).toEqual({ month: 780, allTime: 880 })
   })
 })
 
