@@ -5276,6 +5276,79 @@ export type Database = {
           },
         ]
       }
+      repair_material_discrepancies: {
+        Row: {
+          cost_per_gram: number
+          grams: number
+          id: string
+          material_id: string
+          notes: string | null
+          opened_at: string
+          opened_by: string | null
+          resolution_notes: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          technician_id: string
+          tenant_id: string
+          total_cost: number
+        }
+        Insert: {
+          cost_per_gram: number
+          grams: number
+          id?: string
+          material_id: string
+          notes?: string | null
+          opened_at?: string
+          opened_by?: string | null
+          resolution_notes?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          technician_id: string
+          tenant_id: string
+          total_cost: number
+        }
+        Update: {
+          cost_per_gram?: number
+          grams?: number
+          id?: string
+          material_id?: string
+          notes?: string | null
+          opened_at?: string
+          opened_by?: string | null
+          resolution_notes?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          technician_id?: string
+          tenant_id?: string
+          total_cost?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_material_discrepancies_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "repair_materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_material_discrepancies_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_material_discrepancies_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       repair_material_events: {
         Row: {
           avg_cost_after: number
@@ -5284,6 +5357,7 @@ export type Database = {
           cost_delta: number
           cost_per_gram: number
           created_at: string
+          discrepancy_id: string | null
           grams_delta: number
           id: string
           kind: string
@@ -5302,6 +5376,7 @@ export type Database = {
           cost_delta: number
           cost_per_gram: number
           created_at?: string
+          discrepancy_id?: string | null
           grams_delta: number
           id?: string
           kind: string
@@ -5320,6 +5395,7 @@ export type Database = {
           cost_delta?: number
           cost_per_gram?: number
           created_at?: string
+          discrepancy_id?: string | null
           grams_delta?: number
           id?: string
           kind?: string
@@ -5332,6 +5408,13 @@ export type Database = {
           use_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "repair_material_events_discrepancy_id_fkey"
+            columns: ["discrepancy_id"]
+            isOneToOne: false
+            referencedRelation: "repair_material_discrepancies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "repair_material_events_material_id_fkey"
             columns: ["material_id"]
@@ -8806,6 +8889,18 @@ export type Database = {
         }
         Returns: string
       }
+      repair_material_flag_unaccounted: {
+        Args: {
+          p_actor: string
+          p_grams_back: number
+          p_grams_left: number
+          p_material_id: string
+          p_notes: string
+          p_technician_id: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
       repair_material_issue: {
         Args: {
           p_actor: string
@@ -8827,6 +8922,16 @@ export type Database = {
           p_ticket_id: string
         }
         Returns: string
+      }
+      repair_material_resolve: {
+        Args: {
+          p_actor: string
+          p_discrepancy_id: string
+          p_notes: string
+          p_resolution: string
+          p_tenant_id: string
+        }
+        Returns: undefined
       }
       repair_material_return_all: {
         Args: {

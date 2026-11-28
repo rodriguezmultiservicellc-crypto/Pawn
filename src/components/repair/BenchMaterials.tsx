@@ -79,6 +79,11 @@ export function benchErrorText(code: string, t: T): string {
       return tb.errors.weighRequired
     case 'material_short_choice':
       return tb.errors.shortChoice
+    case 'material_nothing_missing':
+      return tb.errors.nothingMissing
+    case 'material_discrepancy_resolved':
+    case 'material_discrepancy_not_found':
+      return tb.errors.alreadyResolved
     case 'material_use_closed':
     case 'material_use_not_found':
       return tb.errors.useGone

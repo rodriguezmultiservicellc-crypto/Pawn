@@ -5,9 +5,11 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { loadTechnicianOptions } from '@/lib/repair/technicians'
 import { loadHoldings, loadMaterials } from '@/lib/repair/bench-materials-server'
 import type { TenantRole } from '@/types/database-aliases'
-import BenchStockContent, { type BenchEventView } from './content'
+import BenchStockContent, { type BenchEventView, type UnaccountedView } from './content'
 
 const LEAD_ROLES: TenantRole[] = ['owner', 'manager', 'chain_admin']
+const DISCREPANCY_COLS =
+  'id, material_id, technician_id, grams, total_cost, status, notes, opened_at, resolved_at, resolution_notes'
 
 /**
  * /repair/bench-stock — the materials the shop gives its technicians (wire,
@@ -30,7 +32,7 @@ export default async function BenchStockPage() {
   if (!tenant?.has_repair) redirect('/dashboard')
 
   const admin = createAdminClient()
-  const [materials, holdings, technicians, { data: events }] = await Promise.all([
+  const [materials, holdings, technicians, { data: events }, { data: open }, { data: settled }] = await Promise.all([
     loadMaterials(admin, tenantId),
     loadHoldings(admin, tenantId),
     loadTechnicianOptions(ctx.supabase, tenantId),
@@ -42,6 +44,21 @@ export default async function BenchStockPage() {
       .eq('tenant_id', tenantId)
       .order('created_at', { ascending: false })
       .limit(100),
+    // Shortfalls being looked into (patches/0138): every open one, and the
+    // last ones settled so the outcome stays in view.
+    admin
+      .from('repair_material_discrepancies')
+      .select(DISCREPANCY_COLS)
+      .eq('tenant_id', tenantId)
+      .eq('status', 'open')
+      .order('opened_at', { ascending: false }),
+    admin
+      .from('repair_material_discrepancies')
+      .select(DISCREPANCY_COLS)
+      .eq('tenant_id', tenantId)
+      .neq('status', 'open')
+      .order('resolved_at', { ascending: false })
+      .limit(10),
   ])
 
   const names = new Map(technicians.map((t) => [t.id, t.label]))
@@ -62,8 +79,22 @@ export default async function BenchStockPage() {
     created_at: e.created_at,
   }))
 
+  const unaccounted: UnaccountedView[] = [...(open ?? []), ...(settled ?? [])].map((d) => ({
+    id: d.id,
+    material: matNames.get(d.material_id) ?? '',
+    technician: names.get(d.technician_id) ?? '',
+    grams: Number(d.grams),
+    total_cost: Number(d.total_cost),
+    status: d.status as UnaccountedView['status'],
+    notes: d.notes,
+    opened_at: d.opened_at,
+    resolved_at: d.resolved_at,
+    resolution_notes: d.resolution_notes,
+  }))
+
   return (
     <BenchStockContent
+      unaccounted={unaccounted}
       materials={materials}
       holdings={holdings.map((h) => ({ ...h, technician_name: names.get(h.technician_id) ?? '' }))}
       technicians={technicians}

@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { ArrowUUpLeft, PencilSimple, Plus, Scales, ArrowRight } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
-import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
+import { FOCUS, INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { formatMoney, shortDateTime } from '@/lib/format/money'
 import { Footer, Modal } from '@/components/pawn/RecordPaymentDialog'
 import { MaterialWeighDialog, benchErrorText, fmtGrams } from '@/components/repair/BenchMaterials'
@@ -12,13 +12,35 @@ import { parseScaleGrams } from '@/lib/repair/bench-materials'
 import { r4 } from '@/lib/repair/billing'
 import type { BenchHolding, BenchMaterial } from '@/lib/repair/bench-materials-server'
 import type { TechnicianOption } from '@/lib/repair/technicians'
-import { countAction, issueAction, saveMaterialAction, takeBackAction } from './actions'
+import {
+  countAction,
+  issueAction,
+  resolveUnaccountedAction,
+  saveMaterialAction,
+  takeBackAction,
+} from './actions'
 
 export type HoldingRow = BenchHolding & { technician_id: string; technician_name: string }
 
+type Resolution = 'found_tech' | 'found_shop' | 'written_off'
+
+/** A shortfall nobody can explain yet (patches/0138). */
+export type UnaccountedView = {
+  id: string
+  material: string
+  technician: string
+  grams: number
+  total_cost: number
+  status: 'open' | Resolution
+  notes: string | null
+  opened_at: string
+  resolved_at: string | null
+  resolution_notes: string | null
+}
+
 export type BenchEventView = {
   id: string
-  kind: 'issue' | 'use' | 'take_back' | 'count'
+  kind: 'issue' | 'use' | 'take_back' | 'count' | 'missing' | 'found'
   material: string
   technician: string
   by: string
@@ -37,17 +59,21 @@ type Dialog =
   | { kind: 'issue'; techId?: string; materialId?: string }
   | { kind: 'take_back' | 'count'; holding: HoldingRow }
   | { kind: 'weigh'; holding: HoldingRow }
+  | { kind: 'resolve'; item: UnaccountedView }
 
 export default function BenchStockContent({
   materials,
   holdings,
   technicians,
   history,
+  unaccounted,
 }: {
   materials: BenchMaterial[]
   holdings: HoldingRow[]
   technicians: TechnicianOption[]
   history: BenchEventView[]
+  /** Open shortfalls first, then the recently settled ones. */
+  unaccounted: UnaccountedView[]
 }) {
   const { t } = useI18n()
   const tb = t.repair.bench
@@ -76,6 +102,60 @@ export default function BenchStockContent({
         </button>
       </header>
 
+      {/* ── Unaccounted: shortfalls being looked into ──────────────────── */}
+      {unaccounted.length > 0 ? (
+        <section className="rounded-xl border border-warning/50 bg-card">
+          <header className="border-b border-border px-4 py-3">
+            <h2 className="text-base font-bold text-foreground">{tb.unaccountedTitle}</h2>
+            <p className="mt-0.5 text-sm text-text-secondary">{tb.unaccountedBody}</p>
+          </header>
+          <div className="overflow-x-auto px-4 py-2">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead>
+                <tr className="text-left">
+                  <th className={`${LABEL} pb-1`}>{tb.when}</th>
+                  <th className={`${LABEL} pb-1`}>{tb.material}</th>
+                  <th className={`${LABEL} pb-1`}>{tb.technician}</th>
+                  <th className={`${LABEL} pb-1 text-right`}>{tb.grams}</th>
+                  <th className={`${LABEL} pb-1 text-right`}>{tb.value}</th>
+                  <th className={`${LABEL} pb-1`}>{tb.status}</th>
+                  <th className="pb-1" />
+                </tr>
+              </thead>
+              <tbody>
+                {unaccounted.map((u) => (
+                  <tr key={u.id} className="border-t border-border align-top">
+                    <td className="py-2 text-text-secondary">{shortDateTime(u.opened_at)}</td>
+                    <td className="py-2 font-semibold text-foreground">
+                      {u.material}
+                      {u.notes ? <span className="block text-[12.5px] font-normal text-text-secondary">{u.notes}</span> : null}
+                    </td>
+                    <td className="py-2">{u.technician}</td>
+                    <td className="py-2 text-right font-mono">{fmtGrams(u.grams)}</td>
+                    <td className="py-2 text-right font-mono">{formatMoney(u.total_cost)}</td>
+                    <td className="py-2">
+                      <span className={u.status === 'open' ? 'font-semibold text-warning' : u.status === 'written_off' ? 'text-danger' : 'text-success'}>
+                        {tb.statuses[u.status]}
+                      </span>
+                      {u.resolution_notes ? (
+                        <span className="block text-[12.5px] text-text-secondary">{u.resolution_notes}</span>
+                      ) : null}
+                    </td>
+                    <td className="py-2 text-right">
+                      {u.status === 'open' ? (
+                        <button type="button" onClick={() => setDialog({ kind: 'resolve', item: u })} className={`${OUTLINE_BTN} h-9 px-3`}>
+                          {tb.resolve}
+                        </button>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+
       {/* ── On each technician's bench ─────────────────────────────────── */}
       <section className="rounded-xl border border-border bg-card">
         <header className="border-b border-border px-4 py-3">
@@ -99,8 +179,8 @@ export default function BenchStockContent({
                       <tr className="text-left">
                         <th className={`${LABEL} pb-1`}>{tb.material}</th>
                         <th className={`${LABEL} pb-1 text-right`}>{tb.grams}</th>
-                        <th className={`${LABEL} pb-1 text-right`}>{tb.avgCost}</th>
-                        <th className={`${LABEL} pb-1`}>{tb.openOn}</th>
+                        <th className={`${LABEL} whitespace-nowrap pb-1 pl-6 text-right`}>{tb.avgCost}</th>
+                        <th className={`${LABEL} whitespace-nowrap pb-1 pl-6`}>{tb.openOn}</th>
                         <th className="pb-1" />
                       </tr>
                     </thead>
@@ -109,8 +189,8 @@ export default function BenchStockContent({
                         <tr key={h.material_id} className="border-t border-border">
                           <td className="py-2 font-semibold text-foreground">{h.name}</td>
                           <td className="py-2 text-right font-mono">{fmtGrams(h.grams)}</td>
-                          <td className="py-2 text-right font-mono">{formatMoney(h.avg_cost_per_gram)}</td>
-                          <td className="py-2">
+                          <td className="whitespace-nowrap py-2 pl-6 text-right font-mono">{formatMoney(h.avg_cost_per_gram)}</td>
+                          <td className="py-2 pl-6">
                             {h.open ? (
                               <Link href={`/repair/${h.open.ticket_id}`} className="font-mono text-blue hover:underline">
                                 {h.open.ticket_number}
@@ -188,7 +268,7 @@ export default function BenchStockContent({
                     onClick={() => setDialog({ kind: 'material', material: m })}
                     aria-label={tb.editMaterial}
                     title={tb.editMaterial}
-                    className={`${OUTLINE_BTN} h-9 w-9 px-0`}
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-card text-foreground hover:bg-background ${FOCUS}`}
                   >
                     <PencilSimple size={14} weight="bold" />
                   </button>
@@ -264,6 +344,8 @@ export default function BenchStockContent({
         />
       ) : dialog?.kind === 'take_back' || dialog?.kind === 'count' ? (
         <GramsDialog mode={dialog.kind} holding={dialog.holding} onClose={() => setDialog(null)} />
+      ) : dialog?.kind === 'resolve' ? (
+        <ResolveDialog item={dialog.item} onClose={() => setDialog(null)} />
       ) : dialog?.kind === 'weigh' && dialog.holding.open ? (
         <MaterialWeighDialog
           title={tb.weighTitle}
@@ -439,7 +521,14 @@ function IssueDialog({
   )
 }
 
-/** Take back grams, or count what the technician has. */
+type Rest = 'keep' | 'unaccounted' | 'loss'
+
+/**
+ * Take back grams, or count what the technician has. Short of what they
+ * should have, the manager says what happened to the rest — never assumed:
+ * the tech keeps it (take back only), nobody knows yet (unaccounted, to look
+ * into), or it is gone (a loss now).
+ */
 function GramsDialog({ mode, holding, onClose }: { mode: 'take_back' | 'count'; holding: HoldingRow; onClose: () => void }) {
   const { t } = useI18n()
   const tb = t.repair.bench
@@ -447,14 +536,13 @@ function GramsDialog({ mode, holding, onClose }: { mode: 'take_back' | 'count'; 
   const [error, setError] = useState<string | null>(null)
   const [grams, setGrams] = useState('')
   const [notes, setNotes] = useState('')
-  // Take back short of what the tech holds: does the tech keep the rest, or
-  // is it missing? Nothing is assumed.
-  const [rest, setRest] = useState<'keep' | 'missing' | null>(null)
+  const [rest, setRest] = useState<Rest | null>(null)
   const typed = parseScaleGrams(grams)
   const diff = typed == null ? null : r4(holding.grams - typed)
   const short = diff != null && diff > 0
   const over = diff != null && diff < 0
-  const needsChoice = mode === 'take_back' && short && rest == null
+  const needsChoice = short && rest == null
+  const choices: Rest[] = mode === 'take_back' ? ['keep', 'unaccounted', 'loss'] : ['unaccounted', 'loss']
 
   function submit() {
     if (needsChoice) {
@@ -466,7 +554,7 @@ function GramsDialog({ mode, holding, onClose }: { mode: 'take_back' | 'count'; 
     fd.set('material_id', holding.material_id)
     fd.set('grams', grams)
     fd.set('notes', notes)
-    if (mode === 'take_back' && short && rest) fd.set('rest', rest)
+    if (short && rest) fd.set('rest', rest)
     startTransition(async () => {
       try {
         const res = await (mode === 'take_back' ? takeBackAction(fd) : countAction(fd))
@@ -476,6 +564,12 @@ function GramsDialog({ mode, holding, onClose }: { mode: 'take_back' | 'count'; 
         setError(tb.failed)
       }
     })
+  }
+
+  function choiceText(c: Rest, g: number): string {
+    const cost = formatMoney(r4(g * holding.avg_cost_per_gram))
+    const label = c === 'keep' ? tb.restKeep : c === 'unaccounted' ? tb.restUnaccounted : tb.restLoss
+    return label.replace('{grams}', fmtGrams(g)).replace('{cost}', cost).replace('{name}', holding.technician_name)
   }
 
   return (
@@ -507,42 +601,24 @@ function GramsDialog({ mode, holding, onClose }: { mode: 'take_back' | 'count'; 
           <p className="rounded-md border border-success/30 bg-success/5 px-3 py-2 text-sm font-semibold text-foreground">
             {mode === 'take_back' ? tb.allBack : tb.countMatches}
           </p>
-        ) : short && mode === 'count' ? (
-          <p className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm font-semibold text-foreground">
-            {tb.countShort
-              .replace('{grams}', fmtGrams(diff))
-              .replace('{cost}', formatMoney(r4(diff * holding.avg_cost_per_gram)))}
-          </p>
         ) : short ? (
           <div className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2.5">
             <p className="text-sm font-bold text-foreground">
               {tb.shortWarning.replace('{grams}', fmtGrams(diff)).replace('{held}', fmtGrams(holding.grams))}
             </p>
             <div className="mt-2 space-y-1.5" role="radiogroup" aria-label={tb.shortWarning}>
-              <label className="flex items-start gap-2 text-sm text-foreground">
-                <input
-                  type="radio"
-                  name="rest"
-                  checked={rest === 'keep'}
-                  onChange={() => setRest('keep')}
-                  className="mt-0.5 h-4 w-4"
-                />
-                <span>{tb.restKeep.replace('{grams}', fmtGrams(diff))}</span>
-              </label>
-              <label className="flex items-start gap-2 text-sm text-foreground">
-                <input
-                  type="radio"
-                  name="rest"
-                  checked={rest === 'missing'}
-                  onChange={() => setRest('missing')}
-                  className="mt-0.5 h-4 w-4"
-                />
-                <span>
-                  {tb.restMissing
-                    .replace('{grams}', fmtGrams(diff))
-                    .replace('{cost}', formatMoney(r4(diff * holding.avg_cost_per_gram)))}
-                </span>
-              </label>
+              {choices.map((c) => (
+                <label key={c} className="flex items-start gap-2 text-sm text-foreground">
+                  <input
+                    type="radio"
+                    name="rest"
+                    checked={rest === c}
+                    onChange={() => setRest(c)}
+                    className="mt-0.5 h-4 w-4"
+                  />
+                  <span>{choiceText(c, diff)}</span>
+                </label>
+              ))}
             </div>
           </div>
         ) : null}
@@ -557,8 +633,79 @@ function GramsDialog({ mode, holding, onClose }: { mode: 'take_back' | 'count'; 
         <button type="button" onClick={onClose} className={OUTLINE_BTN}>
           {t.common.cancel}
         </button>
-        <button type="button" onClick={submit} disabled={pending || needsChoice || (over && mode === 'take_back') || typed == null} className={`${PRIMARY_BTN} h-11`}>
+        <button
+          type="button"
+          onClick={submit}
+          disabled={pending || needsChoice || (over && mode === 'take_back') || typed == null}
+          className={`${PRIMARY_BTN} h-11`}
+        >
           {pending ? t.common.saving : mode === 'take_back' ? tb.takeBack : tb.count}
+        </button>
+      </Footer>
+    </Modal>
+  )
+}
+
+/** Settle an unaccounted shortfall: found with the tech / in the shop, or written off. */
+function ResolveDialog({ item, onClose }: { item: UnaccountedView; onClose: () => void }) {
+  const { t } = useI18n()
+  const tb = t.repair.bench
+  const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  const [resolution, setResolution] = useState<Resolution | null>(null)
+  const [notes, setNotes] = useState('')
+  const options: Resolution[] = ['found_tech', 'found_shop', 'written_off']
+
+  function submit() {
+    if (!resolution) return
+    const fd = new FormData()
+    fd.set('discrepancy_id', item.id)
+    fd.set('resolution', resolution)
+    fd.set('notes', notes)
+    startTransition(async () => {
+      try {
+        const res = await resolveUnaccountedAction(fd)
+        if (res.error) setError(benchErrorText(res.error, t))
+        else onClose()
+      } catch {
+        setError(tb.failed)
+      }
+    })
+  }
+
+  return (
+    <Modal title={tb.resolveTitle} onClose={onClose}>
+      <p className="mb-3 text-sm text-text-secondary">
+        {tb.resolveBody
+          .replace('{grams}', fmtGrams(item.grams))
+          .replace('{material}', item.material)
+          .replace('{name}', item.technician)
+          .replace('{cost}', formatMoney(item.total_cost))}
+      </p>
+      <div className="space-y-1.5" role="radiogroup" aria-label={tb.resolveTitle}>
+        {options.map((o) => (
+          <label key={o} className="flex items-start gap-2 text-sm text-foreground">
+            <input type="radio" name="resolution" checked={resolution === o} onChange={() => setResolution(o)} className="mt-0.5 h-4 w-4" />
+            <span>
+              {tb.resolutions[o]
+                .replace('{name}', item.technician)
+                .replace('{grams}', fmtGrams(item.grams))
+                .replace('{cost}', formatMoney(item.total_cost))}
+            </span>
+          </label>
+        ))}
+      </div>
+      <label className="mt-3 block space-y-1">
+        <span className="text-sm font-semibold text-foreground">{tb.notes}</span>
+        <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} className={INPUT} />
+      </label>
+      {error ? <ErrorBox text={error} /> : null}
+      <Footer>
+        <button type="button" onClick={onClose} className={OUTLINE_BTN}>
+          {t.common.cancel}
+        </button>
+        <button type="button" onClick={submit} disabled={pending || !resolution} className={`${PRIMARY_BTN} h-11`}>
+          {pending ? t.common.saving : tb.resolve}
         </button>
       </Footer>
     </Modal>

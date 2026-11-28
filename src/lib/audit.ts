@@ -175,6 +175,8 @@ export type AuditAction =
   | 'repair_material_mark'
   | 'repair_material_unmark'
   | 'repair_material_weigh'
+  | 'repair_material_flag'
+  | 'repair_material_resolve'
   | 'repair_ticket_print'
   // Custom-piece quotes (patches/0063)
   | 'custom_quote_create'

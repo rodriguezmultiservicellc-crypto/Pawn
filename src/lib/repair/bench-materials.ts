@@ -65,6 +65,9 @@ export const MATERIAL_ERRORS = [
   'material_use_closed',
   'material_weight_above_start',
   'material_still_on_bench',
+  'material_nothing_missing',
+  'material_discrepancy_resolved',
+  'material_discrepancy_not_found',
   'ticket_closed',
 ] as const
 export type MaterialError = (typeof MATERIAL_ERRORS)[number]
