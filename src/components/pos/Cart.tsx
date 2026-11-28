@@ -15,7 +15,7 @@ import {
   type TaxExemption,
   type TaxExemptReason,
 } from '@/lib/pos/sales-tax'
-import { addQuickSale, matchKey, nextUnit, unitsLeft, unlinkedLine, type QuickSaleButton, type QuickUnit } from '@/lib/pos/quick-sale'
+import { addQuickSale, matchKey, nextUnit, unitsLeft, unlinkedLine, type QuickSaleButton, type QuickSaleLayout, type QuickUnit } from '@/lib/pos/quick-sale'
 import { Footer, Modal } from './Modal'
 import { CardChargeDialog, type ReaderApproved } from './CardChargeDialog'
 import type { StartReaderResult } from '@/app/(staff)/pos/sales/new/reader-actions'
@@ -62,6 +62,7 @@ export function Cart({
   error,
   layawayDisabled,
   quickSales = [],
+  quickSaleLayout = 'row',
   canEditQuickSales = false,
   canAddOutOfStock = false,
   reader = null,
@@ -98,6 +99,8 @@ export function Cart({
   error?: string | null
   layawayDisabled?: boolean
   quickSales?: QuickSaleButton[]
+  /** Settings → Quick sale (0139): a row above the cart, or tiles left of it. */
+  quickSaleLayout?: QuickSaleLayout
   canEditQuickSales?: boolean
   /** OUT_OF_STOCK_ADD_ROLES: may add an item with nothing left in stock. */
   canAddOutOfStock?: boolean
@@ -415,7 +418,64 @@ export function Cart({
     ? { reason: exemptReason, certificate: exemptCert.trim() || null }
     : null
   const discountForSubmit = discountDollars.toFixed(2)
-  const showQuickRow = quickSales.length > 0 || canEditQuickSales
+  const showQuickSales = quickSales.length > 0 || canEditQuickSales
+  const tiles = quickSaleLayout === 'tiles' && showQuickSales
+
+  /**
+   * One quick sale button. Product buttons show the next unit's price and
+   * what is left; with nothing left (in stock or outside the cart) they grey
+   * out — managers and up can still tap it (they get the "add anyway" popup).
+   * 'pill' = the row above the cart; 'tile' = a big button in the left column.
+   */
+  function quickButton(b: QuickSaleButton, look: 'pill' | 'tile') {
+    const left = b.kind === 'product' ? unitsLeft(b.units, lines) : null
+    const price = b.kind === 'plain' ? b.price : nextUnit(b.units, lines)?.list_price ?? null
+    const empty = b.kind === 'product' && b.units.length === 0 && !canAddOutOfStock
+    const leftText =
+      left != null ? (left > 0 ? t.quickSale.unitsLeft.replace('{count}', String(left)) : t.quickSale.noneLeft) : null
+    if (look === 'tile') {
+      return (
+        <button
+          key={b.id}
+          type="button"
+          disabled={empty}
+          onClick={() => addQuickSaleLine(b)}
+          className={`flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl border-2 border-border bg-card px-2 py-3 text-center transition-colors hover:border-blue disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-border ${FOCUS}`}
+        >
+          <span className="line-clamp-2 text-sm font-bold leading-tight text-foreground">{b.name}</span>
+          {price != null ? <span className="font-mono text-base font-semibold text-foreground">{fmtMoney(price)}</span> : null}
+          {leftText ? <span className="text-xs font-medium text-muted">{leftText}</span> : null}
+        </button>
+      )
+    }
+    return (
+      <button
+        key={b.id}
+        type="button"
+        disabled={empty}
+        onClick={() => addQuickSaleLine(b)}
+        className={`h-11 rounded-full border border-border bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:border-blue disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-border ${FOCUS}`}
+      >
+        {b.name}
+        {price != null ? (
+          <>
+            {' · '}
+            <span className="font-mono">{fmtMoney(price)}</span>
+          </>
+        ) : null}
+        {leftText ? <span className="ml-1.5 text-xs font-medium text-muted">{leftText}</span> : null}
+      </button>
+    )
+  }
+
+  const editQuickSalesLink = canEditQuickSales ? (
+    <Link
+      href="/settings/quick-sale"
+      className={`inline-flex h-11 items-center px-2 text-sm font-semibold text-blue hover:text-blue-2 hover:underline ${FOCUS}`}
+    >
+      {t.quickSale.editButtons}
+    </Link>
+  ) : null
 
   return (
     <div className="flex min-h-[calc(100dvh-11rem)] flex-col gap-4">
@@ -472,49 +532,26 @@ export function Cart({
         <p className="-mt-2 text-xs font-medium text-danger">{scanMsg}</p>
       ) : null}
 
-      {/* ── Quick sale ─────────────────────────────────────────────────── */}
-      {showQuickRow ? (
+      {/* ── Quick sale (row layout) ────────────────────────────────────── */}
+      {showQuickSales && !tiles ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className={`${LABEL} mr-1`}>{t.quickSale.label}</span>
-          {quickSales.map((b) => {
-            // Product buttons show the next unit's price and what is left;
-            // with nothing left (in stock or outside the cart) they grey out.
-            const left = b.kind === 'product' ? unitsLeft(b.units, lines) : null
-            const price = b.kind === 'plain' ? b.price : nextUnit(b.units, lines)?.list_price ?? null
-            // Managers and up can still tap it (they get the "add anyway" popup).
-            const empty = b.kind === 'product' && b.units.length === 0 && !canAddOutOfStock
-            return (
-              <button
-                key={b.id}
-                type="button"
-                disabled={empty}
-                onClick={() => addQuickSaleLine(b)}
-                className={`h-11 rounded-full border border-border bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:border-blue disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-border ${FOCUS}`}
-              >
-                {b.name}
-                {price != null ? (
-                  <>
-                    {' · '}
-                    <span className="font-mono">{fmtMoney(price)}</span>
-                  </>
-                ) : null}
-                {left != null ? (
-                  <span className="ml-1.5 text-xs font-medium text-muted">
-                    {left > 0 ? t.quickSale.unitsLeft.replace('{count}', String(left)) : t.quickSale.noneLeft}
-                  </span>
-                ) : null}
-              </button>
-            )
-          })}
-          {canEditQuickSales ? (
-            <Link
-              href="/settings/quick-sale"
-              className={`inline-flex h-11 items-center px-2 text-sm font-semibold text-blue hover:text-blue-2 hover:underline ${FOCUS}`}
-            >
-              {t.quickSale.editButtons}
-            </Link>
-          ) : null}
+          {quickSales.map((b) => quickButton(b, 'pill'))}
+          {editQuickSalesLink}
         </div>
+      ) : null}
+
+      {/* Tiles layout: the buttons in a column left of the cart, above the
+          Customer box (Eddy, 2026-11-28). On a narrow screen they sit above. */}
+      <div className={tiles ? 'flex min-h-[240px] flex-1 flex-col gap-4 lg:flex-row' : 'contents'}>
+      {tiles ? (
+        <aside aria-label={t.quickSale.label} className="flex shrink-0 flex-col gap-2 lg:w-[340px]">
+          <span className={LABEL}>{t.quickSale.label}</span>
+          <div className="grid grid-cols-3 content-start gap-2 sm:grid-cols-4 lg:max-h-[calc(100dvh-24rem)] lg:grid-cols-2 lg:overflow-y-auto">
+            {quickSales.map((b) => quickButton(b, 'tile'))}
+          </div>
+          {editQuickSalesLink}
+        </aside>
       ) : null}
 
       {/* ── Line items ─────────────────────────────────────────────────── */}
@@ -634,6 +671,8 @@ export function Cart({
             )}
           </tbody>
         </table>
+      </div>
+
       </div>
 
       {/* ── Checkout bar ───────────────────────────────────────────────── */}

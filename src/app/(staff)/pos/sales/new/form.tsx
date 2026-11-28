@@ -13,7 +13,7 @@ import {
   type LayawayScheduleSubmit,
 } from '@/components/pos/LayawayScheduleDialog'
 import type { InventoryPickRow } from '@/components/pos/AddInventoryItemDialog'
-import type { QuickSaleButton } from '@/lib/pos/quick-sale'
+import type { QuickSaleButton, QuickSaleLayout } from '@/lib/pos/quick-sale'
 import type { CardSlip } from '@/components/pos/CardSlipFields'
 import { createSaleAction } from './actions'
 import { startReaderChargeAction } from './reader-actions'
@@ -27,6 +27,7 @@ export default function NewSaleForm({
   inventory,
   initialCustomerId,
   quickSales,
+  quickSaleLayout,
   canEditQuickSales,
   canAddOutOfStock,
   reader,
@@ -39,6 +40,8 @@ export default function NewSaleForm({
   inventory: InventoryPickRow[]
   initialCustomerId: string | null
   quickSales: QuickSaleButton[]
+  /** Settings → Quick sale: a row above the cart, or tiles left of it. */
+  quickSaleLayout: QuickSaleLayout
   canEditQuickSales: boolean
   canAddOutOfStock: boolean
   reader: { label: string | null } | null
@@ -312,6 +315,7 @@ export default function NewSaleForm({
         busy={pending}
         error={error}
         quickSales={quickSales}
+        quickSaleLayout={quickSaleLayout}
         canEditQuickSales={canEditQuickSales}
         canAddOutOfStock={canAddOutOfStock}
         reader={reader}

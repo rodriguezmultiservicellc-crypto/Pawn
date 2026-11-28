@@ -6842,6 +6842,7 @@ export type Database = {
           orocut_style_names: string[]
           pawn_ticket_backpage: string | null
           pawn_ticket_print_reverse: boolean
+          pos_quick_sale_layout: string
           product_feed_enabled: boolean
           reader_tip_percentages: number[]
           reader_tips_enabled: boolean
@@ -6921,6 +6922,7 @@ export type Database = {
           orocut_style_names?: string[]
           pawn_ticket_backpage?: string | null
           pawn_ticket_print_reverse?: boolean
+          pos_quick_sale_layout?: string
           product_feed_enabled?: boolean
           reader_tip_percentages?: number[]
           reader_tips_enabled?: boolean
@@ -7000,6 +7002,7 @@ export type Database = {
           orocut_style_names?: string[]
           pawn_ticket_backpage?: string | null
           pawn_ticket_print_reverse?: boolean
+          pos_quick_sale_layout?: string
           product_feed_enabled?: boolean
           reader_tip_percentages?: number[]
           reader_tips_enabled?: boolean

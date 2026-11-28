@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import NewSaleForm from './form'
 import type { InventoryPickRow } from '@/components/pos/AddInventoryItemDialog'
-import { OUT_OF_STOCK_ADD_ROLES, QUICK_SALE_EDIT_ROLES } from '@/lib/pos/quick-sale'
+import { OUT_OF_STOCK_ADD_ROLES, QUICK_SALE_EDIT_ROLES, quickSaleLayoutOf } from '@/lib/pos/quick-sale'
 import { loadQuickSaleButtons } from '@/lib/pos/quick-sale-server'
 import { loadShopReader } from '@/lib/pos/reader-server'
 import { LAYAWAY_TERMS_EDIT_ROLES } from '@/lib/pos/layaway-terms'
@@ -61,7 +61,7 @@ export default async function NewSalePage(props: {
     loadLayawayTerms(ctx.supabase, ctx.tenantId, { activeOnly: true }),
     loadTaxRates(ctx.supabase, ctx.tenantId, { activeOnly: true }),
     // The total a sale is charged: kept by the 0094 trigger = sum of the rates.
-    ctx.supabase.from('settings').select('default_tax_rate').eq('tenant_id', ctx.tenantId).maybeSingle(),
+    ctx.supabase.from('settings').select('default_tax_rate, pos_quick_sale_layout').eq('tenant_id', ctx.tenantId).maybeSingle(),
   ])
 
   const inventoryOpts: InventoryPickRow[] = (items ?? []).map((i) => ({
@@ -77,6 +77,7 @@ export default async function NewSalePage(props: {
       inventory={inventoryOpts}
       initialCustomerId={initialCustomerId}
       quickSales={quickSales}
+      quickSaleLayout={quickSaleLayoutOf(taxSetting?.pos_quick_sale_layout)}
       canEditQuickSales={!!ctx.tenantRole && (QUICK_SALE_EDIT_ROLES as readonly string[]).includes(ctx.tenantRole)}
       canAddOutOfStock={!!ctx.tenantRole && (OUT_OF_STOCK_ADD_ROLES as readonly string[]).includes(ctx.tenantRole)}
       reader={reader ? { label: reader.label } : null}

@@ -4,13 +4,14 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { ArrowDown, ArrowLeft, ArrowUp, Lightning, Package, Trash } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
-import { QUICK_SALE_MAX } from '@/lib/pos/quick-sale'
+import { QUICK_SALE_LAYOUTS, QUICK_SALE_MAX, type QuickSaleLayout } from '@/lib/pos/quick-sale'
 import { AddInventoryItemDialog, type InventoryPickRow } from '@/components/pos/AddInventoryItemDialog'
 import {
   createQuickSaleAction,
   createQuickSaleProductAction,
   moveQuickSaleAction,
   removeQuickSaleAction,
+  saveQuickSaleLayoutAction,
   updateQuickSaleAction,
 } from './actions'
 
@@ -28,9 +29,12 @@ type Mode = 'product' | 'plain'
 export default function QuickSaleSettingsContent({
   rows,
   inventory,
+  layout,
 }: {
   rows: QuickSaleRow[]
   inventory: InventoryPickRow[]
+  /** How New sale shows the buttons (settings.pos_quick_sale_layout). */
+  layout: QuickSaleLayout
 }) {
   const { t } = useI18n()
   const q = t.quickSale
@@ -80,6 +84,44 @@ export default function QuickSaleSettingsContent({
           <ArrowLeft size={14} /> {q.backToSale}
         </Link>
       </div>
+
+      {/* How New sale shows the buttons: a row, or tiles left of the cart. */}
+      <section className="space-y-3 rounded-xl border border-border bg-card p-5">
+        <div>
+          <h2 className="text-base font-bold text-foreground">{q.layoutTitle}</h2>
+          <p className="text-sm text-muted">{q.layoutHelp}</p>
+        </div>
+        <div role="radiogroup" aria-label={q.layoutTitle} className="grid gap-3 sm:grid-cols-2">
+          {QUICK_SALE_LAYOUTS.map((l) => {
+            const on = layout === l
+            return (
+              <button
+                key={l}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={pending}
+                onClick={() => {
+                  if (!on) run(() => saveQuickSaleLayoutAction(l))
+                }}
+                className={`flex items-center gap-4 rounded-xl border-2 p-3 text-left transition-colors focus-visible:outline-3 focus-visible:outline-blue ${
+                  on ? 'border-gold bg-gold/5' : 'border-border bg-card hover:border-blue'
+                }`}
+              >
+                <LayoutPreview layout={l} />
+                <span>
+                  <span className="block text-sm font-bold text-foreground">
+                    {l === 'row' ? q.layoutRow : q.layoutTiles}
+                  </span>
+                  <span className="block text-xs text-muted">
+                    {l === 'row' ? q.layoutRowHelp : q.layoutTilesHelp}
+                  </span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </section>
 
       <form onSubmit={add} className="space-y-4 rounded-xl border border-border bg-card p-5">
         <div role="radiogroup" aria-label={q.kindLabel} className="inline-flex overflow-hidden rounded-md border border-foreground">
@@ -260,5 +302,36 @@ function Row({
         </button>
       </div>
     </li>
+  )
+}
+
+/** A tiny drawing of the New sale screen in each layout (decorative). */
+function LayoutPreview({ layout }: { layout: QuickSaleLayout }) {
+  const box = 'rounded-[3px] bg-border'
+  return (
+    <span aria-hidden className="flex h-16 w-24 shrink-0 flex-col gap-1 rounded-md border border-border bg-background p-1.5">
+      <span className={`h-2 w-full ${box}`} />
+      {layout === 'row' ? (
+        <>
+          <span className="flex gap-1">
+            <span className="h-1.5 w-4 rounded-full bg-gold" />
+            <span className="h-1.5 w-4 rounded-full bg-gold" />
+            <span className="h-1.5 w-4 rounded-full bg-gold" />
+          </span>
+          <span className={`flex-1 ${box}`} />
+        </>
+      ) : (
+        <span className="flex flex-1 gap-1">
+          <span className="grid w-7 grid-cols-2 content-start gap-0.5">
+            <span className="h-2.5 rounded-[2px] bg-gold" />
+            <span className="h-2.5 rounded-[2px] bg-gold" />
+            <span className="h-2.5 rounded-[2px] bg-gold" />
+            <span className="h-2.5 rounded-[2px] bg-gold" />
+          </span>
+          <span className={`flex-1 ${box}`} />
+        </span>
+      )}
+      <span className={`h-3 w-full ${box}`} />
+    </span>
   )
 }

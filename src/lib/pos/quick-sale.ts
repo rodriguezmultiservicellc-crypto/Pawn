@@ -17,6 +17,19 @@ export const QUICK_SALE_EDIT_ROLES = ['owner', 'chain_admin', 'manager'] as cons
 export const QUICK_SALE_MAX = 24
 
 /**
+ * How New sale shows the buttons (settings.pos_quick_sale_layout, 0139):
+ * 'row' = a line above the cart; 'tiles' = big buttons in a column left of
+ * the cart, above the Customer box.
+ */
+export const QUICK_SALE_LAYOUTS = ['row', 'tiles'] as const
+export type QuickSaleLayout = (typeof QUICK_SALE_LAYOUTS)[number]
+
+/** The stored value, or 'row' for anything else. */
+export function quickSaleLayoutOf(v: unknown): QuickSaleLayout {
+  return v === 'tiles' ? 'tiles' : 'row'
+}
+
+/**
  * Roles that may add an item with nothing left in stock. The line goes in
  * as a custom line (not linked to an inventory unit) — every inventory row
  * is one physical piece and the database refuses to sell one twice. Any

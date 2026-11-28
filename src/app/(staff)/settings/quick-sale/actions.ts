@@ -11,8 +11,10 @@ import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { requireRoleInTenant } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
+import { createAdminClient } from '@/lib/supabase/admin'
 import {
   QUICK_SALE_EDIT_ROLES,
+  QUICK_SALE_LAYOUTS,
   QUICK_SALE_MAX,
   matchKey,
   quickSaleInputSchema,
@@ -175,5 +177,29 @@ export async function removeQuickSaleAction(id: string): Promise<Result> {
     .maybeSingle()
   if (error || !data) return { ok: false, error: 'generic' }
   await logAudit({ tenantId, userId, action: 'soft_delete', tableName: 'quick_sale_buttons', recordId: id, changes: {} })
+  return done()
+}
+
+/**
+ * settings.pos_quick_sale_layout (patches/0139): row or tiles on New sale.
+ * Managers may set it but cannot write `settings` under its RLS — the guard
+ * runs first, then the service-role client (rule 10), as repair_labor_rate.
+ */
+export async function saveQuickSaleLayoutAction(layout: string): Promise<Result> {
+  const { userId, tenantId } = await editor()
+  if (!(QUICK_SALE_LAYOUTS as readonly string[]).includes(layout)) return { ok: false, error: 'invalid' }
+  const { error } = await createAdminClient()
+    .from('settings')
+    .update({ pos_quick_sale_layout: layout })
+    .eq('tenant_id', tenantId)
+  if (error) return { ok: false, error: 'generic' }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'settings',
+    recordId: tenantId,
+    changes: { pos_quick_sale_layout: layout },
+  })
   return done()
 }

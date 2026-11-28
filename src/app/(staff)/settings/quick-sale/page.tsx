@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { QUICK_SALE_EDIT_ROLES } from '@/lib/pos/quick-sale'
+import { QUICK_SALE_EDIT_ROLES, quickSaleLayoutOf } from '@/lib/pos/quick-sale'
 import { loadQuickSaleButtons } from '@/lib/pos/quick-sale-server'
 import type { InventoryPickRow } from '@/components/pos/AddInventoryItemDialog'
 import QuickSaleSettingsContent, { type QuickSaleRow } from './content'
@@ -14,7 +14,7 @@ export default async function QuickSaleSettingsPage() {
   if (!ctx.tenantId) redirect('/no-tenant')
   if (!ctx.tenantRole || !(QUICK_SALE_EDIT_ROLES as readonly string[]).includes(ctx.tenantRole)) redirect('/settings')
 
-  const [buttons, { data: items }] = await Promise.all([
+  const [buttons, { data: items }, { data: layoutRow }] = await Promise.all([
     loadQuickSaleButtons(ctx.supabase, ctx.tenantId, { activeOnly: false }),
     // The same list the POS picker shows: sellable units, newest first.
     ctx.supabase
@@ -25,6 +25,7 @@ export default async function QuickSaleSettingsPage() {
       .eq('status', 'available')
       .order('created_at', { ascending: false })
       .limit(500),
+    ctx.supabase.from('settings').select('pos_quick_sale_layout').eq('tenant_id', ctx.tenantId).maybeSingle(),
   ])
 
   const rows: QuickSaleRow[] = buttons.map((b) =>
@@ -41,5 +42,11 @@ export default async function QuickSaleSettingsPage() {
     category: i.category,
   }))
 
-  return <QuickSaleSettingsContent rows={rows} inventory={inventory} />
+  return (
+    <QuickSaleSettingsContent
+      rows={rows}
+      inventory={inventory}
+      layout={quickSaleLayoutOf(layoutRow?.pos_quick_sale_layout)}
+    />
+  )
 }
