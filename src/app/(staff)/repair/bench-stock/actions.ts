@@ -5,7 +5,9 @@
  *
  *   saveMaterialAction  add or rename a material, switch it on / off
  *   issueAction         grams to a technician at a cost per gram
- *   takeBackAction      grams back from a technician
+ *   takeBackAction      grams back from a technician. Fewer than they hold:
+ *                       the manager says whether the tech keeps the rest or
+ *                       it is missing (a loss, patches/0137) — never silent.
  *   countAction         weigh what a technician has: the difference is a
  *                       loss / gain on no job
  *
@@ -25,6 +27,7 @@ import {
   parsePositiveGrams,
   parseScaleGrams,
 } from '@/lib/repair/bench-materials'
+import { r4 } from '@/lib/repair/billing'
 import type { TenantRole } from '@/types/database-aliases'
 
 type Result = { ok?: boolean; error?: string }
@@ -139,8 +142,46 @@ export async function takeBackAction(formData: FormData): Promise<Result> {
   const { tenantId, userId, admin } = await lead()
   const who = ids(formData)
   if (!who) return { error: 'validation_failed' }
-  const grams = parsePositiveGrams(formData.get('grams'))
+  // 0 is allowed only when nothing came back of a full return (all missing).
+  const grams = parseScaleGrams(formData.get('grams'))
   if (grams == null) return { error: 'material_grams_invalid' }
+
+  // Less than the tech holds: say what happens to the rest — never silent.
+  const { data: holding } = await admin
+    .from('repair_material_holdings')
+    .select('grams')
+    .eq('tenant_id', tenantId)
+    .eq('material_id', who.materialId)
+    .eq('technician_id', who.techId)
+    .maybeSingle()
+  const have = Number(holding?.grams ?? 0)
+  if (grams > have) return { error: 'material_not_enough' }
+  const rest = String(formData.get('rest') ?? '')
+  const short = grams < have
+  if (short && rest !== 'keep' && rest !== 'missing') return { error: 'material_short_choice' }
+
+  if (short && rest === 'missing') {
+    const { data: missing, error } = await admin.rpc('repair_material_return_all', {
+      p_tenant_id: tenantId,
+      p_material_id: who.materialId,
+      p_technician_id: who.techId,
+      p_grams_back: grams,
+      p_notes: notes(formData) ?? '',
+      p_actor: userId,
+    })
+    if (error) return { error: materialErrorToken(error.message) }
+    await logAudit({
+      tenantId,
+      userId,
+      action: 'repair_material_take_back',
+      tableName: 'repair_material_holdings',
+      recordId: who.materialId,
+      changes: { technician_id: who.techId, grams_back: grams, grams_missing: missing, held: have },
+    })
+    return done()
+  }
+
+  if (grams <= 0) return { error: 'material_grams_invalid' }
   const { data, error } = await admin.rpc('repair_material_take_back', {
     p_tenant_id: tenantId,
     p_material_id: who.materialId,
@@ -156,7 +197,7 @@ export async function takeBackAction(formData: FormData): Promise<Result> {
     action: 'repair_material_take_back',
     tableName: 'repair_material_events',
     recordId: data,
-    changes: { material_id: who.materialId, technician_id: who.techId, grams },
+    changes: { material_id: who.materialId, technician_id: who.techId, grams, held: have, tech_keeps: r4(have - grams) },
   })
   return done()
 }

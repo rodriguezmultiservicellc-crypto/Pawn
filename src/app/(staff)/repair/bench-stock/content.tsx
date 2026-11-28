@@ -8,6 +8,8 @@ import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { formatMoney, shortDateTime } from '@/lib/format/money'
 import { Footer, Modal } from '@/components/pawn/RecordPaymentDialog'
 import { MaterialWeighDialog, benchErrorText, fmtGrams } from '@/components/repair/BenchMaterials'
+import { parseScaleGrams } from '@/lib/repair/bench-materials'
+import { r4 } from '@/lib/repair/billing'
 import type { BenchHolding, BenchMaterial } from '@/lib/repair/bench-materials-server'
 import type { TechnicianOption } from '@/lib/repair/technicians'
 import { countAction, issueAction, saveMaterialAction, takeBackAction } from './actions'
@@ -445,13 +447,26 @@ function GramsDialog({ mode, holding, onClose }: { mode: 'take_back' | 'count'; 
   const [error, setError] = useState<string | null>(null)
   const [grams, setGrams] = useState('')
   const [notes, setNotes] = useState('')
+  // Take back short of what the tech holds: does the tech keep the rest, or
+  // is it missing? Nothing is assumed.
+  const [rest, setRest] = useState<'keep' | 'missing' | null>(null)
+  const typed = parseScaleGrams(grams)
+  const diff = typed == null ? null : r4(holding.grams - typed)
+  const short = diff != null && diff > 0
+  const over = diff != null && diff < 0
+  const needsChoice = mode === 'take_back' && short && rest == null
 
   function submit() {
+    if (needsChoice) {
+      setError(tb.errors.shortChoice)
+      return
+    }
     const fd = new FormData()
     fd.set('technician_id', holding.technician_id)
     fd.set('material_id', holding.material_id)
     fd.set('grams', grams)
     fd.set('notes', notes)
+    if (mode === 'take_back' && short && rest) fd.set('rest', rest)
     startTransition(async () => {
       try {
         const res = await (mode === 'take_back' ? takeBackAction(fd) : countAction(fd))
@@ -472,7 +487,66 @@ function GramsDialog({ mode, holding, onClose }: { mode: 'take_back' | 'count'; 
           .replaceAll('{grams}', fmtGrams(holding.grams))}
       </p>
       <div className="space-y-3">
-        <GramsInput label={`${mode === 'take_back' ? tb.gramsBack : tb.gramsOnScale} *`} value={grams} onChange={setGrams} />
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <div className="text-sm font-semibold text-foreground">{tb.shouldHave}</div>
+            <div className="mt-1 flex h-11 items-center font-mono text-foreground">{fmtGrams(holding.grams)}</div>
+          </div>
+          <GramsInput label={`${mode === 'take_back' ? tb.gramsBack : tb.gramsOnScale} *`} value={grams} onChange={setGrams} />
+        </div>
+
+        {over && mode === 'take_back' ? (
+          <p className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm font-semibold text-danger">
+            {tb.errors.notEnough}
+          </p>
+        ) : over ? (
+          <p className="rounded-md border border-info/30 bg-info/5 px-3 py-2 text-sm font-semibold text-foreground">
+            {tb.countOver.replace('{grams}', fmtGrams(-(diff ?? 0)))}
+          </p>
+        ) : diff === 0 ? (
+          <p className="rounded-md border border-success/30 bg-success/5 px-3 py-2 text-sm font-semibold text-foreground">
+            {mode === 'take_back' ? tb.allBack : tb.countMatches}
+          </p>
+        ) : short && mode === 'count' ? (
+          <p className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm font-semibold text-foreground">
+            {tb.countShort
+              .replace('{grams}', fmtGrams(diff))
+              .replace('{cost}', formatMoney(r4(diff * holding.avg_cost_per_gram)))}
+          </p>
+        ) : short ? (
+          <div className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2.5">
+            <p className="text-sm font-bold text-foreground">
+              {tb.shortWarning.replace('{grams}', fmtGrams(diff)).replace('{held}', fmtGrams(holding.grams))}
+            </p>
+            <div className="mt-2 space-y-1.5" role="radiogroup" aria-label={tb.shortWarning}>
+              <label className="flex items-start gap-2 text-sm text-foreground">
+                <input
+                  type="radio"
+                  name="rest"
+                  checked={rest === 'keep'}
+                  onChange={() => setRest('keep')}
+                  className="mt-0.5 h-4 w-4"
+                />
+                <span>{tb.restKeep.replace('{grams}', fmtGrams(diff))}</span>
+              </label>
+              <label className="flex items-start gap-2 text-sm text-foreground">
+                <input
+                  type="radio"
+                  name="rest"
+                  checked={rest === 'missing'}
+                  onChange={() => setRest('missing')}
+                  className="mt-0.5 h-4 w-4"
+                />
+                <span>
+                  {tb.restMissing
+                    .replace('{grams}', fmtGrams(diff))
+                    .replace('{cost}', formatMoney(r4(diff * holding.avg_cost_per_gram)))}
+                </span>
+              </label>
+            </div>
+          </div>
+        ) : null}
+
         <label className="block space-y-1">
           <span className="text-sm font-semibold text-foreground">{tb.notes}</span>
           <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} className={INPUT} />
@@ -483,7 +557,7 @@ function GramsDialog({ mode, holding, onClose }: { mode: 'take_back' | 'count'; 
         <button type="button" onClick={onClose} className={OUTLINE_BTN}>
           {t.common.cancel}
         </button>
-        <button type="button" onClick={submit} disabled={pending} className={`${PRIMARY_BTN} h-11`}>
+        <button type="button" onClick={submit} disabled={pending || needsChoice || (over && mode === 'take_back') || typed == null} className={`${PRIMARY_BTN} h-11`}>
           {pending ? t.common.saving : mode === 'take_back' ? tb.takeBack : tb.count}
         </button>
       </Footer>

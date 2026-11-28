@@ -8828,6 +8828,17 @@ export type Database = {
         }
         Returns: string
       }
+      repair_material_return_all: {
+        Args: {
+          p_actor: string
+          p_grams_back: number
+          p_material_id: string
+          p_notes: string
+          p_technician_id: string
+          p_tenant_id: string
+        }
+        Returns: number
+      }
       repair_material_take_back: {
         Args: {
           p_actor: string

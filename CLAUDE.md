@@ -631,6 +631,11 @@ Never kill node processes by image name — always by PID.
       `requireRoleInTenant` (`src/lib/repair/bench-materials-server.ts`).
     - A count is refused while the material is open on a job; a material
       a tech still holds cannot be switched off.
+    - Take back never silently leaves grams on the bench: when less comes
+      back than the tech holds, the manager chooses "tech keeps the rest"
+      (plain take_back) or "returned everything" —
+      `repair_material_return_all` (patches/0137) writes the take_back and
+      a 'count' for the missing grams in one transaction.
 
 ---
 
