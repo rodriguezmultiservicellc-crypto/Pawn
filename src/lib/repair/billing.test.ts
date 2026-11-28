@@ -65,6 +65,14 @@ describe('repairProfit', () => {
     expect(p.profit).toBe(110)
   })
 
+  it('bench materials are a cost of the job', () => {
+    const p = repairProfit({
+      quote: 200, deposit: 0, paid: 200, partsCost: 30, materialsCost: 130, closed: true, ...noLabor,
+    })
+    expect(p.materialsCost).toBe(130)
+    expect(p.profit).toBe(40)
+  })
+
   it('a rate of 0 is set (labor 0), not missing', () => {
     const p = repairProfit({ quote: 50, deposit: 0, paid: 50, partsCost: 0, closed: true, laborHours: 3, laborRate: 0 })
     expect(p.laborCost).toBe(0)

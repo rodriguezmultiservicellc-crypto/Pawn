@@ -1677,6 +1677,7 @@ export async function addPhotoAction(
   })
 
   revalidatePath(`/repair/${ticket.id}`)
+  revalidatePath('/repair/my-jobs')
   return { ok: true }
 }
 
@@ -1715,6 +1716,7 @@ export async function removePhotoAction(
   })
 
   revalidatePath(`/repair/${photo.ticket_id}`)
+  revalidatePath('/repair/my-jobs')
   return { ok: true }
 }
 
@@ -1805,6 +1807,7 @@ export async function replacePhotoAction(
   })
 
   revalidatePath(`/repair/${ticket.id}`)
+  revalidatePath('/repair/my-jobs')
   return { ok: true }
 }
 
@@ -1879,6 +1882,7 @@ export async function setPhotoCaptionAction(
   })
 
   revalidatePath(`/repair/${photo.ticket_id}`)
+  revalidatePath('/repair/my-jobs')
   return { ok: true }
 }
 

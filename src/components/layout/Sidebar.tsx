@@ -10,6 +10,7 @@ import {
   Coins,
   Scales,
   Timer,
+  Stack,
   Wrench,
   Sparkle,
   CashRegister,
@@ -92,6 +93,8 @@ const BILLING_ROLES = new Set<TenantRole>(['owner', 'chain_admin'])
 const LOYALTY_ROLES = new Set<TenantRole>(['owner', 'chain_admin'])
 /** Who works the bench (repair timer roles). */
 const MY_JOBS_ROLES = new Set<TenantRole>(['owner', 'manager', 'repair_tech', 'chain_admin'])
+/** Who issues bench materials to the technicians (patches/0136). */
+const BENCH_STOCK_ROLES = new Set<TenantRole>(['owner', 'manager', 'chain_admin'])
 
 const MOBILE_QUERY = '(max-width: 800px)'
 const STORAGE_KEY = 'pawn.sidebar.collapsed'
@@ -223,6 +226,7 @@ export function Sidebar({
   const canSeeLoyalty = !!tenantRole && LOYALTY_ROLES.has(tenantRole)
   const canSeeCounts = !!tenantRole && COUNT_ROLES.has(tenantRole)
   const canSeeMyJobs = !!tenantRole && MY_JOBS_ROLES.has(tenantRole)
+  const canSeeBenchStock = !!tenantRole && BENCH_STOCK_ROLES.has(tenantRole)
   // Same roles as lib/imports/access resolveImportRole.
   const canSeeImport = !!tenantRole && AUDIT_ROLES.has(tenantRole)
   const canSeeTransfers =
@@ -451,6 +455,16 @@ export function Sidebar({
       label: t.nav.myJobs,
       icon: <Timer size={16} weight="regular" />,
       visible: modules.has_repair && canSeeMyJobs,
+      child: true,
+    },
+    // Wire, solder, gold stock… issued to the technicians by weight.
+    {
+      kind: 'item',
+      href: '/repair/bench-stock',
+      group: 'repair',
+      label: t.nav.benchStock,
+      icon: <Stack size={16} weight="regular" />,
+      visible: modules.has_repair && canSeeBenchStock,
       child: true,
     },
     {

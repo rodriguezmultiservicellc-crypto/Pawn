@@ -1,14 +1,12 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   ArrowSquareOut,
   CheckCircle,
   FlagCheckered,
-  Image as ImageIcon,
   Play,
   Scales,
   Stop,
@@ -18,16 +16,33 @@ import { useI18n } from '@/lib/i18n/context'
 import { FOCUS, INPUT, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { StatusBadge } from '@/components/repair/StatusBadge'
 import { PartsPanel, type RepairPartItem } from '@/components/repair/PartsPanel'
+import { PhotosPanel, type RepairPhotoItem } from '@/components/repair/PhotosPanel'
 import type { InventoryPartOption } from '@/components/repair/AddPartDialog'
 import { Footer, Modal } from '@/components/pawn/RecordPaymentDialog'
 import {
   addPartAction,
+  addPhotoAction,
   claimTicketAction,
   removePartAction,
+  removePhotoAction,
+  replacePhotoAction,
+  setPhotoCaptionAction,
   startTimerAction,
   stopTimerAction,
 } from '../[id]/actions'
 import { confirmReceiptAction, finishJobAction } from './actions'
+import {
+  JobMaterials,
+  MaterialReadings,
+  MaterialWeighDialog,
+  MyBenchPanel,
+  benchErrorText,
+  readingsValid,
+  setReadings,
+  type JobMaterialUse,
+  type MyBenchHolding,
+  type WeighUse,
+} from '@/components/repair/BenchMaterials'
 import {
   fmtGramsChange,
   gramsChange,
@@ -64,7 +79,10 @@ export type MyJobView = {
   late_by: number | null
   items: MyJobItem[]
   parts: RepairPartItem[]
-  photo_url: string | null
+  /** Bench materials marked on the job (patches/0136). */
+  materials: JobMaterialUse[]
+  /** Every photo of the job; the tech adds in-progress / final ones here. */
+  photos: RepairPhotoItem[]
   /** This technician's finished sessions on the job. */
   done_ms: number
   /** This technician's running timer on the job, if any. */
@@ -79,6 +97,7 @@ export default function MyJobsContent({
   techId,
   technicians,
   partOptions,
+  bench,
   serverNow,
 }: {
   jobs: MyJobView[]
@@ -89,6 +108,8 @@ export default function MyJobsContent({
   technicians: TechnicianOption[]
   /** Inventory a part can be taken from (a free-text part needs none). */
   partOptions: InventoryPartOption[]
+  /** The bench materials this technician holds. */
+  bench: MyBenchHolding[]
   /** The time the server rendered at, so the first paint matches. */
   serverNow: number
 }) {
@@ -107,6 +128,8 @@ export default function MyJobsContent({
   }, [anyRunning])
 
   const viewing = technicians.find((x) => x.id === techId)
+  // Starting a job stops the one running: its open materials are weighed first.
+  const runningJob = jobs.find((j) => j.running) ?? null
 
   return (
     <div className="space-y-5">
@@ -139,6 +162,8 @@ export default function MyJobsContent({
         </p>
       ) : null}
 
+      <MyBenchPanel bench={bench} />
+
       {jobs.length === 0 ? (
         <div className="rounded-xl border border-border bg-card px-5 py-10 text-center text-sm text-text-secondary">
           {isMe ? tm.empty : tm.emptyOther}
@@ -146,7 +171,16 @@ export default function MyJobsContent({
       ) : (
         <ul className="space-y-3">
           {jobs.map((job) => (
-            <JobCard key={job.id} job={job} now={now} canRun={isMe} partOptions={partOptions} />
+            <JobCard
+              key={job.id}
+              job={job}
+              now={now}
+              canRun={isMe}
+              partOptions={partOptions}
+              techId={techId}
+              bench={bench}
+              switchFrom={runningJob && runningJob.id !== job.id ? runningJob : null}
+            />
           ))}
         </ul>
       )}
@@ -154,23 +188,47 @@ export default function MyJobsContent({
   )
 }
 
+/** This technician's materials open on a job, each starting at their balance. */
+function openUsesOf(job: MyJobView, techId: string, bench: MyBenchHolding[]): WeighUse[] {
+  return job.materials
+    .filter((u) => u.closed_at == null && u.technician_id === techId)
+    .map((u) => {
+      const h = bench.find((b) => b.material_id === u.material_id)
+      return {
+        use_id: u.id,
+        name: u.material_name,
+        start: h?.grams ?? 0,
+        avg_cost_per_gram: h?.avg_cost_per_gram ?? 0,
+      }
+    })
+}
+
 function JobCard({
   job,
   now,
   canRun,
   partOptions,
+  techId,
+  bench,
+  switchFrom,
 }: {
   job: MyJobView
   now: number
   canRun: boolean
   partOptions: InventoryPartOption[]
+  techId: string
+  bench: MyBenchHolding[]
+  /** The other job whose timer is running (starting this one stops it). */
+  switchFrom: MyJobView | null
 }) {
   const { t, lang } = useI18n()
   const tm = t.repair.myJobs
   const td = t.repair.detail
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const [dialog, setDialog] = useState<'receive' | 'finish' | null>(null)
+  const [dialog, setDialog] = useState<'receive' | 'finish' | 'stop' | 'switch' | null>(null)
+  const openUses = openUsesOf(job, techId, bench)
+  const switchUses = switchFrom ? openUsesOf(switchFrom, techId, bench) : []
 
   const runMs = job.running ? Math.max(0, now - new Date(job.running.started_at).getTime()) : 0
   const totalMs = job.done_ms + runMs
@@ -214,17 +272,18 @@ function JobCard({
   return (
     <li className={`rounded-xl border bg-card ${job.running ? 'border-success/50' : 'border-border'}`}>
       <div className="flex flex-wrap items-start gap-4 p-4">
-        <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
-          {job.photo_url ? (
-            <Image src={job.photo_url} alt="" fill sizes="96px" unoptimized className="object-cover" />
-          ) : (
-            <div className="flex h-full items-center justify-center text-text-secondary">
-              <ImageIcon size={22} weight="regular" />
-            </div>
-          )}
-        </div>
-
-        <div className="min-w-0 flex-[1_1_300px]">
+        <div className="min-w-0 flex-[1_1_420px]">
+          {/* Every photo of the job; the tech adds in-progress / final ones. */}
+          <PhotosPanel
+            ticketId={job.id}
+            photos={job.photos}
+            readOnly={job.closed}
+            onUpload={(fd) => addPhotoAction(fd)}
+            onRemove={(photoId) => removePhotoAction(photoId)}
+            onReplace={(fd) => replacePhotoAction(fd)}
+            onSetCaption={(fd) => setPhotoCaptionAction(fd)}
+            aside={
+              <>
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-lg font-bold text-foreground">{job.ticket_number}</span>
             <StatusBadge status={job.status} />
@@ -242,6 +301,9 @@ function JobCard({
               <li className="text-sm font-semibold text-foreground">{job.title}</li>
             )}
           </ul>
+              </>
+            }
+          />
         </div>
 
         <div className="flex w-full flex-col items-stretch gap-2 sm:w-56">
@@ -260,7 +322,7 @@ function JobCard({
           {canRun && job.running ? (
             <button
               type="button"
-              onClick={() => run('stop')}
+              onClick={() => (openUses.length > 0 ? setDialog('stop') : run('stop'))}
               disabled={pending}
               className={`${OUTLINE_BTN} h-12 text-base text-danger`}
             >
@@ -285,7 +347,7 @@ function JobCard({
             ) : job.running ? null : (
               <button
                 type="button"
-                onClick={() => run('start')}
+                onClick={() => (switchUses.length > 0 ? setDialog('switch') : run('start'))}
                 disabled={pending}
                 className={`${PRIMARY_BTN} h-12 text-base`}
               >
@@ -317,6 +379,13 @@ function JobCard({
         </div>
       </div>
 
+      {/* Bench materials: marked here, weighed on Stop / Finish. */}
+      {job.materials.length > 0 || (canRun && !job.closed && bench.some((h) => h.grams > 0)) ? (
+        <div className="border-t border-border px-4 pb-3 pt-3">
+          <JobMaterials ticketId={job.id} uses={job.materials} bench={bench} canMark={canRun && !job.closed} />
+        </div>
+      ) : null}
+
       {/* Parts and materials: from stock or typed (solder, wire…). */}
       <div className="border-t border-border px-4 pb-4 pt-3">
         <PartsPanel
@@ -331,9 +400,28 @@ function JobCard({
       </div>
 
       {dialog === 'receive' ? (
-        <WeighDialog mode="receive" job={job} onClose={() => setDialog(null)} />
+        <WeighDialog mode="receive" job={job} materials={[]} onClose={() => setDialog(null)} />
       ) : dialog === 'finish' ? (
-        <WeighDialog mode="finish" job={job} onClose={() => setDialog(null)} />
+        <WeighDialog mode="finish" job={job} materials={openUses} onClose={() => setDialog(null)} />
+      ) : dialog === 'stop' && job.running ? (
+        <MaterialWeighDialog
+          title={tm.stopTitle}
+          body={tm.stopBody}
+          uses={openUses}
+          timeLogId={job.running.id}
+          submitLabel={tm.stopWeigh}
+          onClose={() => setDialog(null)}
+        />
+      ) : dialog === 'switch' && switchFrom?.running ? (
+        <MaterialWeighDialog
+          title={tm.switchTitle.replace('{ticket}', switchFrom.ticket_number)}
+          body={tm.switchBody.replace('{ticket}', switchFrom.ticket_number)}
+          uses={switchUses}
+          timeLogId={switchFrom.running.id}
+          submitLabel={tm.switchWeigh}
+          onDone={() => run('start')}
+          onClose={() => setDialog(null)}
+        />
       ) : null}
     </li>
   )
@@ -384,10 +472,13 @@ function ItemRow({ item }: { item: MyJobItem }) {
 function WeighDialog({
   mode,
   job,
+  materials,
   onClose,
 }: {
   mode: 'receive' | 'finish'
   job: MyJobView
+  /** Finish: the bench materials open on the job, weighed with it. */
+  materials: WeighUse[]
   onClose: () => void
 }) {
   const { t } = useI18n()
@@ -407,11 +498,16 @@ function WeighDialog({
   const [karats, setKarats] = useState<Record<string, string>>(() =>
     Object.fromEntries(job.items.map((i) => [i.id, i.received_karat ?? i.karat ?? ''])),
   )
+  const [readings, setReadingValues] = useState<Record<string, string>>({})
   const allValid = job.items.every((i) => parseGrams(weights[i.id]) != null)
 
   function submit() {
     if (!allValid) {
       setError(tm.weightRequired)
+      return
+    }
+    if (!readingsValid(materials, readings)) {
+      setError(t.repair.bench.errors.gramsInvalid)
       return
     }
     setError(null)
@@ -427,6 +523,7 @@ function WeighDialog({
         fd.set(`item_${n}_final_weight`, weights[i.id] ?? '')
       }
     })
+    setReadings(fd, materials, readings)
     startTransition(async () => {
       try {
         const res = await (mode === 'receive' ? confirmReceiptAction(fd) : finishJobAction(fd))
@@ -500,6 +597,16 @@ function WeighDialog({
           )
         })}
       </div>
+      {materials.length > 0 ? (
+        <div className="mt-4">
+          <div className="mb-2 text-sm font-bold text-foreground">{t.repair.bench.jobMaterials}</div>
+          <MaterialReadings
+            uses={materials}
+            values={readings}
+            onChange={(id, v) => setReadingValues((s) => ({ ...s, [id]: v }))}
+          />
+        </div>
+      ) : null}
       {error ? (
         <div role="alert" className="mt-3 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {error}
@@ -536,7 +643,7 @@ function jobErrorText(code: string, t: ReturnType<typeof useI18n>['t']): string 
     case 'illegalTransition':
       return t.repair.errors.illegalTransition
     default:
-      return tm.failed
+      return code.startsWith('material_') ? benchErrorText(code, t) : tm.failed
   }
 }
 

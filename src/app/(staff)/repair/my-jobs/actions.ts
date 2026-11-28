@@ -8,6 +8,11 @@
  *                         goes on the job (start / claim refuse without it).
  *   finishJobAction       the weight when the work is done, then the job goes
  *                         to QA through sendToQaAction (one path for that).
+ *                         The bench materials open on the job are weighed
+ *                         first (patches/0136).
+ *   markMaterialAction / unmarkMaterialAction / weighMaterialsAction
+ *                         bench materials on a job: mark from the tech's own
+ *                         bench, weigh what is left on Stop / Finish.
  *
  * Only the technician on the job, or an owner / manager, may write them.
  * Differences from intake are recorded in a note on the ticket, never refused.
@@ -26,7 +31,10 @@ import {
   parseGrams,
   sameKarat,
 } from '@/lib/repair/item-weights'
-import { sendToQaAction } from '../[id]/actions'
+import { sendToQaAction, stopTimerAction } from '../[id]/actions'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { materialErrorToken, parseScaleGrams } from '@/lib/repair/bench-materials'
+import { weighUse } from '@/lib/repair/bench-materials-server'
 import type { TenantRole } from '@/types/database-aliases'
 
 type Result = { ok?: boolean; error?: string }
@@ -55,7 +63,8 @@ async function loadJob(ticketId: string) {
   if (!ticket) return { error: 'not_found' as const }
   if (ticket.is_locked || CLOSED.has(ticket.status)) return { error: 'ticket_closed' as const }
   // The technician on the job, or a lead.
-  if (ticket.assigned_to !== userId && !(ctx.tenantRole && LEAD_ROLES.has(ctx.tenantRole))) {
+  const isLead = !!ctx.tenantRole && LEAD_ROLES.has(ctx.tenantRole)
+  if (ticket.assigned_to !== userId && !isLead) {
     return { error: 'notAuthorized' as const }
   }
   const { data: items } = await supabase
@@ -65,7 +74,7 @@ async function loadJob(ticketId: string) {
     .eq('ticket_id', ticket.id)
     .is('deleted_at', null)
     .order('line_index', { ascending: true })
-  return { ticket, items: items ?? [], supabase, userId, tenantId }
+  return { ticket, items: items ?? [], supabase, userId, tenantId, isLead }
 }
 
 /** Reads item_<n>_id + the named fields for every item of the ticket. */
@@ -151,6 +160,21 @@ export async function finishJobAction(formData: FormData): Promise<Result> {
   const parsed = items.map((it) => ({ it, grams: parseGrams(weights.get(it.id)) }))
   if (parsed.some((p) => p.grams == null)) return { error: 'weight_required' }
 
+  // The bench materials open on this job are weighed first: the job's
+  // material cost is known before it goes to QA.
+  const admin = createAdminClient()
+  const { data: openUses } = await admin
+    .from('repair_material_uses')
+    .select('id, technician_id')
+    .eq('tenant_id', tenantId)
+    .eq('ticket_id', ticket.id)
+    .is('closed_at', null)
+    .is('deleted_at', null)
+  const readings = readMaterialReadings(formData)
+  if ((openUses ?? []).some((u) => !readings.has(u.id))) return { error: 'material_weigh_required' }
+  const weighed = await weighReadings(admin, tenantId, userId, job.isLead, readings, openUses ?? [])
+  if (weighed.error) return { error: weighed.error }
+
   const now = new Date().toISOString()
   const changes: string[] = []
   for (const { it, grams } of parsed) {
@@ -189,5 +213,155 @@ export async function finishJobAction(formData: FormData): Promise<Result> {
 
   revalidatePath('/repair/my-jobs')
   revalidatePath(`/repair/${ticket.id}`)
+  return { ok: true }
+}
+
+// ── Bench materials (patches/0136) ─────────────────────────────────────────
+
+/** use_count + use_<n>_id / use_<n>_end → use id → grams on the scale. */
+function readMaterialReadings(formData: FormData): Map<string, number | null> {
+  const out = new Map<string, number | null>()
+  const count = Number(formData.get('use_count') ?? 0)
+  for (let i = 0; i < count && i < 50; i++) {
+    const id = String(formData.get(`use_${i}_id`) ?? '')
+    if (UUID.test(id)) out.set(id, parseScaleGrams(formData.get(`use_${i}_end`)))
+  }
+  return out
+}
+
+/**
+ * Weighs each reading against its open use. Only the use's own technician,
+ * or a lead, may weigh it. Stops at the first refusal (the ones before it
+ * stay weighed — each is its own record).
+ */
+async function weighReadings(
+  admin: ReturnType<typeof createAdminClient>,
+  tenantId: string,
+  userId: string,
+  isLead: boolean,
+  readings: Map<string, number | null>,
+  uses: ReadonlyArray<{ id: string; technician_id: string }>,
+): Promise<{ error?: string }> {
+  const byId = new Map(uses.map((u) => [u.id, u]))
+  for (const [useId, end] of readings) {
+    const use = byId.get(useId)
+    if (!use) return { error: 'material_use_not_found' }
+    if (use.technician_id !== userId && !isLead) return { error: 'notAuthorized' }
+    if (end == null) return { error: 'material_grams_invalid' }
+    const res = await weighUse({ admin, tenantId, useId, endGrams: end, actor: userId })
+    if (!res.ok) return { error: res.error }
+    await logAudit({
+      tenantId,
+      userId,
+      action: 'repair_material_weigh',
+      tableName: 'repair_material_uses',
+      recordId: useId,
+      changes: { end_grams: end, used_grams: res.used, cost: res.cost },
+    })
+  }
+  return {}
+}
+
+/** The caller at the current tenant, for the bench actions. */
+async function benchCaller() {
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
+  const { userId } = await requireRoleInTenant(ctx.tenantId, TECH_ROLES)
+  const isLead = !!ctx.tenantRole && LEAD_ROLES.has(ctx.tenantRole)
+  return { tenantId: ctx.tenantId, userId, isLead, admin: createAdminClient() }
+}
+
+/** Marks a material from the caller's own bench on a job. */
+export async function markMaterialAction(ticketId: string, materialId: string): Promise<Result> {
+  if (!UUID.test(materialId)) return { error: 'validation_failed' }
+  const job = await loadJob(ticketId)
+  if ('error' in job) return { error: job.error }
+  const admin = createAdminClient()
+  const { data, error } = await admin.rpc('repair_material_mark', {
+    p_tenant_id: job.tenantId,
+    p_ticket_id: job.ticket.id,
+    p_material_id: materialId,
+    p_technician_id: job.userId,
+    p_actor: job.userId,
+  })
+  if (error) {
+    const token = materialErrorToken(error.message)
+    // Which job it is open on, for the message.
+    return { error: token === 'material_open_elsewhere' ? `${token}:${error.details ?? ''}` : token }
+  }
+  await logAudit({
+    tenantId: job.tenantId,
+    userId: job.userId,
+    action: 'repair_material_mark',
+    tableName: 'repair_material_uses',
+    recordId: data ?? job.ticket.id,
+    changes: { ticket_id: job.ticket.id, material_id: materialId },
+  })
+  revalidatePath('/repair/my-jobs')
+  revalidatePath(`/repair/${job.ticket.id}`)
+  return { ok: true }
+}
+
+/** Removes a mark that was never weighed (nothing was used). */
+export async function unmarkMaterialAction(useId: string): Promise<Result> {
+  if (!UUID.test(useId)) return { error: 'validation_failed' }
+  const { tenantId, userId, isLead, admin } = await benchCaller()
+  const { data: use } = await admin
+    .from('repair_material_uses')
+    .select('id, ticket_id, technician_id')
+    .eq('id', useId)
+    .eq('tenant_id', tenantId)
+    .maybeSingle()
+  if (!use) return { error: 'material_use_not_found' }
+  if (use.technician_id !== userId && !isLead) return { error: 'notAuthorized' }
+  const { error } = await admin.rpc('repair_material_unmark', {
+    p_tenant_id: tenantId,
+    p_use_id: useId,
+    p_actor: userId,
+  })
+  if (error) return { error: materialErrorToken(error.message) }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'repair_material_unmark',
+    tableName: 'repair_material_uses',
+    recordId: useId,
+    changes: { ticket_id: use.ticket_id },
+  })
+  revalidatePath('/repair/my-jobs')
+  revalidatePath(`/repair/${use.ticket_id}`)
+  return { ok: true }
+}
+
+/**
+ * Weighs open materials (use_count / use_<n>_id / use_<n>_end), then — with
+ * time_log_id — stops the timer: a Stop on a job with materials marked.
+ * Without time_log_id it only weighs (the bench panel's Weigh, Bench stock).
+ */
+export async function weighMaterialsAction(formData: FormData): Promise<Result> {
+  const { tenantId, userId, isLead, admin } = await benchCaller()
+  const readings = readMaterialReadings(formData)
+  if (readings.size > 0) {
+    const { data: uses } = await admin
+      .from('repair_material_uses')
+      .select('id, ticket_id, technician_id')
+      .eq('tenant_id', tenantId)
+      .in('id', [...readings.keys()])
+      .is('closed_at', null)
+      .is('deleted_at', null)
+    const res = await weighReadings(admin, tenantId, userId, isLead, readings, uses ?? [])
+    if (res.error) return { error: res.error }
+    for (const t of new Set((uses ?? []).map((u) => u.ticket_id))) revalidatePath(`/repair/${t}`)
+  }
+  const logId = formData.get('time_log_id')
+  if (typeof logId === 'string' && logId) {
+    const fd = new FormData()
+    fd.set('time_log_id', logId)
+    const stop = await stopTimerAction(fd)
+    if (stop.error) return { error: stop.error }
+  }
+  revalidatePath('/repair/my-jobs')
+  revalidatePath('/repair/bench-stock')
   return { ok: true }
 }

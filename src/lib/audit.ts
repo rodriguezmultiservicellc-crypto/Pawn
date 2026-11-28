@@ -166,6 +166,15 @@ export type AuditAction =
   | 'repair_labor_rate'
   | 'repair_item_received'
   | 'repair_item_finished'
+  // Bench materials (patches/0136)
+  | 'repair_material_create'
+  | 'repair_material_update'
+  | 'repair_material_issue'
+  | 'repair_material_take_back'
+  | 'repair_material_count'
+  | 'repair_material_mark'
+  | 'repair_material_unmark'
+  | 'repair_material_weigh'
   | 'repair_ticket_print'
   // Custom-piece quotes (patches/0063)
   | 'custom_quote_create'

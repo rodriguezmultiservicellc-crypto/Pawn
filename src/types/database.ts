@@ -5276,6 +5276,285 @@ export type Database = {
           },
         ]
       }
+      repair_material_events: {
+        Row: {
+          avg_cost_after: number
+          balance_after: number
+          balance_before: number
+          cost_delta: number
+          cost_per_gram: number
+          created_at: string
+          grams_delta: number
+          id: string
+          kind: string
+          material_id: string
+          notes: string | null
+          performed_by: string | null
+          technician_id: string
+          tenant_id: string
+          ticket_id: string | null
+          use_id: string | null
+        }
+        Insert: {
+          avg_cost_after: number
+          balance_after: number
+          balance_before: number
+          cost_delta: number
+          cost_per_gram: number
+          created_at?: string
+          grams_delta: number
+          id?: string
+          kind: string
+          material_id: string
+          notes?: string | null
+          performed_by?: string | null
+          technician_id: string
+          tenant_id: string
+          ticket_id?: string | null
+          use_id?: string | null
+        }
+        Update: {
+          avg_cost_after?: number
+          balance_after?: number
+          balance_before?: number
+          cost_delta?: number
+          cost_per_gram?: number
+          created_at?: string
+          grams_delta?: number
+          id?: string
+          kind?: string
+          material_id?: string
+          notes?: string | null
+          performed_by?: string | null
+          technician_id?: string
+          tenant_id?: string
+          ticket_id?: string | null
+          use_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_material_events_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "repair_materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_material_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_material_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_material_events_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "repair_tickets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_material_events_use_id_fkey"
+            columns: ["use_id"]
+            isOneToOne: false
+            referencedRelation: "repair_material_uses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repair_material_holdings: {
+        Row: {
+          avg_cost_per_gram: number
+          grams: number
+          material_id: string
+          technician_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          avg_cost_per_gram?: number
+          grams?: number
+          material_id: string
+          technician_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          avg_cost_per_gram?: number
+          grams?: number
+          material_id?: string
+          technician_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_material_holdings_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "repair_materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_material_holdings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_material_holdings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repair_material_uses: {
+        Row: {
+          closed_at: string | null
+          closed_by: string | null
+          cost_per_gram: number | null
+          deleted_at: string | null
+          deleted_by: string | null
+          end_grams: number | null
+          id: string
+          material_id: string
+          opened_at: string
+          opened_by: string | null
+          start_grams: number | null
+          technician_id: string
+          tenant_id: string
+          ticket_id: string
+          total_cost: number | null
+          used_grams: number | null
+        }
+        Insert: {
+          closed_at?: string | null
+          closed_by?: string | null
+          cost_per_gram?: number | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          end_grams?: number | null
+          id?: string
+          material_id: string
+          opened_at?: string
+          opened_by?: string | null
+          start_grams?: number | null
+          technician_id: string
+          tenant_id: string
+          ticket_id: string
+          total_cost?: number | null
+          used_grams?: number | null
+        }
+        Update: {
+          closed_at?: string | null
+          closed_by?: string | null
+          cost_per_gram?: number | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          end_grams?: number | null
+          id?: string
+          material_id?: string
+          opened_at?: string
+          opened_by?: string | null
+          start_grams?: number | null
+          technician_id?: string
+          tenant_id?: string
+          ticket_id?: string
+          total_cost?: number | null
+          used_grams?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_material_uses_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "repair_materials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_material_uses_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_material_uses_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_material_uses_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "repair_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repair_materials: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          id: string
+          is_active: boolean
+          last_cost_per_gram: number | null
+          name: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean
+          last_cost_per_gram?: number | null
+          name: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean
+          last_cost_per_gram?: number | null
+          name?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_materials_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_materials_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       repair_stages: {
         Row: {
           created_at: string
@@ -8507,6 +8786,76 @@ export type Database = {
       remove_market_data_point: {
         Args: { p_source_row_id: string; p_source_table: string }
         Returns: undefined
+      }
+      repair_material_check: {
+        Args: { p_material_id: string; p_tenant_id: string }
+        Returns: undefined
+      }
+      repair_material_check_tech: {
+        Args: { p_technician_id: string; p_tenant_id: string }
+        Returns: undefined
+      }
+      repair_material_count: {
+        Args: {
+          p_actor: string
+          p_material_id: string
+          p_notes: string
+          p_technician_id: string
+          p_tenant_id: string
+          p_weighed_grams: number
+        }
+        Returns: string
+      }
+      repair_material_issue: {
+        Args: {
+          p_actor: string
+          p_cost_per_gram: number
+          p_grams: number
+          p_material_id: string
+          p_notes: string
+          p_technician_id: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
+      repair_material_mark: {
+        Args: {
+          p_actor: string
+          p_material_id: string
+          p_technician_id: string
+          p_tenant_id: string
+          p_ticket_id: string
+        }
+        Returns: string
+      }
+      repair_material_take_back: {
+        Args: {
+          p_actor: string
+          p_grams: number
+          p_material_id: string
+          p_notes: string
+          p_technician_id: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
+      repair_material_unmark: {
+        Args: { p_actor: string; p_tenant_id: string; p_use_id: string }
+        Returns: undefined
+      }
+      repair_material_weigh: {
+        Args: {
+          p_actor: string
+          p_end_grams: number
+          p_tenant_id: string
+          p_use_id: string
+        }
+        Returns: {
+          o_cost_per_gram: number
+          o_start_grams: number
+          o_total_cost: number
+          o_used_grams: number
+        }[]
       }
       repair_public_ticket: { Args: { p_token: string }; Returns: Json }
       repair_public_token: { Args: never; Returns: string }

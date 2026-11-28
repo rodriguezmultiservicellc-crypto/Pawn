@@ -34,6 +34,8 @@ import { ServiceTypeBadge } from '@/components/repair/ServiceTypeBadge'
 import { StatusBadge } from '@/components/repair/StatusBadge'
 import { StonesPanel, type RepairStoneItem } from '@/components/repair/StonesPanel'
 import { PartsPanel, type RepairPartItem } from '@/components/repair/PartsPanel'
+import { JobMaterials, type JobMaterialUse } from '@/components/repair/BenchMaterials'
+import { materialsCost } from '@/lib/repair/bench-materials'
 import { PhotosPanel, type RepairPhotoItem } from '@/components/repair/PhotosPanel'
 import {
   TimelinePanel,
@@ -284,6 +286,7 @@ export default function RepairTicketDetail({
   events,
   techTime,
   labor,
+  materialUses,
   canFixClosedParts,
   technicians,
   inventoryOptions,
@@ -303,6 +306,8 @@ export default function RepairTicketDetail({
   techTime: TechTimeView[]
   /** Timer hours (all sessions) and the shop's labor rate, for the P/L. */
   labor: LaborView
+  /** Bench materials marked on the job (patches/0136). */
+  materialUses: JobMaterialUse[]
   /** Owner / manager: may remove a part from a closed ticket, with a reason. */
   canFixClosedParts: boolean
   technicians: TechnicianOption[]
@@ -776,6 +781,12 @@ export default function RepairTicketDetail({
             onRemove={(partId, reason) => removePartAction(partId, reason)}
           />
 
+          {materialUses.length > 0 ? (
+            <section className={`${CARD} px-4 py-3`}>
+              <JobMaterials ticketId={ticket.id} uses={materialUses} bench={[]} canMark={false} />
+            </section>
+          ) : null}
+
           <section className={CARD}>
             <header className="border-b border-border px-4 py-3">
               <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
@@ -794,6 +805,7 @@ export default function RepairTicketDetail({
           <MoneyCard
             ticket={ticket}
             partsCost={partsCogs(parts)}
+            materialsCost={materialsCost(materialUses)}
             labor={labor}
             canSetLaborRate={canFixClosedParts}
             canCollectDeposit={canCollectDeposit}
@@ -881,6 +893,7 @@ export default function RepairTicketDetail({
 function MoneyCard({
   ticket,
   partsCost,
+  materialsCost,
   labor,
   canSetLaborRate,
   canCollectDeposit,
@@ -889,6 +902,7 @@ function MoneyCard({
 }: {
   ticket: RepairTicketView
   partsCost: number
+  materialsCost: number
   labor: LaborView
   canSetLaborRate: boolean
   canCollectDeposit: boolean
@@ -926,6 +940,7 @@ function MoneyCard({
       <ProfitBlock
         ticket={ticket}
         partsCost={partsCost}
+        materialsCost={materialsCost}
         labor={labor}
         canSetLaborRate={canSetLaborRate}
       />
@@ -1306,11 +1321,13 @@ function fmtDay(ymd: string, locale: string): string {
 function ProfitBlock({
   ticket,
   partsCost,
+  materialsCost,
   labor,
   canSetLaborRate,
 }: {
   ticket: RepairTicketView
   partsCost: number
+  materialsCost: number
   labor: LaborView
   canSetLaborRate: boolean
 }) {
@@ -1321,6 +1338,7 @@ function ProfitBlock({
     deposit: ticket.deposit_amount,
     paid: ticket.paid_amount,
     partsCost,
+    materialsCost,
     laborHours: labor.hours,
     laborRate: labor.rate,
     closed: ticket.is_locked,
@@ -1339,6 +1357,12 @@ function ProfitBlock({
           <dt>{td.profitParts}</dt>
           <dd className="font-mono text-foreground">{fmtCost(p.partsCost)}</dd>
         </div>
+        {p.materialsCost > 0 ? (
+          <div className={row}>
+            <dt>{td.profitMaterials}</dt>
+            <dd className="font-mono text-foreground">{fmtCost(p.materialsCost)}</dd>
+          </div>
+        ) : null}
         {p.laborCost != null && labor.rate != null ? (
           <div className={row}>
             <dt>

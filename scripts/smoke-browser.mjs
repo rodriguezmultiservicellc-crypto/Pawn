@@ -178,6 +178,7 @@ const ROUTES = [
   ['repair detail', ids.repair && `/repair/${ids.repair}`],
   ['repair board', '/repair/board'],
   ['repair my jobs', '/repair/my-jobs'],
+  ['repair bench stock', '/repair/bench-stock'],
   ['repair new', '/repair/new'],
   // Brief Phase 0 (spot prices: fallback chain, fetch log, stale banner).
   ['P0 spot prices', '/inventory/spot-prices'],

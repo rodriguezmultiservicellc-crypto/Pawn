@@ -15,6 +15,7 @@ import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { elapsedHours, timeByTechnician } from '@/lib/repair/billing'
 import { loadTechnicianOptions } from '@/lib/repair/technicians'
 import { loadPartPickerOptions } from '@/lib/repair/part-options'
+import { loadMaterialUses } from '@/lib/repair/bench-materials-server'
 import RepairTicketDetail, {
   type InventoryPartChoice,
   type LaborView,
@@ -158,6 +159,8 @@ export default async function RepairTicketDetailPage(props: {
     rate:
       laserSettings?.repair_labor_rate == null ? null : Number(laserSettings.repair_labor_rate),
   }
+  // Bench materials marked on the job (patches/0136; no RLS policy — admin).
+  const materialUses = await loadMaterialUses(admin, ticket.tenant_id, [id])
   // Owner / manager may correct the parts of a closed ticket (with a reason).
   const canFixClosedParts =
     ctx.tenantRole === 'owner' || ctx.tenantRole === 'chain_admin' || ctx.tenantRole === 'manager'
@@ -371,6 +374,7 @@ export default async function RepairTicketDetailPage(props: {
       events={eventViews}
       techTime={techTime}
       labor={labor}
+      materialUses={materialUses}
       canFixClosedParts={canFixClosedParts}
       technicians={technicianOptions}
       inventoryOptions={inventoryOptions}

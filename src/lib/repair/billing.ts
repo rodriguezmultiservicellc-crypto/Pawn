@@ -75,6 +75,8 @@ export type RepairProfit = {
   /** Closed: deposit + paid. Open: the quote (what the job should bring). */
   revenue: number
   partsCost: number
+  /** Bench materials weighed on the job (patches/0136). */
+  materialsCost: number
   /** Timer hours x the shop's labor rate; null when no rate is set. */
   laborCost: number | null
   profit: number
@@ -85,15 +87,18 @@ export type RepairProfit = {
 /**
  * What one repair made or lost. A closed ticket counts the money that came
  * in (deposit + payments); an open one is figured on its quote, falling
- * back to what has come in when it is not quoted yet. Costs are the parts
- * plus labor (timer hours x `settings.repair_labor_rate`); with no rate set
- * labor is left out and `laborCost` is null.
+ * back to what has come in when it is not quoted yet. Costs are the parts,
+ * the bench materials weighed on the job, plus labor (timer hours x
+ * `settings.repair_labor_rate`); with no rate set labor is left out and
+ * `laborCost` is null.
  */
 export function repairProfit(args: {
   quote: number | string | null | undefined
   deposit: number | string | null | undefined
   paid: number | string | null | undefined
   partsCost: number | string | null | undefined
+  /** Bench materials (closed uses' total_cost); none = 0. */
+  materialsCost?: number | string | null | undefined
   laborHours: number
   laborRate: number | string | null | undefined
   closed: boolean
@@ -101,12 +106,14 @@ export function repairProfit(args: {
   const collected = r4(toMoney(args.deposit) + toMoney(args.paid))
   const revenue = args.closed || args.quote == null ? collected : toMoney(args.quote)
   const partsCost = toMoney(args.partsCost)
+  const materialsCost = toMoney(args.materialsCost)
   const laborCost = args.laborRate == null ? null : r4(args.laborHours * toMoney(args.laborRate))
-  const profit = r4(revenue - partsCost - (laborCost ?? 0))
+  const profit = r4(revenue - partsCost - materialsCost - (laborCost ?? 0))
   return {
     final: args.closed,
     revenue,
     partsCost,
+    materialsCost,
     laborCost,
     profit,
     margin: revenue > 0 ? profit / revenue : null,

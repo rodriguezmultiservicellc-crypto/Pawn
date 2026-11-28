@@ -1,11 +1,14 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
+import { requireRoleInTenant } from '@/lib/supabase/guards'
 import { REPAIR_PHOTOS_BUCKET, getSignedUrls } from '@/lib/supabase/storage'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { daysBetween } from '@/lib/pawn/math'
 import { elapsedTimeMs } from '@/lib/repair/billing'
 import { loadTechnicianOptions } from '@/lib/repair/technicians'
 import { loadPartPickerOptions } from '@/lib/repair/part-options'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { loadHoldings, loadMaterialUses } from '@/lib/repair/bench-materials-server'
 import type { RepairStatus, TenantRole } from '@/types/database-aliases'
 import MyJobsContent, { type MyJobView } from './content'
 
@@ -33,6 +36,8 @@ export default async function MyJobsPage(props: {
   if (!ctx.tenantId || !ctx.userId) redirect('/no-tenant')
   if (!ctx.tenantRole || !TECH_ROLES.has(ctx.tenantRole)) redirect('/repair')
   const tenantId = ctx.tenantId
+  // Guard before the service-role reads of bench materials (rule 10).
+  await requireRoleInTenant(tenantId, [...TECH_ROLES])
 
   const { data: tenant } = await ctx.supabase
     .from('tenants')
@@ -99,10 +104,9 @@ export default async function MyJobsPage(props: {
           .order('line_index', { ascending: true }),
         ctx.supabase
           .from('repair_ticket_photos')
-          .select('ticket_id, storage_path, position')
+          .select('id, ticket_id, storage_path, kind, caption, position')
           .eq('tenant_id', tenantId)
           .in('ticket_id', ids)
-          .eq('kind', 'intake')
           .is('deleted_at', null)
           .order('position', { ascending: true }),
         ctx.supabase
@@ -124,11 +128,19 @@ export default async function MyJobsPage(props: {
   const partOptions = tickets.some((t) => !t.is_locked && !CLOSED.has(t.status))
     ? await loadPartPickerOptions(ctx.supabase, tenantId)
     : []
+  // Bench materials (patches/0136): this tech's bench and each job's marks.
+  // No RLS policy on those tables — service role, after the role check above.
+  const admin = createAdminClient()
+  const [bench, materialUses] = await Promise.all([
+    loadHoldings(admin, tenantId, techId),
+    loadMaterialUses(admin, tenantId, ids),
+  ])
 
-  // One photo per ticket: the first intake photo.
-  const firstPhoto = new Map<string, string>()
-  for (const p of photos ?? []) if (!firstPhoto.has(p.ticket_id)) firstPhoto.set(p.ticket_id, p.storage_path)
-  const signed = await getSignedUrls({ bucket: REPAIR_PHOTOS_BUCKET, paths: [...firstPhoto.values()] })
+  // Every photo of the job (intake, in progress, final, reference).
+  const signed = await getSignedUrls({
+    bucket: REPAIR_PHOTOS_BUCKET,
+    paths: (photos ?? []).map((p) => p.storage_path),
+  })
 
   // A server component renders once per request: "now" is the request time.
   // eslint-disable-next-line react-hooks/purity
@@ -137,7 +149,6 @@ export default async function MyJobsPage(props: {
     const mine = (logs ?? []).filter((l) => l.ticket_id === t.id)
     const run = mine.find((l) => l.stopped_at == null) ?? null
     const doneMs = elapsedTimeMs(mine.filter((l) => l.stopped_at != null), now)
-    const path = firstPhoto.get(t.id)
     return {
       id: t.id,
       ticket_number: t.ticket_number ?? '',
@@ -170,7 +181,28 @@ export default async function MyJobsPage(props: {
           total_cost: Number(pt.total_cost ?? 0),
           notes: pt.notes,
         })),
-      photo_url: path ? (signed.get(path) ?? null) : null,
+      materials: materialUses
+        .filter((u) => u.ticket_id === t.id)
+        .map((u) => ({
+          id: u.id,
+          material_id: u.material_id,
+          material_name: u.material_name,
+          technician_id: u.technician_id,
+          technician_name: u.technician_name,
+          closed_at: u.closed_at,
+          used_grams: u.used_grams,
+          total_cost: u.total_cost,
+        })),
+      photos: (photos ?? [])
+        .filter((p) => p.ticket_id === t.id)
+        .map((p) => ({
+          id: p.id,
+          storage_path: p.storage_path,
+          signed_url: signed.get(p.storage_path) ?? null,
+          kind: p.kind,
+          caption: p.caption,
+          position: p.position,
+        })),
       done_ms: doneMs,
       running: run ? { id: run.id, started_at: run.started_at } : null,
       closed: t.is_locked || CLOSED.has(t.status),
@@ -193,6 +225,7 @@ export default async function MyJobsPage(props: {
       techId={techId}
       technicians={technicians}
       partOptions={partOptions}
+      bench={bench}
       serverNow={now}
     />
   )

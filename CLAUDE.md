@@ -609,6 +609,29 @@ Never kill node processes by image name — always by PID.
     an approximate index drops filtered matches) until the table is far
     larger. Its read policy was left as found (rule 1).
 
+37. **Bench materials (wire, solder, gold stock…) move by weight through a
+    ledger** (patches/0136; Eddy, 2026-11-28). `repair_materials` is the
+    shop's list; a manager issues grams to a technician on Repair > Bench
+    stock. Each technician's balance (`repair_material_holdings`: grams +
+    AVERAGE cost per gram) is written ONLY by the trigger on the
+    append-only `repair_material_events` (issue / use / take_back /
+    count) — never write a balance from app code.
+    - On My jobs the tech MARKS a material on a job
+      (`repair_material_uses`, open) and weighs what is left on Stop, on
+      Start of another job (that job is stopped) and on Finish (required).
+      start = their balance (the last ending weight + anything issued
+      since), used = start − end, cost = used × average $/g, frozen on the
+      use. One material is open on ONE job of a tech at a time, so every
+      gram lands on the job that used it.
+    - Material cost is the SHOP's cost (ticket Profit / loss,
+      `repairProfit({ materialsCost })`), never added to the customer's bill.
+    - All writes are the `repair_material_*` functions (service_role, after
+      the role check; the app passes the actor). The four tables have RLS
+      on with NO policy: read them with the admin client after
+      `requireRoleInTenant` (`src/lib/repair/bench-materials-server.ts`).
+    - A count is refused while the material is open on a job; a material
+      a tech still holds cannot be switched off.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN
