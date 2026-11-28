@@ -419,6 +419,17 @@ export function Sidebar({
       visible: modules.has_pawn,
       child: true,
     },
+    // The police report: every pawn and buy (compliance_log). Under Pawns
+    // (Eddy, 2026-11-28).
+    {
+      kind: 'item',
+      href: '/reports/police-report',
+      group: 'pawns',
+      label: t.nav.compliance,
+      icon: <Shield size={16} weight="regular" />,
+      visible: modules.has_pawn,
+      child: true,
+    },
     // Repair — a heading over the bench's three pages.
     {
       kind: 'item',
@@ -527,6 +538,38 @@ export function Sidebar({
       icon: <Calculator size={16} weight="regular" />,
       child: true,
     },
+    // Collections (brief Phase 4.3) — everyone who owes money, all sources.
+    // Under System tools with the 1099 report and the audit log (Eddy,
+    // 2026-11-28).
+    {
+      kind: 'item',
+      href: '/collections',
+      group: 'tools',
+      label: t.nav.collections,
+      icon: <CurrencyDollar size={16} weight="regular" />,
+      visible: canSeeCollections,
+      child: true,
+    },
+    {
+      kind: 'item',
+      href: '/reports/1099',
+      group: 'tools',
+      label: t.nav.form1099,
+      icon: <Receipt size={16} weight="regular" />,
+      // Owner / manager / chain_admin only — pawn_clerks and repair_techs
+      // shouldn't see year-end totals. Same membership as audit log.
+      visible: canSeeAudit,
+      child: true,
+    },
+    {
+      kind: 'item',
+      href: '/audit',
+      group: 'tools',
+      label: t.nav.audit,
+      icon: <ClockCounterClockwise size={16} weight="regular" />,
+      visible: canSeeAudit,
+      child: true,
+    },
     {
       kind: 'item',
       href: '/inventory/listings/ebay',
@@ -535,20 +578,6 @@ export function Sidebar({
       visible: modules.has_retail,
     },
     { kind: 'item', href: '/reports', label: t.nav.reports, icon: <ChartBar size={18} weight="regular" /> },
-    // Collections (brief Phase 4.3) — everyone who owes money, all sources.
-    {
-      kind: 'item',
-      href: '/collections',
-      label: t.nav.collections,
-      icon: <CurrencyDollar size={18} weight="regular" />,
-      visible: canSeeCollections,
-    },
-    {
-      kind: 'item',
-      href: '/reports/police-report',
-      label: t.nav.compliance,
-      icon: <Shield size={18} weight="regular" />,
-    },
     // Agency forms filled from the business profile (patches/0110). Owner
     // only: the profile holds the EIN and bank.
     {
@@ -557,22 +586,6 @@ export function Sidebar({
       label: t.nav.governmentForms,
       icon: <Bank size={18} weight="regular" />,
       visible: canSeeBilling,
-    },
-    {
-      kind: 'item',
-      href: '/reports/1099',
-      label: t.nav.form1099,
-      icon: <Receipt size={18} weight="regular" />,
-      // Owner / manager / chain_admin only — pawn_clerks and repair_techs
-      // shouldn't see year-end totals. Same membership as audit log.
-      visible: canSeeAudit,
-    },
-    {
-      kind: 'item',
-      href: '/audit',
-      label: t.nav.audit,
-      icon: <ClockCounterClockwise size={18} weight="regular" />,
-      visible: canSeeAudit,
     },
 
     // Admin.
