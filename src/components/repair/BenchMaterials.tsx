@@ -314,7 +314,13 @@ export function JobMaterials({
         <ul className="mt-1.5 space-y-1 text-sm">
           {uses.map((u) => (
             <li key={u.id} className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold text-foreground">{u.material_name}</span>
+              <span>
+                <span className="font-semibold text-foreground">{u.material_name}</span>
+                {/* On the ticket (no marking there): who used it. */}
+                {!canMark && u.technician_name ? (
+                  <span className="text-text-secondary"> · {u.technician_name}</span>
+                ) : null}
+              </span>
               {u.closed_at ? (
                 <span className="font-mono text-text-secondary">
                   {fmtGrams(u.used_grams ?? 0)} · {formatMoney(u.total_cost ?? 0)}
