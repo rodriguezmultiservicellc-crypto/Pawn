@@ -5,7 +5,10 @@ import { createAdminClient } from '@/lib/supabase/admin'
 
 const EMBED_MODEL = 'text-embedding-3-small'
 const EMBED_DIMS = 1536
-const BATCH_SIZE = 50
+/** Inputs per OpenAI call (the API takes up to 2048; descriptions are short). */
+const BATCH_SIZE = 500
+/** A run keeps taking batches until this much time has passed. */
+const RUN_BUDGET_MS = 45_000
 
 export type EmbedRunResult = {
   scanned: number
@@ -16,14 +19,15 @@ export type EmbedRunResult = {
 
 /**
  * Find market_data_points rows with item_embedding IS NULL, batch them
- * through OpenAI text-embedding-3-small, write the vectors back.
+ * through OpenAI text-embedding-3-small, write the vectors back — batch after
+ * batch until the backlog is empty or the run's time budget is spent.
  *
  * Called by /api/cron/embed-market-data on a 15-minute schedule. Idempotent:
  * if the cron crashes mid-batch, the unembedded rows are picked up next run.
  *
  * Service-role admin client is required because market_data_points has no
  * INSERT/UPDATE policies for authenticated users — only the service-role
- * key can write the embedding back.
+ * key can write the embedding back (market_data_set_embeddings, 0134).
  */
 export async function embedPendingMarketData(): Promise<EmbedRunResult> {
   const apiKey = process.env.OPENAI_API_KEY
@@ -35,25 +39,34 @@ export async function embedPendingMarketData(): Promise<EmbedRunResult> {
       errors: ['OPENAI_API_KEY not set — embed run skipped'],
     }
   }
-
   const admin = createAdminClient()
   const openai = new OpenAI({ apiKey })
+  const started = Date.now()
+  const total: EmbedRunResult = { scanned: 0, embedded: 0, failed: 0, errors: [] }
+  while (Date.now() - started < RUN_BUDGET_MS) {
+    const r = await embedOneBatch(admin, openai)
+    total.scanned += r.scanned
+    total.embedded += r.embedded
+    total.failed += r.failed
+    total.errors.push(...r.errors)
+    // Done, or a batch that made no progress (stop instead of looping on it).
+    if (r.scanned < BATCH_SIZE || r.embedded === 0) break
+  }
+  total.errors = total.errors.slice(0, 10)
+  return total
+}
 
-  // Pull a batch of unembedded rows. Order by created_at so the
-  // backlog drains FIFO.
-  // Boundary cast: `market_data_points` won't appear in generated
-  // database types until `npm run db:types` runs after migration 0036
-  // is applied. The runtime shape matches the inline cast below.
-  const { data, error: selectErr } = await admin
-    .from('market_data_points' as never)
+async function embedOneBatch(
+  admin: ReturnType<typeof createAdminClient>,
+  openai: OpenAI,
+): Promise<EmbedRunResult> {
+  // Oldest first, so the backlog drains FIFO.
+  const { data: rows, error: selectErr } = await admin
+    .from('market_data_points')
     .select('id, item_description')
     .is('item_embedding', null)
     .order('created_at', { ascending: true })
     .limit(BATCH_SIZE)
-  const rows =
-    data == null
-      ? null
-      : (data as unknown as Array<{ id: string; item_description: string }>)
 
   if (selectErr) {
     return {
@@ -97,41 +110,37 @@ export async function embedPendingMarketData(): Promise<EmbedRunResult> {
     }
   }
 
-  // Update each row with its embedding. Supabase doesn't have a great
-  // bulk-update API for vector columns, so we do one update per row.
-  // 50 small updates ≈ 50ms locally. Acceptable for a 15-minute cron.
-  let embedded = 0
-  let failed = 0
+  // Every vector as a pgvector text literal, written back in ONE call
+  // (market_data_set_embeddings, patches/0134).
+  const ids: string[] = []
+  const vectors: string[] = []
   const errors: string[] = []
-  for (let i = 0; i < rows.length; i += 1) {
-    const row = rows[i]
+  let failed = 0
+  rows.forEach((row, i) => {
     const embedding = response.data[i].embedding
     if (!Array.isArray(embedding) || embedding.length !== EMBED_DIMS) {
       failed += 1
       errors.push(`row ${row.id}: bad embedding shape`)
-      continue
+      return
     }
-    // pgvector accepts the array as a JSON-stringified vector literal.
-    const literal = `[${embedding.join(',')}]`
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const builder = (admin.from as any)('market_data_points')
-    const { error: updateErr } = await builder
-      .update({ item_embedding: literal })
-      .eq('id', row.id)
-    if (updateErr) {
-      failed += 1
-      errors.push(`row ${row.id}: ${updateErr.message.slice(0, 150)}`)
-    } else {
-      embedded += 1
-    }
-  }
+    ids.push(row.id)
+    vectors.push(`[${embedding.join(',')}]`)
+  })
+  if (ids.length === 0) return { scanned: rows.length, embedded: 0, failed, errors }
 
-  return {
-    scanned: rows.length,
-    embedded,
-    failed,
-    errors: errors.slice(0, 10),
+  const { data: written, error: writeErr } = await admin.rpc('market_data_set_embeddings', {
+    p_ids: ids,
+    p_vectors: vectors,
+  })
+  if (writeErr) {
+    return {
+      scanned: rows.length,
+      embedded: 0,
+      failed: rows.length,
+      errors: [...errors, `write failed: ${writeErr.message.slice(0, 200)}`],
+    }
   }
+  return { scanned: rows.length, embedded: Number(written ?? 0), failed, errors }
 }
 
 /**

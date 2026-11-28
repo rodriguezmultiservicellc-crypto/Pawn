@@ -1,9 +1,10 @@
 /**
  * Cron — embed pending market_data_points rows.
  *
- * Calls embedPendingMarketData() which pulls up to 50 rows where
- * item_embedding IS NULL, batches them through OpenAI text-embedding-
- * 3-small, and writes the vectors back. Idempotent.
+ * Calls embedPendingMarketData(), which takes the rows where
+ * item_embedding IS NULL 500 at a time through OpenAI text-embedding-
+ * 3-small and writes each batch back in one call, for up to ~45 s a run
+ * (patches/0134). Idempotent.
  *
  * Auth: `Authorization: Bearer ${CRON_SECRET}` only — same pattern as
  *       all other cron routes in this app. The `x-vercel-cron` header
@@ -11,9 +12,8 @@
  *
  * Recommended cadence (vercel.json):
  *   - Every 15 min: `*\/15 * * * *`
- *   The backlog drains FIFO; if intake outpaces 50/15min the queue
- *   will grow but the next run picks it up. At ~1k pawns/day (a busy
- *   shop), 15min cadence keeps the queue near zero.
+ *   The backlog drains FIFO, several thousand rows a run — far more
+ *   than any shop writes in 15 minutes.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -22,6 +22,8 @@ import { embedPendingMarketData } from '@/lib/market-data/embed'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+/** The embed loop stops itself at ~45 s. */
+export const maxDuration = 60
 
 export async function GET(req: NextRequest) {
   if (!authorizeCron(req)) {

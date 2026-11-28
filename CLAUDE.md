@@ -594,6 +594,21 @@ Never kill node processes by image name — always by PID.
       `sendToQaAction`. Differences from intake are noted, never refused
       (`src/lib/repair/item-weights.ts`).
 
+36. **The market data warehouse is filled by triggers, read only by the
+    superadmin** (patches/0133-0135; Eddy, 2026-11-28; design in 0036).
+    `market_data_points` pools every shop's pawns (principal, first item),
+    completed retail / layaway sale lines (price after line discount) and
+    buys (`acquired_cost`) across tenants — the ONE deliberate break of
+    tenant isolation, so `source_tenant_id` is never returned and
+    `/admin/market-data` shows aggregates only. Triggers write and remove
+    points (a voided pawn / sale, a fully returned sale, a deleted buy
+    leaves); app code never writes the table. A shop opts out with
+    `tenants.share_market_data`. The embed cron
+    (`/api/cron/embed-market-data`) fills vectors 500 at a time
+    (`market_data_set_embeddings`); the search is EXACT (no ANN index —
+    an approximate index drops filtered matches) until the table is far
+    larger. Its read policy was left as found (rule 1).
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

@@ -95,11 +95,11 @@ export async function lookupMarketData(
   }
 
   const admin = createAdminClient()
-  const sinceDate = new Date(
-    Date.now() - filters.daysBack * 24 * 60 * 60 * 1000,
-  )
-    .toISOString()
-    .slice(0, 10)
+  // daysBack 0 = all time (no date filter).
+  const sinceDate =
+    filters.daysBack > 0
+      ? new Date(Date.now() - filters.daysBack * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+      : null
 
   // Embed the query — if no query text, do an unrestricted search
   // limited only by category/state/date filters.
@@ -154,7 +154,7 @@ export async function lookupMarketData(
     let q = builder
     if (filters.category) q = q.eq('item_category', filters.category)
     if (filters.state) q = q.eq('state', filters.state)
-    q = q.gte('transaction_date', sinceDate)
+    if (sinceDate) q = q.gte('transaction_date', sinceDate)
     const { data, error } = await q
     if (error) {
       return {

@@ -32,7 +32,8 @@ const CATEGORIES: Array<{ value: string; label: string }> = [
   { value: 'other', label: 'Other' },
 ]
 
-const DAYS_BACK_OPTIONS = [30, 90, 180, 365, 730]
+// 0 = all time: the imported xPawn history goes back to 2004.
+const DAYS_BACK_OPTIONS = [30, 90, 180, 365, 730, 0]
 
 export default function MarketDataContent({
   stats,
@@ -46,8 +47,10 @@ export default function MarketDataContent({
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [stateFilter, setStateFilter] = useState('')
-  const [daysBack, setDaysBack] = useState(90)
-  const [threshold, setThreshold] = useState(0.3)
+  const [daysBack, setDaysBack] = useState(365)
+  // 0.4: a short query against a long pawn description lands around
+  // 0.6-0.75 similarity (distance 0.25-0.4); 0.3 dropped most of them.
+  const [threshold, setThreshold] = useState(0.4)
   const [result, setResult] = useState<MarketLookupResult | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -169,7 +172,7 @@ export default function MarketDataContent({
               >
                 {DAYS_BACK_OPTIONS.map((d) => (
                   <option key={d} value={d}>
-                    Last {d} days
+                    {d === 0 ? 'All time' : `Last ${d} days`}
                   </option>
                 ))}
               </select>
@@ -189,7 +192,7 @@ export default function MarketDataContent({
                 className="mt-3 w-full"
               />
               <p className="mt-0.5 text-[10px] text-muted">
-                Lower = stricter match. 0.3 default.
+                Lower = stricter match. 0.4 default.
               </p>
             </div>
           </div>

@@ -4286,7 +4286,7 @@ export type Database = {
           item_category: Database["public"]["Enums"]["inventory_category"]
           item_description: string
           item_embedding: string | null
-          karat: number | null
+          karat: string | null
           metal_type: Database["public"]["Enums"]["metal_type"] | null
           source_row_id: string
           source_table: string
@@ -4304,7 +4304,7 @@ export type Database = {
           item_category: Database["public"]["Enums"]["inventory_category"]
           item_description: string
           item_embedding?: string | null
-          karat?: number | null
+          karat?: string | null
           metal_type?: Database["public"]["Enums"]["metal_type"] | null
           source_row_id: string
           source_table: string
@@ -4322,7 +4322,7 @@ export type Database = {
           item_category?: Database["public"]["Enums"]["inventory_category"]
           item_description?: string
           item_embedding?: string | null
-          karat?: number | null
+          karat?: string | null
           metal_type?: Database["public"]["Enums"]["metal_type"] | null
           source_row_id?: string
           source_table?: string
@@ -7680,6 +7680,7 @@ export type Database = {
           public_hours: Json | null
           public_landing_enabled: boolean
           public_slug: string | null
+          share_market_data: boolean
           state: string | null
           tenant_type: Database["public"]["Enums"]["tenant_type"]
           timezone: string
@@ -7716,6 +7717,7 @@ export type Database = {
           public_hours?: Json | null
           public_landing_enabled?: boolean
           public_slug?: string | null
+          share_market_data?: boolean
           state?: string | null
           tenant_type?: Database["public"]["Enums"]["tenant_type"]
           timezone?: string
@@ -7752,6 +7754,7 @@ export type Database = {
           public_hours?: Json | null
           public_landing_enabled?: boolean
           public_slug?: string | null
+          share_market_data?: boolean
           state?: string | null
           tenant_type?: Database["public"]["Enums"]["tenant_type"]
           timezone?: string
@@ -8370,6 +8373,34 @@ export type Database = {
         Args: { p_due_date: string; p_tenant_id: string }
         Returns: string
       }
+      market_data_pawn_point: {
+        Args: { p_loan_id: string }
+        Returns: undefined
+      }
+      market_data_search_by_embedding: {
+        Args: {
+          p_category?: string
+          p_limit?: number
+          p_query: string
+          p_since?: string
+          p_state?: string
+          p_threshold?: number
+        }
+        Returns: {
+          amount: number
+          id: string
+          item_category: Database["public"]["Enums"]["inventory_category"]
+          item_description: string
+          similarity: number
+          state: string
+          transaction_date: string
+          transaction_type: string
+        }[]
+      }
+      market_data_set_embeddings: {
+        Args: { p_ids: string[]; p_vectors: string[] }
+        Returns: number
+      }
       merge_customers: {
         Args: {
           p_actor: string
@@ -8473,6 +8504,10 @@ export type Database = {
         }[]
       }
       online_order_sweep: { Args: never; Returns: number }
+      remove_market_data_point: {
+        Args: { p_source_row_id: string; p_source_table: string }
+        Returns: undefined
+      }
       repair_public_ticket: { Args: { p_token: string }; Returns: Json }
       repair_public_token: { Args: never; Returns: string }
       sale_add_external_card_payment: {
@@ -8658,6 +8693,23 @@ export type Database = {
       tenant_buy_hold_days: { Args: { p_tenant_id: string }; Returns: number }
       tenant_grace_days: { Args: { p_tenant_id: string }; Returns: number }
       tenant_today: { Args: { p_tenant_id: string }; Returns: string }
+      write_market_data_point: {
+        Args: {
+          p_amount: number
+          p_est_value?: number
+          p_item_category: Database["public"]["Enums"]["inventory_category"]
+          p_item_description: string
+          p_karat?: string
+          p_metal_type?: Database["public"]["Enums"]["metal_type"]
+          p_source_row_id: string
+          p_source_table: string
+          p_tenant_id: string
+          p_transaction_date: string
+          p_transaction_type: string
+          p_weight_grams?: number
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       appraisal_photo_kind:
