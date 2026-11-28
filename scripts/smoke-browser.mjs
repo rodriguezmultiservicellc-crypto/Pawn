@@ -191,6 +191,14 @@ const ROUTES = [
   ['P2 quote settings', '/settings/custom-quotes'],
   // Brief Phase 4.1 (bench calculators) + 4.2 (inventory fields).
   ['P4 bench tools', '/tools'],
+  // Gem Chase: press Start and play a few seconds before the screenshot.
+  ['P4 game', '/tools/game', async (page) => {
+    await page.getByRole('button', { name: /^(Start|Empezar)$/ }).click()
+    for (const key of ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown']) {
+      await page.keyboard.press(key)
+      await page.waitForTimeout(1200)
+    }
+  }],
   ['P4 inventory new', '/inventory/new'],
   ['P4 settings general', '/settings/general'],
   ['P4 collections', '/collections'],
@@ -265,7 +273,7 @@ try {
     })),
   )
 
-  for (const [label, path] of ROUTES) {
+  for (const [label, path, act] of ROUTES) {
     const consoleErrors = []
     const pageErrors = []
     const badRequests = []
@@ -293,6 +301,8 @@ try {
       landed = u.pathname + u.search
       // Give hydration a beat to throw if it is going to.
       await page.waitForTimeout(400)
+      // A route may also drive the page before its screenshot.
+      if (act) await act(page)
     } catch (e) {
       status = 'NAV'
       pageErrors.push('navigation: ' + e.message.slice(0, 160))

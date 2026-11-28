@@ -28,6 +28,7 @@ import {
   CreditCard,
   Calculator,
   Toolbox,
+  GameController,
   CurrencyDollar,
   HandCoins,
   ClipboardText,
@@ -536,6 +537,15 @@ export function Sidebar({
       group: 'tools',
       label: t.nav.tools,
       icon: <Calculator size={16} weight="regular" />,
+      child: true,
+    },
+    // Gem Chase — a maze-chase game (Eddy, 2026-11-28). Any staff role.
+    {
+      kind: 'item',
+      href: '/tools/game',
+      group: 'tools',
+      label: t.nav.game,
+      icon: <GameController size={16} weight="regular" />,
       child: true,
     },
     // Collections (brief Phase 4.3) — everyone who owes money, all sources.
