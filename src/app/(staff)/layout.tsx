@@ -10,6 +10,7 @@ import {
 } from '@/components/layout/TenantSwitcher'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { StaffTopBarActions } from '@/components/layout/StaffTopBarActions'
+import { GlobalSearch } from '@/components/layout/GlobalSearch'
 
 const STAFF_ROLES = new Set([
   'owner',
@@ -113,6 +114,7 @@ export default async function StaffLayout({
                   activeTenantId={ctx.tenantId}
                 />
               </div>
+              <GlobalSearch />
               <div className="flex shrink-0 items-center gap-2 text-sm sm:gap-4">
                 {ctx.globalRole === 'superadmin' ? (
                   <Link

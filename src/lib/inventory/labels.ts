@@ -8,6 +8,7 @@ import type { Database } from '@/types/database'
 
 type Category = Database['public']['Enums']['inventory_category']
 type Location = Database['public']['Enums']['inventory_location']
+type Status = Database['public']['Enums']['inventory_status']
 
 export function categoryLabel(c: Category, t: Dictionary): string {
   switch (c) {
@@ -56,5 +57,21 @@ export function locationLabel(l: Location, t: Dictionary): string {
     case 'workshop': return t.inventory.locWorkshop
     case 'offsite': return t.inventory.locOffsite
     case 'transfer': return t.inventory.locTransfer
+  }
+}
+
+/** An item's status, as the inventory list and the header search show it. */
+export function inventoryStatusLabel(s: Status, t: Dictionary): string {
+  switch (s) {
+    case 'available': return t.inventory.statusAvailable
+    case 'held': return t.inventory.statusHeld
+    case 'sold': return t.inventory.statusSold
+    case 'scrapped': return t.inventory.statusScrapped
+    // Use the active "Transferring" label for items currently held by a
+    // pending transfer — distinct from "Transferred" which historically
+    // could mean the lifecycle had already completed in v0 schemas.
+    case 'transferred': return t.inventory.transferringBadge
+    case 'returned': return t.inventory.statusReturned
+    case 'used_in_repair': return t.inventory.statusUsedInRepair
   }
 }

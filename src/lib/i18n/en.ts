@@ -98,6 +98,24 @@ export const en = {
     toggle: 'Language',
   },
 
+  // The header search box (components/layout/GlobalSearch).
+  search: {
+    label: 'Search everything',
+    placeholder: 'Search a name, phone, ticket, SKU…  (Ctrl+K)',
+    clear: 'Clear search',
+    searching: 'Searching…',
+    nothing: 'Nothing found for "{q}".',
+    nothingHere: 'No {area} match "{q}".',
+    seeAll: 'See all in {area}',
+    walkIn: 'Walk-in',
+    tabs: {
+      pos: 'POS',
+      pawns: 'Pawns',
+      repairs: 'Repairs',
+      customers: 'Customers',
+      inventory: 'Inventory',
+    },
+  },
   nav: {
     dashboard: 'Dashboard',
     customers: 'Customers',

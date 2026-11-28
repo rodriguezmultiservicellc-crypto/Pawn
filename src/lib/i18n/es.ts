@@ -93,6 +93,24 @@ export const es: Dictionary = {
     toggle: 'Idioma',
   },
 
+  // The header search box (components/layout/GlobalSearch).
+  search: {
+    label: 'Buscar en todo',
+    placeholder: 'Busque un nombre, teléfono, boleto, SKU…  (Ctrl+K)',
+    clear: 'Borrar búsqueda',
+    searching: 'Buscando…',
+    nothing: 'No se encontró nada para "{q}".',
+    nothingHere: 'Ningún resultado en {area} para "{q}".',
+    seeAll: 'Ver todo en {area}',
+    walkIn: 'Sin cliente',
+    tabs: {
+      pos: 'POS',
+      pawns: 'Empeños',
+      repairs: 'Reparaciones',
+      customers: 'Clientes',
+      inventory: 'Inventario',
+    },
+  },
   nav: {
     dashboard: 'Panel',
     customers: 'Clientes',

@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { MagnifyingGlass, Plus, Image as ImageIcon, Tag, UploadSimple, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
-import { categoryLabel } from '@/lib/inventory/labels'
+import { categoryLabel, inventoryStatusLabel } from '@/lib/inventory/labels'
 import { COATINGS, isSolidMetal, type Coating } from '@/lib/spot-prices/purity'
 import {
   INVENTORY_CONDITIONS,
@@ -502,7 +502,7 @@ export default function InventoryContent({
                       <span
                         className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${badge.bg} ${badge.text}`}
                       >
-                        {labelForStatus(it.status, t)}
+                        {inventoryStatusLabel(it.status, t)}
                       </span>
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-foreground">
@@ -587,20 +587,3 @@ function labelForSource(
   }
 }
 
-function labelForStatus(
-  s: InventoryStatus,
-  t: ReturnType<typeof useI18n>['t'],
-): string {
-  switch (s) {
-    case 'available': return t.inventory.statusAvailable
-    case 'held': return t.inventory.statusHeld
-    case 'sold': return t.inventory.statusSold
-    case 'scrapped': return t.inventory.statusScrapped
-    // Use the active "Transferring" label for items currently held by a
-    // pending transfer — distinct from "Transferred" which historically
-    // could mean the lifecycle had already completed in v0 schemas.
-    case 'transferred': return t.inventory.transferringBadge
-    case 'returned': return t.inventory.statusReturned
-    case 'used_in_repair': return t.inventory.statusUsedInRepair
-  }
-}
