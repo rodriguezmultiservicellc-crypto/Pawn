@@ -60,7 +60,27 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 79 (2026-11-28, saved ~14:20), items 698-705.
+  Last session:   Session 80 (2026-11-28, saved ~16:55), item 706.
+                  Context budget at save: high (START FRESH).
+                  No migration. main == feature/sol-pawn-brief. Nothing is
+                  half-built.
+                  Built + pushed (4c7daed): the HEADER SEARCH — one box in
+                  the top bar for the whole program (Ctrl+K). 2+ letters open
+                  a panel with tabs POS / Pawns / Repairs / Customers /
+                  Inventory, a count each, rows link to the record, "See all"
+                  for Customers / Pawns / Inventory.
+                  ACTIVE FILES: src/lib/search/global-search.ts,
+                  src/components/layout/GlobalSearch.tsx,
+                  src/app/(staff)/layout.tsx.
+                  RESUME POINT: nothing half-built. Verified in a real
+                  browser: "eddy" (all five tabs), "15668", "813-389" — no
+                  console errors. "eddy" also lists inventory because those
+                  items' brand is "Eddy's Jewelers" (same as the Inventory
+                  list's own search). Not built: "See all" for Repairs / POS
+                  (their list pages search only the ticket / sale number, not
+                  the customer).
+
+  Session 79 (2026-11-28, saved ~14:20), items 698-705.
                   Context budget at save: high (START FRESH).
                   THREE MIGRATIONS, ALL APPLIED TO THE LIVE DB after a
                   rolled-back dry run each, no RLS policy touched (new tables
@@ -1546,12 +1566,33 @@ sessions are there.)
        hardcoded strings; JobMaterialUse.technician_name was loaded but
        unused -> now shown on the ticket page's materials list.
 
+--- Session 80 (2026-11-28) — Header search for the whole program ---
+
+  706. HEADER SEARCH (4c7daed): Eddy drew a box in the top bar: "type eddy
+       and you get 5 tabs, and under each tab where the name is — in POS,
+       pawns, repairs, customers and inventory". globalSearchAction
+       (src/lib/search/global-search.ts, 'use server'): staff role check,
+       tenant-scoped, the caller's own client (RLS on); module-gated tabs
+       (has_pawn / has_repair / has_retail). Each area reuses its list's
+       search: customers = customerSearchFilters on name / phone digits /
+       email / ID number; pawns, repairs, sales = number ilike OR the
+       customer by name / phone (two queries merged, newest first, as
+       /pawn does); inventory = inventorySearchFilters. 8 rows per area +
+       "more". GlobalSearch (components/layout) in the staff layout header:
+       debounced 250 ms, only the newest answer fills the panel, Ctrl+K,
+       Esc / outside click closes, tab = picked or first with matches.
+       inventoryStatusLabel moved from inventory/content.tsx to
+       lib/inventory/labels.ts (list + search share it). t.search EN + ES.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    Session 80 — have Eddy try the header search on the live site (a name,
+    a phone, a ticket number, a SKU; Ctrl+K). Offer: "See all" for Repairs /
+    POS needs those list pages to search the customer too.
     Session 79 — have Eddy try on the live site: on My jobs mark a material,
     press Stop (weigh dialog), then Finish with a material open (it must be
     weighed); the ticket's Profit / loss shows "Bench materials"; resolve an
