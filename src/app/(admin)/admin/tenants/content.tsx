@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/context'
 import type { TenantType } from '@/types/database-aliases'
+import { switchTenantAction } from '@/lib/tenant-switch-action'
 
 export type TenantRow = {
   id: string
@@ -45,23 +46,16 @@ export default function TenantsContent({
     ? `${origin}/onboard?token=${encodeURIComponent(flash.licenseKey)}`
     : null
 
-  // POST to /api/tenant/switch then full-page navigate to /dashboard so the
+  // switchTenantAction then full-page navigate to /dashboard so the
   // new cookie is read by getCtx() on the next request. router.push() doesn't
   // always re-run the proxy + server layout against the new cookie reliably.
   async function openTenant(tenantId: string) {
     setPendingTenantId(tenantId)
     setOpenError(null)
     try {
-      const res = await fetch('/api/tenant/switch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tenantId }),
-      })
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as
-          | { error?: string }
-          | null
-        setOpenError(body?.error ?? 'switch_failed')
+      const res = await switchTenantAction(tenantId)
+      if (res.error) {
+        setOpenError(res.error)
         setPendingTenantId(null)
         return
       }

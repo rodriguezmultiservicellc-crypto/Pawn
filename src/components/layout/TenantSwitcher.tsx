@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { TenantType } from '@/types/database-aliases'
+import { switchTenantAction } from '@/lib/tenant-switch-action'
 
 export type SwitcherTenant = {
   id: string
@@ -21,7 +22,7 @@ const TYPE_LABEL: Record<TenantType, string> = {
  * multi-tenant users (and chain admins with multiple shops in scope) see a
  * full dropdown.
  *
- * Switching POSTs to /api/tenant/switch which verifies membership before
+ * Switching calls switchTenantAction which verifies membership before
  * setting the `pawn-active-tenant` cookie. We then `location.reload()` so
  * the server layout re-runs getCtx() with the new cookie.
  *
@@ -82,16 +83,9 @@ export function TenantSwitcher({
     setPendingId(tenantId)
     setError(null)
     try {
-      const res = await fetch('/api/tenant/switch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tenantId }),
-      })
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as
-          | { error?: string }
-          | null
-        setError(body?.error ?? 'switch_failed')
+      const res = await switchTenantAction(tenantId)
+      if (res.error) {
+        setError(res.error)
         setPendingId(null)
         return
       }
