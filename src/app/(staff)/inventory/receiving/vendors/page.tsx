@@ -1,8 +1,19 @@
-import { loadVendors, receivingContext } from '@/lib/inventory/receiving-server'
+import { loadInvoices, loadVendors, receivingContext, shopToday } from '@/lib/inventory/receiving-server'
+import { summarizeOwed } from '@/lib/inventory/payables'
 import VendorsContent from './content'
 
-/** /inventory/receiving/vendors — the shop's suppliers (patches/0140). */
+/** /inventory/receiving/vendors — the shop's suppliers and what is owed to
+ *  each (patches/0140-0141). */
 export default async function VendorsPage() {
-  const { tenantId } = await receivingContext()
-  return <VendorsContent vendors={await loadVendors(tenantId)} />
+  const { ctx, tenantId, admin } = await receivingContext()
+  const [vendors, invoices, today] = await Promise.all([
+    loadVendors(tenantId),
+    loadInvoices(admin, tenantId),
+    shopToday(ctx, tenantId),
+  ])
+  const { byVendor } = summarizeOwed(
+    invoices.map((i) => ({ vendorId: i.vendor_id, total: i.total, paid: i.paid, dueOn: i.due_on })),
+    today,
+  )
+  return <VendorsContent vendors={vendors} owed={byVendor} />
 }

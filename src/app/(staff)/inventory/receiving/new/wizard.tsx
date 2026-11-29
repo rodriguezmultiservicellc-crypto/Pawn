@@ -23,6 +23,8 @@ import {
   type Vendor,
 } from '@/lib/inventory/receiving'
 import { receiveInventoryAction, type ReceiveError, type ReceiveInput } from '../actions'
+import { DrawerCheckbox, TermsPicker, termsOf, useTermsText, type TermsValue } from '@/components/inventory/Payables'
+import { PAYMENT_METHODS, dueDateFor, type VendorPaymentMethod } from '@/lib/inventory/payables'
 
 type Piece = ReceiptPieceInput & { key: number }
 type Group = Omit<ReceiptGroupInput, 'pieces'> & { key: number; label: string; pieces: Piece[] }
@@ -92,6 +94,11 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
   const [invoice, setInvoice] = useState('')
   const [receivedOn, setReceivedOn] = useState(today)
   const [notes, setNotes] = useState('')
+  // Terms (patches/0141): owed by a due date, or paid at the counter.
+  const [termsValue, setTermsValue] = useState<TermsValue>({ choice: 'due', otherDays: '' })
+  const [payMethod, setPayMethod] = useState<VendorPaymentMethod>('check')
+  const [payReference, setPayReference] = useState('')
+  const [payFromDrawer, setPayFromDrawer] = useState(false)
   const [groups, setGroups] = useState<Group[]>([])
   const [vendorDialog, setVendorDialog] = useState(false)
   const [showErrors, setShowErrors] = useState(false)
@@ -107,6 +114,10 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
   const categories = inventoryCategoryOptions(t.inventory)
   const categoryLabel = (v: string) => categories.find((c) => c.value === v)?.label ?? v
   const metals = inventoryMetalOptions(t.inventory)
+  const tp = tr.pay
+  const terms = termsOf(termsValue)
+  const paidNow = termsValue.choice === 'paid'
+  const termsText = useTermsText()
 
   function addGroup(pricing: ReceiptPricing) {
     const last = groups[groups.length - 1]
@@ -149,12 +160,18 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
 
   function receive() {
     setError(null)
+    if (!terms) return
     start(async () => {
       const r = await receiveInventoryAction({
         vendorId,
         invoiceNumber: invoice,
         receivedOn,
         notes,
+        terms: terms.terms,
+        netDays: terms.netDays,
+        payNow: paidNow
+          ? { method: payMethod, reference: payReference, fromDrawer: payMethod === 'cash' && payFromDrawer }
+          : null,
         groups: groups.map((g) => ({
           pricing: g.pricing,
           rate: g.rate,
@@ -251,10 +268,49 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
               className="mt-1 block w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-blue"
             />
           </label>
+
+          <div className="space-y-3 border-t border-border pt-4">
+            <TermsPicker value={termsValue} onChange={setTermsValue} allowPaidNow />
+            {paidNow ? (
+              <>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="block">
+                    <span className={LBL}>{tp.method}</span>
+                    <select
+                      value={payMethod}
+                      onChange={(e) => setPayMethod(e.target.value as VendorPaymentMethod)}
+                      className={`${INPUT} mt-1`}
+                    >
+                      {PAYMENT_METHODS.map((m) => (
+                        <option key={m} value={m}>
+                          {tp.methods[m]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className={LBL}>{tp.reference}</span>
+                    <input
+                      value={payReference}
+                      maxLength={80}
+                      onChange={(e) => setPayReference(e.target.value)}
+                      className={`${INPUT} mt-1`}
+                    />
+                  </label>
+                </div>
+                {payMethod === 'cash' ? <DrawerCheckbox checked={payFromDrawer} onChange={setPayFromDrawer} /> : null}
+              </>
+            ) : terms ? (
+              <p className="text-sm text-text-secondary">
+                {tp.dueOn.replace('{date}', dueDateFor(receivedOn || today, terms.terms, terms.netDays))}
+              </p>
+            ) : null}
+          </div>
+
           <div className="flex justify-end">
             <button
               type="button"
-              disabled={!vendorId || !receivedOn}
+              disabled={!vendorId || !receivedOn || !terms}
               onClick={() => {
                 if (groups.length === 0) addGroup('piece')
                 setStep(1)
@@ -556,7 +612,17 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
       {step === 2 ? (
         <section className="space-y-4 rounded-xl border border-border bg-card p-5">
           <h2 className="text-base font-bold text-foreground">{tr.reviewTitle}</h2>
-          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
+            <div>
+              <dt className={LABEL}>{tp.terms}</dt>
+              <dd className="text-foreground">
+                {paidNow
+                  ? `${tp.termOptions.paidNow} · ${tp.methods[payMethod]}${payMethod === 'cash' && payFromDrawer ? ` · ${tp.drawerTag}` : ''}`
+                  : terms
+                    ? `${termsText(terms.terms, terms.netDays)} · ${tp.dueOn.replace('{date}', dueDateFor(receivedOn, terms.terms, terms.netDays))}`
+                    : '—'}
+              </dd>
+            </div>
             <div>
               <dt className={LABEL}>{tr.vendor}</dt>
               <dd className="font-semibold text-foreground">{vendor?.name}</dd>

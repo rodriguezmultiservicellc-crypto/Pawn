@@ -63,6 +63,7 @@ export default function DailyRegisterContent({
         ['repairPayments', c.repairPayments, 'repair_payments'],
         ['buys', c.buys, 'buys'],
         ['consignmentPayouts', c.consignmentPayouts, 'consignment_payouts'],
+        ['vendorPayments', c.vendorPayments, 'vendor_payments'],
         ['cashNet', c.cashNet, 'cash_net'],
       ] as const
     ).map(

@@ -18,9 +18,17 @@ const none: DrawerCashInput = {
   repairPayments: [],
   buyPayouts: [],
   consignmentPayouts: [],
+  vendorPaymentsPaid: [],
+  vendorPaymentsVoided: [],
 }
 
 describe('summarizeDrawerCash', () => {
+  it('a vendor paid in cash from the drawer is cash out; a void of one counts back', () => {
+    const l = summarizeDrawerCash({ ...none, vendorPaymentsPaid: [{ amount: 500 }, { amount: '120.5000' }], vendorPaymentsVoided: [{ amount: 120.5 }] })
+    expect(l.vendorPayments).toBe(500)
+    expect(drawerCashNet(l)).toBe(-500)
+  })
+
   it('a pawn day: one $500 loan out, two $30 interest payments in', () => {
     const l = summarizeDrawerCash({
       ...none,

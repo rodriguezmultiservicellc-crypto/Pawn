@@ -136,6 +136,8 @@ const ids = {
   consignor: await pickId('consignors'),
   layaway: await pickId('layaways'),
   quote: await pickId('custom_quotes'),
+  receipt: await pickId('inventory_receipts'),
+  vendor: await pickId('vendors'),
   metalSale: (
     await admin.from('sales').select('id').eq('tenant_id', tenantId).eq('sale_kind', 'metal').limit(1)
   ).data?.[0]?.id ?? null,
@@ -169,6 +171,27 @@ const ROUTES = [
   ['receiving list', '/inventory/receiving'],
   ['receiving vendors', '/inventory/receiving/vendors'],
   ['receiving wizard', '/inventory/receiving/new'],
+  ['receiving receipt', ids.receipt && `/inventory/receiving/${ids.receipt}`],
+  ['receiving vendor account', ids.vendor && `/inventory/receiving/vendors/${ids.vendor}`],
+  // Pay vendor: oldest-first fills the invoice; then $1 MORE than owed must
+  // be refused by the database (vendor_payment_record rolls back — nothing
+  // is written). Skipped when the vendor owes nothing.
+  ['receiving pay dialog', ids.vendor && `/inventory/receiving/vendors/${ids.vendor}`, async (page) => {
+    const pay = page.getByRole('button', { name: 'Pay vendor' })
+    if ((await pay.count()) === 0) return
+    await pay.click()
+    const dialog = page.getByRole('dialog')
+    const owedCell = dialog.locator('tbody tr').first().locator('td').nth(2)
+    const owed = Number((await owedCell.innerText()).replace(/[$,]/g, ''))
+    await dialog.getByLabel('Amount', { exact: true }).fill(String(owed))
+    await dialog.getByRole('button', { name: 'Apply oldest first' }).click()
+    await page.screenshot({ path: resolve(OUT_DIR, 'receiving-pay-dialog.png') })
+    const over = (owed + 1).toFixed(2)
+    await dialog.getByLabel('Amount', { exact: true }).fill(over)
+    await dialog.locator('tbody input').first().fill(over)
+    await dialog.getByRole('button', { name: 'Record payment' }).click()
+    await dialog.getByText('more than what is left').waitFor({ timeout: 15000 })
+  }],
   // Eddy's case (2026-11-29): group by gram, "1.2g" typed with its unit, a
   // spare empty row. Read-only: stops on the Items step (needs a vendor).
   ['receiving wizard items', '/inventory/receiving/new', async (page) => {

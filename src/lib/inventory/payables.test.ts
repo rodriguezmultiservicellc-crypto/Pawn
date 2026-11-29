@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest'
+import { allocateOldestFirst, dueDateFor, invoiceBalance, invoiceStatus, summarizeOwed } from './payables'
+
+describe('dueDateFor', () => {
+  it('net N days from the day received; due on receipt = that day', () => {
+    expect(dueDateFor('2026-11-29', 'net', 30)).toBe('2026-12-29')
+    expect(dueDateFor('2026-11-29', 'due_on_receipt', null)).toBe('2026-11-29')
+  })
+})
+
+describe('invoiceStatus', () => {
+  const today = '2026-11-29'
+  it('paid, open, partial, overdue', () => {
+    expect(invoiceStatus({ total: 100, paid: 100, dueOn: '2026-11-01' }, today)).toBe('paid')
+    expect(invoiceStatus({ total: 100, paid: 0, dueOn: '2026-12-29' }, today)).toBe('open')
+    expect(invoiceStatus({ total: 100, paid: 40, dueOn: '2026-12-29' }, today)).toBe('partial')
+    expect(invoiceStatus({ total: 100, paid: 40, dueOn: '2026-11-28' }, today)).toBe('overdue')
+    // Due today is not overdue yet.
+    expect(invoiceStatus({ total: 100, paid: 0, dueOn: today }, today)).toBe('open')
+  })
+  it('balance in cents, never below 0', () => {
+    expect(invoiceBalance(50470, 20000.01)).toBe(30469.99)
+    expect(invoiceBalance(10, 10)).toBe(0)
+  })
+})
+
+describe('summarizeOwed', () => {
+  it('adds up what is left, overdue apart, per vendor', () => {
+    const s = summarizeOwed(
+      [
+        { vendorId: 'v1', total: 50470, paid: 20000, dueOn: '2026-11-20' },
+        { vendorId: 'v1', total: 100, paid: 100, dueOn: '2026-11-01' },
+        { vendorId: 'v2', total: 250.5, paid: 0, dueOn: '2026-12-29' },
+      ],
+      '2026-11-29',
+    )
+    expect(s.all).toEqual({ owed: 30720.5, overdue: 30470, openCount: 2, overdueCount: 1 })
+    expect(s.byVendor.v2).toEqual({ owed: 250.5, overdue: 0, openCount: 1, overdueCount: 0 })
+    expect(s.byVendor.v1.owed).toBe(30470)
+  })
+})
+
+describe('allocateOldestFirst', () => {
+  const invoices = [
+    { id: 'a', balance: 1000 },
+    { id: 'b', balance: 250.5 },
+    { id: 'c', balance: 400 },
+  ]
+  it('pays the oldest first, each up to its balance', () => {
+    expect(allocateOldestFirst(1100, invoices)).toEqual({
+      allocations: [
+        { receiptId: 'a', amount: 1000 },
+        { receiptId: 'b', amount: 100 },
+      ],
+      left: 0,
+    })
+  })
+  it('what is more than owed is left over', () => {
+    expect(allocateOldestFirst(2000, invoices).left).toBe(349.5)
+  })
+})

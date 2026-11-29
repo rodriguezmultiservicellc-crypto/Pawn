@@ -17,7 +17,7 @@ const money = (n: number | null | undefined): string =>
 const COLUMNS: ReadonlyArray<ReportPdfColumn<DailyRegisterRow>> = [
   // Cash by kind (loadDrawerCash), folded to fit the page: PAWN+ is pawn
   // payments and voided loans handed back; OTHER is repair payments less
-  // buys and consignor payouts. The CSV has every line on its own.
+  // buys, consignor payouts and vendors paid from the drawer. The CSV has every line on its own.
   { header: 'OPENED', width: '10%', cell: (r) => r.opened_at.slice(0, 16).replace('T', ' ') },
   { header: 'CLOSED', width: '10%', cell: (r) => (r.closed_at ?? '').slice(0, 16).replace('T', ' ') },
   { header: 'OPEN $', width: '7%', align: 'right', mono: true, cell: (r) => money(r.opening_cash) },
@@ -25,7 +25,7 @@ const COLUMNS: ReadonlyArray<ReportPdfColumn<DailyRegisterRow>> = [
   { header: 'REFUND−', width: '7%', align: 'right', mono: true, cell: (r) => money(r.cash_refunds) },
   { header: 'PAWN+', width: '7%', align: 'right', mono: true, cell: (r) => money(r.pawn_payments + r.pawn_loan_voids) },
   { header: 'LOANS−', width: '7%', align: 'right', mono: true, cell: (r) => money(r.pawn_loans) },
-  { header: 'OTHER', width: '7%', align: 'right', mono: true, cell: (r) => money(r.repair_payments - r.buys - r.consignment_payouts) },
+  { header: 'OTHER', width: '7%', align: 'right', mono: true, cell: (r) => money(r.repair_payments - r.buys - r.consignment_payouts - r.vendor_payments) },
   { header: 'NET', width: '7%', align: 'right', mono: true, cell: (r) => money(r.cash_net) },
   { header: 'CARD+', width: '7%', align: 'right', mono: true, cell: (r) => money(r.card_sales) },
   { header: 'EXP $', width: '7%', align: 'right', mono: true, cell: (r) => money(r.expected_cash) },

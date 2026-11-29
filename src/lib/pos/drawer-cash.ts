@@ -30,11 +30,17 @@
  *                        (repair_ticket_events.payment_method, patches/0113)
  *   OUT  buys            buy_payouts (patches/0113)
  *   OUT  consignment     consignment_payouts
+ *   OUT  vendorPayments  vendor_payments paid in cash FROM THE DRAWER
+ *                        (from_drawer, patches/0141), less those voided in
+ *                        the window (a void counts back on its own day,
+ *                        as a pawn payment's reversal does). Read with the
+ *                        admin client: the table has RLS on with no policy.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { allRows } from '@/lib/reports/all-rows'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 export type DrawerCashLines = {
   /** In. */
@@ -47,10 +53,11 @@ export type DrawerCashLines = {
   repairPayments: number
   buys: number
   consignment: number
+  vendorPayments: number
 }
 
 export const DRAWER_LINES_IN = ['posSales', 'pawnPayments', 'pawnLoanVoids', 'repairPayments'] as const
-export const DRAWER_LINES_OUT = ['posRefunds', 'pawnLoans', 'buys', 'consignment'] as const
+export const DRAWER_LINES_OUT = ['posRefunds', 'pawnLoans', 'buys', 'consignment', 'vendorPayments'] as const
 
 const r4 = (x: number): number => Math.round(x * 10000) / 10000
 const n = (v: number | string | null | undefined): number => {
@@ -59,7 +66,7 @@ const n = (v: number | string | null | undefined): number => {
 }
 
 export function emptyDrawerCash(): DrawerCashLines {
-  return { posSales: 0, posRefunds: 0, pawnPayments: 0, pawnLoans: 0, pawnLoanVoids: 0, repairPayments: 0, buys: 0, consignment: 0 }
+  return { posSales: 0, posRefunds: 0, pawnPayments: 0, pawnLoans: 0, pawnLoanVoids: 0, repairPayments: 0, buys: 0, consignment: 0, vendorPayments: 0 }
 }
 
 /** Cash in less cash out. */
@@ -90,6 +97,10 @@ export type DrawerCashInput = {
   repairPayments: Array<{ amount: number | string | null }>
   buyPayouts: Array<{ amount: number | string }>
   consignmentPayouts: Array<{ amount: number | string }>
+  /** Cash vendor payments taken from the drawer in the window. */
+  vendorPaymentsPaid: Array<{ amount: number | string }>
+  /** Those voided in the window (whenever they were paid). */
+  vendorPaymentsVoided: Array<{ amount: number | string }>
 }
 
 export function summarizeDrawerCash(i: DrawerCashInput): DrawerCashLines {
@@ -118,6 +129,7 @@ export function summarizeDrawerCash(i: DrawerCashInput): DrawerCashLines {
     repairPayments: sum(i.repairPayments, (e) => n(e.amount)),
     buys: sum(i.buyPayouts, (p) => n(p.amount)),
     consignment: sum(i.consignmentPayouts, (p) => n(p.amount)),
+    vendorPayments: r4(sum(i.vendorPaymentsPaid, (p) => n(p.amount)) - sum(i.vendorPaymentsVoided, (p) => n(p.amount))),
   }
 }
 
@@ -134,6 +146,9 @@ export async function loadDrawerCash(args: {
 }): Promise<DrawerCashLines> {
   const { supabase, tenantId, from } = args
   const to = args.to ?? new Date(Date.now() + 60_000).toISOString()
+  // vendor_payments has RLS on with no policy (patches/0141); the caller
+  // gated the tenant, and every query here filters by it.
+  const admin = createAdminClient()
 
   const [
     salePayments,
@@ -146,6 +161,8 @@ export async function loadDrawerCash(args: {
     repairPayments,
     buyPayouts,
     consignmentPayouts,
+    vendorPaymentsPaid,
+    vendorPaymentsVoided,
   ] = await Promise.all([
     allRows<{ amount: number }>('drawer_sale_payments', (a, b) =>
       supabase.from('sale_payments').select('amount, id').eq('tenant_id', tenantId)
@@ -198,6 +215,16 @@ export async function loadDrawerCash(args: {
         .eq('payout_method', 'cash')
         .gte('paid_at', from).lt('paid_at', to).order('id').range(a, b),
     ),
+    allRows<{ amount: number }>('drawer_vendor_payments', (a, b) =>
+      admin.from('vendor_payments').select('amount, id').eq('tenant_id', tenantId)
+        .eq('from_drawer', true)
+        .gte('created_at', from).lt('created_at', to).order('id').range(a, b),
+    ),
+    allRows<{ amount: number }>('drawer_vendor_payment_voids', (a, b) =>
+      admin.from('vendor_payments').select('amount, id').eq('tenant_id', tenantId)
+        .eq('from_drawer', true)
+        .gte('voided_at', from).lt('voided_at', to).order('id').range(a, b),
+    ),
   ])
 
   return summarizeDrawerCash({
@@ -213,5 +240,7 @@ export async function loadDrawerCash(args: {
     repairPayments,
     buyPayouts,
     consignmentPayouts,
+    vendorPaymentsPaid,
+    vendorPaymentsVoided,
   })
 }

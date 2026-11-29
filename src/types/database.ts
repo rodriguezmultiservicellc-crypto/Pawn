@@ -2913,13 +2913,17 @@ export type Database = {
           created_at: string
           created_by: string | null
           deleted_at: string | null
+          due_on: string
           id: string
           invoice_number: string | null
           item_count: number
+          net_days: number | null
           notes: string | null
+          paid_total: number
           receipt_number: string
           received_on: string
           tenant_id: string
+          terms: string
           total_cost: number
           vendor_id: string
         }
@@ -2927,13 +2931,17 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
+          due_on: string
           id?: string
           invoice_number?: string | null
           item_count: number
+          net_days?: number | null
           notes?: string | null
+          paid_total?: number
           receipt_number: string
           received_on: string
           tenant_id: string
+          terms?: string
           total_cost: number
           vendor_id: string
         }
@@ -2941,13 +2949,17 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
+          due_on?: string
           id?: string
           invoice_number?: string | null
           item_count?: number
+          net_days?: number | null
           notes?: string | null
+          paid_total?: number
           receipt_number?: string
           received_on?: string
           tenant_id?: string
+          terms?: string
           total_cost?: number
           vendor_id?: string
         }
@@ -8382,6 +8394,138 @@ export type Database = {
           },
         ]
       }
+      vendor_payment_allocations: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          payment_id: string
+          receipt_id: string
+          tenant_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          payment_id: string
+          receipt_id: string
+          tenant_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          payment_id?: string
+          receipt_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_payment_allocations_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_payment_allocations_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_payment_allocations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_payment_allocations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          from_drawer: boolean
+          id: string
+          method: string
+          notes: string | null
+          paid_on: string
+          payment_number: string
+          reference: string | null
+          tenant_id: string
+          vendor_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          from_drawer?: boolean
+          id?: string
+          method: string
+          notes?: string | null
+          paid_on: string
+          payment_number: string
+          reference?: string | null
+          tenant_id: string
+          vendor_id: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          from_drawer?: boolean
+          id?: string
+          method?: string
+          notes?: string | null
+          paid_on?: string
+          payment_number?: string
+          reference?: string | null
+          tenant_id?: string
+          vendor_id?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_payments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_payments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_payments_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendors: {
         Row: {
           contact_name: string | null
@@ -9376,6 +9520,19 @@ export type Database = {
       tenant_buy_hold_days: { Args: { p_tenant_id: string }; Returns: number }
       tenant_grace_days: { Args: { p_tenant_id: string }; Returns: number }
       tenant_today: { Args: { p_tenant_id: string }; Returns: string }
+      vendor_payment_record: {
+        Args: { p_actor: string; p_payment: Json; p_tenant_id: string }
+        Returns: string
+      }
+      vendor_payment_void: {
+        Args: {
+          p_actor: string
+          p_payment_id: string
+          p_reason: string
+          p_tenant_id: string
+        }
+        Returns: undefined
+      }
       write_market_data_point: {
         Args: {
           p_amount: number

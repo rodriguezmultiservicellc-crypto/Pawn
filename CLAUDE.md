@@ -658,6 +658,20 @@ Never kill node processes by image name — always by PID.
     - Owner / chain_admin / manager (`RECEIVING_ROLES`). The three tables
       have RLS on with NO policy: read with the admin client after
       `receivingContext()`.
+    - **What is owed to vendors** (patches/0141). A receipt has terms
+      (`due_on_receipt` | `net` + `net_days`) and `due_on`;
+      `inventory_receipts.paid_total` is written ONLY by
+      `vendor_payment_record` / `vendor_payment_void` (guard trigger, flag
+      `app.vendor_ap_write`) — never from app code. A `vendor_payments` row
+      can pay several invoices of one vendor (`vendor_payment_allocations`,
+      never more than an invoice's balance); payments are append-only and a
+      mistake is VOIDED with a reason. Paid at the counter = the payment
+      written inside `inventory_receipt_create`. Status / owed / oldest-first
+      split: `src/lib/inventory/payables.ts`.
+    - A cash vendor payment says whether it came out of the register drawer
+      (`from_drawer`, Eddy: ask each time). Only those are drawer cash: the
+      `vendorPayments` line of `loadDrawerCash` (rule 24), a void counting
+      back on its own day.
 
 ---
 

@@ -8,8 +8,17 @@ import { LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { VendorDialog } from '@/components/inventory/VendorDialog'
 import type { Vendor } from '@/lib/inventory/receiving'
 import { setVendorActiveAction } from '../actions'
+import { formatMoney } from '@/lib/format/money'
+import type { OwedSummary } from '@/lib/inventory/payables'
 
-export default function VendorsContent({ vendors: initial }: { vendors: Vendor[] }) {
+export default function VendorsContent({
+  vendors: initial,
+  owed,
+}: {
+  vendors: Vendor[]
+  /** What is owed to each vendor (summarizeOwed). */
+  owed: Record<string, OwedSummary>
+}) {
   const { t } = useI18n()
   const tr = t.inventory.receiving
   const tv = tr.vendors
@@ -45,13 +54,14 @@ export default function VendorsContent({ vendors: initial }: { vendors: Vendor[]
         {vendors.length === 0 ? (
           <p className="px-4 py-6 text-sm text-text-secondary">{tv.empty}</p>
         ) : (
-          <table className="w-full min-w-[720px] text-sm">
+          <table className="w-full min-w-[860px] text-sm">
             <thead className="bg-background">
               <tr className="text-left">
                 <th className={`${LABEL} px-4 py-2`}>{tv.name}</th>
                 <th className={`${LABEL} px-4 py-2`}>{tv.contact}</th>
                 <th className={`${LABEL} px-4 py-2`}>{tv.phone}</th>
                 <th className={`${LABEL} px-4 py-2`}>{tv.email}</th>
+                <th className={`${LABEL} px-4 py-2 text-right`}>{tr.pay.colOwed}</th>
                 <th className={`${LABEL} px-4 py-2`} />
                 <th className="px-4 py-2" />
               </tr>
@@ -61,7 +71,7 @@ export default function VendorsContent({ vendors: initial }: { vendors: Vendor[]
                 <tr key={v.id} className={`border-t border-border ${v.is_active ? '' : 'opacity-60'}`}>
                   <td className="px-4 py-2">
                     <Link
-                      href={`/inventory/receiving?vendor=${v.id}`}
+                      href={`/inventory/receiving/vendors/${v.id}`}
                       className="font-semibold text-blue hover:underline"
                     >
                       {v.name}
@@ -71,6 +81,20 @@ export default function VendorsContent({ vendors: initial }: { vendors: Vendor[]
                   <td className="px-4 py-2">{v.contact_name ?? '—'}</td>
                   <td className="px-4 py-2">{v.phone ?? '—'}</td>
                   <td className="px-4 py-2">{v.email ?? '—'}</td>
+                  <td className="px-4 py-2 text-right font-mono">
+                    {owed[v.id] ? (
+                      <>
+                        <span className="font-semibold text-foreground">{formatMoney(owed[v.id].owed)}</span>
+                        {owed[v.id].overdue > 0 ? (
+                          <span className="block text-xs text-danger">
+                            {tr.pay.overdue}: {formatMoney(owed[v.id].overdue)}
+                          </span>
+                        ) : null}
+                      </>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
                   <td className="px-4 py-2">
                     <span className={v.is_active ? 'text-success' : 'text-muted'}>{v.is_active ? tv.active : tv.inactive}</span>
                   </td>

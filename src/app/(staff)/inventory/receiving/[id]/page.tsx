@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { receivingContext } from '@/lib/inventory/receiving-server'
+import { loadInvoice, loadInvoices, loadPayments, receivingContext, shopToday } from '@/lib/inventory/receiving-server'
 import { loadTagTemplates } from '@/lib/labels/load'
 import { templateChoices } from '@/lib/labels/templates'
 import type { ReceiptPricing } from '@/lib/inventory/receiving'
@@ -20,14 +20,14 @@ export default async function ReceiptPage(props: {
 
   const { data: receipt } = await admin
     .from('inventory_receipts')
-    .select('id, receipt_number, invoice_number, received_on, notes, total_cost, item_count, created_by, vendor:vendors(name)')
+    .select('id, receipt_number, invoice_number, received_on, notes, total_cost, item_count, created_by, vendor_id, vendor:vendors(name)')
     .eq('tenant_id', tenantId)
     .eq('id', id)
     .is('deleted_at', null)
     .maybeSingle()
   if (!receipt) notFound()
 
-  const [{ data: lines }, { data: items }, { data: by }, templates] = await Promise.all([
+  const [{ data: lines }, { data: items }, { data: by }, templates, invoice, vendorInvoices, payments, today] = await Promise.all([
     admin
       .from('inventory_receipt_lines')
       .select('id, position, pricing, rate, group_grams, line_cost, item_count, label')
@@ -46,7 +46,14 @@ export default async function ReceiptPage(props: {
       ? admin.from('profiles').select('full_name, email').eq('id', receipt.created_by).maybeSingle()
       : Promise.resolve({ data: null }),
     loadTagTemplates(ctx.supabase, tenantId),
+    // What is owed on it (patches/0141), and the vendor's other invoices
+    // so one payment can pay several.
+    loadInvoice(admin, tenantId, id),
+    loadInvoices(admin, tenantId, receipt.vendor_id),
+    loadPayments(admin, tenantId, { receiptId: id }),
+    shopToday(ctx, tenantId),
   ])
+  if (!invoice) notFound()
 
   const groups: ReceiptGroupView[] = (lines ?? []).map((l) => ({
     id: l.id,
@@ -87,6 +94,10 @@ export default async function ReceiptPage(props: {
       groups={groups}
       tagChoices={templateChoices(templates, 'inventory')}
       justReceived={justReceived === '1'}
+      invoice={invoice}
+      vendorInvoices={vendorInvoices}
+      payments={payments}
+      today={today}
     />
   )
 }

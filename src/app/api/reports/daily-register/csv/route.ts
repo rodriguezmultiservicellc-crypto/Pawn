@@ -22,6 +22,7 @@ const COLUMNS: ReadonlyArray<CsvColumn<DailyRegisterRow>> = [
   { header: 'repair_payments', value: 'repair_payments' },
   { header: 'buys', value: 'buys' },
   { header: 'consignment_payouts', value: 'consignment_payouts' },
+  { header: 'vendor_payments', value: 'vendor_payments' },
   { header: 'cash_net', value: 'cash_net' },
   { header: 'card_sales', value: 'card_sales' },
   { header: 'card_refunds', value: 'card_refunds' },

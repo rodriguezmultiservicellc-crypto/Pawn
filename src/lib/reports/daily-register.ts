@@ -32,6 +32,8 @@ export type DailyRegisterRow = {
   repair_payments: number
   buys: number
   consignment_payouts: number
+  /** Vendors paid in cash from the drawer (patches/0141). */
+  vendor_payments: number
   /** Cash in less cash out while the drawer was open. */
   cash_net: number
   card_sales: number
@@ -120,6 +122,7 @@ export async function getDailyRegister(args: {
       repair_payments: cash.repairPayments,
       buys: cash.buys,
       consignment_payouts: cash.consignment,
+      vendor_payments: cash.vendorPayments,
       cash_net: drawerCashNet(cash),
       card_sales: a.cardSales,
       card_refunds: a.cardRefunds,

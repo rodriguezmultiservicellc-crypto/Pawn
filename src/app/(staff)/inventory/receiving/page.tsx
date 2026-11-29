@@ -1,40 +1,41 @@
-import { loadVendors, receivingContext } from '@/lib/inventory/receiving-server'
-import ReceivingList, { type ReceiptRow } from './list'
+import { loadInvoices, loadVendors, receivingContext, shopToday } from '@/lib/inventory/receiving-server'
+import { invoiceStatus, summarizeOwed } from '@/lib/inventory/payables'
+import ReceivingList, { type ReceivingFilter } from './list'
 
 const UUID = /^[0-9a-f-]{36}$/i
+const FILTERS: ReadonlyArray<ReceivingFilter> = ['all', 'unpaid', 'overdue', 'paid']
 
-/** /inventory/receiving — every delivery received from a vendor (patches/0140). */
-export default async function ReceivingPage(props: { searchParams: Promise<{ vendor?: string }> }) {
-  const { tenantId, admin } = await receivingContext()
+/** /inventory/receiving — every delivery received from a vendor, and what is
+ *  still owed on it (patches/0140-0141). */
+export default async function ReceivingPage(props: { searchParams: Promise<{ vendor?: string; status?: string }> }) {
+  const { ctx, tenantId, admin } = await receivingContext()
   const params = await props.searchParams
   const vendorFilter = params.vendor && UUID.test(params.vendor) ? params.vendor : null
+  const statusFilter = FILTERS.includes(params.status as ReceivingFilter) ? (params.status as ReceivingFilter) : 'all'
 
-  let query = admin
-    .from('inventory_receipts')
-    .select('id, receipt_number, invoice_number, received_on, total_cost, item_count, vendor:vendors(name)')
-    .eq('tenant_id', tenantId)
-    .is('deleted_at', null)
-    .order('received_on', { ascending: false })
-    .order('created_at', { ascending: false })
-    .limit(200)
-  if (vendorFilter) query = query.eq('vendor_id', vendorFilter)
-
-  const [{ data }, vendors] = await Promise.all([query, loadVendors(tenantId)])
-  const rows: ReceiptRow[] = (data ?? []).map((r) => ({
-    id: r.id,
-    receipt_number: r.receipt_number,
-    invoice_number: r.invoice_number,
-    received_on: r.received_on,
-    total_cost: Number(r.total_cost),
-    item_count: r.item_count,
-    vendor: (r.vendor as unknown as { name: string } | null)?.name ?? '—',
-  }))
+  const [invoices, vendors, today] = await Promise.all([
+    loadInvoices(admin, tenantId, vendorFilter),
+    loadVendors(tenantId),
+    shopToday(ctx, tenantId),
+  ])
+  const owed = summarizeOwed(
+    invoices.map((i) => ({ vendorId: i.vendor_id, total: i.total, paid: i.paid, dueOn: i.due_on })),
+    today,
+  ).all
+  const rows = invoices.filter((i) => {
+    if (statusFilter === 'all') return true
+    const s = invoiceStatus({ total: i.total, paid: i.paid, dueOn: i.due_on }, today)
+    return statusFilter === 'paid' ? s === 'paid' : statusFilter === 'overdue' ? s === 'overdue' : s !== 'paid'
+  })
 
   return (
     <ReceivingList
-      rows={rows}
+      rows={rows.slice(0, 500)}
+      owed={owed}
+      today={today}
       vendors={vendors.map((v) => ({ id: v.id, name: v.name }))}
       vendorFilter={vendorFilter}
+      statusFilter={statusFilter}
     />
   )
 }

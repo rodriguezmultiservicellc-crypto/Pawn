@@ -1,9 +1,18 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
-import { LABEL } from '@/lib/ui/ledger'
+import { LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
+import {
+  ChangeTermsDialog,
+  InvoiceStatusBadge,
+  PaymentsTable,
+  VendorPaymentDialog,
+  useTermsText,
+} from '@/components/inventory/Payables'
+import { invoiceBalance, type InvoiceView, type PaymentView } from '@/lib/inventory/payables'
 import { formatMoney } from '@/lib/format/money'
 import PrintTagsMenu from '@/components/labels/PrintTagsMenu'
 import { inventoryCategoryOptions, inventoryMetalOptions, inventoryStatusLabel } from '@/components/inventory/options'
@@ -40,6 +49,10 @@ export default function ReceiptView({
   groups,
   tagChoices,
   justReceived,
+  invoice,
+  vendorInvoices,
+  payments,
+  today,
 }: {
   receipt: {
     receipt_number: string
@@ -54,9 +67,18 @@ export default function ReceiptView({
   groups: ReceiptGroupView[]
   tagChoices: TemplateChoice[]
   justReceived: boolean
+  invoice: InvoiceView
+  /** The vendor's invoices, so one payment can pay several. */
+  vendorInvoices: InvoiceView[]
+  payments: PaymentView[]
+  today: string
 }) {
   const { t } = useI18n()
   const tr = t.inventory.receiving
+  const tp = tr.pay
+  const termsText = useTermsText()
+  const [dialog, setDialog] = useState<'pay' | 'terms' | null>(null)
+  const balance = invoiceBalance(invoice.total, invoice.paid)
   const categories = inventoryCategoryOptions(t.inventory)
   const metals = inventoryMetalOptions(t.inventory)
   const ids = groups.flatMap((g) => g.items.map((i) => i.id))
@@ -135,6 +157,60 @@ export default function ReceiptView({
           <dd className="font-mono text-lg font-bold text-foreground">{formatMoney(receipt.total_cost)}</dd>
         </div>
       </dl>
+
+      {/* ── Payment (patches/0141) ─────────────────────────────────────── */}
+      <section className="rounded-xl border border-border bg-card">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-base font-bold text-foreground">{tp.title}</h2>
+            <InvoiceStatusBadge invoice={invoice} today={today} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setDialog('terms')} className={`${OUTLINE_BTN} h-9 px-3`}>
+              {tp.changeTerms}
+            </button>
+            {balance > 0 ? (
+              <button type="button" onClick={() => setDialog('pay')} className={`${PRIMARY_BTN} h-9 px-3`}>
+                {tp.recordPayment}
+              </button>
+            ) : null}
+          </div>
+        </header>
+        <dl className="grid grid-cols-2 gap-3 px-4 py-3 text-sm sm:grid-cols-4">
+          <div>
+            <dt className={LABEL}>{tp.terms}</dt>
+            <dd className="text-foreground">{termsText(invoice.terms, invoice.net_days)}</dd>
+          </div>
+          <div>
+            <dt className={LABEL}>{tp.colDue}</dt>
+            <dd className={balance > 0 && invoice.due_on < today ? 'font-semibold text-danger' : 'text-foreground'}>
+              {invoice.due_on}
+            </dd>
+          </div>
+          <div>
+            <dt className={LABEL}>{tp.colPaid}</dt>
+            <dd className="font-mono text-foreground">{formatMoney(invoice.paid)}</dd>
+          </div>
+          <div>
+            <dt className={LABEL}>{tp.colBalance}</dt>
+            <dd className="font-mono text-lg font-bold text-foreground">{formatMoney(balance)}</dd>
+          </div>
+        </dl>
+        <div className="border-t border-border">
+          <h3 className={`${LABEL} px-4 pt-3`}>{tp.payments}</h3>
+          <PaymentsTable payments={payments} receiptId={invoice.id} />
+        </div>
+      </section>
+      {dialog === 'pay' ? (
+        <VendorPaymentDialog
+          vendor={{ id: invoice.vendor_id, name: invoice.vendor }}
+          invoices={vendorInvoices}
+          focusReceiptId={invoice.id}
+          today={today}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog === 'terms' ? <ChangeTermsDialog invoice={invoice} onClose={() => setDialog(null)} /> : null}
 
       {groups.map((g, gi) => (
         <section key={g.id} className="rounded-xl border border-border bg-card">
