@@ -10,6 +10,7 @@ import {
   CALC_METALS,
   CALC_ROWS,
   CALC_UNITS,
+  calcBuyRatePct,
   calcValue,
   isCalcMetal,
   parseAmount,
@@ -21,21 +22,23 @@ import type { MetalType } from '@/types/database-aliases'
 type CalcMetal = { metal: MetalType; pureOz: number | null }
 
 /**
- * Live metals popup: type a weight per purity, read the value at a percent
- * of market. Display only — nothing is saved; the percent starts at the
- * shop's dashboard display percent and can be changed for this quote.
+ * Live metals popup: type a weight per purity, read the value. Each row opens
+ * at the shop's BUYING rate for that purity (Eddy, 2026-11-29 — the
+ * dashboard shows spot, the calculator quotes what a buy pays). A percent
+ * typed in the box replaces it on every row for this quote; blank = back to
+ * the buying rates. Nothing is saved.
  */
 export function MetalCalculator({
   metals,
   initialMetal,
-  displayPct,
+  payRates,
   updatedAt,
   onClose,
 }: {
   metals: ReadonlyArray<CalcMetal>
   initialMetal: MetalType
-  /** Shop display fraction (1 = spot). */
-  displayPct: number
+  /** spot_price_overrides.multiplier by spotKey (loadPayAndSellRates). */
+  payRates: Readonly<Record<string, number>>
   updatedAt: string | null
   onClose: () => void
 }) {
@@ -43,7 +46,8 @@ export function MetalCalculator({
   const c = t.dashboard.calc
   const [metal, setMetal] = useState<SpotMetal>(isCalcMetal(initialMetal) ? initialMetal : 'gold')
   const [unit, setUnit] = useState<WeightUnit>('ozt')
-  const [pctRaw, setPctRaw] = useState(String(Math.round(displayPct * 10000) / 100))
+  /** Blank = each row at its buying rate. */
+  const [pctRaw, setPctRaw] = useState('')
   // Weight per metal + row key, so switching tabs keeps what was typed.
   const [weights, setWeights] = useState<Record<string, string>>({})
 
@@ -57,15 +61,20 @@ export function MetalCalculator({
 
   const available = CALC_METALS.filter((m) => metals.some((x) => x.metal === m))
   const pureOz = metals.find((x) => x.metal === metal)?.pureOz ?? null
-  const pct = parseAmount(pctRaw)
+  const typedPct = pctRaw.trim() === '' ? null : parseAmount(pctRaw)
   const rows = CALC_ROWS[metal]
+  /** The percent each row is figured at: the typed one, else its buying rate. */
+  const rowPcts = useMemo(
+    () => rows.map((r) => (pctRaw.trim() === '' ? calcBuyRatePct(metal, r, payRates) : typedPct)),
+    [rows, metal, payRates, pctRaw, typedPct],
+  )
 
   const values = useMemo(
     () =>
-      rows.map((r) =>
-        calcValue(parseAmount(weights[`${metal}:${r.key}`] ?? ''), unit, pureOz, r.fineness, pct),
+      rows.map((r, i) =>
+        calcValue(parseAmount(weights[`${metal}:${r.key}`] ?? ''), unit, pureOz, r.fineness, rowPcts[i]),
       ),
-    [rows, weights, metal, unit, pureOz, pct],
+    [rows, weights, metal, unit, pureOz, rowPcts],
   )
   const total = values.reduce<number>((s, v) => s + (v ?? 0), 0)
   const anyValue = values.some((v) => v != null)
@@ -141,12 +150,22 @@ export function MetalCalculator({
                     step="0.01"
                     min="0"
                     value={pctRaw}
+                    placeholder={c.buyRate}
                     onChange={(e) => setPctRaw(e.target.value)}
-                    className={`${inputCls} w-24 text-right`}
+                    className={`${inputCls} w-40 text-right`}
                   />
                   <span className="text-sm text-muted">%</span>
                 </span>
               </label>
+              {pctRaw.trim() !== '' ? (
+                <button
+                  type="button"
+                  onClick={() => setPctRaw('')}
+                  className="h-11 text-sm font-semibold text-blue hover:text-blue-2 hover:underline"
+                >
+                  {c.useBuyRate}
+                </button>
+              ) : null}
               <label className="block text-sm">
                 <span className="block text-[11px] font-semibold text-muted">{c.unit}</span>
                 <select
@@ -170,6 +189,7 @@ export function MetalCalculator({
                 <tr>
                   <th className="px-3 py-2">{c.colWeight}</th>
                   <th className="px-3 py-2">{c.colPurity}</th>
+                  <th className="px-3 py-2 text-right">{c.colRate}</th>
                   <th className="px-3 py-2 text-right">{c.colValue}</th>
                 </tr>
               </thead>
@@ -200,6 +220,9 @@ export function MetalCalculator({
                           {(r.fineness * 1000).toFixed(1).replace(/\.0$/, '')}
                         </span>
                       </td>
+                      <td className="px-3 py-1.5 text-right font-mono text-xs tabular-nums text-muted">
+                        {rowPcts[i] == null ? '—' : `${rowPcts[i]}%`}
+                      </td>
                       <td className="px-3 py-1.5 text-right font-mono tabular-nums text-foreground">
                         {values[i] == null ? '—' : formatMoney(values[i])}
                       </td>
@@ -209,7 +232,7 @@ export function MetalCalculator({
               </tbody>
               <tfoot>
                 <tr className="border-t-2 border-foreground">
-                  <td className="px-3 py-2 text-sm font-bold text-foreground" colSpan={2}>
+                  <td className="px-3 py-2 text-sm font-bold text-foreground" colSpan={3}>
                     {c.total}
                   </td>
                   <td className="px-3 py-2 text-right font-mono text-lg font-bold tabular-nums text-foreground">

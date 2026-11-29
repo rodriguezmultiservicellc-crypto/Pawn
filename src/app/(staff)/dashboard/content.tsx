@@ -92,6 +92,7 @@ export default function DashboardContent({
   library,
   activeLoanCount,
   metalsStrip,
+  payRates,
   todayCard,
   pledgeAlert,
   onlineOrdersWaiting,
@@ -107,6 +108,8 @@ export default function DashboardContent({
   library: Library
   activeLoanCount: number
   metalsStrip: MetalsStripData
+  /** Buying rates for the calculator popup (spot_price_overrides by spotKey). */
+  payRates: Record<string, number>
   todayCard: TodayCard
   pledgeAlert: PledgeAlert | null
   onlineOrdersWaiting: number
@@ -142,7 +145,7 @@ export default function DashboardContent({
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
         <aside className="xl:sticky xl:top-4 xl:order-2 xl:pt-4">
           {/* Live metals (brief Phase 4.4) */}
-          <MetalsStrip initial={metalsStrip} />
+          <MetalsStrip initial={metalsStrip} payRates={payRates} />
         </aside>
         <div className="min-w-0 space-y-2 xl:order-1">
 
@@ -379,7 +382,7 @@ export default function DashboardContent({
  * (same 24h rule as the buy / sell counters) so a clerk sees it before
  * quoting anything.
  */
-function MetalsStrip({ initial }: { initial: MetalsStripData }) {
+function MetalsStrip({ initial, payRates }: { initial: MetalsStripData; payRates: Record<string, number> }) {
   const { t } = useI18n()
   const d = t.dashboard
   const [calcMetal, setCalcMetal] = useState<MetalType | null>(null)
@@ -453,7 +456,7 @@ function MetalsStrip({ initial }: { initial: MetalsStripData }) {
         <MetalCalculator
           metals={metals}
           initialMetal={calcMetal}
-          displayPct={displayPct}
+          payRates={payRates}
           updatedAt={updatedAt}
           onClose={() => setCalcMetal(null)}
         />

@@ -6,6 +6,7 @@ import DashboardContent, {
 } from './content'
 import { todayDateString, daysBetween, payoffBalance } from '@/lib/pawn/math'
 import { loadDisplayPct, loadMetalsStrip } from '@/lib/spot-prices/strip'
+import { loadPayAndSellRates } from '@/lib/metal-counter/rates'
 import { COUNT_RESOLVE_ROLES } from '@/lib/counts/types'
 import { loadPledgeAlert } from '@/lib/counts/server'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
@@ -83,7 +84,12 @@ export default async function DashboardPage() {
 
   // Metals strip (brief Phase 4.4) — platform-wide feed, no tenant data.
   // Shown at the shop's display percent of spot (settings, 0083).
-  const strip = await loadMetalsStrip(await loadDisplayPct(ctx.supabase, ctx.tenantId))
+  // The calculator popup opens at the shop's buying rates (the same pay
+  // rates Buy outright uses), not at the display percent.
+  const [strip, { pay: payRates }] = await Promise.all([
+    loadDisplayPct(ctx.supabase, ctx.tenantId).then(loadMetalsStrip),
+    loadPayAndSellRates(ctx.tenantId),
+  ])
 
   // ── Repair (gated) ─────────────────────────────────────────────────────────
   let readyForPickupCount = 0
@@ -338,6 +344,7 @@ export default async function DashboardPage() {
       loansDueSoon={loansDueSoon}
       activity={activity}
       metalsStrip={strip}
+      payRates={payRates}
       todayCard={{
         repairsPromised: repairsPromisedToday,
         pickupsReady: readyForPickupCount,

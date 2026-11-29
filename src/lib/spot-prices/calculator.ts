@@ -5,11 +5,14 @@
  *
  * The spot feed stores purity-expanded rows (refresh.ts PURITY_MAP), so the
  * caller passes the PURE-metal spot (stored price ÷ that row's multiplier).
- * Display only — buy / sell / melt keep using spot_price_overrides.
+ * Each row opens at the shop's buying rate for that purity
+ * (calcBuyRatePct); a percent typed in the popup replaces it on every row.
+ * Quote only — nothing is saved.
  */
 
 import { GRAMS_PER, type WeightUnit } from '@/lib/bench/weight'
 import type { SpotMetal } from './sources/types'
+import { purityFromItem, spotKey } from './purity'
 
 export const CALC_METALS: ReadonlyArray<SpotMetal> = ['gold', 'silver', 'platinum', 'palladium']
 
@@ -57,6 +60,19 @@ export const CALC_ROWS: Readonly<Record<SpotMetal, ReadonlyArray<CalcRow>>> = {
 }
 
 export const CALC_UNITS: ReadonlyArray<WeightUnit> = ['ozt', 'g', 'dwt']
+
+/**
+ * The shop's buying rate for one calculator row, in percent: the pay rate of
+ * the spot bucket a buy of that purity is priced from (purityFromItem — 12K
+ * pays the 14K rate, 800 silver the sterling rate), 100 when the shop set
+ * none. `pay` is spot_price_overrides.multiplier keyed by spotKey.
+ */
+export function calcBuyRatePct(metal: SpotMetal, row: CalcRow, pay: Readonly<Record<string, number>>): number {
+  const karat = metal === 'gold' ? row.fineness * 24 : row.fineness * 1000
+  const bucket = purityFromItem({ metal, karat })
+  const rate = bucket ? pay[spotKey(metal, bucket)] : undefined
+  return Math.round((rate ?? 1) * 10000) / 100
+}
 
 /** Parse a typed weight / percent; null for blank, junk or negative. */
 export function parseAmount(raw: string): number | null {

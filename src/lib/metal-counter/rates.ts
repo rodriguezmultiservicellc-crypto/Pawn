@@ -16,13 +16,9 @@ export const COUNTER_COMBOS = COUNTER_COMBOS_CLIENT
  * time to freeze spot_per_gram / rate_multiplier on the ledger rows.
  */
 export async function loadRateMaps(tenantId: string): Promise<RateMaps> {
-  const admin = createAdminClient()
-  const [spotMap, overridesRes] = await Promise.all([
+  const [spotMap, { pay, sell }] = await Promise.all([
     getLatestSpotPrices(COUNTER_COMBOS),
-    admin
-      .from('spot_price_overrides')
-      .select('metal_type, purity, multiplier, sell_multiplier')
-      .eq('tenant_id', tenantId),
+    loadPayAndSellRates(tenantId),
   ])
 
   const spot: Record<string, number> = {}
@@ -32,6 +28,24 @@ export async function loadRateMaps(tenantId: string): Promise<RateMaps> {
       if (Number.isFinite(n)) spot[key] = n
     }
   }
+
+  return { spot, pay, sell }
+}
+
+/**
+ * This tenant's pay and sell fractions of spot per (metal, purity) bucket
+ * (spot_price_overrides, keyed by spotKey). A bucket with no row is absent —
+ * the caller's default is 1.0 (100% of spot). Also feeds the dashboard metal
+ * calculator, so it opens at the same rates a buy pays.
+ */
+export async function loadPayAndSellRates(
+  tenantId: string,
+): Promise<Pick<RateMaps, 'pay' | 'sell'>> {
+  const admin = createAdminClient()
+  const overridesRes = await admin
+    .from('spot_price_overrides')
+    .select('metal_type, purity, multiplier, sell_multiplier')
+    .eq('tenant_id', tenantId)
 
   const pay: Record<string, number> = {}
   const sell: Record<string, number> = {}
@@ -48,5 +62,5 @@ export async function loadRateMaps(tenantId: string): Promise<RateMaps> {
     }
   }
 
-  return { spot, pay, sell }
+  return { pay, sell }
 }

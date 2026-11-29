@@ -166,6 +166,11 @@ const ROUTES = [
   ['pawn aging', '/reports/pawn-aging'],
   ['pawn audit', '/reports/pawn-audit'],
   ['dashboard', '/dashboard'],
+  // The metal calculator opens at the buying rates; type 1 oz t of 14K.
+  ['dashboard metal calculator', '/dashboard', async (page) => {
+    await page.getByTitle(/^(Open the metal calculator|Abrir la calculadora de metales)$/).first().click()
+    await page.getByRole('dialog').locator('tbody input').nth(3).fill('1')
+  }],
   ['customers', '/customers'],
   ['customers merge', '/customers/merge'],
   ['sale history', '/pos/sales'],
