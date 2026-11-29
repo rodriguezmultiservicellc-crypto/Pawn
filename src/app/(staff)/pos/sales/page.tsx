@@ -4,6 +4,7 @@ import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { dayStartInTimezone } from '@/lib/jurisdictions/rules'
 import { addDaysIso } from '@/lib/pawn/math'
 import { toMoney } from '@/lib/pos/cart'
+import { customerSearchFilters } from '@/lib/customers/search'
 import type { SaleKind, SaleStatus } from '@/types/database-aliases'
 import SaleHistoryContent, { type SaleHistoryRow } from './content'
 
@@ -54,26 +55,81 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
   // Date range is the shop's calendar day, not UTC's (CLAUDE.md rule 18).
   const { timezone } = await loadTenantRules(ctx.supabase, ctx.tenantId)
 
-  let query = ctx.supabase
-    .from('sales')
-    .select(
-      `id, sale_number, sale_kind, status, total, paid_total, completed_at, created_at, customer_id,
-       customer:customers(id, first_name, last_name)`,
-      { count: 'exact' },
-    )
-    .eq('tenant_id', ctx.tenantId)
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
-    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
+  const tenantId: string = ctx.tenantId
+  const SALE_COLUMNS = 'id, sale_number, sale_kind, status, total, paid_total, completed_at, created_at, customer_id'
+  type ListedCustomer = { id: string; first_name: string; last_name: string }
+  type ListedSale = {
+    id: string
+    sale_number: string | null
+    sale_kind: string
+    status: string
+    total: number | string
+    paid_total: number | string
+    completed_at: string | null
+    created_at: string
+    customer_id: string | null
+    customer: ListedCustomer | null
+  }
 
-  if (status) query = query.eq('status', status)
-  if (kind) query = query.eq('sale_kind', kind)
-  if (customer) query = query.eq('customer_id', customer)
-  if (from) query = query.gte('created_at', dayStartInTimezone(from, timezone))
-  if (to) query = query.lt('created_at', dayStartInTimezone(addDaysIso(to, 1), timezone))
-  if (q) query = query.ilike('sale_number', `%${q}%`)
+  /** The sales list with every filter but the search box applied. */
+  const filtered = (select: string, head = false) => {
+    let query = ctx.supabase
+      .from('sales')
+      .select(select, { count: 'exact', head })
+      .eq('tenant_id', tenantId)
+      .is('deleted_at', null)
+    if (status) query = query.eq('status', status)
+    if (kind) query = query.eq('sale_kind', kind)
+    if (customer) query = query.eq('customer_id', customer)
+    if (from) query = query.gte('created_at', dayStartInTimezone(from, timezone))
+    if (to) query = query.lt('created_at', dayStartInTimezone(addDaysIso(to, 1), timezone))
+    return query
+  }
 
-  const { data, count } = await query
+  let sales: ListedSale[]
+  let total: number
+  if (!q) {
+    const { data, count } = await filtered(`${SALE_COLUMNS}, customer:customers(id, first_name, last_name)`)
+      .order('created_at', { ascending: false })
+      .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
+    sales = (data ?? []) as unknown as ListedSale[]
+    total = count ?? sales.length
+  } else {
+    // Search: the sale number OR the customer (name / phone, one filter per
+    // word, as /pawn and the header search). The customer is in another
+    // table, so these are two queries, merged. Each returns the first
+    // `page` pages, so the merged list is right for the page asked.
+    // Total = by number + by customer − both (a sale matching both is
+    // counted once).
+    const nameFilters = customerSearchFilters(q, ['first_name', 'last_name', 'phone'])
+    const withName = (select: string, head = false) => {
+      let query = filtered(`${select}, customers!inner(id, first_name, last_name)`, head)
+      for (const f of nameFilters) query = query.or(f, { referencedTable: 'customers' })
+      return query
+    }
+    const upTo = Math.min(page * PAGE_SIZE, 1000) - 1
+    const number = `%${q}%`
+    const empty = { data: [], count: 0 }
+    const [byNumber, byName, both] = await Promise.all([
+      filtered(`${SALE_COLUMNS}, customer:customers(id, first_name, last_name)`)
+        .ilike('sale_number', number)
+        .order('created_at', { ascending: false })
+        .range(0, upTo),
+      nameFilters.length
+        ? withName(SALE_COLUMNS).order('created_at', { ascending: false }).range(0, upTo)
+        : Promise.resolve(empty),
+      nameFilters.length ? withName('id', true).ilike('sale_number', number) : Promise.resolve(empty),
+    ])
+    const merged = new Map<string, ListedSale>()
+    for (const s of (byNumber.data ?? []) as unknown as ListedSale[]) merged.set(s.id, s)
+    for (const s of (byName.data ?? []) as unknown as Array<ListedSale & { customers: ListedCustomer | null }>) {
+      if (!merged.has(s.id)) merged.set(s.id, { ...s, customer: s.customers })
+    }
+    sales = [...merged.values()]
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+      .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+    total = (byNumber.count ?? 0) + (byName.count ?? 0) - (both.count ?? 0)
+  }
 
   let customerName: string | null = null
   if (customer) {
@@ -86,8 +142,8 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
     customerName = c ? `${c.last_name}, ${c.first_name}` : null
   }
 
-  const rows: SaleHistoryRow[] = (data ?? []).map((s) => {
-    const c = (s as unknown as { customer: { id: string; first_name: string; last_name: string } | null }).customer
+  const rows: SaleHistoryRow[] = sales.map((s) => {
+    const c = s.customer
     return {
       id: s.id,
       sale_number: s.sale_number ?? '',
@@ -104,7 +160,7 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
   return (
     <SaleHistoryContent
       rows={rows}
-      total={count ?? rows.length}
+      total={total}
       page={page}
       pageSize={PAGE_SIZE}
       filters={{ status, kind, customer, from, to, q }}

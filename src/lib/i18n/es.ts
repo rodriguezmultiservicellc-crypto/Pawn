@@ -3128,6 +3128,7 @@ export const es: Dictionary = {
     history: {
       title: 'Historial de ventas',
       saleNumber: 'Venta #',
+      searchLabel: 'Venta # o cliente',
       date: 'Fecha',
       status: 'Estado',
       kind: 'Tipo',

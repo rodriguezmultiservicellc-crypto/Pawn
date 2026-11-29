@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { addDaysIso, todayDateString } from '@/lib/pawn/math'
 import RepairContent, { type RepairListRow } from './content'
+import { customerSearchFilters } from '@/lib/customers/search'
 import type {
   RepairStatus,
   ServiceType,
@@ -75,60 +76,95 @@ export default async function RepairListPage(props: {
   const today = todayDateString()
   const in7 = addDaysIso(today, 7)
 
-  let query = ctx.supabase
-    .from('repair_tickets')
-    .select(
-      `id, ticket_number, customer_id, service_type, title, promised_date, status,
+  const tenantId: string = ctx.tenantId
+  const TICKET_COLUMNS = `id, ticket_number, customer_id, service_type, title, promised_date, status,
        quote_amount, deposit_amount, balance_due, paid_amount,
-       assigned_to, is_locked, created_at, updated_at,
-       customer:customers(id, first_name, last_name, phone)`,
-    )
-    .eq('tenant_id', ctx.tenantId)
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
-    .limit(200)
-
-  if (statusFilter === 'active') {
-    query = query.in('status', NON_TERMINAL_STATUSES)
-  } else if (
-    statusFilter === 'intake' ||
-    statusFilter === 'quoted' ||
-    statusFilter === 'awaiting_approval' ||
-    statusFilter === 'assigned' ||
-    statusFilter === 'in_progress' ||
-    statusFilter === 'needs_parts' ||
-    statusFilter === 'tech_qa' ||
-    statusFilter === 'ready' ||
-    statusFilter === 'picked_up' ||
-    statusFilter === 'abandoned' ||
-    statusFilter === 'voided'
-  ) {
-    query = query.eq('status', statusFilter)
+       assigned_to, is_locked, created_at, updated_at`
+  const CUSTOMER_COLUMNS = 'id, first_name, last_name, phone'
+  type ListedCustomer = { id: string; first_name: string; last_name: string; phone: string | null }
+  type ListedTicket = {
+    id: string
+    ticket_number: string | null
+    customer_id: string
+    service_type: ServiceType
+    title: string
+    promised_date: string | null
+    status: RepairStatus
+    quote_amount: number | string | null
+    balance_due: number | string | null
+    assigned_to: string | null
+    is_locked: boolean
+    created_at: string
+    customer: ListedCustomer | null
   }
 
-  if (dueWindow === 'overdue') {
-    query = query
-      .lt('promised_date', today)
-      .in('status', NON_TERMINAL_STATUSES)
-  } else if (dueWindow === 'dueSoon7') {
-    query = query
-      .gte('promised_date', today)
-      .lte('promised_date', in7)
-      .in('status', NON_TERMINAL_STATUSES)
+  /** The list query with every filter but the search box applied. */
+  const listQuery = (select: string) => {
+    let query = ctx.supabase
+      .from('repair_tickets')
+      .select(select)
+      .eq('tenant_id', tenantId)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .limit(200)
+
+    if (statusFilter === 'active') {
+      query = query.in('status', NON_TERMINAL_STATUSES)
+    } else if (
+      statusFilter === 'intake' ||
+      statusFilter === 'quoted' ||
+      statusFilter === 'awaiting_approval' ||
+      statusFilter === 'assigned' ||
+      statusFilter === 'in_progress' ||
+      statusFilter === 'needs_parts' ||
+      statusFilter === 'tech_qa' ||
+      statusFilter === 'ready' ||
+      statusFilter === 'picked_up' ||
+      statusFilter === 'abandoned' ||
+      statusFilter === 'voided'
+    ) {
+      query = query.eq('status', statusFilter)
+    }
+
+    if (dueWindow === 'overdue') {
+      query = query.lt('promised_date', today).in('status', NON_TERMINAL_STATUSES)
+    } else if (dueWindow === 'dueSoon7') {
+      query = query.gte('promised_date', today).lte('promised_date', in7).in('status', NON_TERMINAL_STATUSES)
+    }
+
+    if (customerFilter) query = query.eq('customer_id', customerFilter)
+    if (serviceTypeFilter) query = query.eq('service_type', serviceTypeFilter)
+    if (assignedToFilter) query = query.eq('assigned_to', assignedToFilter)
+    return query
   }
 
-  if (customerFilter) query = query.eq('customer_id', customerFilter)
-  if (serviceTypeFilter) query = query.eq('service_type', serviceTypeFilter)
-  if (assignedToFilter) query = query.eq('assigned_to', assignedToFilter)
-
-  if (q) {
-    const escaped = q.replace(/[%_]/g, (m) => '\\' + m)
-    query = query.or(
-      `ticket_number.ilike.%${escaped}%,title.ilike.%${escaped}%`,
-    )
+  // Search: ticket number or title, OR the customer (name / phone, one
+  // filter per word). The customer is in another table, so these are two
+  // queries, merged — as /pawn and the header search do. (Filtering the
+  // customer name after a ticket / title query, the earlier behaviour,
+  // could never find a customer.)
+  let tickets: ListedTicket[]
+  if (!q) {
+    const { data } = await listQuery(`${TICKET_COLUMNS}, customer:customers(${CUSTOMER_COLUMNS})`)
+    tickets = (data ?? []) as unknown as ListedTicket[]
+  } else {
+    const like = `%${q.replace(/[,()]/g, '').replace(/[%_\\]/g, (m) => '\\' + m)}%`
+    const nameFilters = customerSearchFilters(q, ['first_name', 'last_name', 'phone'])
+    let byCustomer = listQuery(`${TICKET_COLUMNS}, customers!inner(${CUSTOMER_COLUMNS})`)
+    for (const f of nameFilters) byCustomer = byCustomer.or(f, { referencedTable: 'customers' })
+    const [byTicket, byName] = await Promise.all([
+      listQuery(`${TICKET_COLUMNS}, customer:customers(${CUSTOMER_COLUMNS})`).or(
+        `ticket_number.ilike.${like},title.ilike.${like}`,
+      ),
+      nameFilters.length ? byCustomer : Promise.resolve({ data: [] }),
+    ])
+    const merged = new Map<string, ListedTicket>()
+    for (const t of (byTicket.data ?? []) as unknown as ListedTicket[]) merged.set(t.id, t)
+    for (const t of (byName.data ?? []) as unknown as Array<ListedTicket & { customers: ListedCustomer | null }>) {
+      if (!merged.has(t.id)) merged.set(t.id, { ...t, customer: t.customers })
+    }
+    tickets = [...merged.values()].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 200)
   }
-
-  const { data: tickets } = await query
 
   const [
     { count: countActive },
@@ -208,15 +244,8 @@ export default async function RepairListPage(props: {
     )
   }
 
-  let rows: RepairListRow[] = (tickets ?? []).map((t) => {
-    const c = (t as unknown as {
-      customer: {
-        id: string
-        first_name: string
-        last_name: string
-        phone: string | null
-      } | null
-    }).customer
+  const rows: RepairListRow[] = tickets.map((t) => {
+    const c = t.customer
     return {
       id: t.id,
       ticket_number: t.ticket_number ?? '',
@@ -235,16 +264,6 @@ export default async function RepairListPage(props: {
       created_at: t.created_at,
     }
   })
-
-  if (q) {
-    const ql = q.toLowerCase()
-    rows = rows.filter(
-      (r) =>
-        r.ticket_number.toLowerCase().includes(ql) ||
-        r.title.toLowerCase().includes(ql) ||
-        r.customer_name.toLowerCase().includes(ql),
-    )
-  }
 
   return (
     <RepairContent

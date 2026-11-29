@@ -3136,6 +3136,7 @@ export const en = {
     history: {
       title: 'Sale history',
       saleNumber: 'Sale #',
+      searchLabel: 'Sale # or customer',
       date: 'Date',
       status: 'Status',
       kind: 'Type',

@@ -233,6 +233,9 @@ function Results({ tab, result, onPick }: { tab: Tab; result: GlobalSearchResult
       </Link>
     ))
   } else if (tab === 'repairs' && result.repairs) {
+    // Every status, and every technician's tickets (a repair tech's list
+    // otherwise opens on their own) — the same tickets the panel searched.
+    seeAll = `/repair?q=${q}&status=all&showAll=1`
     body = result.repairs.rows.map((r) => (
       <Link key={r.id} href={`/repair/${r.id}`} onClick={onPick} className={row}>
         <span className="min-w-0 truncate">
@@ -247,6 +250,7 @@ function Results({ tab, result, onPick }: { tab: Tab; result: GlobalSearchResult
       </Link>
     ))
   } else if (tab === 'pos' && result.pos) {
+    seeAll = `/pos/sales?q=${q}`
     body = result.pos.rows.map((s) => (
       <Link key={s.id} href={`/pos/sales/${s.id}`} onClick={onPick} className={row}>
         <span className="min-w-0 truncate">

@@ -98,10 +98,10 @@ export default function SaleHistoryContent({
       <form action="/pos/sales" method="get" className="flex flex-wrap items-end gap-2">
         {filters.customer ? <input type="hidden" name="customer" value={filters.customer} /> : null}
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-muted">{th.saleNumber}</span>
+          <span className="text-xs font-semibold text-muted">{th.searchLabel}</span>
           <span className="relative">
             <MagnifyingGlass size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input name="q" defaultValue={filters.q} placeholder="S-000123" className={`${INPUT} w-40 pl-8`} />
+            <input name="q" defaultValue={filters.q} placeholder="S-000123" className={`${INPUT} w-56 pl-8`} />
           </span>
         </label>
         <label className="flex flex-col gap-1">
