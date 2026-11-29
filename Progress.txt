@@ -60,7 +60,25 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 81 (2026-11-28, saved ~17:30), item 707.
+  Last session:   Session 82 (2026-11-28, saved ~17:35), items 708-709.
+                  Context budget at save: moderate.
+                  No migration. main == feature/sol-pawn-brief. Nothing is
+                  half-built.
+                  Built + pushed: menu regrouped (f32b727) — Compliance under
+                  Pawns (has_pawn only now); Collections, 1099 report, Audit
+                  log under System tools. Gem Chase (95834cb), an original
+                  maze-chase game at System tools > Gem Chase (/tools/game),
+                  any staff role, best score per browser.
+                  ACTIVE FILES: src/components/layout/Sidebar.tsx,
+                  src/lib/game/gem-chase.ts (+ .test.ts),
+                  src/app/(staff)/tools/game/{page,content}.tsx,
+                  scripts/smoke-browser.mjs.
+                  RESUME POINT: nothing half-built. Eddy tries the new menu and
+                  Gem Chase on the live site (desktop + phone pad). Not tried:
+                  the phone pad / swipe on a real phone; a full game to level 2
+                  in the browser (covered by the engine tests only).
+
+  Session 81 (2026-11-28, saved ~17:30), item 707.
                   Context budget at save: high (START FRESH).
                   ONE MIGRATION, APPLIED TO THE LIVE DB, no RLS policy
                   touched: 0139 (settings.pos_quick_sale_layout 'row' |
@@ -1619,12 +1637,46 @@ sessions are there.)
        reads the layout with default_tax_rate. Checked by switching Eddy's
        shop to Tiles, screenshotting both pages (clean), and back to Row.
 
+--- Session 82 (2026-11-28) — Menu regrouped; Gem Chase game under System tools ---
+
+  708. MENU REGROUPED (f32b727): Eddy: "move compliance into pawns ... and
+       audit log and 1099 report, collections into system tools".
+       Sidebar.tsx: Compliance (/reports/police-report) is the last child of
+       Pawns and is now gated on has_pawn (was visible to every shop; pawns
+       and buys are all it holds, rule 16). Collections, 1099 report and
+       Audit log are children of System tools (16px icons), same role gates
+       as before. Reports, eBay listings, Government forms stay top-level.
+
+  709. GEM CHASE GAME (95834cb): Eddy: "can we add a game a pac man style
+       game". An original maze-chase game (own maze, gem player, hooded
+       thieves with bandanas, vault keys; no Pac-Man names / art).
+       Engine: src/lib/game/gem-chase.ts — pure (no DOM / clock), stepGame(s,
+       dt, rand), 21x21 mirrored maze with a wrap row, scatter / chase waves,
+       four chase styles, scared on a key (keySeconds by level), combo
+       200/400/800/1600, extra life every 10,000, faster each level.
+       Tests: gem-chase.test.ts (10: maze mirrors, every coin reachable, house
+       unreachable, scoring, walls, key + combo, lives / game over, level
+       clear, thieves leave the house). Page: /tools/game (requireStaff, any
+       staff role), canvas with the maze pre-drawn once, HUD (score / best /
+       level / lives), keyboard (arrows / WASD, Space or P, Enter), swipe and
+       a phone pad, pauses when the tab is hidden. Best score in localStorage
+       (useSyncExternalStore, gemChase.best) — nothing in the DB. t.game +
+       t.nav.game EN + ES. Menu: System tools > Gem Chase (GameController).
+       scripts/smoke-browser.mjs: a ROUTES entry may carry a third element,
+       an async act(page) run before the screenshot; 'P4 game' presses Start
+       and plays 5 s. Run clean (score 80, thieves out). Note: in Git Bash,
+       --only=/tools/game is turned into a Windows path — use the label
+       ("--only=P4 game").
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    Session 82 — Eddy checks the regrouped menu (Compliance under Pawns;
+    Collections / 1099 / Audit log under System tools) and plays Gem Chase
+    on the live site, ideally once on a phone (pad + swipe untested there).
     Session 81 — Eddy picks Row or Tiles on Settings > Quick sale (live).
     Session 80 — have Eddy try the header search on the live site (a name,
     a phone, a ticket number, a SKU; Ctrl+K). Offer: "See all" for Repairs /
