@@ -1,0 +1,190 @@
+'use client'
+
+import Link from 'next/link'
+import { ArrowLeft } from '@phosphor-icons/react'
+import { useI18n } from '@/lib/i18n/context'
+import { LABEL } from '@/lib/ui/ledger'
+import { formatMoney } from '@/lib/format/money'
+import PrintTagsMenu from '@/components/labels/PrintTagsMenu'
+import { inventoryCategoryOptions, inventoryMetalOptions, inventoryStatusLabel } from '@/components/inventory/options'
+import type { TemplateChoice } from '@/lib/labels/templates'
+import type { ReceiptPricing } from '@/lib/inventory/receiving'
+
+/** /api/print/tags prints at most this many items per run. */
+const TAGS_PER_PRINT = 200
+
+export type ReceiptGroupView = {
+  id: string
+  pricing: ReceiptPricing
+  rate: number
+  group_grams: number | null
+  line_cost: number
+  item_count: number
+  label: string | null
+  items: Array<{
+    id: string
+    sku: string
+    description: string
+    category: string
+    metal: string | null
+    karat: string | null
+    weight_grams: number | null
+    cost: number
+    list_price: number | null
+    status: string
+  }>
+}
+
+export default function ReceiptView({
+  receipt,
+  groups,
+  tagChoices,
+  justReceived,
+}: {
+  receipt: {
+    receipt_number: string
+    invoice_number: string | null
+    received_on: string
+    notes: string | null
+    total_cost: number
+    item_count: number
+    vendor: string
+    received_by: string | null
+  }
+  groups: ReceiptGroupView[]
+  tagChoices: TemplateChoice[]
+  justReceived: boolean
+}) {
+  const { t } = useI18n()
+  const tr = t.inventory.receiving
+  const categories = inventoryCategoryOptions(t.inventory)
+  const metals = inventoryMetalOptions(t.inventory)
+  const ids = groups.flatMap((g) => g.items.map((i) => i.id))
+  const batches: string[][] = []
+  for (let i = 0; i < ids.length; i += TAGS_PER_PRINT) batches.push(ids.slice(i, i + TAGS_PER_PRINT))
+
+  const summary = (g: ReceiptGroupView) =>
+    g.pricing === 'piece'
+      ? tr.groupSummary.piece.replace('{n}', String(g.item_count)).replace('{rate}', formatMoney(g.rate))
+      : g.pricing === 'gram'
+        ? tr.groupSummary.gram.replace('{rate}', formatMoney(g.rate))
+        : tr.groupSummary.group_gram
+            .replace('{grams}', String(g.group_grams))
+            .replace('{rate}', formatMoney(g.rate))
+            .replace('{cost}', formatMoney(g.line_cost))
+
+  const printButtons = batches.map((b, i) => (
+    <PrintTagsMenu
+      key={i}
+      kind="inventory"
+      target={{ ids: b.join(',') }}
+      choices={tagChoices}
+      label={
+        batches.length === 1
+          ? t.tags.print
+          : tr.printRange
+              .replace('{from}', String(i * TAGS_PER_PRINT + 1))
+              .replace('{to}', String(i * TAGS_PER_PRINT + b.length))
+      }
+    />
+  ))
+
+  return (
+    <div className="space-y-5">
+      <Link href="/inventory/receiving" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
+        <ArrowLeft size={14} weight="bold" />
+        {tr.backToList}
+      </Link>
+
+      {justReceived && ids.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/30 bg-success/5 px-4 py-3">
+          <span className="text-sm text-foreground">{tr.justReceived}</span>
+          <div className="flex flex-wrap items-center gap-2">{printButtons}</div>
+        </div>
+      ) : null}
+
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-foreground">
+            <span className="font-mono">{receipt.receipt_number}</span> · {receipt.vendor}
+          </h1>
+          {receipt.notes ? <p className="mt-1 max-w-3xl text-sm text-text-secondary">{receipt.notes}</p> : null}
+        </div>
+        {!justReceived && ids.length > 0 ? <div className="flex flex-wrap items-center gap-2">{printButtons}</div> : null}
+      </header>
+
+      <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4 text-sm sm:grid-cols-5">
+        <div>
+          <dt className={LABEL}>{tr.colInvoice}</dt>
+          <dd className="text-foreground">{receipt.invoice_number ?? '—'}</dd>
+        </div>
+        <div>
+          <dt className={LABEL}>{tr.receivedOn}</dt>
+          <dd className="text-foreground">{receipt.received_on}</dd>
+        </div>
+        <div>
+          <dt className={LABEL}>{tr.receivedBy}</dt>
+          <dd className="text-foreground">{receipt.received_by ?? '—'}</dd>
+        </div>
+        <div>
+          <dt className={LABEL}>{tr.totalItems}</dt>
+          <dd className="font-mono text-foreground">{receipt.item_count}</dd>
+        </div>
+        <div>
+          <dt className={LABEL}>{tr.totalCost}</dt>
+          <dd className="font-mono text-lg font-bold text-foreground">{formatMoney(receipt.total_cost)}</dd>
+        </div>
+      </dl>
+
+      {groups.map((g, gi) => (
+        <section key={g.id} className="rounded-xl border border-border bg-card">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+            <h2 className="text-base font-bold text-foreground">
+              {tr.groupNumber.replace('{n}', String(gi + 1))} · {tr.pricing[g.pricing]}
+              {g.label ? <span className="font-normal text-text-secondary"> · {g.label}</span> : null}
+            </h2>
+            <span className="font-mono text-sm text-foreground">
+              {summary(g)} · {tr.groupTotal.replace('{n}', String(g.item_count)).replace('{cost}', formatMoney(g.line_cost))}
+            </span>
+          </header>
+          <div className="overflow-x-auto px-4 py-2">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead>
+                <tr className="text-left">
+                  <th className={`${LABEL} pb-1`}>{tr.colSku}</th>
+                  <th className={`${LABEL} pb-1`}>{tr.description}</th>
+                  <th className={`${LABEL} pb-1`}>{tr.category}</th>
+                  <th className={`${LABEL} pb-1`}>{tr.metal}</th>
+                  <th className={`${LABEL} pb-1 text-right`}>{tr.weight}</th>
+                  <th className={`${LABEL} pb-1 text-right`}>{tr.cost}</th>
+                  <th className={`${LABEL} pb-1 text-right`}>{tr.listPrice}</th>
+                  <th className={`${LABEL} pb-1 pl-4`}>{tr.colStatus}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {g.items.map((i) => (
+                  <tr key={i.id} className="border-t border-border">
+                    <td className="py-1.5">
+                      <Link href={`/inventory/${i.id}`} className="font-mono font-bold text-blue hover:underline">
+                        {i.sku}
+                      </Link>
+                    </td>
+                    <td className="py-1.5 text-foreground">{i.description}</td>
+                    <td className="py-1.5">{categories.find((c) => c.value === i.category)?.label ?? i.category}</td>
+                    <td className="py-1.5">
+                      {[metals.find((m) => m.value === i.metal && m.value !== '')?.label, i.karat].filter(Boolean).join(' ') || '—'}
+                    </td>
+                    <td className="py-1.5 text-right font-mono">{i.weight_grams ?? '—'}</td>
+                    <td className="py-1.5 text-right font-mono font-semibold">{formatMoney(i.cost)}</td>
+                    <td className="py-1.5 text-right font-mono">{formatMoney(i.list_price)}</td>
+                    <td className="py-1.5 pl-4">{inventoryStatusLabel(t.inventory, i.status)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+}

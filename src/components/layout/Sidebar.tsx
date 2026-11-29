@@ -40,6 +40,7 @@ import {
   Globe,
   Plus,
   UploadSimple,
+  Truck,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { TenantRole, TenantType } from '@/types/database-aliases'
@@ -96,6 +97,8 @@ const LOYALTY_ROLES = new Set<TenantRole>(['owner', 'chain_admin'])
 const MY_JOBS_ROLES = new Set<TenantRole>(['owner', 'manager', 'repair_tech', 'chain_admin'])
 /** Who issues bench materials to the technicians (patches/0136). */
 const BENCH_STOCK_ROLES = new Set<TenantRole>(['owner', 'manager', 'chain_admin'])
+/** Who receives stock from vendors (RECEIVING_ROLES, patches/0140). */
+const RECEIVING_ROLES = new Set<TenantRole>(['owner', 'manager', 'chain_admin'])
 
 const MOBILE_QUERY = '(max-width: 800px)'
 const STORAGE_KEY = 'pawn.sidebar.collapsed'
@@ -228,6 +231,7 @@ export function Sidebar({
   const canSeeCounts = !!tenantRole && COUNT_ROLES.has(tenantRole)
   const canSeeMyJobs = !!tenantRole && MY_JOBS_ROLES.has(tenantRole)
   const canSeeBenchStock = !!tenantRole && BENCH_STOCK_ROLES.has(tenantRole)
+  const canSeeReceiving = !!tenantRole && RECEIVING_ROLES.has(tenantRole)
   // Same roles as lib/imports/access resolveImportRole.
   const canSeeImport = !!tenantRole && AUDIT_ROLES.has(tenantRole)
   const canSeeTransfers =
@@ -282,6 +286,15 @@ export function Sidebar({
       group: 'inventory',
       label: t.nav.newItem,
       icon: <Plus size={16} weight="regular" />,
+      child: true,
+    },
+    {
+      kind: 'item',
+      href: '/inventory/receiving',
+      group: 'inventory',
+      label: t.nav.receiving,
+      icon: <Truck size={16} weight="regular" />,
+      visible: canSeeReceiving,
       child: true,
     },
     {

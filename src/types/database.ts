@@ -2664,6 +2664,8 @@ export type Database = {
           metal: Database["public"]["Enums"]["metal_type"] | null
           model: string | null
           notes: string | null
+          receipt_id: string | null
+          receipt_line_id: string | null
           released_from_hold_at: string | null
           reserved_order_id: string | null
           sale_price: number | null
@@ -2717,6 +2719,8 @@ export type Database = {
           metal?: Database["public"]["Enums"]["metal_type"] | null
           model?: string | null
           notes?: string | null
+          receipt_id?: string | null
+          receipt_line_id?: string | null
           released_from_hold_at?: string | null
           reserved_order_id?: string | null
           sale_price?: number | null
@@ -2770,6 +2774,8 @@ export type Database = {
           metal?: Database["public"]["Enums"]["metal_type"] | null
           model?: string | null
           notes?: string | null
+          receipt_id?: string | null
+          receipt_line_id?: string | null
           released_from_hold_at?: string | null
           reserved_order_id?: string | null
           sale_price?: number | null
@@ -2802,6 +2808,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "inventory_items_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_items_receipt_line_id_fkey"
+            columns: ["receipt_line_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_receipt_lines"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "inventory_items_reserved_order_id_fkey"
             columns: ["reserved_order_id"]
             isOneToOne: false
@@ -2820,6 +2840,137 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_receipt_lines: {
+        Row: {
+          created_at: string
+          group_grams: number | null
+          id: string
+          item_count: number
+          label: string | null
+          line_cost: number
+          position: number
+          pricing: string
+          rate: number
+          receipt_id: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          group_grams?: number | null
+          id?: string
+          item_count: number
+          label?: string | null
+          line_cost: number
+          position: number
+          pricing: string
+          rate: number
+          receipt_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          group_grams?: number | null
+          id?: string
+          item_count?: number
+          label?: string | null
+          line_cost?: number
+          position?: number
+          pricing?: string
+          rate?: number
+          receipt_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_receipt_lines_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_receipt_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_receipt_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_receipts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          id: string
+          invoice_number: string | null
+          item_count: number
+          notes: string | null
+          receipt_number: string
+          received_on: string
+          tenant_id: string
+          total_cost: number
+          vendor_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          invoice_number?: string | null
+          item_count: number
+          notes?: string | null
+          receipt_number: string
+          received_on: string
+          tenant_id: string
+          total_cost: number
+          vendor_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          invoice_number?: string | null
+          item_count?: number
+          notes?: string | null
+          receipt_number?: string
+          received_on?: string
+          tenant_id?: string
+          total_cost?: number
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_receipts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_receipts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_receipts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
             referencedColumns: ["id"]
           },
         ]
@@ -8231,6 +8382,66 @@ export type Database = {
           },
         ]
       }
+      vendors: {
+        Row: {
+          contact_name: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          email: string | null
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          phone: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          contact_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          phone?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          contact_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendors_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendors_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       watch_models: {
         Row: {
           brand: string
@@ -8648,6 +8859,10 @@ export type Database = {
       get_my_customer_id: { Args: never; Returns: string }
       get_tenant_secret: {
         Args: { p_kind: string; p_tenant_id: string }
+        Returns: string
+      }
+      inventory_receipt_create: {
+        Args: { p_actor: string; p_receipt: Json; p_tenant_id: string }
         Returns: string
       }
       jurisdiction_max_rate: {

@@ -12,6 +12,7 @@ import {
   type Coating,
 } from '@/lib/spot-prices/purity'
 import { PurityField } from '@/components/pawn/PurityField'
+import { inventoryCategoryOptions, inventoryMetalOptions } from './options'
 import { formatMoney } from '@/lib/format/money'
 import type {
   InventoryCategory,
@@ -198,22 +199,7 @@ export function InventoryFormFields({
             name="category"
             defaultValue={v.category}
             error={fieldError?.('category')}
-            options={[
-              { value: 'ring', label: t.inventory.catRing },
-              { value: 'necklace', label: t.inventory.catNecklace },
-              { value: 'bracelet', label: t.inventory.catBracelet },
-              { value: 'earrings', label: t.inventory.catEarrings },
-              { value: 'pendant', label: t.inventory.catPendant },
-              { value: 'chain', label: t.inventory.catChain },
-              { value: 'watch', label: t.inventory.catWatch },
-              { value: 'coin', label: t.inventory.catCoin },
-              { value: 'bullion', label: t.inventory.catBullion },
-              { value: 'loose_stone', label: t.inventory.catLooseStone },
-              { value: 'electronics', label: t.inventory.catElectronics },
-              { value: 'tool', label: t.inventory.catTool },
-              { value: 'instrument', label: t.inventory.catInstrument },
-              { value: 'other', label: t.inventory.catOther },
-            ]}
+            options={inventoryCategoryOptions(t.inventory)}
           />
           <Field
             label={t.inventory.description}
@@ -278,24 +264,7 @@ export function InventoryFormFields({
               setMetal(next)
             }}
             error={fieldError?.('metal')}
-            options={[
-              { value: '', label: '—' },
-              { value: 'gold', label: t.inventory.metalGold },
-              { value: 'silver', label: t.inventory.metalSilver },
-              { value: 'platinum', label: t.inventory.metalPlatinum },
-              { value: 'palladium', label: t.inventory.metalPalladium },
-              { value: 'rose_gold', label: t.inventory.metalRoseGold },
-              { value: 'white_gold', label: t.inventory.metalWhiteGold },
-              { value: 'tungsten', label: t.inventory.metalTungsten },
-              { value: 'titanium', label: t.inventory.metalTitanium },
-              {
-                value: 'stainless_steel',
-                label: t.inventory.metalStainlessSteel,
-              },
-              { value: 'mixed', label: t.inventory.metalMixed },
-              { value: 'none', label: t.inventory.metalNone },
-              { value: 'other', label: t.inventory.metalOther },
-            ]}
+            options={inventoryMetalOptions(t.inventory)}
           />
           <PurityField
             metal={metal}

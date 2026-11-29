@@ -166,6 +166,9 @@ const ROUTES = [
   ['pawn aging', '/reports/pawn-aging'],
   ['pawn audit', '/reports/pawn-audit'],
   ['dashboard', '/dashboard'],
+  ['receiving list', '/inventory/receiving'],
+  ['receiving vendors', '/inventory/receiving/vendors'],
+  ['receiving wizard', '/inventory/receiving/new'],
   // The metal calculator opens at the buying rates; type 1 oz t of 14K.
   ['dashboard metal calculator', '/dashboard', async (page) => {
     await page.getByTitle(/^(Open the metal calculator|Abrir la calculadora de metales)$/).first().click()

@@ -641,6 +641,24 @@ Never kill node processes by image name — always by PID.
       `repair_material_resolve`: found_tech ('found' event, back on the
       bench at the flagged cost), found_shop, or written_off (the loss).
 
+38. **Stock from a vendor comes in through a receipt** (patches/0140; Eddy,
+    2026-11-29). Inventory > Receiving: `vendors` (the shop's suppliers),
+    `inventory_receipts` (one delivery, `RCV-######`), and
+    `inventory_receipt_lines` (cost groups). A group is priced ONE way:
+    `piece` (each piece = rate), `gram` (each piece = its weight × rate) or
+    `group_gram` (group weight × rate, split over its pieces by weight,
+    equal shares when not all weighed). Every piece is its OWN inventory
+    item (own SKU / tag, `source = 'new_stock'`, `receipt_id`,
+    `receipt_line_id`); `source_vendor` keeps the vendor's name as text.
+    - The split is `costGroup()` (`src/lib/inventory/receiving.ts`, whole
+      cents, BigInt, largest remainder). The server action prices every
+      group again; `inventory_receipt_create()` writes everything in one
+      transaction and refuses costs that are not the group's pricing — change
+      one side, change the other.
+    - Owner / chain_admin / manager (`RECEIVING_ROLES`). The three tables
+      have RLS on with NO policy: read with the admin client after
+      `receivingContext()`.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN
