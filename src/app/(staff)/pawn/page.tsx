@@ -3,6 +3,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import PawnContent, { type PawnListRow, type PawnStats } from './content'
 import type { LoanStatus } from '@/types/database-aliases'
 import { customerSearchFilters } from '@/lib/customers/search'
+import { containsPattern, mergeNewest } from '@/lib/search/merge'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { chargeModelOf, todayInTimezone } from '@/lib/jurisdictions/rules'
 import { loadLoanMoneyEvents } from '@/lib/pawn/load-money-events'
@@ -132,22 +133,22 @@ export default async function PawnListPage(props: {
     const { data } = await listQuery(`${LOAN_COLUMNS}, customer:customers(${CUSTOMER_COLUMNS})`)
     loans = (data ?? []) as unknown as ListedLoan[]
   } else {
-    const ticket = q.replace(/[,()]/g, '').replace(/[%_\\]/g, (m) => '\\' + m)
     let byCustomer = listQuery(`${LOAN_COLUMNS}, customers!inner(${CUSTOMER_COLUMNS})`)
     // One filter per word, ANDed: "luis perez" and "Perez, Luis" both work.
     for (const filter of customerSearchFilters(q, ['first_name', 'last_name', 'phone'])) {
       byCustomer = byCustomer.or(filter, { referencedTable: 'customers' })
     }
     const [byTicket, byName] = await Promise.all([
-      listQuery(`${LOAN_COLUMNS}, customer:customers(${CUSTOMER_COLUMNS})`).ilike('ticket_number', `%${ticket}%`),
+      listQuery(`${LOAN_COLUMNS}, customer:customers(${CUSTOMER_COLUMNS})`).ilike('ticket_number', containsPattern(q)),
       byCustomer,
     ])
-    const merged = new Map<string, ListedLoan>()
-    for (const l of (byTicket.data ?? []) as unknown as ListedLoan[]) merged.set(l.id, l)
-    for (const l of (byName.data ?? []) as unknown as Array<ListedLoan & { customers: ListedCustomer | null }>) {
-      if (!merged.has(l.id)) merged.set(l.id, { ...l, customer: l.customers })
-    }
-    loans = [...merged.values()].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 200)
+    loans = mergeNewest(
+      (byTicket.data ?? []) as unknown as ListedLoan[],
+      ((byName.data ?? []) as unknown as Array<ListedLoan & { customers: ListedCustomer | null }>).map((l) => ({
+        ...l,
+        customer: l.customers,
+      })),
+    ).slice(0, 200)
   }
 
   // Status counts (parallel) for the filter chips.

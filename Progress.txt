@@ -60,7 +60,25 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 82 (2026-11-28, saved ~17:35), items 708-709.
+  Last session:   Session 83 (2026-11-29, saved ~12:45), items 710-711.
+                  Context budget at save: low.
+                  No migration. main == feature/sol-pawn-brief. Nothing is
+                  half-built.
+                  Built + pushed: header search "See all" for Repairs and POS
+                  (3d150ea); /repair and Sale history now find the customer by
+                  name / phone (repair's old name filter never could); shared
+                  helpers src/lib/search/merge.ts (containsPattern,
+                  mergeNewest) used by /pawn, /repair, /pos/sales, header search.
+                  ACTIVE FILES: src/components/layout/GlobalSearch.tsx,
+                  src/app/(staff)/repair/page.tsx,
+                  src/app/(staff)/pos/sales/{page,content}.tsx,
+                  src/lib/search/{merge,global-search}.ts.
+                  RESUME POINT: nothing half-built. Eddy tries "See all" from
+                  the header search on the live site. Not tried: clicking the
+                  link itself (its target pages were checked directly); Sale
+                  history search past page 20 (capped at 1,000 rows).
+
+  Session 82 (2026-11-28, saved ~17:35), items 708-709.
                   Context budget at save: moderate.
                   No migration. main == feature/sol-pawn-brief. Nothing is
                   half-built.
@@ -1668,6 +1686,32 @@ sessions are there.)
        --only=/tools/game is turned into a Windows path — use the label
        ("--only=P4 game").
 
+--- Session 83 (2026-11-29) — Header search: See all for Repairs and POS ---
+
+  710. SEE ALL FOR REPAIRS + POS; BOTH LISTS FIND THE CUSTOMER (3d150ea):
+       Eddy: "add See all for Repairs and POS". GlobalSearch.tsx: Repairs tab
+       -> /repair?q=…&status=all&showAll=1 (showAll so a repair_tech's list
+       doesn't open on only their own tickets — the panel searched all);
+       POS tab -> /pos/sales?q=….
+       [BUG] /repair: the search ran ticket_number / title in the DB, then
+       filtered the customer name in JS over THOSE rows — a customer name
+       could never match. Now two queries (ticket / title, and
+       customers!inner with customerSearchFilters per word) merged, as /pawn.
+       /pos/sales: same two queries; paging kept — each query takes the first
+       `page` pages (capped at 1,000 rows), merged, sliced; total = by number
+       + by customer − both (a head count of sales matching both). Label
+       "Sale # or customer" (t.pos.history.searchLabel EN + ES).
+       Verified on the dev server (smoke 'sale history search' / 'repair
+       search' added to scripts/smoke-browser.mjs): "eddy" -> 7 sales; repairs
+       of Eddy + Freddy Abreu.
+
+  711. SHARED SEARCH HELPERS (quality gate): src/lib/search/merge.ts —
+       containsPattern(q) (the %word% ilike, filter syntax dropped, wildcards
+       escaped) and mergeNewest(a, b) (each row once, first list wins, newest
+       first). Used by /pawn, /repair, /pos/sales and global-search.ts (its
+       private numberLike + merge body removed). Same behaviour. merge.test.ts
+       (3 tests). tsc clean; smoke clean for pawn + both searches.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
@@ -1678,9 +1722,10 @@ PENDING — NEXT UP
     Collections / 1099 / Audit log under System tools) and plays Gem Chase
     on the live site, ideally once on a phone (pad + swipe untested there).
     Session 81 — Eddy picks Row or Tiles on Settings > Quick sale (live).
-    Session 80 — have Eddy try the header search on the live site (a name,
-    a phone, a ticket number, a SKU; Ctrl+K). Offer: "See all" for Repairs /
-    POS needs those list pages to search the customer too.
+    Session 80/83 — have Eddy try the header search on the live site (a name,
+    a phone, a ticket number, a SKU; Ctrl+K), incl. "See all" on the Repairs
+    and POS tabs (Session 83) and a customer name typed on /repair and Sale
+    history.
     Session 79 — have Eddy try on the live site: on My jobs mark a material,
     press Stop (weigh dialog), then Finish with a material open (it must be
     weighed); the ticket's Profit / loss shows "Bench materials"; resolve an

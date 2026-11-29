@@ -5,6 +5,7 @@ import { dayStartInTimezone } from '@/lib/jurisdictions/rules'
 import { addDaysIso } from '@/lib/pawn/math'
 import { toMoney } from '@/lib/pos/cart'
 import { customerSearchFilters } from '@/lib/customers/search'
+import { mergeNewest } from '@/lib/search/merge'
 import type { SaleKind, SaleStatus } from '@/types/database-aliases'
 import SaleHistoryContent, { type SaleHistoryRow } from './content'
 
@@ -120,14 +121,13 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
         : Promise.resolve(empty),
       nameFilters.length ? withName('id', true).ilike('sale_number', number) : Promise.resolve(empty),
     ])
-    const merged = new Map<string, ListedSale>()
-    for (const s of (byNumber.data ?? []) as unknown as ListedSale[]) merged.set(s.id, s)
-    for (const s of (byName.data ?? []) as unknown as Array<ListedSale & { customers: ListedCustomer | null }>) {
-      if (!merged.has(s.id)) merged.set(s.id, { ...s, customer: s.customers })
-    }
-    sales = [...merged.values()]
-      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
-      .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+    sales = mergeNewest(
+      (byNumber.data ?? []) as unknown as ListedSale[],
+      ((byName.data ?? []) as unknown as Array<ListedSale & { customers: ListedCustomer | null }>).map((s) => ({
+        ...s,
+        customer: s.customers,
+      })),
+    ).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
     total = (byNumber.count ?? 0) + (byName.count ?? 0) - (both.count ?? 0)
   }
 

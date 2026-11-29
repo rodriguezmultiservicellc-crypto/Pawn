@@ -3,6 +3,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { addDaysIso, todayDateString } from '@/lib/pawn/math'
 import RepairContent, { type RepairListRow } from './content'
 import { customerSearchFilters } from '@/lib/customers/search'
+import { containsPattern, mergeNewest } from '@/lib/search/merge'
 import type {
   RepairStatus,
   ServiceType,
@@ -148,7 +149,7 @@ export default async function RepairListPage(props: {
     const { data } = await listQuery(`${TICKET_COLUMNS}, customer:customers(${CUSTOMER_COLUMNS})`)
     tickets = (data ?? []) as unknown as ListedTicket[]
   } else {
-    const like = `%${q.replace(/[,()]/g, '').replace(/[%_\\]/g, (m) => '\\' + m)}%`
+    const like = containsPattern(q)
     const nameFilters = customerSearchFilters(q, ['first_name', 'last_name', 'phone'])
     let byCustomer = listQuery(`${TICKET_COLUMNS}, customers!inner(${CUSTOMER_COLUMNS})`)
     for (const f of nameFilters) byCustomer = byCustomer.or(f, { referencedTable: 'customers' })
@@ -158,12 +159,13 @@ export default async function RepairListPage(props: {
       ),
       nameFilters.length ? byCustomer : Promise.resolve({ data: [] }),
     ])
-    const merged = new Map<string, ListedTicket>()
-    for (const t of (byTicket.data ?? []) as unknown as ListedTicket[]) merged.set(t.id, t)
-    for (const t of (byName.data ?? []) as unknown as Array<ListedTicket & { customers: ListedCustomer | null }>) {
-      if (!merged.has(t.id)) merged.set(t.id, { ...t, customer: t.customers })
-    }
-    tickets = [...merged.values()].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 200)
+    tickets = mergeNewest(
+      (byTicket.data ?? []) as unknown as ListedTicket[],
+      ((byName.data ?? []) as unknown as Array<ListedTicket & { customers: ListedCustomer | null }>).map((t) => ({
+        ...t,
+        customer: t.customers,
+      })),
+    ).slice(0, 200)
   }
 
   const [

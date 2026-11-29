@@ -26,6 +26,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { requireRoleInTenant } from '@/lib/supabase/guards'
 import { customerSearchFilters } from '@/lib/customers/search'
 import { inventorySearchFilters } from '@/lib/inventory/search'
+import { containsPattern, mergeNewest } from '@/lib/search/merge'
 import type { LoanStatus, RepairStatus, SaleStatus, TenantRole } from '@/types/database-aliases'
 
 const STAFF_ROLES: TenantRole[] = ['owner', 'chain_admin', 'manager', 'pawn_clerk', 'repair_tech', 'appraiser']
@@ -83,15 +84,9 @@ type Person = { first_name: string | null; last_name: string | null } | null
 const personName = (c: Person): string | null =>
   c ? [c.last_name, c.first_name].filter(Boolean).join(', ') || null : null
 
-/** A ticket / sale number word, safe inside an ilike. */
-const numberLike = (q: string) => `%${q.replace(/[,()]/g, '').replace(/[%_\\]/g, (m) => '\\' + m)}%`
-
 /** The newest RESULT_LIMIT of two result lists, each row once. */
 function merge<T extends { id: string; created_at: string }>(a: T[], b: T[]): Area<T> {
-  const byId = new Map<string, T>()
-  for (const r of [...a, ...b]) if (!byId.has(r.id)) byId.set(r.id, r)
-  const rows = [...byId.values()].sort((x, y) => (x.created_at < y.created_at ? 1 : -1))
-  return { rows: rows.slice(0, RESULT_LIMIT), more: rows.length > RESULT_LIMIT }
+  return area(mergeNewest(a, b))
 }
 
 function area<T>(rows: T[]): Area<T> {
@@ -113,7 +108,7 @@ export async function globalSearchAction(raw: string): Promise<GlobalSearchResul
     .maybeSingle()
 
   const nameFilters = customerSearchFilters(q, ['first_name', 'last_name', 'phone'])
-  const like = numberLike(q)
+  const like = containsPattern(q)
 
   // Customers ──────────────────────────────────────────────────────────────
   const customers = (async (): Promise<Area<SearchCustomer>> => {
