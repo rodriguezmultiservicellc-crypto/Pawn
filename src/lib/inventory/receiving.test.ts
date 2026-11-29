@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { costGroup, splitCents, toScaled, type ReceiptGroupInput, type ReceiptPieceInput } from './receiving'
+import { cleanNumber, costGroup, splitCents, toScaled, type ReceiptGroupInput, type ReceiptPieceInput } from './receiving'
 
 const piece = (p: Partial<ReceiptPieceInput>): ReceiptPieceInput => ({
   description: 'Chain',
@@ -32,6 +32,20 @@ describe('toScaled', () => {
     expect(toScaled('-1')).toBeNull()
     expect(toScaled('abc')).toBeNull()
     expect(toScaled('')).toBeNull()
+  })
+})
+
+describe('cleanNumber', () => {
+  it('reads what a clerk types: units, $ and thousands commas', () => {
+    expect(cleanNumber('1.2g')).toBe('1.2')
+    expect(cleanNumber('1.2 g')).toBe('1.2')
+    expect(cleanNumber('800 grams')).toBe('800')
+    expect(cleanNumber('$70.00')).toBe('70.00')
+    expect(cleanNumber('1,200.50')).toBe('1200.50')
+    expect(cleanNumber('  ')).toBe('')
+    expect(cleanNumber('abc')).toBeNull()
+    expect(cleanNumber('1.2kg')).toBeNull()
+    expect(toScaled('1.2g')).toBe(BigInt(12000))
   })
 })
 
@@ -77,10 +91,23 @@ describe('costGroup', () => {
     ])
   })
 
+  it('leaves out a blank spare row (Eddy, 2026-11-29: "1.2g" + an empty row)', () => {
+    const r = costGroup(
+      group({
+        pricing: 'group_gram',
+        rate: '70.00',
+        groupGrams: '800',
+        pieces: [piece({ description: 'Diamond Ring', weight: '1.2g', listPrice: '200.00' }), piece({ description: '' })],
+      }),
+    )
+    expect(r.ok && r.items.map((i) => [i.piece, i.cost])).toEqual([[0, 56000]])
+  })
+
   it('refuses a group with nothing to price', () => {
     expect(costGroup(group({ rate: '' }))).toEqual({ ok: false, error: 'rate' })
     expect(costGroup(group({ pricing: 'group_gram', groupGrams: '' }))).toEqual({ ok: false, error: 'groupGrams' })
-    expect(costGroup(group({ pieces: [piece({ description: ' ' })] }))).toEqual({ ok: false, error: 'description', piece: 0 })
+    expect(costGroup(group({ pieces: [piece({ description: ' ', weight: '2' })] }))).toEqual({ ok: false, error: 'description', piece: 0 })
+    expect(costGroup(group({ pieces: [piece({ description: ' ' })] }))).toEqual({ ok: false, error: 'noPieces' })
     expect(costGroup(group({ pieces: [piece({ qty: '0' })] }))).toEqual({ ok: false, error: 'qty', piece: 0 })
     expect(costGroup(group({ pieces: [] }))).toEqual({ ok: false, error: 'noPieces' })
   })

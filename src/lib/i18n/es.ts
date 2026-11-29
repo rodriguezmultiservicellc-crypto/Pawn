@@ -1140,6 +1140,7 @@ export const es: Dictionary = {
       addPiece: 'Agregar pieza',
       removePiece: 'Quitar pieza',
       groupTotal: '{n} piezas · {cost}',
+      groupTotalOne: '1 pieza · {cost}',
       pieceError: 'Pieza {n}: {error}',
       errors: {
         rate: 'Escriba el costo.',
@@ -1155,6 +1156,7 @@ export const es: Dictionary = {
       totalItems: 'Piezas',
       totalCost: 'Costo total',
       receiveNow: 'Recibir {n} piezas',
+      receiveNowOne: 'Recibir 1 pieza',
       receivingNow: 'Recibiendo…',
       actionErrors: {
         invalid: 'Algo en el formulario no es válido. Revise cada grupo.',

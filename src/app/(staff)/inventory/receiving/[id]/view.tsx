@@ -144,7 +144,7 @@ export default function ReceiptView({
               {g.label ? <span className="font-normal text-text-secondary"> · {g.label}</span> : null}
             </h2>
             <span className="font-mono text-sm text-foreground">
-              {summary(g)} · {tr.groupTotal.replace('{n}', String(g.item_count)).replace('{cost}', formatMoney(g.line_cost))}
+              {summary(g)} · {(g.item_count === 1 ? tr.groupTotalOne : tr.groupTotal.replace('{n}', String(g.item_count))).replace('{cost}', formatMoney(g.line_cost))}
             </span>
           </header>
           <div className="overflow-x-auto px-4 py-2">

@@ -169,6 +169,22 @@ const ROUTES = [
   ['receiving list', '/inventory/receiving'],
   ['receiving vendors', '/inventory/receiving/vendors'],
   ['receiving wizard', '/inventory/receiving/new'],
+  // Eddy's case (2026-11-29): group by gram, "1.2g" typed with its unit, a
+  // spare empty row. Read-only: stops on the Items step (needs a vendor).
+  ['receiving wizard items', '/inventory/receiving/new', async (page) => {
+    const vendor = page.locator('select').first()
+    if ((await vendor.locator('option').count()) < 2) return
+    await vendor.selectOption({ index: 1 })
+    await page.getByRole('button', { name: /^Next/ }).click()
+    await page.getByRole('radio', { name: 'Group by gram' }).click()
+    await page.getByPlaceholder('0.00').fill('70.00')
+    await page.getByLabel('Group weight (g)').fill('800')
+    await page.getByLabel('Description', { exact: true }).fill('Diamond Ring')
+    await page.getByLabel('Weight (g)', { exact: true }).fill('1.2g')
+    await page.getByLabel('List price', { exact: true }).fill('200.00')
+    await page.getByRole('button', { name: 'Add piece' }).click()
+    await page.getByText('$56,000.00').first().waitFor()
+  }],
   // The metal calculator opens at the buying rates; type 1 oz t of 14K.
   ['dashboard metal calculator', '/dashboard', async (page) => {
     await page.getByTitle(/^(Open the metal calculator|Abrir la calculadora de metales)$/).first().click()

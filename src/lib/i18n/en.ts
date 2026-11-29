@@ -1147,6 +1147,7 @@ export const en = {
       addPiece: 'Add piece',
       removePiece: 'Remove piece',
       groupTotal: '{n} items · {cost}',
+      groupTotalOne: '1 item · {cost}',
       pieceError: 'Piece {n}: {error}',
       errors: {
         rate: 'Enter the cost.',
@@ -1162,6 +1163,7 @@ export const en = {
       totalItems: 'Items',
       totalCost: 'Total cost',
       receiveNow: 'Receive {n} items',
+      receiveNowOne: 'Receive 1 item',
       receivingNow: 'Receiving…',
       actionErrors: {
         invalid: 'Something on the form is not valid. Check every group.',

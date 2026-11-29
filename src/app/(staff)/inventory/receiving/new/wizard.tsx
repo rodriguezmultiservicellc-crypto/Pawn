@@ -13,6 +13,8 @@ import { inventoryCategoryOptions, inventoryMetalOptions } from '@/components/in
 import { purityAfterMetalChange, purityText } from '@/lib/spot-prices/purity'
 import {
   costGroup,
+  isBlankGroup,
+  isBlankPiece,
   toScaled,
   type CostedGroup,
   type ReceiptGroupInput,
@@ -36,30 +38,43 @@ const newPiece = (category = 'other'): Piece => ({
 })
 
 /** Grams of every piece of a group (weight x qty), or null when one is not
- *  weighed. */
+ *  weighed. Blank rows are left out, as costGroup does. */
 function weighedGrams(g: Group): number | null {
   let sum = 0
+  let any = false
   for (const p of g.pieces) {
+    if (isBlankPiece(p)) continue
     const w = toScaled(p.weight)
     if (w == null) return null
     const q = p.qty.trim() === '' ? 1 : Number(p.qty)
     if (!Number.isInteger(q) || q < 1) return null
     sum += (Number(w) / 10_000) * q
+    any = true
   }
-  return Math.round(sum * 10_000) / 10_000
+  return any ? Math.round(sum * 10_000) / 10_000 : null
 }
 
-/** Each piece row's cost: the sum of its copies (qty) from costGroup. */
+/** Each piece row's cost: the sum of the items (its copies) that came
+ *  from it; null for a blank row or while the group cannot be priced. */
 function rowCosts(g: Group, c: CostedGroup): Array<number | null> {
-  if (!c.ok) return g.pieces.map(() => null)
-  let at = 0
-  return g.pieces.map((p) => {
-    const q = p.qty.trim() === '' ? 1 : Number(p.qty)
-    const sum = c.items.slice(at, at + q).reduce((s, i) => s + i.cost, 0)
-    at += q
-    return Math.round(sum * 100) / 100
+  return g.pieces.map((_, p) => {
+    if (!c.ok) return null
+    const mine = c.items.filter((i) => i.piece === p)
+    return mine.length ? Math.round(mine.reduce((s, i) => s + i.cost, 0) * 100) / 100 : null
   })
 }
+
+/** The piece field a costGroup error points at (to outline it in red). */
+const ERROR_FIELD: Partial<Record<string, keyof ReceiptPieceInput>> = {
+  description: 'description',
+  weight: 'weight',
+  weightRequired: 'weight',
+  qty: 'qty',
+  listPrice: 'listPrice',
+}
+
+/** Field labels: block, so every box in a row starts at the same height. */
+const LBL = `block ${LABEL}`
 
 /**
  * Receive inventory: 1 Vendor (invoice, date) · 2 Items in cost groups
@@ -161,6 +176,9 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
     })
   }
 
+  const itemsText = (n: number, cost: number) =>
+    (n === 1 ? tr.groupTotalOne : tr.groupTotal.replace('{n}', String(n))).replace('{cost}', formatMoney(cost))
+
   const steps = [tr.steps.vendor, tr.steps.items, tr.steps.review]
 
   return (
@@ -258,7 +276,12 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
             const costs = rowCosts(g, c)
             const weighed = weighedGrams(g)
             const groupG = toScaled(g.groupGrams)
-            const err = showErrors ? groupErrorText(c) : null
+            // Errors show as soon as the group has anything typed in it.
+            const live = showErrors || !isBlankGroup(g)
+            const err = live ? groupErrorText(c) : null
+            const bad = live && !c.ok && c.piece != null ? { piece: c.piece, field: ERROR_FIELD[c.error] } : null
+            const cell = (pi: number, field: keyof ReceiptPieceInput, extra = '') =>
+              `${INPUT} ${extra} ${bad?.piece === pi && bad.field === field ? 'border-danger' : ''}`
             return (
               <section key={g.key} className="rounded-xl border border-border bg-card">
                 <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
@@ -295,7 +318,7 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
                   <p className="text-sm text-text-secondary">{tr.pricingHelp[g.pricing]}</p>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     <label className="block">
-                      <span className={LABEL}>{g.pricing === 'piece' ? tr.ratePiece : tr.rateGram}</span>
+                      <span className={LBL}>{g.pricing === 'piece' ? tr.ratePiece : tr.rateGram}</span>
                       <input
                         inputMode="decimal"
                         value={g.rate}
@@ -306,7 +329,7 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
                     </label>
                     {g.pricing === 'group_gram' ? (
                       <label className="block">
-                        <span className={LABEL}>{tr.groupGrams}</span>
+                        <span className={LBL}>{tr.groupGrams}</span>
                         <input
                           inputMode="decimal"
                           value={g.groupGrams}
@@ -317,7 +340,7 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
                       </label>
                     ) : null}
                     <label className="block">
-                      <span className={LABEL}>{tr.metal}</span>
+                      <span className={LBL}>{tr.metal}</span>
                       <select
                         value={g.metal}
                         onChange={(e) =>
@@ -340,11 +363,11 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
                         metal={g.metal}
                         value={g.karat}
                         onChange={(k) => patchGroup(g.key, { karat: k })}
-                        labelClassName={LABEL}
+                        labelClassName={LBL}
                       />
                     </div>
                     <label className="block">
-                      <span className={LABEL}>{tr.groupLabel}</span>
+                      <span className={LBL}>{tr.groupLabel}</span>
                       <input
                         value={g.label}
                         maxLength={200}
@@ -375,15 +398,24 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
                   ) : null}
 
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[760px] text-sm">
+                    <table className="w-full min-w-[820px] table-fixed text-sm">
+                      <colgroup>
+                        <col />
+                        <col className="w-44" />
+                        <col className="w-28" />
+                        <col className="w-20" />
+                        <col className="w-32" />
+                        <col className="w-32" />
+                        <col className="w-14" />
+                      </colgroup>
                       <thead>
                         <tr className="text-left">
-                          <th className={`${LABEL} pb-1`}>{tr.description}</th>
-                          <th className={`${LABEL} pb-1`}>{tr.category}</th>
-                          <th className={`${LABEL} pb-1 text-right`}>{tr.weight}</th>
-                          <th className={`${LABEL} pb-1 text-right`}>{tr.qty}</th>
-                          <th className={`${LABEL} pb-1 text-right`}>{tr.listPrice}</th>
-                          <th className={`${LABEL} pb-1 text-right`}>{tr.cost}</th>
+                          <th className={`${LABEL} pb-1 pr-2`}>{tr.description}</th>
+                          <th className={`${LABEL} pb-1 pr-2`}>{tr.category}</th>
+                          <th className={`${LABEL} pb-1 pr-2 text-right`}>{tr.weight}</th>
+                          <th className={`${LABEL} pb-1 pr-2 text-right`}>{tr.qty}</th>
+                          <th className={`${LABEL} pb-1 pr-2 text-right`}>{tr.listPrice}</th>
+                          <th className={`${LABEL} pb-1 pr-2 text-right`}>{tr.cost}</th>
                           <th className="pb-1" />
                         </tr>
                       </thead>
@@ -396,7 +428,7 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
                                 maxLength={500}
                                 aria-label={tr.description}
                                 onChange={(e) => patchPiece(g.key, p.key, { description: e.target.value })}
-                                className={INPUT}
+                                className={cell(pi, 'description')}
                               />
                             </td>
                             <td className="py-1.5 pr-2">
@@ -404,7 +436,7 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
                                 value={p.category}
                                 aria-label={tr.category}
                                 onChange={(e) => patchPiece(g.key, p.key, { category: e.target.value })}
-                                className={`${INPUT} w-40`}
+                                className={INPUT}
                               >
                                 {categories.map((o) => (
                                   <option key={o.value} value={o.value}>
@@ -419,7 +451,8 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
                                 value={p.weight}
                                 aria-label={tr.weight}
                                 onChange={(e) => patchPiece(g.key, p.key, { weight: e.target.value })}
-                                className={`${INPUT} w-24 text-right font-mono`}
+                                placeholder="0.0"
+                                className={cell(pi, 'weight', 'text-right font-mono')}
                               />
                             </td>
                             <td className="py-1.5 pr-2">
@@ -429,7 +462,7 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
                                 placeholder="1"
                                 aria-label={tr.qty}
                                 onChange={(e) => patchPiece(g.key, p.key, { qty: e.target.value })}
-                                className={`${INPUT} w-16 text-right font-mono`}
+                                className={cell(pi, 'qty', 'text-right font-mono')}
                               />
                             </td>
                             <td className="py-1.5 pr-2">
@@ -438,7 +471,7 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
                                 value={p.listPrice}
                                 aria-label={tr.listPrice}
                                 onChange={(e) => patchPiece(g.key, p.key, { listPrice: e.target.value })}
-                                className={`${INPUT} w-28 text-right font-mono`}
+                                className={cell(pi, 'listPrice', 'text-right font-mono')}
                               />
                             </td>
                             <td className="whitespace-nowrap py-1.5 pr-2 text-right font-mono">
@@ -474,7 +507,7 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
                       {tr.addPiece}
                     </button>
                     <span className="font-mono text-sm font-bold text-foreground">
-                      {c.ok ? tr.groupTotal.replace('{n}', String(c.items.length)).replace('{cost}', formatMoney(c.cost)) : null}
+                      {c.ok ? itemsText(c.items.length, c.cost) : null}
                     </span>
                   </div>
                   {err ? <p className="text-sm text-danger">{err}</p> : null}
@@ -500,7 +533,7 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
             </button>
             <div className="flex items-center gap-4">
               <span className="font-mono text-sm text-foreground">
-                {tr.groupTotal.replace('{n}', String(totalItems)).replace('{cost}', formatMoney(totalCost))}
+                {itemsText(totalItems, totalCost)}
               </span>
               <button
                 type="button"
@@ -583,7 +616,7 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
               {tr.back}
             </button>
             <button type="button" onClick={receive} disabled={pending || !itemsOk} className={`${PRIMARY_BTN} h-11`}>
-              {pending ? tr.receivingNow : tr.receiveNow.replace('{n}', String(totalItems))}
+              {pending ? tr.receivingNow : (totalItems === 1 ? tr.receiveNowOne : tr.receiveNow.replace('{n}', String(totalItems)))}
             </button>
           </div>
         </section>

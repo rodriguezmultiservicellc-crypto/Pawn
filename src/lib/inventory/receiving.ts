@@ -54,6 +54,8 @@ export type ReceiptGroupInput = {
 }
 
 export type ReceiptItem = {
+  /** The piece row (index in the group's pieces) this item came from. */
+  piece: number
   description: string
   category: string
   weightGrams: number | null
@@ -77,11 +79,27 @@ export type CostedGroup =
 
 const SCALE = BigInt(10000) // 4 decimals, as NUMERIC(…,4)
 
-/** A non-negative decimal with at most 4 places as an integer x 10^4; null
- *  when blank or not such a number. */
+/**
+ * A typed amount as a plain decimal: "$1,200.50" → "1200.50", "1.2g" /
+ * "1.2 g" / "1.2 grams" → "1.2". '' when blank, null when it is not a
+ * non-negative number. What is sent to the database is this, never the
+ * raw text.
+ */
+export function cleanNumber(raw: string): string | null {
+  const s = raw
+    .trim()
+    .replace(/^\$/, '')
+    .replace(/\s*(g|gr|grs|gram|grams)\.?$/i, '')
+    .replace(/[,\s]/g, '')
+  if (s === '') return raw.trim() === '' ? '' : null
+  return /^\d+(\.\d+)?$|^\.\d+$/.test(s) ? s : null
+}
+
+/** A non-negative decimal (as cleanNumber reads it) with at most 4 places
+ *  as an integer x 10^4; null when blank or not such a number. */
 export function toScaled(raw: string): bigint | null {
-  const s = raw.trim()
-  if (!/^\d+(\.\d+)?$|^\.\d+$/.test(s)) return null
+  const s = cleanNumber(raw)
+  if (!s) return null
   // Round to 4 places like ROUND(x, 4).
   const [int, frac = ''] = s.split('.')
   const padded = (frac + '00000').slice(0, 5)
@@ -119,16 +137,28 @@ export function splitCents(totalCents: bigint, weights: readonly bigint[]): bigi
   return shares
 }
 
-/** One group's items with their costs, or the first thing wrong with it. */
+/** A piece row nothing was typed in (a spare row): left out. */
+export function isBlankPiece(p: ReceiptPieceInput): boolean {
+  return [p.description, p.weight, p.qty, p.listPrice].every((v) => v.trim() === '')
+}
+
+/** A group nothing was typed in yet (no rate, every row blank). */
+export function isBlankGroup(g: ReceiptGroupInput): boolean {
+  return g.rate.trim() === '' && g.groupGrams.trim() === '' && g.pieces.every(isBlankPiece)
+}
+
+/** One group's items with their costs, or the first thing wrong with it.
+ *  Blank piece rows are left out. */
 export function costGroup(g: ReceiptGroupInput): CostedGroup {
   const rate = toScaled(g.rate)
   if (rate == null) return { ok: false, error: 'rate' }
-  if (g.pieces.length === 0) return { ok: false, error: 'noPieces' }
+  if (g.pieces.every(isBlankPiece)) return { ok: false, error: 'noPieces' }
 
   // Expand quantities; keep each copy's weight (x 10^4) for the split.
   const rows: Array<{ base: Omit<ReceiptItem, 'cost'>; w: bigint | null }> = []
   for (let p = 0; p < g.pieces.length; p++) {
     const piece = g.pieces[p]
+    if (isBlankPiece(piece)) continue
     if (piece.description.trim() === '') return { ok: false, error: 'description', piece: p }
     const w = piece.weight.trim() === '' ? null : toScaled(piece.weight)
     if (piece.weight.trim() !== '' && (w == null || w <= BigInt(0))) return { ok: false, error: 'weight', piece: p }
@@ -140,6 +170,7 @@ export function costGroup(g: ReceiptGroupInput): CostedGroup {
     for (let k = 0; k < qty; k++) {
       rows.push({
         base: {
+          piece: p,
           description: piece.description.trim(),
           category: piece.category,
           weightGrams: w == null ? null : Number(w) / 10_000,

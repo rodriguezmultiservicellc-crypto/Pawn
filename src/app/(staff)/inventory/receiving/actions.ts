@@ -14,7 +14,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { logAudit } from '@/lib/audit'
 import { Constants } from '@/types/database'
-import { costGroup, RECEIPT_MAX_ITEMS, RECEIPT_PRICINGS, type Vendor } from '@/lib/inventory/receiving'
+import { cleanNumber, costGroup, RECEIPT_MAX_ITEMS, RECEIPT_PRICINGS, type Vendor } from '@/lib/inventory/receiving'
 import { receivingContext } from '@/lib/inventory/receiving-server'
 import { isValidPurity, purityForInventory, purityScaleOf } from '@/lib/spot-prices/purity'
 
@@ -153,8 +153,9 @@ export async function receiveInventoryAction(input: ReceiveInput): Promise<Recei
     if (count > RECEIPT_MAX_ITEMS) return { ok: false, error: 'tooMany' }
     lines.push({
       pricing: group.pricing,
-      rate: group.rate.trim(),
-      group_grams: group.pricing === 'group_gram' ? group.groupGrams.trim() : null,
+      // The plain number costGroup read ("$70.00" → "70.00", "800 g" → "800").
+      rate: cleanNumber(group.rate),
+      group_grams: group.pricing === 'group_gram' ? cleanNumber(group.groupGrams) : null,
       label: group.label.trim() || null,
       items: costed.items.map((it) => ({
         description: it.description,
