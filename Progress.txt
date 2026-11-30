@@ -60,7 +60,28 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 85 (2026-11-30, saved ~11:40), items 721-726.
+  Last session:   Session 86 (2026-11-30, saved ~14:15), item 727.
+                  Context budget at save: very high (START FRESH).
+                  No migration. main == feature/sol-pawn-brief. Nothing is
+                  half-built.
+                  Built + pushed: labels print STRAIGHT to a USB Zebra through
+                  Zebra Browser Print (33bc301). VERIFIED at the shop counter
+                  PC: Browser Print sees the GK420d over USB (shows as its
+                  serial 28j180101401), Settings > Tags Test print printed.
+                  !! TWILIO: Luna Azul's Twilio SID / token / number are STILL
+                  LIVE in Eddy's Jewelers (rule 17 test; Eddy: "keep, I'll
+                  handle it"). No customer gets a text without a recorded yes;
+                  reminder EMAILS still go out.
+                  ACTIVE FILES: src/lib/labels/zebra.ts,
+                  src/components/labels/{PrintTagsMenu,ZebraPrinterCard}.tsx,
+                  src/app/(staff)/settings/tags/content.tsx.
+                  RESUME POINT: nothing half-built. Eddy prints a REAL label
+                  to the Zebra (pawn envelope on 3x5 stock, a price tag on
+                  tag stock; calibrate after each roll swap) and reports any
+                  offset / clipping. Ask whether the Twilio test is done
+                  (remove creds + rule 17 history line).
+
+  Session 85 (2026-11-30, saved ~11:40), items 721-726.
                   Context budget at save: very high (START FRESH).
                   ONE MIGRATION, APPLIED TO THE LIVE DB, no RLS policy
                   touched: 0144 (label_templates kind allows 'pawn').
@@ -1895,12 +1916,37 @@ sessions are there.)
        blanks last), plus the existing Principal / Payoff / Due. Client-side
        over the rows loaded (newest 200 of the tab / search).
 
+--- Session 86 (2026-11-30) — Labels straight to the Zebra ---
+
+  727. ZEBRA BROWSER PRINT (33bc301; Eddy: "can't we send the ZPL direct to
+       the Zebra printer" — USB GK420d). src/lib/labels/zebra.ts talks to
+       Zebra's free Browser Print app on the counter computer
+       (http://127.0.0.1:9100, https://127.0.0.1:9101; GET /available,
+       GET /default?type=printer, POST /write {device, data} as text/plain so
+       no preflight). The printer is chosen PER COMPUTER (localStorage
+       'pawn.zebraPrinter', event 'pawn-zebra-changed'), never per shop;
+       nothing touches the DB. choosePrinter: saved one if still connected,
+       else Browser Print's default, else the only one. zebra.test.ts (6).
+       PrintTagsMenu: with a Zebra chosen, the main button fetches the ZPL
+       (/api/print/tags ...&format=zpl) and sends it; each template also has
+       "Send to Zebra"; a status bubble shows errors (not_running /
+       no_printer / write_failed / fetch_failed) with "Open the PDF instead".
+       No Zebra chosen = PDF as before. ZebraPrinterCard at the top of
+       Settings > Tags: Find printers, pick, Test print, link to Zebra's
+       download page. i18n t.tags.zebra EN + ES.
+       Verified at the counter: Browser Print lists the GK420d over USB by
+       serial (28j180101401, connection 'usb', no Windows driver needed);
+       Test print printed. (ZebraDesigner 3 also got installed — not needed.)
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    Session 86 — Eddy prints a real pawn envelope (3x5 roll) and a price
+    tag through the Zebra (Test print already works); fix any offset /
+    clipping in the template, not the printer code.
     Session 85 — Eddy prints a pawn envelope (3x5 thermal, PDF + ZPL) and
     tries the new print popup on the next pawn; tries the consent question
     on New repair / New layaway; fixes Gleybis's portal (her own email, new
