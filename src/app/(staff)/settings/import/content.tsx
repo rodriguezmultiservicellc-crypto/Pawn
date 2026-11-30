@@ -92,8 +92,11 @@ export default function ImportContent() {
           {ti.title}
         </h1>
         <p className="text-sm text-muted">{ti.subtitle}</p>
-        <Link href="/inventory/import" className="mt-1 inline-block text-sm text-blue hover:underline">
+        <Link href="/inventory/import" className="mt-1 block text-sm text-blue hover:underline">
           {ti.inventoryLink}
+        </Link>
+        <Link href="/pos/sales/import" className="mt-1 block text-sm text-blue hover:underline">
+          {ti.salesLink}
         </Link>
       </div>
 

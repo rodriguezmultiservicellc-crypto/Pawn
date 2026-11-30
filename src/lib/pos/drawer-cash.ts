@@ -13,7 +13,9 @@
  *   IN   posSales        sale_payments — POS sales, layaway payments (the
  *                        layaway function writes every layaway payment
  *                        there too: never add layaway_payments on top),
- *                        metal sales
+ *                        metal sales. Never an IMPORTED payment
+ *                        (legacy_ref, patches/0145): that cash went into
+ *                        Lightspeed's drawer
  *   OUT  posRefunds      returns refunded in cash; layaway cancellation
  *                        refunds (a negative layaway_payments row, the one
  *                        layaway money NOT mirrored in sale_payments);
@@ -166,7 +168,7 @@ export async function loadDrawerCash(args: {
   ] = await Promise.all([
     allRows<{ amount: number }>('drawer_sale_payments', (a, b) =>
       supabase.from('sale_payments').select('amount, id').eq('tenant_id', tenantId)
-        .eq('payment_method', 'cash').is('deleted_at', null)
+        .eq('payment_method', 'cash').is('deleted_at', null).is('legacy_ref', null)
         .gte('occurred_at', from).lt('occurred_at', to).order('id').range(a, b),
     ),
     allRows<{ total: number }>('drawer_returns', (a, b) =>
@@ -182,7 +184,7 @@ export async function loadDrawerCash(args: {
     allRows<DrawerCashInput['voidedSales'][number]>('drawer_voided_sales', (a, b) =>
       supabase.from('sales')
         .select('id, sale_payments(amount, payment_method, deleted_at), returns(total, refund_method, deleted_at)')
-        .eq('tenant_id', tenantId).eq('status', 'voided').neq('channel', 'online')
+        .eq('tenant_id', tenantId).eq('status', 'voided').neq('channel', 'online').is('legacy_ref', null)
         .gte('voided_at', from).lt('voided_at', to).order('id').range(a, b),
     ),
     allRows<{ amount: number | null }>('drawer_loan_payments', (a, b) =>

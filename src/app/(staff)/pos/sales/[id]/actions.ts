@@ -271,13 +271,16 @@ export async function voidSaleAction(
   const { data: sale } = await ctx.supabase
     .from('sales')
     .select(
-      'id, tenant_id, status, total, paid_total, customer_id',
+      'id, tenant_id, status, total, paid_total, customer_id, legacy_ref',
     )
     .eq('id', v.sale_id)
     .is('deleted_at', null)
     .maybeSingle()
   if (!sale) redirect('/pos')
   if (sale.status === 'voided') return { error: 'already_voided' }
+  // An imported (Lightspeed) sale lives in Lightspeed: a void there reaches
+  // Sol Pawn with the next import (patches/0145).
+  if (sale.legacy_ref) return { error: 'importedSale' }
 
   const { supabase, userId } = await requireRoleInTenant(
     sale.tenant_id,

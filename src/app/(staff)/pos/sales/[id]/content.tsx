@@ -70,6 +70,8 @@ export type SaleDetailView = {
   is_locked: boolean
   completed_at: string | null
   created_at: string
+  /** Imported from Lightspeed (patches/0145): no void / return here. */
+  imported: boolean
   /** Why / when / who voided (patches/0088). */
   void_reason: string | null
   voided_at: string | null
@@ -364,7 +366,12 @@ export default function SaleDetailContent({
             primary
           />
         ) : null}
-        {isCompleted && !isFullyReturned ? (
+        {sale.imported ? (
+          <span className="inline-flex items-center rounded-md border border-border bg-background px-3 py-2 text-xs font-semibold text-text-secondary">
+            {t.pos.sale.importedNote}
+          </span>
+        ) : null}
+        {isCompleted && !isFullyReturned && !sale.imported ? (
           <Link
             href={`/pos/returns/new?sale=${sale.id}`}
             className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-3 py-2 text-sm font-medium text-foreground hover:bg-background hover:text-foreground"
@@ -373,7 +380,7 @@ export default function SaleDetailContent({
             {t.pos.sale.issueReturn}
           </Link>
         ) : null}
-        {!isVoided ? (
+        {!isVoided && !sale.imported ? (
           <ActionButton
             label={t.pos.sale.voidSale}
             icon={<Prohibit size={14} weight="bold" />}

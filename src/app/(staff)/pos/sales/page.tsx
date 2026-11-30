@@ -6,6 +6,7 @@ import { addDaysIso } from '@/lib/pawn/math'
 import { toMoney } from '@/lib/pos/cart'
 import { customerSearchFilters } from '@/lib/customers/search'
 import { mergeNewest } from '@/lib/search/merge'
+import { resolveImportRole } from '@/lib/imports/access'
 import type { SaleKind, SaleStatus } from '@/types/database-aliases'
 import SaleHistoryContent, { type SaleHistoryRow } from './content'
 
@@ -57,7 +58,7 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
   const { timezone } = await loadTenantRules(ctx.supabase, ctx.tenantId)
 
   const tenantId: string = ctx.tenantId
-  const SALE_COLUMNS = 'id, sale_number, sale_kind, status, total, paid_total, completed_at, created_at, customer_id'
+  const SALE_COLUMNS = 'id, sale_number, sale_kind, status, total, paid_total, completed_at, created_at, customer_id, counterparty_name'
   type ListedCustomer = { id: string; first_name: string; last_name: string }
   type ListedSale = {
     id: string
@@ -69,6 +70,8 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
     completed_at: string | null
     created_at: string
     customer_id: string | null
+    /** The name an imported (Lightspeed) sale carries instead of a customer. */
+    counterparty_name: string | null
     customer: ListedCustomer | null
   }
 
@@ -153,9 +156,10 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
       paid_total: toMoney(s.paid_total),
       at: s.completed_at ?? s.created_at,
       customer_id: s.customer_id,
-      customer_name: c ? `${c.last_name}, ${c.first_name}` : null,
+      customer_name: c ? `${c.last_name}, ${c.first_name}` : (s.counterparty_name ?? null),
     }
   })
+  const canImport = (await resolveImportRole(ctx)) !== null
 
   return (
     <SaleHistoryContent
@@ -165,6 +169,7 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
       pageSize={PAGE_SIZE}
       filters={{ status, kind, customer, from, to, q }}
       customerName={customerName}
+      canImport={canImport}
     />
   )
 }

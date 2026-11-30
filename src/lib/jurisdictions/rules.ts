@@ -281,15 +281,25 @@ function zoneOffsetMs(utcMs: number, timezone: string): number {
  * bounds in the shop's day, not UTC's.
  */
 export function dayStartInTimezone(date: string, timezone: string): string {
+  return wallClockToUtc(date, '00:00:00', timezone)
+}
+
+/**
+ * The UTC instant (ISO) of a wall-clock time in an IANA timezone: date
+ * YYYY-MM-DD + time HH:MM[:SS] as the shop's clock showed it (an import
+ * file's "2026-11-30 14:54:49").
+ */
+export function wallClockToUtc(date: string, time: string, timezone: string): string {
   const [y, m, d] = date.split('-').map(Number)
-  const midnightUtc = Date.UTC(y, m - 1, d)
+  const [hh, mm, ss] = time.split(':').map(Number)
+  const asUtc = Date.UTC(y, m - 1, d, hh || 0, mm || 0, ss || 0)
   try {
     // Two passes settle the offset across a DST change.
-    let instant = midnightUtc - zoneOffsetMs(midnightUtc, timezone)
-    instant = midnightUtc - zoneOffsetMs(instant, timezone)
+    let instant = asUtc - zoneOffsetMs(asUtc, timezone)
+    instant = asUtc - zoneOffsetMs(instant, timezone)
     return new Date(instant).toISOString()
   } catch {
-    return new Date(midnightUtc).toISOString()
+    return new Date(asUtc).toISOString()
   }
 }
 

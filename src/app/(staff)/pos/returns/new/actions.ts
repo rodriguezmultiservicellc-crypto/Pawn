@@ -68,12 +68,14 @@ export async function createReturnAction(
   const { data: sale } = await ctx.supabase
     .from('sales')
     .select(
-      'id, tenant_id, status, subtotal, discount_amount, tax_amount, total, paid_total, returned_total, is_locked, customer_id',
+      'id, tenant_id, status, subtotal, discount_amount, tax_amount, total, paid_total, returned_total, is_locked, customer_id, legacy_ref',
     )
     .eq('id', v.sale_id)
     .is('deleted_at', null)
     .maybeSingle()
   if (!sale) return { error: 'sale_not_found' }
+  // An imported (Lightspeed) sale is returned in Lightspeed (patches/0145).
+  if (sale.legacy_ref) return { error: 'importedSale' }
 
   const { supabase, userId } = await requireRoleInTenant(
     sale.tenant_id,

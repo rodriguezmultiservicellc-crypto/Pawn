@@ -6893,6 +6893,7 @@ export type Database = {
           created_at: string
           deleted_at: string | null
           id: string
+          legacy_ref: string | null
           notes: string | null
           occurred_at: string
           payment_method: Database["public"]["Enums"]["payment_method"]
@@ -6915,6 +6916,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           id?: string
+          legacy_ref?: string | null
           notes?: string | null
           occurred_at?: string
           payment_method: Database["public"]["Enums"]["payment_method"]
@@ -6937,6 +6939,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           id?: string
+          legacy_ref?: string | null
           notes?: string | null
           occurred_at?: string
           payment_method?: Database["public"]["Enums"]["payment_method"]
@@ -6985,6 +6988,7 @@ export type Database = {
           discount_amount: number
           id: string
           is_locked: boolean
+          legacy_ref: string | null
           notes: string | null
           paid_total: number
           register_session_id: string | null
@@ -7018,6 +7022,7 @@ export type Database = {
           discount_amount?: number
           id?: string
           is_locked?: boolean
+          legacy_ref?: string | null
           notes?: string | null
           paid_total?: number
           register_session_id?: string | null
@@ -7051,6 +7056,7 @@ export type Database = {
           discount_amount?: number
           id?: string
           is_locked?: boolean
+          legacy_ref?: string | null
           notes?: string | null
           paid_total?: number
           register_session_id?: string | null
@@ -9600,6 +9606,10 @@ export type Database = {
           o_total: number
         }[]
       }
+      sales_import_lightspeed: {
+        Args: { p_sales: Json; p_tenant_id: string }
+        Returns: number
+      }
       sales_tax_quote: {
         Args: { p_net: number[]; p_qty: number[]; p_tenant_id: string }
         Returns: {
@@ -9623,6 +9633,10 @@ export type Database = {
           p_service_type?: Database["public"]["Enums"]["service_type"]
           p_tenant_id: string
         }
+        Returns: undefined
+      }
+      seed_loan_reminder_templates: {
+        Args: { p_tenant_id: string }
         Returns: undefined
       }
       seed_online_order_templates: {

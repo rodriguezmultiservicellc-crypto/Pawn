@@ -28,12 +28,14 @@ export default async function NewReturnPage(props: {
   const { data: sale } = await ctx.supabase
     .from('sales')
     .select(
-      'id, tenant_id, sale_number, status, subtotal, discount_amount, tax_amount, total, paid_total, returned_total, customer_id',
+      'id, tenant_id, sale_number, status, subtotal, discount_amount, tax_amount, total, paid_total, returned_total, customer_id, legacy_ref',
     )
     .eq('id', saleId)
     .is('deleted_at', null)
     .maybeSingle()
   if (!sale) redirect('/pos')
+  // An imported (Lightspeed) sale is returned in Lightspeed (patches/0145).
+  if (sale.legacy_ref) redirect(`/pos/sales/${sale.id}`)
 
   const { data: itemsRows } = await ctx.supabase
     .from('sale_items')

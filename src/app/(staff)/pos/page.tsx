@@ -58,7 +58,9 @@ export default async function PosHomePage() {
         .eq('tenant_id', ctx.tenantId)
         .eq('payment_method', 'card')
         .gte('occurred_at', openedAt)
-        .is('deleted_at', null),
+        .is('deleted_at', null)
+        // An imported (Lightspeed) card payment was not taken on this drawer.
+        .is('legacy_ref', null),
     ])
     let cardSales = 0
     for (const p of cardPays ?? []) cardSales = r4(cardSales + toMoney(p.amount))

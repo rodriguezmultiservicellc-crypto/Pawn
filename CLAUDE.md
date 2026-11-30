@@ -712,6 +712,31 @@ Never kill node processes by image name — always by PID.
       (`seed_loan_reminder_templates`, which replaces only templates the shop
       never edited).
 
+40. **An imported sale is a sale — locked, and it remembers where it came
+    from** (patches/0145-0147; Eddy, 2026-11-30). Sale history > Import from
+    Lightspeed (`/pos/sales/import` → `/api/imports/sales`, owner / manager /
+    chain_admin) loads Lightspeed's sales export through the pure, tested
+    `mapLightspeedSales()` (`src/lib/imports/lightspeed-sales.ts`) and
+    `sales_import_lightspeed()` (service_role only) — the ONLY writer of
+    imported sales.
+    - `sales.legacy_ref` = `lightspeed:<register>:<receipt>:<YYYY-MM-DD HH:MM:SS>`
+      (Lightspeed reused receipt numbers, even the same day);
+      `sale_payments.legacy_ref` = `<that>:pay:<n>`. NULL = rung in Sol Pawn.
+      Sale number = the receipt number; a repeat gets -2, -3; online = `W-<n>`.
+    - Imported: CLOSED, LAYBY_CLOSED (kind layaway, completed on its last
+      payment), ONACCOUNT_CLOSED, VOIDED (never completed). Open ones (LAYBY,
+      SAVED, ONACCOUNT, AWAITING_*) wait until they close in Lightspeed. A
+      re-run skips what is there and voids a sale Lightspeed voided since.
+    - Never in the drawer: every drawer / open-drawer card query filters
+      `legacy_ref IS NULL` (rule 24). Never in market data (rule 36). No void
+      / return here (`importedSale`) — do it in Lightspeed, re-import.
+      They DO count in the sales and sales tax reports.
+    - Only an imported payment may be negative (a Lightspeed refund);
+      everything rung in Sol Pawn stays `amount > 0`.
+    - Lines never point at inventory (the stock came in as what was on hand).
+    - The preview flags a receipt that matches a Sol Pawn sale (same total,
+      15 minutes) and leaves it out by default — rung twice = counted twice.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

@@ -33,7 +33,7 @@ export default async function SaleDetailPage(props: { params: Params }) {
        subtotal, tax_amount, tax_rate, discount_amount, total, paid_total,
        tax_breakdown, tax_exempt, tax_exempt_reason, tax_exempt_certificate,
        returned_total, notes, is_locked, completed_at, created_at, updated_at,
-       void_reason, voided_at, voided_by,
+       void_reason, voided_at, voided_by, legacy_ref, counterparty_name,
        customer:customers(id, first_name, last_name, phone, email)`,
     )
     .eq('id', id)
@@ -136,7 +136,8 @@ export default async function SaleDetailPage(props: { params: Params }) {
     sale_kind: sale.sale_kind as SaleKind,
     status: sale.status as SaleStatus,
     customer_id: sale.customer_id,
-    customer_name: c ? `${c.last_name}, ${c.first_name}` : null,
+    // An imported sale has no Sol Pawn customer: the name Lightspeed had.
+    customer_name: c ? `${c.last_name}, ${c.first_name}` : (sale.counterparty_name ?? null),
     customer_phone: c?.phone ?? null,
     customer_email: c?.email ?? null,
     subtotal: toMoney(sale.subtotal),
@@ -160,6 +161,7 @@ export default async function SaleDetailPage(props: { params: Params }) {
     is_locked: sale.is_locked,
     completed_at: sale.completed_at,
     created_at: sale.created_at,
+    imported: sale.legacy_ref != null,
     void_reason: sale.void_reason,
     voided_at: sale.voided_at,
     voided_by_name: sale.voided_by

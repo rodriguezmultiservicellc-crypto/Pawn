@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, MagnifyingGlass, Plus, X } from '@phosphor-icons/react'
+import { ArrowLeft, MagnifyingGlass, Plus, UploadSimple, X } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { SaleStatusBadge } from '@/components/pos/Badges'
 import { formatMoney, formatNumber, shortDateTime } from '@/lib/format/money'
@@ -39,6 +39,7 @@ export default function SaleHistoryContent({
   pageSize,
   filters,
   customerName,
+  canImport,
 }: {
   rows: SaleHistoryRow[]
   total: number
@@ -46,6 +47,8 @@ export default function SaleHistoryContent({
   pageSize: number
   filters: Filters
   customerName: string | null
+  /** Owner / manager / chain admin: the Lightspeed import button. */
+  canImport: boolean
 }) {
   const { t } = useI18n()
   const th = t.pos.history
@@ -84,6 +87,16 @@ export default function SaleHistoryContent({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold">{th.title}</h1>
+        <div className="flex items-center gap-2">
+        {canImport ? (
+          <Link
+            href="/pos/sales/import"
+            className="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-4 py-2 font-medium text-foreground hover:border-gold"
+          >
+            <UploadSimple size={16} weight="bold" />
+            {t.salesImport.button}
+          </Link>
+        ) : null}
         <Link
           href="/pos/sales/new"
           className="inline-flex items-center gap-1 rounded-xl bg-gold px-4 py-2 font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg"
@@ -91,6 +104,7 @@ export default function SaleHistoryContent({
           <Plus size={16} weight="bold" />
           {t.nav.newSale}
         </Link>
+        </div>
       </div>
 
       {/* Plain GET form: the URL is the state, so a filtered view can be
@@ -184,6 +198,8 @@ export default function SaleHistoryContent({
                       <Link href={`/customers/${r.customer_id}`} className="hover:underline">
                         {r.customer_name}
                       </Link>
+                    ) : r.customer_name ? (
+                      <span className="text-text-secondary">{r.customer_name}</span>
                     ) : (
                       <span className="text-muted">{t.pos.sale.anonymous}</span>
                     )}
