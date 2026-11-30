@@ -34,7 +34,10 @@
  * shipped / picked up), anything unknown.
  *
  * A receipt imported as completed that the file now shows VOIDED is voided
- * here too (toVoid). Nothing else about an imported sale ever changes.
+ * here too (toVoid). A layaway that MOVED here is kept in step while the shop
+ * tests (patches/0149): payments taken in Lightspeed since are added, a
+ * layaway voided there is cancelled (layawaySync); anything else that differs
+ * is only reported. Nothing else about an imported sale ever changes.
  *
  * Lines never point at inventory: Lightspeed's stock came in through the
  * inventory import as what was ON HAND, so a sold piece is not there.
@@ -408,6 +411,14 @@ export type SalesImportReport = {
   customersMatched: number
   customersNew: number
   customersAmbiguous: number
+  /** Moved layaways that get Lightspeed's changes (patches/0149). */
+  syncLayaways: number
+  syncPayments: number
+  syncAmount: number
+  syncCompleted: number
+  syncCancelled: number
+  /** Moved layaways where something differs that the import does not change. */
+  syncFlagged: number
   onAccount: number
   parked: number
   onlineWaiting: number
@@ -437,6 +448,89 @@ export type DoubleRing = {
 
 export type NativeSale = { id: string; sale_number: string | null; total: number; created_at: string }
 
+/** A moved layaway as it is in Sol Pawn now (for the sync, patches/0149). */
+export type MovedLayawayState = {
+  sale_number: string
+  customer: string
+  /** layaways.status */
+  status: string
+  total: number
+  balance: number
+  /** Its payments that came from Lightspeed. */
+  lightspeedPayments: Array<{ occurred_at: string; amount: number; payment_method: string }>
+  /** Payments taken in Sol Pawn on it (none while Lightspeed is the book). */
+  solPawnPayments: number
+}
+
+/** One element of layaways_sync_lightspeed()'s p_sync. */
+export type LayawaySync = { legacy_ref: string; cancel: boolean; payments: ImportSalePayment[] }
+
+export type LayawaySyncFlag = 'total_differs' | 'payment_gone' | 'paid_in_sol_pawn' | 'closed_with_balance'
+
+export type LayawaySyncPreview = {
+  sale_number: string
+  customer: string
+  new_payments: number
+  amount: number
+  outcome: 'updated' | 'completed' | 'cancelled' | 'flag_only'
+  flags: LayawaySyncFlag[]
+}
+
+/** Same payment = same moment, amount and method. */
+export function paymentKey(p: { occurred_at: string; amount: number; payment_method: string }): string {
+  return `${Date.parse(p.occurred_at)}|${p.amount.toFixed(2)}|${p.payment_method}`
+}
+
+/**
+ * What a moved layaway needs from the file: the Lightspeed payments it does
+ * not have yet (compared by moment, amount and method — never by position),
+ * whether Lightspeed voided it, and what differs that an import must not
+ * fix by itself.
+ */
+export function planLayawaySync(
+  ref: string,
+  status: string,
+  fileTotal: number,
+  filePayments: ImportSalePayment[],
+  state: MovedLayawayState,
+): { sync: LayawaySync | null; preview: LayawaySyncPreview | null } {
+  const have = new Map<string, number>()
+  for (const p of state.lightspeedPayments) {
+    const k = paymentKey(p)
+    have.set(k, (have.get(k) ?? 0) + 1)
+  }
+  const fresh: ImportSalePayment[] = []
+  for (const p of filePayments) {
+    const k = paymentKey(p)
+    const n = have.get(k) ?? 0
+    if (n > 0) { have.set(k, n - 1); continue }
+    // Keyed by what it is, so a re-run finds it whatever its position.
+    fresh.push({ ...p, legacy_ref: `${ref}:pay:${Date.parse(p.occurred_at)}:${p.payment_method}:${p.amount.toFixed(2)}` })
+  }
+  const flags: LayawaySyncFlag[] = []
+  if (Math.abs(fileTotal - state.total) >= 0.005) flags.push('total_differs')
+  if ([...have.values()].some((n) => n > 0)) flags.push('payment_gone')
+  if (state.solPawnPayments > 0) flags.push('paid_in_sol_pawn')
+  const added = r4(fresh.reduce((a, p) => a + p.amount, 0))
+  const balanceAfter = r4(Math.max(0, state.balance - added))
+  const cancel = status === 'VOIDED'
+  if (status === 'LAYBY_CLOSED' && balanceAfter > 0) flags.push('closed_with_balance')
+
+  if (state.status !== 'active') {
+    return { sync: null, preview: null }
+  }
+  if (fresh.length === 0 && !cancel && flags.length === 0) return { sync: null, preview: null }
+  const outcome: LayawaySyncPreview['outcome'] = cancel
+    ? 'cancelled'
+    : fresh.length > 0 && balanceAfter <= 0
+      ? 'completed'
+      : fresh.length > 0 ? 'updated' : 'flag_only'
+  return {
+    sync: fresh.length > 0 || cancel ? { legacy_ref: ref, cancel, payments: fresh } : null,
+    preview: { sale_number: state.sale_number, customer: state.customer, new_payments: fresh.length, amount: added, outcome, flags },
+  }
+}
+
 export type MapSalesOptions = {
   rows: Array<Record<string, string>>
   timezone: string
@@ -444,6 +538,8 @@ export type MapSalesOptions = {
   existing: Map<string, string>
   /** Imported sales that are a Sol Pawn layaway now (moved): never voided by a re-run. */
   moved?: Set<string>
+  /** The moved layaways still open, by legacy_ref: kept in step with the file. */
+  movedState?: Map<string, MovedLayawayState>
   /** The shop's own sales (no legacy_ref), to spot a sale rung twice. */
   native: NativeSale[]
   /** Leave out receipts that look rung twice. */
@@ -462,6 +558,8 @@ export function mapLightspeedSales(opts: MapSalesOptions): {
   report: SalesImportReport
   samples: SalesImportSample[]
   layawayPreview: LayawayPreview[]
+  layawaySync: LayawaySync[]
+  syncPreview: LayawaySyncPreview[]
   doubleRings: DoubleRing[]
 } {
   const { receipts, invalidRows } = groupReceipts(opts.rows)
@@ -471,6 +569,7 @@ export function mapLightspeedSales(opts: MapSalesOptions): {
     alreadyImported: 0, toVoid: 0, doubleRung: 0,
     layawaysToMove: 0, layawaysPaidUp: 0, layawayBalance: 0,
     customersMatched: 0, customersNew: 0, customersAmbiguous: 0,
+    syncLayaways: 0, syncPayments: 0, syncAmount: 0, syncCompleted: 0, syncCancelled: 0, syncFlagged: 0,
     onAccount: 0, parked: 0, onlineWaiting: 0, otherOpen: 0,
     invalidRows,
   }
@@ -481,6 +580,8 @@ export function mapLightspeedSales(opts: MapSalesOptions): {
   const toVoid: string[] = []
   const samples: SalesImportSample[] = []
   const layawayPreview: LayawayPreview[] = []
+  const layawaySync: LayawaySync[] = []
+  const syncPreview: LayawaySyncPreview[] = []
   const doubleRings: DoubleRing[] = []
   const moved = opts.moved ?? new Set<string>()
 
@@ -513,6 +614,20 @@ export function mapLightspeedSales(opts: MapSalesOptions): {
     const before = opts.existing.get(ref)
     if (before != null) {
       report.alreadyImported++
+      const state = opts.movedState?.get(ref)
+      if (state && (openLayaway || r.status === 'LAYBY_CLOSED' || r.status === 'VOIDED')) {
+        const plan = planLayawaySync(ref, r.status, r4(r.total), mapPayments(ref, r.payments, opts.timezone), state)
+        if (plan.sync) layawaySync.push(plan.sync)
+        if (plan.preview) {
+          syncPreview.push(plan.preview)
+          report.syncPayments += plan.preview.new_payments
+          report.syncAmount = r4(report.syncAmount + plan.preview.amount)
+          if (plan.preview.outcome === 'completed') report.syncCompleted++
+          if (plan.preview.outcome === 'cancelled') report.syncCancelled++
+          if (plan.preview.flags.length > 0) report.syncFlagged++
+          if (plan.sync) report.syncLayaways++
+        }
+      }
       // Lightspeed voided a sale imported as completed: void it here too —
       // never one that is a Sol Pawn layaway now (it lives here).
       if (r.status === 'VOIDED' && before === 'completed' && !moved.has(ref)) { toVoid.push(ref); report.toVoid++ }
@@ -669,5 +784,5 @@ export function mapLightspeedSales(opts: MapSalesOptions): {
     }
   }
 
-  return { sales, layaways, toVoid, report, samples, layawayPreview, doubleRings }
+  return { sales, layaways, toVoid, report, samples, layawayPreview, layawaySync, syncPreview, doubleRings }
 }

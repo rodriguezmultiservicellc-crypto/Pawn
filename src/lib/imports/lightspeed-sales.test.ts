@@ -6,6 +6,7 @@ import {
   mapLines,
   nameKey,
   paymentMethodOf,
+  planLayawaySync,
   splitName,
   registerSlug,
 } from './lightspeed-sales'
@@ -226,6 +227,66 @@ describe('Lightspeed sales import', () => {
     expect(nameKey('  Carlos   VELÁZCO ')).toBe('carlos velazco')
     expect(splitName('carlos de la Cruz')).toEqual({ first: 'Carlos', last: 'De La Cruz' })
     expect(splitName('Cher')).toEqual({ first: 'Cher', last: '-' })
+  })
+
+  describe('a moved layaway is kept in step with Lightspeed (patches/0149)', () => {
+    const ref = 'lightspeed:main-register:9958:2026-11-28 13:40:08'
+    const first = { legacy_ref: `${ref}:pay:1`, amount: 72, payment_method: 'card' as const, notes: 'Lightspeed: Lightspeed Payments', occurred_at: '2026-11-28T18:39:44.000Z' }
+    const second = { legacy_ref: `${ref}:pay:2`, amount: 50, payment_method: 'cash' as const, notes: 'Lightspeed: Cash', occurred_at: '2026-12-05T15:00:00.000Z' }
+    const state = {
+      sale_number: '9958', customer: 'Carl Prueba', status: 'active', total: 172, balance: 100,
+      // As the database returns it.
+      lightspeedPayments: [{ occurred_at: '2026-11-28T18:39:44+00:00', amount: 72, payment_method: 'card' }],
+      solPawnPayments: 0,
+    }
+
+    it('adds only the payments it does not have, keyed by what they are', () => {
+      const { sync, preview } = planLayawaySync(ref, 'LAYBY', 172, [first, second], state)
+      expect(sync).toEqual({ legacy_ref: ref, cancel: false, payments: [{ ...second, legacy_ref: `${ref}:pay:${Date.parse(second.occurred_at)}:cash:50.00` }] })
+      expect(preview).toMatchObject({ new_payments: 1, amount: 50, outcome: 'updated', flags: [] })
+    })
+
+    it('nothing new: nothing to do', () => {
+      expect(planLayawaySync(ref, 'LAYBY', 172, [first], state)).toEqual({ sync: null, preview: null })
+    })
+
+    it('paid off in Lightspeed: completes', () => {
+      const last = { ...second, amount: 100 }
+      expect(planLayawaySync(ref, 'LAYBY_CLOSED', 172, [first, last], state).preview).toMatchObject({ outcome: 'completed', flags: [] })
+    })
+
+    it('voided in Lightspeed: cancelled here', () => {
+      expect(planLayawaySync(ref, 'VOIDED', 172, [first], state)).toMatchObject({ sync: { cancel: true, payments: [] }, preview: { outcome: 'cancelled' } })
+    })
+
+    it('what an import must not fix is only flagged', () => {
+      const r = planLayawaySync(ref, 'LAYBY_CLOSED', 180, [], { ...state, solPawnPayments: 1 })
+      expect(r.sync).toBeNull()
+      expect(r.preview!.flags).toEqual(['total_differs', 'payment_gone', 'paid_in_sol_pawn', 'closed_with_balance'])
+      expect(r.preview!.outcome).toBe('flag_only')
+    })
+
+    it('a layaway no longer active here is left alone', () => {
+      expect(planLayawaySync(ref, 'LAYBY', 172, [first, second], { ...state, status: 'completed' })).toEqual({ sync: null, preview: null })
+    })
+
+    it('the import picks it up from the file for a moved layaway', () => {
+      const movedState = new Map([[ref, state]])
+      const r = run({ existing: new Map([[ref, 'open']]), moved: new Set([ref]), movedState })
+      expect(r.layaways).toHaveLength(0)
+      expect(r.layawaySync).toEqual([])
+      const csv = [
+        HEAD,
+        '2026-11-28 13:40:08,9958,Sale,carl-74J2,Carl Prueba,,1,160.00,12.00,-160.00000,0.00000,172,,1 X The Basics,Main Register,Blanca,LAYBY,,,,pending,layby',
+        '2026-11-28 13:40:08,9958,Sale Line,,,,1.00000,160.00000,12.00000,-160.00000,0.00000,172.00000,,The Basics / watch,,,,8,,,,',
+        '2026-12-05 10:00:00,9958,Payment,,,,,,,,,,50.00000,Cash,,,,,,,,',
+        '2026-11-28 13:39:44,9958,Payment,,,,,,,,,,72.00000,Lightspeed Payments,,,,,,,,',
+      ].join('\n')
+      const { rows } = parseCsv(csv)
+      const s = mapLightspeedSales({ rows, timezone: TZ, existing: new Map([[ref, 'open']]), moved: new Set([ref]), movedState, native: [], skipDoubleRung: true })
+      expect(s.layawaySync[0]!.payments.map((p) => p.amount)).toEqual([50])
+      expect(s.report).toMatchObject({ syncLayaways: 1, syncPayments: 1, syncAmount: 50, alreadyImported: 1 })
+    })
   })
 
   it('tenders map to Sol Pawn methods', () => {

@@ -9242,6 +9242,10 @@ export type Database = {
         Args: { p_actor: string; p_layaways: Json; p_tenant_id: string }
         Returns: number
       }
+      layaways_sync_lightspeed: {
+        Args: { p_actor: string; p_sync: Json; p_tenant_id: string }
+        Returns: Json
+      }
       lifecycle_birthday_customers: {
         Args: { p_on: string; p_tenant_id: string }
         Returns: {

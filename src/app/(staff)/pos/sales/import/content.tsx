@@ -9,6 +9,8 @@ import type {
   CustomerMatch,
   DoubleRing,
   LayawayPreview,
+  LayawaySyncFlag,
+  LayawaySyncPreview,
   SalesImportReport,
   SalesImportSample,
 } from '@/lib/imports/lightspeed-sales'
@@ -30,9 +32,17 @@ export default function SalesImportContent() {
   const [samples, setSamples] = useState<SalesImportSample[]>([])
   const [doubles, setDoubles] = useState<DoubleRing[]>([])
   const [layaways, setLayaways] = useState<LayawayPreview[]>([])
+  const [syncRows, setSyncRows] = useState<LayawaySyncPreview[]>([])
+  const [holdMoved, setHoldMoved] = useState(true)
   const [busy, setBusy] = useState<false | 'preview' | 'commit'>(false)
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<{ inserted: number; moved: number; voided: number } | null>(null)
+  const [done, setDone] = useState<{
+    inserted: number
+    moved: number
+    held: number
+    synced: { payments: number; completed: number; cancelled: number }
+    voided: number
+  } | null>(null)
 
   function errorText(code: unknown, inserted?: number): string {
     const key = typeof code === 'string' && code in ti.errors ? (code as ErrorCode) : 'failed'
@@ -46,6 +56,7 @@ export default function SalesImportContent() {
     const fd = new FormData()
     fd.set('mode', mode)
     fd.set('skip_double', skip ? '1' : '0')
+    fd.set('hold_moved', holdMoved ? '1' : '0')
     fd.set('file_name', file.name)
     if (typeof CompressionStream === 'function') {
       fd.set('encoding', 'gzip')
@@ -60,12 +71,13 @@ export default function SalesImportContent() {
         setError(errorText(json.error, json.inserted))
         if (mode === 'commit') setReport(null)
       } else if (mode === 'commit') {
-        setDone({ inserted: json.inserted, moved: json.moved, voided: json.voided })
+        setDone({ inserted: json.inserted, moved: json.moved, held: json.held, synced: json.synced, voided: json.voided })
       } else {
         setReport(json.report)
         setSamples(json.samples)
         setDoubles(json.doubleRings)
         setLayaways(json.layawayPreview)
+        setSyncRows(json.syncPreview)
       }
     } catch {
       setError(ti.errors.failed)
@@ -74,11 +86,14 @@ export default function SalesImportContent() {
   }
 
   function reset() {
-    setFile(null); setReport(null); setSamples([]); setDoubles([]); setLayaways([])
+    setFile(null); setReport(null); setSamples([]); setDoubles([]); setLayaways([]); setSyncRows([])
     setError(null); setDone(null); setSkipDouble(true)
   }
 
   const previewed = report !== null && !done
+  const outcomeLabel = (o: LayawaySyncPreview['outcome']): string =>
+    o === 'completed' ? ti.oCompleted : o === 'cancelled' ? ti.oCancelled : o === 'updated' ? ti.oUpdated : ti.oFlagOnly
+  const flagLabel = (fl: LayawaySyncFlag): string => ti.flags[fl]
   const matchLabel = (m: CustomerMatch): string =>
     m === 'linked' ? ti.matchLinked : m === 'matched' ? ti.matchMatched : m === 'ambiguous' ? ti.matchAmbiguous : ti.matchNew
   const waiting = report
@@ -143,6 +158,17 @@ export default function SalesImportContent() {
           <p className="text-sm text-muted">{ti.doneMsg.replace('{n}', done.inserted.toLocaleString())}</p>
           {done.moved > 0 ? (
             <p className="text-sm text-muted">{ti.doneMoved.replace('{n}', done.moved.toLocaleString())}</p>
+          ) : null}
+          {done.held > 0 ? (
+            <p className="text-sm text-muted">{ti.doneHeld.replace('{n}', done.held.toLocaleString())}</p>
+          ) : null}
+          {done.synced.payments + done.synced.cancelled > 0 ? (
+            <p className="text-sm text-muted">
+              {ti.doneSynced
+                .replace('{p}', done.synced.payments.toLocaleString())
+                .replace('{c}', done.synced.completed.toLocaleString())
+                .replace('{x}', done.synced.cancelled.toLocaleString())}
+            </p>
           ) : null}
           {done.voided > 0 ? (
             <p className="text-sm text-muted">{ti.doneVoided.replace('{n}', done.voided.toLocaleString())}</p>
@@ -254,6 +280,54 @@ export default function SalesImportContent() {
                 </table>
               </div>
               <ul className="mt-2"><Warn text={ti.layWarn} /></ul>
+              <label className="mt-2 inline-flex items-center gap-2 text-sm text-foreground">
+                <input type="checkbox" checked={holdMoved} onChange={(e) => setHoldMoved(e.target.checked)} />
+                {ti.holdMoved}
+              </label>
+            </div>
+          ) : null}
+
+          {syncRows.length > 0 ? (
+            <div className="mt-4 rounded-xl border border-border bg-background/50 p-3">
+              <p className="text-sm font-semibold text-foreground">{ti.syncTitle.replace('{n}', String(syncRows.length))}</p>
+              <p className="mt-1 text-xs text-muted">{ti.syncHelp}</p>
+              <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <Stat label={ti.sPayments} value={report.syncPayments.toLocaleString()} accent />
+                <Stat label={ti.sAmount} value={formatMoney(report.syncAmount)} />
+                <Stat label={ti.sCompleted} value={report.syncCompleted.toLocaleString()} />
+                <Stat label={ti.sCancelled} value={report.syncCancelled.toLocaleString()} />
+              </div>
+              <div className="mt-2 max-h-80 overflow-auto rounded-xl border border-border bg-card">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 border-b border-border bg-background text-muted">
+                    <tr>
+                      <th className="px-3 py-2 font-medium">{ti.cReceipt}</th>
+                      <th className="px-3 py-2 font-medium">{ti.cCustomer}</th>
+                      <th className="px-3 py-2 text-right font-medium">{ti.cNewPayments}</th>
+                      <th className="px-3 py-2 font-medium">{ti.cOutcome}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {syncRows.map((r) => (
+                      <tr key={r.sale_number} className="border-b border-border last:border-0 align-top">
+                        <td className="px-3 py-1.5 font-mono text-foreground">{r.sale_number}</td>
+                        <td className="px-3 py-1.5 text-foreground">{r.customer}</td>
+                        <td className="px-3 py-1.5 text-right font-mono text-foreground">
+                          {r.new_payments > 0 ? `${r.new_payments} · ${formatMoney(r.amount)}` : '—'}
+                        </td>
+                        <td className="px-3 py-1.5">
+                          <span className={r.outcome === 'cancelled' ? 'text-danger' : r.outcome === 'completed' ? 'text-success' : 'text-muted'}>
+                            {outcomeLabel(r.outcome)}
+                          </span>
+                          {r.flags.map((fl) => (
+                            <span key={fl} className="block text-warning">{flagLabel(fl)}</span>
+                          ))}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ) : null}
 
@@ -337,7 +411,7 @@ export default function SalesImportContent() {
 
           <button
             type="button"
-            disabled={report.toImport + report.layawaysToMove + report.toVoid === 0 || busy !== false}
+            disabled={report.toImport + report.layawaysToMove + report.syncLayaways + report.toVoid === 0 || busy !== false}
             onClick={() => run('commit')}
             className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-gold-2 to-gold text-base font-extrabold text-[#3a2600] shadow-md transition-all hover:-translate-y-0.5 hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -350,7 +424,9 @@ export default function SalesImportContent() {
                   ? ti.importBtn.replace('{n}', report.toImport.toLocaleString())
                   : report.layawaysToMove > 0
                     ? ti.moveBtn.replace('{n}', report.layawaysToMove.toLocaleString())
-                    : ti.voidBtn.replace('{n}', report.toVoid.toLocaleString())}
+                    : report.syncLayaways > 0
+                      ? ti.syncBtn.replace('{n}', report.syncLayaways.toLocaleString())
+                      : ti.voidBtn.replace('{n}', report.toVoid.toLocaleString())}
           </button>
           {busy === 'commit' ? <p className="mt-2 text-center text-xs text-muted">{ti.importingHelp}</p> : null}
         </section>

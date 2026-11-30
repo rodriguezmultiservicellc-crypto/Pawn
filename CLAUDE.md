@@ -739,6 +739,17 @@ Never kill node processes by image name — always by PID.
       a same-name duplicate). From then on it is a Sol Pawn layaway: paid,
       cancelled, voided, returned here (`isLightspeedOwned` is false for it);
       the shop closes it in Lightspeed. Paid in full on import = completed.
+    - **While the shop tests, Lightspeed stays the book for moved layaways**
+      (patches/0149, Eddy 2026-11-30: "we are not ready to roll out"). Each
+      re-import runs `planLayawaySync` → `layaways_sync_lightspeed()`: a
+      Lightspeed payment it does not have (compared by moment + amount +
+      method, NEVER by position) is added, legacy_ref
+      `<sale ref>:pay:<ms>:<method>:<amount>`, never drawer cash; paid off =
+      completed; voided in Lightspeed = layaway cancelled + sale voided (no
+      refund row — the refund was Lightspeed's). A different total, a
+      payment gone from Lightspeed, a payment taken in Sol Pawn, closed with
+      a balance: ONLY flagged in the preview, never rewritten. Newly moved
+      layaways get automatic messages stopped (checkbox, on by default).
     - Layaways page: the finished Lightspeed layaways (sales, no plan) show on
       Completed / All, opening their sale.
     - Never in the drawer: every drawer / open-drawer card query filters

@@ -11,6 +11,7 @@ import {
   mapLightspeedSales,
   type CustomerLite,
   type LayawayTermsLite,
+  type MovedLayawayState,
   type NativeSale,
 } from '@/lib/imports/lightspeed-sales'
 import { allRows, chunks } from '@/lib/reports/all-rows'
@@ -18,8 +19,9 @@ import { loadTenantRules } from '@/lib/jurisdictions/load'
 
 /**
  * POST /api/imports/sales — Lightspeed Retail (X-Series) SALES export →
- * locked sales with their lines and payments (patches/0145), and the OPEN
- * layaways as live Sol Pawn layaways (patches/0148). A Route Handler
+ * locked sales with their lines and payments (patches/0145), the OPEN
+ * layaways as live Sol Pawn layaways (patches/0148), and the layaways that
+ * moved before brought up to date with Lightspeed (patches/0149). A Route Handler
  * like the inventory import: the file is several MB. The page gzips it in
  * the browser (`encoding=gzip`) so a few years of sales stay well under the
  * request size limit.
@@ -30,6 +32,8 @@ import { loadTenantRules } from '@/lib/jurisdictions/load'
  *   encoding      'gzip' | absent
  *   skip_double   '1' (default) leaves out receipts that look rung in Sol
  *                 Pawn too; '0' imports them
+ *   hold_moved    '1' (default) stops automatic messages on the layaways
+ *                 that move (the shop is still testing); '0' leaves them on
  *
  * Idempotent: sales.legacy_ref is unique per shop; sales_import_lightspeed()
  * skips any receipt already there, so a re-run or a resume after a timeout
@@ -72,6 +76,7 @@ export async function POST(req: NextRequest) {
   }
   const mode = String(form.get('mode') ?? 'preview')
   const skipDoubleRung = String(form.get('skip_double') ?? '1') !== '0'
+  const holdMoved = String(form.get('hold_moved') ?? '1') !== '0'
   const file = form.get('file')
   if (!(file instanceof Blob)) return fail(400, 'no_file')
   if (file.size > MAX_BYTES) return fail(413, 'too_large')
@@ -95,9 +100,18 @@ export async function POST(req: NextRequest) {
   let nativeRows: Array<{ id: string; sale_number: string | null; total: number | string; created_at: string }>
   let customers: CustomerLite[]
   let terms: LayawayTermsLite | null
+  type OpenMovedRow = {
+    legacy_ref: string | null
+    sale_number: string | null
+    total: number | string
+    customer: { first_name: string; last_name: string } | null
+    layaways: Array<{ status: string; balance_remaining: number | string }> | null
+    sale_payments: Array<{ amount: number | string; payment_method: string; occurred_at: string; legacy_ref: string | null; deleted_at: string | null }> | null
+  }
+  let openMoved: OpenMovedRow[]
   try {
     let termsRow: { schedule_kind: string; first_payment_days: number; term_days: number; cancellation_fee_pct: number | string } | null
-    ;[existingRows, nativeRows, customers, termsRow] = await Promise.all([
+    ;[existingRows, nativeRows, customers, termsRow, openMoved] = await Promise.all([
       allRows<ExistingRow>('sales_import_existing', (a, b) =>
         ctx.supabase.from('sales').select('id, legacy_ref, status, layaways(id)').eq('tenant_id', tenantId)
           .like('legacy_ref', 'lightspeed:%').order('id').range(a, b),
@@ -117,6 +131,17 @@ export async function POST(req: NextRequest) {
         .eq('tenant_id', tenantId).eq('is_default', true).eq('is_active', true).is('deleted_at', null)
         .maybeSingle()
         .then(({ data }) => data),
+      // The moved layaways still open, with their payments (patches/0149).
+      allRows<OpenMovedRow>('sales_import_open_moved', (a, b) =>
+        ctx.supabase.from('sales')
+          .select(`legacy_ref, sale_number, total,
+                   customer:customers(first_name, last_name),
+                   layaways(status, balance_remaining),
+                   sale_payments(amount, payment_method, occurred_at, legacy_ref, deleted_at)`)
+          .eq('tenant_id', tenantId).eq('sale_kind', 'layaway').eq('status', 'open')
+          .like('legacy_ref', 'lightspeed:%').is('deleted_at', null)
+          .order('id').range(a, b),
+      ),
     ])
     terms = termsRow
       ? { ...termsRow, cancellation_fee_pct: Number(termsRow.cancellation_fee_pct) }
@@ -133,14 +158,30 @@ export async function POST(req: NextRequest) {
     existing.set(r.legacy_ref, r.status)
     if ((r.layaways ?? []).length > 0) moved.add(r.legacy_ref)
   }
+  const movedState = new Map<string, MovedLayawayState>()
+  for (const r of openMoved) {
+    const lay = (r.layaways ?? [])[0]
+    if (!r.legacy_ref || !lay) continue
+    const pays = (r.sale_payments ?? []).filter((p) => p.deleted_at == null)
+    movedState.set(r.legacy_ref, {
+      sale_number: r.sale_number ?? '',
+      customer: r.customer ? `${r.customer.first_name} ${r.customer.last_name}` : '',
+      status: lay.status,
+      total: Number(r.total),
+      balance: Number(lay.balance_remaining),
+      lightspeedPayments: pays.filter((p) => p.legacy_ref != null)
+        .map((p) => ({ occurred_at: p.occurred_at, amount: Number(p.amount), payment_method: p.payment_method })),
+      solPawnPayments: pays.filter((p) => p.legacy_ref == null).length,
+    })
+  }
   const native: NativeSale[] = nativeRows.map((r) => ({ id: r.id, sale_number: r.sale_number, total: Number(r.total), created_at: r.created_at }))
 
-  const { sales, layaways, toVoid, report, samples, layawayPreview, doubleRings } = mapLightspeedSales({
-    rows, timezone: rules.timezone, existing, moved, native, skipDoubleRung, customers, terms, fileName,
+  const { sales, layaways, toVoid, report, samples, layawayPreview, layawaySync, syncPreview, doubleRings } = mapLightspeedSales({
+    rows, timezone: rules.timezone, existing, moved, movedState, native, skipDoubleRung, customers, terms, fileName,
   })
 
   if (mode !== 'commit') {
-    return NextResponse.json({ report, samples, layawayPreview, doubleRings: doubleRings.slice(0, 50) })
+    return NextResponse.json({ report, samples, layawayPreview, syncPreview, doubleRings: doubleRings.slice(0, 50) })
   }
 
   // Service role: sales_import_lightspeed is granted to it only. The caller's
@@ -148,6 +189,8 @@ export async function POST(req: NextRequest) {
   const admin = createAdminClient()
   let inserted = 0
   let movedNow = 0
+  let heldNow = 0
+  const synced = { payments: 0, completed: 0, cancelled: 0 }
   let voidedNow = 0
   let failure: string | null = null
 
@@ -178,6 +221,46 @@ export async function POST(req: NextRequest) {
     movedNow += data ?? 0
   }
 
+  // The layaways that just moved: automatic messages off while the shop
+  // tests (rule 39 — holds are written only by auto_message_hold_set).
+  if (!failure && holdMoved && layaways.length > 0) {
+    for (const refs of chunks(layaways.map((l) => l.legacy_ref), 150)) {
+      const { data: rows, error } = await admin.from('sales')
+        .select('layaways(id, auto_message_holds(id, released_at))')
+        .eq('tenant_id', tenantId).in('legacy_ref', refs)
+      if (error) { console.error('[imports.sales] hold load', error.message); break }
+      for (const r of rows ?? []) {
+        for (const lay of r.layaways ?? []) {
+          if ((lay.auto_message_holds ?? []).some((h) => h.released_at == null)) continue
+          const { error: holdErr } = await admin.rpc('auto_message_hold_set', {
+            p_tenant_id: tenantId, p_kind: 'layaway', p_target_id: lay.id, p_on: true,
+            p_reason: 'Moved from Lightspeed while the shop is testing (sales import).', p_actor: ctx.userId,
+          })
+          if (holdErr) console.error('[imports.sales] hold', holdErr.message)
+          else heldNow++
+        }
+      }
+    }
+  }
+
+  // The layaways that moved before: Lightspeed's new payments / voids (patches/0149).
+  for (let i = 0; !failure && i < layawaySync.length; i += LAYAWAY_BATCH) {
+    const { data, error } = await admin.rpc('layaways_sync_lightspeed', {
+      p_tenant_id: tenantId,
+      p_actor: ctx.userId,
+      p_sync: layawaySync.slice(i, i + LAYAWAY_BATCH),
+    })
+    if (error) {
+      console.error('[imports.sales] sync', i, error.message)
+      failure = error.message
+      break
+    }
+    const d = (data ?? {}) as { payments?: number; completed?: number; cancelled?: number }
+    synced.payments += d.payments ?? 0
+    synced.completed += d.completed ?? 0
+    synced.cancelled += d.cancelled ?? 0
+  }
+
   if (!failure && toVoid.length > 0) {
     const stamp = new Date().toISOString()
     for (const refs of chunks(toVoid, 150)) {
@@ -194,7 +277,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if (inserted > 0 || movedNow > 0 || voidedNow > 0) {
+  if (inserted > 0 || movedNow > 0 || voidedNow > 0 || synced.payments > 0 || synced.cancelled > 0) {
     await logAudit({
       tenantId,
       userId: ctx.userId,
@@ -208,6 +291,8 @@ export async function POST(req: NextRequest) {
         ...report,
         inserted,
         layaways_moved: movedNow,
+        layaways_held: heldNow,
+        layaways_synced: synced,
         voided_now: voidedNow,
         skip_double_rung: skipDoubleRung,
         failed: failure != null,
@@ -222,7 +307,7 @@ export async function POST(req: NextRequest) {
 
   if (failure) {
     // Re-running picks up where this stopped (legacy_ref makes it idempotent).
-    return fail(500, 'insert_failed', { inserted, moved: movedNow, voided: voidedNow, report })
+    return fail(500, 'insert_failed', { inserted, moved: movedNow, synced, voided: voidedNow, report })
   }
-  return NextResponse.json({ inserted, moved: movedNow, voided: voidedNow, report })
+  return NextResponse.json({ inserted, moved: movedNow, held: heldNow, synced, voided: voidedNow, report })
 }
