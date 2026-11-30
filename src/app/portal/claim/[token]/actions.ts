@@ -61,6 +61,17 @@ export async function claimPortalAction(
     return { error: 'already_linked_other' }
   }
 
+  // One sign-in = one customer record (uniq_customers_auth_user_id): a
+  // login already linked to another customer can't claim this one.
+  const { data: otherCustomer } = await admin
+    .from('customers')
+    .select('id')
+    .eq('auth_user_id', user.id)
+    .neq('id', customer.id)
+    .limit(1)
+    .maybeSingle()
+  if (otherCustomer) return { error: 'linked_other_customer' }
+
   // 1. Link the customer row → auth user.
   if (customer.auth_user_id !== user.id) {
     const { error: linkErr } = await admin

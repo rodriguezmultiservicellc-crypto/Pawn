@@ -41,6 +41,7 @@ export type PortalInviteResult =
         /** The email belongs to a staff / operator account — never invited
          *  as a portal customer, and no link is minted for it. */
         | 'email_is_staff_account'
+        | 'email_linked_other_customer'
         /** The email already has a portal account at another shop; the
          *  invite can only be emailed to it, and the email did not go out. */
         | 'existing_account_email_only'
@@ -98,6 +99,27 @@ export async function createPortalInvite(args: {
     return { ok: false, reason: 'email_is_staff_account', error: null }
   }
   const accountExists = account.access !== null
+
+  // One login = one customer record (uniq_customers_auth_user_id). An email
+  // whose login already belongs to ANOTHER customer can never be activated
+  // here — say so now instead of failing on the customer's screen. The other
+  // record's name is shown only when it is in this shop.
+  if (account.access) {
+    const { data: other } = await admin
+      .from('customers')
+      .select('id, tenant_id, first_name, last_name')
+      .eq('auth_user_id', account.access.userId)
+      .neq('id', args.customerId)
+      .limit(1)
+      .maybeSingle()
+    if (other) {
+      return {
+        ok: false,
+        reason: 'email_linked_other_customer',
+        error: other.tenant_id === args.tenantId ? `${other.first_name} ${other.last_name}`.trim() : null,
+      }
+    }
+  }
 
   // 1. Persist the invite token row first (we own the bookkeeping).
   const expires = new Date(Date.now() + INVITE_TTL_DAYS * 24 * 60 * 60 * 1000)

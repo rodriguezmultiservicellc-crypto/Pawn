@@ -162,6 +162,7 @@ function translateError(
     expired: t.portal.claim.errExpired,
     already_used: t.portal.claim.errAlreadyUsed,
     already_linked_other: t.portal.claim.errAlreadyLinkedOther,
+    linked_other_customer: t.portal.claim.errLinkedOtherCustomer,
     wrong_user: t.portal.claim.errWrongUser,
     link_failed: t.portal.claim.errLinkFailed,
     membership_failed: t.portal.claim.errLinkFailed,

@@ -395,6 +395,7 @@ function translateError(
     not_yet_claimed: t.customers.portalInvite.errNotYetClaimed,
     customer_not_found: t.common.error,
     email_is_staff_account: t.customers.portalInvite.errStaffAccount,
+    email_linked_other_customer: t.customers.portalInvite.errEmailLinkedOther,
     staff_account: t.customers.portalInvite.errStaffAccount,
     existing_account_email_only: t.customers.portalInvite.errEmailOnly,
     email_only_failed: t.customers.portalInvite.errEmailOnly,

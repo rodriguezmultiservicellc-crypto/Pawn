@@ -47,6 +47,7 @@ import VoicePawnButton, {
 } from '@/components/pawn/VoicePawnButton'
 import { PledgorRecordBanner } from '@/components/customers/PledgorRecordBanner'
 import { DoNotBuyBanner } from '@/components/customers/DoNotBuyBanner'
+import { TextConsentAsk } from '@/components/comms/TextConsentAsk'
 import CustomerPicker, {
   type CustomerPickerHandle,
 } from '@/components/customers/CustomerPicker'
@@ -548,6 +549,7 @@ export default function NewPawnLoanForm({
         {selectedCustomerId ? null : <p className={HINT}>{tn.pickCustomerHelp}</p>}
         <PledgorRecordBanner customerId={selectedCustomerId} />
         <DoNotBuyBanner customerId={selectedCustomerId} />
+        {isPurchase ? null : <TextConsentAsk customerId={selectedCustomerId} />}
       </section>
 
       <QuickCustomerModal

@@ -915,6 +915,8 @@ export const en = {
         'NEXT_PUBLIC_APP_URL is not set on the server. Ask an admin to configure it.',
       errNotYetClaimed:
         'This customer has not activated their portal yet — send a regular invite first.',
+      errEmailLinkedOther:
+        'That email already has a portal sign-in linked to another customer (shown below when it is in this shop). One sign-in can belong to only one customer: give this customer their own email.',
       errStaffAccount:
         'That email belongs to a staff account, so no customer sign-in link can be created for it. Use a different email for this customer.',
       errEmailOnly:
@@ -4061,6 +4063,8 @@ export const en = {
         'You are signed in with a different email than the invite was sent to.',
       errUnauthenticated:
         'Your sign-in session expired. Please request a new magic link.',
+      errLinkedOtherCustomer:
+        'This email is already used by another customer account at the shop. Ask the shop to send the invite to your own email.',
       errLinkFailed:
         'Could not finish activating your portal. Please try again.',
     },
@@ -4160,6 +4164,10 @@ export const en = {
     showText: 'Show the text',
     status: { queued: 'Sending', sent: 'Sent', delivered: 'Delivered', failed: 'Failed', opted_out: 'Blocked (STOP)' },
     history: 'Text consent history',
+    askQuestion: 'Ask the customer: may we text them about this ticket (due dates, reminders)?',
+    askAgreed: 'Agreed to texts',
+    askDeclined: 'Said no to texts',
+    askChange: 'Change',
     historyNone: 'No answer recorded yet.',
     errors: {
       invalid: 'Check the fields and try again.',

@@ -179,7 +179,9 @@ export async function proxy(request: NextRequest) {
   if (isStaffPath(pathname)) {
     if (!tenantRole || !STAFF_ROLES.has(tenantRole)) {
       const url = request.nextUrl.clone()
-      url.pathname = '/no-tenant'
+      // A portal customer (e.g. signed in by opening an invite in a staff
+      // browser) goes to its own portal, not a dead end.
+      url.pathname = tenantRole === 'client' ? '/portal' : '/no-tenant'
       return NextResponse.redirect(url)
     }
     return response

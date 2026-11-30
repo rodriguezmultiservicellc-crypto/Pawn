@@ -908,6 +908,8 @@ export const es: Dictionary = {
         'NEXT_PUBLIC_APP_URL no está configurado en el servidor. Pídele a un administrador que lo configure.',
       errNotYetClaimed:
         'Este cliente aún no ha activado su portal — envía primero una invitación normal.',
+      errEmailLinkedOther:
+        'Ese correo ya tiene un acceso al portal vinculado a otro cliente (se muestra abajo si es de esta tienda). Un acceso solo puede pertenecer a un cliente: use el correo propio de este cliente.',
       errStaffAccount:
         'Ese correo pertenece a una cuenta de personal, así que no se puede crear un enlace de acceso de cliente para él. Usa otro correo para este cliente.',
       errEmailOnly:
@@ -4057,6 +4059,8 @@ export const es: Dictionary = {
         'Iniciaste sesión con un correo diferente al que se envió la invitación.',
       errUnauthenticated:
         'Tu sesión expiró. Solicita un nuevo enlace mágico.',
+      errLinkedOtherCustomer:
+        'Este correo ya lo usa otra cuenta de cliente de la tienda. Pida a la tienda que envíe la invitación a su propio correo.',
       errLinkFailed:
         'No se pudo terminar de activar tu portal. Inténtalo de nuevo.',
     },
@@ -4156,6 +4160,10 @@ export const es: Dictionary = {
     showText: 'Ver el texto',
     status: { queued: 'Enviando', sent: 'Enviado', delivered: 'Entregado', failed: 'Falló', opted_out: 'Bloqueado (STOP)' },
     history: 'Historial de aceptación de textos',
+    askQuestion: 'Pregunte al cliente: ¿podemos enviarle textos sobre este boleto (vencimientos, recordatorios)?',
+    askAgreed: 'Aceptó textos',
+    askDeclined: 'No acepta textos',
+    askChange: 'Cambiar',
     historyNone: 'Todavía no hay respuesta registrada.',
     errors: {
       invalid: 'Revise los campos e intente de nuevo.',

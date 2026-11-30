@@ -10,7 +10,8 @@
 
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requireRoleInTenant, requireStaff } from '@/lib/supabase/guards'
+import { loadTextConsent, type TextConsentView } from '@/lib/comms/messages-panel'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { HOLD_KINDS } from '@/lib/comms/holds-kind'
@@ -61,6 +62,16 @@ export async function setAutoMessagesAction(input: unknown): Promise<MessageActi
     })
   }
   return { ok: true }
+}
+
+/** The picked customer's answer about texts (New pawn ticket asks it). */
+export async function getTextConsentAction(customerId: unknown): Promise<TextConsentView | null> {
+  const parsed = z.string().uuid().safeParse(customerId)
+  if (!parsed.success) return null
+  const ctx = await getCtx()
+  if (!ctx?.tenantId) return null
+  await requireStaff(ctx.tenantId)
+  return loadTextConsent(ctx.tenantId, parsed.data)
 }
 
 const consentSchema = z.object({
