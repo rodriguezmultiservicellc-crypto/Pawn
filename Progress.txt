@@ -60,7 +60,41 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 83 (2026-11-29, saved ~12:45), items 710-711.
+  Last session:   Session 84 (2026-11-30, saved ~10:20), items 712-720.
+                  Context budget at save: high (START FRESH).
+                  FOUR MIGRATIONS, ALL APPLIED TO THE LIVE DB after a
+                  rolled-back dry run each, no RLS policy touched (new tables
+                  have RLS on with NO policy): 0140 (receiving), 0141 (vendor
+                  payables), 0142 (text consent + per-ticket message stop),
+                  0143 (new pawn reminder texts). main == feature/sol-pawn-brief.
+                  Nothing is half-built.
+                  Built + pushed: metal calculator at buying rates (775b655);
+                  Inventory > Receiving wizard + vendors (c8666a2, bef72a8);
+                  vendor terms / payments / what is owed (4cfd25f); text
+                  consent, Stop automatic messages per ticket, Messages panel
+                  on pawn / repair / layaway, pawn reminders with amount to
+                  bring current + months + ticket link (fc58bf6); repair
+                  pickup reminders stop after 3 (20d2a4b). CLAUDE.md rules 38-39.
+                  !! TWILIO: Luna Azul's Twilio SID / token / number are LIVE in
+                  Eddy's Jewelers (Settings > Communications) for a test Eddy
+                  double-confirmed (rule 17). Eddy said "keep, I'll handle it".
+                  Every customer is now text_consent 'not_asked', so no
+                  customer gets a TEXT until a clerk records a yes — but emails
+                  still go to customers with an email on file.
+                  ACTIVE FILES: src/lib/comms/{dispatch,channel,holds,
+                  messages-panel,loan-message-vars,message-roles}.ts,
+                  src/components/comms/{MessagesPanel,TransactionMessages}.tsx,
+                  src/app/(staff)/message-actions.ts,
+                  src/app/api/cron/repair-ready-reminders/route.ts,
+                  src/lib/repair/pickup-reminders.ts, patches/0142-0143.
+                  RESUME POINT: nothing half-built. Ask Eddy whether the Twilio
+                  test is done; when it is, remove the SID / token (Vault) /
+                  number from Eddy's Jewelers and add a rule 17 history line in
+                  CLAUDE.md (like the 11-21 Stripe test). Then Eddy tries the
+                  Messages panel on the live site (record a yes for "Eddy1
+                  Rodriguez1", stop / resume on RT-000002, open a message row).
+
+  Session 83 (2026-11-29, saved ~12:45), items 710-711.
                   Context budget at save: low.
                   No migration. main == feature/sol-pawn-brief. Nothing is
                   half-built.
@@ -1712,12 +1746,98 @@ sessions are there.)
        private numberLike + merge body removed). Same behaviour. merge.test.ts
        (3 tests). tsc clean; smoke clean for pawn + both searches.
 
+--- Session 84 (2026-11-30) — Receiving + vendor payables; text consent, per-ticket message stop, Messages panel, new pawn reminder texts ---
+
+  712. METAL CALCULATOR OPENS AT THE BUYING RATES (775b655): Dashboard live
+       metals stay at 100% of spot (a setting Eddy changed); the calculator
+       now starts each row at the shop's buying rate (calcBuyRatePct,
+       loadPayAndSellRates), shows a Rate column and "Back to buying rates".
+
+  713. INVENTORY > RECEIVING (c8666a2, 0140): vendors, inventory_receipts
+       (RCV-######), inventory_receipt_lines priced per piece / per gram /
+       group by gram; every piece its own inventory item. costGroup() splits
+       a group's cost by weight (equal shares when unweighed), whole cents,
+       largest remainder; inventory_receipt_create() re-checks it. Rule 38.
+
+  714. [BUG] RECEIVING COST + LABELS (bef72a8): "1.2g" and a blank row gave
+       no cost — cleanNumber() reads typed units, blank rows are skipped,
+       live errors outline the field; table-fixed colgroup for alignment.
+
+  715. VENDOR PAYABLES (4cfd25f, 0141): receipt terms (due on receipt / net
+       N), due_on, paid_total written only by vendor_payment_record / _void;
+       one payment pays several invoices (allocations); voids with a reason;
+       cash says "Taken from the register drawer" (Eddy: ask each time) and
+       only those enter loadDrawerCash (vendorPayments line, rule 24).
+       Vendor account page, owed / overdue cards, filters.
+
+  716. INCIDENT — WHY RT-000002 TEXTED AT 9:10: the daily repair-ready job
+       texted every "ready" ticket every other day forever (13 tries since
+       11/04, all failed until today, when the Twilio test credentials went
+       in). The same morning the loan reminder job texted two REAL imported
+       customers (Benito Delgado, Gleybis Borrero) from Luna Azul's number.
+       A copy of Gleybis's text was sent to Eddy's phone on request.
+
+  717. TEXT CONSENT (fc58bf6, 0142): customers.text_consent not_asked | yes
+       | no (+ at / source / by), everyone starts not_asked; written only by
+       customer_text_consent_set() (guard trigger, app.text_consent_write);
+       append-only customer_text_consent_events; a new phone number resets
+       it (trigger); Twilio 21610 (STOP) records 'no' / stop_reply.
+       chooseChannel() (src/lib/comms/channel.ts, 8 tests) is the only
+       channel rule: no SMS / WhatsApp without yes, email instead if on
+       file; a clerk forcing SMS is refused (no_text_consent, EN + ES on the
+       three "text the link" buttons and the Send dialog via
+       t.comms.sendErrors). Dry run checked 11 cases.
+
+  718. PER-TICKET STOP + MESSAGES PANEL (fc58bf6, 0142): auto_message_holds
+       (one open per loan / repair / layaway, released never deleted,
+       auto_message_hold_set()). dispatchMessage REQUIRES automatic; an
+       automatic send on a held ticket returns 'held' with no log row.
+       TransactionMessages (server) + MessagesPanel (client) on the pawn,
+       repair and layaway pages: consent + Record answer, Automatic
+       messages On / Stopped, every message_log row (click for the text).
+       Customer page: CustomerTextConsentPanel with history. Actions in
+       src/app/(staff)/message-actions.ts (HOLD_ROLES / TEXT_CONSENT_ROLES).
+       Loader checked against RT-000002 (14 messages) and loan 15588.
+
+  719. NEW PAWN REMINDER TEXTS (fc58bf6, 0143): Eddy: give the amount to
+       bring it up to date, say how many months, add the customer link.
+       loanMessageVars() (cron AND Send dialog) -> {{amount_due}},
+       {{months_text}} ("1 month" / "2 meses" via dispatch varsByLanguage),
+       {{months}}, {{pawn_link}} (made if missing, shared
+       src/lib/pawn/public-link-server.ts, now also used by link-actions),
+       {{amount}} payoff. bringCurrent() = periodsToBringCurrent x
+       extensionCost (5 tests). seed_loan_reminder_templates() rewrote the
+       six pawn reminders (SMS + email, EN + ES) only where the shop never
+       edited them; new tenants get them too. The Send dialog's loan vars
+       had no amount before and its repair / layaway lookups had no tenant
+       filter — both fixed. Sent Eddy the new text for ticket 15588 ($102.28
+       for 1 month; payoff $1,014.23); this made a customer link for that
+       ticket.
+
+  720. REPAIR PICKUP REMINDERS STOP AFTER 3 (20d2a4b): nextPickupMessage /
+       PICKUP_REMINDER_MAX (src/lib/repair/pickup-reminders.ts, 3 tests):
+       ready notice, then at most 3 reminders that went out (failed tries
+       don't count), then nothing. Held / no-consent skips count as skipped.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    Session 84 — TWILIO: Luna Azul's Twilio credentials are still live in
+    Eddy's Jewelers (test, rule 17). When Eddy says the test is done: remove
+    SID / token (Vault, set_tenant_secret to empty) / number, add a rule 17
+    history line. Until every customer is asked, nobody gets texts, but
+    reminder EMAILS still go out to customers with an email.
+    Eddy tries on the live site: Messages panel on a pawn / repair / layaway
+    (record a yes, stop / resume, open a row); the customer page consent
+    history; a Receiving with net terms + a vendor payment (cash from the
+    drawer -> check the register close). RCV-000001 ($50,470, Lamar
+    Diamonds) shows owed; "diamonf ring2" was saved at 500 g (typo?).
+    Not built (offer): asking for consent on New pawn / New repair / New
+    layaway (today it is recorded from the ticket or customer page); a
+    Twilio inbound webhook (STOP / START are learned only on the next send).
     Session 82 — Eddy checks the regrouped menu (Compliance under Pawns;
     Collections / 1099 / Audit log under System tools) and plays Gem Chase
     on the live site, ideally once on a phone (pad + swipe untested there).
