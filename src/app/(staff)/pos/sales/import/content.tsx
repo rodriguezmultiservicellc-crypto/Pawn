@@ -5,7 +5,13 @@ import Link from 'next/link'
 import { ArrowLeft, CheckCircle, UploadSimple, WarningCircle } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { formatMoney } from '@/lib/format/money'
-import type { DoubleRing, SalesImportReport, SalesImportSample } from '@/lib/imports/lightspeed-sales'
+import type {
+  CustomerMatch,
+  DoubleRing,
+  LayawayPreview,
+  SalesImportReport,
+  SalesImportSample,
+} from '@/lib/imports/lightspeed-sales'
 
 type ErrorCode = keyof ReturnType<typeof useI18n>['t']['salesImport']['errors']
 
@@ -23,9 +29,10 @@ export default function SalesImportContent() {
   const [report, setReport] = useState<SalesImportReport | null>(null)
   const [samples, setSamples] = useState<SalesImportSample[]>([])
   const [doubles, setDoubles] = useState<DoubleRing[]>([])
+  const [layaways, setLayaways] = useState<LayawayPreview[]>([])
   const [busy, setBusy] = useState<false | 'preview' | 'commit'>(false)
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<{ inserted: number; voided: number } | null>(null)
+  const [done, setDone] = useState<{ inserted: number; moved: number; voided: number } | null>(null)
 
   function errorText(code: unknown, inserted?: number): string {
     const key = typeof code === 'string' && code in ti.errors ? (code as ErrorCode) : 'failed'
@@ -53,11 +60,12 @@ export default function SalesImportContent() {
         setError(errorText(json.error, json.inserted))
         if (mode === 'commit') setReport(null)
       } else if (mode === 'commit') {
-        setDone({ inserted: json.inserted, voided: json.voided })
+        setDone({ inserted: json.inserted, moved: json.moved, voided: json.voided })
       } else {
         setReport(json.report)
         setSamples(json.samples)
         setDoubles(json.doubleRings)
+        setLayaways(json.layawayPreview)
       }
     } catch {
       setError(ti.errors.failed)
@@ -66,14 +74,15 @@ export default function SalesImportContent() {
   }
 
   function reset() {
-    setFile(null); setReport(null); setSamples([]); setDoubles([])
+    setFile(null); setReport(null); setSamples([]); setDoubles([]); setLayaways([])
     setError(null); setDone(null); setSkipDouble(true)
   }
 
   const previewed = report !== null && !done
+  const matchLabel = (m: CustomerMatch): string =>
+    m === 'linked' ? ti.matchLinked : m === 'matched' ? ti.matchMatched : m === 'ambiguous' ? ti.matchAmbiguous : ti.matchNew
   const waiting = report
     ? ([
-        ['openLayaways', ti.wOpenLayaways],
         ['onAccount', ti.wOnAccount],
         ['parked', ti.wParked],
         ['onlineWaiting', ti.wOnline],
@@ -132,6 +141,9 @@ export default function SalesImportContent() {
           <CheckCircle size={32} weight="fill" className="mx-auto text-success" />
           <p className="mt-2 text-lg font-bold text-foreground">{ti.doneTitle}</p>
           <p className="text-sm text-muted">{ti.doneMsg.replace('{n}', done.inserted.toLocaleString())}</p>
+          {done.moved > 0 ? (
+            <p className="text-sm text-muted">{ti.doneMoved.replace('{n}', done.moved.toLocaleString())}</p>
+          ) : null}
           {done.voided > 0 ? (
             <p className="text-sm text-muted">{ti.doneVoided.replace('{n}', done.voided.toLocaleString())}</p>
           ) : null}
@@ -139,6 +151,11 @@ export default function SalesImportContent() {
             <Link href="/pos/sales" className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2">
               {ti.viewSales}
             </Link>
+            {done.moved > 0 ? (
+              <Link href="/pos/layaways" className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-background">
+                {ti.viewLayaways}
+              </Link>
+            ) : null}
             <button type="button" onClick={reset} className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-background">
               {ti.importAnother}
             </button>
@@ -190,6 +207,54 @@ export default function SalesImportContent() {
 
           {report.invalidRows > 0 ? (
             <ul className="mt-2"><Warn text={ti.wInvalid.replace('{n}', String(report.invalidRows))} /></ul>
+          ) : null}
+
+          {layaways.length > 0 ? (
+            <div className="mt-4 rounded-xl border border-border bg-background/50 p-3">
+              <p className="text-sm font-semibold text-foreground">{ti.layTitle.replace('{n}', String(report.layawaysToMove))}</p>
+              <p className="mt-1 text-xs text-muted">{ti.layHelp}</p>
+              <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <Stat label={ti.lBalance} value={formatMoney(report.layawayBalance)} accent />
+                <Stat label={ti.lMatched} value={report.customersMatched.toLocaleString()} />
+                <Stat label={ti.lNew} value={(report.customersNew + report.customersAmbiguous).toLocaleString()} />
+                <Stat label={ti.lPaidUp} value={report.layawaysPaidUp.toLocaleString()} />
+              </div>
+              {report.customersAmbiguous > 0 ? (
+                <ul className="mt-2"><Warn text={ti.wAmbiguous.replace('{n}', String(report.customersAmbiguous))} /></ul>
+              ) : null}
+              <div className="mt-2 max-h-96 overflow-auto rounded-xl border border-border bg-card">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 border-b border-border bg-background text-muted">
+                    <tr>
+                      <th className="px-3 py-2 font-medium">{ti.cReceipt}</th>
+                      <th className="px-3 py-2 font-medium">{ti.cOpened}</th>
+                      <th className="px-3 py-2 font-medium">{ti.cCustomer}</th>
+                      <th className="px-3 py-2 text-right font-medium">{ti.cTotal}</th>
+                      <th className="px-3 py-2 text-right font-medium">{ti.cPaid}</th>
+                      <th className="px-3 py-2 text-right font-medium">{ti.cBalance}</th>
+                      <th className="px-3 py-2 font-medium">{ti.cFinalDue}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {layaways.map((l) => (
+                      <tr key={`${l.sale_number}-${l.opened}`} className="border-b border-border last:border-0">
+                        <td className="px-3 py-1.5 font-mono text-foreground">{l.sale_number}</td>
+                        <td className="whitespace-nowrap px-3 py-1.5 text-muted">{l.opened}</td>
+                        <td className="px-3 py-1.5 text-foreground">
+                          {l.customer}
+                          <span className={`ml-1 ${l.match === 'ambiguous' ? 'text-warning' : 'text-muted'}`}>· {matchLabel(l.match)}</span>
+                        </td>
+                        <td className="px-3 py-1.5 text-right font-mono text-foreground">{formatMoney(l.total)}</td>
+                        <td className="px-3 py-1.5 text-right font-mono text-muted">{formatMoney(l.paid)}</td>
+                        <td className="px-3 py-1.5 text-right font-mono text-foreground">{formatMoney(l.balance)}</td>
+                        <td className="whitespace-nowrap px-3 py-1.5 text-muted">{l.final_due ?? '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <ul className="mt-2"><Warn text={ti.layWarn} /></ul>
+            </div>
           ) : null}
 
           {doubles.length > 0 ? (
@@ -272,16 +337,20 @@ export default function SalesImportContent() {
 
           <button
             type="button"
-            disabled={report.toImport + report.toVoid === 0 || busy !== false}
+            disabled={report.toImport + report.layawaysToMove + report.toVoid === 0 || busy !== false}
             onClick={() => run('commit')}
             className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-gold-2 to-gold text-base font-extrabold text-[#3a2600] shadow-md transition-all hover:-translate-y-0.5 hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <CheckCircle size={18} weight="bold" />
             {busy === 'commit'
               ? ti.importing
-              : report.toImport > 0
-                ? ti.importBtn.replace('{n}', report.toImport.toLocaleString())
-                : ti.voidBtn.replace('{n}', report.toVoid.toLocaleString())}
+              : report.toImport > 0 && report.layawaysToMove > 0
+                ? ti.importBothBtn.replace('{n}', report.toImport.toLocaleString()).replace('{m}', report.layawaysToMove.toLocaleString())
+                : report.toImport > 0
+                  ? ti.importBtn.replace('{n}', report.toImport.toLocaleString())
+                  : report.layawaysToMove > 0
+                    ? ti.moveBtn.replace('{n}', report.layawaysToMove.toLocaleString())
+                    : ti.voidBtn.replace('{n}', report.toVoid.toLocaleString())}
           </button>
           {busy === 'commit' ? <p className="mt-2 text-center text-xs text-muted">{ti.importingHelp}</p> : null}
         </section>

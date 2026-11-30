@@ -1,5 +1,6 @@
 'use server'
 
+import { isLightspeedOwned } from '@/lib/imports/lightspeed-owned'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
@@ -74,8 +75,9 @@ export async function createReturnAction(
     .is('deleted_at', null)
     .maybeSingle()
   if (!sale) return { error: 'sale_not_found' }
-  // An imported (Lightspeed) sale is returned in Lightspeed (patches/0145).
-  if (sale.legacy_ref) return { error: 'importedSale' }
+  // An imported (Lightspeed) sale is returned in Lightspeed (patches/0145),
+  // unless it is a layaway that moved here (patches/0148).
+  if (await isLightspeedOwned(ctx.supabase, sale)) return { error: 'importedSale' }
 
   const { supabase, userId } = await requireRoleInTenant(
     sale.tenant_id,

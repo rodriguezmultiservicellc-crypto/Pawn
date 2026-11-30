@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { isLightspeedOwned } from '@/lib/imports/lightspeed-owned'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import NewReturnForm, { type NewReturnSale } from './form'
@@ -34,8 +35,9 @@ export default async function NewReturnPage(props: {
     .is('deleted_at', null)
     .maybeSingle()
   if (!sale) redirect('/pos')
-  // An imported (Lightspeed) sale is returned in Lightspeed (patches/0145).
-  if (sale.legacy_ref) redirect(`/pos/sales/${sale.id}`)
+  // An imported (Lightspeed) sale is returned in Lightspeed (patches/0145),
+  // unless it is a layaway that moved here (patches/0148).
+  if (await isLightspeedOwned(ctx.supabase, sale)) redirect(`/pos/sales/${sale.id}`)
 
   const { data: itemsRows } = await ctx.supabase
     .from('sale_items')

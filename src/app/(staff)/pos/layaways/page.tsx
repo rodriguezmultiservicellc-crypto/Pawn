@@ -87,8 +87,49 @@ export default async function LayawayListPage(props: {
       first_payment_due: l.first_payment_due,
       final_due_date: l.final_due_date,
       created_at: l.created_at,
+      href: `/pos/layaways/${l.id}`,
+      customer_href: `/customers/${l.customer_id}`,
+      imported: false,
     }
   })
+
+  // Layaways finished in Lightspeed (rule 40): imported as completed layaway
+  // SALES, with no layaway plan here. Shown on Completed / All, opening the
+  // sale. A Lightspeed layaway that MOVED here (patches/0148) has a plan and
+  // is already in the list above.
+  if ((statusFilter === 'completed' || statusFilter === 'all') && !customerFilter && dueWindow === 'all') {
+    const { data: imported } = await ctx.supabase
+      .from('sales')
+      .select('id, sale_number, counterparty_name, total, paid_total, completed_at, created_at, layaways(id)')
+      .eq('tenant_id', ctx.tenantId)
+      .eq('sale_kind', 'layaway')
+      .eq('status', 'completed')
+      .not('legacy_ref', 'is', null)
+      .is('deleted_at', null)
+      .order('completed_at', { ascending: false })
+      .limit(200)
+    for (const s of imported ?? []) {
+      if ((s.layaways ?? []).length > 0) continue
+      list.push({
+        id: s.id,
+        layaway_number: s.sale_number ?? '',
+        customer_id: null,
+        customer_name: s.counterparty_name ?? '—',
+        status: 'completed',
+        total_due: toMoney(s.total),
+        paid_total: toMoney(s.paid_total),
+        balance_remaining: 0,
+        first_payment_due: null,
+        final_due_date: null,
+        created_at: s.completed_at ?? s.created_at,
+        href: `/pos/sales/${s.id}`,
+        customer_href: null,
+        imported: true,
+      })
+    }
+    list.sort((a, b) => b.created_at.localeCompare(a.created_at))
+    list.splice(200)
+  }
 
   return (
     <LayawayListContent

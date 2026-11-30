@@ -4,7 +4,9 @@ import {
   checkLightspeedSalesHeaders,
   mapLightspeedSales,
   mapLines,
+  nameKey,
   paymentMethodOf,
+  splitName,
   registerSlug,
 } from './lightspeed-sales'
 import { wallClockToUtc } from '@/lib/jurisdictions/rules'
@@ -65,7 +67,7 @@ describe('Lightspeed sales import', () => {
     expect(sales.map((s) => s.sale_number)).toEqual(['9963', '9960', '9831', '9753', '9894', 'W-6'])
     expect(report).toMatchObject({
       totalReceipts: 8, toImport: 6, completed: 5, layaways: 1, refunds: 1, voided: 1,
-      openLayaways: 1, parked: 1, alreadyImported: 0, invalidRows: 0,
+      layawaysToMove: 1, parked: 1, alreadyImported: 0, invalidRows: 0,
     })
     expect(report.firstDate).toBe('2026-04-21')
     expect(report.lastDate).toBe('2026-11-30')
@@ -165,6 +167,65 @@ describe('Lightspeed sales import', () => {
       ['1644', 'lightspeed:main-register:1644:2024-03-23 11:09:42', 10.75],
       ['2358', 'lightspeed:main-register:2358:2024-06-04 10:13:39', 5],
     ])
+  })
+
+  it('an open layaway moves as a live layaway: customer found, terms from the day it opened', () => {
+    const customers = [
+      { id: 'c1', first_name: 'Carl', last_name: 'Prueba', legacy_ref: null },
+      { id: 'c2', first_name: 'Ana', last_name: 'Otra', legacy_ref: null },
+    ]
+    const terms = { schedule_kind: 'monthly', first_payment_days: 30, term_days: 90, cancellation_fee_pct: 0.1 }
+    const { layaways, layawayPreview, report, sales } = run({ customers, terms })
+    expect(sales.some((s) => s.sale_number === '9958')).toBe(false)
+    expect(layaways).toHaveLength(1)
+    const l = layaways[0]!
+    expect(l).toMatchObject({
+      legacy_ref: 'lightspeed:main-register:9958:2026-11-28 13:40:08',
+      sale_number: '9958', total: 172, tax_amount: 12, tax_rate: 0.075,
+      customer: { id: 'c1' },
+      terms: { schedule_kind: 'monthly', first_payment_due: '2026-12-28', final_due_date: '2027-02-26', cancellation_fee_pct: 0.1 },
+    })
+    expect(l.payments).toEqual([{
+      legacy_ref: 'lightspeed:main-register:9958:2026-11-28 13:40:08:pay:1', amount: 72, payment_method: 'card',
+      notes: 'Lightspeed: Lightspeed Payments', occurred_at: wallClockToUtc('2026-11-28', '13:39:44', TZ),
+    }])
+    expect(layawayPreview[0]).toMatchObject({ customer: 'Carl Prueba', match: 'matched', paid: 72, balance: 100 })
+    expect(report).toMatchObject({ layawaysToMove: 1, layawayBalance: 100, customersMatched: 1, customersNew: 0, layawaysPaidUp: 0 })
+  })
+
+  it('no customer with that name: one is made from the Lightspeed name, found again next time', () => {
+    const fresh = run({ customers: [] })
+    expect(fresh.layaways[0]!.customer).toMatchObject({ legacy_ref: 'lightspeed:customer:carl-74J2', first_name: 'Carl', last_name: 'Prueba' })
+    expect(fresh.layawayPreview[0]!.match).toBe('new')
+    expect(fresh.layaways[0]!.terms).toEqual({ schedule_kind: 'custom', first_payment_due: null, final_due_date: null, cancellation_fee_pct: 0 })
+    const again = run({ customers: [{ id: 'made', first_name: 'Carl', last_name: 'Prueba', legacy_ref: 'lightspeed:customer:carl-74J2' }] })
+    expect(again.layaways[0]!.customer).toEqual({ id: 'made' })
+    expect(again.layawayPreview[0]!.match).toBe('linked')
+    const twins = run({ customers: [
+      { id: 'a', first_name: 'Carl', last_name: 'Prueba', legacy_ref: null },
+      { id: 'b', first_name: 'carl', last_name: 'PRUEBA', legacy_ref: null },
+    ] })
+    expect(twins.layawayPreview[0]!.match).toBe('ambiguous')
+    expect(twins.report.customersAmbiguous).toBe(1)
+  })
+
+  it('a layaway that moved is never voided by a re-run, even if Lightspeed voids it', () => {
+    const csv = [
+      HEAD,
+      '2026-11-28 13:40:08,9958,Sale,carl-74J2,Carl Prueba,,1,160.00,12.00,-160.00000,0.00000,172,,1 X The Basics,Main Register,Blanca,VOIDED,,,,voided,layby',
+    ].join('\n')
+    const { rows } = parseCsv(csv)
+    const ref = 'lightspeed:main-register:9958:2026-11-28 13:40:08'
+    const base = { rows, timezone: TZ, native: [], skipDoubleRung: true }
+    expect(mapLightspeedSales({ ...base, existing: new Map([[ref, 'completed']]), moved: new Set([ref]) }).toVoid).toEqual([])
+    expect(mapLightspeedSales({ ...base, existing: new Map([[ref, 'open']]) }).toVoid).toEqual([])
+    expect(mapLightspeedSales({ ...base, existing: new Map([[ref, 'completed']]) }).toVoid).toEqual([ref])
+  })
+
+  it('names: compared without accents or case, split into first and last', () => {
+    expect(nameKey('  Carlos   VELÁZCO ')).toBe('carlos velazco')
+    expect(splitName('carlos de la Cruz')).toEqual({ first: 'Carlos', last: 'De La Cruz' })
+    expect(splitName('Cher')).toEqual({ first: 'Cher', last: '-' })
   })
 
   it('tenders map to Sol Pawn methods', () => {

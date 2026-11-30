@@ -161,7 +161,8 @@ export default async function SaleDetailPage(props: { params: Params }) {
     is_locked: sale.is_locked,
     completed_at: sale.completed_at,
     created_at: sale.created_at,
-    imported: sale.legacy_ref != null,
+    // Set below: a Lightspeed layaway that moved here lives in Sol Pawn.
+    imported: false,
     void_reason: sale.void_reason,
     voided_at: sale.voided_at,
     voided_by_name: sale.voided_by
@@ -182,6 +183,9 @@ export default async function SaleDetailPage(props: { params: Params }) {
       .maybeSingle()
     layawayId = lay?.id ?? null
   }
+  // Imported from Lightspeed and still Lightspeed's (rule 40): no void or
+  // return here. A layaway that moved (patches/0148) has a plan here: it is not.
+  view.imported = sale.legacy_ref != null && layawayId == null
 
   // Loyalty: settings + (if enabled and customer present) balance + redemptions.
   const adminClient = createAdminClient()

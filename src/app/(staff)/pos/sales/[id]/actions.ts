@@ -1,5 +1,6 @@
 'use server'
 
+import { isLightspeedOwned } from '@/lib/imports/lightspeed-owned'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
@@ -279,8 +280,9 @@ export async function voidSaleAction(
   if (!sale) redirect('/pos')
   if (sale.status === 'voided') return { error: 'already_voided' }
   // An imported (Lightspeed) sale lives in Lightspeed: a void there reaches
-  // Sol Pawn with the next import (patches/0145).
-  if (sale.legacy_ref) return { error: 'importedSale' }
+  // Sol Pawn with the next import (patches/0145) — unless it is a layaway
+  // that moved here (patches/0148).
+  if (await isLightspeedOwned(ctx.supabase, sale)) return { error: 'importedSale' }
 
   const { supabase, userId } = await requireRoleInTenant(
     sale.tenant_id,

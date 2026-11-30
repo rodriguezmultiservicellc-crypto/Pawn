@@ -9,7 +9,7 @@ import type { LayawayStatus } from '@/types/database-aliases'
 export type LayawayListRow = {
   id: string
   layaway_number: string
-  customer_id: string
+  customer_id: string | null
   customer_name: string
   status: LayawayStatus
   total_due: number
@@ -18,6 +18,11 @@ export type LayawayListRow = {
   first_payment_due: string | null
   final_due_date: string | null
   created_at: string
+  /** The layaway, or the sale of one finished in Lightspeed (no plan here). */
+  href: string
+  customer_href: string | null
+  /** Finished in Lightspeed, imported as a sale (rule 40). */
+  imported: boolean
 }
 
 export default function LayawayListContent({
@@ -148,19 +153,26 @@ export default function LayawayListContent({
                 <tr key={r.id} className="border-b border-border/60">
                   <td className="px-3 py-2 font-mono text-xs text-foreground">
                     <Link
-                      href={`/pos/layaways/${r.id}`}
+                      href={r.href}
                       className="hover:underline"
                     >
                       {r.layaway_number}
                     </Link>
+                    {r.imported ? (
+                      <span className="ml-1 font-sans text-[11px] text-muted">· {t.pos.layaway.fromLightspeed}</span>
+                    ) : null}
                   </td>
                   <td className="px-3 py-2 text-foreground">
-                    <Link
-                      href={`/customers/${r.customer_id}`}
-                      className="hover:underline"
-                    >
-                      {r.customer_name}
-                    </Link>
+                    {r.customer_href ? (
+                      <Link
+                        href={r.customer_href}
+                        className="hover:underline"
+                      >
+                        {r.customer_name}
+                      </Link>
+                    ) : (
+                      <span className="text-text-secondary">{r.customer_name}</span>
+                    )}
                   </td>
                   <td className="px-3 py-2 text-right font-mono text-foreground">
                     {fmtMoney(r.total_due)}

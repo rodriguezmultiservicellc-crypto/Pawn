@@ -178,7 +178,7 @@ export async function loadDrawerCash(args: {
     ),
     allRows<{ amount: number }>('drawer_layaway_refunds', (a, b) =>
       supabase.from('layaway_payments').select('amount, id').eq('tenant_id', tenantId)
-        .eq('payment_method', 'cash').lt('amount', 0).is('deleted_at', null)
+        .eq('payment_method', 'cash').lt('amount', 0).is('deleted_at', null).is('legacy_ref', null)
         .gte('occurred_at', from).lt('occurred_at', to).order('id').range(a, b),
     ),
     allRows<DrawerCashInput['voidedSales'][number]>('drawer_voided_sales', (a, b) =>

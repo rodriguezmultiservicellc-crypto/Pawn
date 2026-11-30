@@ -724,9 +724,23 @@ Never kill node processes by image name — always by PID.
       `sale_payments.legacy_ref` = `<that>:pay:<n>`. NULL = rung in Sol Pawn.
       Sale number = the receipt number; a repeat gets -2, -3; online = `W-<n>`.
     - Imported: CLOSED, LAYBY_CLOSED (kind layaway, completed on its last
-      payment), ONACCOUNT_CLOSED, VOIDED (never completed). Open ones (LAYBY,
-      SAVED, ONACCOUNT, AWAITING_*) wait until they close in Lightspeed. A
-      re-run skips what is there and voids a sale Lightspeed voided since.
+      payment), ONACCOUNT_CLOSED, VOIDED (never completed). Open ones (SAVED,
+      ONACCOUNT, AWAITING_*) wait until they close in Lightspeed. A re-run
+      skips what is there and voids a sale Lightspeed voided since — never a
+      layaway that moved here.
+    - **Open layaways (LAYBY) MOVE here as live layaways** (patches/0148,
+      `layaways_import_lightspeed()`, Eddy: "Move them to Sol Pawn now"):
+      open layaway sale (not locked) + plan + the Lightspeed payments
+      (`sale_payments` AND `layaway_payments` with legacy_ref — never drawer
+      cash), the shop's default layaway terms counted from the day it opened.
+      Customer: one an earlier run created (`customers.legacy_ref`
+      `lightspeed:customer:<code>`), else the ONE Sol Pawn customer with that
+      name, else a new customer from the name (staff add phone + ID; merge
+      a same-name duplicate). From then on it is a Sol Pawn layaway: paid,
+      cancelled, voided, returned here (`isLightspeedOwned` is false for it);
+      the shop closes it in Lightspeed. Paid in full on import = completed.
+    - Layaways page: the finished Lightspeed layaways (sales, no plan) show on
+      Completed / All, opening their sale.
     - Never in the drawer: every drawer / open-drawer card query filters
       `legacy_ref IS NULL` (rule 24). Never in market data (rule 36). No void
       / return here (`importedSale`) — do it in Lightspeed, re-import.

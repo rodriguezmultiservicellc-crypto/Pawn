@@ -26,9 +26,12 @@
  *   LAYBY_CLOSED      → completed layaway, completed on its last payment
  *   ONACCOUNT_CLOSED  → completed, on its last payment
  *   VOIDED            → voided, never completed (not in the tax report)
+ *   LAYBY             → a LIVE Sol Pawn layaway (patches/0148): customer
+ *                       matched or created, payments so far, the shop's
+ *                       default terms from the day it was opened
  * What waits (still moving in Lightspeed; a later import brings it in once
- * it closes): LAYBY (open layaways), ONACCOUNT, SAVED (parked), AWAITING_*
- * (online orders not shipped / picked up), anything unknown.
+ * it closes): ONACCOUNT, SAVED (parked), AWAITING_* (online orders not
+ * shipped / picked up), anything unknown.
  *
  * A receipt imported as completed that the file now shows VOIDED is voided
  * here too (toVoid). Nothing else about an imported sale ever changes.
@@ -270,13 +273,13 @@ export function legacyRefOf(r: Pick<LsReceipt, 'register' | 'receipt' | 'date' |
 
 /**
  * The n-th use of a receipt number within a register, in date order, among
- * the receipts that are imported (a parked snapshot of the same receipt does
- * not count). 1 = the number as is.
+ * the receipts that are imported, open layaways included (a parked snapshot
+ * of the same receipt does not count). 1 = the number as is.
  */
 function repeatSuffixes(receipts: LsReceipt[]): Map<LsReceipt, number> {
   const byNumber = new Map<string, LsReceipt[]>()
   for (const r of receipts) {
-    if (!IMPORTED_STATUSES.has(r.status)) continue
+    if (!IMPORTED_STATUSES.has(r.status) && r.status !== 'LAYBY') continue
     const k = `${registerSlug(r.register)}|${r.receipt}`
     byNumber.set(k, [...(byNumber.get(k) ?? []), r])
   }
@@ -291,15 +294,91 @@ function repeatSuffixes(receipts: LsReceipt[]): Map<LsReceipt, number> {
   return out
 }
 
-export type WaitingKind = 'openLayaways' | 'onAccount' | 'parked' | 'onlineWaiting' | 'otherOpen'
+export type WaitingKind = 'onAccount' | 'parked' | 'onlineWaiting' | 'otherOpen'
 
 export function waitingKindOf(status: string): WaitingKind {
-  if (status === 'LAYBY') return 'openLayaways'
   if (status === 'ONACCOUNT') return 'onAccount'
   if (status === 'SAVED') return 'parked'
   if (status.startsWith('AWAITING')) return 'onlineWaiting'
   return 'otherOpen'
 }
+
+// ── open layaways (patches/0148) ─────────────────────────────────────────
+
+/** An open Lightspeed layaway (LAYBY) moves to Sol Pawn as a live layaway. */
+const OPEN_LAYAWAY = 'LAYBY'
+
+export type CustomerLite = { id: string; first_name: string; last_name: string; legacy_ref: string | null }
+
+/** The shop's default layaway terms (layaway_terms), or null when it has none. */
+export type LayawayTermsLite = {
+  schedule_kind: string
+  first_payment_days: number
+  term_days: number
+  cancellation_fee_pct: number
+}
+
+/**
+ * How the layaway's customer was found:
+ *   linked     a customer an earlier import created for this Lightspeed customer
+ *   matched    the one Sol Pawn customer with that exact name
+ *   new        none: a customer is created from the Lightspeed name
+ *   ambiguous  several Sol Pawn customers have that name: a new one is
+ *              created (merge it on the customer page if it is one of them)
+ */
+export type CustomerMatch = 'linked' | 'matched' | 'new' | 'ambiguous'
+
+/** One element of layaways_import_lightspeed()'s p_layaways. */
+export type ImportLayaway = {
+  legacy_ref: string
+  sale_number: string
+  created_at: string
+  subtotal: number
+  tax_amount: number
+  tax_rate: number
+  total: number
+  notes: string
+  customer: { id: string } | { legacy_ref: string; first_name: string; last_name: string; notes: string }
+  items: ImportSaleItem[]
+  payments: ImportSalePayment[]
+  terms: {
+    schedule_kind: string
+    first_payment_due: string | null
+    final_due_date: string | null
+    cancellation_fee_pct: number
+  }
+}
+
+export type LayawayPreview = {
+  sale_number: string
+  opened: string
+  customer: string
+  match: CustomerMatch
+  total: number
+  paid: number
+  balance: number
+  final_due: string | null
+}
+
+/** "carlos  Velázco" → "carlos velazco": how names are compared. */
+export function nameKey(s: string): string {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+}
+
+/** "carlos Velazco" → { first: 'Carlos', last: 'Velazco' }. */
+export function splitName(full: string): { first: string; last: string } {
+  const words = text(full).split(' ').filter(Boolean).map((w) => w[0]!.toUpperCase() + w.slice(1))
+  if (words.length === 0) return { first: 'Lightspeed', last: 'Customer' }
+  if (words.length === 1) return { first: words[0]!, last: '-' }
+  return { first: words[0]!, last: words.slice(1).join(' ') }
+}
+
+function addDaysIso(date: string, days: number): string {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(Date.UTC(y!, m! - 1, d! + days)).toISOString().slice(0, 10)
+}
+
+// ── report ───────────────────────────────────────────────────────────────
 
 export type SalesImportReport = {
   totalReceipts: number
@@ -320,7 +399,15 @@ export type SalesImportReport = {
   toVoid: number
   /** Look like a sale also rung in Sol Pawn (left out when asked). */
   doubleRung: number
-  openLayaways: number
+  /** Open Lightspeed layaways that move to Sol Pawn as live layaways. */
+  layawaysToMove: number
+  /** Of those, already paid in full: completed on import. */
+  layawaysPaidUp: number
+  /** What their customers still owe. */
+  layawayBalance: number
+  customersMatched: number
+  customersNew: number
+  customersAmbiguous: number
   onAccount: number
   parked: number
   onlineWaiting: number
@@ -348,7 +435,6 @@ export type DoubleRing = {
   match_id: string
 }
 
-export type ExistingImported = { legacy_ref: string; status: string }
 export type NativeSale = { id: string; sale_number: string | null; total: number; created_at: string }
 
 export type MapSalesOptions = {
@@ -356,18 +442,26 @@ export type MapSalesOptions = {
   timezone: string
   /** legacy_ref → status of what was imported before. */
   existing: Map<string, string>
+  /** Imported sales that are a Sol Pawn layaway now (moved): never voided by a re-run. */
+  moved?: Set<string>
   /** The shop's own sales (no legacy_ref), to spot a sale rung twice. */
   native: NativeSale[]
   /** Leave out receipts that look rung twice. */
   skipDoubleRung: boolean
+  /** The shop's customers, to find each open layaway's customer. */
+  customers?: CustomerLite[]
+  /** The shop's default layaway terms. */
+  terms?: LayawayTermsLite | null
   fileName?: string | null
 }
 
 export function mapLightspeedSales(opts: MapSalesOptions): {
   sales: ImportSale[]
+  layaways: ImportLayaway[]
   toVoid: string[]
   report: SalesImportReport
   samples: SalesImportSample[]
+  layawayPreview: LayawayPreview[]
   doubleRings: DoubleRing[]
 } {
   const { receipts, invalidRows } = groupReceipts(opts.rows)
@@ -375,15 +469,30 @@ export function mapLightspeedSales(opts: MapSalesOptions): {
     totalReceipts: receipts.length, firstDate: null, lastDate: null,
     toImport: 0, completed: 0, layaways: 0, refunds: 0, voided: 0, toImportTotal: 0, toImportTax: 0,
     alreadyImported: 0, toVoid: 0, doubleRung: 0,
-    openLayaways: 0, onAccount: 0, parked: 0, onlineWaiting: 0, otherOpen: 0,
+    layawaysToMove: 0, layawaysPaidUp: 0, layawayBalance: 0,
+    customersMatched: 0, customersNew: 0, customersAmbiguous: 0,
+    onAccount: 0, parked: 0, onlineWaiting: 0, otherOpen: 0,
     invalidRows,
   }
   const counterRegisters = new Set(receipts.filter((r) => !isOnlineRegister(r.register)).map((r) => r.register))
   const repeat = repeatSuffixes(receipts)
   const sales: ImportSale[] = []
+  const layaways: ImportLayaway[] = []
   const toVoid: string[] = []
   const samples: SalesImportSample[] = []
+  const layawayPreview: LayawayPreview[] = []
   const doubleRings: DoubleRing[] = []
+  const moved = opts.moved ?? new Set<string>()
+
+  // Customers by Lightspeed key and by name.
+  const byLegacy = new Map<string, CustomerLite>()
+  const byName = new Map<string, CustomerLite[]>()
+  for (const c of opts.customers ?? []) {
+    if (c.legacy_ref) byLegacy.set(c.legacy_ref, c)
+    const k = nameKey(`${c.first_name} ${c.last_name}`)
+    byName.set(k, [...(byName.get(k) ?? []), c])
+  }
+  const counted = new Set<string>()
 
   // Sol Pawn sales by time, each matched at most once.
   const native = opts.native
@@ -396,21 +505,24 @@ export function mapLightspeedSales(opts: MapSalesOptions): {
     if (!report.firstDate || day < report.firstDate) report.firstDate = day
     if (!report.lastDate || day > report.lastDate) report.lastDate = day
 
-    if (!IMPORTED_STATUSES.has(r.status)) { report[waitingKindOf(r.status)]++; continue }
+    const openLayaway = r.status === OPEN_LAYAWAY
+    if (!openLayaway && !IMPORTED_STATUSES.has(r.status)) { report[waitingKindOf(r.status)]++; continue }
 
     const online = isOnlineRegister(r.register)
     const ref = legacyRefOf(r)
     const before = opts.existing.get(ref)
     if (before != null) {
       report.alreadyImported++
-      if (r.status === 'VOIDED' && before !== 'voided') { toVoid.push(ref); report.toVoid++ }
+      // Lightspeed voided a sale imported as completed: void it here too —
+      // never one that is a Sol Pawn layaway now (it lives here).
+      if (r.status === 'VOIDED' && before === 'completed' && !moved.has(ref)) { toVoid.push(ref); report.toVoid++ }
       continue
     }
 
     const createdAt = wallClockToUtc(r.date, r.time, opts.timezone)
     const voided = r.status === 'VOIDED'
 
-    if (!voided) {
+    if (!voided && !openLayaway) {
       const ms = Date.parse(createdAt)
       const hit = native.find((n) =>
         !usedNative.has(n.id) &&
@@ -428,14 +540,11 @@ export function mapLightspeedSales(opts: MapSalesOptions): {
     }
 
     const payments = mapPayments(ref, r.payments, opts.timezone)
-    const lastPaid = payments.reduce<string | null>((m, p) => (m == null || p.occurred_at > m ? p.occurred_at : m), null)
-    const finishedLate = r.status === 'LAYBY_CLOSED' || r.status === 'ONACCOUNT_CLOSED'
-    const closedAt = finishedLate && lastPaid && lastPaid > createdAt ? lastPaid : createdAt
-    const kind: 'retail' | 'layaway' = r.status === 'LAYBY_CLOSED' ? 'layaway' : 'retail'
     // The rate from the lines' own tax: the receipt's tax is rounded to the
     // cent (1.12 on 15.00 would read 7.47%, the lines say 1.125 = 7.5%).
     const lineTax = r.lines.length ? r.lines.reduce((x, l) => x + l.tax, 0) : r.tax
     const rate = r.subtotal !== 0 ? r4(lineTax / r.subtotal) : 0
+    const taxRate = rate >= 0 && rate < 1 ? rate : 0
     const who = r.customerCode && r.customerCode.toUpperCase() !== 'WALKIN'
       ? (r.customerName || r.customerCode)
       : r.customerName
@@ -446,6 +555,74 @@ export function mapLightspeedSales(opts: MapSalesOptions): {
       : counterRegisters.size > 1 ? `${initials(r.register)}-${r.receipt}` : r.receipt
     const nth = repeat.get(r) ?? 1
     const saleNumber = nth > 1 ? `${base}-${nth}` : base
+    const paid = r4(payments.reduce((s, p) => s + p.amount, 0))
+
+    if (openLayaway) {
+      // The customer: one an earlier run created, else the only one with
+      // that name, else a new one.
+      const custRef = `lightspeed:customer:${r.customerCode || nameKey(who || 'customer').replace(/ /g, '-')}`
+      const linked = byLegacy.get(custRef)
+      const same = byName.get(nameKey(who)) ?? []
+      let match: CustomerMatch
+      let customer: ImportLayaway['customer']
+      let shown: string
+      if (linked) {
+        match = 'linked'; customer = { id: linked.id }; shown = `${linked.first_name} ${linked.last_name}`
+      } else if (same.length === 1) {
+        match = 'matched'; customer = { id: same[0]!.id }; shown = `${same[0]!.first_name} ${same[0]!.last_name}`
+      } else {
+        match = same.length > 1 ? 'ambiguous' : 'new'
+        const { first, last } = splitName(who)
+        customer = {
+          legacy_ref: custRef, first_name: first, last_name: last,
+          notes: clip(`From Lightspeed (customer ${r.customerCode || who}), with layaway receipt ${r.receipt}. Add the phone and ID.`, 500),
+        }
+        shown = `${first} ${last}`
+      }
+      // One count per customer, not per layaway.
+      if (!counted.has(custRef)) {
+        counted.add(custRef)
+        if (match === 'matched' || match === 'linked') report.customersMatched++
+        else if (match === 'ambiguous') report.customersAmbiguous++
+        else report.customersNew++
+      }
+
+      const t = opts.terms ?? null
+      const balance = r4(Math.max(0, Math.round(r.total * 100) / 100 - paid))
+      const finalDue = t ? addDaysIso(r.date, t.term_days) : null
+      layaways.push({
+        legacy_ref: ref,
+        sale_number: saleNumber,
+        created_at: createdAt,
+        subtotal: r4(r.subtotal),
+        tax_amount: r4(r.tax),
+        tax_rate: taxRate,
+        total: r4(r.total),
+        notes,
+        customer,
+        items: mapLines(r.lines),
+        payments,
+        terms: {
+          schedule_kind: t?.schedule_kind ?? 'custom',
+          first_payment_due: t ? addDaysIso(r.date, t.first_payment_days) : null,
+          final_due_date: finalDue,
+          cancellation_fee_pct: t?.cancellation_fee_pct ?? 0,
+        },
+      })
+      report.layawaysToMove++
+      if (balance <= 0) report.layawaysPaidUp++
+      report.layawayBalance = r4(report.layawayBalance + balance)
+      layawayPreview.push({
+        sale_number: saleNumber, opened: r.date, customer: shown, match,
+        total: r4(r.total), paid, balance, final_due: finalDue,
+      })
+      continue
+    }
+
+    const lastPaid = payments.reduce<string | null>((m, p) => (m == null || p.occurred_at > m ? p.occurred_at : m), null)
+    const finishedLate = r.status === 'LAYBY_CLOSED' || r.status === 'ONACCOUNT_CLOSED'
+    const closedAt = finishedLate && lastPaid && lastPaid > createdAt ? lastPaid : createdAt
+    const kind: 'retail' | 'layaway' = r.status === 'LAYBY_CLOSED' ? 'layaway' : 'retail'
 
     const sale: ImportSale = {
       legacy_ref: ref,
@@ -455,9 +632,9 @@ export function mapLightspeedSales(opts: MapSalesOptions): {
       channel: online ? 'online' : 'counter',
       subtotal: r4(r.subtotal),
       tax_amount: r4(r.tax),
-      tax_rate: rate >= 0 && rate < 1 ? rate : 0,
+      tax_rate: taxRate,
       total: r4(r.total),
-      paid_total: r4(payments.reduce((s, p) => s + p.amount, 0)),
+      paid_total: paid,
       counterparty_name: clip(who, 200),
       notes,
       created_at: createdAt,
@@ -492,5 +669,5 @@ export function mapLightspeedSales(opts: MapSalesOptions): {
     }
   }
 
-  return { sales, toVoid, report, samples, doubleRings }
+  return { sales, layaways, toVoid, report, samples, layawayPreview, doubleRings }
 }

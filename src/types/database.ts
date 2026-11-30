@@ -3651,6 +3651,7 @@ export type Database = {
           deleted_at: string | null
           id: string
           layaway_id: string
+          legacy_ref: string | null
           notes: string | null
           occurred_at: string
           payment_method: Database["public"]["Enums"]["payment_method"]
@@ -3668,6 +3669,7 @@ export type Database = {
           deleted_at?: string | null
           id?: string
           layaway_id: string
+          legacy_ref?: string | null
           notes?: string | null
           occurred_at?: string
           payment_method: Database["public"]["Enums"]["payment_method"]
@@ -3685,6 +3687,7 @@ export type Database = {
           deleted_at?: string | null
           id?: string
           layaway_id?: string
+          legacy_ref?: string | null
           notes?: string | null
           occurred_at?: string
           payment_method?: Database["public"]["Enums"]["payment_method"]
@@ -9234,6 +9237,10 @@ export type Database = {
           o_sale_id: string
           o_total: number
         }[]
+      }
+      layaways_import_lightspeed: {
+        Args: { p_actor: string; p_layaways: Json; p_tenant_id: string }
+        Returns: number
       }
       lifecycle_birthday_customers: {
         Args: { p_on: string; p_tenant_id: string }
