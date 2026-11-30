@@ -16,6 +16,7 @@
  * because the cash flows out, not in.
  */
 
+import { PdfShopLogo } from './shop-logo'
 import {
   Document,
   Page,
@@ -62,6 +63,8 @@ export type BuyReceiptPDFTenant = {
 }
 
 export type BuyReceiptPDFData = {
+  /** The shop's logo as a data URI (patches/0150), or none. */
+  logo?: string | null
   /** compliance_log.id — surfaces as the receipt's tracking number. */
   transaction_id: string
   occurred_at: string | null
@@ -371,6 +374,7 @@ export default function BuyReceiptPDF({
         {/* Header */}
         <View style={styles.headerRow}>
           <View style={styles.headerTenantBlock}>
+            <PdfShopLogo src={data.logo} />
             <Text style={styles.tenantName}>
               {data.tenant.dba?.trim() || data.tenant.name}
             </Text>

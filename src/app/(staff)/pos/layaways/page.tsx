@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { lightspeedReceiptOf } from '@/lib/imports/lightspeed-sales'
 import { getCtx } from '@/lib/supabase/ctx'
 import LayawayListContent, {
   type LayawayListRow,
@@ -41,6 +42,7 @@ export default async function LayawayListPage(props: {
       `id, layaway_number, customer_id, status, total_due, paid_total,
        balance_remaining, schedule_kind, first_payment_due, final_due_date,
        created_at,
+       sale:sales(legacy_ref),
        customer:customers(id, first_name, last_name, phone)`,
     )
     .eq('tenant_id', ctx.tenantId)
@@ -90,6 +92,7 @@ export default async function LayawayListPage(props: {
       href: `/pos/layaways/${l.id}`,
       customer_href: `/customers/${l.customer_id}`,
       imported: false,
+      lightspeed_receipt: lightspeedReceiptOf(l.sale?.legacy_ref)?.receipt ?? null,
     }
   })
 
@@ -125,6 +128,7 @@ export default async function LayawayListPage(props: {
         href: `/pos/sales/${s.id}`,
         customer_href: null,
         imported: true,
+        lightspeed_receipt: null,
       })
     }
     list.sort((a, b) => b.created_at.localeCompare(a.created_at))

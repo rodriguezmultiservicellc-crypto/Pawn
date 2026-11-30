@@ -14,6 +14,7 @@
  *     appraisal's tenant in step (1).
  */
 
+import { loadShopLogo } from '@/lib/branding/logo-server'
 import { renderToBuffer } from '@react-pdf/renderer'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
@@ -232,7 +233,7 @@ export async function renderAppraisalPdf(args: {
   }
 
   registerPdfFonts()
-  const buffer = await renderToBuffer(<AppraisalPDF data={data} />)
+  const buffer = await renderToBuffer(<AppraisalPDF data={{ ...data, logo: await loadShopLogo(tenantId) }} />)
   return { buffer, appraisalNumber: data.appraisal_number }
 }
 

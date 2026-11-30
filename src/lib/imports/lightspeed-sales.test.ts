@@ -4,6 +4,7 @@ import {
   checkLightspeedSalesHeaders,
   mapLightspeedSales,
   mapLines,
+  lightspeedReceiptOf,
   nameKey,
   paymentMethodOf,
   planLayawaySync,
@@ -287,6 +288,13 @@ describe('Lightspeed sales import', () => {
       expect(s.layawaySync[0]!.payments.map((p) => p.amount)).toEqual([50])
       expect(s.report).toMatchObject({ syncLayaways: 1, syncPayments: 1, syncAmount: 50, alreadyImported: 1 })
     })
+  })
+
+  it('a Lightspeed key reads back as its receipt number and day', () => {
+    expect(lightspeedReceiptOf('lightspeed:main-register:9958:2026-11-28 13:40:08')).toEqual({ receipt: '9958', date: '2026-11-28' })
+    expect(lightspeedReceiptOf('lightspeed:online-register:6:2026-04-21 21:53:32')).toEqual({ receipt: '6', date: '2026-04-21' })
+    expect(lightspeedReceiptOf(null)).toBeNull()
+    expect(lightspeedReceiptOf('xpawn:ticket:1')).toBeNull()
   })
 
   it('tenders map to Sol Pawn methods', () => {

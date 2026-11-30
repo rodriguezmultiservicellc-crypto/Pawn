@@ -8,6 +8,7 @@ import 'server-only'
  * tenant. Caller MUST gate with requireRoleInTenant() first.
  */
 
+import { loadShopLogo } from '@/lib/branding/logo-server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { en } from '@/lib/i18n/en'
@@ -86,6 +87,8 @@ export async function loadSaleReceiptData(args: {
       .order('occurred_at', { ascending: true }),
     loadTenantRules(supabase, tenantId),
   ])
+  // The shop's logo (patches/0150), read with the service role.
+  const logo = await loadShopLogo(tenantId)
 
   const { data: sale, error: saleErr } = saleRes
   if (saleErr) throw new Error(`sale_lookup_failed: ${saleErr.message}`)
@@ -189,6 +192,7 @@ export async function loadSaleReceiptData(args: {
       phone: tenant.phone,
       email: tenant.email,
     },
+    logo,
     items,
     payments,
     i18n: { en, es },

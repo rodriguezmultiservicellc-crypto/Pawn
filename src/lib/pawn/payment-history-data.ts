@@ -7,6 +7,7 @@
  * Returns null when the loan is not that shop's.
  */
 
+import { loadShopLogo } from '@/lib/branding/logo-server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { en } from '@/lib/i18n/en'
@@ -98,6 +99,7 @@ export async function loadPaymentHistory(args: {
     payoff: payoff ? payoff.payoff : null,
     printed_on: today,
     tenant,
+    logo: await loadShopLogo(tenantId),
     timezone: rules.timezone,
     i18n: { en, es },
   }

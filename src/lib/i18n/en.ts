@@ -3612,6 +3612,8 @@ export const en = {
       filtersDefaulted: 'Defaulted',
       filtersDueSoon: 'Due soon',
       fromLightspeed: 'Lightspeed',
+      lightspeedReceipt: 'Lightspeed receipt {n} · {date}',
+      lightspeedShort: 'Lightspeed {n}',
       layawayNumber: 'Layaway',
       nextDue: 'Next due',
       created: 'Created',
@@ -6463,7 +6465,24 @@ export const en = {
       insert_failed: 'The import stopped after {n} sales. Run it again: it continues where it stopped.',
       failed: 'Something went wrong. Try again.',
     },
+  },  shopLogo: {
+    title: 'Shop logo',
+    help: 'Prints at the top of receipts, repair tickets, quotes, buy receipts, appraisals and pawn payment receipts, and shows on your public store and customer links. PNG or JPG, up to 1 MB; a wide logo on a white or clear background prints best. The pawn ticket is the state form and prints without it.',
+    none: 'No logo',
+    upload: 'Upload logo',
+    replace: 'Replace logo',
+    remove: 'Remove logo',
+    saving: 'Saving…',
+    saved: 'Logo saved.',
+    removed: 'Logo removed.',
+    errors: {
+      no_file: 'Choose a file.',
+      too_large: 'The logo must be 1 MB or less.',
+      bad_type: 'Use a PNG or JPG file.',
+      failed: 'The logo could not be saved. Try again.',
+    },
   },
+
 
   jurisdiction: {
     errors: {

@@ -11,6 +11,7 @@
  * Spills naturally if the cart is unusually large.
  */
 
+import { PdfShopLogo } from './shop-logo'
 import { cardSummary } from '@/lib/pos/card'
 import {
   Document,
@@ -64,6 +65,8 @@ export type SaleReceiptTenant = {
 }
 
 export type SaleReceiptData = {
+  /** The shop's logo as a data URI (patches/0150), or none. */
+  logo?: string | null
   sale_number: string
   status: string
   is_locked: boolean
@@ -471,6 +474,7 @@ export default function SaleReceiptPDF({ data }: { data: SaleReceiptData }) {
         {/* Header */}
         <View style={styles.headerRow}>
           <View style={styles.headerTenantBlock}>
+            <PdfShopLogo src={data.logo} />
             <Text style={styles.tenantName}>
               {data.tenant.dba?.trim() || data.tenant.name}
             </Text>

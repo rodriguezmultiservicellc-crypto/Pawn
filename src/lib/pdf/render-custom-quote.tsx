@@ -4,6 +4,7 @@
  * and margin are never passed to the component.
  */
 
+import { loadShopLogo } from '@/lib/branding/logo-server'
 import { renderToBuffer } from '@react-pdf/renderer'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
@@ -70,6 +71,6 @@ export async function renderCustomQuotePdf(args: {
   }
 
   registerPdfFonts()
-  const buffer = await renderToBuffer(<CustomQuotePDF data={data} />)
+  const buffer = await renderToBuffer(<CustomQuotePDF data={{ ...data, logo: await loadShopLogo(tenantId) }} />)
   return { buffer, quoteNumber: q.quote_number }
 }

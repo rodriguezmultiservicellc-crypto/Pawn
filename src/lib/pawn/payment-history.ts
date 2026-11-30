@@ -22,6 +22,7 @@
  * are listed separately; they paid for no stretch of time.
  */
 
+import { logoImgHtml } from '@/lib/branding/logo'
 import type { Dictionary } from '@/lib/i18n/en'
 import { reportColors } from '@/lib/tokens'
 import { escapeHtml, receiptPage } from '@/lib/pos/receipt-html'
@@ -190,6 +191,8 @@ export type PaymentHistoryDoc = {
   payoff: number | null
   /** The shop's day it was printed. */
   printed_on: string
+  /** The shop's logo as a data URI (patches/0150), or none. */
+  logo?: string | null
   tenant: {
     name: string
     dba: string | null
@@ -273,9 +276,11 @@ td{padding:4pt;border-bottom:.5pt solid ${reportColors.divider};vertical-align:t
 .r{text-align:right;white-space:normal}
 tr.open td{border:1.5pt solid ${reportColors.ink};font-weight:700}
 .total{margin-top:6pt;font-size:13pt;font-weight:700}
-.note{margin-top:14pt;font-size:9pt;color:${reportColors.muted}}`
+.note{margin-top:14pt;font-size:9pt;color:${reportColors.muted}}
+.logo{display:block;max-height:60px;max-width:240px;object-fit:contain;margin:0 0 6px}`
   const title = `${en.statementTitle} ${doc.ticket_number}`
   const body = `<div class="wrap">
+${logoImgHtml(doc.logo)}
 <h1>${e(t.dba?.trim() || t.name)}</h1>
 <div class="shop">${shop.map((s) => e(s)).join(' · ')}</div>
 <h2>${e(bi(en.statementTitle, es.statementTitle))}</h2>

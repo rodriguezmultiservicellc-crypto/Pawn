@@ -31,6 +31,9 @@ export type LayawayDetailView = {
   tenant_id: string
   sale_id: string
   layaway_number: string
+  sale_number: string | null
+  /** The Lightspeed receipt it moved from (patches/0148), or null. */
+  lightspeed: { receipt: string; date: string } | null
   status: LayawayStatus
   customer_id: string
   customer_name: string
@@ -133,11 +136,18 @@ export default function LayawayDetailContent({
             <h1 className="font-display font-mono text-2xl font-bold text-foreground">
               {layaway.layaway_number}
             </h1>
+            {layaway.lightspeed ? (
+              <div className="mt-1 text-sm font-semibold text-foreground">
+                {t.pos.layaway.lightspeedReceipt
+                  .replace('{n}', layaway.lightspeed.receipt)
+                  .replace('{date}', layaway.lightspeed.date)}
+              </div>
+            ) : null}
             <Link
               href={`/pos/sales/${layaway.sale_id}`}
               className="mt-1 inline-block text-xs text-muted underline"
             >
-              {t.pos.sale.saleNumber} →
+              {t.pos.sale.saleNumber} {layaway.sale_number ?? ''} →
             </Link>
           </div>
           <div className="min-w-[200px]">

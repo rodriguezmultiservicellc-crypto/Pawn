@@ -751,7 +751,22 @@ Never kill node processes by image name — always by PID.
       a balance: ONLY flagged in the preview, never rewritten. Newly moved
       layaways get automatic messages stopped (checkbox, on by default).
     - Layaways page: the finished Lightspeed layaways (sales, no plan) show on
-      Completed / All, opening their sale.
+      Completed / All, opening their sale. A moved layaway shows its
+      Lightspeed receipt (`lightspeedReceiptOf(legacy_ref)`) on its page and
+      in the list.
+
+41. **The shop's logo prints on every customer document** (patches/0150;
+    Eddy, 2026-11-30). Settings → General (owner / chain_admin,
+    `logo-actions.ts`): PNG or JPEG only (checked by bytes, `sniffLogoType`),
+    ≤ 1 MB, in the PRIVATE `brand-assets` bucket (`tenants.logo_path`), written
+    and read only with the service role. Documents embed it as a data URI
+    from `loadShopLogo(tenantId)` (`src/lib/branding/logo-server.ts`):
+    `PdfShopLogo` in every PDF header, `logoImgHtml` on the letter / thermal
+    receipts and pawn payment receipts + history. A new customer document
+    adds it the same way. Public pages use `tenants.logo_url` =
+    `/api/shop-logo/<tenant_id>?v=<n>`, a route serving only that shop's
+    logo — the bucket is never public. The legal pawn / purchase ticket (state
+    form) prints without it.
     - Never in the drawer: every drawer / open-drawer card query filters
       `legacy_ref IS NULL` (rule 24). Never in market data (rule 36). No void
       / return here (`importedSale`) — do it in Lightspeed, re-import.

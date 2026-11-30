@@ -3,6 +3,7 @@
  * gate with requireRoleInTenant() first (the API route does).
  */
 
+import { loadShopLogo } from '@/lib/branding/logo-server'
 import { renderToBuffer } from '@react-pdf/renderer'
 import QRCode from 'qrcode'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -122,7 +123,7 @@ export async function renderRepairTicketPdf(args: {
   }
 
   registerPdfFonts()
-  const buffer = await renderToBuffer(<RepairTicketPDF data={data} />)
+  const buffer = await renderToBuffer(<RepairTicketPDF data={{ ...data, logo: await loadShopLogo(tenantId) }} />)
   return { buffer, ticketNumber: data.ticket_number }
 }
 

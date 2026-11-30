@@ -8,6 +8,7 @@
  * answers 404, it never prints a receipt for something that is not one.
  */
 
+import { loadShopLogo } from '@/lib/branding/logo-server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { en } from '@/lib/i18n/en'
@@ -101,6 +102,7 @@ export async function loadPaymentReceipt(args: {
     loan_principal: Number(loan.principal),
     customer_name: c ? `${c.first_name} ${c.last_name}`.trim() : '—',
     tenant,
+    logo: await loadShopLogo(tenantId),
     timezone: rules.timezone,
     i18n: { en, es },
   }

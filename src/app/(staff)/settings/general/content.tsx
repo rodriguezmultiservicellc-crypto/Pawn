@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, CheckCircle, Warning } from '@phosphor-icons/react'
+import { ShopLogoCard } from '@/components/settings/ShopLogoCard'
 import { useI18n } from '@/lib/i18n/context'
 import {
   updateGeneralAction,
@@ -11,6 +12,8 @@ import {
 
 export type TenantGeneralView = {
   id: string
+  /** /api/shop-logo/<id>?v=… or null (patches/0150). */
+  logo_url: string | null
   name: string
   dba: string | null
   address: string | null
@@ -119,6 +122,8 @@ export default function GeneralSettingsContent({
           admin.
         </p>
       </header>
+
+      <ShopLogoCard logoUrl={tenant.logo_url} />
 
       {state.error ? (
         <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">

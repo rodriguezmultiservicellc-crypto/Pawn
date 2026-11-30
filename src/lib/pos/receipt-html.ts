@@ -12,6 +12,7 @@
  * (reportColors), like every other printed document.
  */
 
+import { logoImgHtml } from '@/lib/branding/logo'
 import { reportColors } from '@/lib/tokens'
 import type { SaleReceiptDoc } from './receipt-data'
 import type { ReceiptFormat } from './receipt-format'
@@ -70,14 +71,15 @@ export function saleReceiptHtml(data: SaleReceiptDoc, format: ReceiptFormat): st
 // ── Thermal ────────────────────────────────────────────────────────────────
 
 function thermalHtml(data: SaleReceiptDoc, title: string): string {
-  return thermalReceiptPage(title, thermalReceiptLines(data, THERMAL_WIDTH))
+  return thermalReceiptPage(title, thermalReceiptLines(data, THERMAL_WIDTH), data.logo)
 }
 
 /**
  * Any 40-column text receipt as a page for the receipt printer — the sale
- * receipt and the pawn payment receipt print through this one page.
+ * receipt and the pawn payment receipt print through this one page. The
+ * shop's logo (patches/0150), when it has one, prints centered above it.
  */
-export function thermalReceiptPage(title: string, lines: ReadonlyArray<string>): string {
+export function thermalReceiptPage(title: string, lines: ReadonlyArray<string>, logo?: string | null): string {
   const text = lines.map(e).join('\n')
   // A monospace glyph is ~0.6em wide, so 40 columns ≈ 24em. Sizing the font
   // off the page width (vw = the printable width when printing) makes the
@@ -89,8 +91,9 @@ pre{margin:0;padding:0;white-space:pre;overflow:hidden;
 font-family:"Courier New",Courier,"Lucida Console",monospace;
 font-size:min(calc(100vw / ${(THERMAL_WIDTH * 0.6 + 0.6).toFixed(1)}), 14px);
 line-height:1.2;color:#000;font-weight:600}
-.feed{height:12mm}`
-  return receiptPage(title, css, `<pre>${text}</pre><div class="feed"></div>`)
+.feed{height:12mm}
+.logo{display:block;margin:0 auto 2mm;max-width:60%;max-height:26mm;object-fit:contain;filter:grayscale(1)}`
+  return receiptPage(title, css, `${logoImgHtml(logo)}<pre>${text}</pre><div class="feed"></div>`)
 }
 
 // ── Letter ─────────────────────────────────────────────────────────────────
@@ -151,6 +154,7 @@ body{font-family:"DM Sans",Arial,Helvetica,sans-serif;font-size:11pt;line-height
 .es{color:${reportColors.muted};font-weight:400}
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
 .shop{font-size:18pt;font-weight:700;color:${reportColors.ink}}
+.logo{display:block;max-height:60px;max-width:240px;object-fit:contain;margin:0 0 6px}
 .small{font-size:9pt;color:${reportColors.muted}}
 .kicker{font-size:8pt;text-transform:uppercase;letter-spacing:.06em;color:${reportColors.muted};text-align:right}
 .number{font-family:"JetBrains Mono","Courier New",monospace;font-size:20pt;font-weight:700;color:${reportColors.ink};text-align:right}
@@ -184,6 +188,7 @@ td{border-bottom:1px solid ${reportColors.divider};padding:5px 6px;vertical-alig
   const body = `
 <div class="head">
   <div>
+    ${logoImgHtml(data.logo)}
     <div class="shop">${e(shop)}</div>
     ${address ? `<div class="small">${e(address)}</div>` : ''}
     ${contact ? `<div class="small">${e(contact)}</div>` : ''}

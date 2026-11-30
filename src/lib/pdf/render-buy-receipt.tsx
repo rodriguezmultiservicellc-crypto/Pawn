@@ -11,6 +11,7 @@
  * SELECTs everywhere yet, and the buy-receipt page itself uses admin.
  */
 
+import { loadShopLogo } from '@/lib/branding/logo-server'
 import { renderToBuffer } from '@react-pdf/renderer'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
@@ -174,7 +175,7 @@ export async function renderBuyReceiptPdf(args: {
   }
 
   registerPdfFonts()
-  const buffer = await renderToBuffer(<BuyReceiptPDF data={data} />)
+  const buffer = await renderToBuffer(<BuyReceiptPDF data={{ ...data, logo: await loadShopLogo(tenantId) }} />)
   // The PDF component formats this as 'BO-{last8}'; mirror it here so
   // the route handler can include it in the filename + audit log.
   const receiptNumber = `BO-${data.transaction_id.slice(-8).toUpperCase()}`

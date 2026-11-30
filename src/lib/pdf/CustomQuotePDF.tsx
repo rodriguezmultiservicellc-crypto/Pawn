@@ -7,6 +7,7 @@
  * them.
  */
 
+import { PdfShopLogo } from './shop-logo'
 import { Document, Page, Text, View } from '@react-pdf/renderer'
 import type { Dictionary } from '@/lib/i18n/en'
 import { pdfJoin, pdfMoney, pdfStyles as s, type PdfTenant } from './shared'
@@ -14,6 +15,8 @@ import { pdfJoin, pdfMoney, pdfStyles as s, type PdfTenant } from './shared'
 export type CustomQuotePDFLine = { label: string; quantity: number; price_total: number }
 
 export type CustomQuotePDFData = {
+  /** The shop's logo as a data URI (patches/0150), or none. */
+  logo?: string | null
   quote_number: string
   created_at: string
   expires_on: string | null
@@ -46,6 +49,7 @@ export default function CustomQuotePDF({ data }: { data: CustomQuotePDFData }) {
       <Page size="LETTER" style={s.page}>
         <View style={s.headerRow}>
           <View style={s.headerTenantBlock}>
+            <PdfShopLogo src={data.logo} />
             <Text style={s.tenantName}>{data.tenant.dba?.trim() || data.tenant.name}</Text>
             <Text style={s.tenantSubline}>
               {pdfJoin([data.tenant.address, data.tenant.city, data.tenant.state, data.tenant.zip])}

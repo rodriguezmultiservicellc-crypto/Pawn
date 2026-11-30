@@ -268,6 +268,12 @@ export function mapPayments(saleRef: string, payments: LsPayment[], timezone: st
 
 const IMPORTED_STATUSES = new Set(['CLOSED', 'LAYBY_CLOSED', 'ONACCOUNT_CLOSED', 'VOIDED'])
 
+/** A Lightspeed key back to what staff look for: the receipt number and the day it was rung. */
+export function lightspeedReceiptOf(legacyRef: string | null | undefined): { receipt: string; date: string } | null {
+  const m = /^lightspeed:[^:]+:([^:]+):(\d{4}-\d{2}-\d{2})/.exec(legacyRef ?? '')
+  return m ? { receipt: m[1]!, date: m[2]! } : null
+}
+
 /** The receipt's key: register, receipt number and the moment it was rung. */
 export function legacyRefOf(r: Pick<LsReceipt, 'register' | 'receipt' | 'date' | 'time'>): string {
   const time = r.time.length === 5 ? `${r.time}:00` : r.time

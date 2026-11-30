@@ -21,6 +21,7 @@
  *     patch (i18n keys appraisal.print.legal.*), not a component rewrite.
  */
 
+import { PdfShopLogo } from './shop-logo'
 import {
   Document,
   Image,
@@ -88,6 +89,8 @@ export type AppraisalAppraiser = {
 }
 
 export type AppraisalPdfData = {
+  /** The shop's logo as a data URI (patches/0150), or none. */
+  logo?: string | null
   appraisal_number: string
   status: AppraisalStatus
   purpose: AppraisalPurpose
@@ -494,6 +497,7 @@ export default function AppraisalPDF({ data }: { data: AppraisalPdfData }) {
         {/* ── Header */}
         <View style={styles.headerRow}>
           <View style={styles.headerTenantBlock}>
+            <PdfShopLogo src={data.logo} />
             <Text style={styles.tenantName}>
               {data.tenant.dba?.trim() || data.tenant.name}
             </Text>

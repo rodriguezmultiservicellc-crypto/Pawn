@@ -15,6 +15,7 @@
  * columns) and 'letter'.
  */
 
+import { logoImgHtml } from '@/lib/branding/logo'
 import type { Dictionary } from '@/lib/i18n/en'
 import { reportColors } from '@/lib/tokens'
 import { escapeHtml, receiptPage, thermalReceiptPage } from '@/lib/pos/receipt-html'
@@ -52,6 +53,8 @@ export type PaymentReceiptFacts = {
 }
 
 export type PaymentReceiptDoc = PaymentReceiptFacts & {
+  /** The shop's logo as a data URI (patches/0150), or none. */
+  logo?: string | null
   ticket_number: string
   loan_principal: number
   customer_name: string
@@ -254,7 +257,7 @@ export function paymentGroupReceiptHtml(doc: PaymentGroupReceiptDoc, format: Rec
   const en: Labels = first.i18n.en.pawn.detail.receipt
   const es: Labels = first.i18n.es.pawn.detail.receipt
   const title = `${en.title} ${doc.tickets.map((t) => t.ticket_number).join(', ')}`
-  if (format === 'thermal') return thermalReceiptPage(title, paymentGroupReceiptLines(doc, THERMAL_WIDTH))
+  if (format === 'thermal') return thermalReceiptPage(title, paymentGroupReceiptLines(doc, THERMAL_WIDTH), first.logo)
 
   const e = escapeHtml
   const shop = shopLines(first.tenant)
@@ -273,6 +276,7 @@ ${rows.redeemed ? `<div class="done">${e(rows.redeemed)}</div>` : ''}
     })
     .join('\n')
   const body = `<div class="wrap">
+${logoImgHtml(first.logo)}
 <h1>${e(shop.name)}</h1>
 <div class="shop">${[shop.address, shop.city, shop.phone].filter(Boolean).map((s) => e(s as string)).join(' · ')}</div>
 <h2>${e(bi(en.title, es.title))}</h2>
@@ -300,12 +304,13 @@ h2{font-size:13pt;margin:18pt 0 8pt;padding-bottom:4pt;border-bottom:1.5pt solid
 .total{margin-top:4pt;padding-top:6pt;border-top:1pt solid ${reportColors.divider};font-size:14pt;font-weight:700}
 .box{margin-top:14pt;padding:8pt 10pt;border:1pt solid ${reportColors.divider};border-radius:6px}
 .done{margin-top:12pt;text-align:center;font-weight:700;text-transform:uppercase}
-.keep{margin-top:18pt;font-size:10pt;color:${reportColors.muted};text-align:center}`
+.keep{margin-top:18pt;font-size:10pt;color:${reportColors.muted};text-align:center}
+.logo{display:block;max-height:60px;max-width:240px;object-fit:contain;margin:0 0 6px}`
 
 export function paymentReceiptHtml(doc: PaymentReceiptDoc, format: ReceiptFormat): string {
   const en: Labels = doc.i18n.en.pawn.detail.receipt
   const title = `${en.title} ${doc.ticket_number}`
-  if (format === 'thermal') return thermalReceiptPage(title, paymentReceiptLines(doc, THERMAL_WIDTH))
+  if (format === 'thermal') return thermalReceiptPage(title, paymentReceiptLines(doc, THERMAL_WIDTH), doc.logo)
 
   const e = escapeHtml
   const es: Labels = doc.i18n.es.pawn.detail.receipt
@@ -315,6 +320,7 @@ export function paymentReceiptHtml(doc: PaymentReceiptDoc, format: ReceiptFormat
     `<div class="line ${cls}"><span>${e(l)}</span><span class="num">${e(v)}</span></div>`
   const css = LETTER_CSS
   const body = `<div class="wrap">
+${logoImgHtml(doc.logo)}
 <h1>${e(shop.name)}</h1>
 <div class="shop">${[shop.address, shop.city, shop.phone].filter(Boolean).map((s) => e(s as string)).join(' · ')}</div>
 <h2>${e(bi(en.title, es.title))}</h2>

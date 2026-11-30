@@ -3605,6 +3605,8 @@ export const es: Dictionary = {
       filtersDefaulted: 'En mora',
       filtersDueSoon: 'Por vencer',
       fromLightspeed: 'Lightspeed',
+      lightspeedReceipt: 'Recibo de Lightspeed {n} · {date}',
+      lightspeedShort: 'Lightspeed {n}',
       layawayNumber: 'Apartado',
       nextDue: 'Próximo',
       created: 'Creado',
@@ -6457,7 +6459,24 @@ export const es: Dictionary = {
       insert_failed: 'La importación se detuvo después de {n} ventas. Ejecútela de nuevo: continúa donde se detuvo.',
       failed: 'Algo salió mal. Intente de nuevo.',
     },
+  },  shopLogo: {
+    title: 'Logo de la tienda',
+    help: 'Se imprime arriba de los recibos, tickets de reparación, cotizaciones, recibos de compra, avalúos y recibos de pago de empeño, y aparece en su tienda pública y en los enlaces para clientes. PNG o JPG, hasta 1 MB; un logo ancho con fondo blanco o transparente se imprime mejor. El ticket de empeño es el formulario del estado y se imprime sin logo.',
+    none: 'Sin logo',
+    upload: 'Subir logo',
+    replace: 'Cambiar logo',
+    remove: 'Quitar logo',
+    saving: 'Guardando…',
+    saved: 'Logo guardado.',
+    removed: 'Logo quitado.',
+    errors: {
+      no_file: 'Elija un archivo.',
+      too_large: 'El logo debe pesar 1 MB o menos.',
+      bad_type: 'Use un archivo PNG o JPG.',
+      failed: 'No se pudo guardar el logo. Intente de nuevo.',
+    },
   },
+
 
   jurisdiction: {
     errors: {

@@ -8351,6 +8351,7 @@ export type Database = {
           is_active: boolean
           jurisdiction_code: string | null
           license_key: string | null
+          logo_path: string | null
           logo_url: string | null
           name: string
           notes: string | null
@@ -8388,6 +8389,7 @@ export type Database = {
           is_active?: boolean
           jurisdiction_code?: string | null
           license_key?: string | null
+          logo_path?: string | null
           logo_url?: string | null
           name: string
           notes?: string | null
@@ -8425,6 +8427,7 @@ export type Database = {
           is_active?: boolean
           jurisdiction_code?: string | null
           license_key?: string | null
+          logo_path?: string | null
           logo_url?: string | null
           name?: string
           notes?: string | null
