@@ -2,14 +2,33 @@
 
 /**
  * Print button for tags and labels. The main button prints the default
- * template as a PDF; the caret lists every template with PDF and ZPL.
- * Opens /api/print/tags in a new tab (PDF) or downloads the .zpl file.
+ * template — straight to the Zebra when one is chosen on this computer
+ * (Settings → Tags, Zebra Browser Print, lib/labels/zebra.ts), else as a
+ * PDF. The caret lists every template with PDF, ZPL file and Send to Zebra.
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { CaretDown, Printer } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { TagKind, TemplateChoice } from '@/lib/labels/templates'
+import { savedZebraPrinter, sendZplToZebra, ZebraError, type ZebraErrorCode } from '@/lib/labels/zebra'
+
+function subscribeZebra(cb: () => void): () => void {
+  window.addEventListener('pawn-zebra-changed', cb)
+  window.addEventListener('storage', cb)
+  return () => {
+    window.removeEventListener('pawn-zebra-changed', cb)
+    window.removeEventListener('storage', cb)
+  }
+}
+/** The Zebra chosen on this computer (name), or null. */
+export function useZebraPrinterName(): string | null {
+  return useSyncExternalStore(
+    subscribeZebra,
+    () => savedZebraPrinter()?.name ?? null,
+    () => null,
+  )
+}
 
 /** Tailwind w-72. */
 const MENU_WIDTH_PX = 288
@@ -44,6 +63,40 @@ export default function PrintTagsMenu({
   const [align, setAlign] = useState<'left' | 'right'>('right')
   const ref = useRef<HTMLDivElement>(null)
   const def = choices.find((c) => c.isDefault) ?? choices[0]
+  const zebraName = useZebraPrinterName()
+  const [status, setStatus] = useState<
+    | { kind: 'sending' }
+    | { kind: 'sent'; printer: string }
+    | { kind: 'error'; code: ZebraErrorCode | 'fetch_failed'; template: string | null }
+    | null
+  >(null)
+
+  useEffect(() => {
+    if (status?.kind !== 'sent') return
+    const timer = setTimeout(() => setStatus(null), 4000)
+    return () => clearTimeout(timer)
+  }, [status])
+
+  async function toZebra(template: string | null) {
+    setOpen(false)
+    setStatus({ kind: 'sending' })
+    let zpl: string
+    try {
+      const res = await fetch(tagPrintUrl(kind, target, template, 'zpl'))
+      if (!res.ok) throw new Error(String(res.status))
+      zpl = await res.text()
+    } catch {
+      setStatus({ kind: 'error', code: 'fetch_failed', template })
+      return
+    }
+    try {
+      const device = await sendZplToZebra(zpl)
+      setStatus({ kind: 'sent', printer: device.name })
+      onPrinted?.()
+    } catch (err) {
+      setStatus({ kind: 'error', code: err instanceof ZebraError ? err.code : 'write_failed', template })
+    }
+  }
 
   useEffect(() => {
     if (!open) return
@@ -70,7 +123,8 @@ export default function PrintTagsMenu({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => go(def?.key ?? null, 'pdf')}
+        title={zebraName ? t.tags.zebra.sendTo.replace('{printer}', zebraName) : undefined}
+        onClick={() => (zebraName ? void toZebra(def?.key ?? null) : go(def?.key ?? null, 'pdf'))}
         className={`${base} ${pad} rounded-l-md`}
       >
         <Printer size={compact ? 12 : 14} weight="bold" />
@@ -109,9 +163,36 @@ export default function PrintTagsMenu({
                 <button type="button" onClick={() => go(c.key, 'zpl')} className="text-xs text-blue hover:underline">
                   {t.tags.formatZpl}
                 </button>
+                <button type="button" onClick={() => void toZebra(c.key)} className="text-xs font-semibold text-blue hover:underline">
+                  {t.tags.zebra.send}
+                </button>
               </div>
             </div>
           ))}
+        </div>
+      ) : null}
+      {status ? (
+        <div
+          role="status"
+          className={`absolute right-0 top-full z-30 mt-1 w-72 rounded-xl border bg-card px-3 py-2 text-xs shadow-lg ${
+            status.kind === 'error' ? 'border-danger/40 text-danger' : 'border-border text-foreground'
+          }`}
+        >
+          {status.kind === 'sending' ? t.tags.zebra.sending : null}
+          {status.kind === 'sent' ? t.tags.zebra.sent.replace('{printer}', status.printer) : null}
+          {status.kind === 'error' ? (
+            <>
+              <p>{t.tags.zebra.errors[status.code]}</p>
+              <div className="mt-1 flex gap-3">
+                <button type="button" onClick={() => { setStatus(null); go(status.template, 'pdf') }} className="font-semibold text-blue hover:underline">
+                  {t.tags.zebra.pdfInstead}
+                </button>
+                <button type="button" onClick={() => setStatus(null)} className="text-muted hover:underline">
+                  {t.common.close}
+                </button>
+              </div>
+            </>
+          ) : null}
         </div>
       ) : null}
     </div>

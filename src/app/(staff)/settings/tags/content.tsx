@@ -8,7 +8,8 @@ import { useI18n } from '@/lib/i18n/context'
 import PrintTagsMenu from '@/components/labels/PrintTagsMenu'
 import { encodeCost } from '@/lib/labels/cost-code'
 import { layoutTag, type TagWarning } from '@/lib/labels/layout'
-import { buildCollateralTag, buildInventoryTag, buildRepairTag, type TagContent } from '@/lib/labels/tag-content'
+import { buildCollateralTag, buildInventoryTag, buildPawnEnvelopeTag, buildRepairTag, type TagContent } from '@/lib/labels/tag-content'
+import { ZebraPrinterCard } from '@/components/labels/ZebraPrinterCard'
 import {
   BUILTIN_TEMPLATES,
   FIELDS_BY_KIND,
@@ -40,6 +41,22 @@ function sampleContent(kind: TagKind, t: TagTemplate, costCodeWord: string | nul
     return buildCollateralTag({
       item: { ticket_number: 'PT-000123', position: 0, description: '10K ring with stone', metal_type: 'gold', karat: 10, weight_grams: 3.1, due_date: '2026-12-15' },
       fields: t.fields,
+    })
+  }
+  if (kind === 'pawn') {
+    return buildPawnEnvelopeTag({
+      item: {
+        ticket_number: 'PT-000123',
+        due_date: '2026-12-15',
+        customer_name: 'Maria Lopez',
+        customer_phone: '(813) 555-0142',
+        items: [
+          { description: '14K yellow gold cuban link chain, 22 in, 18.4 g', metal_type: 'gold', karat: '14', weight_grams: 18.4 },
+          { description: '10K ring with stone, size 7, 3.1 g', metal_type: 'gold', karat: 10, weight_grams: 3.1 },
+        ],
+      },
+      fields: t.fields,
+      shopName: 'Sol Pawn',
     })
   }
   return buildRepairTag({
@@ -134,6 +151,8 @@ export default function TagsSettingsContent({
           {msg.text}
         </div>
       ) : null}
+
+      <ZebraPrinterCard />
 
       <p className="text-sm text-muted">{ts.builtinNote}</p>
 
