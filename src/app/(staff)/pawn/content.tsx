@@ -112,9 +112,12 @@ export default function PawnContent({
     setSearchInput(query)
   }
   const [pending, startTransition] = useTransition()
-  const [askPrint, setAskPrint] = useState(printPrompt != null)
+  // Kept from the first render: printing the ticket marks it printed and
+  // refreshes the page (printPrompt becomes null) — the popup must stay
+  // open for the envelope label until Done.
+  const [askPrint, setAskPrint] = useState(printPrompt)
   function closeAskPrint() {
-    setAskPrint(false)
+    setAskPrint(null)
     // Drop ?print= so a reload doesn't ask again; keep the rest.
     const usp = new URLSearchParams(sp.toString())
     usp.delete('print')
@@ -203,11 +206,11 @@ export default function PawnContent({
 
   return (
     <div className="space-y-6">
-      {askPrint && printPrompt ? (
+      {askPrint ? (
         <PrintNewTicketPrompt
-          loanId={printPrompt.loanId}
-          ticketNumber={printPrompt.ticketNumber}
-          envelopeChoices={printPrompt.envelopeChoices}
+          loanId={askPrint.loanId}
+          ticketNumber={askPrint.ticketNumber}
+          envelopeChoices={askPrint.envelopeChoices}
           onClose={closeAskPrint}
         />
       ) : null}
