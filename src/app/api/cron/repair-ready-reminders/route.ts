@@ -7,7 +7,8 @@
  *     is more than 24h ago, OR no reminder yet.
  *
  * On the first ready event we send `repair_ready` (kind). Subsequent
- * reminders use `repair_pickup_reminder`.
+ * reminders use `repair_pickup_reminder` — at most PICKUP_REMINDER_MAX (3)
+ * that went out; then the ticket is left alone (nextPickupMessage).
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -15,6 +16,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { dispatchMessage } from '@/lib/comms/dispatch'
 import { trackingUrl } from '@/lib/repair/stages'
 import type { MessageKind } from '@/types/database-aliases'
+import { COUNTED_STATUSES, nextPickupMessage } from '@/lib/repair/pickup-reminders'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -63,7 +65,12 @@ export async function GET(req: NextRequest) {
         continue
       }
 
-      const kind: MessageKind = priorReady ? 'repair_pickup_reminder' : 'repair_ready'
+      const remindersSent = priorReady ? await countRemindersSent(ticket.tenant_id, ticket.id) : 0
+      const kind: MessageKind | null = nextPickupMessage({ readyNoticeLogged: priorReady, remindersSent })
+      if (!kind) {
+        skipped++
+        continue
+      }
 
       const res = await dispatchMessage({
         tenantId: ticket.tenant_id,
@@ -79,7 +86,8 @@ export async function GET(req: NextRequest) {
         related: { repairTicketId: ticket.id },
       })
       if (res.ok) queued++
-      else failed++
+      else if (res.reason === 'provider_failed') failed++
+      else skipped++ // stopped on this ticket, no consent, no destination…
     }
   }
 
@@ -113,6 +121,19 @@ async function checkPriorSend(args: {
     .eq('kind', args.kind)
     .limit(1)
   return !!(data && data.length > 0)
+}
+
+/** Pickup reminders about this ticket that went out (failed tries don't count). */
+async function countRemindersSent(tenantId: string, ticketId: string): Promise<number> {
+  const admin = createAdminClient()
+  const { count } = await admin
+    .from('message_log')
+    .select('id', { count: 'exact', head: true })
+    .eq('tenant_id', tenantId)
+    .eq('related_repair_ticket_id', ticketId)
+    .eq('kind', 'repair_pickup_reminder')
+    .in('status', [...COUNTED_STATUSES])
+  return count ?? 0
 }
 
 async function checkRecentSendAny(args: {

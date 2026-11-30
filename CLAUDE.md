@@ -693,6 +693,10 @@ Never kill node processes by image name — always by PID.
       layaway has an open `auto_message_holds` row (reason `held`, no log
       row); a clerk's send ignores it. Holds are written only by
       `auto_message_hold_set()`, never deleted (released_*).
+    - A repair ticket waiting for pickup gets the ready notice and then at
+      most 3 pickup reminders that went out (`nextPickupMessage`,
+      `PICKUP_REMINDER_MAX`, `src/lib/repair/pickup-reminders.ts`; failed
+      tries don't count). Then the job leaves it alone.
     - The Messages panel (`TransactionMessages`) on the pawn, repair and
       layaway pages shows the consent, the stop switch and every message_log
       row of that transaction; the customer page shows the consent history.
