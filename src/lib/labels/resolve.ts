@@ -23,6 +23,7 @@ export type ResolvedScan =
     }
   | { kind: 'collateral'; loanId: string; ticketNumber: string; position: number; href: string }
   | { kind: 'repair'; ticketId: string; ticketNumber: string; href: string }
+  | { kind: 'pawn'; loanId: string; ticketNumber: string; href: string }
   | { kind: 'none'; code: string }
 
 function escapeLike(s: string): string {
@@ -71,6 +72,21 @@ export async function resolveScan(supabase: Db, tenantId: string, raw: string): 
       .maybeSingle()
     if (!t) return { kind: 'none', code }
     return { kind: 'repair', ticketId: t.id, ticketNumber: parsed.ticketNumber, href: `/repair/${t.id}` }
+  }
+
+  if (parsed.kind === 'pawn') {
+    // PT-15664 is also the envelope of imported ticket 15664 (pawnTicketCode).
+    const digits = parsed.ticketNumber.slice(3)
+    const { data: loan } = await supabase
+      .from('loans')
+      .select('id, ticket_number')
+      .eq('tenant_id', tenantId)
+      .in('ticket_number', [parsed.ticketNumber, digits])
+      .is('deleted_at', null)
+      .limit(1)
+      .maybeSingle()
+    if (!loan) return { kind: 'none', code }
+    return { kind: 'pawn', loanId: loan.id, ticketNumber: loan.ticket_number ?? parsed.ticketNumber, href: `/pawn/${loan.id}` }
   }
 
   const cols = 'id, sku, description, status, list_price, category'

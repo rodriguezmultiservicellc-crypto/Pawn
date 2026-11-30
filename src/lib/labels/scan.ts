@@ -8,6 +8,8 @@
  *   INV-000123     inventory, by SKU            ('code' payload)
  *   000123 / 123   inventory, by sku_number     ('number' payload)
  *   PT-000123-2    pawn collateral: ticket + item position (1-based)
+ *   PT-000123      pawn ticket (its envelope label; an imported ticket
+ *                  prints PT-<its number>, e.g. PT-15664)
  *   RT-000003      repair ticket
  *
  * Anything else is returned as a free 'sku' lookup, because imported
@@ -18,6 +20,7 @@ export type ScanResult =
   | { kind: 'inventory'; sku: string; skuNumber: number | null }
   | { kind: 'collateral'; ticketNumber: string; position: number }
   | { kind: 'repair'; ticketNumber: string }
+  | { kind: 'pawn'; ticketNumber: string }
   | { kind: 'empty' }
 
 /** sku_number padding used by the SKU trigger (patches/0003). */
@@ -39,6 +42,7 @@ export function parseScan(raw: string): ScanResult {
   }
 
   if (/^RT-\d+$/.test(upper)) return { kind: 'repair', ticketNumber: upper }
+  if (/^PT-\d+$/.test(upper)) return { kind: 'pawn', ticketNumber: upper }
 
   const invPrefixed = /^INV-(\d+)$/.exec(upper)
   if (invPrefixed) {
@@ -59,6 +63,16 @@ export function parseScan(raw: string): ScanResult {
 }
 
 /** The barcode text for a pawn collateral item (position is 0-based in the DB). */
+/**
+ * The barcode of a pawn ticket envelope: the ticket number itself (PT-015665),
+ * or PT-<number> for a ticket imported with digits only (15664), so the scan
+ * reads as a pawn ticket, never as an inventory number.
+ */
+export function pawnTicketCode(ticketNumber: string): string {
+  const t = ticketNumber.trim().toUpperCase()
+  return t.startsWith('PT-') ? t : `PT-${t}`
+}
+
 export function collateralCode(ticketNumber: string, dbPosition: number): string {
   return `${ticketNumber}-${dbPosition + 1}`
 }

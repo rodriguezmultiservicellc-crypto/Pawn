@@ -21,6 +21,7 @@ import { PayTogetherDialog } from '@/components/pawn/PayTogetherDialog'
 import { ReceiptFormatDialog } from '@/components/pos/PrintReceiptDialog'
 import { MAX_PAY_TOGETHER } from '@/lib/validations/loan'
 import { PrintNewTicketPrompt } from '@/components/pawn/PrintNewTicketPrompt'
+import type { TemplateChoice } from '@/lib/labels/templates'
 import { recordPaymentAction, recordPaymentsAction } from './[id]/actions'
 
 export type PawnListRow = {
@@ -88,7 +89,7 @@ export default function PawnContent({
   printPrompt,
 }: {
   /** A ticket just issued (/pawn?print=<id>): ask to print it now. */
-  printPrompt: { loanId: string; ticketNumber: string } | null
+  printPrompt: { loanId: string; ticketNumber: string; envelopeChoices: TemplateChoice[] } | null
   rows: PawnListRow[]
   query: string
   statusFilter: string
@@ -206,6 +207,7 @@ export default function PawnContent({
         <PrintNewTicketPrompt
           loanId={printPrompt.loanId}
           ticketNumber={printPrompt.ticketNumber}
+          envelopeChoices={printPrompt.envelopeChoices}
           onClose={closeAskPrint}
         />
       ) : null}

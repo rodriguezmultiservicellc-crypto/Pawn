@@ -10,11 +10,12 @@
  * repair ENVELOPE label (Eddy, 2026-11-27, a 3×5 thermal label): the
  * envelope holds the customer's own piece in the back room, so it may name
  * them and their phone (`customer` field, on by default) — it never goes on
- * a sales-floor tag.
+ * a sales-floor tag. The pawn ticket envelope (2026-11-30) is the same kind
+ * of label for the pledged items in the vault.
  */
 
 import { encodeCost } from './cost-code'
-import { collateralCode, SKU_NUMBER_DIGITS } from './scan'
+import { collateralCode, pawnTicketCode, SKU_NUMBER_DIGITS } from './scan'
 import type { BarcodePayload, TagFields, TagKind } from './templates'
 
 export type TagContent = {
@@ -187,6 +188,57 @@ export function buildCollateralTag(args: { item: CollateralTagSource; fields: Ta
   if (on(fields, 'description')) lines.push(shortText(item.description))
   if (on(fields, 'due_date') && item.due_date) lines.push(`Due/Vence ${tagDate(item.due_date)}`)
   return { kind: 'collateral', barcode: code, code, headline: null, lines: lines.filter(Boolean) }
+}
+
+// ── Pawn ticket envelope ──────────────────────────────────────────────────
+
+export type PawnEnvelopeSource = {
+  ticket_number: string
+  due_date: string | null
+  customer_name: string | null
+  customer_phone: string | null
+  items: ReadonlyArray<{
+    description: string
+    metal_type: string | null
+    karat: string | number | null
+    weight_grams: number | string | null
+  }>
+}
+
+/**
+ * The pawn ticket envelope (Eddy, 2026-11-30, a 3×5 label like the repair
+ * envelope): ticket number + barcode (scans to the ticket), the customer
+ * (big), their phone, the due date, each item with metal and weight, the
+ * shop name. Never the loan amount.
+ */
+export function buildPawnEnvelopeTag(args: {
+  item: PawnEnvelopeSource
+  fields: TagFields
+  shopName?: string | null
+}): TagContent {
+  const { item, fields } = args
+  const lines: string[] = []
+  const customer = on(fields, 'customer')
+  if (customer && item.customer_phone) lines.push(item.customer_phone)
+  if (on(fields, 'due_date') && item.due_date) lines.push(`Due/Vence ${tagDate(item.due_date)}`)
+  item.items.forEach((it, i) => {
+    const n = item.items.length > 1 ? `${i + 1}. ` : ''
+    const parts = [
+      on(fields, 'description') ? it.description.trim() : '',
+      on(fields, 'metal') ? metalLine(it.metal_type, it.karat) : '',
+      on(fields, 'weight') ? weightLine(it.weight_grams) : '',
+    ].filter(Boolean)
+    if (parts.length > 0) lines.push(shortText(`${n}${parts.join(' · ')}`, 160))
+  })
+  if (on(fields, 'shop_name') && args.shopName) lines.push(shortText(args.shopName, 40))
+  return {
+    kind: 'pawn',
+    barcode: pawnTicketCode(item.ticket_number),
+    code: item.ticket_number,
+    headline: customer && item.customer_name ? shortText(item.customer_name, 40) : null,
+    lines: lines.filter(Boolean),
+    wrap: true,
+  }
 }
 
 // ── Repair ────────────────────────────────────────────────────────────────

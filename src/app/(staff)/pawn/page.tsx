@@ -7,6 +7,8 @@ import { containsPattern, mergeNewest } from '@/lib/search/merge'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { chargeModelOf, todayInTimezone } from '@/lib/jurisdictions/rules'
 import { loadLoanMoneyEvents } from '@/lib/pawn/load-money-events'
+import { loadTagTemplates } from '@/lib/labels/load'
+import { templateChoices } from '@/lib/labels/templates'
 import {
   addDaysIso,
   daysBetween,
@@ -433,7 +435,11 @@ export default async function PawnListPage(props: {
     <PawnContent
       printPrompt={
         toPrint && !toPrint.is_printed
-          ? { loanId: toPrint.id, ticketNumber: toPrint.ticket_number ?? '' }
+          ? {
+              loanId: toPrint.id,
+              ticketNumber: toPrint.ticket_number ?? '',
+              envelopeChoices: templateChoices(await loadTagTemplates(ctx.supabase, ctx.tenantId), 'pawn'),
+            }
           : null
       }
       rows={rows}

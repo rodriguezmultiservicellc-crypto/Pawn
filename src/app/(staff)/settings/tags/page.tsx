@@ -39,6 +39,7 @@ export default async function TagsSettingsPage() {
     inventory: item.data ? { ids: item.data.id } : null,
     collateral: loan.data ? { loan: loan.data.id } : null,
     repair: repair.data ? { ticket: repair.data.id } : null,
+    pawn: loan.data ? { loan: loan.data.id } : null,
   }
 
   return (
@@ -46,7 +47,7 @@ export default async function TagsSettingsPage() {
       templates={templates}
       costCodeWord={shop.costCodeWord}
       canEdit={EDIT_ROLES.has(ctx.tenantRole)}
-      kinds={{ inventory: true, collateral: shop.hasPawn, repair: shop.hasRepair }}
+      kinds={{ inventory: true, collateral: shop.hasPawn, pawn: shop.hasPawn, repair: shop.hasRepair }}
       samples={samples}
     />
   )

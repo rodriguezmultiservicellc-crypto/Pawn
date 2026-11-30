@@ -19,7 +19,8 @@
 
 import { z } from 'zod'
 
-export const TAG_KINDS = ['inventory', 'collateral', 'repair'] as const
+/** 'pawn' = the pawn ticket ENVELOPE label (one per ticket, patches/0144). */
+export const TAG_KINDS = ['inventory', 'collateral', 'repair', 'pawn'] as const
 export type TagKind = (typeof TAG_KINDS)[number]
 
 export const TAG_LAYOUTS = ['single', 'split'] as const
@@ -41,7 +42,7 @@ export const TAG_FIELDS = [
   'cost_code',
   'shop_name',
   'due_date',
-  /** Repair envelope only: the customer's name + phone (see tag-content). */
+  /** Envelope labels only (repair, pawn): the customer's name + phone (see tag-content). */
   'customer',
 ] as const
 export type TagField = (typeof TAG_FIELDS)[number]
@@ -51,6 +52,7 @@ export const FIELDS_BY_KIND: Record<TagKind, readonly TagField[]> = {
   inventory: ['price', 'metal', 'weight', 'description', 'stones', 'cost_code', 'shop_name'],
   collateral: ['metal', 'weight', 'description', 'due_date'],
   repair: ['customer', 'description', 'due_date', 'shop_name'],
+  pawn: ['customer', 'description', 'metal', 'weight', 'due_date', 'shop_name'],
 }
 
 export type TagFields = Partial<Record<TagField, boolean>>
@@ -165,6 +167,23 @@ export const BUILTIN_TEMPLATES: readonly TagTemplate[] = [
     dpi: 203,
     barcode_payload: 'code',
     fields: { customer: true, description: true, due_date: true, shop_name: true },
+    is_default: true,
+  },
+  {
+    id: null,
+    // The pawn ticket envelope: a 3×5 thermal label, portrait, like the
+    // repair envelope (Eddy, 2026-11-30).
+    name: 'Pawn envelope label',
+    kind: 'pawn',
+    width_in: 3,
+    height_in: 5,
+    layout: 'single',
+    gap_in: 0,
+    dpi: 203,
+    barcode_payload: 'code',
+    // The written description already carries karat and weight (rule 27),
+    // so metal / weight start off; a shop can turn them on.
+    fields: { customer: true, description: true, metal: false, weight: false, due_date: true, shop_name: true },
     is_default: true,
   },
 ]

@@ -22,7 +22,7 @@ import { deleteTagTemplateAction, saveTagCostCodeAction, saveTagTemplateAction }
 
 export type TagSamples = Record<TagKind, Record<string, string> | null>
 
-const KIND_ORDER: TagKind[] = ['inventory', 'collateral', 'repair']
+const KIND_ORDER: TagKind[] = ['inventory', 'collateral', 'pawn', 'repair']
 
 /** A representative tag per kind, for the live "does it fit" check. */
 function sampleContent(kind: TagKind, t: TagTemplate, costCodeWord: string | null): TagContent {
@@ -91,6 +91,7 @@ export default function TagsSettingsContent({
     inventory: ts.kindInventory,
     collateral: ts.kindCollateral,
     repair: ts.kindRepair,
+    pawn: ts.kindPawn,
   }
 
   function save() {

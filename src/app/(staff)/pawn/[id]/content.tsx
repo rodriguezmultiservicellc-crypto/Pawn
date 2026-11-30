@@ -166,6 +166,7 @@ export default function PawnLoanDetail({
   voidablePayment,
   forfeit,
   tagChoices,
+  envelopeChoices,
   customerLink,
   messages,
 }: {
@@ -183,6 +184,8 @@ export default function PawnLoanDetail({
   voidablePayment: { eventId: string; restoreDueDate: string | null; reopens: boolean } | null
   forfeit: { eligible: boolean; eligibleOn: string; lastRedemptionDate: string }
   tagChoices: TemplateChoice[]
+  /** Envelope label templates (tag kind 'pawn'). */
+  envelopeChoices: TemplateChoice[]
   /** The customer page link (/p/<token>, patches/0127); null = none yet. */
   customerLink: string | null
   /** The Messages panel (TransactionMessages, rendered by the page). */
@@ -421,13 +424,22 @@ export default function PawnLoanDetail({
             collateral={collateral}
             printLabels={
               collateral.length > 0 && loan.ticket_number ? (
-                <PrintTagsMenu
-                  kind="collateral"
-                  target={{ loan: loan.id }}
-                  choices={tagChoices}
-                  label={t.tags.printCollateral}
-                  compact
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <PrintTagsMenu
+                    kind="pawn"
+                    target={{ loan: loan.id }}
+                    choices={envelopeChoices}
+                    label={t.pawn.actions.printEnvelope}
+                    compact
+                  />
+                  <PrintTagsMenu
+                    kind="collateral"
+                    target={{ loan: loan.id }}
+                    choices={tagChoices}
+                    label={t.tags.printCollateral}
+                    compact
+                  />
+                </div>
               ) : null
             }
           />

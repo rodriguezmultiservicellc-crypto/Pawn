@@ -242,6 +242,8 @@ export default async function PawnLoanDetailPage(props: {
     .is('revoked_at', null)
     .maybeSingle()
 
+  const tagTemplates = await loadTagTemplates(ctx.supabase, ctx.tenantId)
+
   return (
     <PawnLoanDetail
       customerLink={pawnTrackingUrl(liveLink?.token)}
@@ -266,10 +268,8 @@ export default async function PawnLoanDetailPage(props: {
           : null
       }
       forfeit={forfeit}
-      tagChoices={templateChoices(
-        await loadTagTemplates(ctx.supabase, ctx.tenantId),
-        'collateral',
-      )}
+      tagChoices={templateChoices(tagTemplates, 'collateral')}
+      envelopeChoices={templateChoices(tagTemplates, 'pawn')}
     />
   )
 }

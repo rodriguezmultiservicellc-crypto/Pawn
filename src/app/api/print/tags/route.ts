@@ -4,6 +4,7 @@
  *   ?kind=inventory&ids=<uuid>,<uuid>…   up to 200 items, printed in order
  *   ?kind=collateral&loan=<uuid>         one tag per pledged item (has_pawn)
  *   ?kind=repair&ticket=<uuid>           one envelope label (has_repair)
+ *   ?kind=pawn&loan=<uuid>               the pawn ticket envelope label (has_pawn)
  *   &format=pdf|zpl                      default pdf
  *   &template=<label_templates.id>       default: the tenant's default
  *   &test=1                              test print: does not stamp tag_printed_at
@@ -20,6 +21,7 @@ import { logAudit } from '@/lib/audit'
 import {
   loadCollateralTags,
   loadInventoryTags,
+  loadPawnEnvelopeTags,
   loadRepairTags,
   loadTagShopContext,
   loadTagTemplates,
@@ -38,6 +40,7 @@ const ROLES: Record<TagKind, readonly TenantRole[]> = {
   inventory: ['owner', 'chain_admin', 'manager', 'pawn_clerk'],
   collateral: ['owner', 'chain_admin', 'manager', 'pawn_clerk'],
   repair: ['owner', 'chain_admin', 'manager', 'pawn_clerk', 'repair_tech'],
+  pawn: ['owner', 'chain_admin', 'manager', 'pawn_clerk'],
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -59,7 +62,7 @@ export async function GET(req: Request): Promise<Response> {
 
   const { supabase, userId } = await requireRoleInTenant(tenantId, ROLES[kind])
   const shop = await loadTagShopContext(supabase, tenantId)
-  if (kind === 'collateral' && !shop.hasPawn) return new Response('module_off', { status: 403 })
+  if ((kind === 'collateral' || kind === 'pawn') && !shop.hasPawn) return new Response('module_off', { status: 403 })
   if (kind === 'repair' && !shop.hasRepair) return new Response('module_off', { status: 403 })
 
   const template = pickTemplate(await loadTagTemplates(supabase, tenantId), kind, templateId)
@@ -88,6 +91,14 @@ export async function GET(req: Request): Promise<Response> {
       recordId = loanId
       tableName = 'loans'
       fileStem = `collateral-${r.ticketNumber ?? loanId}`
+    } else if (kind === 'pawn') {
+      const loanId = url.searchParams.get('loan') ?? ''
+      if (!UUID.test(loanId)) return new Response('missing_loan', { status: 400 })
+      const r = await loadPawnEnvelopeTags({ supabase, tenantId, loanId, template, shopName: shop.shopName })
+      contents = r.contents
+      recordId = loanId
+      tableName = 'loans'
+      fileStem = `pawn-envelope-${r.ticketNumber ?? loanId}`
     } else {
       const ticketId = url.searchParams.get('ticket') ?? ''
       if (!UUID.test(ticketId)) return new Response('missing_ticket', { status: 400 })

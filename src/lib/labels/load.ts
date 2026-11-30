@@ -9,6 +9,7 @@ import type { Database } from '@/types/database'
 import {
   buildCollateralTag,
   buildInventoryTag,
+  buildPawnEnvelopeTag,
   buildRepairTag,
   type StoneSummaryRow,
   type TagContent,
@@ -150,6 +151,51 @@ export async function loadCollateralTags(args: {
         fields: args.template.fields,
       }),
     ),
+  }
+}
+
+/** One envelope label for a pawn ticket (kind 'pawn'). */
+export async function loadPawnEnvelopeTags(args: {
+  supabase: Db
+  tenantId: string
+  loanId: string
+  template: TagTemplate
+  shopName?: string | null
+}): Promise<{ contents: TagContent[]; ticketNumber: string | null }> {
+  const { data: loan, error } = await args.supabase
+    .from('loans')
+    .select('id, ticket_number, due_date, customer:customers(first_name, last_name, phone)')
+    .eq('tenant_id', args.tenantId)
+    .eq('id', args.loanId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (error) throw new Error(`loan_lookup_failed: ${error.message}`)
+  if (!loan?.ticket_number) return { contents: [], ticketNumber: null }
+  const { data: items, error: itemsError } = await args.supabase
+    .from('loan_collateral_items')
+    .select('description, metal_type, karat, weight_grams')
+    .eq('tenant_id', args.tenantId)
+    .eq('loan_id', loan.id)
+    .is('deleted_at', null)
+    .order('position')
+  if (itemsError) throw new Error(`collateral_lookup_failed: ${itemsError.message}`)
+  const c = loan.customer
+  const name = c ? [c.first_name, c.last_name].filter(Boolean).join(' ').trim() : ''
+  return {
+    ticketNumber: loan.ticket_number,
+    contents: [
+      buildPawnEnvelopeTag({
+        item: {
+          ticket_number: loan.ticket_number,
+          due_date: loan.due_date,
+          customer_name: name || null,
+          customer_phone: c?.phone ?? null,
+          items: items ?? [],
+        },
+        fields: args.template.fields,
+        shopName: args.shopName ?? null,
+      }),
+    ],
   }
 }
 
