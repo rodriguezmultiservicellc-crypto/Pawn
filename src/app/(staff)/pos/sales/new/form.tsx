@@ -346,6 +346,7 @@ export default function NewSaleForm({
 
       {layawayDraft ? (
         <LayawayScheduleDialog
+          customerId={layawayDraft.customerId}
           total={layawayTotal}
           terms={layawayTerms}
           canEditTerms={canEditLayawayTerms}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { TextConsentAsk } from '@/components/comms/TextConsentAsk'
 import { Calendar, ShoppingBag } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { formatCalendarDate } from '@/lib/format/date'
@@ -38,6 +39,7 @@ const labelCls = 'text-sm font-medium text-foreground'
  * clerk to type, as before.
  */
 export function LayawayScheduleDialog({
+  customerId,
   total,
   terms,
   canEditTerms,
@@ -45,6 +47,8 @@ export function LayawayScheduleDialog({
   onClose,
   onSubmit,
 }: {
+  /** The layaway's customer: asked whether they agree to texts (patches/0142). */
+  customerId: string | null
   total: number
   /** Active saved terms, in list order. Empty = the shop has none yet. */
   terms: LayawayTerm[]
@@ -158,6 +162,7 @@ export function LayawayScheduleDialog({
       ) : null}
 
       <div className="space-y-4">
+        <TextConsentAsk customerId={customerId} />
         <div className="rounded-md border border-border bg-background/40 p-3 text-sm text-foreground">
           <div className="flex items-center gap-2">
             <ShoppingBag size={14} weight="bold" />

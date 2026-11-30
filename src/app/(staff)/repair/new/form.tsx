@@ -14,6 +14,7 @@ import { useI18n } from '@/lib/i18n/context'
 import CustomerPicker, {
   type CustomerPickerHandle,
 } from '@/components/customers/CustomerPicker'
+import { TextConsentAsk } from '@/components/comms/TextConsentAsk'
 import QuickCustomerModal from '@/components/customers/QuickCustomerModal'
 import { CustomerRepairHistory } from '@/components/repair/CustomerRepairHistory'
 import type { CustomerScan } from '@/lib/customers/scan-prefill'
@@ -509,6 +510,7 @@ export default function NewRepairTicketForm({
             }
           />
           {selectedCustomer ? null : <p className={HINT}>{tn.pickCustomerHelp}</p>}
+          <TextConsentAsk customerId={selectedCustomer?.id ?? null} />
         </section>
 
         {/* 2 · Items — like the pawn ticket: a pill per item type, the items

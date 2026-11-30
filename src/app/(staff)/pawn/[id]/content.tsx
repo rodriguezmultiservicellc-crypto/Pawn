@@ -167,6 +167,7 @@ export default function PawnLoanDetail({
   forfeit,
   tagChoices,
   customerLink,
+  messages,
 }: {
   loan: LoanView
   collateral: LoanCollateralView[]
@@ -184,6 +185,8 @@ export default function PawnLoanDetail({
   tagChoices: TemplateChoice[]
   /** The customer page link (/p/<token>, patches/0127); null = none yet. */
   customerLink: string | null
+  /** The Messages panel (TransactionMessages, rendered by the page). */
+  messages?: React.ReactNode
 }) {
   const { t } = useI18n()
   const [dialog, setDialog] = useState<DialogKind>(null)
@@ -428,6 +431,7 @@ export default function PawnLoanDetail({
               ) : null
             }
           />
+          {messages ? <div className="mt-6">{messages}</div> : null}
         </div>
       </div>
 

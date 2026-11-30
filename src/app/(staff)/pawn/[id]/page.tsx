@@ -243,9 +243,16 @@ export default async function PawnLoanDetailPage(props: {
     .maybeSingle()
 
   return (
-    <div className="space-y-6">
     <PawnLoanDetail
       customerLink={pawnTrackingUrl(liveLink?.token)}
+      messages={
+        <TransactionMessages
+          tenantId={ctx.tenantId}
+          target={{ kind: 'loan', id: loan.id }}
+          customerId={loan.customer_id}
+          role={ctx.tenantRole}
+        />
+      }
       loan={view}
       collateral={collateral}
       events={events}
@@ -264,12 +271,5 @@ export default async function PawnLoanDetailPage(props: {
         'collateral',
       )}
     />
-    <TransactionMessages
-      tenantId={ctx.tenantId}
-      target={{ kind: 'loan', id: loan.id }}
-      customerId={loan.customer_id}
-      role={ctx.tenantRole}
-    />
-    </div>
   )
 }

@@ -18,6 +18,7 @@ import { useI18n } from '@/lib/i18n/context'
 import CustomerPicker, {
   type CustomerPickerHandle,
 } from '@/components/customers/CustomerPicker'
+import { TextConsentAsk } from '@/components/comms/TextConsentAsk'
 import type { PickerCustomerResult } from '@/lib/customers/picker-search'
 import { ITEM_TYPES } from '@/lib/repair/line-items'
 import {
@@ -194,6 +195,11 @@ export function SimpleRepairTicketView({
               changeLabel={ts.change}
               onChange={() => onCustomerChange(null)}
             />
+          ) : null}
+          {customer ? (
+            <div className="mt-2">
+              <TextConsentAsk customerId={customer.id} />
+            </div>
           ) : (
             <>
               <p className="mt-1 text-xs font-medium text-warning">
