@@ -60,7 +60,34 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 84 (2026-11-30, saved ~10:20), items 712-720.
+  Last session:   Session 85 (2026-11-30, saved ~11:40), items 721-726.
+                  Context budget at save: very high (START FRESH).
+                  ONE MIGRATION, APPLIED TO THE LIVE DB, no RLS policy
+                  touched: 0144 (label_templates kind allows 'pawn').
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  Built + pushed: text consent asked on New pawn / New repair
+                  / New layaway (452bbb6, ed4dc78); portal invite + claim
+                  explain a sign-in linked to another customer, a client
+                  login on a staff page goes to /portal (452bbb6); Messages
+                  panel under Collateral on the pawn ticket (ed4dc78); pawn
+                  ENVELOPE label 3x5 + print popup as a list (e9759ec), popup
+                  stays open after the ticket prints (2c3910c); Pawns list sorts
+                  every column (efe1a0f).
+                  !! TWILIO: Luna Azul's Twilio SID / token / number are STILL
+                  LIVE in Eddy's Jewelers (rule 17 test; Eddy: "keep, I'll
+                  handle it"). No customer gets a text without a recorded yes;
+                  reminder EMAILS still go out.
+                  ACTIVE FILES: src/components/pawn/PrintNewTicketPrompt.tsx,
+                  src/app/(staff)/pawn/{page,content}.tsx,
+                  src/lib/labels/{templates,tag-content,scan,resolve,load}.ts,
+                  src/components/comms/TextConsentAsk.tsx,
+                  src/lib/portal/invite.ts, src/proxy.ts, patches/0144.
+                  RESUME POINT: nothing half-built. Ask Eddy whether the Twilio
+                  test is done (remove creds + rule 17 history line). Eddy
+                  prints a pawn envelope on the 3x5 thermal printer (PDF and
+                  ZPL) and checks the new print popup on the next pawn.
+
+  Session 84 (2026-11-30, saved ~10:20), items 712-720.
                   Context budget at save: high (START FRESH).
                   FOUR MIGRATIONS, ALL APPLIED TO THE LIVE DB after a
                   rolled-back dry run each, no RLS policy touched (new tables
@@ -1819,12 +1846,66 @@ sessions are there.)
        ready notice, then at most 3 reminders that went out (failed tries
        don't count), then nothing. Held / no-consent skips count as skipped.
 
+--- Session 85 (2026-11-30) — Consent asked at intake, portal sign-in mix-up, pawn envelope label, list sorting ---
+
+  721. TEXT CONSENT ASKED AT INTAKE (452bbb6, ed4dc78): TextConsentAsk
+       (src/components/comms/TextConsentAsk.tsx) under the customer on New
+       pawn ticket (not Purchase), New repair (full + simple view) and in the
+       New layaway schedule dialog (LayawayScheduleDialog customerId). One tap
+       Yes / No + how; getTextConsentAction (read) / setTextConsentAction.
+       Hidden for a customer with no phone; never blocks the ticket.
+
+  722. [BUG] PORTAL "COULD NOT FINISH ACTIVATING" (452bbb6): Gleybis's invite
+       went to an email whose sign-in is already linked to test customer
+       "Eddy1 Rodriguez1" — uniq_customers_auth_user_id (one sign-in = one
+       customer) refused the link and the page said "try again".
+       createPortalInvite refuses email_linked_other_customer (names the other
+       customer when in this shop); claimPortalAction returns
+       linked_other_customer (clear text EN + ES). Fix for her: put HER email
+       on her record, send a new invite.
+
+  723. CLIENT LOGIN ON A STAFF PAGE GOES TO /portal (452bbb6): opening that
+       invite signed Eddy's browser in as the portal login (10:31) and staff
+       pages showed "No shop assigned". proxy.ts: tenantRole 'client' on a
+       staff path -> /portal instead of /no-tenant.
+
+  724. MESSAGES PANEL UNDER COLLATERAL (ed4dc78): PawnLoanDetail takes a
+       `messages` slot (the server TransactionMessages) and renders it in the
+       right column under Collateral, not at the bottom of the page.
+
+  725. PAWN ENVELOPE LABEL 3x5 (e9759ec, 2c3910c, 0144): new tag kind 'pawn'
+       (TAG_KINDS, FIELDS_BY_KIND, built-in "Pawn envelope label" 3x5 portrait,
+       metal / weight off by default because the description already has
+       them). buildPawnEnvelopeTag: barcode + ticket, customer (headline),
+       phone, Due/Vence, each item, shop; never the amount.
+       loadPawnEnvelopeTags + /api/print/tags?kind=pawn&loan= (pawn roles,
+       has_pawn). Barcode = pawnTicketCode (PT-015670; imported 15664 ->
+       PT-15664); parseScan 'pawn' + resolveScan opens /pawn/<id>.
+       PrintNewTicketPrompt is now a list of rows (ticket, envelope label),
+       each its own button + "Printed"; Later becomes Done. Envelope label
+       button beside Collateral labels on the ticket page; Settings > Tags
+       "Pawn ticket envelopes". pawn-envelope.test.ts (6). Rendered the real
+       PT-015670 envelope to PDF and checked it.
+       [BUG] 2c3910c: printing the ticket revalidates the page -> printPrompt
+       came back null and the popup closed before the envelope; the list keeps
+       the prompt in state from the first render until Done.
+
+  726. PAWNS LIST SORTS EVERY COLUMN (efe1a0f): Ticket (ticketOrder: digits as
+       a number, imported + new in one sequence), Customer, Collateral (A-Z,
+       blanks last), plus the existing Principal / Payoff / Due. Client-side
+       over the rows loaded (newest 200 of the tab / search).
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    Session 85 — Eddy prints a pawn envelope (3x5 thermal, PDF + ZPL) and
+    tries the new print popup on the next pawn; tries the consent question
+    on New repair / New layaway; fixes Gleybis's portal (her own email, new
+    invite). Offered, not built: sort the Pawns list in the database (today
+    only the 200 loaded rows sort).
     Session 84 — TWILIO: Luna Azul's Twilio credentials are still live in
     Eddy's Jewelers (test, rule 17). When Eddy says the test is done: remove
     SID / token (Vault, set_tenant_secret to empty) / number, add a rule 17
