@@ -72,7 +72,14 @@ export type PawnStats = {
   redeemedInterest: number
 }
 
-type SortKey = 'due' | 'principal' | 'payoff'
+type SortKey = 'ticket' | 'customer' | 'collateral' | 'due' | 'principal' | 'payoff'
+
+/** A ticket number as a number: PT-015665 -> 15665, imported 15664 -> 15664,
+ *  so old and new tickets sort in one sequence. */
+function ticketOrder(ticket: string): number {
+  const digits = ticket.replace(/D/g, '')
+  return digits ? Number(digits) : Number.POSITIVE_INFINITY
+}
 
 const TERMINAL: ReadonlyArray<LoanStatus> = ['redeemed', 'forfeited', 'voided']
 
@@ -183,9 +190,19 @@ export default function PawnContent({
   }
 
   const sorted = [...rows].sort((a, b) => {
+    if (sortKey === 'customer' || sortKey === 'collateral') {
+      const at = (sortKey === 'customer' ? a.customer_name : a.collateral_label) ?? ''
+      const bt = (sortKey === 'customer' ? b.customer_name : b.collateral_label) ?? ''
+      // Blank text always last, whichever way.
+      if (!at || !bt) return at === bt ? 0 : at ? -1 : 1
+      return at.localeCompare(bt, undefined, { sensitivity: 'base', numeric: true }) * sortDir
+    }
     let av: number
     let bv: number
-    if (sortKey === 'due') {
+    if (sortKey === 'ticket') {
+      av = ticketOrder(a.ticket_number)
+      bv = ticketOrder(b.ticket_number)
+    } else if (sortKey === 'due') {
       av = daysBetween(today, a.due_date)
       bv = daysBetween(today, b.due_date)
     } else if (sortKey === 'principal') {
@@ -413,9 +430,24 @@ export default function PawnContent({
             <thead className="border-b border-border text-[11px] uppercase tracking-wide text-muted">
               <tr>
                 <th className="w-10 py-3 pl-4" />
-                <th className="px-4 py-3 font-bold">{t.pawn.list.ticket}</th>
-                <th className="px-4 py-3 font-bold">{t.pawn.list.customer}</th>
-                <th className="px-4 py-3 font-bold">{t.pawn.list.collateral}</th>
+                <SortHeader
+                  label={t.pawn.list.ticket}
+                  active={sortKey === 'ticket'}
+                  dir={sortDir}
+                  onClick={() => setSort('ticket')}
+                />
+                <SortHeader
+                  label={t.pawn.list.customer}
+                  active={sortKey === 'customer'}
+                  dir={sortDir}
+                  onClick={() => setSort('customer')}
+                />
+                <SortHeader
+                  label={t.pawn.list.collateral}
+                  active={sortKey === 'collateral'}
+                  dir={sortDir}
+                  onClick={() => setSort('collateral')}
+                />
                 <SortHeader
                   label={t.pawn.list.principal}
                   active={sortKey === 'principal'}
