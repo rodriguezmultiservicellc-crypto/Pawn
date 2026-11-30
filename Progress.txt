@@ -60,7 +60,43 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 86 (2026-11-30, saved ~14:15), item 727.
+  Last session:   Session 87 (2026-11-30, saved ~21:00), items 728-733.
+                  Context budget at save: very high (START FRESH).
+                  FIVE MIGRATIONS, ALL APPLIED TO THE LIVE DB after a
+                  rolled-back dry run each, no RLS policy touched:
+                  0145 (sales.legacy_ref, sale_payments.legacy_ref, imported
+                  payment may be negative, market data skips imported,
+                  sales_import_lightspeed), 0146 (sale number steps past a
+                  taken one), 0147 (key = receipt + moment rung), 0148
+                  (layaways_import_lightspeed, layaway_payments.legacy_ref),
+                  0149 (layaways_sync_lightspeed). CLAUDE.md rule 40.
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  LIVE DATA (Eddy ran the import himself): 9,826 Lightspeed
+                  sales imported (1 left out = S-000018 rung in both), 77 open
+                  layaways MOVED (76 active, 1 completed, $44,220.77 owed, 59
+                  customers created from the name only), automatic messages
+                  STOPPED on all 82 layaways (auto_message_holds, reason
+                  "Stopped for every layaway after the Lightspeed move").
+                  Zebra: GK420d test label, pawn envelope (2 PCs) and price tag
+                  all printed through Browser Print.
+                  !! TWILIO: Luna Azul's Twilio SID / token / number are STILL
+                  LIVE in Eddy's Jewelers (rule 17 test; Eddy: "keep, I'll
+                  handle it").
+                  !! TESTING MODE: Lightspeed is still the book for layaways —
+                  take layaway payments in LIGHTSPEED only and re-import; a
+                  payment taken in Sol Pawn on a moved layaway is counted twice
+                  (the preview flags it).
+                  ACTIVE FILES: src/lib/imports/lightspeed-sales.ts (+ test),
+                  src/app/api/imports/sales/route.ts,
+                  src/app/(staff)/pos/sales/import/content.tsx,
+                  src/app/(staff)/pos/layaways/{page,content}.tsx,
+                  src/lib/imports/lightspeed-owned.ts, patches/0145-0149.
+                  RESUME POINT: nothing half-built. Eddy re-imports a newer
+                  Lightspeed sales export and checks the layaway sync preview
+                  (new payments / completed / cancelled / flags). Ask whether
+                  the Twilio test is done (remove creds + rule 17 line).
+
+  Session 86 (2026-11-30, saved ~14:15), item 727.
                   Context budget at save: very high (START FRESH).
                   No migration. main == feature/sol-pawn-brief. Nothing is
                   half-built.
@@ -1938,12 +1974,81 @@ sessions are there.)
        serial (28j180101401, connection 'usb', no Windows driver needed);
        Test print printed. (ZebraDesigner 3 also got installed — not needed.)
 
+--- Session 87 (2026-11-30) — Zebra verified; Lightspeed sales + layaways import ---
+
+  728. ZEBRA VERIFIED AT THE COUNTER: Browser Print sees the USB GK420d
+       (serial 28j180101401, no Windows driver needed); test label, a 3x5
+       pawn envelope on two computers and a price tag printed. Browser Print's
+       EULA s.3 forbids redistributing the installer: it stays a link to
+       Zebra's download page (Eddy: no setup steps on the card).
+
+  729. LIGHTSPEED SALES IMPORT (01e7030; 0145-0147; CLAUDE.md rule 40): Sale
+       history > Import from Lightspeed (/pos/sales/import ->
+       /api/imports/sales, owner / manager / chain_admin), preview then
+       import like the inventory one. The browser gzips the CSV
+       (CompressionStream) so years of sales stay under the request limit.
+       Pure mapper mapLightspeedSales (src/lib/imports/lightspeed-sales.ts):
+       Sale / Sale Line / Payment rows grouped per receipt; CLOSED,
+       LAYBY_CLOSED (kind layaway, completed on last payment),
+       ONACCOUNT_CLOSED, VOIDED (never completed) come in LOCKED via
+       sales_import_lightspeed (service_role). Cash change nets into one
+       payment; a refund keeps negative lines + a negative payment (allowed
+       only when legacy_ref is set); tax rate from the lines' own tax.
+       Imported sales: never drawer cash (loadDrawerCash + POS card total
+       filter legacy_ref), never market data, no void / return
+       (importedSale), DO count in sales + sales tax reports. Sale history
+       shows the Lightspeed customer name (counterparty_name). The preview
+       flags a receipt matching a Sol Pawn sale (same total, 15 min) and
+       leaves it out by default. wallClockToUtc added to
+       jurisdictions/rules.ts (dayStartInTimezone uses it).
+       [BUG found in the full dry run] Lightspeed reused receipt numbers —
+       other days (1644) and the SAME day (1626 twice on 2024-03-23): keyed
+       by day, 29 real sales would have been skipped. Key is now
+       lightspeed:<register>:<receipt>:<YYYY-MM-DD HH:MM:SS>; repeats are
+       numbered -2/-3 in time order and the DB function steps past a taken
+       number. Full-file dry run: 9,827 inserted, totals match the preview
+       to the cent ($1,330,987.25).
+
+  730. OPEN LAYAWAYS MOVE TO SOL PAWN (aebe2b0, 0148; Eddy: "Move them to
+       Sol Pawn now", "import the layaways in the import"): LAYBY receipts
+       become live layaways via layaways_import_lightspeed: open layaway
+       sale (not locked) + plan + Lightspeed payments in sale_payments AND
+       layaway_payments with legacy_ref (never drawer; drawer layaway-refund
+       query filters it too), default layaway terms from the day it opened,
+       customer = one an earlier run created (customers.legacy_ref
+       lightspeed:customer:<code>) else the ONE name match else created from
+       the name; paid in full = completed. isLightspeedOwned
+       (src/lib/imports/lightspeed-owned.ts): a moved layaway is Sol Pawn's
+       (void / return / cancel here). Layaways page shows the 539 finished
+       Lightspeed layaways on Completed / All, opening their sale.
+
+  731. AUTOMATIC MESSAGES STOPPED ON ALL 82 LAYAWAYS (live data, Eddy's
+       ask): auto_message_hold_set for every layaway without an open hold.
+
+  732. MOVED LAYAWAYS KEPT IN STEP WITH LIGHTSPEED WHILE TESTING (ddb6389,
+       0149; Eddy: "we are not ready to roll out"): each re-import runs
+       planLayawaySync -> layaways_sync_lightspeed: Lightspeed payments it
+       does not have (matched by moment + amount + method, never position)
+       are added, paid off = completed, voided there = cancelled + sale
+       voided (no refund row). Different total / payment gone / paid in Sol
+       Pawn / closed with a balance = flagged only. Newly moved layaways get
+       automatic messages stopped (checkbox, default on). Verified: the
+       current file against the 76 open moved layaways changes nothing.
+
+  733. TESTS: lightspeed-sales.test.ts (24). Suite 1,508 passed.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    Session 87 — Eddy re-imports a newer Lightspeed sales export and checks
+    the layaway sync preview. While testing, layaway payments are taken in
+    Lightspeed only. The 59 customers created from Lightspeed names need
+    phone + ID (one is a same-name duplicate: merge). New layaways rung in
+    Sol Pawn start with automatic messages ON (offered: a setting to start
+    them stopped). At rollout: stop syncing (payments here only).
     Session 86 — Eddy prints a real pawn envelope (3x5 roll) and a price
     tag through the Zebra (Test print already works); fix any offset /
     clipping in the template, not the printer code.
