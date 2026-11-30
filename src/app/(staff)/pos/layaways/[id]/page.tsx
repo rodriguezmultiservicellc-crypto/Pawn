@@ -7,6 +7,7 @@ import LayawayDetailContent, {
 } from './content'
 import { toMoney } from '@/lib/pos/cart'
 import { signItemPhotos } from '@/lib/inventory/photos-server'
+import { TransactionMessages } from '@/components/comms/TransactionMessages'
 import type {
   LayawayScheduleKind,
   LayawayStatus,
@@ -128,11 +129,14 @@ export default async function LayawayDetailPage(props: {
   }
 
   return (
-    <LayawayDetailContent
-      layaway={view}
-      items={items}
-      payments={payments}
-      autoPrint={autoPrint}
-    />
+    <div className="space-y-6">
+      <LayawayDetailContent layaway={view} items={items} payments={payments} autoPrint={autoPrint} />
+      <TransactionMessages
+        tenantId={ctx.tenantId}
+        target={{ kind: 'layaway', id: lay.id }}
+        customerId={lay.customer_id}
+        role={ctx.tenantRole}
+      />
+    </div>
   )
 }

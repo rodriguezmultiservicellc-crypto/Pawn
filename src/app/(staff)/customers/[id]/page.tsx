@@ -10,6 +10,8 @@ import CustomerDetail, { type CustomerDocumentItem } from './content'
 import { canMergeCustomers } from '@/lib/customers/merge'
 import type { OfacScreeningView } from '@/components/customers/OfacPanel'
 import type { OfacMatch } from '@/lib/compliance/ofac/match'
+import { loadConsentHistory, loadTextConsent } from '@/lib/comms/messages-panel'
+import { TEXT_CONSENT_ROLES } from '@/lib/comms/message-roles'
 import type {
   LayawayStatus,
   Language,
@@ -305,8 +307,18 @@ export default async function CustomerDetailPage(props: {
       }
     : null
 
+  const [consentView, consentHistory] = await Promise.all([
+    loadTextConsent(ctx.tenantId, customer.id),
+    loadConsentHistory(ctx.tenantId, customer.id),
+  ])
+
   return (
     <CustomerDetail
+      textConsent={{
+        consent: consentView,
+        history: consentHistory,
+        canRecord: !!ctx.tenantRole && TEXT_CONSENT_ROLES.includes(ctx.tenantRole),
+      }}
       customer={customerNarrowed}
       documents={documents}
       canDeleteDocuments={canAdjust}

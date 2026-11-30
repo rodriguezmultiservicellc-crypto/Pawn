@@ -52,6 +52,8 @@ export type IdDocumentType =
 export type CustomerDocKind = 'id_scan' | 'signature'
 
 export type CommPreference = 'email' | 'sms' | 'whatsapp' | 'none'
+/** customers.text_consent (patches/0142). */
+export type TextConsent = Database['public']['Enums']['text_consent']
 
 export type InventoryCondition = 'new' | 'used' | 'restored' | 'vintage' | 'antique'
 

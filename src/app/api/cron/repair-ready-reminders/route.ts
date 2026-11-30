@@ -69,6 +69,7 @@ export async function GET(req: NextRequest) {
         tenantId: ticket.tenant_id,
         customerId: ticket.customer_id,
         kind,
+        automatic: true,
         vars: {
           ticket_number: ticket.ticket_number ?? '',
           amount: formatUsd(Number(ticket.balance_due ?? 0)),

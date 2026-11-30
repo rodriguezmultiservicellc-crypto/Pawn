@@ -8,7 +8,8 @@ import { requireRoleInTenant } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { dispatchMessage } from '@/lib/comms/dispatch'
-import { newPawnToken, pawnTrackingUrl } from '@/lib/pawn/public-link'
+import { pawnTrackingUrl } from '@/lib/pawn/public-link'
+import { createPawnToken, ensurePawnToken, revokePawnTokens } from '@/lib/pawn/public-link-server'
 
 /**
  * The customer page link of a pawn ticket (/p/<token>, patches/0127).
@@ -46,52 +47,11 @@ async function resolveLoan(loanIdRaw: unknown) {
   return { loan, userId, tenantId: ctx.tenantId }
 }
 
-type Admin = ReturnType<typeof createAdminClient>
-
-async function liveToken(admin: Admin, tenantId: string, loanId: string): Promise<string | null> {
-  const { data } = await admin
-    .from('loan_public_links')
-    .select('token')
-    .eq('tenant_id', tenantId)
-    .eq('loan_id', loanId)
-    .is('revoked_at', null)
-    .maybeSingle()
-  return data?.token ?? null
-}
-
-async function createToken(admin: Admin, tenantId: string, loanId: string, userId: string): Promise<string | null> {
-  const token = newPawnToken()
-  const { error } = await admin
-    .from('loan_public_links')
-    .insert({ tenant_id: tenantId, loan_id: loanId, token, created_by: userId })
-  if (error) {
-    // Two presses at once: the other one made it.
-    if (error.code === '23505') return liveToken(admin, tenantId, loanId)
-    console.error('[pawn-link] insert failed', error.message)
-    return null
-  }
-  await logAudit({ tenantId, userId, action: 'pawn_link_create', tableName: 'loan_public_links', recordId: loanId })
-  return token
-}
-
-async function ensureToken(admin: Admin, tenantId: string, loanId: string, userId: string): Promise<string | null> {
-  return (await liveToken(admin, tenantId, loanId)) ?? (await createToken(admin, tenantId, loanId, userId))
-}
-
-async function revokeLive(admin: Admin, tenantId: string, loanId: string, userId: string): Promise<void> {
-  await admin
-    .from('loan_public_links')
-    .update({ revoked_at: new Date().toISOString(), revoked_by: userId })
-    .eq('tenant_id', tenantId)
-    .eq('loan_id', loanId)
-    .is('revoked_at', null)
-}
-
 /** The link, made now if the ticket has none (Copy / Open). */
 export async function ensurePawnLinkAction(loanId: string): Promise<PawnLinkResult> {
   const scope = await resolveLoan(loanId)
   if (!scope) return { error: 'not_found' }
-  const token = await ensureToken(createAdminClient(), scope.tenantId, scope.loan.id, scope.userId)
+  const token = await ensurePawnToken(createAdminClient(), scope.tenantId, scope.loan.id, scope.userId)
   if (!token) return { error: 'failed' }
   revalidatePath(`/pawn/${scope.loan.id}`)
   return { ok: true, link: pawnTrackingUrl(token) }
@@ -102,8 +62,8 @@ export async function newPawnLinkAction(loanId: string): Promise<PawnLinkResult>
   const scope = await resolveLoan(loanId)
   if (!scope) return { error: 'not_found' }
   const admin = createAdminClient()
-  await revokeLive(admin, scope.tenantId, scope.loan.id, scope.userId)
-  const token = await createToken(admin, scope.tenantId, scope.loan.id, scope.userId)
+  await revokePawnTokens(admin, scope.tenantId, scope.loan.id, scope.userId)
+  const token = await createPawnToken(admin, scope.tenantId, scope.loan.id, scope.userId)
   if (!token) return { error: 'failed' }
   revalidatePath(`/pawn/${scope.loan.id}`)
   return { ok: true, link: pawnTrackingUrl(token) }
@@ -113,7 +73,7 @@ export async function newPawnLinkAction(loanId: string): Promise<PawnLinkResult>
 export async function revokePawnLinkAction(loanId: string): Promise<PawnLinkResult> {
   const scope = await resolveLoan(loanId)
   if (!scope) return { error: 'not_found' }
-  await revokeLive(createAdminClient(), scope.tenantId, scope.loan.id, scope.userId)
+  await revokePawnTokens(createAdminClient(), scope.tenantId, scope.loan.id, scope.userId)
   await logAudit({
     tenantId: scope.tenantId,
     userId: scope.userId,
@@ -131,7 +91,7 @@ export async function sendPawnLinkAction(loanId: string): Promise<PawnLinkResult
   const scope = await resolveLoan(loanId)
   if (!scope) return { error: 'not_found' }
   const { loan, tenantId, userId } = scope
-  const token = await ensureToken(createAdminClient(), tenantId, loan.id, userId)
+  const token = await ensurePawnToken(createAdminClient(), tenantId, loan.id, userId)
   const link = pawnTrackingUrl(token)
   if (!link) return { error: 'failed' }
 
@@ -139,6 +99,7 @@ export async function sendPawnLinkAction(loanId: string): Promise<PawnLinkResult
     tenantId,
     customerId: loan.customer_id,
     kind: 'pawn_tracking_link',
+    automatic: false,
     channelOverride: 'sms',
     vars: { ticket_number: loan.ticket_number ?? '', tracking_link: link },
     related: { loanId: loan.id },

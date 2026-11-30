@@ -228,6 +228,7 @@ export async function sendTrackingLinkAction(
     tenantId,
     customerId: ticket.customer_id,
     kind: 'repair_tracking_link',
+    automatic: false,
     channelOverride: 'sms',
     vars: {
       ticket_number: ticket.ticket_number ?? '',

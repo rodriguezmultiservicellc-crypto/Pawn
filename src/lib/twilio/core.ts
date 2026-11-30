@@ -27,6 +27,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import type { MessageLogInsert } from '@/types/database-aliases'
 
 const TWILIO_API_BASE = 'https://api.twilio.com/2010-04-01'
+/** Twilio error: "Attempt to send to unsubscribed recipient". */
+const TWILIO_UNSUBSCRIBED = 21610
 
 export type Channel = 'sms' | 'whatsapp'
 
@@ -132,8 +134,16 @@ export async function runTwilioSend(
     })
 
     const json = (await res.json().catch(() => null)) as
-      | { sid?: string; status?: string; error_code?: number; message?: string }
+      | { sid?: string; status?: string; error_code?: number; code?: number; message?: string }
       | null
+
+    // 21610: the number replied STOP. Twilio refuses every send until it
+    // replies START. dispatchMessage records the customer's 'no' (patches/0142).
+    if (!res.ok && json?.code === TWILIO_UNSUBSCRIBED) {
+      const error = json.message ?? 'Recipient replied STOP'
+      await markFailed(args.channel, logRow.id, 'opted_out', error)
+      return { ok: false, messageLogId: logRow.id, reason: 'opted_out', error }
+    }
 
     if (res.status === 429) {
       await markFailed(args.channel, logRow.id, 'rate_limited', json?.message ?? 'Twilio rate limited')

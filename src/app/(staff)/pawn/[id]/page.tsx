@@ -20,6 +20,7 @@ import type { LoanEventType, LoanStatus } from '@/types/database-aliases'
 import { allPhotoPaths } from '@/lib/uploads/intake-photos'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { pawnTrackingUrl } from '@/lib/pawn/public-link'
+import { TransactionMessages } from '@/components/comms/TransactionMessages'
 
 type Params = Promise<{ id: string }>
 
@@ -242,6 +243,7 @@ export default async function PawnLoanDetailPage(props: {
     .maybeSingle()
 
   return (
+    <div className="space-y-6">
     <PawnLoanDetail
       customerLink={pawnTrackingUrl(liveLink?.token)}
       loan={view}
@@ -262,5 +264,12 @@ export default async function PawnLoanDetailPage(props: {
         'collateral',
       )}
     />
+    <TransactionMessages
+      tenantId={ctx.tenantId}
+      target={{ kind: 'loan', id: loan.id }}
+      customerId={loan.customer_id}
+      role={ctx.tenantRole}
+    />
+    </div>
   )
 }

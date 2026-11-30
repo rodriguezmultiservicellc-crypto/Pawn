@@ -9,7 +9,7 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
-import type { LoanEventType, MessageKind } from '@/types/database-aliases'
+import type { MessageKind } from '@/types/database-aliases'
 import { dispatchMessage, type DispatchResult } from './dispatch'
 import {
   CATCHUP_DAYS,
@@ -18,9 +18,10 @@ import {
   mergeAutomations,
   type AutomationConfig,
 } from './automations'
-import { addDaysIso, payoffFromLoan } from '@/lib/pawn/math'
-import { chargeModelOf, loanForfeitEligibility, type EffectiveRules } from '@/lib/jurisdictions/rules'
+import { addDaysIso } from '@/lib/pawn/math'
+import { loanForfeitEligibility, type EffectiveRules } from '@/lib/jurisdictions/rules'
 import { buildUnsubscribeUrl, ensureUnsubscribeToken } from '@/lib/email/campaigns'
+import { loanMessageVars } from './loan-message-vars'
 
 type Admin = SupabaseClient<Database>
 
@@ -52,15 +53,6 @@ export async function loadAutomationConfigs(
 function portalLink(): string {
   const base = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/+$/, '')
   return base ? `${base}/portal` : ''
-}
-
-function formatUsd(n: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(n)
 }
 
 async function claim(
@@ -158,7 +150,7 @@ export async function runLoanAutomations(args: {
       })
       if (steps.length === 0) continue
 
-      let payoffAmount: string | null = null
+      let loanVars: Awaited<ReturnType<typeof loanMessageVars>> | null = null
       for (const step of steps) {
         const claimId = await claim(admin, {
           tenantId,
@@ -169,49 +161,22 @@ export async function runLoanAutomations(args: {
         })
         if (!claimId) continue
 
-        if (payoffAmount == null) {
-          const { data: events } = await admin
-            .from('loan_events')
-            .select('id, reverses_event_id, event_type, principal_paid, interest_paid, fees_paid, interest_waived, occurred_at')
-            .eq('loan_id', loan.id)
-            .order('occurred_at', { ascending: true })
-          const payoff = payoffFromLoan(
-            {
-              principal: Number(loan.principal),
-              interest_rate_monthly: Number(loan.interest_rate_monthly),
-              issue_date: loan.issue_date,
-              min_monthly_charge:
-                loan.min_monthly_charge == null ? null : Number(loan.min_monthly_charge),
-            },
-            (events ?? []).map((e) => ({
-              id: e.id,
-              reverses_event_id: e.reverses_event_id,
-              event_type: e.event_type as LoanEventType,
-              principal_paid: Number(e.principal_paid ?? 0),
-              interest_paid: Number(e.interest_paid ?? 0),
-              fees_paid: Number(e.fees_paid ?? 0),
-              interest_waived: Number(e.interest_waived ?? 0),
-              occurred_at: e.occurred_at,
-            })),
-            today,
-            chargeModelOf(rules),
-          )
-          payoffAmount = formatUsd(payoff.payoff)
-        }
+        // Payoff, amount to bring it current, months, the ticket link.
+        loanVars ??= await loanMessageVars({ admin, tenantId, loan, rules, today, actor: null })
 
         const days = Math.abs(daysBetweenIso(loan.due_date, today))
         const res = await dispatchMessage({
           tenantId,
           customerId: loan.customer_id,
           kind: step.kind,
+          automatic: true,
           vars: {
-            ticket_number: loan.ticket_number ?? '',
-            due_date: loan.due_date,
-            amount: payoffAmount,
+            ...loanVars.vars,
             days: String(days),
             forfeit_date: eligibility.eligibleOn,
             portal_link: portalLink(),
           },
+          varsByLanguage: loanVars.varsByLanguage,
           related: { loanId: loan.id },
         })
         await settle(admin, claimId, res, counts)
@@ -291,6 +256,7 @@ async function sendMarketing(args: {
     tenantId,
     customerId: customer.id,
     kind: cfg.kind,
+    automatic: true,
     vars: {
       ...(args.vars ?? {}),
       unsubscribe_url: token ? buildUnsubscribeUrl(token) : '',

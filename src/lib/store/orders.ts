@@ -252,6 +252,7 @@ export async function sendOrderMessage(args: { tenantId: string; orderId: string
       tenantId: args.tenantId,
       customerId: o.customer_id,
       kind: args.kind,
+      automatic: true,
       vars: {
         order_number: o.order_number,
         amount: formatMoney(Number(o.total)),

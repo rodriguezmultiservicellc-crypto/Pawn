@@ -111,7 +111,7 @@ export function SendReminderDialog({
 
         {error ? (
           <div className="mb-3 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
-            {error}
+            {(t.comms.sendErrors as Record<string, string>)[error] ?? error}
           </div>
         ) : null}
 

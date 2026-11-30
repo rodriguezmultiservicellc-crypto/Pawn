@@ -13,6 +13,10 @@ import { renderEmailTemplate, renderTemplate } from '@/lib/comms/render'
 import { sendSms } from '@/lib/twilio/sms'
 import { sendWhatsApp } from '@/lib/twilio/whatsapp'
 import { sendEmail } from '@/lib/email/send'
+import { LOAN_MESSAGE_COLUMNS, loanMessageVars } from '@/lib/comms/loan-message-vars'
+import type { RenderVars } from '@/lib/comms/render'
+import { loadTenantRules } from '@/lib/jurisdictions/load'
+import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import {
   commsSettingsSchema,
   manualSendSchema,
@@ -21,6 +25,7 @@ import {
   testSendSchema,
 } from '@/lib/validations/communications'
 import type {
+  Language,
   MessageChannel,
   MessageKind,
   MessageTemplateRow,
@@ -392,7 +397,7 @@ export async function manualSendAction(
   // resolved on the calling page and injected via formData fields where
   // supplied. Manual sends are a "best-effort" surface: we hydrate what we
   // can from the related row, fall back to placeholders.
-  const vars = await buildVarsForRelated(ctx.tenantId, {
+  const { vars, varsByLanguage } = await buildVarsForRelated(ctx.tenantId, ctx.userId, {
     loanId: v.related_loan_id ?? null,
     repairId: v.related_repair_ticket_id ?? null,
     layawayId: v.related_layaway_id ?? null,
@@ -402,8 +407,10 @@ export async function manualSendAction(
     tenantId: ctx.tenantId,
     customerId: v.customer_id,
     kind: v.kind as MessageKind,
+    automatic: false,
     channelOverride: v.channel ? (v.channel as MessageChannel) : undefined,
     vars,
+    varsByLanguage,
     related: {
       loanId: v.related_loan_id ?? null,
       repairTicketId: v.related_repair_ticket_id ?? null,
@@ -411,7 +418,9 @@ export async function manualSendAction(
     },
   })
 
-  if (!res.ok) return { error: res.error ?? res.reason }
+  // A reason code (t.comms.sendErrors) — except a provider failure, whose
+  // own text (Twilio / Resend) says more.
+  if (!res.ok) return { error: res.reason === 'provider_failed' ? (res.error ?? res.reason) : res.reason }
 
   await logAudit({
     tenantId: ctx.tenantId,
@@ -430,21 +439,25 @@ export async function manualSendAction(
 }
 
 async function buildVarsForRelated(
-  _tenantId: string,
+  tenantId: string,
+  userId: string,
   related: { loanId: string | null; repairId: string | null; layawayId: string | null },
-): Promise<Record<string, string>> {
+): Promise<{ vars: RenderVars; varsByLanguage?: Partial<Record<Language, RenderVars>> }> {
   const admin = createAdminClient()
-  const vars: Record<string, string> = {}
+  const vars: RenderVars = {}
 
   if (related.loanId) {
-    const { data } = await admin
+    // A pawn ticket says what the reminders say: payoff, amount to bring it
+    // up to date, months, the customer link (loanMessageVars).
+    const { data: loan } = await admin
       .from('loans')
-      .select('ticket_number, due_date')
+      .select(LOAN_MESSAGE_COLUMNS)
       .eq('id', related.loanId)
+      .eq('tenant_id', tenantId)
       .maybeSingle()
-    if (data) {
-      if (data.ticket_number) vars.ticket_number = data.ticket_number
-      if (data.due_date) vars.due_date = data.due_date
+    if (loan) {
+      const rules = await loadTenantRules(admin, tenantId)
+      return loanMessageVars({ admin, tenantId, loan, rules, today: todayInTimezone(rules.timezone), actor: userId })
     }
   }
   if (related.repairId) {
@@ -452,6 +465,7 @@ async function buildVarsForRelated(
       .from('repair_tickets')
       .select('ticket_number, balance_due, promised_date')
       .eq('id', related.repairId)
+      .eq('tenant_id', tenantId)
       .maybeSingle()
     if (data) {
       if (data.ticket_number) vars.ticket_number = data.ticket_number
@@ -464,6 +478,7 @@ async function buildVarsForRelated(
       .from('layaways')
       .select('layaway_number, first_payment_due, balance_remaining')
       .eq('id', related.layawayId)
+      .eq('tenant_id', tenantId)
       .maybeSingle()
     if (data) {
       if (data.layaway_number) vars.ticket_number = data.layaway_number
@@ -471,7 +486,7 @@ async function buildVarsForRelated(
       if (data.balance_remaining != null) vars.amount = formatUsd(Number(data.balance_remaining))
     }
   }
-  return vars
+  return { vars }
 }
 
 function stringifyVars(vars: Record<string, string | number | null | undefined>): Record<string, string> {

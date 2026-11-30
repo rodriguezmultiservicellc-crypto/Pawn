@@ -2120,6 +2120,8 @@ export const es: Dictionary = {
           not_found: 'Boleto no encontrado.',
           no_destination: 'Este cliente no tiene número de teléfono.',
           opted_out_preference: 'Este cliente no quiere recibir mensajes.',
+
+          no_text_consent: 'Este cliente no ha aceptado recibir textos. Primero registre su respuesta en Mensajes.',
           provider_failed: 'No se pudo enviar el texto.',
           template_missing: 'No hay plantilla de texto para el enlace del boleto: revise Configuración → Comunicaciones.',
           template_disabled: 'El texto del enlace del boleto está apagado: actívelo en Configuración → Comunicaciones.',
@@ -2523,6 +2525,8 @@ export const es: Dictionary = {
         link_revoked: 'El enlace está revocado: genera uno nuevo primero.',
         provider_failed: 'No se pudo enviar el mensaje.',
         opted_out_preference: 'Este cliente optó por no recibir mensajes.',
+
+        no_text_consent: 'Este cliente no ha aceptado recibir textos. Primero registre su respuesta en Mensajes.',
         template_missing:
           'No hay plantilla SMS para el enlace de seguimiento: revisa Configuración → Comunicaciones.',
         template_disabled:
@@ -4114,6 +4118,53 @@ export const es: Dictionary = {
     },
   },
 
+  messages: {
+    title: 'Mensajes',
+    consentLabel: 'Aceptó textos',
+    consent: { yes: 'Sí', no: 'No', not_asked: 'Sin preguntar' },
+    consentNotAskedHelp:
+      'No se le envían textos a este cliente hasta que registre su respuesta. Los correos sí se envían si tiene uno registrado.',
+    consentNoHelp: 'Este cliente no recibe textos. Los correos sí se envían si tiene uno registrado.',
+    record: 'Registrar respuesta',
+    recordTitle: '¿El cliente acepta recibir mensajes de texto de la tienda?',
+    answerYes: 'Sí, acepta',
+    answerNo: 'No',
+    howLabel: 'Cómo',
+    noteLabel: 'Nota (opcional)',
+    sources: {
+      signed: 'Firmó en el mostrador',
+      verbal: 'Se lo dijo al empleado',
+      online: 'En línea',
+      stop_reply: 'Respondió STOP',
+      phone_changed: 'Cambió el número de teléfono',
+    },
+    autoLabel: 'Mensajes automáticos',
+    autoOn: 'Activos',
+    autoOff: 'Detenidos',
+    autoOnHelp: 'Los recordatorios y avisos de este boleto se envían solos.',
+    autoOffHelp: 'Ningún recordatorio ni aviso de este boleto se envía solo. Todavía puede enviar uno a mano.',
+    stop: 'Detener mensajes automáticos',
+    stopConfirm: 'Detenerlos',
+    resume: 'Volver a activar',
+    reasonLabel: 'Motivo (opcional)',
+    none: 'Todavía no se han enviado mensajes.',
+    colDate: 'Cuándo',
+    colMessage: 'Mensaje',
+    colChannel: 'Canal',
+    colTo: 'Para',
+    colStatus: 'Estado',
+    showText: 'Ver el texto',
+    status: { queued: 'Enviando', sent: 'Enviado', delivered: 'Entregado', failed: 'Falló', opted_out: 'Bloqueado (STOP)' },
+    history: 'Historial de aceptación de textos',
+    historyNone: 'Todavía no hay respuesta registrada.',
+    errors: {
+      invalid: 'Revise los campos e intente de nuevo.',
+      not_found: 'No encontrado.',
+      no_phone: 'Este cliente no tiene teléfono registrado. Agregue uno antes de registrar un sí.',
+      failed: 'Algo salió mal. Intente de nuevo.',
+    },
+  },
+
   comms: {
     settingsTitle: 'Comunicaciones',
     settingsSubtitle:
@@ -4233,7 +4284,7 @@ export const es: Dictionary = {
         'Envío masivo de correo redactado por el operador. Se compone y programa desde la página de Campañas; no usa plantillas.',
     },
     editorHelp:
-      'Usa marcadores {{variable}}. Disponibles: shop_name, customer_first_name, customer_last_name, ticket_number, due_date, amount, days, forfeit_date, portal_link, unsubscribe_url.',
+      'Usa marcadores {{variable}}. Disponibles: shop_name, customer_first_name, customer_last_name, ticket_number, due_date, amount (saldo para recoger), amount_due (interés para poner el empeño al día), months_text ("1 mes" / "2 meses"), months, pawn_link (la página del boleto del cliente), days, forfeit_date, portal_link, unsubscribe_url.',
     automations: {
       title: 'Automatizaciones',
       subtitle:
@@ -4282,6 +4333,17 @@ export const es: Dictionary = {
       'Elegimos la plantilla correspondiente en el idioma del cliente. Las variables se llenan desde el registro relacionado.',
     sendDialogSubmit: 'Enviar',
     sendDialogSuccess: 'Enviado.',
+    sendErrors: {
+      no_text_consent: 'Este cliente no ha aceptado recibir textos. Primero registre su respuesta en Mensajes.',
+      opted_out_preference: 'Este cliente optó por no recibir mensajes.',
+      no_destination: 'Este cliente no tiene teléfono ni correo registrado para ese canal.',
+      provider_failed: 'No se pudo enviar el mensaje.',
+      template_missing: 'No hay plantilla para este mensaje — revise Configuración → Comunicaciones.',
+      template_disabled: 'Este mensaje está desactivado en Configuración → Comunicaciones.',
+      customer_not_found: 'Cliente no encontrado.',
+      tenant_not_found: 'Tienda no encontrada.',
+      held: 'Los mensajes automáticos están detenidos en este boleto.',
+    },
   },
 
   reports: {
@@ -5800,6 +5862,8 @@ export const es: Dictionary = {
       link_revoked: 'El enlace está revocado: genera uno nuevo primero.',
       no_destination: 'Este cliente no tiene teléfono registrado.',
       opted_out_preference: 'Este cliente optó por no recibir mensajes.',
+
+      no_text_consent: 'Este cliente no ha aceptado recibir textos. Primero registre su respuesta en Mensajes.',
       template_missing: 'No hay plantilla SMS para el enlace de cotización: revisa Configuración → Comunicaciones.',
       template_disabled: 'La plantilla SMS del enlace está desactivada: actívala en Configuración → Comunicaciones.',
       provider_failed: 'No se pudo enviar el mensaje.',

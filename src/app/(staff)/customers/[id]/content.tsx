@@ -54,6 +54,7 @@ import {
   LayawayStatusBadge,
   SaleStatusBadge,
 } from '@/components/pos/Badges'
+import { CustomerTextConsentPanel } from '@/components/comms/MessagesPanel'
 import StoreCreditPanel, {
   type StoreCreditEventView,
 } from '@/components/store-credit/StoreCreditPanel'
@@ -240,6 +241,7 @@ export default function CustomerDetail({
   loyalty,
   storeCredit,
   ofac,
+  textConsent,
   canDeleteDocuments,
   canMerge = false,
   justMerged = false,
@@ -276,6 +278,8 @@ export default function CustomerDetail({
     canAdjust: boolean
   }
   ofac: { enabled: boolean; latest: OfacScreeningView | null; canReview: boolean }
+  /** Text consent + its history (patches/0142). */
+  textConsent: Omit<React.ComponentProps<typeof CustomerTextConsentPanel>, 'customerId'>
 }) {
   const { t } = useI18n()
 
@@ -402,6 +406,8 @@ export default function CustomerDetail({
         latest={ofac.latest}
         canReview={ofac.canReview}
       />
+
+      <CustomerTextConsentPanel customerId={customer.id} {...textConsent} />
 
       {state.error ? (
         <div className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">

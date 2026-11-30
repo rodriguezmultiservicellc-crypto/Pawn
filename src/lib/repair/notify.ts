@@ -58,6 +58,7 @@ export async function notifyRepairReadyIfEnabled(args: {
       tenantId: args.tenantId,
       customerId: ticket.customer_id,
       kind: 'repair_ready',
+      automatic: true,
       vars: {
         ticket_number: ticket.ticket_number ?? '',
         amount: formatMoney(Number(ticket.balance_due ?? 0)),

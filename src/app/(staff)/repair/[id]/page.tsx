@@ -16,6 +16,7 @@ import { elapsedHours, timeByTechnician } from '@/lib/repair/billing'
 import { loadTechnicianOptions } from '@/lib/repair/technicians'
 import { loadPartPickerOptions } from '@/lib/repair/part-options'
 import { loadMaterialUses } from '@/lib/repair/bench-materials-server'
+import { TransactionMessages } from '@/components/comms/TransactionMessages'
 import RepairTicketDetail, {
   type InventoryPartChoice,
   type LaborView,
@@ -365,6 +366,7 @@ export default async function RepairTicketDetailPage(props: {
   }))
 
   return (
+    <div className="space-y-6">
     <RepairTicketDetail
       ticket={view}
       lineItems={lineItemViews}
@@ -387,5 +389,12 @@ export default async function RepairTicketDetailPage(props: {
         'repair',
       )}
     />
+    <TransactionMessages
+      tenantId={ctx.tenantId}
+      target={{ kind: 'repair', id: ticket.id }}
+      customerId={ticket.customer_id}
+      role={ctx.tenantRole}
+    />
+    </div>
   )
 }

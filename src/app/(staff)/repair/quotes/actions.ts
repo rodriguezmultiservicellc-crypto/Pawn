@@ -648,6 +648,7 @@ export async function quoteLinkAction(formData: FormData): Promise<QuoteActionSt
       tenantId,
       customerId: q.customer_id,
       kind: 'custom_quote_link',
+      automatic: false,
       channelOverride: 'sms',
       vars: { quote_number: q.quote_number, amount: formatMoney(q.price_total), quote_link: link },
     })

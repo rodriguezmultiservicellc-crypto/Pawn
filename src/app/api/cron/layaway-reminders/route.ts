@@ -72,6 +72,7 @@ export async function GET(req: NextRequest) {
           tenantId: lay.tenant_id,
           customerId: lay.customer_id,
           kind: target.kind,
+          automatic: true,
           vars: {
             ticket_number: lay.layaway_number ?? '',
             due_date: lay.first_payment_due ?? '',

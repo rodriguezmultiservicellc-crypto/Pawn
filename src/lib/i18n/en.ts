@@ -2133,6 +2133,8 @@ export const en = {
           not_found: 'Ticket not found.',
           no_destination: 'This customer has no phone number on file.',
           opted_out_preference: 'This customer has opted out of messages.',
+
+          no_text_consent: 'This customer has not agreed to receive texts. Record their answer under Messages first.',
           provider_failed: 'The text could not be sent.',
           template_missing: 'No text template for the pawn ticket link: check Settings → Communications.',
           template_disabled: 'The pawn ticket link text is turned off: turn it on in Settings → Communications.',
@@ -2535,6 +2537,8 @@ export const en = {
         link_revoked: 'The link is revoked — generate a new one first.',
         provider_failed: 'The message could not be sent.',
         opted_out_preference: 'This customer has opted out of messages.',
+
+        no_text_consent: 'This customer has not agreed to receive texts. Record their answer under Messages first.',
         template_missing:
           'No SMS template for the tracking link — check Settings → Communications.',
         template_disabled:
@@ -4117,6 +4121,54 @@ export const en = {
     },
   },
 
+  // Messages panel on a pawn / repair / layaway + text consent (patches/0142)
+  messages: {
+    title: 'Messages',
+    consentLabel: 'Agreed to texts',
+    consent: { yes: 'Yes', no: 'No', not_asked: 'Not asked' },
+    consentNotAskedHelp:
+      'No texts go to this customer until you record their answer. Emails still go if there is one on file.',
+    consentNoHelp: 'This customer gets no texts. Emails still go if there is one on file.',
+    record: 'Record answer',
+    recordTitle: 'Does the customer agree to receive text messages from the shop?',
+    answerYes: 'Yes, they agree',
+    answerNo: 'No',
+    howLabel: 'How',
+    noteLabel: 'Note (optional)',
+    sources: {
+      signed: 'Signed at the counter',
+      verbal: 'Told the clerk',
+      online: 'Online',
+      stop_reply: 'Replied STOP',
+      phone_changed: 'Phone number changed',
+    },
+    autoLabel: 'Automatic messages',
+    autoOn: 'On',
+    autoOff: 'Stopped',
+    autoOnHelp: 'Reminders and notices about this ticket go out on their own.',
+    autoOffHelp: 'No reminder or notice about this ticket goes out on its own. You can still send one by hand.',
+    stop: 'Stop automatic messages',
+    stopConfirm: 'Stop them',
+    resume: 'Turn back on',
+    reasonLabel: 'Reason (optional)',
+    none: 'No messages sent yet.',
+    colDate: 'When',
+    colMessage: 'Message',
+    colChannel: 'Channel',
+    colTo: 'To',
+    colStatus: 'Status',
+    showText: 'Show the text',
+    status: { queued: 'Sending', sent: 'Sent', delivered: 'Delivered', failed: 'Failed', opted_out: 'Blocked (STOP)' },
+    history: 'Text consent history',
+    historyNone: 'No answer recorded yet.',
+    errors: {
+      invalid: 'Check the fields and try again.',
+      not_found: 'Not found.',
+      no_phone: 'This customer has no phone number on file. Add one before recording a yes.',
+      failed: 'Something went wrong. Try again.',
+    },
+  },
+
   comms: {
     settingsTitle: 'Communications',
     settingsSubtitle:
@@ -4235,7 +4287,7 @@ export const en = {
         'Operator-authored bulk email blast. Composed and scheduled from the Campaigns page; not template-keyed.',
     },
     editorHelp:
-      'Use {{variable}} placeholders. Available variables: shop_name, customer_first_name, customer_last_name, ticket_number, due_date, amount, days, forfeit_date, portal_link, unsubscribe_url.',
+      'Use {{variable}} placeholders. Available variables: shop_name, customer_first_name, customer_last_name, ticket_number, due_date, amount (payoff), amount_due (interest to bring a pawn up to date), months_text ("1 month" / "2 months"), months, pawn_link (the customer’s ticket page), days, forfeit_date, portal_link, unsubscribe_url.',
     automations: {
       title: 'Automations',
       subtitle:
@@ -4284,6 +4336,17 @@ export const en = {
       "We'll pick the matching template in the customer's preferred language. Variables are filled in from the related record.",
     sendDialogSubmit: 'Send',
     sendDialogSuccess: 'Sent.',
+    sendErrors: {
+      no_text_consent: 'This customer has not agreed to receive texts. Record their answer under Messages first.',
+      opted_out_preference: 'This customer has opted out of messages.',
+      no_destination: 'This customer has no phone or email on file for that channel.',
+      provider_failed: 'The message could not be sent.',
+      template_missing: 'No template for this message — check Settings → Communications.',
+      template_disabled: 'This message is turned off in Settings → Communications.',
+      customer_not_found: 'Customer not found.',
+      tenant_not_found: 'Shop not found.',
+      held: 'Automatic messages are stopped on this ticket.',
+    },
   },
 
   reports: {
@@ -5804,6 +5867,8 @@ export const en = {
       link_revoked: 'The link is revoked — generate a new one first.',
       no_destination: 'This customer has no phone number on file.',
       opted_out_preference: 'This customer has opted out of messages.',
+
+      no_text_consent: 'This customer has not agreed to receive texts. Record their answer under Messages first.',
       template_missing: 'No SMS template for the quote link — check Settings → Communications.',
       template_disabled: 'The quote-link SMS template is disabled — enable it in Settings → Communications.',
       provider_failed: 'The message could not be sent.',

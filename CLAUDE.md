@@ -673,6 +673,41 @@ Never kill node processes by image name — always by PID.
       `vendorPayments` line of `loadDrawerCash` (rule 24), a void counting
       back on its own day.
 
+39. **No text without the customer's yes; automatic messages stop per
+    ticket** (patches/0142-0143; Eddy, 2026-11-30, after the Twilio test
+    keys texted two real xPawn customers).
+    - `customers.text_consent` is `not_asked | yes | no` (+ when / how /
+      who). Everyone starts `not_asked`, imported customers too. Written ONLY
+      by `customer_text_consent_set()` (guard trigger, flag
+      `app.text_consent_write`) and kept in the append-only
+      `customer_text_consent_events`. A different phone number puts it back to
+      `not_asked` (trigger). A send Twilio refuses with 21610 (the number
+      replied STOP) records `no`, source `stop_reply`.
+    - **Every message goes through `dispatchMessage`, and it takes the channel
+      from `chooseChannel()`** (`src/lib/comms/channel.ts`, tested): no SMS /
+      WhatsApp unless `text_consent = 'yes'`; email instead when on file. A
+      clerk forcing SMS is refused too (`no_text_consent`). Only a Settings
+      test to a typed number skips it. Never send a text around dispatch.
+    - `dispatchMessage` REQUIRES `automatic`. An automatic message (cron,
+      status change) is not sent while its pawn ticket / repair ticket /
+      layaway has an open `auto_message_holds` row (reason `held`, no log
+      row); a clerk's send ignores it. Holds are written only by
+      `auto_message_hold_set()`, never deleted (released_*).
+    - The Messages panel (`TransactionMessages`) on the pawn, repair and
+      layaway pages shows the consent, the stop switch and every message_log
+      row of that transaction; the customer page shows the consent history.
+      Roles: `HOLD_ROLES` / `TEXT_CONSENT_ROLES` (`src/lib/comms/message-roles.ts`).
+      Both new tables: RLS on, NO policy — service role after the role check.
+    - **A pawn-ticket message is built by `loanMessageVars()`**
+      (`src/lib/comms/loan-message-vars.ts`) — the reminder cron AND the Send
+      dialog: `{{amount}}` payoff, `{{amount_due}}` + `{{months_text}}` = the
+      interest that brings the loan up to date and how many months
+      (`bringCurrent`: `periodsToBringCurrent` × `extensionCost`, the
+      counter's own math), `{{pawn_link}}` the customer page (made if the
+      ticket has none). The six pawn reminder templates use them
+      (`seed_loan_reminder_templates`, which replaces only templates the shop
+      never edited).
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

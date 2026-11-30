@@ -349,6 +349,81 @@ export type Database = {
           },
         ]
       }
+      auto_message_holds: {
+        Row: {
+          held_at: string
+          held_by: string | null
+          id: string
+          layaway_id: string | null
+          loan_id: string | null
+          reason: string | null
+          released_at: string | null
+          released_by: string | null
+          repair_ticket_id: string | null
+          tenant_id: string
+        }
+        Insert: {
+          held_at?: string
+          held_by?: string | null
+          id?: string
+          layaway_id?: string | null
+          loan_id?: string | null
+          reason?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          repair_ticket_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          held_at?: string
+          held_by?: string | null
+          id?: string
+          layaway_id?: string | null
+          loan_id?: string | null
+          reason?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          repair_ticket_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auto_message_holds_layaway_id_fkey"
+            columns: ["layaway_id"]
+            isOneToOne: false
+            referencedRelation: "layaways"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auto_message_holds_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auto_message_holds_repair_ticket_id_fkey"
+            columns: ["repair_ticket_id"]
+            isOneToOne: false
+            referencedRelation: "repair_tickets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auto_message_holds_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auto_message_holds_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bench_calculations: {
         Row: {
           calculator: string
@@ -1903,6 +1978,64 @@ export type Database = {
           },
         ]
       }
+      customer_text_consent_events: {
+        Row: {
+          consent: Database["public"]["Enums"]["text_consent"]
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          id: string
+          note: string | null
+          phone_digits: string | null
+          source: string
+          tenant_id: string
+        }
+        Insert: {
+          consent: Database["public"]["Enums"]["text_consent"]
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          id?: string
+          note?: string | null
+          phone_digits?: string | null
+          source: string
+          tenant_id: string
+        }
+        Update: {
+          consent?: Database["public"]["Enums"]["text_consent"]
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          id?: string
+          note?: string | null
+          phone_digits?: string | null
+          source?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_text_consent_events_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_text_consent_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_text_consent_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           address1: string | null
@@ -1955,6 +2088,10 @@ export type Database = {
           store_credit_balance: number
           tags: string[] | null
           tenant_id: string
+          text_consent: Database["public"]["Enums"]["text_consent"]
+          text_consent_at: string | null
+          text_consent_by: string | null
+          text_consent_source: string | null
           updated_at: string
           updated_by: string | null
           weight_lbs: number | null
@@ -2011,6 +2148,10 @@ export type Database = {
           store_credit_balance?: number
           tags?: string[] | null
           tenant_id: string
+          text_consent?: Database["public"]["Enums"]["text_consent"]
+          text_consent_at?: string | null
+          text_consent_by?: string | null
+          text_consent_source?: string | null
           updated_at?: string
           updated_by?: string | null
           weight_lbs?: number | null
@@ -2067,6 +2208,10 @@ export type Database = {
           store_credit_balance?: number
           tags?: string[] | null
           tenant_id?: string
+          text_consent?: Database["public"]["Enums"]["text_consent"]
+          text_consent_at?: string | null
+          text_consent_by?: string | null
+          text_consent_source?: string | null
           updated_at?: string
           updated_by?: string | null
           weight_lbs?: number | null
@@ -8873,6 +9018,17 @@ export type Database = {
     }
     Functions: {
       auth_user_id_by_email: { Args: { p_email: string }; Returns: string }
+      auto_message_hold_set: {
+        Args: {
+          p_actor: string
+          p_kind: string
+          p_on: boolean
+          p_reason: string
+          p_target_id: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
       claim_tenant_with_license_key: {
         Args: { p_license_key: string; p_user_id: string }
         Returns: string
@@ -8995,6 +9151,17 @@ export type Database = {
       customer_merge_repoint: {
         Args: { p_new: string; p_old: string }
         Returns: boolean
+      }
+      customer_text_consent_set: {
+        Args: {
+          p_actor: string
+          p_consent: Database["public"]["Enums"]["text_consent"]
+          p_customer_id: string
+          p_note: string
+          p_source: string
+          p_tenant_id: string
+        }
+        Returns: string
       }
       delete_tenant_cascade: {
         Args: { p_tenant_id: string }
@@ -9834,6 +10001,7 @@ export type Database = {
         | "appraiser"
         | "client"
       tenant_type: "chain_hq" | "shop" | "standalone"
+      text_consent: "not_asked" | "yes" | "no"
       transfer_status:
         | "pending"
         | "in_transit"
@@ -10279,6 +10447,7 @@ export const Constants = {
         "client",
       ],
       tenant_type: ["chain_hq", "shop", "standalone"],
+      text_consent: ["not_asked", "yes", "no"],
       transfer_status: [
         "pending",
         "in_transit",

@@ -7,12 +7,19 @@
  * performed by the provider helpers themselves — dispatch.ts is the
  * thin business-logic layer above them.
  *
- * Channel selection precedence (when no explicit channel passed):
- *   1. customer.comm_preference  (sms | whatsapp | email | none)
- *   2. if that channel has no destination on file, switch email <-> phone
- *   3. whatsapp without an enabled, SID-approved template falls back to sms
- *   4. 'none' returns ok=false reason='opted_out_preference' WITHOUT
- *      writing a message_log row — preference 'none' means no contact.
+ * Channel selection: `chooseChannel()` (./channel) — comm_preference, the
+ * destination on file, and TEXT CONSENT (patches/0142): no SMS / WhatsApp
+ * to a customer whose text_consent is not 'yes' (email instead when on
+ * file). Then whatsapp without an enabled, SID-approved template falls back
+ * to sms. A refusal writes NO message_log row.
+ *
+ * `automatic` is REQUIRED: an automatic message (cron, status change) is
+ * not sent while the transaction it is about has an open hold
+ * (auto_message_holds, ./holds) — reason 'held', no log row. A clerk's
+ * send (automatic: false) ignores the hold.
+ *
+ * A send Twilio refuses because the number replied STOP (21610) records the
+ * customer's 'no' (source stop_reply).
  *
  * Always-bilingual rule: customer.language picks template language; if
  * the matching language template doesn't exist, fall back to English.
@@ -24,12 +31,15 @@ import { sendSms } from '@/lib/twilio/sms'
 import { sendWhatsApp } from '@/lib/twilio/whatsapp'
 import { sendEmail } from '@/lib/email/send'
 import { renderTemplate, renderEmailTemplate, type RenderVars } from './render'
+import { chooseChannel } from './channel'
+import { holdTargetOf, loadOpenHold } from './holds'
 import type {
   CommPreference,
   Language,
   MessageChannel,
   MessageKind,
   MessageTemplateRow,
+  TextConsent,
 } from '@/types/database-aliases'
 
 export type DispatchResult =
@@ -45,6 +55,8 @@ export type DispatchResult =
         | 'customer_not_found'
         | 'no_destination'
         | 'opted_out_preference'
+        | 'no_text_consent'
+        | 'held'
         | 'template_missing'
         | 'template_disabled'
         | 'provider_failed'
@@ -57,7 +69,13 @@ export type DispatchArgs = {
   tenantId: string
   customerId: string
   kind: MessageKind
+  /** true = a cron / status change sent it (an open hold on the related
+   *  transaction stops it); false = a person pressed Send. */
+  automatic: boolean
   vars?: RenderVars
+  /** Values worded per language ("1 month" / "1 mes"), merged over `vars`
+   *  once the template's language is known. */
+  varsByLanguage?: Partial<Record<Language, RenderVars>>
   /** Override the customer's preferred channel for this send (test, manual). */
   channelOverride?: MessageChannel
   /** Override destination address (test sends from the Settings UI). */
@@ -74,11 +92,20 @@ export async function dispatchMessage(
 ): Promise<DispatchResult> {
   const admin = createAdminClient()
 
-  // 1. Resolve customer (lang, comm preference, contact info).
+  // 0. Automatic messages stop while the transaction is on hold.
+  if (args.automatic) {
+    const target = holdTargetOf(args.related)
+    if (target && (await loadOpenHold(args.tenantId, target))) {
+      return { ok: false, reason: 'held', error: null, messageLogId: null }
+    }
+  }
+
+  // 1. Resolve customer (lang, comm preference, text consent, contact info).
   const { data: customer } = await admin
     .from('customers')
-    .select('id, first_name, last_name, phone, email, language, comm_preference')
+    .select('id, first_name, last_name, phone, email, language, comm_preference, text_consent')
     .eq('id', args.customerId)
+    .eq('tenant_id', args.tenantId)
     .maybeSingle<{
       id: string
       first_name: string
@@ -87,6 +114,7 @@ export async function dispatchMessage(
       email: string | null
       language: 'en' | 'es' | null
       comm_preference: CommPreference | null
+      text_consent: TextConsent
     }>()
 
   if (!customer) {
@@ -103,25 +131,27 @@ export async function dispatchMessage(
     return { ok: false, reason: 'tenant_not_found', error: null, messageLogId: null }
   }
 
-  // 3. Pick channel.
-  let channel: MessageChannel
-  if (args.channelOverride) {
-    channel = args.channelOverride
-  } else {
-    const pref = customer.comm_preference ?? 'sms'
-    if (pref === 'none') {
-      return {
-        ok: false,
-        reason: 'opted_out_preference',
-        error: 'Customer comm_preference is none',
-        messageLogId: null,
-      }
+  // 3. Pick channel (preference, destination on file, text consent).
+  const choice = chooseChannel({
+    preference: customer.comm_preference,
+    consent: customer.text_consent,
+    hasPhone: !!customer.phone,
+    hasEmail: !!customer.email,
+    channelOverride: args.channelOverride,
+    toOverride: !!args.toOverride,
+  })
+  if (!choice.ok) {
+    return {
+      ok: false,
+      reason: choice.reason,
+      error:
+        choice.reason === 'no_text_consent'
+          ? 'Customer has not agreed to receive texts'
+          : 'Customer comm_preference is none',
+      messageLogId: null,
     }
-    channel = pref as MessageChannel
-    // Preferred channel has no destination on file → use the other one.
-    if (channel === 'email' && !customer.email && customer.phone) channel = 'sms'
-    else if (channel !== 'email' && !customer.phone && customer.email) channel = 'email'
   }
+  let channel: MessageChannel = choice.channel
 
   // 4. Pick destination address.
   const to =
@@ -174,6 +204,7 @@ export async function dispatchMessage(
     customer_first_name: customer.first_name,
     customer_last_name: customer.last_name,
     ...(args.vars ?? {}),
+    ...(args.varsByLanguage?.[template.language === 'es' ? 'es' : 'en'] ?? {}),
   }
 
   // 7. Render + dispatch.
@@ -191,6 +222,9 @@ export async function dispatchMessage(
       // The template actually used (may be the en fallback) sets the footer.
       language: template.language === 'es' ? 'es' : 'en',
     })
+    if (!res.ok && res.reason === 'opted_out' && !args.toOverride) {
+      await recordStopReply(args.tenantId, args.customerId)
+    }
     return res.ok
       ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'sms' }
       : {
@@ -215,6 +249,9 @@ export async function dispatchMessage(
       relatedRepairTicketId: args.related?.repairTicketId ?? null,
       relatedLayawayId: args.related?.layawayId ?? null,
     })
+    if (!res.ok && res.reason === 'opted_out' && !args.toOverride) {
+      await recordStopReply(args.tenantId, args.customerId)
+    }
     return res.ok
       ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'whatsapp' }
       : {
@@ -251,6 +288,20 @@ export async function dispatchMessage(
         error: res.error,
         messageLogId: res.messageLogId,
       }
+}
+
+/** The number replied STOP (Twilio 21610) → the customer's answer is 'no'. */
+async function recordStopReply(tenantId: string, customerId: string): Promise<void> {
+  const admin = createAdminClient()
+  const { error } = await admin.rpc('customer_text_consent_set', {
+    p_tenant_id: tenantId,
+    p_customer_id: customerId,
+    p_consent: 'no',
+    p_source: 'stop_reply',
+    p_note: null as unknown as string,
+    p_actor: null as unknown as string,
+  })
+  if (error) console.error('[dispatch] STOP reply not recorded', error.message)
 }
 
 /** Load a template with language fallback to 'en'. */
