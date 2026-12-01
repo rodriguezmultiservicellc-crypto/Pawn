@@ -60,7 +60,30 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 89 (2026-11-30 -> 2026-12-01, saved ~00:40 ET),
+  Last session:   Session 90 (2026-12-01, saved ~10:50 ET), items 748-756.
+                  Context budget at save: very high (START FRESH).
+                  TWO MIGRATIONS, APPLIED TO THE LIVE DB after a rolled-back
+                  dry run each, no RLS policy touched: 0159 (delete reason +
+                  inventory_delete_guard), 0160 (customer file purge, OFF).
+                  CLAUDE.md rule 44 + rule 34 note. main ==
+                  feature/sol-pawn-brief. Nothing is half-built.
+                  !! THE REAL SHOP IS NOW 9ada0b10 "Eddy's Jewelers Corp."
+                  (customers + stock + setup copied); 1abc8070 = TEST shop,
+                  keeps all history. Both have the Sandbox LeadsOnline login.
+                  !! PARKED: Google Reviews code done, no API key yet
+                  (see PENDING > IMMEDIATE for Eddy's steps).
+                  !! TWILIO: Luna Azul's creds still in the TEST shop only.
+                  ACTIVE FILES: src/lib/deletes/*, src/components/deletes/*,
+                  src/app/(staff)/{inventory,customers}/{[id],deleted}/*,
+                  src/lib/leadsonline/nightly-{plan,send}.ts,
+                  src/lib/compliance/file-purge{,-server}.ts,
+                  src/lib/google-reviews/{client,place-query,place-details}.ts,
+                  scripts/copy-shop.mjs, patches/0159-0160.
+                  RESUME POINT: check the LeadsOnline Sandbox monitor after the
+                  first nightly send (11/30 + 12/01 cleared?), then Eddy clicks
+                  through the delete / restore / purge screens.
+
+  Session 89 (2026-11-30 -> 2026-12-01, saved ~00:40 ET),
                   items 740-747. Context budget at save: very high (START FRESH).
                   SEVEN MIGRATIONS, ALL APPLIED TO THE LIVE DB after a
                   rolled-back dry run each, no existing RLS policy touched (new
@@ -1489,411 +1512,6 @@ SESSION HISTORY LOG
 archived 2026-11-24, and sessions 64-73 archived 2026-11-28 to Progress_archive.txt — the items from those
 sessions are there.)
 
---- Session 74 (2026-11-26) — An item filled by voice must be checked; a resumed draft keeps every field ---
-
-  643. AN ITEM FILLED BY VOICE MUST BE CHECKED BEFORE THE TICKET ISSUES
-       (Eddy: the Rolex was added by speech; a legal transaction needs
-       verification). Row.unconfirmed (CollateralItemsList): set by voice
-       (addExtractedRow, which now opens the item's popup), cleared only by
-       Add item / Done; red "Filled by voice: open and check it" in the
-       table + a note in the popup; Issue off + railUnconfirmedHint; server
-       refuses items_unconfirmed (pawn + FL purchase). CLAUDE.md rule 33.
-       [BUG] A resumed draft (and so the QR handoff) brought back only
-       description, category, metal, karat, weight and value — brand,
-       model, serial, unique marks, stones, size, firearm fields and the
-       pawn category were lost. New addDraftRow / rowFromDraft restores every
-       field. Eddy's draft 64f555ba was saved BEFORE this: its Rolex is
-       not flagged. Not tried live.
-
-  644. /progress — Session 74 checkpoint.
-
---- Session 75 (2026-11-26) — New repair ticket like New pawn (popups, browser photos, phrases, price, QR), scan -> add customer, phone search, customer history cards ---
-
-  645. QUICK NEW CUSTOMER POPUP fits the window (only the fields scroll)
-       and asks for the address; address1 / city / state / zip REQUIRED,
-       checked again in createCustomerInlineAction (INLINE_REQUIRED_ADDRESS).
-  646. /pawn/calculator REMOVED (page, sidebar entry, nav.loanCalculator).
-  647. New sale: "POS / New sale" breadcrumb removed (sr-only h1).
-  648. SIDEBAR AND PAGE SCROLL APART: the nav is sticky h-dvh overflow-y-auto.
-  649. NEW REPAIR TICKET LOOKS LIKE NEW PAWN: Classic / Simple switch,
-       customer section (scan ID, New customer), items, notes, 3-column
-       summary bar.
-  650. QR HANDOFF FOR NEW REPAIR (0118 repair_drafts + 2 staff policies,
-       approved by Eddy). draft-handoff.ts functions take the table;
-       upsertRepairDraft + draft-payload.ts. DraftHandoff kind pawn|repair.
-       CLAUDE.md 32.
-  651. REPAIR ITEMS LIKE PAWN ITEMS + PHOTOS FROM THE BROWSER (0119):
-       RepairItemsList (pills, table, popup Photos · Item · Service);
-       PhotoStrip into repair-photos, confirmIntakePhotos before any write;
-       repair_ticket_photos.line_item_id. Bucket now a REQUIRED argument
-       (IntakePhotoBucket). CLAUDE.md 28.
-  652. WORK PHRASES: Service step = ready-made phrases left ("Size ring up
-       to #", cursor lands on #), the work textarea right
-       (lib/repair/work-presets.ts appendWorkPhrase).
-  653. NAMEPLATE IS A SERVICE (0120 enum value, 0121 its stages); labels,
-       badges, board, portal, simple view.
-  654. "Continue on another device" in the same spot on every New ticket
-       (top right); pawn's moved up from the summary bar.
-  655. PRICE PER REPAIR ITEM (0122 repair_ticket_line_items.price
-       NUMERIC(18,4)): popup field, table column, Items total in the bar.
-       Every item priced -> the ticket opens quoted through the new shared
-       applyRepairQuote (lib/repair/quote.ts, also behind Set quote).
-  656. SCANNED LICENSE WITH NO CUSTOMER -> POPUP: Add customer (New
-       customer opens filled from the license, dl_raw_payload kept) or
-       Search another way. CustomerPicker onAddFromScan, QuickCustomerModal
-       prefill, one mapping scanFields() (lib/customers/scan-prefill.ts)
-       also used by the full New customer page. Pawn + repair.
-  657. NEW PAWN TOP ROW: pawn history moved out (it made the row tall);
-       then Eddy's customer-row-compact.patch applied: picked customer and
-       history on ONE row (CustomerPicker afterSelected).
-  658. [BUG] PHONE SEARCH: "8136475237" found nobody — phones are stored
-       formatted "(813) 647-5237" and the search ilike'd the word as typed.
-       customerSearchFilters now matches a number-like word against phone
-       by its digits (phone.match.8[^0-9]*1…; phoneDigits drops a leading
-       US 1). Checked read-only against the live DB: finds Rodriguez1.
-  659. CUSTOMER HISTORY CARDS: one CustomerHistoryCard (pawn moved onto it);
-       Repair history on New repair (lib/repair/customer-history.ts +
-       repair/new/history-actions.ts) and Purchases + layaways on New sale
-       (lib/pos/customer-history.ts + pos/sales/new/history-actions.ts;
-       under the customer, the picker is the small size there). Show
-       tickets / Show sales opens a popup like Pawned before; rows open in
-       a new tab.
-  660. /progress — Session 75 checkpoint.
-  661. [BUG] PAWNED BEFORE: a piece added, then removed from the ticket,
-       stayed "Added" and could not be put back — the list kept its own Set
-       that removeRow never touched. Row.previous_key now marks the row; the
-       added set is derived from the rows. "Added" no longer adds a second
-       copy (button disabled).
-  662. SCAN ID IN THE NEW CUSTOMER POPUP (footer, left): fills every field
-       the license carries (scanFields), keeps the rest; raw barcode kept;
-       expired warning. QuickCustomerModal applyScan writes the uncontrolled
-       inputs directly.
-  663. PRINTED REPAIR TICKET: Price / Precio column per item
-       (RepairTicketPDF + render-repair-ticket reads line item price).
-  664. SIMPLE REPAIR VIEW: Price on each item card (same LineItem.price as
-       Classic); Pickup card shows Items total + "n not priced yet";
-       bottom-bar balance = items total − deposit. The labor / materials
-       estimate (never saved) removed from both views and from the draft
-       payload (est_labor / est_materials); 5 simple.* keys removed.
-
---- Session 76 (2026-11-27) — App icon, repair drafts + ticket page redesign, 390px shell, LeadsOnline web service (send, Do Not Buy, no-transaction days, redeem-by), pawn customer page (0123-0127) ---
-
-  665. SOL PAWN APP ICON (942b9d0): src/app/{icon,apple-icon}.png,
-       favicon.ico, manifest.ts (navy), public/icon-{192,512}.png; proxy
-       matcher skips manifest.webmanifest.
-  666. REPAIR DRAFTS (74bec7b): Save as draft on New repair ticket +
-       Repair > Drafts list to reopen a QR-handed-off ticket on any device
-       (src/app/(staff)/repair/drafts/*, lib/repair/draft-scope.ts).
-  667. REPAIR TICKET PAGE REDESIGN (7d70784) from Eddy's brief: header with
-       six steps + ONE gold Next step per status, More menu, two columns
-       (item + work / parts table / notes + activity | money, technician +
-       timer, tracking, laser), parts over quote warning, Due today /
-       Overdue by the shop's timezone. Counter page only.
-  668. [BUG] STAFF SHELL OVERFLOWED A 390px PHONE (bf54d20): the content
-       column was flex-1 without min-w-0, so any wide table pushed the page.
-       Compact top bar, menu as a sheet over the page on phones (no
-       hydration warning: useSyncExternalStore), PartsPanel sr-only th kept
-       inside its scroll box (relative).
-  669. REPAIR ITEMS NEED A WORK DESCRIPTION (1c49e55): the item popup refuses
-       Add item / Done with Work needed empty (red field, jumps to Service),
-       Open ticket stays off (railWorkHint, both views), server schema
-       requires it (fieldErrors.line_items = 'work_required').
-  670. LEADSONLINE WEB SERVICE (e195cbf, 0123): SOAP 1.1 to ticketWS.asmx
-       built to the LIVE WSDL (ApiVersion xsi:nil first, strict element
-       order — the PDF says neither). lib/leadsonline/soap.ts (pure, tested)
-       builds the Ticket from compliance_log only; submit.ts sends Submit, or
-       Update when already accepted (a void after report), with item photos,
-       the ID scan and the pawn signature; every answer in
-       leadsonline_submissions (append-only). Settings → Integrations →
-       LeadsOnline: store ID / user / password (Vault
-       leadsonline_api_password) / Sandbox|Production, Test the login.
-       Reports → Police report: Send to LeadsOnline (25 per press). Sending
-       never stamps compliance_log (the file's exported_* stay the file's).
-  671. LEADSONLINE SANDBOX TEST: login accepted, FRANK FURTER Do Not Buy hit,
-       15665/15666 (void), 15667, buy 21668 accepted (code 0). Monitor showed
-       only the buy until 15667 was sent again (UpdateTransaction).
-  672. DO NOT BUY AT INTAKE (6571a69): DoNotBuyBanner under the customer on
-       New pawn (pawn + Purchase) and Buy outright; doNotBuyGate in
-       createLoanAction / createPurchaseAction / buy actions refuses
-       'do_not_buy_match'; LeadsOnline not answering lets the ticket through
-       and writes audit 'do_not_buy_unavailable'. No login = no check.
-  673. NO TRANSACTIONS DAY (f24cdb1, 0124): /api/cron/leadsonline-no-
-       transactions (vercel.json 45 10 * * *) sends each finished shop day
-       with no pawn / buy, from the first day Sol Pawn got a ticket accepted
-       in that environment (never xPawn's days), 14-day catch-up
-       (no-transaction-plan.ts, tested); manual day on Settings. 11/23 sent
-       and accepted on the sandbox.
-  674. REDEEM-BY DATE (5df8ec0, 0125): compliance_log.redeem_by written by
-       createLoanAction (issue + term), sent as redeemByDate and the file's
-       <redeem_date>; pre-0125 pawns stay empty (write-once). The guard now
-       also protects reference_number, clerk, redeem_by (dry run: blocked).
-       PT-015668 sent with 2026-12-27, accepted.
-  675. PAWN CUSTOMER PAGE (5ca9d46, 0126-0127): /p/<token> (proxy '/p' is
-       exact or '/p/…', never /pawn): payoff today (payoffFromLoan +
-       chargeModelOf), due date + days, last day (lastRedemptionDate),
-       items + photos, history; never the customer's identity. Links in
-       loan_public_links (NOT on loans: rule 22 updated_at). Customer link
-       card on the ticket: Send by text (pawn_tracking_link templates),
-       Copy, Open, New link, Revoke. Checked at 390 / 1440, bad token 404.
-  676. [BUG] DEV 404 ON A NEW ROUTE after a production build: stale
-       Turbopack cache; clearing .next fixed it (also a half-written
-       .next/dev/types file broke one build).
-  677. PRE-SAVE GATE: LeadsOnline ticket types translated
-       (leadsonline.ticketTypes), LEADSONLINE_SEND_MAX shared from soap.ts.
-  678. NDA REVIEW for LeadsOnline (notes only): legal name "Eddy's Jewelers
-       Corp.", signer title, Purpose too narrow for Sol Pawn using their spec
-       for other shops (RMS is not a party).
-  679. MEMORY: always push to main while there are no clients (beats any
-       "do not deploy"); LeadsOnline reference updated.
-  680. /progress — Session 76 checkpoint; CLAUDE.md rule 34.
-
---- Session 77 (2026-11-27) — Repair: P&L + labor rate, parts take stock, closed-ticket part fixes, void returns parts, envelope 3x5 label, My jobs (timer, weigh-in, Finish), drop-off approval (0128-0132) ---
-
-  681. ADD PART CATEGORY FILTER (7f1d3e9): Category select over "From
-       inventory" (only categories with available items, hidden when one).
-  682. REPAIR PROFIT / LOSS (aef679a): money card block — closed: deposit +
-       paid, open: quote — less parts; margin %. repairProfit() in
-       lib/repair/billing.ts (tested).
-  683. LABOR RATE + PART REMOVAL (3cc6de4, 0128): settings.repair_labor_rate
-       (Settings > Repair stages); P&L labor = all timer hours x rate.
-       [BUG] "can't remove a part": RT-000011 was picked up 34 s after the part
-       went on, the lock hid Remove, and removal errors were swallowed. Remove
-       now confirms + shows errors; a CLOSED ticket's part comes off only by
-       owner / chain_admin / manager with a reason (server-enforced, audited).
-  684. PARTS TAKE STOCK (f350597, 0129-0130): adding an inventory item as a
-       part moves it to 'used_in_repair' (DB trigger, refuses a non-available
-       item), removing puts it back; guard: nothing else moves an item in/out
-       of that status (form, sale, insert). Backfill: RT-000010 RNG-AU-003016,
-       RT-000011 RNG-WG-003076. Inventory list / detail / form / POS know the
-       status; item page links the ticket. Closed ticket: owner / manager may
-       ADD a part too, with a reason.
-  685. VOID RETURNS PARTS (10b8f7b, 0131): status -> voided soft-deletes the
-       inventory parts (items back to available), void audit lists them.
-       Technician card is display-only: assigned tech (+ Change) and time per
-       technician (timeByTechnician, tested). Repair ticket PDF: tracking QR.
-  686. 3x5 ENVELOPE LABEL (3b75592): built-in "Repair envelope label" is
-       3x5 portrait; layout scales text / margins / bars with label area (tags
-       <= 2 sq in unchanged), wrapped lines; repair field 'customer' (name +
-       phone, envelope only — the back room), items with work, shop name.
-  687. [BUG] A COMMIT WENT OUT BEFORE THE BUILD WAS CONFIRMED: "npm run build |
-       grep" hid a failure from a stale .next/dev/types file (dev server). Clean
-       rebuild passed (exit 0). Builds now check the exit code before pushing.
-  688. MY JOBS /repair/my-jobs (b41b5eb, 9d672fc): a tech's bench — photo,
-       items + work, due, live clock, Start / Stop; owner / manager pick any
-       tech (read only). ONE timer per tech (start or claim stops the other);
-       no timer on a closed ticket. TimerPanel + its keys removed.
-       loadTechnicianOptions shared.
-  689. DROP-OFF APPROVAL (92adc9d): New repair checkbox "quoted and approved at
-       drop-off" (every item priced; server refuses otherwise).
-       approveRepairQuote (lib/repair/quote.ts) is the one approval path:
-       -> 'assigned' with a tech, else 'in_progress' (ticket Approve too).
-  690. MY JOBS WEIGH-IN + PARTS (6da2d8e, 0132): parts panel on every job (stock
-       or free text: solder); Confirm received (weight + karat, differences
-       from intake noted on the ticket, never refused) required before Start /
-       claim; Start on an assigned job claims it; Finish = ending weight ->
-       sendToQaAction. A running timer can always be stopped. Ticket page
-       shows received / ending weights. loadPartPickerOptions shared.
-  691. SMOKE SCRIPT: SMOKE_REPAIR_ID=<uuid>, SMOKE_FULL_PAGE=1, routes "repair
-       my jobs" and "repair new".
-  692. TEST DATA: RT-000010 assigned to Eddy twice for screenshots and set back
-       to unassigned each time; no timer pressed, no weights saved. Eddy removed
-       the Orient watch from RT-000011 himself (back to available).
-  693. /progress — Session 77 checkpoint.
-
---- Session 78 (2026-11-28) — Tenant switch "unauthorized", market data warehouse revived (0133-0135) ---
-
-  694. [BUG] ADMIN > TENANTS "OPEN" SHOWED "unauthorized" (ba4b103): the
-       button and the top-bar TenantSwitcher fetched /api/tenant/switch;
-       /api/* sits outside the proxy matcher, so no session refresh ran
-       there and an expired access token read as signed out (worked
-       locally, failed live). Now switchTenantAction
-       (src/lib/tenant-switch-action.ts) — a server action posts to the
-       page path, behind the proxy's refresh. Same membership / chain_admin
-       checks; the route is deleted. Verified locally: Open -> /dashboard.
-  695. [BUG] MARKET DATA NEVER RECORDED ANYTHING (49b9e46, 0133): patches/0036
-       was only partly applied — the live table came from an earlier draft
-       (karat NUMERIC, source_table 'buy_outright', its own index/policy
-       names) and there was NO tenants.share_market_data, NO write / search
-       function, NO trigger. 0133 rebuilds them for today's schema: pawn =
-       principal + first item (written by the first item's insert), sale =
-       one point per line at the price after line discount (retail /
-       layaway only, metal excluded), buy = inventory 'bought' acquired_cost;
-       points LEAVE on pawn / sale void, full return, deleted buy. Existing
-       read policy left as found (rule 1). Dry run first (counts + a void
-       removing its point), then applied. Backfill: 12,690 pawns (xPawn
-       history from 2004), 10 sales, 1 buy.
-  696. EMBEDDINGS IN BULK (0134): market_data_set_embeddings(ids, vectors)
-       writes a batch in one call; embed.ts takes 500 per OpenAI request and
-       loops ~45 s per run (route maxDuration 60). Backlog embedded locally in
-       3 runs (6,500 + 6,000 + 201), 0 failures.
-  697. EXACT SEARCH + PAGE DEFAULTS (0135): the ivfflat index was built on
-       the empty table (and ANN drops filtered matches) — dropped; exact scan.
-       Page: default Last 365 days, threshold 0.4 (short query vs long pawn
-       description scores ~0.6-0.75), new All time option. "14k gold chain"
-       last year: 9 pawns, median $350.
-
---- Session 79 (2026-11-28) — Every photo on My jobs; bench materials by weight (0136), short returns never silent (0137), unaccounted shortfalls (0138), write-offs visible ---
-
-  698. EVERY PHOTO ON MY JOBS (0cdc9df): Eddy: "add the images in
-       /repair/my-jobs". The job card showed only the first intake photo.
-       It now reuses PhotosPanel (kinds Intake / In progress / Final /
-       Reference, viewer, Add / Replace / Caption) with the item lines
-       beside it; my-jobs/page.tsx loads every photo. addPhotoAction /
-       removePhotoAction / replacePhotoAction / setPhotoCaptionAction now
-       also revalidate /repair/my-jobs.
-
-  699. BENCH MATERIALS BY WEIGHT (0136, 0cdc9df): Eddy: give the tech wire,
-       solder, gold stock; the tech marks what they used on a job, weighs it
-       at the end; start = end of the previous repair; cost per gram; show
-       the cost. Decisions (asked): weigh on Stop AND Finish (so a paused job
-       never gets another job's grams), AVERAGE cost per gram, shop cost only
-       (never on the customer's bill). Tables repair_materials,
-       repair_material_holdings (grams + avg $/g, written ONLY by the
-       BEFORE INSERT trigger on repair_material_events), repair_material_uses
-       (one open use per tech + material: unique partial index),
-       repair_material_events (append-only; issue / use / take_back /
-       count). Functions (service_role, actor passed): issue, take_back,
-       count, mark, unmark, weigh. Repair > Bench stock (owner / manager /
-       chain_admin, sidebar under Repair): materials, issue, take back,
-       count, each tech's bench + value, history.
-
-  700. MY JOBS MATERIALS FLOW: JobMaterials on each card (mark from your
-       own bench, open = "Weigh when you stop", weighed = grams + cost,
-       materials cost total); MyBenchPanel on top (what you hold, where it
-       is open, Weigh). Stop with open materials -> MaterialWeighDialog then
-       the timer stops (weighMaterialsAction with time_log_id). Start on
-       another job while the running one has open materials -> weigh those
-       first, then start. Finish dialog includes the open materials;
-       finishJobAction refuses without them (material_weigh_required).
-       The page now calls requireRoleInTenant before the admin reads.
-
-  701. TICKET PROFIT / LOSS TAKES BENCH MATERIALS: repairProfit gets
-       optional materialsCost (billing.test.ts case); the ticket page loads
-       loadMaterialUses and shows "Bench materials" in the P&L and a list
-       (material · technician · grams · cost) under Parts.
-
-  702. [BUG] TAKE BACK LEFT A SHORTFALL ON THE BENCH SILENTLY (0137,
-       ec251f5): Eddy took back 5 g of 10kt Wire where 9 g was expected — no
-       warning; 4 g stayed on his bench. Root cause: take back only
-       subtracts what was typed. Now the dialog shows "Should have", the
-       difference live, and short = a required choice; more than held is
-       blocked. repair_material_return_all writes take_back + a 'count'
-       loss in one transaction.
-
-  703. UNACCOUNTED SHORTFALLS (0138, 95b8a5e): Eddy: "we don't know if he
-       still has it, he could have taken it, it could have gotten lost".
-       Third choice on Take back AND Count: flag as unaccounted ->
-       repair_material_discrepancies row (open) + 'missing' event: off the
-       bench, NOT a loss. Resolve once (repair_material_resolve): found_tech
-       ('found' event, back at the flagged $/g, averaged in), found_shop, or
-       written_off (the loss). Unaccounted box on top of Bench stock. Count
-       short now asks too (no automatic loss).
-
-  704. WRITE-OFFS VISIBLE (802f43f): Eddy: "where does it show that this
-       was written off". A write-off moves no grams, so it had no ledger row
-       and never reached History. Settled shortfalls (written off / found in
-       the shop) now join History; a short count / return is labelled
-       "Written off" (red). "Written off: $X this month · $Y all time" on top
-       (writeOffTotals, shop calendar, paged with allRows). Column spacing
-       fixed on the bench and unaccounted tables; material edit button.
-
-  705. PRE-SAVE GATE: every key added this session is used in EN + ES; no
-       hardcoded strings; JobMaterialUse.technician_name was loaded but
-       unused -> now shown on the ticket page's materials list.
-
---- Session 80 (2026-11-28) — Header search for the whole program ---
-
-  706. HEADER SEARCH (4c7daed): Eddy drew a box in the top bar: "type eddy
-       and you get 5 tabs, and under each tab where the name is — in POS,
-       pawns, repairs, customers and inventory". globalSearchAction
-       (src/lib/search/global-search.ts, 'use server'): staff role check,
-       tenant-scoped, the caller's own client (RLS on); module-gated tabs
-       (has_pawn / has_repair / has_retail). Each area reuses its list's
-       search: customers = customerSearchFilters on name / phone digits /
-       email / ID number; pawns, repairs, sales = number ilike OR the
-       customer by name / phone (two queries merged, newest first, as
-       /pawn does); inventory = inventorySearchFilters. 8 rows per area +
-       "more". GlobalSearch (components/layout) in the staff layout header:
-       debounced 250 ms, only the newest answer fills the panel, Ctrl+K,
-       Esc / outside click closes, tab = picked or first with matches.
-       inventoryStatusLabel moved from inventory/content.tsx to
-       lib/inventory/labels.ts (list + search share it). t.search EN + ES.
-
---- Session 81 (2026-11-28) — Quick sale layout switch: Row or Tiles (0139) ---
-
-  707. QUICK SALE LAYOUT SWITCH (122c89f, 0139): Eddy (drawing on New
-       sale): "a switch in settings to choose 2 different versions of
-       showing quick sale buttons — the way now and a variation" = a column
-       of big square buttons left of the cart, above the Customer box.
-       settings.pos_quick_sale_layout ('row' | 'tiles', default 'row');
-       QUICK_SALE_LAYOUTS / quickSaleLayoutOf in lib/pos/quick-sale.ts.
-       saveQuickSaleLayoutAction (QUICK_SALE_EDIT_ROLES guard, then the
-       admin client: managers cannot write settings under its RLS, as
-       repair_labor_rate). Settings > Quick sale: two radio cards with a
-       small drawing of each layout. Cart.tsx: one quickButton(b, 'pill' |
-       'tile') renders both looks; Tiles = aside lg:w-[340px] with a 2-wide
-       grid (3-4 wide above the cart on narrow screens) + Edit buttons; the
-       row layout is unchanged (the wrapper is display: contents). New sale
-       reads the layout with default_tax_rate. Checked by switching Eddy's
-       shop to Tiles, screenshotting both pages (clean), and back to Row.
-
---- Session 82 (2026-11-28) — Menu regrouped; Gem Chase game under System tools ---
-
-  708. MENU REGROUPED (f32b727): Eddy: "move compliance into pawns ... and
-       audit log and 1099 report, collections into system tools".
-       Sidebar.tsx: Compliance (/reports/police-report) is the last child of
-       Pawns and is now gated on has_pawn (was visible to every shop; pawns
-       and buys are all it holds, rule 16). Collections, 1099 report and
-       Audit log are children of System tools (16px icons), same role gates
-       as before. Reports, eBay listings, Government forms stay top-level.
-
-  709. GEM CHASE GAME (95834cb): Eddy: "can we add a game a pac man style
-       game". An original maze-chase game (own maze, gem player, hooded
-       thieves with bandanas, vault keys; no Pac-Man names / art).
-       Engine: src/lib/game/gem-chase.ts — pure (no DOM / clock), stepGame(s,
-       dt, rand), 21x21 mirrored maze with a wrap row, scatter / chase waves,
-       four chase styles, scared on a key (keySeconds by level), combo
-       200/400/800/1600, extra life every 10,000, faster each level.
-       Tests: gem-chase.test.ts (10: maze mirrors, every coin reachable, house
-       unreachable, scoring, walls, key + combo, lives / game over, level
-       clear, thieves leave the house). Page: /tools/game (requireStaff, any
-       staff role), canvas with the maze pre-drawn once, HUD (score / best /
-       level / lives), keyboard (arrows / WASD, Space or P, Enter), swipe and
-       a phone pad, pauses when the tab is hidden. Best score in localStorage
-       (useSyncExternalStore, gemChase.best) — nothing in the DB. t.game +
-       t.nav.game EN + ES. Menu: System tools > Gem Chase (GameController).
-       scripts/smoke-browser.mjs: a ROUTES entry may carry a third element,
-       an async act(page) run before the screenshot; 'P4 game' presses Start
-       and plays 5 s. Run clean (score 80, thieves out). Note: in Git Bash,
-       --only=/tools/game is turned into a Windows path — use the label
-       ("--only=P4 game").
-
---- Session 83 (2026-11-29) — Header search: See all for Repairs and POS ---
-
-  710. SEE ALL FOR REPAIRS + POS; BOTH LISTS FIND THE CUSTOMER (3d150ea):
-       Eddy: "add See all for Repairs and POS". GlobalSearch.tsx: Repairs tab
-       -> /repair?q=…&status=all&showAll=1 (showAll so a repair_tech's list
-       doesn't open on only their own tickets — the panel searched all);
-       POS tab -> /pos/sales?q=….
-       [BUG] /repair: the search ran ticket_number / title in the DB, then
-       filtered the customer name in JS over THOSE rows — a customer name
-       could never match. Now two queries (ticket / title, and
-       customers!inner with customerSearchFilters per word) merged, as /pawn.
-       /pos/sales: same two queries; paging kept — each query takes the first
-       `page` pages (capped at 1,000 rows), merged, sliced; total = by number
-       + by customer − both (a head count of sales matching both). Label
-       "Sale # or customer" (t.pos.history.searchLabel EN + ES).
-       Verified on the dev server (smoke 'sale history search' / 'repair
-       search' added to scripts/smoke-browser.mjs): "eddy" -> 7 sales; repairs
-       of Eddy + Freddy Abreu.
-
-  711. SHARED SEARCH HELPERS (quality gate): src/lib/search/merge.ts —
-       containsPattern(q) (the %word% ilike, filter syntax dropped, wildcards
-       escaped) and mergeNewest(a, b) (each row once, first list wins, newest
-       first). Used by /pawn, /repair, /pos/sales and global-search.ts (its
-       private numberLike + merge body removed). Same behaviour. merge.test.ts
-       (3 tests). tsc clean; smoke clean for pawn + both searches.
-
 --- Session 84 (2026-11-30) — Receiving + vendor payables; text consent, per-ticket message stop, Messages panel, new pawn reminder texts ---
 
   712. METAL CALCULATOR OPENS AT THE BUYING RATES (775b655): Dashboard live
@@ -2209,6 +1827,61 @@ sessions are there.)
        payoff on a firearm ticket; webhook flags an online payoff for refund.
   747. TESTS 1,525 passed; build green after each commit.
 
+--- Session 90 (2026-12-01) — Shop swap; loan rates; Find my shop; deletes; nightly LeadsOnline ---
+
+  748. [BUG] LOAN RATES — DEACTIVATE / ACTIVE DID NOTHING (c1e46d6). Root
+       causes: the Deactivate button sat in a <form> nested inside the save
+       form (browsers drop nested forms → it submitted Save); the action read
+       an unchecked Active box as active (`!== 'off'`, but unchecked sends
+       nothing). Fixed with formAction; default rate cannot be saved inactive.
+  749. LOAN RATES — DELETE A DEACTIVATED RATE (0aa8195). purgeLoanRateAction
+       (hard delete, nothing references a rate; audit row keeps it), audit
+       action 'hard_delete'. Minimum-charge hint corrected (no daily
+       pro-rating where full periods apply). LIVE DATA: the 24.96% rate is now
+       0.25 "Standard 25% / month", minimum cleared.
+  750. SHOP SWAP (62ba0ab, scripts/copy-shop.mjs). 9ada0b10 (was TEST) is now
+       "Eddy's Jewelers Corp." = the REAL shop; 1abc8070 renamed "Eddy's
+       Jewelers — TEST". One transaction, totals self-checked: 5,285
+       customers (legacy_ref kept, consent + history, 3 ID docs, 1 merge),
+       3,267 available non-firearm pieces ($1,023,173 list) + photos/stones/
+       SKUs, 64 settings columns, LeadsOnline password, 132 templates,
+       labels, quick-sale, spot multipliers, materials, vendor, business
+       profile; counters inventory_sku 3273 + buy_ticket 21667. MOVED:
+       public_slug 'eddys' + pages/hours, agency_store_id, FFL fields,
+       has_firearms, share_market_data. NOT copied: pawns/buys/sales/
+       layaways/repairs/payments, Twilio (rule 17), Stripe, Orocut keys,
+       portal logins, the test firearm. 1 ID scan file never existed in
+       storage. Rates + loan policy copied to 9ada0b10 too.
+  751. GOOGLE REVIEWS — FIND MY SHOP (6d47fdb) + SYNC ON PLACES API (NEW)
+       (5d0255a). place-query.ts (name+address search, pure, tested),
+       searchPlaces/fetchPlaceDetails in client.ts, place-details.ts maps the
+       new API onto the stored legacy shape (review time = publish seconds,
+       hide list stays valid). 5 lookups/shop/hour via audit_log
+       ('google_place_lookup'). PARKED: no GOOGLE_PLACES_API_KEY anywhere.
+  752. TYPES REGEN + JsonValue (4de8df3). The regenerated database.ts refuses
+       Json for NOT NULL jsonb writes; JsonValue = NonNullable<Json> in
+       database-aliases at the 9 writers.
+  753. DELETES (7816196, patches/0159 applied after rolled-back dry run).
+       deleted_by/deleted_reason on inventory_items + customers; trigger
+       inventory_delete_guard (reserved / active layaway / consigned / sold /
+       used_in_repair / transferred; no firearm restore); market data back on
+       restore. DELETE_ROLES only, DeleteWithReason dialog (outside the edit
+       forms — same nested-form trap), buy hold refused on screen,
+       /inventory/deleted + /customers/deleted with Restore. CLAUDE.md rule 44.
+  754. NIGHTLY LEADSONLINE SEND (519dc02). Eddy found 11/30 "Action
+       Required" in Sandbox: tickets only ever went by the Send button. New
+       cron /api/cron/leadsonline-send-tickets 10:15 UTC (before No
+       Transactions), planNightlySend (tested), 14-day lookback, voided-after
+       resends. First run tonight. CLAUDE.md rule 34.
+  755. ID FILE PURGE (4c2d079, patches/0160 applied after dry run). OFF until
+       a shop turns on settings.purge_deleted_customer_files (Settings >
+       Compliance shows who is due when). filePurgeVerdict: later of 30 days
+       after delete and retention years after last pawn/buy; never merged,
+       open loan, or no state. Removes customer-documents/<t>/<c>/*, stamps
+       files_purged_at / purged_at. Nobody due now.
+  756. FEEDBACK SAVED (memory feedback_do_it_now): do clear next steps in the
+       same turn, ask only for Eddy's real decisions.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
@@ -2217,6 +1890,13 @@ PENDING — NEXT UP
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
     SESSION 90 (2026-12-01): the REAL shop is now 9ada0b10 "Eddy's Jewelers
     Corp." (copied by scripts/copy-shop.mjs); 1abc8070 is the TEST shop.
+    FIRST: check the Sandbox LeadsOnline monitor (store 57434) — the first
+    nightly send ran at 5:15 AM ET 12/02; 11/30 + 12/01 should no longer be
+    "Action Required". If not: Vercel logs for /api/cron/leadsonline-send-tickets.
+    Then Eddy clicks through: item / customer Delete dialog, Deleted lists +
+    Restore, Settings > Compliance purge card, Loan rates Delete.
+    Real shop still needs: Lightspeed import, xPawn pawn import at cutover,
+    Orocut reconnect, its own Twilio.
     PARKED FOR LATER (Eddy: "keep this for later"): Google Reviews. Code is
     done + pushed (Find my shop 6d47fdb, sync on Places API (New) 5d0255a)
     but NO key exists anywhere. Eddy: Google Cloud -> enable Places API
