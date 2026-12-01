@@ -92,7 +92,7 @@ font-family:"Courier New",Courier,"Lucida Console",monospace;
 font-size:min(calc(100vw / ${(THERMAL_WIDTH * 0.6 + 0.6).toFixed(1)}), 14px);
 line-height:1.2;color:#000;font-weight:600}
 .feed{height:12mm}
-.logo{display:block;margin:0 auto 2mm;max-width:60%;max-height:26mm;object-fit:contain;filter:grayscale(1)}`
+.logo{display:block;margin:0 auto 1.5mm;height:16mm;width:auto;max-width:50%;object-fit:contain;filter:grayscale(1)}`
   return receiptPage(title, css, `${logoImgHtml(logo)}<pre>${text}</pre><div class="feed"></div>`)
 }
 
