@@ -51,6 +51,10 @@ export const SALE_MONEY_ERRORS = [
   'layaway_not_active',
   'consignment_below_floor_price',
   'bad_card_details',
+  // patches/0163: paying several layaways together.
+  'layaway_not_this_customer',
+  'duplicate_layaway',
+  'no_layaways',
 ] as const
 export type SaleMoneyError = (typeof SALE_MONEY_ERRORS)[number] | 'generic'
 
@@ -91,6 +95,10 @@ export function posErrorKey(err: SaleMoneyError): string {
       return 'consignmentBelowFloor'
     case 'bad_card_details':
       return 'cardDetailsInvalid'
+    case 'layaway_not_this_customer':
+      return 'layawayNotThisCustomer'
+    case 'duplicate_layaway':
+    case 'no_layaways':
     case 'bad_line':
     case 'bad_tax_rate':
     case 'bad_tax_exempt':
@@ -285,6 +293,58 @@ export async function saleComplete(args: {
   const row = data?.[0]
   if (error || !row) return fail('sale_complete', error?.message)
   return { ok: true, data: { completed: row.o_completed === true, reason: row.o_reason } }
+}
+
+export type LayawayGroupPayment = {
+  layawayId: string
+  paymentId: string
+  amount: number
+  paidTotal: number
+  balance: number
+  completed: boolean
+}
+
+/**
+ * Several layaways of ONE customer paid with one tender (patches/0163): each
+ * through layaway_add_payment, all in one transaction — any refusal pays
+ * nothing. Every payment carries the same payment_group_id.
+ */
+export async function layawayAddPayments(args: {
+  tenantId: string
+  userId: string
+  customerId: string
+  method: PaymentMethod
+  lines: Array<{ layawayId: string; amount: number }>
+  notes: string | null
+}): Promise<Result<{ groupId: string; payments: LayawayGroupPayment[] }>> {
+  const { data, error } = await createAdminClient().rpc('layaway_add_payments', {
+    p_tenant_id: args.tenantId,
+    p_user_id: args.userId,
+    p_customer_id: args.customerId,
+    p_method: args.method,
+    p_card_status: 'not_used',
+    p_lines: args.lines.map((l) => ({ layaway_id: l.layawayId, amount: l.amount })),
+    p_notes: args.notes ?? undefined,
+  })
+  if (error || !data) return fail('layaway_add_payments', error?.message)
+  const out = data as unknown as {
+    group_id: string
+    payments: Array<{ layaway_id: string; payment_id: string; amount: number; paid_total: number; balance: number; completed: boolean }>
+  }
+  return {
+    ok: true,
+    data: {
+      groupId: out.group_id,
+      payments: out.payments.map((p) => ({
+        layawayId: p.layaway_id,
+        paymentId: p.payment_id,
+        amount: Number(p.amount),
+        paidTotal: Number(p.paid_total),
+        balance: Number(p.balance),
+        completed: p.completed === true,
+      })),
+    },
+  }
 }
 
 export type LayawayPaymentOutcome = {

@@ -6,12 +6,15 @@ import LayawayListContent, {
 } from './content'
 import { addDaysIso, todayDateString } from '@/lib/pawn/math'
 import { toMoney } from '@/lib/pos/cart'
+import { customerSearchFilters } from '@/lib/customers/search'
+import { containsPattern } from '@/lib/search/merge'
 import type { LayawayStatus } from '@/types/database-aliases'
 
 type SearchParams = Promise<{
   status?: string
   customer?: string
   due?: string
+  q?: string
 }>
 
 export default async function LayawayListPage(props: {
@@ -32,41 +35,63 @@ export default async function LayawayListPage(props: {
   const statusFilter = (params.status ?? 'active') as LayawayStatus | 'all' | 'dueSoon'
   const customerFilter = (params.customer ?? '').trim()
   const dueWindow = (params.due ?? 'all') as 'all' | 'dueSoon7'
+  const search = (params.q ?? '').trim().slice(0, 80)
 
   const today = todayDateString()
   const in7 = addDaysIso(today, 7)
 
-  let q = ctx.supabase
-    .from('layaways')
-    .select(
-      `id, layaway_number, customer_id, status, total_due, paid_total,
-       balance_remaining, schedule_kind, first_payment_due, final_due_date,
-       created_at,
-       sale:sales(legacy_ref),
-       customer:customers(id, first_name, last_name, phone)`,
-    )
-    .eq('tenant_id', ctx.tenantId)
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
-    .limit(200)
-
-  if (
-    statusFilter === 'active' ||
-    statusFilter === 'completed' ||
-    statusFilter === 'cancelled' ||
-    statusFilter === 'defaulted'
-  ) {
-    q = q.eq('status', statusFilter)
+  const tenantId = ctx.tenantId
+  /** The list query with the tab / customer / due filters. `join` = how the customer is embedded. */
+  const listQuery = (join: 'customers' | 'customers!inner') => {
+    let q = ctx.supabase
+      .from('layaways')
+      .select(
+        `id, layaway_number, customer_id, status, total_due, paid_total,
+         balance_remaining, schedule_kind, first_payment_due, final_due_date,
+         created_at,
+         sale:sales(legacy_ref),
+         customer:${join}(id, first_name, last_name, phone)` as 'id, layaway_number, customer_id, status, total_due, paid_total, balance_remaining, schedule_kind, first_payment_due, final_due_date, created_at, sale:sales(legacy_ref), customer:customers(id, first_name, last_name, phone)',
+      )
+      .eq('tenant_id', tenantId)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .limit(200)
+    if (
+      statusFilter === 'active' ||
+      statusFilter === 'completed' ||
+      statusFilter === 'cancelled' ||
+      statusFilter === 'defaulted'
+    ) {
+      q = q.eq('status', statusFilter)
+    }
+    if (customerFilter) q = q.eq('customer_id', customerFilter)
+    if (dueWindow === 'dueSoon7') {
+      q = q
+        .eq('status', 'active')
+        .gte('first_payment_due', today)
+        .lte('first_payment_due', in7)
+    }
+    return q
   }
-  if (customerFilter) q = q.eq('customer_id', customerFilter)
-  if (dueWindow === 'dueSoon7') {
-    q = q
-      .eq('status', 'active')
-      .gte('first_payment_due', today)
-      .lte('first_payment_due', in7)
-  }
 
-  const { data: rows } = await q
+  // Search: the customer's name / phone (every word must match, as in the
+  // header search) or the layaway number — Eddy, 2026-12-01.
+  let rows: Awaited<ReturnType<typeof listQuery>>['data']
+  if (search) {
+    const nameFilters = customerSearchFilters(search, ['first_name', 'last_name', 'phone'])
+    let byName = listQuery('customers!inner')
+    for (const f of nameFilters) byName = byName.or(f, { referencedTable: 'customer' })
+    const [a, b] = await Promise.all([
+      listQuery('customers').ilike('layaway_number', containsPattern(search)),
+      nameFilters.length > 0 ? byName : Promise.resolve({ data: [] }),
+    ])
+    const seen = new Set<string>()
+    rows = [...(a.data ?? []), ...((b.data ?? []) as NonNullable<typeof a.data>)]
+      .filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)))
+      .sort((x, y) => y.created_at.localeCompare(x.created_at))
+  } else {
+    rows = (await listQuery('customers')).data
+  }
 
   const list: LayawayListRow[] = (rows ?? []).map((l) => {
     const c = (l as unknown as {
@@ -100,7 +125,7 @@ export default async function LayawayListPage(props: {
   // SALES, with no layaway plan here. Shown on Completed / All, opening the
   // sale. A Lightspeed layaway that MOVED here (patches/0148) has a plan and
   // is already in the list above.
-  if ((statusFilter === 'completed' || statusFilter === 'all') && !customerFilter && dueWindow === 'all') {
+  if ((statusFilter === 'completed' || statusFilter === 'all') && !customerFilter && !search && dueWindow === 'all') {
     const { data: imported } = await ctx.supabase
       .from('sales')
       .select('id, sale_number, counterparty_name, total, paid_total, completed_at, created_at, layaways(id)')
@@ -141,6 +166,7 @@ export default async function LayawayListPage(props: {
       statusFilter={statusFilter}
       dueWindow={dueWindow}
       customerFilter={customerFilter}
+      search={search}
     />
   )
 }

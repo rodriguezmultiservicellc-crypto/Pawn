@@ -873,6 +873,16 @@ Never kill node processes by image name — always by PID.
     (`TICKET_NUMBER_ROLES`). The xPawn import only ever RAISES the pawn
     counter (GREATEST). Never write `tenant_counters` for these from app code.
 
+
+46. **Several layaways of one customer are paid together in ONE transaction**
+    (patches/0163; Eddy, 2026-12-01). Layaways list: search by customer name /
+    phone / layaway # (`?q=`), tick the customer's active layaways (another
+    customer's are locked), Pay selected → one tender, an amount per layaway.
+    `payLayawaysTogetherAction` → `layawayAddPayments` →
+    `layaway_add_payments()`, which books each one through the same
+    `layaway_add_payment()` as a single payment — any refusal pays nothing.
+    Every payment of the group carries `layaway_payments.payment_group_id`.
+    Never write a second way to book a layaway payment.
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

@@ -4199,6 +4199,7 @@ export type Database = {
           legacy_ref: string | null
           notes: string | null
           occurred_at: string
+          payment_group_id: string | null
           payment_method: Database["public"]["Enums"]["payment_method"]
           performed_by: string | null
           reader_id: string | null
@@ -4218,6 +4219,7 @@ export type Database = {
           legacy_ref?: string | null
           notes?: string | null
           occurred_at?: string
+          payment_group_id?: string | null
           payment_method: Database["public"]["Enums"]["payment_method"]
           performed_by?: string | null
           reader_id?: string | null
@@ -4236,6 +4238,7 @@ export type Database = {
           legacy_ref?: string | null
           notes?: string | null
           occurred_at?: string
+          payment_group_id?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
           performed_by?: string | null
           reader_id?: string | null
@@ -10306,6 +10309,18 @@ export type Database = {
           o_payment_id: string
           o_reason: string
         }[]
+      }
+      layaway_add_payments: {
+        Args: {
+          p_card_status: Database["public"]["Enums"]["card_present_status"]
+          p_customer_id: string
+          p_lines: Json
+          p_method: Database["public"]["Enums"]["payment_method"]
+          p_notes?: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
       }
       layaway_create: {
         Args: {

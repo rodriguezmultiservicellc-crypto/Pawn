@@ -275,6 +275,20 @@ export const layawayAddPaymentSchema = z.object({
 })
 export type LayawayAddPaymentInput = z.infer<typeof layawayAddPaymentSchema>
 
+/** Several layaways of one customer, one tender (patches/0163). */
+export const LAYAWAY_PAY_TOGETHER_MAX = 20
+export const layawayPayTogetherSchema = z.object({
+  customer_id: z.string().uuid(),
+  payment_method: paymentMethodSchema,
+  notes: optionalTrimmedString,
+  lines: z
+    .array(z.object({ layaway_id: z.string().uuid(), amount: requiredDecimalPositive }))
+    .min(1)
+    .max(LAYAWAY_PAY_TOGETHER_MAX)
+    .refine((ls) => new Set(ls.map((l) => l.layaway_id)).size === ls.length, 'duplicate_layaway'),
+})
+export type LayawayPayTogetherInput = z.input<typeof layawayPayTogetherSchema>
+
 // ── Layaway cancel ──────────────────────────────────────────────────────────
 
 export const layawayCancelSchema = z.object({
