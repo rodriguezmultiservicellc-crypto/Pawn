@@ -144,6 +144,23 @@ export const BUILTIN_TEMPLATES: readonly TagTemplate[] = [
   },
   {
     id: null,
+    // DYMO LabelWriter 30373 rat-tail price tag (Eddy's Jewelers, 2026-12-01):
+    // the printable head is 15/16" × 7/8"; the tail is not printed. LabelWriter
+    // 450 / 550 print at 300 dpi. Pick "30373" as the paper in the DYMO
+    // driver and print at 100% (actual size).
+    name: 'DYMO 30373 rat-tail',
+    kind: 'inventory',
+    width_in: 0.9375,
+    height_in: 0.875,
+    layout: 'single',
+    gap_in: 0,
+    dpi: 300,
+    barcode_payload: 'number',
+    fields: { price: true, metal: true, weight: true, description: false, stones: false, cost_code: false, shop_name: false },
+    is_default: false,
+  },
+  {
+    id: null,
     name: 'Collateral label',
     kind: 'collateral',
     width_in: 2,

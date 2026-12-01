@@ -6577,6 +6577,8 @@ export const es: Dictionary = {
     kFeesPaid: 'Cargos pagados',
     viewPawns: 'Abrir Empeños',
     importAgain: 'Importar otros archivos',
+    printReport: 'Imprimir informe',
+    lastImport: 'La última importación terminó el {date}.',
     errors: {
       not_signed_in: 'Su sesión terminó. Inicie sesión de nuevo.',
       no_tenant: 'Elija una tienda primero.',

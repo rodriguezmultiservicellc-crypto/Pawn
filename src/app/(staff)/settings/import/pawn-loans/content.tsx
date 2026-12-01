@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, CheckCircle, FileXls, UploadSimple, WarningCircle } from '@phosphor-icons/react'
+import { ArrowLeft, CheckCircle, FileXls, Printer, UploadSimple, WarningCircle } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { formatMoney } from '@/lib/format/money'
 import { formatTicketNumber } from '@/lib/pawn/ticket-number'
@@ -67,7 +67,9 @@ async function call<T>(fields: Record<string, string | Blob>): Promise<T> {
   return json as T
 }
 
-export default function XpawnLoansImportContent() {
+export type XpawnLastRun = { id: string; finishedAt: string; ok: boolean }
+
+export default function XpawnLoansImportContent({ lastRun }: { lastRun: XpawnLastRun | null }) {
   const { t } = useI18n()
   const ti = t.xpawnImport
 
@@ -247,6 +249,21 @@ export default function XpawnLoansImportContent() {
         </Link>
         <h1 className="mt-2 font-display text-2xl font-bold text-foreground">{ti.title}</h1>
         <p className="text-sm text-muted">{ti.subtitle}</p>
+        {lastRun && step !== 'done' ? (
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+            {lastRun.ok ? <CheckCircle size={16} weight="fill" className="text-success" /> : <WarningCircle size={16} weight="fill" className="text-warning" />}
+            {ti.lastImport.replace('{date}', new Date(lastRun.finishedAt).toLocaleString())}
+            <a
+              href={`/api/imports/xpawn-loans/report?run=${lastRun.id}`}
+              target="_blank"
+              rel="noopener"
+              className="inline-flex items-center gap-1 text-blue hover:underline"
+            >
+              <Printer size={14} weight="bold" />
+              {ti.printReport}
+            </a>
+          </p>
+        ) : null}
       </div>
 
       {/* Step 1 — the three files */}
@@ -334,6 +351,17 @@ export default function XpawnLoansImportContent() {
             <Link href="/pawn" className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2">
               {ti.viewPawns}
             </Link>
+            {runId ? (
+              <a
+                href={`/api/imports/xpawn-loans/report?run=${runId}`}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-background"
+              >
+                <Printer size={16} weight="bold" />
+                {ti.printReport}
+              </a>
+            ) : null}
             <button type="button" onClick={reset} className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-background">
               {ti.importAgain}
             </button>

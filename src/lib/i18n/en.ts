@@ -6583,6 +6583,8 @@ export const en = {
     kFeesPaid: 'Fees paid',
     viewPawns: 'Open Pawns',
     importAgain: 'Import other files',
+    printReport: 'Print report',
+    lastImport: 'Last import finished {date}.',
     errors: {
       not_signed_in: 'Your session ended. Sign in again.',
       no_tenant: 'Choose a shop first.',

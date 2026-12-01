@@ -195,7 +195,7 @@ describe('templates', () => {
   it('offers saved then built-ins, with exactly one default', () => {
     const mine: TagTemplate = { ...BUILTIN_TEMPLATES[2], id: 'a', name: 'Mine', is_default: true }
     const c = templateChoices([mine], 'inventory')
-    expect(c.map((x) => x.key)).toEqual(['a', 'builtin:Rat-tail tag', 'builtin:Barbell tag', 'builtin:Rectangular label'])
+    expect(c.map((x) => x.key)).toEqual(['a', 'builtin:Rat-tail tag', 'builtin:Barbell tag', 'builtin:Rectangular label', 'builtin:DYMO 30373 rat-tail'])
     expect(c.filter((x) => x.isDefault).map((x) => x.key)).toEqual(['a'])
     expect(templateKey(BUILTIN_TEMPLATES[0])).toBe('builtin:Rat-tail tag')
   })

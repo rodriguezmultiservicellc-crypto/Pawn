@@ -53,6 +53,7 @@ const styles = StyleSheet.create({
     color: PALETTE.ink,
     letterSpacing: -0.2,
     marginTop: 1,
+    lineHeight: 1.3,
   },
   subline: {
     fontSize: 9,
@@ -146,6 +147,22 @@ const styles = StyleSheet.create({
     color: PALETTE.muted,
     textAlign: 'center',
   },
+  sectionHeading: {
+    fontSize: 9,
+    fontWeight: 700,
+    color: PALETTE.ink,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+    marginTop: 14,
+    marginBottom: 4,
+  },
+  sectionLine: {
+    flexDirection: 'row',
+    paddingVertical: 2,
+    paddingHorizontal: 4,
+  },
+  sectionLabel: { width: '45%', fontSize: 8, color: PALETTE.body },
+  sectionValue: { width: '55%', fontSize: 8, fontFamily: 'JetBrains Mono', color: PALETTE.ink },
   footer: {
     position: 'absolute',
     bottom: 18,
@@ -183,6 +200,13 @@ export type ReportPdfData<Row> = {
   rows: ReadonlyArray<Row>
   emptyMessage: string
   footerNote?: string
+  /** Label / value blocks printed after the table. */
+  sections?: ReadonlyArray<ReportPdfSection>
+}
+
+export type ReportPdfSection = {
+  heading: string
+  lines: ReadonlyArray<{ label: string; value: string }>
 }
 
 function alignStyle(a?: 'left' | 'right' | 'center') {
@@ -228,7 +252,8 @@ export default function ReportPDF<Row>({ data }: { data: ReportPdfData<Row> }) {
           </>
         ) : null}
 
-        <View style={styles.tableHeader} fixed>
+        {/* Repeated on every page for a long table — not when sections follow it. */}
+        <View style={styles.tableHeader} fixed={!data.sections?.length}>
           {data.columns.map((c, i) => (
             <Text
               key={i}
@@ -263,6 +288,18 @@ export default function ReportPDF<Row>({ data }: { data: ReportPdfData<Row> }) {
             </View>
           ))
         )}
+
+        {(data.sections ?? []).map((s, i) => (
+          <View key={i} wrap={false}>
+            <Text style={styles.sectionHeading}>{s.heading}</Text>
+            {s.lines.map((l, j) => (
+              <View key={j} style={styles.sectionLine}>
+                <Text style={styles.sectionLabel}>{l.label}</Text>
+                <Text style={styles.sectionValue}>{l.value}</Text>
+              </View>
+            ))}
+          </View>
+        ))}
 
         <View style={styles.footer} fixed>
           <Text>{data.footerNote ?? data.tenantLabel}</Text>
