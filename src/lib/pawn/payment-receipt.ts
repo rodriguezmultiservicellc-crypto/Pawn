@@ -122,7 +122,8 @@ export function paymentReceiptFacts(args: {
 
 type Labels = Dictionary['pawn']['detail']['receipt']
 
-function shopLines(t: PaymentReceiptDoc['tenant']): { name: string; address: string | null; city: string | null; phone: string | null } {
+/** The shop's header lines (DBA first). Shared with the layaway group receipt. */
+export function shopLines(t: PaymentReceiptDoc['tenant']): { name: string; address: string | null; city: string | null; phone: string | null } {
   const city = [t.city, [t.state, t.zip].filter(Boolean).join(' ')].filter((p) => p && p.trim()).join(', ')
   return { name: t.dba?.trim() || t.name, address: t.address?.trim() || null, city: city || null, phone: t.phone?.trim() || null }
 }
@@ -292,7 +293,8 @@ ${sections}
 .grand{margin-top:14pt}`, body)
 }
 
-const LETTER_CSS = `
+/** Letter receipt styles. Shared with the layaway group receipt. */
+export const LETTER_CSS = `
 @page{size:letter;margin:0.6in}
 body{font-family:Helvetica,Arial,sans-serif;font-size:12pt;line-height:1.4}
 .wrap{max-width:6.2in;margin:0 auto}

@@ -883,6 +883,11 @@ Never kill node processes by image name — always by PID.
     `layaway_add_payment()` as a single payment — any refusal pays nothing.
     Every payment of the group carries `layaway_payments.payment_group_id`.
     Never write a second way to book a layaway payment.
+    The visit prints ONE receipt: `/api/print/layaway-payments/<group id>`
+    (Letter / Thermal, `layawayGroupReceiptHtml` in
+    `src/lib/pos/layaway-group-receipt.ts`), built only from the recorded
+    payments; offered right after paying and reprinted from any of those
+    payments on the layaway page.
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

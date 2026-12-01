@@ -10,7 +10,7 @@ import {
   Calendar,
   Printer,
 } from '@phosphor-icons/react'
-import { PrintReceiptDialog } from '@/components/pos/PrintReceiptDialog'
+import { PrintReceiptDialog, ReceiptFormatDialog } from '@/components/pos/PrintReceiptDialog'
 import { PhotoViewer } from '@/components/uploads/PhotoViewer'
 import { ItemPhotoThumb } from '@/components/uploads/ItemPhotoThumb'
 import { useI18n } from '@/lib/i18n/context'
@@ -69,6 +69,8 @@ export type LayawayDetailPayment = {
   payment_method: PaymentMethod
   notes: string | null
   occurred_at: string
+  /** Paid together with other layaways of the customer (patches/0163). */
+  payment_group_id: string | null
 }
 
 export default function LayawayDetailContent({
@@ -101,6 +103,8 @@ export default function LayawayDetailContent({
     return res
   }
   const [showCancel, setShowCancel] = useState(false)
+  // Reprint of a combined receipt (layaways paid together).
+  const [groupPrint, setGroupPrint] = useState<string | null>(null)
   const [showReminder, setShowReminder] = useState(false)
 
   const isActive = layaway.status === 'active'
@@ -382,6 +386,16 @@ export default function LayawayDetailContent({
                     <div className="text-xs text-muted">{p.notes}</div>
                   ) : null}
                 </div>
+                {p.payment_group_id ? (
+                  <button
+                    type="button"
+                    onClick={() => setGroupPrint(p.payment_group_id)}
+                    className="inline-flex items-center gap-1 text-xs text-blue hover:underline"
+                  >
+                    <Printer size={12} weight="bold" />
+                    {t.pos.layaway.printCombined}
+                  </button>
+                ) : null}
                 <span className="rounded-full border border-border bg-background px-2 py-0.5 text-xs text-foreground">
                   {p.payment_method}
                 </span>
@@ -397,6 +411,13 @@ export default function LayawayDetailContent({
           defaultAmount={layaway.balance_remaining}
           onClose={() => setShowPay(false)}
           onSubmit={payThenPrint}
+        />
+      ) : null}
+      {groupPrint ? (
+        <ReceiptFormatDialog
+          body={t.pos.layaway.printCombined}
+          urlFor={(format) => `/api/print/layaway-payments/${groupPrint}?format=${format}`}
+          onClose={() => setGroupPrint(null)}
         />
       ) : null}
       {showCancel ? (

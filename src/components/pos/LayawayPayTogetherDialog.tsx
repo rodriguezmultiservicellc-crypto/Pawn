@@ -2,11 +2,12 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
-import { CashRegister, CheckCircle } from '@phosphor-icons/react'
+import { CashRegister, CheckCircle, Printer } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { PaymentMethod } from '@/types/database-aliases'
 import { payLayawaysTogetherAction, type PayTogetherResult } from '@/app/(staff)/pos/layaways/actions'
 import { Modal, Footer } from './Modal'
+import { ReceiptFormatDialog } from './PrintReceiptDialog'
 
 export type PayTogetherLayaway = {
   id: string
@@ -48,6 +49,8 @@ export function LayawayPayTogetherDialog({
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [notes, setNotes] = useState('')
   const [result, setResult] = useState<Extract<PayTogetherResult, { ok: true }> | null>(null)
+  // The combined receipt (one for the whole visit), offered the moment it is paid.
+  const [printing, setPrinting] = useState(false)
 
   const lines = layaways.map((l) => {
     const raw = amounts[l.id] ?? ''
@@ -74,11 +77,22 @@ export function LayawayPayTogetherDialog({
         return
       }
       setResult(res)
+      setPrinting(true)
       onPaid()
     })
   }
 
   if (result) {
+    const paidTotal = result.payments.reduce((s, p) => s + Math.round(p.amount * 100), 0) / 100
+    if (printing) {
+      return (
+        <ReceiptFormatDialog
+          body={tl.combinedReceiptBody.replace('{n}', String(result.payments.length)).replace('{total}', money(paidTotal))}
+          urlFor={(format) => `/api/print/layaway-payments/${result.groupId}?format=${format}`}
+          onClose={() => setPrinting(false)}
+        />
+      )
+    }
     return (
       <Modal title={tl.payTogetherDone} onClose={onClose} size="lg">
         <ul className="space-y-2">
@@ -104,6 +118,14 @@ export function LayawayPayTogetherDialog({
           })}
         </ul>
         <Footer>
+          <button
+            type="button"
+            onClick={() => setPrinting(true)}
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-4 py-2 text-sm text-foreground hover:bg-background"
+          >
+            <Printer size={14} weight="bold" />
+            {tl.printReceipt}
+          </button>
           <button type="button" onClick={onClose} className="rounded-md bg-gold px-4 py-2 text-sm font-medium text-navy hover:bg-gold-2">
             {tl.done}
           </button>

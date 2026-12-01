@@ -64,7 +64,7 @@ export default async function LayawayDetailPage(props: {
     ctx.supabase
       .from('layaway_payments')
       .select(
-        'id, amount, payment_method, card_present_status, notes, occurred_at',
+        'id, amount, payment_method, card_present_status, notes, occurred_at, payment_group_id',
       )
       .eq('layaway_id', lay.id)
       .is('deleted_at', null)
@@ -95,6 +95,7 @@ export default async function LayawayDetailPage(props: {
     payment_method: p.payment_method as PaymentMethod,
     notes: p.notes,
     occurred_at: p.occurred_at,
+    payment_group_id: p.payment_group_id,
   }))
 
   const c = (lay as unknown as {
