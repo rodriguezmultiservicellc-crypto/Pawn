@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   PUBLIC_CATALOG_COLUMNS,
+  PUBLIC_CATALOG_SOCIAL_COLUMNS,
   escapeIlikeLiteral,
   resolveCatalogPagination,
 } from './tenant-resolver'
@@ -32,6 +33,10 @@ describe('PUBLIC_CATALOG_COLUMNS', () => {
     for (const f of FORBIDDEN) {
       expect(cols, `"${f}" must not be in PUBLIC_CATALOG_COLUMNS`).not.toContain(f)
     }
+  })
+
+  it('the item page adds only the two social links', () => {
+    expect(PUBLIC_CATALOG_SOCIAL_COLUMNS.split(',').map((c) => c.trim())).toEqual(['tiktok_url', 'instagram_url'])
   })
 
   it('includes the columns the catalog renders', () => {

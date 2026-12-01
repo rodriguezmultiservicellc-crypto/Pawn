@@ -9892,6 +9892,7 @@ export type Database = {
           created_at: string | null
           description: string | null
           id: string | null
+          instagram_url: string | null
           karat: string | null
           list_price: number | null
           metal: Database["public"]["Enums"]["metal_type"] | null
@@ -9899,6 +9900,7 @@ export type Database = {
           serial_number: string | null
           sku: string | null
           tenant_id: string | null
+          tiktok_url: string | null
           updated_at: string | null
           weight_dwt: number | null
           weight_grams: number | null

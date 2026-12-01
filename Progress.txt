@@ -60,11 +60,11 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 92 (2026-12-01, saved ~18:20 ET), items 773-776.
+  Last session:   Session 92 (2026-12-01, saved ~18:20 ET), items 773-777.
                   Context budget at save: ~45%.
                   ONE MIGRATION, APPLIED TO THE LIVE DB after a rolled-back
                   dry run, no RLS policy touched: 0167 (inventory_items
-                  tiktok_url / instagram_url). CLAUDE.md rule 42 note (live
+                  tiktok_url / instagram_url) + 0168 (store page view). CLAUDE.md rule 42 note (live
                   pay link from the shop's phone). main ==
                   feature/sol-pawn-brief. Nothing is half-built.
                   DYMO 30373: the head FOLDS in half along the tail, so the
@@ -2083,6 +2083,13 @@ sessions are there.)
        message EN then ES (liveSale.shareMessage from both dictionaries,
        shop = tenants.dba || name). sharePhoneDigits: 10 digits = US +1,
        + / 00 = international 8-15. Nothing stored, no dispatchMessage.
+  777. STORE PAGE SHOWS THE SOCIAL LINKS (patches/0168). public_catalog_items
+       view re-created as in 0153 + tiktok_url, instagram_url appended (same
+       filters, grants kept; dry run: 18 columns, anon select, 3,273 rows
+       unchanged). Read on the item page only
+       (PUBLIC_CATALOG_SOCIAL_COLUMNS in fetchPublicCatalogItem, re-checked
+       with socialLinkHost); "See it on video" → Watch on TikTok / See on
+       Instagram buttons under the stones. Page revalidates every 60 s.
 
 ================================================================================
 PENDING — NEXT UP
@@ -2097,7 +2104,7 @@ PENDING — NEXT UP
     SESSION 92: Eddy pastes a TikTok / Instagram link on an item (badges on
     the item page) and tries Send on a live hold from the shop's phone
     (Text + WhatsApp). Open question for later: show the social links on
-    the public store page?
+    the public store page? DONE (0168).
     SESSION 91 (2026-12-01): Eddy tries on the live site — a real "Pay
     selected" on two layaways and its combined receipt (never printed from a
     real group yet), Void on a layaway payment, the layaway Customer link

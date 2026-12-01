@@ -7,8 +7,10 @@ import {
   CaretLeft,
   CaretRight,
   EnvelopeSimple,
+  InstagramLogo,
   Phone,
   Storefront,
+  TiktokLogo,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type {
@@ -175,6 +177,37 @@ export default function CatalogItemContent({
             {/* Stones */}
             {stones.length > 0 ? (
               <StonesTable stones={stones} dict={dict} />
+            ) : null}
+
+            {/* The shop's TikTok / Instagram post of this piece (patches/0167-0168). */}
+            {item.tiktok_url || item.instagram_url ? (
+              <div className="space-y-2">
+                <p className="text-sm font-semibold text-foreground">{dict.seeItOn}</p>
+                <div className="flex flex-wrap gap-2">
+                  {item.tiktok_url ? (
+                    <a
+                      href={item.tiktok_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:border-blue"
+                    >
+                      <TiktokLogo size={18} weight="bold" />
+                      {dict.watchOnTiktok}
+                    </a>
+                  ) : null}
+                  {item.instagram_url ? (
+                    <a
+                      href={item.instagram_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:border-blue"
+                    >
+                      <InstagramLogo size={18} weight="bold" />
+                      {dict.seeOnInstagram}
+                    </a>
+                  ) : null}
+                </div>
+              </div>
             ) : null}
 
             {/* CTAs */}

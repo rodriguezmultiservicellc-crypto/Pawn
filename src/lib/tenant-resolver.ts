@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { socialLinkHost } from '@/lib/validations/inventory'
 import {
   INVENTORY_PHOTOS_BUCKET,
   getSignedUrl,
@@ -274,6 +275,9 @@ export async function fetchPublicTenant(
 export const PUBLIC_CATALOG_COLUMNS =
   'id, sku, description, category, brand, model, serial_number, metal, karat, weight_grams, weight_dwt, list_price, created_at, condition'
 
+/** Read on the item page only (patches/0168): the shop's own public posts. */
+export const PUBLIC_CATALOG_SOCIAL_COLUMNS = 'tiktok_url, instagram_url'
+
 /**
  * Escape `%`, `_`, and `\` for use in a Postgres ILIKE pattern. The
  * caller wraps the result in `%...%`. Same shape as the staff inventory
@@ -389,6 +393,9 @@ export type PublicCatalogItem = {
   // Detail variant only.
   photos?: PublicCatalogPhoto[]
   stones?: PublicCatalogStone[]
+  /** The shop's TikTok / Instagram post of this piece (patches/0167-0168). */
+  tiktok_url?: string | null
+  instagram_url?: string | null
 }
 
 export type PublicCatalogListItem = PublicCatalogItem & {
@@ -521,7 +528,7 @@ export async function fetchPublicCatalogItem(args: {
 
   const { data: rawRow } = await supabase
     .from('public_catalog_items')
-    .select(PUBLIC_CATALOG_COLUMNS)
+    .select(`${PUBLIC_CATALOG_COLUMNS}, ${PUBLIC_CATALOG_SOCIAL_COLUMNS}` as const)
     .eq('tenant_id', args.tenantId)
     .eq('sku', args.sku)
     .maybeSingle()
@@ -593,6 +600,11 @@ export async function fetchPublicCatalogItem(args: {
     condition: base.condition,
     photos,
     stones,
+    // Checked again here though 0167's CHECK holds them: a public page
+    // only ever links to the network's own https site.
+    tiktok_url: rawRow?.tiktok_url && socialLinkHost(rawRow.tiktok_url, 'tiktok.com') ? rawRow.tiktok_url : null,
+    instagram_url:
+      rawRow?.instagram_url && socialLinkHost(rawRow.instagram_url, 'instagram.com') ? rawRow.instagram_url : null,
   }
 }
 
