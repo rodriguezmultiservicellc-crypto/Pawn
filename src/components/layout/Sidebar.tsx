@@ -39,6 +39,10 @@ import {
   ListChecks,
   Globe,
   Broadcast,
+  ShieldCheck,
+  BookOpen,
+  ArrowSquareIn,
+  ArrowSquareOut,
   Plus,
   Truck,
 } from '@phosphor-icons/react'
@@ -78,6 +82,8 @@ type Modules = {
   has_pawn: boolean
   has_repair: boolean
   has_retail: boolean
+  /** Firearms / FFL (tenants.has_firearms): the FFL group. */
+  has_firearms: boolean
 }
 
 type Tenant = {
@@ -119,7 +125,7 @@ function serverFalse(): boolean {
   return false
 }
 
-type GroupId = 'inventory' | 'pos' | 'pawns' | 'repair' | 'tools'
+type GroupId = 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'tools'
 
 const GROUPS_KEY = 'pawn.sidebar.groups.closed'
 const GROUPS_EVENT = 'pawn:sidebar-groups'
@@ -498,6 +504,44 @@ export function Sidebar({
       label: t.nav.quotes,
       icon: <Sparkle size={16} weight="regular" />,
       visible: modules.has_repair,
+      child: true,
+    },
+    // FFL (Eddy, 2026-11-30): the gun log and transfers between licensees
+    // (patches/0153). Shops with firearms on (tenants.has_firearms).
+    {
+      kind: 'item',
+      href: '#ffl',
+      group: 'ffl',
+      label: t.nav.ffl,
+      icon: <ShieldCheck size={18} weight="regular" />,
+      visible: modules.has_firearms && canSeeCounts,
+      heading: true,
+    },
+    {
+      kind: 'item',
+      href: '/ffl',
+      group: 'ffl',
+      label: t.nav.gunLog,
+      icon: <BookOpen size={16} weight="regular" />,
+      visible: modules.has_firearms && canSeeCounts,
+      child: true,
+    },
+    {
+      kind: 'item',
+      href: '/ffl/transfers/in',
+      group: 'ffl',
+      label: t.nav.transferIn,
+      icon: <ArrowSquareIn size={16} weight="regular" />,
+      visible: modules.has_firearms && canSeeCounts,
+      child: true,
+    },
+    {
+      kind: 'item',
+      href: '/ffl/transfers/out',
+      group: 'ffl',
+      label: t.nav.transferOut,
+      icon: <ArrowSquareOut size={16} weight="regular" />,
+      visible: modules.has_firearms && canSeeCounts,
       child: true,
     },
 

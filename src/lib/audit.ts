@@ -233,6 +233,14 @@ export type AuditAction =
   | 'online_order_advance'
   // Live sale (patches/0152): a clerk held a piece for a TikTok buyer.
   | 'live_hold'
+  // FFL gun log (patches/0153): the book is written by the database; these
+  // record who asked for each staff step.
+  | 'ffl_release'
+  | 'ffl_sale_check'
+  | 'ffl_transfer_in'
+  | 'ffl_transfer_out'
+  | 'ffl_correction'
+  | 'ffl_license'
 
 export async function logAudit(args: {
   tenantId: string

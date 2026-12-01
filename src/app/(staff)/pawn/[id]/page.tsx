@@ -21,6 +21,7 @@ import { allPhotoPaths } from '@/lib/uploads/intake-photos'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { pawnTrackingUrl } from '@/lib/pawn/public-link'
 import { TransactionMessages } from '@/components/comms/TransactionMessages'
+import { FirearmReleaseCard } from '@/components/ffl/FirearmPanels'
 
 type Params = Promise<{ id: string }>
 
@@ -255,6 +256,7 @@ export default async function PawnLoanDetailPage(props: {
           role={ctx.tenantRole}
         />
       }
+      firearms={<FirearmReleaseCard tenantId={ctx.tenantId} loanId={loan.id} loanStatus={loan.status} />}
       loan={view}
       collateral={collateral}
       events={events}

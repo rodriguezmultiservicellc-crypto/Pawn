@@ -23,6 +23,7 @@ import {
   toMoney,
 } from '@/lib/pawn/math'
 import { inventoryDetailsFromCollateral } from '@/lib/pawn/forfeit-inventory'
+import { firearmInventoryFields } from '@/lib/ffl/firearm'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   recordEarnClawback,
@@ -932,7 +933,8 @@ export async function forfeitLoanAction(
        electronic_brand, electronic_model, electronic_serial,
        tool_brand, tool_model, tool_serial,
        general_brand, general_model, general_serial,
-       firearm_make, firearm_model, firearm_serial_number`,
+       firearm_make, firearm_model, firearm_serial_number,
+       pawn_category_slug, firearm_type, firearm_caliber, firearm_importer`,
     )
     .eq('loan_id', loan.id)
     .is('deleted_at', null)
@@ -964,6 +966,10 @@ export async function forfeitLoanAction(
         list_price: null,
         source: 'pawn_forfeit',
         source_loan_id: loan.id,
+        // A forfeited firearm keeps its gun-log line (patches/0153): the
+        // database links the line to this row by the collateral item.
+        source_collateral_item_id: item.id,
+        ...firearmInventoryFields(item),
         acquired_at: todayInTimezone(rules.timezone),
         acquired_cost: item.est_value ?? 0,
         location: 'safe',

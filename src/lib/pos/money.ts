@@ -35,6 +35,10 @@ export const SALE_MONEY_ERRORS = [
   'inventory_out_of_stock',
   // patches/0152: the piece is held for an online order / live sale.
   'inventory_reserved',
+  // patches/0153: a firearm needs a customer and a 4473 + NICS before it sells.
+  'ffl_4473_required',
+  'ffl_customer_required',
+  'ffl_firearm_status',
   'use_store_credit_redeem',
   'bad_amount',
   'card_needs_payment_intent',
@@ -63,6 +67,12 @@ export function posErrorKey(err: SaleMoneyError): string {
       return 'inventoryOutOfStock'
     case 'inventory_reserved':
       return 'inventoryReserved'
+    case 'ffl_4473_required':
+      return 'firearmCheckRequired'
+    case 'ffl_customer_required':
+      return 'firearmCustomerRequired'
+    case 'ffl_firearm_status':
+      return 'firearmStatus'
     case 'no_open_session':
       return 'noOpenSession'
     case 'cart_empty':

@@ -169,6 +169,7 @@ export default function PawnLoanDetail({
   envelopeChoices,
   customerLink,
   messages,
+  firearms,
 }: {
   loan: LoanView
   collateral: LoanCollateralView[]
@@ -190,6 +191,8 @@ export default function PawnLoanDetail({
   customerLink: string | null
   /** The Messages panel (TransactionMessages, rendered by the page). */
   messages?: React.ReactNode
+  /** The ticket's firearms on the gun log + Release (FirearmReleaseCard, patches/0153). */
+  firearms?: React.ReactNode
 }) {
   const { t } = useI18n()
   const [dialog, setDialog] = useState<DialogKind>(null)
@@ -443,6 +446,7 @@ export default function PawnLoanDetail({
               ) : null
             }
           />
+          {firearms ? <div className="mt-6">{firearms}</div> : null}
           {messages ? <div className="mt-6">{messages}</div> : null}
         </div>
       </div>

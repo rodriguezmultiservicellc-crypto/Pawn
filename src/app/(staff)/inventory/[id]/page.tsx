@@ -13,6 +13,7 @@ import { isSolidMetal } from '@/lib/spot-prices/purity'
 import { loadInventoryTargetMargin } from '@/lib/inventory/pricing'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isEbayConnected } from '@/lib/ebay/auth'
+import { FirearmSaleCard } from '@/components/ffl/FirearmPanels'
 import {
   defaultCommissionPct,
   isConsignmentEnabled,
@@ -47,7 +48,7 @@ export default async function InventoryItemPage(props: {
   const { data: item } = await ctx.supabase
     .from('inventory_items')
     .select(
-      'id, tenant_id, sku, sku_number, description, category, brand, model, serial_number, metal, karat, weight_grams, weight_dwt, condition, coating, finish, jewelry_size, shelf_location, legacy_code, wholesale_price, cost_basis, list_price, sale_price, sold_at, source, source_vendor, acquired_at, acquired_cost, hold_until, location, status, notes, staff_memo, tags, is_hidden_from_catalog, consignor_id, consignment_commission_pct, consignment_min_price, consignment_expires_on, import_source, created_at, updated_at',
+      'id, tenant_id, sku, sku_number, description, category, brand, model, serial_number, metal, karat, weight_grams, weight_dwt, condition, coating, finish, jewelry_size, shelf_location, legacy_code, wholesale_price, cost_basis, list_price, sale_price, sold_at, source, source_vendor, acquired_at, acquired_cost, hold_until, location, status, notes, staff_memo, tags, is_hidden_from_catalog, consignor_id, consignment_commission_pct, consignment_min_price, consignment_expires_on, import_source, is_firearm, created_at, updated_at',
     )
     .eq('id', id)
     .eq('tenant_id', ctx.tenantId)
@@ -217,6 +218,7 @@ export default async function InventoryItemPage(props: {
     <InventoryDetail
       item={item}
       usedOnRepair={usedOnRepair}
+      firearm={item.is_firearm ? <FirearmSaleCard tenantId={item.tenant_id} itemId={item.id} /> : null}
       photos={photos}
       stones={stones}
       melt={melt}

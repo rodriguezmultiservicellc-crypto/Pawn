@@ -777,6 +777,37 @@ Never kill node processes by image name — always by PID.
     - The preview flags a receipt that matches a Sol Pawn sale (same total,
       15 minutes) and leaves it out by default — rung twice = counted twice.
 
+42. **A held piece is held in the database; a live sale is an online order**
+    (patches/0152; Eddy, 2026-11-30). `inventory_items.reserved_order_id`
+    blocks every status change (`inventory_reserved_guard`) — only the
+    order's own functions clear it. POS > Live sale holds a piece for a
+    TikTok username (`live_order_hold`, `online_orders.source = 'live'`); the
+    buyer pays on `/s/<slug>/order/<token>`. Every online order is priced by
+    ONE function, `online_order_quote()` (store reserve and live checkout).
+    A Checkout session on a live hold is EXPIRED at Stripe before it is
+    detached (`liveCheckout`, webhook) — never forget a payable session.
+
+43. **The gun log (FFL A&D book) is written by the database only**
+    (patches/0153-0154; Eddy, 2026-11-30, built before the shop holds an
+    FFL — confirm 27 CFR 478.125(e) / ATF Rul. 2016-1 / Florida rules with
+    ATF or counsel before go-live). `ffl_book` = one line per firearm.
+    Switch: `tenants.has_firearms`.
+    - Writers: pawn of a Firearms item (trigger on loan_collateral_items),
+      buy (`is_firearm` + `acquired_from_customer_id`, trigger), forfeit
+      links the line (`source_collateral_item_id`), `ffl_release_redeemed`
+      (redemption = 4473 + NICS when the gun is handed over, NEVER on
+      payoff — a payoff can arrive online), sale (trigger when a firearm
+      becomes sold: customer + `ffl_sale_checks` row required),
+      `ffl_transfer_in` / `ffl_transfer_out`, pawn void (line voided).
+    - No delete, no edit: `ffl_book_correct()` writes old / new / reason to
+      `ffl_book_corrections`. A firearm on the book cannot be scrapped,
+      deleted, shop-transferred, or reserved online / on a live.
+    - Every inventory writer that may create a firearm passes
+      `firearmInventoryFields()` (`src/lib/ffl/firearm.ts`). The four ffl_*
+      tables: RLS on, NO policy — read through `src/lib/ffl/server.ts`
+      after `fflContext()`. License copies: private bucket `ffl-documents`,
+      service role only.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

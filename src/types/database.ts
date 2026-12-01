@@ -2621,6 +2621,401 @@ export type Database = {
           },
         ]
       }
+      ffl_book: {
+        Row: {
+          acq_address: string | null
+          acq_collateral_item_id: string | null
+          acq_customer_id: string | null
+          acq_ffl_number: string | null
+          acq_kind: string
+          acq_loan_id: string | null
+          acq_name: string
+          acq_transfer_id: string | null
+          acquired_on: string
+          caliber: string | null
+          created_at: string
+          created_by: string | null
+          disp_address: string | null
+          disp_customer_id: string | null
+          disp_ffl_number: string | null
+          disp_kind: string | null
+          disp_loan_id: string | null
+          disp_name: string | null
+          disp_sale_id: string | null
+          disp_transfer_id: string | null
+          disposed_by: string | null
+          disposed_on: string | null
+          firearm_type: string | null
+          form_4473_number: string | null
+          id: string
+          importer: string | null
+          inventory_item_id: string | null
+          line_number: number
+          manufacturer: string | null
+          model: string | null
+          nics_transaction_number: string | null
+          serial_number: string | null
+          tenant_id: string
+          void_reason: string | null
+          voided_at: string | null
+        }
+        Insert: {
+          acq_address?: string | null
+          acq_collateral_item_id?: string | null
+          acq_customer_id?: string | null
+          acq_ffl_number?: string | null
+          acq_kind: string
+          acq_loan_id?: string | null
+          acq_name: string
+          acq_transfer_id?: string | null
+          acquired_on: string
+          caliber?: string | null
+          created_at?: string
+          created_by?: string | null
+          disp_address?: string | null
+          disp_customer_id?: string | null
+          disp_ffl_number?: string | null
+          disp_kind?: string | null
+          disp_loan_id?: string | null
+          disp_name?: string | null
+          disp_sale_id?: string | null
+          disp_transfer_id?: string | null
+          disposed_by?: string | null
+          disposed_on?: string | null
+          firearm_type?: string | null
+          form_4473_number?: string | null
+          id?: string
+          importer?: string | null
+          inventory_item_id?: string | null
+          line_number: number
+          manufacturer?: string | null
+          model?: string | null
+          nics_transaction_number?: string | null
+          serial_number?: string | null
+          tenant_id: string
+          void_reason?: string | null
+          voided_at?: string | null
+        }
+        Update: {
+          acq_address?: string | null
+          acq_collateral_item_id?: string | null
+          acq_customer_id?: string | null
+          acq_ffl_number?: string | null
+          acq_kind?: string
+          acq_loan_id?: string | null
+          acq_name?: string
+          acq_transfer_id?: string | null
+          acquired_on?: string
+          caliber?: string | null
+          created_at?: string
+          created_by?: string | null
+          disp_address?: string | null
+          disp_customer_id?: string | null
+          disp_ffl_number?: string | null
+          disp_kind?: string | null
+          disp_loan_id?: string | null
+          disp_name?: string | null
+          disp_sale_id?: string | null
+          disp_transfer_id?: string | null
+          disposed_by?: string | null
+          disposed_on?: string | null
+          firearm_type?: string | null
+          form_4473_number?: string | null
+          id?: string
+          importer?: string | null
+          inventory_item_id?: string | null
+          line_number?: number
+          manufacturer?: string | null
+          model?: string | null
+          nics_transaction_number?: string | null
+          serial_number?: string | null
+          tenant_id?: string
+          void_reason?: string | null
+          voided_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ffl_book_acq_collateral_item_id_fkey"
+            columns: ["acq_collateral_item_id"]
+            isOneToOne: true
+            referencedRelation: "loan_collateral_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_book_acq_customer_id_fkey"
+            columns: ["acq_customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_book_acq_loan_id_fkey"
+            columns: ["acq_loan_id"]
+            isOneToOne: false
+            referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_book_acq_transfer_id_fkey"
+            columns: ["acq_transfer_id"]
+            isOneToOne: false
+            referencedRelation: "ffl_transfers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_book_disp_customer_id_fkey"
+            columns: ["disp_customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_book_disp_loan_id_fkey"
+            columns: ["disp_loan_id"]
+            isOneToOne: false
+            referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_book_disp_sale_id_fkey"
+            columns: ["disp_sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_book_disp_transfer_id_fkey"
+            columns: ["disp_transfer_id"]
+            isOneToOne: false
+            referencedRelation: "ffl_transfers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_book_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: true
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_book_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: true
+            referencedRelation: "public_catalog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_book_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_book_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ffl_book_corrections: {
+        Row: {
+          book_id: string
+          created_at: string
+          field: string
+          id: string
+          new_value: string | null
+          old_value: string | null
+          reason: string
+          tenant_id: string
+          user_id: string | null
+        }
+        Insert: {
+          book_id: string
+          created_at?: string
+          field: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          reason: string
+          tenant_id: string
+          user_id?: string | null
+        }
+        Update: {
+          book_id?: string
+          created_at?: string
+          field?: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          reason?: string
+          tenant_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ffl_book_corrections_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "ffl_book"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_book_corrections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_book_corrections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ffl_sale_checks: {
+        Row: {
+          checked_at: string
+          checked_by: string | null
+          customer_id: string
+          form_4473_number: string
+          id: string
+          inventory_item_id: string
+          nics_transaction_number: string
+          tenant_id: string
+          used_at: string | null
+        }
+        Insert: {
+          checked_at?: string
+          checked_by?: string | null
+          customer_id: string
+          form_4473_number: string
+          id?: string
+          inventory_item_id: string
+          nics_transaction_number: string
+          tenant_id: string
+          used_at?: string | null
+        }
+        Update: {
+          checked_at?: string
+          checked_by?: string | null
+          customer_id?: string
+          form_4473_number?: string
+          id?: string
+          inventory_item_id?: string
+          nics_transaction_number?: string
+          tenant_id?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ffl_sale_checks_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_sale_checks_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_sale_checks_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_sale_checks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_sale_checks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ffl_transfers: {
+        Row: {
+          carrier: string | null
+          created_at: string
+          created_by: string | null
+          direction: string
+          id: string
+          license_copy_path: string | null
+          notes: string | null
+          other_address: string
+          other_ffl_number: string
+          other_name: string
+          tenant_id: string
+          tracking_number: string | null
+          transfer_date: string
+          transfer_number: string
+        }
+        Insert: {
+          carrier?: string | null
+          created_at?: string
+          created_by?: string | null
+          direction: string
+          id?: string
+          license_copy_path?: string | null
+          notes?: string | null
+          other_address: string
+          other_ffl_number: string
+          other_name: string
+          tenant_id: string
+          tracking_number?: string | null
+          transfer_date: string
+          transfer_number: string
+        }
+        Update: {
+          carrier?: string | null
+          created_at?: string
+          created_by?: string | null
+          direction?: string
+          id?: string
+          license_copy_path?: string | null
+          notes?: string | null
+          other_address?: string
+          other_ffl_number?: string
+          other_name?: string
+          tenant_id?: string
+          tracking_number?: string | null
+          transfer_date?: string
+          transfer_number?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ffl_transfers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_transfers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_item_photos: {
         Row: {
           byte_size: number | null
@@ -2782,6 +3177,7 @@ export type Database = {
         Row: {
           acquired_at: string
           acquired_cost: number | null
+          acquired_from_customer_id: string | null
           brand: string | null
           category: Database["public"]["Enums"]["inventory_category"]
           coating: Database["public"]["Enums"]["inventory_coating"]
@@ -2796,10 +3192,14 @@ export type Database = {
           deleted_at: string | null
           description: string
           finish: string | null
+          firearm_caliber: string | null
+          firearm_importer: string | null
+          firearm_type: string | null
           hold_until: string | null
           id: string
           import_ref: string | null
           import_source: string | null
+          is_firearm: boolean
           is_hidden_from_catalog: boolean
           jewelry_size: string | null
           karat: string | null
@@ -2820,6 +3220,7 @@ export type Database = {
           sku_number: number
           sold_at: string | null
           source: Database["public"]["Enums"]["inventory_source"]
+          source_collateral_item_id: string | null
           source_loan_id: string | null
           source_repair_id: string | null
           source_vendor: string | null
@@ -2837,6 +3238,7 @@ export type Database = {
         Insert: {
           acquired_at?: string
           acquired_cost?: number | null
+          acquired_from_customer_id?: string | null
           brand?: string | null
           category?: Database["public"]["Enums"]["inventory_category"]
           coating?: Database["public"]["Enums"]["inventory_coating"]
@@ -2851,10 +3253,14 @@ export type Database = {
           deleted_at?: string | null
           description: string
           finish?: string | null
+          firearm_caliber?: string | null
+          firearm_importer?: string | null
+          firearm_type?: string | null
           hold_until?: string | null
           id?: string
           import_ref?: string | null
           import_source?: string | null
+          is_firearm?: boolean
           is_hidden_from_catalog?: boolean
           jewelry_size?: string | null
           karat?: string | null
@@ -2875,6 +3281,7 @@ export type Database = {
           sku_number: number
           sold_at?: string | null
           source: Database["public"]["Enums"]["inventory_source"]
+          source_collateral_item_id?: string | null
           source_loan_id?: string | null
           source_repair_id?: string | null
           source_vendor?: string | null
@@ -2892,6 +3299,7 @@ export type Database = {
         Update: {
           acquired_at?: string
           acquired_cost?: number | null
+          acquired_from_customer_id?: string | null
           brand?: string | null
           category?: Database["public"]["Enums"]["inventory_category"]
           coating?: Database["public"]["Enums"]["inventory_coating"]
@@ -2906,10 +3314,14 @@ export type Database = {
           deleted_at?: string | null
           description?: string
           finish?: string | null
+          firearm_caliber?: string | null
+          firearm_importer?: string | null
+          firearm_type?: string | null
           hold_until?: string | null
           id?: string
           import_ref?: string | null
           import_source?: string | null
+          is_firearm?: boolean
           is_hidden_from_catalog?: boolean
           jewelry_size?: string | null
           karat?: string | null
@@ -2930,6 +3342,7 @@ export type Database = {
           sku_number?: number
           sold_at?: string | null
           source?: Database["public"]["Enums"]["inventory_source"]
+          source_collateral_item_id?: string | null
           source_loan_id?: string | null
           source_repair_id?: string | null
           source_vendor?: string | null
@@ -2945,6 +3358,13 @@ export type Database = {
           wholesale_price?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "inventory_items_acquired_from_customer_id_fkey"
+            columns: ["acquired_from_customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "inventory_items_consignor_id_fkey"
             columns: ["consignor_id"]
@@ -2971,6 +3391,13 @@ export type Database = {
             columns: ["reserved_order_id"]
             isOneToOne: false
             referencedRelation: "online_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_items_source_collateral_item_id_fkey"
+            columns: ["source_collateral_item_id"]
+            isOneToOne: false
+            referencedRelation: "loan_collateral_items"
             referencedColumns: ["id"]
           },
           {
@@ -4043,6 +4470,7 @@ export type Database = {
           firearm_caliber: string | null
           firearm_capacity: number | null
           firearm_finish: string | null
+          firearm_importer: string | null
           firearm_make: string | null
           firearm_model: string | null
           firearm_number_of_barrels: number | null
@@ -4094,6 +4522,7 @@ export type Database = {
           firearm_caliber?: string | null
           firearm_capacity?: number | null
           firearm_finish?: string | null
+          firearm_importer?: string | null
           firearm_make?: string | null
           firearm_model?: string | null
           firearm_number_of_barrels?: number | null
@@ -4145,6 +4574,7 @@ export type Database = {
           firearm_caliber?: string | null
           firearm_capacity?: number | null
           firearm_finish?: string | null
+          firearm_importer?: string | null
           firearm_make?: string | null
           firearm_model?: string | null
           firearm_number_of_barrels?: number | null
@@ -8355,6 +8785,9 @@ export type Database = {
           dba: string | null
           default_currency: string
           email: string | null
+          ffl_expires_on: string | null
+          ffl_license_type: string | null
+          ffl_number: string | null
           has_firearms: boolean
           has_pawn: boolean
           has_repair: boolean
@@ -8393,6 +8826,9 @@ export type Database = {
           dba?: string | null
           default_currency?: string
           email?: string | null
+          ffl_expires_on?: string | null
+          ffl_license_type?: string | null
+          ffl_number?: string | null
           has_firearms?: boolean
           has_pawn?: boolean
           has_repair?: boolean
@@ -8431,6 +8867,9 @@ export type Database = {
           dba?: string | null
           default_currency?: string
           email?: string | null
+          ffl_expires_on?: string | null
+          ffl_license_type?: string | null
+          ffl_number?: string | null
           has_firearms?: boolean
           has_pawn?: boolean
           has_repair?: boolean
@@ -9190,6 +9629,73 @@ export type Database = {
       delete_tenant_cascade: {
         Args: { p_tenant_id: string }
         Returns: undefined
+      }
+      ffl_book_correct: {
+        Args: {
+          p_book_id: string
+          p_field: string
+          p_reason: string
+          p_tenant_id: string
+          p_user_id: string
+          p_value: string
+        }
+        Returns: undefined
+      }
+      ffl_customer_address: { Args: { p_customer_id: string }; Returns: string }
+      ffl_customer_name: { Args: { p_customer_id: string }; Returns: string }
+      ffl_record_sale_check: {
+        Args: {
+          p_customer_id: string
+          p_form_4473: string
+          p_item_id: string
+          p_nics: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      ffl_release_redeemed: {
+        Args: {
+          p_form_4473: string
+          p_loan_id: string
+          p_nics: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: number
+      }
+      ffl_shop_today: { Args: { p_tenant_id: string }; Returns: string }
+      ffl_transfer_in: {
+        Args: {
+          p_address: string
+          p_carrier: string
+          p_date: string
+          p_ffl: string
+          p_items: Json
+          p_license_path: string
+          p_name: string
+          p_notes: string
+          p_tenant_id: string
+          p_tracking: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      ffl_transfer_out: {
+        Args: {
+          p_address: string
+          p_carrier: string
+          p_date: string
+          p_ffl: string
+          p_item_ids: string[]
+          p_license_path: string
+          p_name: string
+          p_notes: string
+          p_tenant_id: string
+          p_tracking: string
+          p_user_id: string
+        }
+        Returns: string
       }
       get_my_customer_id: { Args: never; Returns: string }
       get_tenant_secret: {

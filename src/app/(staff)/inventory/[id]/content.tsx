@@ -246,7 +246,10 @@ export default function InventoryDetail({
   tagChoices,
   justSaved = false,
   usedOnRepair = null,
+  firearm = null,
 }: {
+  /** A firearm: its gun-log line + the buyer's 4473 before sale (FirearmSaleCard, patches/0153). */
+  firearm?: React.ReactNode
   /** The repair ticket this item went into as a part (status used_in_repair). */
   usedOnRepair?: { id: string; ticket_number: string } | null
   /** Set when the piece came from an import (source + shop-day date). */
@@ -413,6 +416,8 @@ export default function InventoryDetail({
           ) : null}
         </p>
       ) : null}
+
+      {firearm}
 
       <PhotosPanel itemId={item.id} photos={photos} />
 

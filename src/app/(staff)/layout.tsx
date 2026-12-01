@@ -44,7 +44,7 @@ export default async function StaffLayout({
   const { data: accessibleTenants } = await ctx.supabase
     .from('tenants')
     .select(
-      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail',
+      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms',
     )
     .order('name')
 
@@ -59,6 +59,7 @@ export default async function StaffLayout({
     has_pawn: activeTenant?.has_pawn ?? false,
     has_repair: activeTenant?.has_repair ?? false,
     has_retail: activeTenant?.has_retail ?? false,
+    has_firearms: activeTenant?.has_firearms ?? false,
   }
 
   const sidebarTenant = activeTenant

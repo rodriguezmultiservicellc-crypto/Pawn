@@ -19,6 +19,7 @@ import {
 } from '@/lib/pawn/intake-form'
 import { collateralSnapshot } from '@/lib/pawn/collateral-snapshot'
 import { inventoryDetailsFromCollateral } from '@/lib/pawn/forfeit-inventory'
+import { firearmInventoryFields } from '@/lib/ffl/firearm'
 import { gemstoneText } from '@/lib/pawn/stones'
 import { addDaysIso, r4 } from '@/lib/pawn/math'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
@@ -211,6 +212,10 @@ export async function createPurchaseAction(
         acquired_cost: cost,
         list_price: null,
         source: 'bought',
+        // A firearm bought here goes in the gun log (patches/0153), acquired
+        // from this customer — the database writes the line.
+        ...firearmInventoryFields({ ...item, firearm_importer: null }),
+        acquired_from_customer_id: v.customer_id,
         acquired_at: acquiredAt,
         hold_until: holdUntil,
         location: 'safe',

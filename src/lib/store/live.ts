@@ -51,6 +51,8 @@ export const LIVE_HOLD_ERRORS = [
   'consignment_below_floor_price',
   'order_over_limit',
   'not_found',
+  // patches/0153: a firearm is never held for an online buyer.
+  'firearm_not_online',
 ] as const
 export type LiveHoldError = (typeof LIVE_HOLD_ERRORS)[number] | 'generic'
 
