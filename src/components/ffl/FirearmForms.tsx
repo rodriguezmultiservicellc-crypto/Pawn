@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ShieldCheck } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import CustomerPicker from '@/components/customers/CustomerPicker'
-import { recordSaleCheckAction, releaseFirearmAction } from '@/app/(staff)/ffl/actions'
+import { recordRedemptionCheckAction, recordSaleCheckAction, releaseFirearmAction } from '@/app/(staff)/ffl/actions'
 
 const inputCls =
   'w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue focus:outline-none'
@@ -37,7 +37,19 @@ function NicsFields({ v, set }: { v: Nics; set: (v: Nics) => void }) {
   )
 }
 
-export function FirearmReleaseForm({ loanId, redeemed, lines }: { loanId: string; redeemed: boolean; lines: ReleaseLine[] }) {
+export function FirearmReleaseForm({
+  loanId,
+  stage,
+  recorded,
+  lines,
+}: {
+  loanId: string
+  /** open = 4473 + NICS before Redeem (patches/0158); redeemed = a ticket
+   *  redeemed before that patch, released here. */
+  stage: 'open' | 'redeemed' | 'closed'
+  recorded: { form4473: string; nics: string } | null
+  lines: ReleaseLine[]
+}) {
   const { t } = useI18n()
   const f = t.ffl
   const errs = f.errors as Record<string, string>
@@ -66,28 +78,45 @@ export function FirearmReleaseForm({ loanId, redeemed, lines }: { loanId: string
           </li>
         ))}
       </ul>
-      {held && redeemed ? (
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            setError(null)
-            start(async () => {
-              const r = await releaseFirearmAction({ loanId, form4473: v.form4473, nics: v.nics })
-              if (!r.ok) setError(errs[r.error] ?? errs.generic)
-              else router.refresh()
-            })
-          }}
-        >
-          <p className="text-xs text-muted">{f.releaseHelp}</p>
-          <NicsFields v={v} set={setV} />
-          {error ? <p className="text-sm text-danger">{error}</p> : null}
-          <button type="submit" disabled={pending} className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-50">
-            {f.release}
-          </button>
-        </form>
-      ) : held ? (
-        <p className="text-xs text-muted">{f.releaseAfterRedeem}</p>
+      {held && stage !== 'closed' ? (
+        <>
+          {stage === 'open' ? (
+            recorded ? (
+              <p className="text-sm font-semibold text-success">
+                {f.checkReadyToRedeem.replace('{number}', recorded.form4473).replace('{nics}', recorded.nics)}
+              </p>
+            ) : (
+              <p className="text-sm font-semibold text-warning">{f.checkBeforeRedeem}</p>
+            )
+          ) : null}
+          {stage === 'open' && recorded ? null : (
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault()
+                setError(null)
+                start(async () => {
+                  const r =
+                    stage === 'open'
+                      ? await recordRedemptionCheckAction({ loanId, form4473: v.form4473, nics: v.nics })
+                      : await releaseFirearmAction({ loanId, form4473: v.form4473, nics: v.nics })
+                  if (!r.ok) setError(errs[r.error] ?? errs.generic)
+                  else {
+                    setV({ form4473: '', nics: '' })
+                    router.refresh()
+                  }
+                })
+              }}
+            >
+              <p className="text-xs text-muted">{f.releaseHelp}</p>
+              <NicsFields v={v} set={setV} />
+              {error ? <p className="text-sm text-danger">{error}</p> : null}
+              <button type="submit" disabled={pending} className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-50">
+                {stage === 'open' ? f.recordCheck : f.release}
+              </button>
+            </form>
+          )}
+        </>
       ) : null}
     </section>
   )

@@ -15,6 +15,7 @@ import type {
 } from '@/types/database-aliases'
 import type { PayoffActionResult } from './action-types'
 import { activePoliceHolds } from '@/lib/pawn/police-hold'
+import { loanFirearmCheck } from '@/lib/ffl/server'
 
 /**
  * Create a Stripe Checkout Session for the current payoff balance on a loan
@@ -98,6 +99,10 @@ export async function createLoanPayoffSession(args: {
   // Police hold (patches/0157): the ticket cannot be redeemed — no payoff link.
   if ((await activePoliceHolds(loan.tenant_id, loan.id)).length > 0) {
     return { ok: false, error: 'police_hold' }
+  }
+  // A firearm comes out in person, after Form 4473 + NICS (patches/0158).
+  if ((await loanFirearmCheck(loan.tenant_id, loan.id)).hasFirearm) {
+    return { ok: false, error: 'firearm' }
   }
 
   let session

@@ -1,4 +1,5 @@
 import { activePoliceHolds } from '@/lib/pawn/police-hold'
+import { needsFirearmCheck } from '@/lib/ffl/server'
 import { NextResponse, type NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { payoffFromLoan } from '@/lib/pawn/math'
@@ -630,12 +631,21 @@ async function applyLoanPayment(args: {
     const paysOff = payoff.principalOutstanding > 0 && payoffNow > 0 && amount >= payoffNow
     // Police hold (patches/0157): a held ticket is not redeemed — the
     // charge is not applied and is flagged for a refund instead.
-    if (paysOff && (await activePoliceHolds(args.tenantId, args.loanId)).length > 0) {
+    // A firearm ticket is redeemed only with the pledgor's Form 4473 + NICS
+    // on it (patches/0158): same treatment.
+    const blockedBy = !paysOff
+      ? null
+      : (await activePoliceHolds(args.tenantId, args.loanId)).length > 0
+        ? 'police_hold'
+        : (await needsFirearmCheck(args.tenantId, args.loanId))
+          ? 'firearm_check_required'
+          : null
+    if (blockedBy) {
       await flagRefund({
         tenantId: args.tenantId,
         tableName: 'loans',
         recordId: args.loanId,
-        reason: 'police_hold',
+        reason: blockedBy,
         amount,
         stripeSessionId: args.stripeSessionId,
         stripePaymentIntentId: args.stripePaymentIntentId,

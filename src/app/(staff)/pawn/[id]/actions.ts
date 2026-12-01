@@ -25,6 +25,7 @@ import {
 import { inventoryDetailsFromCollateral } from '@/lib/pawn/forfeit-inventory'
 import { firearmInventoryFields } from '@/lib/ffl/firearm'
 import { activePoliceHolds } from '@/lib/pawn/police-hold'
+import { needsFirearmCheck } from '@/lib/ffl/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   recordEarnClawback,
@@ -181,6 +182,11 @@ async function planPayment(args: {
   // before anything is written (patches/0157 refuses the status too).
   if (plan.closes && (await activePoliceHolds(loan.tenant_id, loan.id)).length > 0) {
     return { error: 'police_hold' }
+  }
+  // A firearm comes out only after the pledgor's Form 4473 + NICS are on the
+  // ticket (patches/0158 refuses the redemption too).
+  if (plan.closes && (await needsFirearmCheck(loan.tenant_id, loan.id))) {
+    return { error: 'ffl_4473_required' }
   }
   return { plan }
 }
@@ -773,6 +779,10 @@ export async function redeemLoanAction(
   // Police hold (patches/0157): no redemption, no forfeiture while held.
   if ((await activePoliceHolds(tenantId, loan.id)).length > 0) {
     return { error: 'police_hold' }
+  }
+  // Firearm: the pledgor's Form 4473 + NICS first (patches/0158).
+  if (await needsFirearmCheck(tenantId, loan.id)) {
+    return { error: 'ffl_4473_required' }
   }
 
   const { data: events } = await supabase

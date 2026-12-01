@@ -2331,6 +2331,7 @@ export const es: Dictionary = {
         status_not_updated:
           'El pago se registró, pero el estado del boleto no se actualizó. Recarga el boleto y revísalo.',
         police_hold: 'Esta boleta tiene una retención policial: no se puede desempeñar ni retirar hasta que se libere la retención. Los pagos de interés sí se aceptan.',
+        ffl_4473_required: 'Esta boleta tiene un arma de fuego: registre el Formulario 4473 y el número NICS del cliente en el panel de armas antes de desempeñar.',
         terminal_status: 'Este empeño ya está cerrado.',
         payoff_unavailable:
           'No se pudo leer el saldo del empeño. Recarga la página e inténtalo de nuevo.',
@@ -4047,6 +4048,7 @@ export const es: Dictionary = {
       notFound: 'No encontramos ese registro.',
       forbidden: 'No tienes permiso para ver eso.',
       policeHold: 'Esta boleta no se puede liquidar en línea por ahora. Comunícate con la tienda.',
+      firearmInStore: 'Una boleta con arma de fuego se liquida en la tienda: llenarás un formulario federal y una verificación de antecedentes al recogerla.',
       amountInvalid: 'Ingresa un monto válido mayor que cero.',
     },
     login: {
@@ -7716,7 +7718,8 @@ export const es: Dictionary = {
     releaseStates: { held: 'En empeño', released: 'Entregada', gone: 'Dispuesta', void: 'Anulada' },
     releaseHelp: 'Entregue el arma solo después de que el cliente llene el Formulario 4473 y NICS indique proceder.',
     release: 'Entregar arma',
-    releaseAfterRedeem: 'Entréguela aquí cuando la boleta esté desempeñada.',
+    checkBeforeRedeem: 'Antes de desempeñar esta boleta: el cliente llena el Formulario 4473 y NICS debe indicar proceder. Registre ambos números aquí.',
+    checkReadyToRedeem: 'Formulario 4473 {number} y NICS {nics} registrados. La boleta se puede desempeñar; el libro de armas registra la entrega.',
     firearmLine: 'Arma de fuego — línea {n} del libro',
     lineClosed: 'Esta arma ya no está en existencia.',
     checkRecorded: 'Formulario 4473 {number} registrado para {customer}. Haga la venta a ese cliente.',
@@ -7736,6 +7739,7 @@ export const es: Dictionary = {
       ffl_reason_required: 'Escriba el motivo de la corrección.',
       ffl_bad_field: 'Ese campo no se puede corregir.',
       ffl_line_not_found: 'No se encontró esa línea.',
+      loan_not_open: 'La boleta no está abierta.',
       invalid: 'Revise los campos.',
       generic: 'Algo salió mal. Intente de nuevo.',
     },

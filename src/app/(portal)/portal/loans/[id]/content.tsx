@@ -78,6 +78,8 @@ export default function PortalLoanDetail({
             ? t.portal.errors.forbidden
             : res.error === 'police_hold'
             ? t.portal.errors.policeHold
+            : res.error === 'firearm'
+            ? t.portal.errors.firearmInStore
             : t.portal.errors.generic,
         )
         return

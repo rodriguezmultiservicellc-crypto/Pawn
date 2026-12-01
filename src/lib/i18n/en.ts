@@ -2344,6 +2344,7 @@ export const en = {
         status_not_updated:
           'The payment was recorded, but the ticket status did not update. Reload the ticket and check it.',
         police_hold: 'This ticket is on police hold: it cannot be redeemed or pulled until the hold is released. Interest payments are still taken.',
+        ffl_4473_required: 'This ticket has a firearm: record the pledgor’s Form 4473 and NICS numbers in the Firearms panel before redeeming.',
         terminal_status: 'This loan is already closed.',
         payoff_unavailable:
           'Could not read the loan balance. Reload the page and try again.',
@@ -4052,6 +4053,7 @@ export const en = {
       notFound: 'We could not find that record.',
       forbidden: 'You do not have permission to view that.',
       policeHold: 'This ticket cannot be paid off online right now. Please contact the store.',
+      firearmInStore: 'A ticket with a firearm is paid off in the store: you will fill out a federal form and a background check at pickup.',
       amountInvalid: 'Enter a valid amount greater than zero.',
     },
     login: {
@@ -7719,7 +7721,8 @@ export const en = {
     releaseStates: { held: 'In pawn', released: 'Released', gone: 'Disposed', void: 'Void' },
     releaseHelp: 'Hand the firearm over only after the customer filled out Form 4473 and NICS said proceed.',
     release: 'Release firearm',
-    releaseAfterRedeem: 'Release it here once the ticket is redeemed.',
+    checkBeforeRedeem: 'Before this ticket can be redeemed: the pledgor fills out Form 4473 and NICS must say proceed. Record both numbers here.',
+    checkReadyToRedeem: 'Form 4473 {number} and NICS {nics} recorded. The ticket can be redeemed; the gun log records the release.',
     firearmLine: 'Firearm — gun log line {n}',
     lineClosed: 'This firearm is no longer on hand.',
     checkRecorded: 'Form 4473 {number} recorded for {customer}. Ring the sale to that customer.',
@@ -7739,6 +7742,7 @@ export const en = {
       ffl_reason_required: 'Write the reason for the correction.',
       ffl_bad_field: 'That field cannot be corrected.',
       ffl_line_not_found: 'That line was not found.',
+      loan_not_open: 'The ticket is not open.',
       invalid: 'Check the fields.',
       generic: 'Something went wrong. Try again.',
     },

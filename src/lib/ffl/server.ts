@@ -220,6 +220,47 @@ export async function loadStockFirearms(tenantId: string): Promise<StockFirearm[
   return out.sort((a, b) => a.sku.localeCompare(b.sku))
 }
 
+/**
+ * A pawn ticket's firearm state for redemption (patches/0158): does it still
+ * have a firearm in pawn on the book, and is the pledgor's 4473 + NICS
+ * recorded (unused)? Redeeming needs `ready` whenever `hasFirearm`.
+ */
+export async function loanFirearmCheck(
+  tenantId: string,
+  loanId: string,
+): Promise<{ hasFirearm: boolean; recorded: { form4473: string; nics: string } | null }> {
+  const admin = createAdminClient()
+  const [{ count }, { data: check }] = await Promise.all([
+    admin
+      .from('ffl_book')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', tenantId)
+      .eq('acq_loan_id', loanId)
+      .is('disposed_on', null)
+      .is('voided_at', null)
+      .is('inventory_item_id', null),
+    admin
+      .from('ffl_redemption_checks')
+      .select('form_4473_number, nics_transaction_number')
+      .eq('tenant_id', tenantId)
+      .eq('loan_id', loanId)
+      .is('used_at', null)
+      .order('checked_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ])
+  return {
+    hasFirearm: (count ?? 0) > 0,
+    recorded: check ? { form4473: check.form_4473_number, nics: check.nics_transaction_number } : null,
+  }
+}
+
+/** True when redeeming this ticket would be refused for a missing 4473 / NICS. */
+export async function needsFirearmCheck(tenantId: string, loanId: string): Promise<boolean> {
+  const c = await loanFirearmCheck(tenantId, loanId)
+  return c.hasFirearm && !c.recorded
+}
+
 /** Open book lines of a pawn ticket still in pawn (for Release firearm). */
 export async function loadLoanFirearms(tenantId: string, loanId: string) {
   const { data } = await createAdminClient()

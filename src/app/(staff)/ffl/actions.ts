@@ -37,6 +37,27 @@ export async function releaseFirearmAction(input: z.input<typeof releaseSchema>)
   return { ok: true }
 }
 
+// ── 4473 + NICS before redeeming a firearm ticket (patches/0158) ───────────
+export async function recordRedemptionCheckAction(input: z.input<typeof releaseSchema>): Promise<Result> {
+  const { tenantId, userId } = await fflContext()
+  const p = releaseSchema.safeParse(input)
+  if (!p.success) return { ok: false, error: 'ffl_4473_required' }
+  const { error } = await createAdminClient().rpc('ffl_record_redemption_check', {
+    p_tenant_id: tenantId,
+    p_user_id: userId,
+    p_loan_id: p.data.loanId,
+    p_form_4473: p.data.form4473,
+    p_nics: p.data.nics,
+  })
+  if (error) return { ok: false, error: fflError(error.message) }
+  await logAudit({
+    tenantId, userId, action: 'ffl_release', tableName: 'loans', recordId: p.data.loanId,
+    changes: { step: 'check_before_redemption', form_4473_number: p.data.form4473, nics_transaction_number: p.data.nics },
+  })
+  revalidatePath(`/pawn/${p.data.loanId}`)
+  return { ok: true }
+}
+
 // ── 4473 + NICS before ringing up a firearm ─────────────────────────────────
 const saleCheckSchema = z.object({ itemId: z.uuid(), customerId: z.uuid(), form4473: text(1, 40), nics: text(1, 40) })
 

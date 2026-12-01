@@ -62,6 +62,7 @@ export const FFL_ERRORS = [
   'ffl_reason_required',
   'ffl_bad_field',
   'ffl_line_not_found',
+  'loan_not_open',
 ] as const
 export type FflError = (typeof FFL_ERRORS)[number] | 'invalid' | 'generic'
 

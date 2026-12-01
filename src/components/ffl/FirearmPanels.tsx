@@ -6,12 +6,12 @@
 
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { loadLoanFirearms } from '@/lib/ffl/server'
+import { loadLoanFirearms, loanFirearmCheck } from '@/lib/ffl/server'
 import { FirearmReleaseForm, FirearmSaleCheckForm, type ReleaseLine } from './FirearmForms'
 
 /** Pawn ticket: its firearms on the book; Release (4473 + NICS) once redeemed. */
 export async function FirearmReleaseCard({ tenantId, loanId, loanStatus }: { tenantId: string; loanId: string; loanStatus: string }) {
-  const rows = await loadLoanFirearms(tenantId, loanId)
+  const [rows, check] = await Promise.all([loadLoanFirearms(tenantId, loanId), loanFirearmCheck(tenantId, loanId)])
   if (rows.length === 0) return null
   const lines: ReleaseLine[] = rows.map((r) => ({
     line: r.line_number,
@@ -20,7 +20,14 @@ export async function FirearmReleaseCard({ tenantId, loanId, loanStatus }: { ten
     state: r.voided_at ? 'void' : r.disposed_on ? (r.disp_kind === 'redemption' ? 'released' : 'gone') : 'held',
     form4473: r.form_4473_number,
   }))
-  return <FirearmReleaseForm loanId={loanId} redeemed={loanStatus === 'redeemed'} lines={lines} />
+  return (
+    <FirearmReleaseForm
+      loanId={loanId}
+      stage={loanStatus === 'redeemed' ? 'redeemed' : ['active', 'extended', 'partial_paid'].includes(loanStatus) ? 'open' : 'closed'}
+      recorded={check.recorded}
+      lines={lines}
+    />
+  )
 }
 
 /** Inventory item: a firearm on the book needs the buyer's 4473 + NICS before it can be rung up. */

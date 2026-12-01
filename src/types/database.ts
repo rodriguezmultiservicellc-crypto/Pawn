@@ -2878,6 +2878,61 @@ export type Database = {
           },
         ]
       }
+      ffl_redemption_checks: {
+        Row: {
+          checked_at: string
+          checked_by: string | null
+          form_4473_number: string
+          id: string
+          loan_id: string
+          nics_transaction_number: string
+          tenant_id: string
+          used_at: string | null
+        }
+        Insert: {
+          checked_at?: string
+          checked_by?: string | null
+          form_4473_number: string
+          id?: string
+          loan_id: string
+          nics_transaction_number: string
+          tenant_id: string
+          used_at?: string | null
+        }
+        Update: {
+          checked_at?: string
+          checked_by?: string | null
+          form_4473_number?: string
+          id?: string
+          loan_id?: string
+          nics_transaction_number?: string
+          tenant_id?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ffl_redemption_checks_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_redemption_checks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_redemption_checks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ffl_sale_checks: {
         Row: {
           checked_at: string
@@ -9723,6 +9778,16 @@ export type Database = {
       }
       ffl_customer_address: { Args: { p_customer_id: string }; Returns: string }
       ffl_customer_name: { Args: { p_customer_id: string }; Returns: string }
+      ffl_record_redemption_check: {
+        Args: {
+          p_form_4473: string
+          p_loan_id: string
+          p_nics: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       ffl_record_sale_check: {
         Args: {
           p_customer_id: string

@@ -794,9 +794,13 @@ Never kill node processes by image name — always by PID.
     Switch: `tenants.has_firearms`.
     - Writers: pawn of a Firearms item (trigger on loan_collateral_items),
       buy (`is_firearm` + `acquired_from_customer_id`, trigger), forfeit
-      links the line (`source_collateral_item_id`), `ffl_release_redeemed`
-      (redemption = 4473 + NICS when the gun is handed over, NEVER on
-      payoff — a payoff can arrive online), sale (trigger when a firearm
+      links the line (`source_collateral_item_id`), redemption (Eddy,
+      2026-12-01, patches/0158: the pledgor's 4473 + NICS are recorded on
+      the OPEN ticket first — `ffl_record_redemption_check`; the trigger on
+      'redeemed' refuses without one and writes the disposition; the app
+      refuses a closing payment / Redeem first (`needsFirearmCheck`), the
+      portal gives no payoff link, an online payoff is flagged for refund;
+      `ffl_release_redeemed` only for tickets redeemed before 0158), sale (trigger when a firearm
       becomes sold: customer + `ffl_sale_checks` row required),
       `ffl_transfer_in` / `ffl_transfer_out`, pawn void (line voided).
     - No delete, no edit: `ffl_book_correct()` writes old / new / reason to
