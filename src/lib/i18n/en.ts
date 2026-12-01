@@ -4789,7 +4789,7 @@ export const en = {
     fieldMinMonthlyCharge: 'Minimum monthly charge (optional)',
     fieldMinMonthlyChargePlaceholder: 'e.g. 20.00',
     fieldMinMonthlyChargeHint:
-      'Floor on monthly interest. Pro-rated daily, so a 15-day redeem pays half.',
+      'Floor on each period\'s charge. The periods your shop charges in full are owed in full, even when the loan is paid off early.',
     minMonthlyChargeShort: 'min {amount} / mo',
     fieldLabel: 'Label',
     fieldLabelPlaceholder: '10% standard',
@@ -4801,6 +4801,10 @@ export const en = {
     replaceDefaultNote:
       'Saving with the Default checkbox set will replace the current default.',
     deactivate: 'Deactivate',
+    delete: 'Delete',
+    deleteConfirm:
+      'Delete this rate for good? Loans already written keep their rate.',
+    errDeleteActive: 'Only a deactivated rate can be deleted. Deactivate it first.',
     errCannotDeleteDefault:
       'Cannot deactivate the default rate. Promote another rate first.',
     policyTitle: 'Loan policy',

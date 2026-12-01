@@ -328,6 +328,56 @@ export async function saveTicketBackpageAction(
   return { ok: true }
 }
 
+/**
+ * Remove a DEACTIVATED rate for good, so the Deactivated list holds only
+ * rates the shop may bring back. Safe: no table references a rate — a loan
+ * copies the rate and minimum onto itself at intake (patches/0021-0022).
+ * The audit row keeps the whole rate.
+ */
+export async function purgeLoanRateAction(
+  _prev: { ok?: boolean; error?: string },
+  formData: FormData,
+): Promise<{ ok?: boolean; error?: string }> {
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
+
+  const { userId } = await requireRoleInTenant(ctx.tenantId, [...ROLES])
+
+  const id = String(formData.get('id') ?? '').trim()
+  if (!id) return { error: 'invalid' }
+
+  const admin = createAdminClient()
+  const { data: target } = await admin
+    .from('tenant_loan_rates')
+    .select('id, rate_monthly, min_monthly_charge, label, description, is_active, is_default')
+    .eq('id', id)
+    .eq('tenant_id', ctx.tenantId)
+    .maybeSingle()
+  if (!target) return { error: 'not_found' }
+  if (target.is_active || target.is_default) return { error: 'rate_still_active' }
+
+  const { error } = await admin
+    .from('tenant_loan_rates')
+    .delete()
+    .eq('id', id)
+    .eq('tenant_id', ctx.tenantId)
+    .eq('is_active', false)
+  if (error) return { error: error.message }
+
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId,
+    action: 'hard_delete',
+    tableName: 'tenant_loan_rates',
+    recordId: id,
+    changes: { kind: 'delete_loan_rate', rate: target },
+  })
+
+  revalidatePath('/settings/loan-rates')
+  return { ok: true }
+}
+
 export async function deleteLoanRateAction(
   _prev: { ok?: boolean; error?: string },
   formData: FormData,

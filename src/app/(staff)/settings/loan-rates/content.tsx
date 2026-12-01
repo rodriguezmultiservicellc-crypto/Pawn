@@ -17,6 +17,7 @@ import {
   saveTenantLoanPolicyAction,
   saveTicketBackpageAction,
   deleteLoanRateAction,
+  purgeLoanRateAction,
   type SaveRateState,
   type SavePolicyState,
   type SaveBackpageState,
@@ -434,13 +435,19 @@ function EditDialog({
     { ok?: boolean; error?: string },
     FormData
   >(deleteLoanRateAction, {})
+  const [purgeState, purgeAction, purgePending] = useActionState<
+    { ok?: boolean; error?: string },
+    FormData
+  >(purgeLoanRateAction, {})
+  const actionError = state.error ?? delState.error ?? purgeState.error
+  const actionOk = state.ok || delState.ok || purgeState.ok
 
   const fe = (k: string) => {
     const raw = state.fieldErrors?.[k]
     return raw ? ruleErrorText(t, raw) : undefined
   }
 
-  if (state.ok || delState.ok) {
+  if (actionOk) {
     setTimeout(onClose, 250)
   }
 
@@ -469,15 +476,13 @@ function EditDialog({
           </button>
         </header>
 
-        {state.error || delState.error ? (
+        {actionError ? (
           <div className="mb-3 flex items-start gap-2 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
             <Warning size={14} weight="bold" />
-            <span>
-              {translateError(state.error ?? delState.error ?? '', t)}
-            </span>
+            <span>{translateError(actionError, t)}</span>
           </div>
         ) : null}
-        {state.ok || delState.ok ? (
+        {actionOk ? (
           <div className="mb-3 flex items-start gap-2 rounded-md border border-success/30 bg-success/5 px-3 py-2 text-sm text-success">
             <CheckCircle size={14} weight="bold" />
             <span>{t.common.save} ✓</span>
@@ -645,6 +650,23 @@ function EditDialog({
                     ? t.common.saving
                     : t.settingsLoanRates.deactivate}
               </button>
+            ) : row && !row.isActive ? (
+              // A deactivated rate can go for good (no loan points at it).
+              <button
+                type="submit"
+                formAction={purgeAction}
+                formNoValidate
+                disabled={purgePending}
+                onClick={(e) => {
+                  if (!window.confirm(t.settingsLoanRates.deleteConfirm)) {
+                    e.preventDefault()
+                  }
+                }}
+                className="inline-flex items-center gap-1 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-xs font-medium text-danger hover:bg-danger/10 disabled:opacity-50"
+              >
+                <Trash size={12} weight="bold" />
+                {purgePending ? t.common.saving : t.settingsLoanRates.delete}
+              </button>
             ) : (
               <span />
             )}
@@ -677,6 +699,7 @@ function translateError(
 ): string {
   const map: Record<string, string> = {
     cannot_delete_default: t.settingsLoanRates.errCannotDeleteDefault,
+    rate_still_active: t.settingsLoanRates.errDeleteActive,
     not_found: t.common.error,
     invalid: t.common.error,
   }

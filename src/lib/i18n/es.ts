@@ -4787,7 +4787,7 @@ export const es: Dictionary = {
     fieldMinMonthlyCharge: 'Cargo mínimo mensual (opcional)',
     fieldMinMonthlyChargePlaceholder: 'p. ej. 20.00',
     fieldMinMonthlyChargeHint:
-      'Piso del interés mensual. Se prorratea por día — un rescate a 15 días paga la mitad.',
+      'Piso del cargo de cada período. Los períodos que la tienda cobra completos se deben completos, aunque el préstamo se pague antes.',
     minMonthlyChargeShort: 'mín {amount} / mes',
     fieldLabel: 'Etiqueta',
     fieldLabelPlaceholder: '10% estándar',
@@ -4799,6 +4799,10 @@ export const es: Dictionary = {
     replaceDefaultNote:
       'Guardar con la opción de Predeterminada marcada reemplazará la actual.',
     deactivate: 'Desactivar',
+    delete: 'Eliminar',
+    deleteConfirm:
+      '¿Eliminar esta tasa para siempre? Los préstamos ya hechos conservan su tasa.',
+    errDeleteActive: 'Solo se puede eliminar una tasa desactivada. Desactívala primero.',
     errCannotDeleteDefault:
       'No se puede desactivar la tasa predeterminada. Promueve otra primero.',
     policyTitle: 'Política de préstamos',

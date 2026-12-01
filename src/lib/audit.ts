@@ -23,6 +23,9 @@ export type AuditAction =
   | 'create'
   | 'update'
   | 'soft_delete'
+  // Settings rows nothing references (a deactivated loan rate). Never a
+  // financial record — those are voided or soft-deleted (rule 2).
+  | 'hard_delete'
   // Customer-specific
   | 'ban'
   | 'unban'
