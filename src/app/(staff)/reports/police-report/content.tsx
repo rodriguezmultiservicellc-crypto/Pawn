@@ -1,13 +1,14 @@
 'use client'
 
 import Link from 'next/link'
-import { CaretLeft, Warning, Shield, FileCsv } from '@phosphor-icons/react'
+import { CaretLeft, Warning, Shield, FileCsv, Siren } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { DateRangePicker } from '@/components/reports/DateRangePicker'
 import type { PoliceReportFormat } from '@/types/database-aliases'
 import type { LeadsOnlineRow } from '@/lib/compliance/police-report/formats/fl-leadsonline'
 import type { VoidedAfterReport } from '@/lib/reports/police-report'
 import { LeadsOnlinePanel, type LeadsOnlineTicketView } from './leadsonline-panel'
+import type { PoliceHoldReportRow } from '@/lib/pawn/police-hold'
 
 const SUPPORTED_FORMATS: PoliceReportFormat[] = ['fl_leadsonline']
 
@@ -22,6 +23,7 @@ export default function PoliceReportContent({
   counts,
   voidedAfterReport,
   leadsOnline,
+  policeHolds,
 }: {
   from: string
   to: string
@@ -33,6 +35,8 @@ export default function PoliceReportContent({
   counts: { rows: number; pawn_intakes: number; buy_outrights: number }
   /** Tickets voided after a file reported them (patches/0108). */
   voidedAfterReport: VoidedAfterReport[]
+  /** Police holds placed in the range or still active (patches/0157). */
+  policeHolds: PoliceHoldReportRow[]
   /** Sending to the LeadsOnline web service (patches/0123). */
   leadsOnline: {
     configured: boolean
@@ -239,6 +243,72 @@ export default function PoliceReportContent({
           </div>
         )}
       </div>
+
+      {/* Police holds on pawn tickets (patches/0157): not in the LeadsOnline
+          file (it has no field for one) — listed here and as their own CSV. */}
+      <section className="rounded-xl border border-border bg-card">
+        <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
+          <Siren size={18} className="text-danger" weight="fill" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold text-foreground">{t.compliance.holdsTitle}</h2>
+            <p className="text-xs text-muted">{t.compliance.holdsHelp}</p>
+          </div>
+          <a
+            href={`/api/reports/police-holds/csv?${new URLSearchParams({ from, to }).toString()}`}
+            className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:border-gold"
+          >
+            <FileCsv size={16} weight="regular" />
+            {t.compliance.holdsCsv}
+          </a>
+        </div>
+        {policeHolds.length === 0 ? (
+          <p className="px-4 py-3 text-sm text-muted">{t.compliance.holdsEmpty}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-border text-muted">
+                <tr>
+                  <th className="px-3 py-2 font-semibold">{t.compliance.holdsTicket}</th>
+                  <th className="px-3 py-2 font-semibold">{t.compliance.holdsCustomer}</th>
+                  <th className="px-3 py-2 font-semibold">{t.pawn.policeHold.agency}</th>
+                  <th className="px-3 py-2 font-semibold">{t.pawn.policeHold.badge}</th>
+                  <th className="px-3 py-2 font-semibold">{t.pawn.policeHold.caseNumber}</th>
+                  <th className="px-3 py-2 font-semibold">{t.compliance.holdsPlaced}</th>
+                  <th className="px-3 py-2 font-semibold">{t.compliance.holdsStatus}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {policeHolds.map((h) => (
+                  <tr key={h.id} className="align-top">
+                    <td className="px-3 py-2 font-mono">
+                      <Link href={`/pawn/${h.loanId}`} className="text-blue hover:text-blue-2">{h.ticketNumber}</Link>
+                      {h.item ? <span className="block font-sans text-muted">{h.item}</span> : null}
+                    </td>
+                    <td className="px-3 py-2">{h.customer}</td>
+                    <td className="px-3 py-2">
+                      {h.agency}
+                      {h.officer ? <span className="block text-muted">{h.officer}</span> : null}
+                    </td>
+                    <td className="px-3 py-2 font-mono">{h.badge}</td>
+                    <td className="px-3 py-2 font-mono">{h.caseNumber ?? ''}</td>
+                    <td className="px-3 py-2">{new Date(h.placedAt).toLocaleString()}</td>
+                    <td className="px-3 py-2">
+                      {h.releasedAt ? (
+                        <span className="text-muted">
+                          {t.compliance.holdsReleased} {new Date(h.releasedAt).toLocaleDateString()}
+                          {h.releaseReason ? ` · ${h.releaseReason}` : ''}
+                        </span>
+                      ) : (
+                        <span className="font-semibold text-danger">{t.compliance.holdsActive}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   )
 }

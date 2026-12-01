@@ -12,6 +12,8 @@ import { shopDateTime } from '@/lib/compliance/police-report/formats/fl-leadsonl
 import { ticketKeyOf } from '@/lib/leadsonline/soap'
 import PoliceReportContent from './content'
 import type { LeadsOnlineTicketView } from './leadsonline-panel'
+import { loadPoliceHoldsReport } from '@/lib/pawn/police-hold'
+import { reportBounds } from '@/lib/reports/range'
 
 export const dynamic = 'force-dynamic'
 
@@ -141,6 +143,7 @@ export default async function PoliceReportPage(props: {
   return (
     <PoliceReportContent
       leadsOnline={{ configured: loConfigured, canSend, env: loEnv, tickets: loTickets }}
+      policeHolds={await loadPoliceHoldsReport(ctx.tenantId, reportBounds(range))}
       from={from}
       to={to}
       format={format}
