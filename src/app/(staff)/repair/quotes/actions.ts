@@ -36,7 +36,7 @@ import { resolveMetalSpot } from '@/lib/custom-quotes/spot'
 import { loadQuoteDetail, type QuoteDetailView } from '@/lib/custom-quotes/load'
 import { quoteUrl } from '@/lib/custom-quotes/links'
 import type { CustomQuoteStatus, TenantRole } from '@/types/database-aliases'
-import type { Json } from '@/types/database'
+import type { JsonValue } from '@/types/database'
 
 /**
  * Custom-piece quotes — server actions (brief Phase 2, patches/0063).
@@ -280,7 +280,7 @@ export async function saveQuoteAction(
       cost_total: l.cost_total,
       price_total: l.price_total,
       price_locked: l.price_locked,
-      details: l.details as Json,
+      details: l.details as JsonValue,
       inventory_item_id: l.inventory_item_id ?? null,
     })),
   )
@@ -441,7 +441,7 @@ async function duplicateQuote(q: QuoteDetailView, s: Scope): Promise<QuoteAction
         cost_total: l.cost_total,
         price_total: l.price_total,
         price_locked: l.price_locked,
-        details: l.details as Json,
+        details: l.details as JsonValue,
         inventory_item_id: l.inventory_item_id,
       })),
     )

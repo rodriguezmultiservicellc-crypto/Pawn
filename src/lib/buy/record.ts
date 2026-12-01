@@ -1,6 +1,6 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database, Json } from '@/types/database'
+import type { Database, JsonValue } from '@/types/database'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loadClerkInitials } from '@/lib/compliance/clerk'
 import { logAudit } from '@/lib/audit'
@@ -90,7 +90,7 @@ export async function recordBuy(args: {
       source_id: first.id,
       event_type: 'buy_outright',
       customer_snapshot: pledgorSnapshot(args.customer, args.screeningId),
-      items_snapshot: items.map((it) => it.snapshot) as unknown as Json,
+      items_snapshot: items.map((it) => it.snapshot) as unknown as JsonValue,
       amount: args.totalPayout,
       clerk: await loadClerkInitials(supabase, userId),
     })

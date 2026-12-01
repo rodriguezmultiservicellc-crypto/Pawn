@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { requireSuperAdmin } from '@/lib/supabase/guards'
 import { parseRateTiers, parseTicketNotices } from '@/lib/jurisdictions/rules'
 import { SHOP_TIMEZONES } from '@/lib/jurisdictions/timezones'
-import type { Json } from '@/types/database'
+import type { Json, JsonValue } from '@/types/database'
 
 const blankToNull = (v: unknown) =>
   typeof v === 'string' && v.trim() === '' ? null : v
@@ -153,7 +153,7 @@ export async function saveJurisdictionAction(
     record_retention_years: v.record_retention_years,
     police_reporting_required: v.police_reporting_required,
     purchase_on_form: v.purchase_on_form,
-    ticket_notices: cleanNotices as unknown as Json,
+    ticket_notices: cleanNotices as unknown as JsonValue,
     ticket_backpage: v.ticket_backpage,
     notes: v.notes,
     verified_on: v.verified_on,

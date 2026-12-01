@@ -17,7 +17,7 @@ import { loadBusinessProfile } from '@/lib/agency-forms/load'
 import { agencyForm } from '@/lib/agency-forms'
 import { answersFor } from '@/lib/agency-forms/types'
 import { stateCode } from '@/lib/agency-forms/us-states'
-import type { Json } from '@/types/database'
+import type { JsonValue } from '@/types/database'
 
 const text = z
   .preprocess((v) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null), z.string().max(300).nullable())
@@ -114,7 +114,7 @@ export async function saveBusinessProfileAction(
       ...(v.physical_same
         ? { physical_address1: null, physical_address2: null, physical_city: null, physical_state: null, physical_zip: null, physical_type: null }
         : {}),
-      officers: officers as unknown as Json,
+      officers: officers as unknown as JsonValue,
       updated_by: userId,
     },
     { onConflict: 'tenant_id' },
@@ -154,8 +154,8 @@ export async function saveFormAnswersAction(
     {
       tenant_id: ctx.tenantId,
       ...profile,
-      officers: profile.officers as unknown as Json,
-      form_answers: { ...profile.form_answers, [form.id]: clean } as unknown as Json,
+      officers: profile.officers as unknown as JsonValue,
+      form_answers: { ...profile.form_answers, [form.id]: clean } as unknown as JsonValue,
       updated_by: userId,
     },
     { onConflict: 'tenant_id' },

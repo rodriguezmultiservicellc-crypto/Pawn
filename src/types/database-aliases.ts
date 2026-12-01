@@ -840,3 +840,10 @@ export type ConsignmentPayableRow =
   Database['public']['Tables']['consignment_payables']['Row']
 export type ConsignmentPayoutRow =
   Database['public']['Tables']['consignment_payouts']['Row']
+
+/**
+ * A value for a NOT NULL jsonb column. Since the 2026-12-01 type regen the
+ * generated Insert/Update types refuse `Json` (which includes null) there —
+ * cast to this instead (`x as unknown as JsonValue`).
+ */
+export type JsonValue = NonNullable<import('./database').Json>

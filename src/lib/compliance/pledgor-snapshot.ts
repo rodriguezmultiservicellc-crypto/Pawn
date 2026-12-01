@@ -1,4 +1,4 @@
-import type { Json } from '@/types/database'
+import type { JsonValue } from '@/types/database'
 
 /**
  * compliance_log.customer_snapshot — who the pledgor / seller was at the
@@ -41,7 +41,7 @@ export type PledgorSnapshotSource = {
 }
 
 /** compliance_log.customer_snapshot: who the seller / pledgor was, frozen. */
-export function pledgorSnapshot(c: PledgorSnapshotSource, screeningId: string | null): Json {
+export function pledgorSnapshot(c: PledgorSnapshotSource, screeningId: string | null): JsonValue {
   return {
     id: c.id,
     ofac_screening_id: screeningId,

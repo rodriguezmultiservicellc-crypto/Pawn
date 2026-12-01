@@ -22,7 +22,7 @@ import {
   type LaserOrderSyncRow,
 } from '@/lib/orocut/sync'
 import { laserOrderIdSchema, laserOrderSendSchema } from '@/lib/validations/laser-order'
-import type { Json } from '@/types/database'
+import type { JsonValue } from '@/types/database'
 import type { TenantRole } from '@/types/database-aliases'
 
 /**
@@ -214,7 +214,7 @@ export async function sendToLaserAction(formData: FormData): Promise<LaserAction
       due_at: dueAt ?? null,
       notes: v.notes,
       picture_url: v.picture_url,
-      status_history: history as unknown as Json,
+      status_history: history as unknown as JsonValue,
       remote_updated_at: now,
       last_synced_at: now,
       sent_by: userId,

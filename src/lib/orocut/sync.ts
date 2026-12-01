@@ -1,7 +1,7 @@
 import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database, Json } from '@/types/database'
+import type { Database, JsonValue } from '@/types/database'
 import { logAudit } from '@/lib/audit'
 import { getTenantSecret } from '@/lib/secrets/vault'
 import { getOrder } from './client'
@@ -45,9 +45,9 @@ function toUpdate(patch: LaserStatusPatch): Database['public']['Tables']['laser_
     last_sync_error: patch.last_sync_error,
   }
   if (patch.status !== undefined) u.status = patch.status
-  if (patch.status_history !== undefined) u.status_history = patch.status_history as unknown as Json
+  if (patch.status_history !== undefined) u.status_history = patch.status_history as unknown as JsonValue
   if (patch.cut_count !== undefined) u.cut_count = patch.cut_count
-  if (patch.cut_details !== undefined) u.cut_details = patch.cut_details as unknown as Json
+  if (patch.cut_details !== undefined) u.cut_details = patch.cut_details as unknown as JsonValue
   if (patch.reject_reason !== undefined) u.reject_reason = patch.reject_reason
   if (patch.finished_at !== undefined) u.finished_at = patch.finished_at
   if (patch.remote_updated_at !== undefined) u.remote_updated_at = patch.remote_updated_at

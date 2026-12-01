@@ -15,7 +15,7 @@
 
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database, Json } from '@/types/database'
+import type { Database, JsonValue } from '@/types/database'
 import { evaluateCandidates, normalizeForIndex, type OfacMatch } from './match'
 
 type Admin = SupabaseClient<Database>
@@ -149,7 +149,7 @@ export async function screenCustomer(args: {
       screened_dob: customer.date_of_birth,
       context,
       result,
-      matches: matches as unknown as Json,
+      matches: matches as unknown as JsonValue,
       top_score: topScore,
       review_status: reviewStatus,
       review_note: carriedFrom ? 'carried_forward' : null,
