@@ -815,6 +815,12 @@ Never kill node processes by image name — always by PID.
     ONE function, `online_order_quote()` (store reserve and live checkout).
     A Checkout session on a live hold is EXPIRED at Stripe before it is
     detached (`liveCheckout`, webhook) — never forget a payable session.
+    A hold's pay link goes to the buyer from the SHOP'S OWN PHONE (Eddy,
+    2026-12-01): Send → phone → Text / WhatsApp open the device's Messages
+    (`sms:`) or WhatsApp (`wa.me`) with the message written EN + ES
+    (`src/lib/store/live-share.ts`). The clerk presses Send; Sol Pawn sends
+    nothing and stores no phone, so rule 39 (what the SYSTEM sends) is not
+    involved. Never route it through Twilio without a recorded yes.
 
 43. **The gun log (FFL A&D book) is written by the database only**
     (patches/0153-0154; Eddy, 2026-11-30, built before the shop holds an

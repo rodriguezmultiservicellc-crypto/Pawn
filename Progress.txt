@@ -60,19 +60,31 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 92 (2026-12-01, saved ~17:50 ET), items 773-774.
-                  Context budget at save: ~30%.
-                  No migration. main == feature/sol-pawn-brief. Nothing is
-                  half-built.
+  Last session:   Session 92 (2026-12-01, saved ~18:20 ET), items 773-776.
+                  Context budget at save: ~45%.
+                  ONE MIGRATION, APPLIED TO THE LIVE DB after a rolled-back
+                  dry run, no RLS policy touched: 0167 (inventory_items
+                  tiktok_url / instagram_url). CLAUDE.md rule 42 note (live
+                  pay link from the shop's phone). main ==
+                  feature/sol-pawn-brief. Nothing is half-built.
                   DYMO 30373: the head FOLDS in half along the tail, so the
                   tag is now laid out per half — front = lines + price,
                   back = barcode (Fine tune "Barcode height", default 0.32",
                   set per computer by Eddy). Print IMG_4113 confirmed the
                   split; then taller barcode + text clear of the outer edge.
+                  Inventory items take a TikTok + Instagram link. Live sale:
+                  Send → phone → Text / WhatsApp from the shop's phone.
                   ACTIVE FILES: src/lib/labels/dymo.ts (+ test),
-                  src/components/labels/DymoPrinterCard.tsx.
+                  src/components/labels/DymoPrinterCard.tsx,
+                  src/lib/validations/inventory.ts (+ test),
+                  src/components/inventory/InventoryFormFields.tsx,
+                  src/app/(staff)/inventory/{new,[id]}/*,
+                  src/app/(staff)/pos/live/{page,content}.tsx,
+                  src/lib/store/live-share.ts (+ test), patches/0167.
                   RESUME POINT: Eddy adjusts Barcode height himself, scans a
-                  tag at the register, folds one; then Session 91's list below.
+                  tag at the register, folds one; pastes a TikTok / Instagram
+                  link on an item; tries Send on a live hold from the shop's
+                  phone. Then Session 91's list below.
 
   Session 91 (2026-12-01, saved ~18:30 ET), items 758-772.
                   LATEST: 30373 tags print STRAIGHT to the DYMO LabelWriter 450
@@ -2057,6 +2069,20 @@ sessions are there.)
        Default barHeight 32; FRONT_EDGE 70 twips between the front text and
        the head's outer edge. A computer that saved its tune before keeps
        barHeight 22 until changed / reset. Tests pin both halves.
+  775. INVENTORY TIKTOK + INSTAGRAM LINKS (7f2de4c, patches/0167).
+       inventory_items.tiktok_url / instagram_url, optional; CHECK = https on
+       the network's own domain (subdomains ok, ≤ 500). Zod
+       optionalSocialLink / socialLinkHost (adds https:// when pasted
+       without; error code invalid_social_link → translated per field).
+       "Social posts" section on the new / edit form; item page badges
+       (TiktokLogo / InstagramLogo) open the post. db:types regenerated.
+       Not yet shown on the public store page.
+  776. LIVE SALE: SEND PAY LINK BY TEXT / WHATSAPP (8443db3). Eddy chose the
+       SHOP'S PHONE over Twilio (AskUserQuestion). "Send" on a waiting hold
+       → phone row → Text (sms:+<digits>?&body=) / WhatsApp (wa.me) with the
+       message EN then ES (liveSale.shareMessage from both dictionaries,
+       shop = tenants.dba || name). sharePhoneDigits: 10 digits = US +1,
+       + / 00 = international 8-15. Nothing stored, no dispatchMessage.
 
 ================================================================================
 PENDING — NEXT UP
@@ -2068,6 +2094,10 @@ PENDING — NEXT UP
     Barcode height himself (Settings > Tags > DYMO > Fine tune); scan it at
     the register; fold one around a piece. If a setting he needs is missing,
     add it to DymoTune (src/lib/labels/dymo.ts).
+    SESSION 92: Eddy pastes a TikTok / Instagram link on an item (badges on
+    the item page) and tries Send on a live hold from the shop's phone
+    (Text + WhatsApp). Open question for later: show the social links on
+    the public store page?
     SESSION 91 (2026-12-01): Eddy tries on the live site — a real "Pay
     selected" on two layaways and its combined receipt (never printed from a
     real group yet), Void on a layaway payment, the layaway Customer link
