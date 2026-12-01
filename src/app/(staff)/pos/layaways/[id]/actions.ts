@@ -11,6 +11,8 @@ import {
 import { logAudit } from '@/lib/audit'
 import { r2, toMoney } from '@/lib/pos/cart'
 import { afterSaleCompleted, layawayAddPayment, posErrorKey } from '@/lib/pos/money'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { LAYAWAY_VOID_ROLES } from '@/lib/pos/layaway-payment-void'
 import type {
   LayawayStatus,
   PaymentMethod,
@@ -107,6 +109,74 @@ export async function addLayawayPaymentAction(
   })
 
   revalidatePath(`/pos/layaways/${lay.id}`)
+  revalidatePath('/pos/layaways')
+  revalidatePath('/pos')
+  return { ok: true }
+}
+
+// ── Void a payment ─────────────────────────────────────────────────────────
+
+const VOID_ERRORS = [
+  'void_reason_required',
+  'payment_not_found',
+  'payment_not_voidable',
+  'payment_imported',
+  'payment_online_refund_in_stripe',
+  'payment_already_voided',
+  'layaway_not_active',
+] as const
+export type LayawayVoidError = (typeof VOID_ERRORS)[number] | 'validation_failed' | 'generic'
+
+/**
+ * Void one layaway payment — or, with wholeVisit, every payment of the visit
+ * it was paid together with (payment_group_id) — by reversal rows
+ * (layaway_payment_void / _group_void, patches/0164). Owner / chain_admin /
+ * manager, with a reason. Moves no card money: a card is refunded on the
+ * machine it was run on.
+ */
+export async function voidLayawayPaymentAction(input: {
+  payment_id: string
+  whole_visit: boolean
+  reason: string
+}): Promise<{ ok: true } | { ok: false; error: LayawayVoidError }> {
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
+  const tenantId = ctx.tenantId
+  const { userId } = await requireRoleInTenant(tenantId, LAYAWAY_VOID_ROLES)
+
+  const reason = String(input.reason ?? '').trim().slice(0, 500)
+  if (!/^[0-9a-f-]{36}$/i.test(String(input.payment_id)) || reason.length < 3) {
+    return { ok: false, error: reason.length < 3 ? 'void_reason_required' : 'validation_failed' }
+  }
+
+  const admin = createAdminClient()
+  const { data: pay } = await admin
+    .from('layaway_payments')
+    .select('id, layaway_id, payment_group_id')
+    .eq('id', input.payment_id)
+    .eq('tenant_id', tenantId)
+    .maybeSingle()
+  if (!pay) return { ok: false, error: 'payment_not_found' }
+
+  const { data, error } =
+    input.whole_visit && pay.payment_group_id
+      ? await admin.rpc('layaway_payment_group_void', {
+          p_tenant_id: tenantId, p_group_id: pay.payment_group_id, p_user_id: userId, p_reason: reason,
+        })
+      : await admin.rpc('layaway_payment_void', {
+          p_tenant_id: tenantId, p_payment_id: pay.id, p_user_id: userId, p_reason: reason,
+        })
+  if (error) {
+    const hit = VOID_ERRORS.find((e) => error.message.includes(e))
+    if (!hit) console.error('[layaway.void]', error.message)
+    return { ok: false, error: hit ?? 'generic' }
+  }
+
+  const touched = Array.isArray(data)
+    ? (data as Array<{ layaway_id: string }>).map((d) => d.layaway_id)
+    : [(data as { layaway_id: string }).layaway_id]
+  for (const id of new Set(touched)) revalidatePath(`/pos/layaways/${id}`)
   revalidatePath('/pos/layaways')
   revalidatePath('/pos')
   return { ok: true }

@@ -17,7 +17,9 @@
  *                        (legacy_ref, patches/0145): that cash went into
  *                        Lightspeed's drawer
  *   OUT  posRefunds      returns refunded in cash; layaway cancellation
- *                        refunds (a negative layaway_payments row, the one
+ *                        refunds and voided layaway payments (a negative
+ *                        layaway_payments row — the void's carries
+ *                        reverses_payment_id, patches/0164 — the one
  *                        layaway money NOT mirrored in sale_payments);
  *                        sales voided in the window — their cash payments,
  *                        less what a cash return already gave back

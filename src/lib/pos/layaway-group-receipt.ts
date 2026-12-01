@@ -29,6 +29,8 @@ export type LayawayGroupReceiptLine = {
   total_due: number
   /** Everything paid on the layaway up to and including this payment. */
   paid_to_date: number
+  /** This payment was voided later (patches/0164): a reprint says so. */
+  voided?: boolean
 }
 
 export type LayawayGroupReceiptDoc = {
@@ -79,7 +81,8 @@ function rows(doc: LayawayGroupReceiptDoc) {
           [L('paidToDate'), money(l.paid_to_date)],
           [L('balance'), money(balance)],
         ] as Array<[string, string]>,
-        paidOff: balance <= 0 ? L('paidOff') : null,
+        paidOff: balance <= 0 && !l.voided ? L('paidOff') : null,
+        voided: l.voided ? L('voided') : null,
       }
     }),
     total: [L('grandTotal'), money(layawayGroupTotal(doc))] as [string, string],
@@ -109,6 +112,7 @@ export function layawayGroupReceiptLines(doc: LayawayGroupReceiptDoc, width: num
     out.push(...row(s.paid[0], s.paid[1], W))
     for (const [l, v] of s.after) out.push(...row(l, v, W))
     if (s.paidOff) out.push(...center(s.paidOff.toUpperCase(), W))
+    if (s.voided) out.push(...center(`*** ${s.voided} ***`, W))
   }
   out.push(heavy)
   out.push(...row(r.total[0].toUpperCase(), r.total[1], W))
@@ -134,6 +138,7 @@ ${s.items.length ? `<ul class="items">${s.items.map((it) => `<li>${e(it)}</li>`)
 ${line(s.paid, 'sub')}
 ${s.after.map((x) => line(x, 'after')).join('\n')}
 ${s.paidOff ? `<div class="done">${e(s.paidOff)}</div>` : ''}
+${s.voided ? `<div class="done void">${e(s.voided)}</div>` : ''}
 </div>`,
     )
     .join('\n')
@@ -152,5 +157,6 @@ ${sections}
 .items{margin:2pt 0 6pt 14pt;padding:0;font-size:10.5pt;color:${reportColors.body}}
 .sub{font-weight:700}
 .after{font-size:10.5pt;color:${reportColors.muted}}
-.grand{margin-top:14pt}`, body)
+.grand{margin-top:14pt}
+.void{color:#b91c1c;letter-spacing:.2em}`, body)
 }

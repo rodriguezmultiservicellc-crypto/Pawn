@@ -888,6 +888,20 @@ Never kill node processes by image name — always by PID.
     `src/lib/pos/layaway-group-receipt.ts`), built only from the recorded
     payments; offered right after paying and reprinted from any of those
     payments on the layaway page.
+
+47. **A layaway payment is voided by a reversal row, never by an edit**
+    (patches/0164; Eddy, 2026-12-01). `layaway_payment_void()` writes a
+    NEGATIVE `layaway_payments` row with `reverses_payment_id` (one per
+    payment, unique index) and lowers the layaway's and the sale's paid
+    totals; `layaway_payment_group_void()` voids a whole "paid together"
+    visit. Not mirrored in `sale_payments`: `loadDrawerCash` counts a negative
+    cash layaway row as cash out on the day of the void (rule 24). Refused:
+    already voided, a reversal, imported (Lightspeed), online (refund in
+    Stripe), a layaway no longer active (return the sale instead). Owner /
+    chain_admin / manager with a reason (`voidLayawayPaymentAction`,
+    `LAYAWAY_VOID_ROLES`, `paymentVoidStates` in
+    `src/lib/pos/layaway-payment-void.ts`). Moves no card money. A reprinted
+    combined receipt stamps a voided layaway VOIDED.
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

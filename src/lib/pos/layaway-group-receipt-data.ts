@@ -44,7 +44,7 @@ export async function loadLayawayGroupReceipt(args: {
     // Every payment of these layaways: "paid to date" needs the ones before.
     supabase
       .from('layaway_payments')
-      .select('id, layaway_id, amount, occurred_at')
+      .select('id, layaway_id, amount, occurred_at, reverses_payment_id')
       .eq('tenant_id', tenantId)
       .in('layaway_id', layawayIds)
       .is('deleted_at', null)
@@ -87,6 +87,7 @@ export async function loadLayawayGroupReceipt(args: {
         amount: r2(Number(p.amount)),
         total_due: r2(Number(lay.total_due)),
         paid_to_date: r2(paidToDate),
+        voided: pays.some((x) => x.reverses_payment_id === p.id),
       }
     })
     .filter((l): l is NonNullable<typeof l> => l != null)

@@ -4203,6 +4203,7 @@ export type Database = {
           payment_method: Database["public"]["Enums"]["payment_method"]
           performed_by: string | null
           reader_id: string | null
+          reverses_payment_id: string | null
           stripe_payment_intent_id: string | null
           stripe_session_id: string | null
           tenant_id: string
@@ -4223,6 +4224,7 @@ export type Database = {
           payment_method: Database["public"]["Enums"]["payment_method"]
           performed_by?: string | null
           reader_id?: string | null
+          reverses_payment_id?: string | null
           stripe_payment_intent_id?: string | null
           stripe_session_id?: string | null
           tenant_id: string
@@ -4242,6 +4244,7 @@ export type Database = {
           payment_method?: Database["public"]["Enums"]["payment_method"]
           performed_by?: string | null
           reader_id?: string | null
+          reverses_payment_id?: string | null
           stripe_payment_intent_id?: string | null
           stripe_session_id?: string | null
           tenant_id?: string
@@ -4253,6 +4256,13 @@ export type Database = {
             columns: ["layaway_id"]
             isOneToOne: false
             referencedRelation: "layaways"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "layaway_payments_reverses_payment_id_fkey"
+            columns: ["reverses_payment_id"]
+            isOneToOne: false
+            referencedRelation: "layaway_payments"
             referencedColumns: ["id"]
           },
           {
@@ -10349,6 +10359,24 @@ export type Database = {
           o_sale_id: string
           o_total: number
         }[]
+      }
+      layaway_payment_group_void: {
+        Args: {
+          p_group_id: string
+          p_reason: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      layaway_payment_void: {
+        Args: {
+          p_payment_id: string
+          p_reason: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
       }
       layaways_import_lightspeed: {
         Args: { p_actor: string; p_layaways: Json; p_tenant_id: string }

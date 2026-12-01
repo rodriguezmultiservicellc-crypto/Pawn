@@ -9,6 +9,7 @@ import LayawayDetailContent, {
 import { toMoney } from '@/lib/pos/cart'
 import { signItemPhotos } from '@/lib/inventory/photos-server'
 import { TransactionMessages } from '@/components/comms/TransactionMessages'
+import { LAYAWAY_VOID_ROLES, paymentVoidStates } from '@/lib/pos/layaway-payment-void'
 import type {
   LayawayScheduleKind,
   LayawayStatus,
@@ -64,7 +65,7 @@ export default async function LayawayDetailPage(props: {
     ctx.supabase
       .from('layaway_payments')
       .select(
-        'id, amount, payment_method, card_present_status, notes, occurred_at, payment_group_id',
+        'id, amount, payment_method, card_present_status, notes, occurred_at, payment_group_id, reverses_payment_id, legacy_ref, stripe_session_id, stripe_payment_intent_id',
       )
       .eq('layaway_id', lay.id)
       .is('deleted_at', null)
@@ -89,6 +90,30 @@ export default async function LayawayDetailPage(props: {
     photoUrls: it.inventory_item_id ? photosById.get(it.inventory_item_id) ?? [] : [],
   }))
 
+  // Voiding (patches/0164): which rows may be voided, and for a payment made
+  // together with other layaways, which ones (to offer voiding the visit).
+  const voidStates = paymentVoidStates(
+    (payRows ?? []).map((p) => ({
+      id: p.id,
+      amount: Number(p.amount),
+      reverses_payment_id: p.reverses_payment_id,
+      legacy_ref: p.legacy_ref,
+      online: !!(p.stripe_session_id || p.stripe_payment_intent_id),
+    })),
+    lay.status === 'active',
+  )
+  const groupIds = [...new Set((payRows ?? []).map((p) => p.payment_group_id).filter((g): g is string => !!g))]
+  const { data: siblings } = groupIds.length
+    ? await ctx.supabase
+        .from('layaway_payments')
+        .select('payment_group_id, layaway:layaways(layaway_number)')
+        .eq('tenant_id', lay.tenant_id)
+        .in('payment_group_id', groupIds)
+        .neq('layaway_id', lay.id)
+        .gt('amount', 0)
+    : { data: [] }
+  const occurredById = new Map((payRows ?? []).map((p) => [p.id, p.occurred_at]))
+
   const payments: LayawayDetailPayment[] = (payRows ?? []).map((p) => ({
     id: p.id,
     amount: Number(p.amount),
@@ -96,7 +121,15 @@ export default async function LayawayDetailPage(props: {
     notes: p.notes,
     occurred_at: p.occurred_at,
     payment_group_id: p.payment_group_id,
+    voided: voidStates.get(p.id)?.voided ?? false,
+    voidable: voidStates.get(p.id)?.voidable ?? false,
+    reverses_occurred_at: p.reverses_payment_id ? occurredById.get(p.reverses_payment_id) ?? null : null,
+    paid_with: (siblings ?? [])
+      .filter((s) => s.payment_group_id === p.payment_group_id)
+      .map((s) => (s.layaway as unknown as { layaway_number: string | null } | null)?.layaway_number ?? '')
+      .filter(Boolean),
   }))
+  const canVoid = !!ctx.tenantRole && (LAYAWAY_VOID_ROLES as readonly string[]).includes(ctx.tenantRole)
 
   const c = (lay as unknown as {
     customer: {
@@ -136,7 +169,7 @@ export default async function LayawayDetailPage(props: {
 
   return (
     <div className="space-y-6">
-      <LayawayDetailContent layaway={view} items={items} payments={payments} autoPrint={autoPrint} />
+      <LayawayDetailContent layaway={view} items={items} payments={payments} canVoid={canVoid} autoPrint={autoPrint} />
       <TransactionMessages
         tenantId={ctx.tenantId}
         target={{ kind: 'layaway', id: lay.id }}

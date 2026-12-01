@@ -11,6 +11,7 @@ import {
   Printer,
 } from '@phosphor-icons/react'
 import { PrintReceiptDialog, ReceiptFormatDialog } from '@/components/pos/PrintReceiptDialog'
+import { VoidLayawayPaymentDialog } from '@/components/pos/VoidLayawayPaymentDialog'
 import { PhotoViewer } from '@/components/uploads/PhotoViewer'
 import { ItemPhotoThumb } from '@/components/uploads/ItemPhotoThumb'
 import { useI18n } from '@/lib/i18n/context'
@@ -71,17 +72,28 @@ export type LayawayDetailPayment = {
   occurred_at: string
   /** Paid together with other layaways of the customer (patches/0163). */
   payment_group_id: string | null
+  /** A later row reverses this payment (patches/0164). */
+  voided: boolean
+  /** The Void button may show (layaway active, counter payment, not voided). */
+  voidable: boolean
+  /** On a reversal row: when the payment it voids was made. */
+  reverses_occurred_at: string | null
+  /** The other layaways this payment was made together with. */
+  paid_with: string[]
 }
 
 export default function LayawayDetailContent({
   layaway,
   items,
   payments,
+  canVoid,
   autoPrint = false,
 }: {
   layaway: LayawayDetailView
   items: LayawayDetailItem[]
   payments: LayawayDetailPayment[]
+  /** Owner / chain_admin / manager (LAYAWAY_VOID_ROLES). */
+  canVoid: boolean
   /** Arrived straight from creating the layaway — open the print dialog. */
   autoPrint?: boolean
 }) {
@@ -105,6 +117,7 @@ export default function LayawayDetailContent({
   const [showCancel, setShowCancel] = useState(false)
   // Reprint of a combined receipt (layaways paid together).
   const [groupPrint, setGroupPrint] = useState<string | null>(null)
+  const [voiding, setVoiding] = useState<LayawayDetailPayment | null>(null)
   const [showReminder, setShowReminder] = useState(false)
 
   const isActive = layaway.status === 'active'
@@ -382,10 +395,30 @@ export default function LayawayDetailContent({
                   <div className="text-xs text-muted">
                     {new Date(p.occurred_at).toLocaleString()}
                   </div>
+                  {p.reverses_occurred_at ? (
+                    <div className="text-xs text-danger">
+                      {t.pos.layaway.voidRow.replace('{date}', new Date(p.reverses_occurred_at).toLocaleString())}
+                    </div>
+                  ) : null}
                   {p.notes ? (
                     <div className="text-xs text-muted">{p.notes}</div>
                   ) : null}
                 </div>
+                {p.voided ? (
+                  <span className="rounded-full border border-danger/40 bg-danger/5 px-2 py-0.5 text-xs font-semibold text-danger">
+                    {t.pos.layaway.voided}
+                  </span>
+                ) : null}
+                {canVoid && p.voidable ? (
+                  <button
+                    type="button"
+                    onClick={() => setVoiding(p)}
+                    className="inline-flex items-center gap-1 text-xs text-danger hover:underline"
+                  >
+                    <Prohibit size={12} weight="bold" />
+                    {t.pos.layaway.voidPayment}
+                  </button>
+                ) : null}
                 {p.payment_group_id ? (
                   <button
                     type="button"
@@ -412,6 +445,9 @@ export default function LayawayDetailContent({
           onClose={() => setShowPay(false)}
           onSubmit={payThenPrint}
         />
+      ) : null}
+      {voiding ? (
+        <VoidLayawayPaymentDialog payment={voiding} onClose={() => setVoiding(null)} />
       ) : null}
       {groupPrint ? (
         <ReceiptFormatDialog
