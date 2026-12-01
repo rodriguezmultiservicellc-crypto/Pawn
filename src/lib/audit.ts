@@ -241,6 +241,9 @@ export type AuditAction =
   | 'ffl_transfer_out'
   | 'ffl_correction'
   | 'ffl_license'
+  // Police hold on a pawn ticket (patches/0157).
+  | 'police_hold_place'
+  | 'police_hold_release'
 
 export async function logAudit(args: {
   tenantId: string

@@ -22,6 +22,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { pawnTrackingUrl } from '@/lib/pawn/public-link'
 import { TransactionMessages } from '@/components/comms/TransactionMessages'
 import { FirearmReleaseCard } from '@/components/ffl/FirearmPanels'
+import { PoliceHoldCard } from '@/components/pawn/PoliceHoldCard'
+import { activePoliceHolds } from '@/lib/pawn/police-hold'
 
 type Params = Promise<{ id: string }>
 
@@ -258,6 +260,8 @@ export default async function PawnLoanDetailPage(props: {
         />
       }
       firearms={<FirearmReleaseCard tenantId={ctx.tenantId} loanId={loan.id} loanStatus={loan.status} />}
+      policeHold={<PoliceHoldCard tenantId={ctx.tenantId} loanId={loan.id} loanStatus={loan.status} role={ctx.tenantRole} />}
+      policeHoldActive={(await activePoliceHolds(ctx.tenantId, loan.id)).length > 0}
       loan={view}
       collateral={collateral}
       events={events}

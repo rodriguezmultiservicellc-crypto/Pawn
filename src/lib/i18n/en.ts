@@ -2343,6 +2343,7 @@ export const en = {
           'The payment was recorded, but the due date did not move. Reload the ticket and check it before taking anything else.',
         status_not_updated:
           'The payment was recorded, but the ticket status did not update. Reload the ticket and check it.',
+        police_hold: 'This ticket is on police hold: it cannot be redeemed or pulled until the hold is released. Interest payments are still taken.',
         terminal_status: 'This loan is already closed.',
         payoff_unavailable:
           'Could not read the loan balance. Reload the page and try again.',
@@ -2397,6 +2398,33 @@ export const en = {
         due_date_not_moved:
           'The interest was forgiven, but the due date did not move. Reload the ticket and check it.',
         generic: 'Could not give the free time. Only an owner or manager can do this.',
+      },
+    },
+    // Police hold (patches/0157; Eddy, 2026-12-01)
+    policeHold: {
+      title: 'Police hold',
+      place: 'Place police hold',
+      activeNote: 'ON POLICE HOLD — this ticket cannot be redeemed or pulled until the hold is released.',
+      agency: 'Agency / jurisdiction',
+      agencyHint: 'e.g. Tampa Police Department',
+      badge: 'Badge #',
+      officer: 'Officer name',
+      caseNumber: 'Case #',
+      item: 'Item',
+      wholeTicket: 'Whole ticket',
+      notes: 'Notes',
+      confirmPlace: 'Place hold',
+      cancel: 'Cancel',
+      placedOn: 'Placed {date}',
+      releasedOn: 'Released {date}',
+      release: 'Release hold',
+      releaseReason: 'Why is the hold released?',
+      errors: {
+        invalid: 'Enter the agency (jurisdiction) and the officer’s badge number.',
+        loan_not_open: 'A hold can only be placed on an open ticket.',
+        item_not_on_ticket: 'That item is not on this ticket.',
+        hold_not_active: 'That hold was already released.',
+        generic: 'Something went wrong. Try again.',
       },
     },
     redeem: {
@@ -4023,6 +4051,7 @@ export const en = {
       generic: 'Something went wrong. Please try again.',
       notFound: 'We could not find that record.',
       forbidden: 'You do not have permission to view that.',
+      policeHold: 'This ticket cannot be paid off online right now. Please contact the store.',
       amountInvalid: 'Enter a valid amount greater than zero.',
     },
     login: {

@@ -37,7 +37,7 @@ export function RedeemConfirmDialog({
     fd.set('payment_method', method)
     startTransition(async () => {
       const res = await onSubmit(fd)
-      if (res.error) setError(res.error)
+      if (res.error) setError((t.pawn.payment.errors as Record<string, string>)[res.error] ?? res.error)
       else onClose()
     })
   }

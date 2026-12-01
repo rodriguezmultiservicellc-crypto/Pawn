@@ -14,6 +14,7 @@ import type {
   StripePaymentLinkInsert,
 } from '@/types/database-aliases'
 import type { PayoffActionResult } from './action-types'
+import { activePoliceHolds } from '@/lib/pawn/police-hold'
 
 /**
  * Create a Stripe Checkout Session for the current payoff balance on a loan
@@ -94,6 +95,10 @@ export async function createLoanPayoffSession(args: {
   )
 
   if (payoff.payoff <= 0) return { ok: false, error: 'closed' }
+  // Police hold (patches/0157): the ticket cannot be redeemed — no payoff link.
+  if ((await activePoliceHolds(loan.tenant_id, loan.id)).length > 0) {
+    return { ok: false, error: 'police_hold' }
+  }
 
   let session
   try {

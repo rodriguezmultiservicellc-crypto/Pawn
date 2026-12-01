@@ -2330,6 +2330,7 @@ export const es: Dictionary = {
           'El pago se registró, pero la fecha de vencimiento no se movió. Recarga el boleto y revísalo antes de cobrar algo más.',
         status_not_updated:
           'El pago se registró, pero el estado del boleto no se actualizó. Recarga el boleto y revísalo.',
+        police_hold: 'Esta boleta tiene una retención policial: no se puede desempeñar ni retirar hasta que se libere la retención. Los pagos de interés sí se aceptan.',
         terminal_status: 'Este empeño ya está cerrado.',
         payoff_unavailable:
           'No se pudo leer el saldo del empeño. Recarga la página e inténtalo de nuevo.',
@@ -2384,6 +2385,33 @@ export const es: Dictionary = {
         due_date_not_moved:
           'El interés se perdonó, pero la fecha de vencimiento no se movió. Recarga el boleto y revísalo.',
         generic: 'No se pudo dar el tiempo gratis. Solo un dueño o gerente puede hacerlo.',
+      },
+    },
+    // Police hold (patches/0157; Eddy, 2026-12-01)
+    policeHold: {
+      title: 'Retención policial',
+      place: 'Poner retención policial',
+      activeNote: 'EN RETENCIÓN POLICIAL — esta boleta no se puede desempeñar ni retirar hasta que se libere la retención.',
+      agency: 'Agencia / jurisdicción',
+      agencyHint: 'p. ej. Tampa Police Department',
+      badge: 'Placa #',
+      officer: 'Nombre del oficial',
+      caseNumber: 'Caso #',
+      item: 'Artículo',
+      wholeTicket: 'Toda la boleta',
+      notes: 'Notas',
+      confirmPlace: 'Poner retención',
+      cancel: 'Cancelar',
+      placedOn: 'Puesta {date}',
+      releasedOn: 'Liberada {date}',
+      release: 'Liberar retención',
+      releaseReason: '¿Por qué se libera la retención?',
+      errors: {
+        invalid: 'Ingrese la agencia (jurisdicción) y el número de placa del oficial.',
+        loan_not_open: 'Solo se puede poner una retención en una boleta abierta.',
+        item_not_on_ticket: 'Ese artículo no está en esta boleta.',
+        hold_not_active: 'Esa retención ya fue liberada.',
+        generic: 'Algo salió mal. Intente de nuevo.',
       },
     },
     redeem: {
@@ -4018,6 +4046,7 @@ export const es: Dictionary = {
       generic: 'Algo salió mal. Intenta de nuevo.',
       notFound: 'No encontramos ese registro.',
       forbidden: 'No tienes permiso para ver eso.',
+      policeHold: 'Esta boleta no se puede liquidar en línea por ahora. Comunícate con la tienda.',
       amountInvalid: 'Ingresa un monto válido mayor que cero.',
     },
     login: {

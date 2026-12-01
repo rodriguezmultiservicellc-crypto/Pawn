@@ -4798,6 +4798,86 @@ export type Database = {
           },
         ]
       }
+      loan_police_holds: {
+        Row: {
+          agency: string
+          badge_number: string
+          case_number: string | null
+          collateral_item_id: string | null
+          id: string
+          loan_id: string
+          notes: string | null
+          officer_name: string | null
+          placed_at: string
+          placed_by: string | null
+          release_reason: string | null
+          released_at: string | null
+          released_by: string | null
+          tenant_id: string
+        }
+        Insert: {
+          agency: string
+          badge_number: string
+          case_number?: string | null
+          collateral_item_id?: string | null
+          id?: string
+          loan_id: string
+          notes?: string | null
+          officer_name?: string | null
+          placed_at?: string
+          placed_by?: string | null
+          release_reason?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          tenant_id: string
+        }
+        Update: {
+          agency?: string
+          badge_number?: string
+          case_number?: string | null
+          collateral_item_id?: string | null
+          id?: string
+          loan_id?: string
+          notes?: string | null
+          officer_name?: string | null
+          placed_at?: string
+          placed_by?: string | null
+          release_reason?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loan_police_holds_collateral_item_id_fkey"
+            columns: ["collateral_item_id"]
+            isOneToOne: false
+            referencedRelation: "loan_collateral_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loan_police_holds_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loan_police_holds_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loan_police_holds_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       loan_public_links: {
         Row: {
           created_at: string
@@ -9993,6 +10073,29 @@ export type Database = {
         }[]
       }
       online_order_sweep: { Args: never; Returns: number }
+      police_hold_place: {
+        Args: {
+          p_agency: string
+          p_badge: string
+          p_case: string
+          p_item_id: string
+          p_loan_id: string
+          p_notes: string
+          p_officer: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      police_hold_release: {
+        Args: {
+          p_hold_id: string
+          p_reason: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       remove_market_data_point: {
         Args: { p_source_row_id: string; p_source_table: string }
         Returns: undefined

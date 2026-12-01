@@ -1,3 +1,4 @@
+import { activePoliceHolds } from '@/lib/pawn/police-hold'
 import { NextResponse, type NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { payoffFromLoan } from '@/lib/pawn/math'
@@ -627,6 +628,20 @@ async function applyLoanPayment(args: {
     // and the interest owed — or, when the customer had paid interest ahead,
     // the unused part given back as negative interest (§ 539.001(11)(c)).
     const paysOff = payoff.principalOutstanding > 0 && payoffNow > 0 && amount >= payoffNow
+    // Police hold (patches/0157): a held ticket is not redeemed — the
+    // charge is not applied and is flagged for a refund instead.
+    if (paysOff && (await activePoliceHolds(args.tenantId, args.loanId)).length > 0) {
+      await flagRefund({
+        tenantId: args.tenantId,
+        tableName: 'loans',
+        recordId: args.loanId,
+        reason: 'police_hold',
+        amount,
+        stripeSessionId: args.stripeSessionId,
+        stripePaymentIntentId: args.stripePaymentIntentId,
+      })
+      return
+    }
     const principalPaid = paysOff
       ? r2(payoff.principalOutstanding)
       : r2(Math.min(r2(amount - r2(Math.min(amount, payoff.interestOutstanding))), payoff.principalOutstanding))

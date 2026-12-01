@@ -171,6 +171,8 @@ export default function PawnLoanDetail({
   customerLink,
   messages,
   firearms,
+  policeHold,
+  policeHoldActive = false,
 }: {
   loan: LoanView
   collateral: LoanCollateralView[]
@@ -194,6 +196,10 @@ export default function PawnLoanDetail({
   messages?: React.ReactNode
   /** The ticket's firearms on the gun log + Release (FirearmReleaseCard, patches/0153). */
   firearms?: React.ReactNode
+  /** The Police hold panel (PoliceHoldCard, patches/0157). */
+  policeHold?: React.ReactNode
+  /** An active police hold: no Redeem, no Forfeit (the database refuses them too). */
+  policeHoldActive?: boolean
 }) {
   const { t } = useI18n()
   const [dialog, setDialog] = useState<DialogKind>(null)
@@ -387,6 +393,7 @@ export default function PawnLoanDetail({
         loanId={loan.id}
         isTerminal={isTerminal}
         canForfeit={forfeit.eligible}
+        policeHold={policeHoldActive}
         canGiveFreeTime={canGiveFreeTime}
         onAction={(k) => setDialog(k)}
         onPrint={onPrint}
@@ -448,6 +455,7 @@ export default function PawnLoanDetail({
             }
           />
           {firearms ? <div className="mt-6">{firearms}</div> : null}
+          {policeHold ? <div className="mt-6">{policeHold}</div> : null}
           {messages ? <div className="mt-6">{messages}</div> : null}
         </div>
       </div>
@@ -563,6 +571,7 @@ function ActionRow({
   loanId,
   isTerminal,
   canForfeit,
+  policeHold,
   canGiveFreeTime,
   onAction,
   onPrint,
@@ -572,6 +581,7 @@ function ActionRow({
   loanId: string
   isTerminal: boolean
   canForfeit: boolean
+  policeHold: boolean
   canGiveFreeTime: boolean
   onAction: (k: NonNullable<DialogKind>) => void
   onPrint: () => void
@@ -600,14 +610,14 @@ function ActionRow({
         label={t.pawn.actions.redeem}
         icon={<CheckCircle size={14} weight="bold" />}
         onClick={() => onAction('redeem')}
-        disabled={isTerminal}
+        disabled={isTerminal || policeHold}
         tone="success"
       />
       <ActionButton
         label={t.pawn.actions.forfeit}
         icon={<Warning size={14} weight="bold" />}
         onClick={() => onAction('forfeit')}
-        disabled={isTerminal || !canForfeit}
+        disabled={isTerminal || !canForfeit || policeHold}
         tone="warning"
       />
       <ActionButton

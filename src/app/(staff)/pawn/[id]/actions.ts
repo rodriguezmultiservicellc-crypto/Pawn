@@ -24,6 +24,7 @@ import {
 } from '@/lib/pawn/math'
 import { inventoryDetailsFromCollateral } from '@/lib/pawn/forfeit-inventory'
 import { firearmInventoryFields } from '@/lib/ffl/firearm'
+import { activePoliceHolds } from '@/lib/pawn/police-hold'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   recordEarnClawback,
@@ -175,6 +176,11 @@ async function planPayment(args: {
           ? `extension_underpaid:${(plan.needed ?? 0).toFixed(2)}`
           : plan.reason,
     }
+  }
+  // A payment that would redeem a ticket under police hold is refused
+  // before anything is written (patches/0157 refuses the status too).
+  if (plan.closes && (await activePoliceHolds(loan.tenant_id, loan.id)).length > 0) {
+    return { error: 'police_hold' }
   }
   return { plan }
 }
@@ -764,6 +770,10 @@ export async function redeemLoanAction(
   if (isTerminalStatus(loan.status as LoanStatus)) {
     return { error: 'terminal_status' }
   }
+  // Police hold (patches/0157): no redemption, no forfeiture while held.
+  if ((await activePoliceHolds(tenantId, loan.id)).length > 0) {
+    return { error: 'police_hold' }
+  }
 
   const { data: events } = await supabase
     .from('loan_events')
@@ -890,6 +900,10 @@ export async function forfeitLoanAction(
   const { loan, supabase, userId, tenantId } = await resolveLoanScope(v.loan_id)
   if (isTerminalStatus(loan.status as LoanStatus)) {
     return { error: 'terminal_status' }
+  }
+  // Police hold (patches/0157): no redemption, no forfeiture while held.
+  if ((await activePoliceHolds(tenantId, loan.id)).length > 0) {
+    return { error: 'police_hold' }
   }
 
   // Statutory grace (patches/0048): forfeiture only after maturity + grace,
