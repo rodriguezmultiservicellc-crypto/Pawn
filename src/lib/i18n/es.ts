@@ -6362,6 +6362,11 @@ export const es: Dictionary = {
         'Multiplicadores de pago de la tienda sobre los precios spot de la plataforma. Los usa el panel de valor de fundición.',
       detail: 'Administrar ajustes',
     },
+    ticketNumbers: {
+      title: 'Números de boleta',
+      description: 'Dónde siguen los números de las boletas nuevas de empeño (PT-) y de compra (BT-), por ejemplo después del sistema que usaba antes.',
+      detail: 'Fijar el próximo número',
+    },
     loanRates: {
       title: 'Tasas de préstamo',
       description:
@@ -6465,6 +6470,23 @@ export const es: Dictionary = {
       csv: { name: 'Cualquier otro sistema (CSV)', desc: 'Una hoja de cálculo de cualquier programa. Usted empareja sus columnas una vez.' },
     },
     moreComing: 'Próximamente: Bravo Pawn y otros sistemas. Pregunte a soporte si el suyo no aparece.',
+  },
+  ticketNumbers: {
+    title: 'Números de boleta',
+    subtitle: 'Elija dónde siguen los números de las boletas nuevas, por ejemplo justo después del último número del sistema que usaba antes. Un número ya impreso nunca se puede volver a usar.',
+    pawn: { title: 'Boletas de empeño', help: 'Cada boleta de empeño nueva toma el próximo número y se imprime como PT- y seis dígitos.' },
+    buy: { title: 'Compras', help: 'Cada compra nueva toma el próximo número y se imprime como BT- y seis dígitos. El reporte de la policía envía sus dígitos.' },
+    nextLabel: 'Próxima boleta',
+    highestLabel: 'El más alto ya impreso',
+    noneYet: 'Ninguno todavía',
+    newNext: 'Próximo número',
+    preview: 'La próxima boleta será {n}',
+    save: 'Guardar',
+    saving: 'Guardando…',
+    saved: 'Guardado. La próxima boleta es {n}.',
+    used: 'Los números hasta {n} ya están impresos. Elija un número más alto.',
+    badNumber: 'Escriba un número entero del 1 al 999999.',
+    failed: 'No se pudo guardar. Intente de nuevo.',
   },
   xpawnImport: {
     title: 'Importar boletas de empeño de xPawn',

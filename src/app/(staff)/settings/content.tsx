@@ -27,7 +27,9 @@ import {
   Trophy,
   CalendarCheck,
   Bank,
+  Hash,
 } from '@phosphor-icons/react'
+import { TICKET_NUMBER_ROLES } from '@/lib/pawn/ticket-number'
 import { useI18n } from '@/lib/i18n/context'
 import { QUICK_SALE_EDIT_ROLES } from '@/lib/pos/quick-sale'
 import { LAYAWAY_TERMS_EDIT_ROLES } from '@/lib/pos/layaway-terms'
@@ -120,6 +122,8 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
     !!view.role && (SALES_TAX_EDIT_ROLES as readonly string[]).includes(view.role)
   const canImport =
     !!view.role && ['owner', 'manager', 'chain_admin'].includes(view.role)
+  const canSetTicketNumbers =
+    !!view.role && (TICKET_NUMBER_ROLES as readonly string[]).includes(view.role)
 
   return (
     <div className="space-y-6">
@@ -212,6 +216,17 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
             description={h.loanRates.description}
             status="configured"
             statusDetail={h.loanRates.detail}
+          />
+        ) : null}
+
+        {view.modules.pawn && canSetTicketNumbers ? (
+          <Card
+            href="/settings/ticket-numbers"
+            icon={<Hash size={20} weight="regular" />}
+            title={h.ticketNumbers.title}
+            description={h.ticketNumbers.description}
+            status="configured"
+            statusDetail={h.ticketNumbers.detail}
           />
         ) : null}
 

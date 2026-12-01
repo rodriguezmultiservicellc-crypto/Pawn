@@ -10898,6 +10898,20 @@ export type Database = {
       tenant_buy_hold_days: { Args: { p_tenant_id: string }; Returns: number }
       tenant_grace_days: { Args: { p_tenant_id: string }; Returns: number }
       tenant_today: { Args: { p_tenant_id: string }; Returns: string }
+      ticket_counter_highest_used: {
+        Args: { p_counter: string; p_tenant: string }
+        Returns: number
+      }
+      ticket_counter_set_next: {
+        Args: {
+          p_actor: string
+          p_counter: string
+          p_next: number
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      ticket_counter_status: { Args: { p_tenant: string }; Returns: Json }
       vendor_payment_record: {
         Args: { p_actor: string; p_payment: Json; p_tenant_id: string }
         Returns: string

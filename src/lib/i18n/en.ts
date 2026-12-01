@@ -6368,6 +6368,11 @@ export const en = {
         'Per-tenant pay-rate multipliers on top of platform spot prices. Used by the melt-value panel.',
       detail: 'Manage overrides',
     },
+    ticketNumbers: {
+      title: 'Ticket numbers',
+      description: 'Where new pawn (PT-) and buy (BT-) ticket numbers continue, for example after the system you used before.',
+      detail: 'Set the next number',
+    },
     loanRates: {
       title: 'Loan rates',
       description:
@@ -6471,6 +6476,23 @@ export const en = {
       csv: { name: 'Any other system (CSV)', desc: 'A spreadsheet from any program. You match its columns once.' },
     },
     moreComing: 'Coming next: Bravo Pawn and other systems. Ask support if yours is not listed.',
+  },
+  ticketNumbers: {
+    title: 'Ticket numbers',
+    subtitle: 'Choose where new ticket numbers continue, for example right after the last number of the system you used before. A number already printed can never be used again.',
+    pawn: { title: 'Pawn tickets', help: 'Each new pawn ticket takes the next number and prints as PT- and six digits.' },
+    buy: { title: 'Buys', help: 'Each new buy takes the next number and prints as BT- and six digits. The police report sends its digits.' },
+    nextLabel: 'Next ticket',
+    highestLabel: 'Highest already printed',
+    noneYet: 'None yet',
+    newNext: 'Next number',
+    preview: 'The next ticket will be {n}',
+    save: 'Save',
+    saving: 'Saving…',
+    saved: 'Saved. The next ticket is {n}.',
+    used: 'Numbers up to {n} are already printed. Choose a higher number.',
+    badNumber: 'Enter a whole number from 1 to 999999.',
+    failed: 'Could not save. Try again.',
   },
   xpawnImport: {
     title: 'Import pawn tickets from xPawn',

@@ -860,6 +860,19 @@ Never kill node processes by image name — always by PID.
       customer, never with an open loan, never without a state on file. The
       rows stay, stamped `files_purged_at` / `purged_at`.
 
+45. **The shop chooses where its ticket numbers continue — never onto a
+    number already printed** (patches/0162; Eddy, 2026-12-01: "a start
+    number for pawns like 16000"). Settings > Ticket numbers sets the NEXT
+    pawn (PT-) and buy (BT-) number: `tenant_counters` 'loan_ticket' /
+    'buy_ticket', written ONLY by `ticket_counter_set_next()` (stores next − 1,
+    audited). It refuses a number at or below the highest PT- / BT- on file
+    (`ticket_counter_highest_used`) and one above 999999 — tickets print six
+    digits (`formatTicketNumber`, `src/lib/pawn/ticket-number.ts`) and LPAD
+    would cut a seventh, repeating an old number. Lower is allowed when
+    nothing above it was printed. Owner / chain_admin / manager
+    (`TICKET_NUMBER_ROLES`). The xPawn import only ever RAISES the pawn
+    counter (GREATEST). Never write `tenant_counters` for these from app code.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

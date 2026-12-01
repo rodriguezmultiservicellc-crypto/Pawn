@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowLeft, CheckCircle, FileXls, UploadSimple, WarningCircle } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { formatMoney } from '@/lib/format/money'
+import { formatTicketNumber } from '@/lib/pawn/ticket-number'
 import { XPAWN_TICKET_KEY_COLUMN, type XpawnFileKind, type XpawnSheet } from '@/lib/imports/xpawn-files'
 import {
   XPAWN_CHUNK_TICKETS,
@@ -17,9 +18,6 @@ import {
 import type { XpawnReadReply } from './xpawn-read.worker'
 
 const KINDS: XpawnFileKind[] = ['tickets', 'items', 'payments']
-
-/** A new ticket's number as Sol Pawn prints it (loans_assign_ticket_number: PT- + 6 digits). */
-const newTicketNumber = (n: number): string => `PT-${String(n).padStart(6, '0')}`
 
 type FileState =
   | { state: 'reading'; name: string }
@@ -328,7 +326,7 @@ export default function XpawnLoansImportContent() {
             <p className="mt-2 text-lg font-bold text-foreground">{result.ok ? ti.doneTitle : ti.doneMismatchTitle}</p>
             <p className="text-sm text-muted">{result.ok ? ti.doneMsg : ti.doneMismatchMsg}</p>
             {result.counter != null ? (
-              <p className="mt-1 text-sm text-muted">{ti.doneCounter.replace('{n}', newTicketNumber(result.counter + 1))}</p>
+              <p className="mt-1 text-sm text-muted">{ti.doneCounter.replace('{n}', formatTicketNumber('loan_ticket', result.counter + 1))}</p>
             ) : null}
           </div>
           <CheckTable result={result} labels={ti} />
@@ -361,7 +359,7 @@ export default function XpawnLoansImportContent() {
             <Stat label={ti.sLent} value={formatMoney(plan.new.principal)} />
             <Stat label={ti.sUpdated} value={plan.sync.loans.toLocaleString()} />
             <Stat label={ti.sSame} value={((plan.by_action.same ?? 0) + (plan.by_action.kept ?? 0)).toLocaleString()} />
-            <Stat label={ti.sNextTicket} value={newTicketNumber((plan.counter_after ?? 0) + 1)} />
+            <Stat label={ti.sNextTicket} value={formatTicketNumber('loan_ticket', (plan.counter_after ?? 0) + 1)} />
           </div>
 
           {Object.keys(plan.new.by_status).length > 0 ? (
