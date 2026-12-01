@@ -10,6 +10,7 @@ import {
   DYMO_TEST_TAG,
   DymoError,
   DEFAULT_DYMO_TUNE,
+  DYMO_BAR_HEIGHTS,
   DYMO_LINE_SIZES,
   DYMO_PRICE_SIZES,
   DYMO_SHIFT_MAX,
@@ -233,6 +234,19 @@ export function DymoPrinterCard() {
                 onChange={(e) => setTune({ priceSize: num(e.target.value, DEFAULT_DYMO_TUNE.priceSize) })}
                 className={`${INPUT} mt-1`}
               />
+            </label>
+            <label className="block">
+              <span className={`block ${LABEL}`}>{td.tune.barHeight}</span>
+              <input
+                type="number"
+                step={1}
+                min={DYMO_BAR_HEIGHTS[0]}
+                max={DYMO_BAR_HEIGHTS[1]}
+                value={tune.barHeight}
+                onChange={(e) => setTune({ barHeight: num(e.target.value, DEFAULT_DYMO_TUNE.barHeight) })}
+                className={`${INPUT} mt-1`}
+              />
+              <span className="mt-0.5 block text-[11px] text-text-secondary">{td.tune.barHeightHelp}</span>
             </label>
             <label className="flex items-start gap-2 self-end text-sm text-foreground">
               <input

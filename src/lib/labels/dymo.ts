@@ -94,6 +94,7 @@ function bounds(b: Box): string {
  *   headAtEnd  the head is at the far end of the 2-inch page.
  *   right/down move everything, in 1/100 in, as the tag is read.
  *   lineSize / priceSize  font points (text still shrinks to fit).
+ *   barHeight  the barcode with its number, in 1/100 in.
  */
 export type DymoTune = {
   turn: 0 | 90 | 180 | 270
@@ -102,14 +103,24 @@ export type DymoTune = {
   down: number
   lineSize: number
   priceSize: number
+  barHeight: number
 }
 
 export const DYMO_TURNS = [0, 90, 180, 270] as const
 export const DYMO_SHIFT_MAX = 25
 export const DYMO_LINE_SIZES = [4, 10] as const
 export const DYMO_PRICE_SIZES = [6, 14] as const
+export const DYMO_BAR_HEIGHTS = [10, 40] as const
 
-export const DEFAULT_DYMO_TUNE: DymoTune = { turn: 90, headAtEnd: false, right: 0, down: 0, lineSize: 6, priceSize: 9 }
+export const DEFAULT_DYMO_TUNE: DymoTune = {
+  turn: 90,
+  headAtEnd: false,
+  right: 0,
+  down: 0,
+  lineSize: 6,
+  priceSize: 9,
+  barHeight: 22,
+}
 
 function clampInt(v: unknown, lo: number, hi: number, dflt: number): number {
   const n = typeof v === 'number' ? v : Number(v)
@@ -128,6 +139,7 @@ export function normalizeDymoTune(raw: unknown): DymoTune {
     down: clampInt(r.down, -DYMO_SHIFT_MAX, DYMO_SHIFT_MAX, d.down),
     lineSize: clampInt(r.lineSize, DYMO_LINE_SIZES[0], DYMO_LINE_SIZES[1], d.lineSize),
     priceSize: clampInt(r.priceSize, DYMO_PRICE_SIZES[0], DYMO_PRICE_SIZES[1], d.priceSize),
+    barHeight: clampInt(r.barHeight, DYMO_BAR_HEIGHTS[0], DYMO_BAR_HEIGHTS[1], d.barHeight),
   }
 }
 
@@ -166,11 +178,17 @@ function barcodeObject(data: string, b: Box, rotation: string): string {
   return `<ObjectInfo><BarcodeObject><Name>BARCODE</Name>${COLOR_BLACK}${COLOR_CLEAR}<LinkedObjectName></LinkedObjectName><Rotation>${rotation}</Rotation><IsMirrored>False</IsMirrored><IsVariable>False</IsVariable><Text>${xmlEscape(data)}</Text><Type>Code128Auto</Type><Size>Small</Size><TextPosition>Bottom</TextPosition><TextFont Family="Arial" Size="6" Bold="False" Italic="False" Underline="False" Strikeout="False" /><CheckSumFont Family="Arial" Size="6" Bold="False" Italic="False" Underline="False" Strikeout="False" /><TextEmbedding>None</TextEmbedding><ECLevel>0</ECLevel><HorizontalAlignment>Center</HorizontalAlignment><QuietZonesPadding Left="0" Top="0" Right="0" Bottom="0" /></BarcodeObject>${bounds(b)}</ObjectInfo>`
 }
 
+/** Twips left clear on each side of the fold. */
+const FOLD_GAP = 30
+
 /**
- * One tag as DYMO label XML, laid out like the shop's Lightspeed rat-tail
- * tag as it is read: the small lines (metal · weight, description…) on top,
- * the price in bold, then the barcode with its number under it — all on the
- * head, turned / moved / sized by the computer's DymoTune.
+ * One tag as DYMO label XML. The 30373 head FOLDS in half along the tail
+ * (Eddy's photos IMG_4109-4112, 2026-12-01): one half is the front, the
+ * other the back. So the tag is laid out per half, never across the fold —
+ * front: the small lines (metal · weight, description…) and the price in
+ * bold; back: the barcode with its number, barHeight tall, centered. Every
+ * tag prints the same whatever its number of lines. Turned / moved / sized
+ * by the computer's DymoTune.
  */
 export function dymoLabelXml(
   paper: DymoPaper,
@@ -194,22 +212,44 @@ export function dymoLabelXml(
   const dy = tune.down * (TWIPS / 100)
   const rotation = ROTATION_OF[tune.turn]
 
-  // Row heights follow the font sizes (≈ 32 twips a point).
-  const lineH = Math.round(tune.lineSize * 32)
-  const priceH = Math.round(tune.priceSize * 31)
+  // The fold runs along the tail, through the middle of the head's width
+  // (page x). As read: a turn by 90 / 270 puts it across (front on top);
+  // 0 / 180 puts it down the middle (front on the left).
+  const front: Box = quarter
+    ? { x: 0, y: 0, w: readW, h: readH / 2 - FOLD_GAP }
+    : { x: 0, y: 0, w: readW / 2 - FOLD_GAP, h: readH }
+  const back: Box = quarter
+    ? { x: 0, y: readH / 2 + FOLD_GAP, w: readW, h: readH / 2 - FOLD_GAP }
+    : { x: readW / 2 + FOLD_GAP, y: 0, w: readW / 2 - FOLD_GAP, h: readH }
+  const place = (b: Box): Box => placeOnPage({ ...b, x: b.x + dx, y: b.y + dy }, tune.turn, inner)
+
+  // Front: rows follow the font sizes (≈ 32 twips a point), squeezed to
+  // the half when they would not fit (the text shrinks to its row), and
+  // centered on it.
+  const lines = content.lines.filter(Boolean).slice(0, 2)
+  const rows: { name: string; text: string; h: number; size: number; bold: boolean }[] = lines.map((line, i) => ({
+    name: `LINE${i + 1}`,
+    text: line,
+    h: tune.lineSize * 32,
+    size: tune.lineSize,
+    bold: false,
+  }))
+  if (content.headline) rows.push({ name: 'PRICE', text: content.headline, h: tune.priceSize * 31, size: tune.priceSize, bold: true })
+  const total = rows.reduce((s, r) => s + r.h, 0)
+  const squeeze = total > front.h ? front.h / total : 1
+  let y = front.y + (front.h - total * squeeze) / 2
   const objects: string[] = []
-  let y = 0
-  const row = (h: number): Box => {
-    const b = placeOnPage({ x: dx, y: y + dy, w: readW, h }, tune.turn, inner)
+  for (const r of rows) {
+    const h = r.h * squeeze
+    objects.push(textObject(r.name, r.text, place({ x: front.x, y, w: front.w, h }), r.size, r.bold, rotation))
     y += h
-    return b
   }
-  content.lines.filter(Boolean).slice(0, 2).forEach((line, i) => {
-    objects.push(textObject(`LINE${i + 1}`, line, row(lineH), tune.lineSize, false, rotation))
-  })
-  if (content.headline) objects.push(textObject('PRICE', content.headline, row(priceH), tune.priceSize, true, rotation))
-  const barH = readH - y
-  if (barH > 200) objects.push(barcodeObject(content.barcode, row(barH), rotation))
+
+  // Back: the barcode, barHeight tall (never more than the half), centered.
+  const barH = Math.min(back.h, tune.barHeight * (TWIPS / 100))
+  objects.push(
+    barcodeObject(content.barcode, place({ x: back.x, y: back.y + (back.h - barH) / 2, w: back.w, h: barH }), rotation),
+  )
 
   return `<?xml version="1.0" encoding="utf-8"?>
 <DieCutLabel Version="8.0" Units="twips"><PaperOrientation>Portrait</PaperOrientation><Id>SolPawnTag${paper.id}</Id><PaperName>${xmlEscape(opts.paperName)}</PaperName><DrawCommands><RoundRectangle X="${Math.round(head.x)}" Y="${Math.round(head.y)}" Width="${Math.round(head.w)}" Height="${Math.round(head.h)}" Rx="60" Ry="60" /></DrawCommands>${objects.join('')}</DieCutLabel>`

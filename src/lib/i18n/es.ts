@@ -7670,6 +7670,8 @@ export const es: Dictionary = {
         downHelp: 'En centésimas de pulgada. Negativo mueve hacia arriba.',
         lineSize: 'Tamaño del texto pequeño (pt)',
         priceSize: 'Tamaño del precio (pt)',
+        barHeight: 'Alto del código de barras',
+        barHeightHelp: 'En centésimas de pulgada, con el número. Se imprime en la mitad de atrás de la etiqueta.',
         reset: 'Volver a los ajustes estándar',
       },
       download: 'Descargar DYMO Connect',

@@ -50,8 +50,23 @@ describe('DYMO label XML', () => {
     expect(xml.match(/<Rotation>Rotation270<\/Rotation>/g)).toHaveLength(4)
     const xs = boxesOf(xml).map((b) => b[0])
     expect(xs).toEqual([...xs].sort((a, b) => b - a))
-    // Inner head: x 80..1340, y 45..1215. LINE1 = 192 twips at the right edge.
-    expect(boxesOf(xml)[0]).toEqual([1148, 45, 192, 1170])
+    // Inner head: x 80..1340, y 45..1215. Front half x 740..1340: the three
+    // rows (663 twips) are squeezed to its 600, LINE1 at the right edge.
+    expect(boxesOf(xml)[0]).toEqual([1166, 45, 174, 1170])
+  })
+
+  it('never prints across the fold: text on the front half, the barcode on the back half', () => {
+    const fold = 35 + 1350 / 2 // the middle of the head's width
+    for (const content of [DYMO_TEST_TAG, { ...DYMO_TEST_TAG, lines: ['14K YG · 4.3g'], headline: '$500' }]) {
+      const boxes = boxesOf(dymoLabelXml(p30373, content, { paperName: 'p', tune }))
+      const bar = boxes[boxes.length - 1]
+      for (const [bx] of boxes.slice(0, -1)) expect(bx).toBeGreaterThanOrEqual(fold)
+      // The barcode: 22/100 in tall as read (= page width), centered on the back half (x 80..680).
+      expect(bar).toEqual([222, 45, 317, 1170])
+      expect(bar[0] + bar[2]).toBeLessThanOrEqual(fold)
+    }
+    const tall = boxesOf(dymoLabelXml(p30373, DYMO_TEST_TAG, { paperName: 'p', tune: { ...tune, barHeight: 40 } }))
+    expect(tall[tall.length - 1][2]).toBe(576)
   })
 
   it('keeps every object inside the head at every turn, and at the far end on request', () => {
@@ -92,12 +107,15 @@ describe('DYMO label XML', () => {
 
   it('reads any stored tune safely', () => {
     expect(normalizeDymoTune(null)).toEqual(DEFAULT_DYMO_TUNE)
-    expect(normalizeDymoTune({ turn: 45, right: 99, down: '-3', lineSize: 1, priceSize: 'x', headAtEnd: true })).toEqual({
+    expect(
+      normalizeDymoTune({ turn: 45, right: 99, down: '-3', lineSize: 1, priceSize: 'x', headAtEnd: true, barHeight: 90 }),
+    ).toEqual({
       ...DEFAULT_DYMO_TUNE,
       right: 25,
       down: -3,
       lineSize: 4,
       headAtEnd: true,
+      barHeight: 40,
     })
     expect(normalizeDymoTune({ turn: 0 }).turn).toBe(0)
   })

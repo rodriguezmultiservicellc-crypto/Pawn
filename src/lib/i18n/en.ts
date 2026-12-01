@@ -7673,6 +7673,8 @@ export const en = {
         downHelp: 'In 1/100 inch. Negative moves up.',
         lineSize: 'Small text size (pt)',
         priceSize: 'Price size (pt)',
+        barHeight: 'Barcode height',
+        barHeightHelp: 'In 1/100 inch, number included. It prints on the back half of the tag.',
         reset: 'Back to the standard settings',
       },
       download: 'Get DYMO Connect',
