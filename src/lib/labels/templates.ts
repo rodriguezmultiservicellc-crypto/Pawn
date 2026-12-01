@@ -18,6 +18,7 @@
  */
 
 import { z } from 'zod'
+import { dymoPaperFor } from './dymo'
 
 /** 'pawn' = the pawn ticket ENVELOPE label (one per ticket, patches/0144). */
 export const TAG_KINDS = ['inventory', 'collateral', 'repair', 'pawn'] as const
@@ -146,8 +147,9 @@ export const BUILTIN_TEMPLATES: readonly TagTemplate[] = [
     id: null,
     // DYMO LabelWriter 30373 rat-tail price tag (Eddy's Jewelers, 2026-12-01):
     // the printable head is 15/16" × 7/8"; the tail is not printed. LabelWriter
-    // 450 / 550 print at 300 dpi. Pick "30373" as the paper in the DYMO
-    // driver and print at 100% (actual size).
+    // 450 / 550 print at 300 dpi. With a DYMO chosen on the computer
+    // (Settings → Tags) it prints STRAIGHT to the DYMO through DYMO Connect
+    // (lib/labels/dymo.ts, matched by this size); else as a PDF of the head.
     name: 'DYMO 30373 rat-tail',
     kind: 'inventory',
     width_in: 0.9375,
@@ -233,7 +235,8 @@ export function templateKey(t: Pick<TagTemplate, 'id' | 'name'>): string {
   return t.id ?? `builtin:${t.name}`
 }
 
-export type TemplateChoice = { key: string; name: string; isDefault: boolean; builtin: boolean }
+/** dymoPaper: the DYMO paper it prints on (lib/labels/dymo.ts), else null. */
+export type TemplateChoice = { key: string; name: string; isDefault: boolean; builtin: boolean; dymoPaper: string | null }
 
 /**
  * What the print menu offers for a kind: the tenant's saved templates,
@@ -243,7 +246,13 @@ export type TemplateChoice = { key: string; name: string; isDefault: boolean; bu
 export function templateChoices(saved: readonly TagTemplate[], kind: TagKind): TemplateChoice[] {
   const effective = templateKey(pickTemplate(saved, kind))
   const list = [...saved.filter((t) => t.kind === kind), ...BUILTIN_TEMPLATES.filter((t) => t.kind === kind)]
-  return list.map((t) => ({ key: templateKey(t), name: t.name, isDefault: templateKey(t) === effective, builtin: t.id === null }))
+  return list.map((t) => ({
+    key: templateKey(t),
+    name: t.name,
+    isDefault: templateKey(t) === effective,
+    builtin: t.id === null,
+    dymoPaper: dymoPaperFor(t)?.id ?? null,
+  }))
 }
 
 /** Printable wings as {x, w} in inches. One entry for 'single'. */

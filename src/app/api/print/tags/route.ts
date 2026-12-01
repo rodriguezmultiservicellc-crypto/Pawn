@@ -5,7 +5,10 @@
  *   ?kind=collateral&loan=<uuid>         one tag per pledged item (has_pawn)
  *   ?kind=repair&ticket=<uuid>           one envelope label (has_repair)
  *   ?kind=pawn&loan=<uuid>               the pawn ticket envelope label (has_pawn)
- *   &format=pdf|zpl                      default pdf
+ *   &format=pdf|zpl|dymo                 default pdf. dymo = JSON { paper, contents }
+ *                                        for the browser to send to DYMO Connect
+ *                                        (lib/labels/dymo.ts); only a template on
+ *                                        a DYMO paper (the 30373 preset)
  *   &template=<label_templates.id>       default: the tenant's default
  *   &test=1                              test print: does not stamp tag_printed_at
  *
@@ -30,6 +33,8 @@ import { pickTemplate, TAG_KINDS, type TagKind } from '@/lib/labels/templates'
 import type { TagContent } from '@/lib/labels/tag-content'
 import type { TagWarning } from '@/lib/labels/layout'
 import { renderZplBatch } from '@/lib/labels/zpl'
+import { dymoPaperFor } from '@/lib/labels/dymo'
+import { layoutTag } from '@/lib/labels/layout'
 import { renderItemTagsPdf } from '@/lib/pdf/render-item-tags'
 import type { TenantRole } from '@/types/database-aliases'
 
@@ -51,7 +56,8 @@ export async function GET(req: Request): Promise<Response> {
   if (!kind || !(TAG_KINDS as readonly string[]).includes(kind)) {
     return new Response('bad_kind', { status: 400 })
   }
-  const format = url.searchParams.get('format') === 'zpl' ? 'zpl' : 'pdf'
+  const rawFormat = url.searchParams.get('format')
+  const format = rawFormat === 'zpl' || rawFormat === 'dymo' ? rawFormat : 'pdf'
   const templateId = url.searchParams.get('template')
   const isTest = url.searchParams.get('test') === '1'
 
@@ -66,6 +72,8 @@ export async function GET(req: Request): Promise<Response> {
   if (kind === 'repair' && !shop.hasRepair) return new Response('module_off', { status: 403 })
 
   const template = pickTemplate(await loadTagTemplates(supabase, tenantId), kind, templateId)
+  const dymoPaper = dymoPaperFor(template)
+  if (format === 'dymo' && !dymoPaper) return new Response('not_dymo', { status: 400 })
 
   let contents: TagContent[] = []
   let itemIds: string[] = []
@@ -122,6 +130,10 @@ export async function GET(req: Request): Promise<Response> {
       const r = renderZplBatch(template, contents)
       warnings = r.warnings
       body = new Blob([r.zpl], { type: 'text/plain; charset=utf-8' })
+    } else if (format === 'dymo') {
+      // DYMO Connect draws it; the warnings are the same layout check.
+      warnings = [...new Set(contents.flatMap((c) => layoutTag(template, c).warnings))]
+      body = new Blob([JSON.stringify({ paper: dymoPaper!.id, contents })], { type: 'application/json' })
     } else {
       const r = await renderItemTagsPdf({ template, contents, title: fileStem })
       warnings = r.warnings
@@ -160,11 +172,11 @@ export async function GET(req: Request): Promise<Response> {
     },
   })
 
-  const ext = format === 'zpl' ? 'zpl' : 'pdf'
+  const ext = format === 'zpl' ? 'zpl' : format === 'dymo' ? 'json' : 'pdf'
   return new Response(body, {
     status: 200,
     headers: {
-      'Content-Type': format === 'zpl' ? 'text/plain; charset=utf-8' : 'application/pdf',
+      'Content-Type': format === 'zpl' ? 'text/plain; charset=utf-8' : format === 'dymo' ? 'application/json' : 'application/pdf',
       'Content-Disposition': `${format === 'zpl' ? 'attachment' : 'inline'}; filename="${fileStem}.${ext}"`,
       'Cache-Control': 'private, no-store',
       'X-Tag-Warnings': warnings.join(','),

@@ -10,6 +10,8 @@ import { encodeCost } from '@/lib/labels/cost-code'
 import { layoutTag, type TagWarning } from '@/lib/labels/layout'
 import { buildCollateralTag, buildInventoryTag, buildPawnEnvelopeTag, buildRepairTag, type TagContent } from '@/lib/labels/tag-content'
 import { ZebraPrinterCard } from '@/components/labels/ZebraPrinterCard'
+import { DymoPrinterCard } from '@/components/labels/DymoPrinterCard'
+import { dymoPaperFor } from '@/lib/labels/dymo'
 import {
   BUILTIN_TEMPLATES,
   FIELDS_BY_KIND,
@@ -153,6 +155,7 @@ export default function TagsSettingsContent({
       ) : null}
 
       <ZebraPrinterCard />
+      <DymoPrinterCard />
 
       <p className="text-sm text-muted">{ts.builtinNote}</p>
 
@@ -198,7 +201,7 @@ export default function TagsSettingsContent({
                         <PrintTagsMenu
                           kind={kind}
                           target={{ ...sample, test: '1' }}
-                          choices={[{ key: templateKey(tpl), name: tpl.name, isDefault: true, builtin: tpl.id === null }]}
+                          choices={[{ key: templateKey(tpl), name: tpl.name, isDefault: true, builtin: tpl.id === null, dymoPaper: dymoPaperFor(tpl)?.id ?? null }]}
                           label={ts.testPrint}
                           compact
                         />

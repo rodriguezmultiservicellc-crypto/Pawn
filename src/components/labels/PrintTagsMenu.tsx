@@ -2,9 +2,12 @@
 
 /**
  * Print button for tags and labels. The main button prints the default
- * template — straight to the Zebra when one is chosen on this computer
- * (Settings → Tags, Zebra Browser Print, lib/labels/zebra.ts), else as a
- * PDF. The caret lists every template with PDF, ZPL file and Send to Zebra.
+ * template — straight to the DYMO when the template is a DYMO paper (the
+ * 30373 tag) and a DYMO is chosen on this computer (DYMO Connect,
+ * lib/labels/dymo.ts), else straight to the Zebra when one is chosen
+ * (Zebra Browser Print, lib/labels/zebra.ts), else as a PDF. The caret lists
+ * every template with PDF, ZPL file, Send to Zebra and, for a DYMO paper,
+ * Send to DYMO.
  */
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -12,6 +15,9 @@ import { CaretDown, Printer } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { TagKind, TemplateChoice } from '@/lib/labels/templates'
 import { savedZebraPrinter, sendZplToZebra, ZebraError, type ZebraErrorCode } from '@/lib/labels/zebra'
+import { DymoError, dymoPaperById, printTagsToDymo, type DymoErrorCode } from '@/lib/labels/dymo'
+import type { TagContent } from '@/lib/labels/tag-content'
+import { useDymoPrinterName } from './DymoPrinterCard'
 
 function subscribeZebra(cb: () => void): () => void {
   window.addEventListener('pawn-zebra-changed', cb)
@@ -33,7 +39,7 @@ export function useZebraPrinterName(): string | null {
 /** Tailwind w-72. */
 const MENU_WIDTH_PX = 288
 
-export function tagPrintUrl(kind: TagKind, target: Record<string, string>, template: string | null, format: 'pdf' | 'zpl'): string {
+export function tagPrintUrl(kind: TagKind, target: Record<string, string>, template: string | null, format: 'pdf' | 'zpl' | 'dymo'): string {
   const sp = new URLSearchParams({ kind, ...target, format })
   if (template) sp.set('template', template)
   return `/api/print/tags?${sp.toString()}`
@@ -64,10 +70,11 @@ export default function PrintTagsMenu({
   const ref = useRef<HTMLDivElement>(null)
   const def = choices.find((c) => c.isDefault) ?? choices[0]
   const zebraName = useZebraPrinterName()
+  const dymoName = useDymoPrinterName()
   const [status, setStatus] = useState<
-    | { kind: 'sending' }
+    | { kind: 'sending'; via: 'zebra' | 'dymo' }
     | { kind: 'sent'; printer: string }
-    | { kind: 'error'; code: ZebraErrorCode | 'fetch_failed'; template: string | null }
+    | { kind: 'error'; via: 'zebra' | 'dymo'; code: ZebraErrorCode | DymoErrorCode | 'fetch_failed'; template: string | null }
     | null
   >(null)
 
@@ -79,14 +86,14 @@ export default function PrintTagsMenu({
 
   async function toZebra(template: string | null) {
     setOpen(false)
-    setStatus({ kind: 'sending' })
+    setStatus({ kind: 'sending', via: 'zebra' })
     let zpl: string
     try {
       const res = await fetch(tagPrintUrl(kind, target, template, 'zpl'))
       if (!res.ok) throw new Error(String(res.status))
       zpl = await res.text()
     } catch {
-      setStatus({ kind: 'error', code: 'fetch_failed', template })
+      setStatus({ kind: 'error', via: 'zebra', code: 'fetch_failed', template })
       return
     }
     try {
@@ -94,7 +101,33 @@ export default function PrintTagsMenu({
       setStatus({ kind: 'sent', printer: device.name })
       onPrinted?.()
     } catch (err) {
-      setStatus({ kind: 'error', code: err instanceof ZebraError ? err.code : 'write_failed', template })
+      setStatus({ kind: 'error', via: 'zebra', code: err instanceof ZebraError ? err.code : 'write_failed', template })
+    }
+  }
+
+  async function toDymo(template: string | null) {
+    setOpen(false)
+    setStatus({ kind: 'sending', via: 'dymo' })
+    let job: { paper: string; contents: TagContent[] }
+    try {
+      const res = await fetch(tagPrintUrl(kind, target, template, 'dymo'))
+      if (!res.ok) throw new Error(String(res.status))
+      job = (await res.json()) as { paper: string; contents: TagContent[] }
+    } catch {
+      setStatus({ kind: 'error', via: 'dymo', code: 'fetch_failed', template })
+      return
+    }
+    const paper = dymoPaperById(job.paper)
+    if (!paper) {
+      setStatus({ kind: 'error', via: 'dymo', code: 'fetch_failed', template })
+      return
+    }
+    try {
+      const printer = await printTagsToDymo(paper, job.contents)
+      setStatus({ kind: 'sent', printer: printer.name })
+      onPrinted?.()
+    } catch (err) {
+      setStatus({ kind: 'error', via: 'dymo', code: err instanceof DymoError ? err.code : 'print_failed', template })
     }
   }
 
@@ -123,8 +156,20 @@ export default function PrintTagsMenu({
       <button
         type="button"
         disabled={disabled}
-        title={zebraName ? t.tags.zebra.sendTo.replace('{printer}', zebraName) : undefined}
-        onClick={() => (zebraName ? void toZebra(def?.key ?? null) : go(def?.key ?? null, 'pdf'))}
+        title={
+          dymoName && def?.dymoPaper
+            ? t.tags.dymo.sendTo.replace('{printer}', dymoName)
+            : zebraName
+              ? t.tags.zebra.sendTo.replace('{printer}', zebraName)
+              : undefined
+        }
+        onClick={() =>
+          dymoName && def?.dymoPaper
+            ? void toDymo(def.key)
+            : zebraName
+              ? void toZebra(def?.key ?? null)
+              : go(def?.key ?? null, 'pdf')
+        }
         className={`${base} ${pad} rounded-l-md`}
       >
         <Printer size={compact ? 12 : 14} weight="bold" />
@@ -166,6 +211,11 @@ export default function PrintTagsMenu({
                 <button type="button" onClick={() => void toZebra(c.key)} className="text-xs font-semibold text-blue hover:underline">
                   {t.tags.zebra.send}
                 </button>
+                {c.dymoPaper ? (
+                  <button type="button" onClick={() => void toDymo(c.key)} className="text-xs font-semibold text-blue hover:underline">
+                    {t.tags.dymo.send}
+                  </button>
+                ) : null}
               </div>
             </div>
           ))}
@@ -178,11 +228,11 @@ export default function PrintTagsMenu({
             status.kind === 'error' ? 'border-danger/40 text-danger' : 'border-border text-foreground'
           }`}
         >
-          {status.kind === 'sending' ? t.tags.zebra.sending : null}
+          {status.kind === 'sending' ? (status.via === 'dymo' ? t.tags.dymo.sending : t.tags.zebra.sending) : null}
           {status.kind === 'sent' ? t.tags.zebra.sent.replace('{printer}', status.printer) : null}
           {status.kind === 'error' ? (
             <>
-              <p>{t.tags.zebra.errors[status.code]}</p>
+              <p>{status.via === 'dymo' ? t.tags.dymo.errors[status.code as DymoErrorCode | 'fetch_failed'] : t.tags.zebra.errors[status.code as ZebraErrorCode | 'fetch_failed']}</p>
               <div className="mt-1 flex gap-3">
                 <button type="button" onClick={() => { setStatus(null); go(status.template, 'pdf') }} className="font-semibold text-blue hover:underline">
                   {t.tags.zebra.pdfInstead}
