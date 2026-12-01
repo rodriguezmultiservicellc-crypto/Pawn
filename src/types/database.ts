@@ -3305,6 +3305,7 @@ export type Database = {
           id: string
           import_ref: string | null
           import_source: string | null
+          instagram_url: string | null
           is_firearm: boolean
           is_hidden_from_catalog: boolean
           jewelry_size: string | null
@@ -3335,6 +3336,7 @@ export type Database = {
           tag_printed_at: string | null
           tags: string[] | null
           tenant_id: string
+          tiktok_url: string | null
           updated_at: string
           updated_by: string | null
           weight_dwt: number | null
@@ -3369,6 +3371,7 @@ export type Database = {
           id?: string
           import_ref?: string | null
           import_source?: string | null
+          instagram_url?: string | null
           is_firearm?: boolean
           is_hidden_from_catalog?: boolean
           jewelry_size?: string | null
@@ -3399,6 +3402,7 @@ export type Database = {
           tag_printed_at?: string | null
           tags?: string[] | null
           tenant_id: string
+          tiktok_url?: string | null
           updated_at?: string
           updated_by?: string | null
           weight_dwt?: number | null
@@ -3432,6 +3436,7 @@ export type Database = {
           id?: string
           import_ref?: string | null
           import_source?: string | null
+          instagram_url?: string | null
           is_firearm?: boolean
           is_hidden_from_catalog?: boolean
           jewelry_size?: string | null
@@ -3462,6 +3467,7 @@ export type Database = {
           tag_printed_at?: string | null
           tags?: string[] | null
           tenant_id?: string
+          tiktok_url?: string | null
           updated_at?: string
           updated_by?: string | null
           weight_dwt?: number | null

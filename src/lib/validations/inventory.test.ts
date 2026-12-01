@@ -289,6 +289,46 @@ describe('inventoryItemCreateSchema', () => {
 
 // ── inventoryItemUpdateSchema ──────────────────────────────────────────
 
+describe('TikTok / Instagram links (patches/0167)', () => {
+  const parse = (o: Record<string, unknown>) => inventoryItemCreateSchema.safeParse(validItem(o))
+
+  it('keeps a link on the network’s own site, adding https:// when left out', () => {
+    const r = parse({
+      tiktok_url: ' https://www.tiktok.com/@eddysjewelers/video/7432 ',
+      instagram_url: 'instagram.com/p/C9xYz/',
+    })
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.tiktok_url).toBe('https://www.tiktok.com/@eddysjewelers/video/7432')
+      expect(r.data.instagram_url).toBe('https://instagram.com/p/C9xYz/')
+    }
+    expect(parse({ tiktok_url: 'https://vm.tiktok.com/ZMabc/' }).success).toBe(true)
+  })
+
+  it('blank = none', () => {
+    const r = parse({ tiktok_url: '', instagram_url: '  ' })
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.tiktok_url).toBeNull()
+      expect(r.data.instagram_url).toBeNull()
+    }
+  })
+
+  it('refuses another site, http, or the other network', () => {
+    for (const bad of [
+      { tiktok_url: 'https://tiktok.com.evil.io/x' },
+      { tiktok_url: 'http://www.tiktok.com/@x' },
+      { tiktok_url: 'https://www.instagram.com/p/1' },
+      { instagram_url: 'https://notinstagram.com/p/1' },
+      { instagram_url: 'javascript:alert(1)' },
+    ]) {
+      const r = parse(bad)
+      expect(r.success).toBe(false)
+      if (!r.success) expect(r.error.issues[0].message).toBe('invalid_social_link')
+    }
+  })
+})
+
 describe('inventoryItemUpdateSchema', () => {
   it('requires a UUID id', () => {
     expect(

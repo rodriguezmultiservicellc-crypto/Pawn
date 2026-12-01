@@ -146,6 +146,40 @@ const optionalCommissionFraction = z
   )
   .transform((v) => (v == null ? null : v))
 
+/**
+ * An https link on one social network's own site (patches/0167 — the same
+ * rule is a CHECK there). A link pasted without "https://" gets it.
+ */
+export function socialLinkHost(url: string, site: 'tiktok.com' | 'instagram.com'): boolean {
+  let u: URL
+  try {
+    u = new URL(url)
+  } catch {
+    return false
+  }
+  const host = u.hostname.toLowerCase()
+  return u.protocol === 'https:' && !u.username && !u.port && (host === site || host.endsWith(`.${site}`))
+}
+
+function optionalSocialLink(site: 'tiktok.com' | 'instagram.com') {
+  return z
+    .preprocess(
+      (v) => {
+        if (typeof v !== 'string') return v
+        const s = v.trim()
+        if (s === '') return null
+        return /^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : `https://${s}`
+      },
+      z
+        .string()
+        .max(500)
+        .refine((s) => !/\s/.test(s) && socialLinkHost(s, site), 'invalid_social_link')
+        .nullable()
+        .optional(),
+    )
+    .transform((v) => v ?? null)
+}
+
 const inventoryItemBaseSchema = z.object({
   // Optional — when blank, the BEFORE INSERT trigger assigns the next
   // per-tenant SKU. When provided, must be unique within the tenant.
@@ -211,6 +245,10 @@ const inventoryItemBaseSchema = z.object({
   notes: optionalTrimmedString,
   staff_memo: optionalTrimmedString,
   tags: tagsSchema,
+
+  // patches/0167 — the post / video showing this piece.
+  tiktok_url: optionalSocialLink('tiktok.com'),
+  instagram_url: optionalSocialLink('instagram.com'),
 
   is_hidden_from_catalog: z
     .preprocess((v) => v === 'on' || v === true || v === 'true', z.boolean())

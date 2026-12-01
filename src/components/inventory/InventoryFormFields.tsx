@@ -78,6 +78,9 @@ export type InventoryFieldValues = {
   notes: string | null
   staff_memo: string | null
   tags: string[]
+  /** patches/0167 */
+  tiktok_url: string | null
+  instagram_url: string | null
   is_hidden_from_catalog: boolean
   consignor_id: string | null
   consignment_commission_pct: string | null
@@ -117,6 +120,8 @@ export function emptyInventoryItem(): InventoryFieldValues {
     notes: null,
     staff_memo: null,
     tags: [],
+    tiktok_url: null,
+    instagram_url: null,
     is_hidden_from_catalog: false,
     consignor_id: null,
     consignment_commission_pct: null,
@@ -531,6 +536,26 @@ export function InventoryFormFields({
                 ? [{ value: 'used_in_repair', label: t.inventory.statusUsedInRepair }]
                 : []),
             ]}
+          />
+        </div>
+      </Section>
+
+      <Section label={t.inventory.sectionSocial}>
+        <p className="mb-2 text-xs text-muted">{t.inventory.socialHelp}</p>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Field
+            label={t.inventory.tiktokUrl}
+            name="tiktok_url"
+            defaultValue={v.tiktok_url ?? ''}
+            placeholder={t.inventory.tiktokUrlPlaceholder}
+            error={fieldError?.('tiktok_url') ? t.inventory.tiktokUrlInvalid : undefined}
+          />
+          <Field
+            label={t.inventory.instagramUrl}
+            name="instagram_url"
+            defaultValue={v.instagram_url ?? ''}
+            placeholder={t.inventory.instagramUrlPlaceholder}
+            error={fieldError?.('instagram_url') ? t.inventory.instagramUrlInvalid : undefined}
           />
         </div>
       </Section>

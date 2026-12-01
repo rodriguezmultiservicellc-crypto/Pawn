@@ -16,6 +16,8 @@ import {
   Trash,
   Upload,
   UploadSimple,
+  TiktokLogo,
+  InstagramLogo,
   Warning,
   X,
 } from '@phosphor-icons/react'
@@ -143,6 +145,8 @@ type ItemRecord = {
   notes: string | null
   staff_memo: string | null
   tags: string[] | null
+  tiktok_url: string | null
+  instagram_url: string | null
   is_hidden_from_catalog: boolean | null
   consignor_id: string | null
   consignment_commission_pct: number | string | null
@@ -226,6 +230,8 @@ function echoToInventoryFieldValues(
       typeof echo.tags === 'string' && echo.tags.trim() !== ''
         ? echo.tags.split(',').map((t) => t.trim()).filter(Boolean)
         : [],
+    tiktok_url: s('tiktok_url'),
+    instagram_url: s('instagram_url'),
     is_hidden_from_catalog: echo.is_hidden_from_catalog === 'on',
     consignor_id: s('consignor_id'),
     consignment_commission_pct: s('consignment_commission_pct'),
@@ -314,6 +320,8 @@ export default function InventoryDetail({
     notes: item.notes,
     staff_memo: item.staff_memo,
     tags: item.tags ?? [],
+    tiktok_url: item.tiktok_url,
+    instagram_url: item.instagram_url,
     is_hidden_from_catalog: item.is_hidden_from_catalog ?? false,
     consignor_id: item.consignor_id,
     consignment_commission_pct: asFieldStr(item.consignment_commission_pct),
@@ -406,6 +414,28 @@ export default function InventoryDetail({
               .replace('{source}', IMPORT_SOURCE_NAMES[imported.source] ?? imported.source)
               .replace('{date}', imported.date)}
           </span>
+        ) : null}
+        {item.tiktok_url ? (
+          <a
+            href={item.tiktok_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-blue hover:underline"
+          >
+            <TiktokLogo size={14} weight="bold" />
+            {t.inventory.tiktokUrl}
+          </a>
+        ) : null}
+        {item.instagram_url ? (
+          <a
+            href={item.instagram_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-blue hover:underline"
+          >
+            <InstagramLogo size={14} weight="bold" />
+            {t.inventory.instagramUrl}
+          </a>
         ) : null}
       </div>
 

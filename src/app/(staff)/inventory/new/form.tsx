@@ -72,6 +72,8 @@ function echoToFieldValues(
       typeof echo.tags === 'string' && echo.tags.trim() !== ''
         ? echo.tags.split(',').map((t) => t.trim()).filter(Boolean)
         : [],
+    tiktok_url: s('tiktok_url'),
+    instagram_url: s('instagram_url'),
     is_hidden_from_catalog: echo.is_hidden_from_catalog === 'on',
     consignor_id: s('consignor_id'),
     consignment_commission_pct: s('consignment_commission_pct'),
