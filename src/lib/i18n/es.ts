@@ -3610,7 +3610,6 @@ export const es: Dictionary = {
       searchPlaceholder: 'Buscar por nombre del cliente, teléfono o # de apartado',
       search: 'Buscar',
       clearSearch: 'Borrar',
-      searchResults: 'Resultados de “{q}”',
       selectToPay: 'Seleccionar apartados',
       selectOne: 'Seleccionar apartado {n}',
       otherCustomer: 'Solo se pueden pagar juntos los apartados de un mismo cliente. Borre la selección para elegir otro cliente.',

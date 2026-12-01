@@ -3618,7 +3618,6 @@ export const en = {
       searchPlaceholder: 'Search by customer name, phone or layaway #',
       search: 'Search',
       clearSearch: 'Clear',
-      searchResults: 'Results for “{q}”',
       selectToPay: 'Select layaways',
       selectOne: 'Select layaway {n}',
       otherCustomer: 'Only one customer’s layaways can be paid together. Clear the selection to pick another customer.',

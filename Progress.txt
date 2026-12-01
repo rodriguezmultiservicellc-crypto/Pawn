@@ -60,7 +60,40 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 90 (2026-12-01, saved ~11:45 ET), items 748-757.
+  Last session:   Session 91 (2026-12-01, saved ~16:45 ET), items 758-769.
+                  Context budget at save: very high (START FRESH).
+                  SIX MIGRATIONS, ALL APPLIED TO THE LIVE DB (rolled-back dry
+                  run first where money moves), no existing RLS policy touched
+                  (new tables RLS on, NO policy): 0161 xPawn import wizard,
+                  0162 ticket start numbers + drop xpawn_stage, 0163 layaways
+                  paid together, 0164 layaway payment void, 0165-0166 layaway
+                  customer link. CLAUDE.md rules 22 (rewritten), 45, 46, 47 +
+                  rule 34 note. main == feature/sol-pawn-brief. Nothing is
+                  half-built.
+                  LIVE DATA (real shop 9ada0b10): Eddy ran the xPawn wizard —
+                  12,784 tickets / 20,565 items / 84,012 events, check matched
+                  to the cent; next pawn = PT-016000 (Eddy set it). PT-000001 /
+                  PT-000002 (two $100 test tickets) HARD-DELETED at Eddy's
+                  explicit choice (everything incl. audit rows). Two $1 test
+                  layaway payments (L-000010 / L-000029, Jose Perez) VOIDED by
+                  reversal rows through the new button.
+                  ACTIVE FILES: src/app/(staff)/pos/layaways/{page,content}.tsx,
+                  src/app/(staff)/pos/layaways/[id]/{page,content,actions,link-actions}.ts(x),
+                  src/components/pos/{LayawayPayTogetherDialog,VoidLayawayPaymentDialog}.tsx,
+                  src/components/comms/CustomerLinkPanel.tsx,
+                  src/lib/pos/{layaway-group-receipt,layaway-group-receipt-data,layaway-payment-void,layaway-public}.ts,
+                  src/app/(public)/l/[token]/*, src/lib/pawn/public-link-server.ts,
+                  src/lib/imports/{xpawn-report,xpawn-loans,xpawn-plan,xpawn-files}.ts,
+                  src/app/(staff)/settings/{import/pawn-loans,ticket-numbers}/*,
+                  patches/0161-0166.
+                  RESUME POINT: nothing half-built. Eddy tries on the live site:
+                  a real "Pay selected" on two layaways + the combined receipt
+                  (first real print), Void on a layaway payment, the layaway
+                  Customer link (Send by text needs the customer's recorded
+                  yes), the DYMO 30373 tag on the real LabelWriter (paper =
+                  30373, 100%), and the xPawn import report PDF.
+
+  Session 90 (2026-12-01, saved ~11:45 ET), items 748-757.
                   Context budget at save: very high (START FRESH).
                   TWO MIGRATIONS, APPLIED TO THE LIVE DB after a rolled-back
                   dry run each, no RLS policy touched: 0159 (delete reason +
@@ -1889,12 +1922,90 @@ sessions are there.)
        window). Times in src/lib/leadsonline/schedule.ts; schedule.test.ts
        pins them to vercel.json and the order (tickets before No Transactions).
 
+--- Session 91 (2026-12-01) — xPawn wizard + real import; ticket numbers; layaways: search, pay together, receipt, void, customer link ---
+
+  758. XPAWN PAWN-TICKET IMPORT WIZARD (62513e3, patches/0161). Settings >
+       Import > xPawn > Pawn tickets. Browser reads the 3 .xls in Web
+       Workers (SheetJS 0.20.3 from the CDN tarball), sends gzipped chunks of
+       750 whole tickets; server mapXpawnChunk (date NUMBERS -> shop wall
+       clock) -> xpawn_import_* staging -> plan -> dry run of every batch ->
+       batches of 300 -> finish (counter GREATEST, files-vs-DB check, audit).
+       Re-import updates only tickets Sol Pawn never touched; the rest is
+       flagged. scripts/import-xpawn-loans.mjs deleted. CLAUDE.md rule 22.
+       [BUG fixed before ship] plan flagged 9 TEST tickets whose due date
+       Sol Pawn moved — `changed` narrowed. Chunk 1500 -> 750 (4.6 s near
+       the 8 s statement limit).
+  759. A LAYAWAY OPENS ITS LAYAWAY PAGE EVERYWHERE (a38587a). saleHref /
+       layawayIdOf (src/lib/pos/sale-href.ts) in header search, Sale
+       history, POS home, customer page, dashboard. Layaways header made the
+       same as Sale history (Eddy: "not uniform").
+  760. SETTINGS > TICKET NUMBERS (294aea7, patches/0162). Next PT- / BT-
+       number; ticket_counter_set_next refuses one at/below the highest
+       printed or above 999999 (LPAD 6). xpawn_stage schema dropped.
+       CLAUDE.md rule 45.
+  761. XPAWN IMPORT RAN ON THE REAL SHOP (Eddy). Verified read-only: 12,784
+       loans / 20,565 items / 84,012 events / $4,355,034.71 lent, 66 open,
+       0 compliance rows, file closing times kept, staging cleared, counter
+       15999 (next PT-016000). Left out: 4 closed tickets of xPawn customer
+       #1 (not in Sol Pawn). Skipped as "no amount" while OPEN in xPawn:
+       8772, 8773, 20674, 13836, 21668 — Eddy to check in xPawn.
+  762. PT-000001 / PT-000002 HARD-DELETED (real shop, Eddy's explicit choice
+       "hard delete everything" after the rule 2 / 15 warning). Two $100
+       test tickets for Pedro Valera Montes Oca, never exported / never sent
+       to LeadsOnline. One transaction (replica mode), every referencing
+       table checked first, orphan check after: loans, events, items, police
+       rows, market data, 10 audit rows. One-time exception, not a pattern.
+  763. XPAWN IMPORT REPORT PDF (8b517ec). /api/imports/xpawn-loans/report
+       (from xpawn_import_runs only, reprintable); Print report on the
+       finished screen + "Last import" line. ReportPDF got optional
+       label/value sections; [BUG] its title overlapped the subtitle
+       (lineHeight) and an empty table header repeated on later pages.
+  764. DYMO 30373 RAT-TAIL TAG PRESET (8b517ec). Built-in template 15/16" x
+       7/8", 300 dpi, price / metal / weight; one PDF page per tag at that
+       size (the DYMO driver prints it). Not tried on the real printer.
+  765. LAYAWAYS: SEARCH + PAY SEVERAL TOGETHER (cb869c0, patches/0163).
+       ?q= name (every word) / phone / layaway #; checkboxes on one
+       customer's active layaways; layaway_add_payments() = each through
+       layaway_add_payment in ONE transaction, payment_group_id.
+       CLAUDE.md rule 46.
+  766. COMBINED LAYAWAY RECEIPT (4f3e5bd). /api/print/layaway-payments/
+       [groupId], Letter / Thermal, EN+ES, from recorded payments only;
+       offered after Pay selected, reprint from the layaway page.
+       shopLines + LETTER_CSS exported from the pawn receipt (shared).
+  767. LAYAWAY PAYMENT VOID (d6d21f6, patches/0164). Negative
+       layaway_payments row with reverses_payment_id (unique), paid totals
+       lowered, audited; NOT mirrored in sale_payments — loadDrawerCash
+       already counts it as cash out that day. Whole paid-together visit
+       optional. Refused: voided / reversal / imported / online / layaway
+       not active. Owner / chain_admin / manager. Reprinted combined
+       receipt stamps VOIDED. Used on Eddy's two $1 test payments
+       (L-000010 -> $50 paid, L-000029 -> $410). CLAUDE.md rule 47.
+  768. LAYAWAY CUSTOMER LINK (8cb4da9, patches/0165-0166). /l/<token>, no
+       login: balance, total, paid, next / final dates, items + photos,
+       payments (voids left out), never the customer. layaway_public_links
+       (RLS on, no policy) + layaway_tracking_link templates EN/ES both
+       shops. Link functions now take the kind (ensurePublicToken & co.);
+       CustomerLinkPanel moved to components/comms, takes actions + labels;
+       StatusBanner shared by /p and /l. Proxy: '/l' public. One live link
+       made on TEST layaway L-000082 while testing.
+  769. CHECKPOINT GATE. Orphan i18n key pos.layaway.searchResults removed.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    SESSION 91 (2026-12-01): Eddy tries on the live site — a real "Pay
+    selected" on two layaways and its combined receipt (never printed from a
+    real group yet), Void on a layaway payment, the layaway Customer link
+    (Send by text needs the customer's recorded yes), the DYMO 30373 tag on
+    the LabelWriter (driver paper 30373, 100%), the xPawn import report PDF.
+    Eddy checks in xPawn the 5 OPEN tickets skipped for "no amount": 8772,
+    8773, 20674, 13836, 21668. While Lightspeed is the book (rule 40), a
+    layaway payment taken in Sol Pawn is flagged on the next re-import.
+    At cutover: run the xPawn wizard again with fresh exports (it updates
+    only untouched tickets); pawn numbers continue at PT-016000.
     SESSION 90 (2026-12-01): the REAL shop is now 9ada0b10 "Eddy's Jewelers
     Corp." (copied by scripts/copy-shop.mjs); 1abc8070 is the TEST shop.
     FIRST: check the Sandbox LeadsOnline monitor (store 57434) — the first
@@ -1902,8 +2013,8 @@ PENDING — NEXT UP
     "Action Required". If not: Vercel logs for /api/cron/leadsonline-send-tickets.
     Then Eddy clicks through: item / customer Delete dialog, Deleted lists +
     Restore, Settings > Compliance purge card, Loan rates Delete.
-    Real shop still needs: Lightspeed import, xPawn pawn import at cutover,
-    Orocut reconnect, its own Twilio.
+    Real shop still needs: Lightspeed import, Orocut reconnect, its own
+    Twilio. (xPawn pawn tickets: imported Session 91.)
     PARKED FOR LATER (Eddy: "keep this for later"): Google Reviews. Code is
     done + pushed (Find my shop 6d47fdb, sync on Places API (New) 5d0255a)
     but NO key exists anywhere. Eddy: Google Cloud -> enable Places API
@@ -1916,7 +2027,6 @@ PENDING — NEXT UP
     4473 before redeem, FFL gun log / transfers, Live sale (real card), and
     the Settings > Imports page; fix what he reports. Release firearm line
     #3 on the test ticket redeemed before 0158.
-    Offered (Session 89): make the xPawn pawn-ticket import an in-app wizard.
     Session 88 — Eddy runs the Lightspeed import from zero in the TEST shop
     (switch shop at the top bar) and checks sales, layaways, customers,
     receipts with the logo. Eddy's Jewelers keeps its imported data; it was
