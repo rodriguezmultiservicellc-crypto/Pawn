@@ -60,7 +60,33 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 88 (2026-11-30, saved ~20:30 ET), items 734-739.
+  Last session:   Session 89 (2026-11-30, saved ~23:30 ET), items 740-742.
+                  ONE MIGRATION, APPLIED TO THE LIVE DB after a rolled-back
+                  dry run, no RLS policy touched: 0152 (Live Sale + [BUG]
+                  counter could sell a piece reserved by an online checkout).
+                  Pushed: 6d2029d (Live Sale), 281fb74 (Settings > Imports).
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  NEXT (decided by Eddy 2026-11-30): sidebar group "FFL" with
+                  Gun log, Transfer in, Transfer out. Shop has NO FFL yet
+                  (build ahead of the license). Entries AUTOMATIC from the
+                  counter (firearm pawn / buy = acquisition; redemption,
+                  sale, transfer out = disposition), never deleted, corrected
+                  with a reason. Transfer out = to another FFL only (their
+                  FFL number, name, address, license copy). Per-shop switch
+                  tenants.has_ffl, off by default. Design 27 CFR 478.125(e)
+                  fields + ATF Rul. 2016-1 (electronic book) before building;
+                  show Eddy the design first.
+                  ACTIVE FILES: patches/0152-live-sale.sql,
+                  src/lib/store/{live,live-orders,orders}.ts,
+                  src/app/(staff)/pos/live/*, src/components/store/CheckoutForm.tsx,
+                  src/app/(staff)/settings/import/{page,content}.tsx.
+                  RESUME POINT: design the FFL gun log (bound-book fields,
+                  which counter events write which entries, transfer in/out
+                  screens) and show it to Eddy before migration 0153.
+                  Live Sale not yet tested with a real card; Eddy's
+                  Jewelers ship_flat_rate is $0.
+
+  Session 88 (2026-11-30, saved ~20:30 ET), items 734-739.
                   Context budget at save: very high (START FRESH).
                   TWO MIGRATIONS, APPLIED TO THE LIVE DB after a rolled-back
                   dry run each, no RLS policy touched: 0150 (private
@@ -2119,12 +2145,46 @@ sessions are there.)
 
   739. TESTS: suite 1,513 passed.
 
+--- Session 89 (2026-11-30) — Live Sale (TikTok); Settings > Imports; FFL decided ---
+
+  740. LIVE SALE — POS > Live sale (6d2029d, patches/0152, applied after a
+       rolled-back dry run; no RLS policy touched). Clerk scans a tag, types
+       the buyer's TikTok username, Hold: live_order_hold() writes an
+       online_orders row (source 'live', LS-######, live_handle) and reserves
+       the piece; a second piece for the same buyer joins their open hold.
+       Copy link -> /s/<slug>/order/<token> = pay page (shared CheckoutForm
+       with the cart) -> live_order_checkout() prices it through the new
+       online_order_quote() (store reserve uses it too; same totals) ->
+       Stripe Checkout -> online_order_paid() (note "Live sale LS-… (@h)").
+       Unpaid holds return to stock after settings.live_hold_hours (48,
+       Settings > Online store) via the existing sweep. An abandoned
+       session on a live hold is expired at Stripe before it is detached
+       (pay page + webhook), so no payment can land on a forgotten session.
+       Plan source: Downloads\sol-jewelry-suite-plan.md §3. "Paid on
+       TikTok" (TikTok Shop order matching) NOT built — needs their API.
+  741. [BUG] RESERVED PIECE SOLD AT THE COUNTER — sale_create / layaway_create
+       only checked status, never reserved_order_id, and New sale listed
+       reserved pieces. Trigger inventory_reserved_guard (0152) refuses a
+       status change of a reserved piece unless the same update clears the
+       reservation (error inventory_reserved, translated); New sale hides
+       reserved pieces.
+  742. SETTINGS > IMPORTS (281fb74) — /settings/import is a hub by source
+       system (xPawn, Lightspeed, any CSV; Bravo Pawn next). Wizards moved
+       to /settings/import/{customers,inventory,sales}; old URLs redirect;
+       Import buttons on Inventory / Sale history and the sidebar entry
+       removed. xPawn pawn tickets shown as "done with Sol support" (the
+       importer is still the CLI script). Tests 1,520 passed; build green.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    Session 89 — FFL: design the gun log (Gun log / Transfer in / Transfer
+    out, decisions in the RESUME block) and show Eddy before 0153. Eddy
+    tests Live Sale with a real card (set a shipping rate first if wanted).
+    Offered: make the xPawn pawn-ticket import an in-app wizard.
     Session 88 — Eddy runs the Lightspeed import from zero in the TEST shop
     (switch shop at the top bar) and checks sales, layaways, customers,
     receipts with the logo. Eddy's Jewelers keeps its imported data; it was
