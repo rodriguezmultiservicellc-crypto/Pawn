@@ -46,7 +46,8 @@ import { mergePaymentMoves } from '@/lib/pawn/event-log'
 import { PaymentHistoryPanel } from '@/components/pawn/PaymentHistoryPanel'
 import { PhotoViewer } from '@/components/uploads/PhotoViewer'
 import { FOCUS } from '@/lib/ui/ledger'
-import { CustomerLinkPanel } from '@/components/pawn/CustomerLinkPanel'
+import { CustomerLinkPanel } from '@/components/comms/CustomerLinkPanel'
+import { ensurePawnLinkAction, newPawnLinkAction, revokePawnLinkAction, sendPawnLinkAction } from './link-actions'
 import type {
   InventoryCategory,
   LoanEventType,
@@ -54,6 +55,13 @@ import type {
   MetalType,
   PaymentMethod,
 } from '@/types/database-aliases'
+
+const PAWN_LINK_ACTIONS = {
+  ensure: ensurePawnLinkAction,
+  renew: newPawnLinkAction,
+  revoke: revokePawnLinkAction,
+  send: sendPawnLinkAction,
+}
 
 export type LoanView = {
   id: string
@@ -427,7 +435,12 @@ export default function PawnLoanDetail({
             </a>
           ) : null}
 
-          <CustomerLinkPanel loanId={loan.id} initialLink={customerLink} />
+          <CustomerLinkPanel
+            ownerId={loan.id}
+            initialLink={customerLink}
+            actions={PAWN_LINK_ACTIONS}
+            labels={t.pawn.detail.customerLink}
+          />
         </div>
 
         <div className="lg:col-span-2">

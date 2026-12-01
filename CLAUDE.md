@@ -580,6 +580,14 @@ Never kill node processes by image name — always by PID.
       `loan_public_links`, never on loans (rule 22: updated_at). It shows
       the ticket, never the customer; the payoff comes from
       `payoffFromLoan` with `chargeModelOf(rules)` like the counter.
+    - A layaway has the same customer page: `/l/<token>` (patches/0165-0166,
+      `layaway_public_links`, `loadPublicLayaway` in `src/lib/pos/layaway-public.ts`,
+      template `layaway_tracking_link`). Both kinds of link go through ONE set
+      of functions that take the kind (`ensurePublicToken` & co. in
+      `src/lib/pawn/public-link-server.ts`) and ONE panel
+      (`src/components/comms/CustomerLinkPanel.tsx`) — never copy them per
+      kind. It shows what the layaway recorded; a voided payment and its
+      reversal are left out of its list.
 
 35. **A repair part taken from inventory leaves stock — in the database**
     (patches/0129-0130; Eddy, 2026-11-27). Inserting a `repair_ticket_items`

@@ -4281,6 +4281,62 @@ export type Database = {
           },
         ]
       }
+      layaway_public_links: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          layaway_id: string
+          revoked_at: string | null
+          revoked_by: string | null
+          tenant_id: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          layaway_id: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          tenant_id: string
+          token: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          layaway_id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          tenant_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "layaway_public_links_layaway_id_fkey"
+            columns: ["layaway_id"]
+            isOneToOne: false
+            referencedRelation: "layaways"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "layaway_public_links_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "layaway_public_links_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       layaway_terms: {
         Row: {
           cancellation_fee_pct: number
@@ -10875,6 +10931,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      seed_layaway_tracking_templates: {
+        Args: { p_tenant_id: string }
+        Returns: undefined
+      }
       seed_loan_reminder_templates: {
         Args: { p_tenant_id: string }
         Returns: undefined
@@ -11211,6 +11271,7 @@ export type Database = {
         | "online_order_ready"
         | "online_order_shipped"
         | "pawn_tracking_link"
+        | "layaway_tracking_link"
       message_status: "queued" | "sent" | "delivered" | "failed" | "opted_out"
       metal_purity:
         | "pure_24k"
@@ -11648,6 +11709,7 @@ export const Constants = {
         "online_order_ready",
         "online_order_shipped",
         "pawn_tracking_link",
+        "layaway_tracking_link",
       ],
       message_status: ["queued", "sent", "delivered", "failed", "opted_out"],
       metal_purity: [

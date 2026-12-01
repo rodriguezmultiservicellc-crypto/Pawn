@@ -10,6 +10,9 @@ import { toMoney } from '@/lib/pos/cart'
 import { signItemPhotos } from '@/lib/inventory/photos-server'
 import { TransactionMessages } from '@/components/comms/TransactionMessages'
 import { LAYAWAY_VOID_ROLES, paymentVoidStates } from '@/lib/pos/layaway-payment-void'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { livePublicToken } from '@/lib/pawn/public-link-server'
+import { layawayTrackingUrl } from '@/lib/pos/layaway-public'
 import type {
   LayawayScheduleKind,
   LayawayStatus,
@@ -129,6 +132,10 @@ export default async function LayawayDetailPage(props: {
       .map((s) => (s.layaway as unknown as { layaway_number: string | null } | null)?.layaway_number ?? '')
       .filter(Boolean),
   }))
+  // The customer page link (patches/0166). Its table has no staff policy:
+  // read with the service role for this shop's own layaway only.
+  const customerLink = layawayTrackingUrl(await livePublicToken(createAdminClient(), 'layaway', lay.tenant_id, lay.id))
+
   const canVoid = !!ctx.tenantRole && (LAYAWAY_VOID_ROLES as readonly string[]).includes(ctx.tenantRole)
 
   const c = (lay as unknown as {
@@ -169,7 +176,7 @@ export default async function LayawayDetailPage(props: {
 
   return (
     <div className="space-y-6">
-      <LayawayDetailContent layaway={view} items={items} payments={payments} canVoid={canVoid} autoPrint={autoPrint} />
+      <LayawayDetailContent layaway={view} items={items} payments={payments} canVoid={canVoid} customerLink={customerLink} autoPrint={autoPrint} />
       <TransactionMessages
         tenantId={ctx.tenantId}
         target={{ kind: 'layaway', id: lay.id }}

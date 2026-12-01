@@ -10,6 +10,7 @@ import { logAudit } from '@/lib/audit'
 import { dispatchMessage } from '@/lib/comms/dispatch'
 import { pawnTrackingUrl } from '@/lib/pawn/public-link'
 import { createPawnToken, ensurePawnToken, revokePawnTokens } from '@/lib/pawn/public-link-server'
+import type { CustomerLinkResult } from '@/components/comms/CustomerLinkPanel'
 
 /**
  * The customer page link of a pawn ticket (/p/<token>, patches/0127).
@@ -18,12 +19,7 @@ import { createPawnToken, ensurePawnToken, revokePawnTokens } from '@/lib/pawn/p
  * first time it is copied, opened or sent.
  */
 
-export type PawnLinkResult = {
-  ok?: boolean
-  /** t.pawn.detail.customerLink.errors[code] */
-  error?: string
-  link?: string | null
-}
+export type PawnLinkResult = CustomerLinkResult
 
 const PAWN_ROLES = ['owner', 'chain_admin', 'manager', 'pawn_clerk'] as const
 

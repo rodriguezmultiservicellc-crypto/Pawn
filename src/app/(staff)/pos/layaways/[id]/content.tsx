@@ -12,6 +12,15 @@ import {
 } from '@phosphor-icons/react'
 import { PrintReceiptDialog, ReceiptFormatDialog } from '@/components/pos/PrintReceiptDialog'
 import { VoidLayawayPaymentDialog } from '@/components/pos/VoidLayawayPaymentDialog'
+import { CustomerLinkPanel } from '@/components/comms/CustomerLinkPanel'
+import { ensureLayawayLinkAction, newLayawayLinkAction, revokeLayawayLinkAction, sendLayawayLinkAction } from './link-actions'
+
+const LAYAWAY_LINK_ACTIONS = {
+  ensure: ensureLayawayLinkAction,
+  renew: newLayawayLinkAction,
+  revoke: revokeLayawayLinkAction,
+  send: sendLayawayLinkAction,
+}
 import { PhotoViewer } from '@/components/uploads/PhotoViewer'
 import { ItemPhotoThumb } from '@/components/uploads/ItemPhotoThumb'
 import { useI18n } from '@/lib/i18n/context'
@@ -87,6 +96,7 @@ export default function LayawayDetailContent({
   items,
   payments,
   canVoid,
+  customerLink,
   autoPrint = false,
 }: {
   layaway: LayawayDetailView
@@ -94,6 +104,8 @@ export default function LayawayDetailContent({
   payments: LayawayDetailPayment[]
   /** Owner / chain_admin / manager (LAYAWAY_VOID_ROLES). */
   canVoid: boolean
+  /** The customer page (/l/<token>, patches/0166), when one is live. */
+  customerLink: string | null
   /** Arrived straight from creating the layaway — open the print dialog. */
   autoPrint?: boolean
 }) {
@@ -367,6 +379,15 @@ export default function LayawayDetailContent({
           </tbody>
         </table>
       </section>
+
+      {layaway.customer_id ? (
+        <CustomerLinkPanel
+          ownerId={layaway.id}
+          initialLink={customerLink}
+          actions={LAYAWAY_LINK_ACTIONS}
+          labels={t.pos.layaway.customerLink}
+        />
+      ) : null}
 
       {/* Payments */}
       <section className="overflow-hidden rounded-xl border border-border bg-card">

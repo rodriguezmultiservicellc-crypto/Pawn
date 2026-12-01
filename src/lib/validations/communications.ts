@@ -50,6 +50,7 @@ export const messageKindSchema = z.enum([
   'redemption_thankyou',
   'repair_tracking_link',
   'pawn_tracking_link',
+  'layaway_tracking_link',
   'custom_quote_link',
 ])
 

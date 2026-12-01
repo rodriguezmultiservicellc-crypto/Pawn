@@ -7,6 +7,7 @@ import { formatMoney } from '@/lib/format/money'
 import { formatCalendarDate } from '@/lib/format/date'
 import type { PublicPawn } from '@/lib/pawn/public-ticket'
 import LanguageToggle from '@/app/(public)/s/[slug]/LanguageToggle'
+import { StatusBanner } from '@/components/public/StatusBanner'
 
 /**
  * Customer-facing pawn ticket page body. Mobile-first: it opens from a text.
@@ -61,13 +62,13 @@ export default function PawnTicketContent({ doc }: { doc: PublicPawn }) {
         </div>
 
         {doc.status === 'redeemed' ? (
-          <Banner tone="success">{tp.redeemedBanner}</Banner>
+          <StatusBanner tone="success">{tp.redeemedBanner}</StatusBanner>
         ) : doc.status === 'forfeited' ? (
-          <Banner tone="muted">{tp.forfeitedBanner}</Banner>
+          <StatusBanner tone="muted">{tp.forfeitedBanner}</StatusBanner>
         ) : pastLastDay ? (
-          <Banner tone="danger">{tp.pastLastDayBanner}</Banner>
+          <StatusBanner tone="danger">{tp.pastLastDayBanner}</StatusBanner>
         ) : pastDue ? (
-          <Banner tone="warning">{tp.pastDueBanner.replace('{date}', date(doc.lastDay))}</Banner>
+          <StatusBanner tone="warning">{tp.pastDueBanner.replace('{date}', date(doc.lastDay))}</StatusBanner>
         ) : null}
 
         {open ? (
@@ -172,16 +173,3 @@ export default function PawnTicketContent({ doc }: { doc: PublicPawn }) {
   )
 }
 
-function Banner({ tone, children }: { tone: 'success' | 'muted' | 'warning' | 'danger'; children: React.ReactNode }) {
-  const cls = {
-    success: 'border-success/40 bg-success/10 font-semibold text-foreground',
-    muted: 'border-border bg-background text-text-secondary',
-    warning: 'border-warning/40 bg-warning/10 font-semibold text-foreground',
-    danger: 'border-danger/40 bg-danger/10 font-semibold text-foreground',
-  }[tone]
-  return (
-    <div role="status" className={`rounded-xl border px-4 py-3 text-sm ${cls}`}>
-      {children}
-    </div>
-  )
-}

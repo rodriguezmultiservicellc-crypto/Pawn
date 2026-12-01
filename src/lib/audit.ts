@@ -224,6 +224,9 @@ export type AuditAction =
   | 'pawn_link_create'
   | 'pawn_link_revoke'
   | 'pawn_link_send'
+  | 'layaway_link_create'
+  | 'layaway_link_revoke'
+  | 'layaway_link_send'
   // Item tags (patches/0074)
   | 'tag_print'
   | 'tag_template_save'

@@ -61,6 +61,7 @@ const KIND_ORDER: MessageKind[] = [
   'repair_tracking_link',
   'pawn_tracking_link',
   'custom_quote_link',
+  'layaway_tracking_link',
   'layaway_payment_due',
   'layaway_overdue',
   'layaway_completed',

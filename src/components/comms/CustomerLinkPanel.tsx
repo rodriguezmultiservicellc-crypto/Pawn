@@ -2,34 +2,53 @@
 
 import { useState, useTransition } from 'react'
 import { ArrowSquareOut, ChatText, Copy, LinkSimple } from '@phosphor-icons/react'
-import { useI18n } from '@/lib/i18n/context'
 import { FOCUS, OUTLINE_BTN } from '@/lib/ui/ledger'
-import {
-  ensurePawnLinkAction,
-  newPawnLinkAction,
-  revokePawnLinkAction,
-  sendPawnLinkAction,
-  type PawnLinkResult,
-} from '@/app/(staff)/pawn/[id]/link-actions'
+import type { Dictionary } from '@/lib/i18n/en'
+
+/** What every link action answers (pawn link-actions, layaway link-actions). */
+export type CustomerLinkResult = {
+  ok?: boolean
+  /** labels.errors[code] */
+  error?: string
+  link?: string | null
+}
+
+export type CustomerLinkActions = {
+  ensure: (id: string) => Promise<CustomerLinkResult>
+  renew: (id: string) => Promise<CustomerLinkResult>
+  revoke: (id: string) => Promise<CustomerLinkResult>
+  send: (id: string) => Promise<CustomerLinkResult>
+}
+
+/** The pawn ticket's labels; a layaway passes its own of the same shape. */
+export type CustomerLinkLabels = Dictionary['pawn']['detail']['customerLink']
 
 /**
- * "Customer link" on a pawn ticket (patches/0127): the customer's own page
- * (/p/<token>) with the due date, the amount to pick up today, the items
- * and the payments. Made the first time it is copied, opened or sent.
+ * "Customer link": the customer's own page — a pawn ticket (/p/<token>,
+ * patches/0127) or a layaway (/l/<token>, patches/0166). Made the first time
+ * it is copied, opened or sent. The owner's actions and words come in.
  */
-export function CustomerLinkPanel({ loanId, initialLink }: { loanId: string; initialLink: string | null }) {
-  const { t } = useI18n()
-  const tl = t.pawn.detail.customerLink
+export function CustomerLinkPanel({
+  ownerId,
+  initialLink,
+  actions,
+  labels: tl,
+}: {
+  ownerId: string
+  initialLink: string | null
+  actions: CustomerLinkActions
+  labels: CustomerLinkLabels
+}) {
   const [link, setLink] = useState(initialLink)
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [pending, start] = useTransition()
 
   const errText = (code: string) => (tl.errors as Record<string, string>)[code] ?? tl.errors.failed
 
-  function run(action: (id: string) => Promise<PawnLinkResult>, onOk: (r: PawnLinkResult) => void) {
+  function run(action: (id: string) => Promise<CustomerLinkResult>, onOk: (r: CustomerLinkResult) => void) {
     setMsg(null)
     start(async () => {
-      const r = await action(loanId)
+      const r = await action(ownerId)
       if (r.link !== undefined) setLink(r.link)
       if (r.error) setMsg({ tone: 'error', text: errText(r.error) })
       else onOk(r)
@@ -48,7 +67,7 @@ export function CustomerLinkPanel({ loanId, initialLink }: { loanId: string; ini
         <button
           type="button"
           disabled={pending}
-          onClick={() => run(sendPawnLinkAction, () => setMsg({ tone: 'ok', text: tl.sent }))}
+          onClick={() => run(actions.send, () => setMsg({ tone: 'ok', text: tl.sent }))}
           className={`${OUTLINE_BTN} min-h-9`}
         >
           <ChatText size={14} weight="bold" />
@@ -58,7 +77,7 @@ export function CustomerLinkPanel({ loanId, initialLink }: { loanId: string; ini
           type="button"
           disabled={pending}
           onClick={() =>
-            run(ensurePawnLinkAction, (r) => {
+            run(actions.ensure, (r) => {
               if (!r.link) return
               void navigator.clipboard.writeText(r.link).then(
                 () => setMsg({ tone: 'ok', text: tl.copied }),
@@ -89,7 +108,7 @@ export function CustomerLinkPanel({ loanId, initialLink }: { loanId: string; ini
             type="button"
             disabled={pending}
             onClick={() =>
-              run(ensurePawnLinkAction, (r) => {
+              run(actions.ensure, (r) => {
                 if (r.link) window.open(r.link, '_blank', 'noopener,noreferrer')
               })
             }
@@ -106,7 +125,7 @@ export function CustomerLinkPanel({ loanId, initialLink }: { loanId: string; ini
               disabled={pending}
               onClick={() => {
                 if (!window.confirm(tl.newConfirm)) return
-                run(newPawnLinkAction, () => setMsg({ tone: 'ok', text: tl.renewed }))
+                run(actions.renew, () => setMsg({ tone: 'ok', text: tl.renewed }))
               }}
               className={`inline-flex min-h-9 items-center rounded-md font-semibold text-blue hover:underline disabled:opacity-50 ${FOCUS}`}
             >
@@ -117,7 +136,7 @@ export function CustomerLinkPanel({ loanId, initialLink }: { loanId: string; ini
               disabled={pending}
               onClick={() => {
                 if (!window.confirm(tl.revokeConfirm)) return
-                run(revokePawnLinkAction, () => setMsg({ tone: 'ok', text: tl.revoked }))
+                run(actions.revoke, () => setMsg({ tone: 'ok', text: tl.revoked }))
               }}
               className={`inline-flex min-h-9 items-center rounded-md font-semibold text-danger hover:underline disabled:opacity-50 ${FOCUS}`}
             >
