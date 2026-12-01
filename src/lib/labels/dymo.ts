@@ -85,12 +85,20 @@ function bounds(b: Box): string {
   return `<Bounds X="${Math.round(b.x)}" Y="${Math.round(b.y)}" Width="${Math.round(b.w)}" Height="${Math.round(b.h)}" />`
 }
 
+/**
+ * The tag is read with its tail pointing RIGHT (how it hangs, and how the
+ * shop's Lightspeed tag reads): on the page that is a quarter turn, so every
+ * object is turned 90° clockwise — the words run down the page (Eddy,
+ * 2026-12-01: "the tag needs to be moved 90 degrees").
+ */
+const ROTATION = 'Rotation270'
+
 function textObject(name: string, text: string, b: Box, size: number, bold: boolean): string {
-  return `<ObjectInfo><TextObject><Name>${name}</Name>${COLOR_BLACK}${COLOR_CLEAR}<LinkedObjectName></LinkedObjectName><Rotation>Rotation0</Rotation><IsMirrored>False</IsMirrored><IsVariable>False</IsVariable><HorizontalAlignment>Left</HorizontalAlignment><VerticalAlignment>Middle</VerticalAlignment><TextFitMode>ShrinkToFit</TextFitMode><UseFullFontHeight>True</UseFullFontHeight><Verticalized>False</Verticalized><StyledText><Element><String>${xmlEscape(text)}</String><Attributes><Font Family="Arial" Size="${size}" Bold="${bold ? 'True' : 'False'}" Italic="False" Underline="False" Strikeout="False" />${COLOR_BLACK}</Attributes></Element></StyledText></TextObject>${bounds(b)}</ObjectInfo>`
+  return `<ObjectInfo><TextObject><Name>${name}</Name>${COLOR_BLACK}${COLOR_CLEAR}<LinkedObjectName></LinkedObjectName><Rotation>${ROTATION}</Rotation><IsMirrored>False</IsMirrored><IsVariable>False</IsVariable><HorizontalAlignment>Left</HorizontalAlignment><VerticalAlignment>Middle</VerticalAlignment><TextFitMode>ShrinkToFit</TextFitMode><UseFullFontHeight>True</UseFullFontHeight><Verticalized>False</Verticalized><StyledText><Element><String>${xmlEscape(text)}</String><Attributes><Font Family="Arial" Size="${size}" Bold="${bold ? 'True' : 'False'}" Italic="False" Underline="False" Strikeout="False" />${COLOR_BLACK}</Attributes></Element></StyledText></TextObject>${bounds(b)}</ObjectInfo>`
 }
 
 function barcodeObject(data: string, b: Box): string {
-  return `<ObjectInfo><BarcodeObject><Name>BARCODE</Name>${COLOR_BLACK}${COLOR_CLEAR}<LinkedObjectName></LinkedObjectName><Rotation>Rotation0</Rotation><IsMirrored>False</IsMirrored><IsVariable>False</IsVariable><Text>${xmlEscape(data)}</Text><Type>Code128Auto</Type><Size>Small</Size><TextPosition>Bottom</TextPosition><TextFont Family="Arial" Size="6" Bold="False" Italic="False" Underline="False" Strikeout="False" /><CheckSumFont Family="Arial" Size="6" Bold="False" Italic="False" Underline="False" Strikeout="False" /><TextEmbedding>None</TextEmbedding><ECLevel>0</ECLevel><HorizontalAlignment>Center</HorizontalAlignment><QuietZonesPadding Left="0" Top="0" Right="0" Bottom="0" /></BarcodeObject>${bounds(b)}</ObjectInfo>`
+  return `<ObjectInfo><BarcodeObject><Name>BARCODE</Name>${COLOR_BLACK}${COLOR_CLEAR}<LinkedObjectName></LinkedObjectName><Rotation>${ROTATION}</Rotation><IsMirrored>False</IsMirrored><IsVariable>False</IsVariable><Text>${xmlEscape(data)}</Text><Type>Code128Auto</Type><Size>Small</Size><TextPosition>Bottom</TextPosition><TextFont Family="Arial" Size="6" Bold="False" Italic="False" Underline="False" Strikeout="False" /><CheckSumFont Family="Arial" Size="6" Bold="False" Italic="False" Underline="False" Strikeout="False" /><TextEmbedding>None</TextEmbedding><ECLevel>0</ECLevel><HorizontalAlignment>Center</HorizontalAlignment><QuietZonesPadding Left="0" Top="0" Right="0" Bottom="0" /></BarcodeObject>${bounds(b)}</ObjectInfo>`
 }
 
 /**
@@ -112,21 +120,22 @@ export function dymoLabelXml(
   const pad = 45
   const inner: Box = { x: head.x + pad, y: head.y + pad, w: head.w - 2 * pad, h: head.h - 2 * pad }
 
+  // Turned a quarter clockwise (ROTATION): each line is a strip down the
+  // page, the first one at the right edge (the top of the tag as it is
+  // read), the barcode in what is left on the left (its bottom).
   const small = content.lines.filter(Boolean).slice(0, 2)
-  const smallH = 190
-  const priceH = content.headline ? 280 : 0
+  const smallW = 190
+  const priceW = 280
   const objects: string[] = []
-  let y = inner.y
-  small.forEach((line, i) => {
-    objects.push(textObject(`LINE${i + 1}`, line, { x: inner.x, y, w: inner.w, h: smallH }, 6, false))
-    y += smallH
-  })
-  if (content.headline) {
-    objects.push(textObject('PRICE', content.headline, { x: inner.x, y, w: inner.w, h: priceH }, 9, true))
-    y += priceH
+  let right = inner.x + inner.w
+  const strip = (w: number): Box => {
+    right -= w
+    return { x: right, y: inner.y, w, h: inner.h }
   }
-  const barH = inner.y + inner.h - y
-  if (barH > 200) objects.push(barcodeObject(content.barcode, { x: inner.x, y, w: inner.w, h: barH }))
+  small.forEach((line, i) => objects.push(textObject(`LINE${i + 1}`, line, strip(smallW), 6, false)))
+  if (content.headline) objects.push(textObject('PRICE', content.headline, strip(priceW), 9, true))
+  const barW = right - inner.x
+  if (barW > 200) objects.push(barcodeObject(content.barcode, { x: inner.x, y: inner.y, w: barW, h: inner.h }))
 
   return `<?xml version="1.0" encoding="utf-8"?>
 <DieCutLabel Version="8.0" Units="twips"><PaperOrientation>Portrait</PaperOrientation><Id>SolPawnTag${paper.id}</Id><PaperName>${xmlEscape(opts.paperName)}</PaperName><DrawCommands><RoundRectangle X="${Math.round(head.x)}" Y="${Math.round(head.y)}" Width="${Math.round(head.w)}" Height="${Math.round(head.h)}" Rx="60" Ry="60" /></DrawCommands>${objects.join('')}</DieCutLabel>`

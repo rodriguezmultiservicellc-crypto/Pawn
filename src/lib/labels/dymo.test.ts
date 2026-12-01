@@ -40,6 +40,15 @@ describe('DYMO label XML', () => {
     expect(xml).toContain('<TextPosition>Bottom</TextPosition>')
   })
 
+  it('turns every object a quarter clockwise: first line at the right edge, barcode on the left', () => {
+    expect(xml.match(/<Rotation>Rotation270<\/Rotation>/g)).toHaveLength(4)
+    expect(xml).not.toContain('Rotation0')
+    const xs = [...xml.matchAll(/<Bounds X="(\d+)" Y="(\d+)" Width="(\d+)" Height="(\d+)" \/>/g)].map((m) => Number(m[1]))
+    // LINE1, LINE2, PRICE, BARCODE — right to left.
+    expect(xs).toEqual([...xs].sort((a, b) => b - a))
+    expect(xml).toMatch(/<Bounds X="1150" Y="45" Width="190" Height="1170" \/><\/ObjectInfo>/)
+  })
+
   it('keeps every object inside the head, and moves it to the end on request', () => {
     const boxes = [...xml.matchAll(/<Bounds X="(\d+)" Y="(\d+)" Width="(\d+)" Height="(\d+)" \/>/g)].map((m) => m.slice(1).map(Number))
     expect(boxes.length).toBe(4)
