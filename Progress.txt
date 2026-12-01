@@ -66,7 +66,14 @@ OPERATION IN FLIGHT: none
                   counter could sell a piece reserved by an online checkout).
                   Pushed: 6d2029d (Live Sale), 281fb74 (Settings > Imports).
                   main == feature/sol-pawn-brief. Nothing is half-built.
-                  NEXT (decided by Eddy 2026-11-30): sidebar group "FFL" with
+                  LATER SAME SESSION: FFL BUILT + PUSHED (f4dd95f), patches
+                  0153-0154 applied after rolled-back dry runs; CLAUDE.md rules
+                  42-43. Gaps left: importer field not on the pawn intake
+                  popup (fix by correction), FL waiting period not enforced,
+                  /buy/new (non-FL) has no firearm capture, a returned firearm
+                  sale is not re-booked. FFL menu shows only with
+                  tenants.has_firearms on (Settings > Pawn categories).
+                  (Original plan:) sidebar group "FFL" with
                   Gun log, Transfer in, Transfer out. Shop has NO FFL yet
                   (build ahead of the license). Entries AUTOMATIC from the
                   counter (firearm pawn / buy = acquisition; redemption,
