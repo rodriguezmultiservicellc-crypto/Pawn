@@ -4768,6 +4768,30 @@ export const es: Dictionary = {
     },
   },
 
+  googlePlaceFinder: {
+    label: 'Place ID',
+    help: 'Tu Place ID de Google identifica tu tienda en Google Maps.',
+    finderLink: 'Buscar tu Place ID',
+    find: 'Buscar mi tienda',
+    finding: 'Buscando…',
+    pickPrompt: 'Elige el perfil que tiene tus reseñas:',
+    thisIsMyShop: 'Esta es mi tienda',
+    picked: 'Elegida',
+    pickedSaveHint: 'Place ID completado. Pulsa Guardar para conservarlo.',
+    reviewCount: '{count} reseñas',
+    noMatch:
+      'No encontramos tu tienda en Google. Revisa el nombre y la dirección en el perfil de la empresa, o pega el Place ID a mano.',
+    profileIncomplete: 'Buscar mi tienda necesita que el perfil de la empresa tenga: {missing}.',
+    profileLink: 'Perfil de la empresa',
+    gapName: 'el nombre de la tienda',
+    gapAddress: 'la dirección',
+    gapCityOrZip: 'la ciudad o el código postal',
+    errRateLimited: 'Demasiadas búsquedas esta hora. Intenta más tarde, o pega el Place ID a mano.',
+    errNoApiKey: 'Todavía no hay una clave de API de Google. Por ahora pega el Place ID a mano.',
+    errNotEnabled:
+      'Google rechazó la búsqueda: Places API (New) no está activada para esta clave de API.',
+    errGoogle: 'Falló la búsqueda en Google ({error}). Pega el Place ID a mano.',
+  },
   settingsLoanRates: {
     title: 'Tasas de préstamo',
     subtitle:

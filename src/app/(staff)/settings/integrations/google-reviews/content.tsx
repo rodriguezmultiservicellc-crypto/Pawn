@@ -1,7 +1,8 @@
 // src/app/(staff)/settings/integrations/google-reviews/content.tsx
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useState, startTransition } from 'react'
+import Link from 'next/link'
 import {
   CheckCircle,
   Warning,
@@ -9,14 +10,19 @@ import {
   EyeSlash,
   Eye,
   Star,
+  MagnifyingGlass,
 } from '@phosphor-icons/react'
+import { useI18n } from '@/lib/i18n/context'
+import type { ShopProfileGap } from '@/lib/google-reviews/place-query'
 import {
   updateGoogleReviewsSettingsAction,
   testGoogleReviewsConnectionAction,
   toggleHideReviewAction,
+  findGooglePlaceAction,
   type UpdateGoogleReviewsSettingsState,
   type TestConnectionState,
   type ToggleHideReviewState,
+  type FindPlaceState,
 } from './actions'
 
 export type GoogleReviewsSettingsReview = {
@@ -29,6 +35,8 @@ export type GoogleReviewsSettingsReview = {
 
 export type GoogleReviewsSettingsView = {
   placeId: string
+  /** What Settings > General lacks for "Find my shop"; empty = ready. */
+  profileGaps: ShopProfileGap[]
   apiKeyConfigured: boolean
   minStarFloor: number
   cache: {
@@ -75,16 +83,10 @@ export default function GoogleReviewsSettingsContent({
       </div>
 
       <form action={formAction} className="mt-6 space-y-6">
-        <Field
-          label="Place ID"
-          name="google_place_id"
-          defaultValue={view.placeId}
-          help="Your Google Place ID identifies your shop on Google Maps."
-          helpLink={{
-            href: 'https://developers.google.com/maps/documentation/javascript/examples/places-placeid-finder',
-            label: 'Find your Place ID',
-          }}
-          fieldErrors={state.fieldErrors}
+        <PlaceIdField
+          initial={view.placeId}
+          profileGaps={view.profileGaps}
+          error={state.fieldErrors?.['google_place_id']}
         />
 
         <SelectField
@@ -175,6 +177,150 @@ export default function GoogleReviewsSettingsContent({
               <ReviewRow key={review.time} review={review} />
             ))}
           </ul>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+const initialFindState: FindPlaceState = {}
+
+/**
+ * Place ID with "Find my shop": searches Google with the shop's name and
+ * address, shows up to 3 matches, and fills the field only when the owner
+ * picks one. Saving is still the form's Save button. Manual paste and the
+ * Place ID Finder link stay as the fallback.
+ */
+function PlaceIdField({
+  initial,
+  profileGaps,
+  error,
+}: {
+  initial: string
+  profileGaps: ShopProfileGap[]
+  error?: string
+}) {
+  const { t } = useI18n()
+  const g = t.googlePlaceFinder
+  const [value, setValue] = useState(initial)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [found, findAction, finding] = useActionState(findGooglePlaceAction, initialFindState)
+  const blocked = profileGaps.length > 0
+
+  const gapText = (gap: ShopProfileGap) =>
+    gap === 'name' ? g.gapName : gap === 'address' ? g.gapAddress : g.gapCityOrZip
+
+  const errorText = (e: string) =>
+    e === 'rate_limited'
+      ? g.errRateLimited
+      : e === 'no_api_key'
+        ? g.errNoApiKey
+        : e === 'permission_denied'
+          ? g.errNotEnabled
+          : g.errGoogle.replace('{error}', e)
+
+  return (
+    <div>
+      <label className="block">
+        <span className="block text-sm font-medium text-foreground">{g.label}</span>
+        <div className="mt-2 flex gap-2">
+          <input
+            type="text"
+            name="google_place_id"
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value)
+              setPicked(null)
+            }}
+            className="block w-full min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 font-mono text-sm text-foreground focus:border-gold focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={blocked || finding}
+            onClick={() => startTransition(() => findAction(new FormData()))}
+            className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium text-foreground hover:bg-background disabled:opacity-50"
+          >
+            <MagnifyingGlass size={14} weight="bold" />
+            {finding ? g.finding : g.find}
+          </button>
+        </div>
+      </label>
+
+      <p className="mt-2 text-xs text-muted">
+        {g.help}{' '}
+        <a
+          href="https://developers.google.com/maps/documentation/javascript/examples/places-placeid-finder"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue hover:underline"
+        >
+          {g.finderLink}
+        </a>
+      </p>
+      {error ? <p className="mt-1 text-xs text-danger">{error}</p> : null}
+
+      {blocked ? (
+        <p className="mt-2 text-xs text-warning">
+          {g.profileIncomplete.replace('{missing}', profileGaps.map(gapText).join(', '))}{' '}
+          <Link href="/settings/general" className="text-blue hover:underline">
+            {g.profileLink}
+          </Link>
+        </p>
+      ) : null}
+
+      {found.error === 'no_match' || found.error === 'profile_incomplete' ? (
+        <p className="mt-3 text-sm text-muted">
+          {g.noMatch}{' '}
+          <Link href="/settings/general" className="text-blue hover:underline">
+            {g.profileLink}
+          </Link>
+        </p>
+      ) : found.error ? (
+        <p className="mt-3 inline-flex items-start gap-2 text-sm text-danger">
+          <Warning size={16} weight="fill" className="mt-0.5 flex-shrink-0" />
+          {errorText(found.error)}
+        </p>
+      ) : null}
+
+      {found.matches && found.matches.length > 0 ? (
+        <div className="mt-3 space-y-2">
+          <p className="text-xs text-muted">{g.pickPrompt}</p>
+          {found.matches.map((m) => {
+            const isPicked = picked === m.placeId
+            return (
+              <div
+                key={m.placeId}
+                className={`flex items-start justify-between gap-3 rounded-xl border p-3 ${
+                  isPicked ? 'border-success bg-success/5' : 'border-border bg-card'
+                }`}
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground">{m.name || '—'}</p>
+                  <p className="text-xs text-muted">{m.address}</p>
+                  <p className="mt-1 inline-flex items-center gap-1 text-xs text-foreground">
+                    <Star size={12} weight="fill" className="text-warning" />
+                    {m.rating ?? '—'} ·{' '}
+                    {g.reviewCount.replace('{count}', String(m.reviewCount ?? 0))}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setValue(m.placeId)
+                    setPicked(m.placeId)
+                  }}
+                  className={`flex-shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                    isPicked
+                      ? 'border border-success text-success'
+                      : 'bg-gold text-navy hover:bg-gold-2'
+                  }`}
+                >
+                  {isPicked ? g.picked : g.thisIsMyShop}
+                </button>
+              </div>
+            )
+          })}
+          {picked ? <p className="text-xs text-success">{g.pickedSaveHint}</p> : null}
         </div>
       ) : null}
     </div>
@@ -297,54 +443,6 @@ function relativeAgo(iso: string): string {
   if (ms < 60 * 60 * 1000) return `${Math.floor(ms / 60_000)} min`
   if (ms < 24 * 60 * 60 * 1000) return `${Math.floor(ms / (60 * 60 * 1000))}h`
   return `${Math.floor(ms / (24 * 60 * 60 * 1000))}d`
-}
-
-function Field({
-  label,
-  name,
-  defaultValue,
-  help,
-  helpLink,
-  type = 'text',
-  fieldErrors,
-}: {
-  label: string
-  name: string
-  defaultValue: string
-  help: string
-  helpLink?: { href: string; label: string }
-  type?: 'text' | 'password'
-  fieldErrors?: Record<string, string>
-}) {
-  const err = fieldErrors?.[name]
-  return (
-    <label className="block">
-      <span className="block text-sm font-medium text-foreground">{label}</span>
-      <input
-        type={type}
-        name={name}
-        defaultValue={defaultValue}
-        className="mt-2 block w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-gold focus:outline-none"
-      />
-      <p className="mt-2 text-xs text-muted">
-        {help}
-        {helpLink ? (
-          <>
-            {' '}
-            <a
-              href={helpLink.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue hover:underline"
-            >
-              {helpLink.label}
-            </a>
-          </>
-        ) : null}
-      </p>
-      {err ? <p className="mt-1 text-xs text-danger">{err}</p> : null}
-    </label>
-  )
 }
 
 function ApiKeySecretField({

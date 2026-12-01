@@ -1,6 +1,51 @@
 // src/lib/google-reviews/client.ts
 import 'server-only'
 import type { PlaceDetails } from './types'
+import { PLACE_MATCH_MAX, parsePlaceMatches, type PlaceMatch } from './place-query'
+
+const SEARCH_TEXT_URL = 'https://places.googleapis.com/v1/places:searchText'
+// The confirm cards need name, address, rating and review count — that is
+// the Text Search "Pro" tier (monthly free allowance; ~1 lookup per shop).
+const SEARCH_FIELD_MASK =
+  'places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount'
+
+/**
+ * "Find my shop": Places API (New) Text Search. Server-only — the key never
+ * reaches the browser. Never throws. An error string is Google's status
+ * (e.g. `permission_denied` when Places API (New) is not enabled for the key).
+ */
+export async function searchPlaces(opts: {
+  query: string
+  apiKey: string
+}): Promise<{ matches: PlaceMatch[] } | { error: string }> {
+  let res: Response
+  try {
+    res = await fetch(SEARCH_TEXT_URL, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': opts.apiKey,
+        'X-Goog-FieldMask': SEARCH_FIELD_MASK,
+      },
+      body: JSON.stringify({ textQuery: opts.query, pageSize: PLACE_MATCH_MAX, languageCode: 'en' }),
+    })
+  } catch (e) {
+    return { error: `network: ${e instanceof Error ? e.message : 'unknown'}` }
+  }
+
+  let body: unknown = null
+  try {
+    body = await res.json()
+  } catch {
+    // fall through — handled below
+  }
+  if (!res.ok) {
+    const status = (body as { error?: { status?: unknown } } | null)?.error?.status
+    return { error: typeof status === 'string' ? status.toLowerCase() : `http_${res.status}` }
+  }
+  return { matches: parsePlaceMatches(body) }
+}
 
 const BASE_URL = 'https://maps.googleapis.com/maps/api/place/details/json'
 const FIELDS = 'rating,user_ratings_total,reviews,url,name,business_status'

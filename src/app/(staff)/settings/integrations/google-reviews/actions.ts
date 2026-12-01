@@ -6,7 +6,15 @@ import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
 import { requireRoleInTenant } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { setTenantSecret } from '@/lib/secrets/vault'
+import { getTenantSecret, setTenantSecret } from '@/lib/secrets/vault'
+import { searchPlaces } from '@/lib/google-reviews/client'
+import {
+  PLACE_LOOKUPS_PER_HOUR,
+  placeSearchQuery,
+  shopProfileGaps,
+  type PlaceMatch,
+  type ShopProfileGap,
+} from '@/lib/google-reviews/place-query'
 import { logAudit } from '@/lib/audit'
 import { googleReviewsSettingsSchema } from '@/lib/validations/google-reviews'
 import { refreshReviews } from '@/lib/google-reviews/cache'
@@ -168,6 +176,77 @@ export async function toggleHideReviewAction(
   revalidatePath('/s/[slug]', 'page')
 
   return { ok: true }
+}
+
+/**
+ * "Find my shop": search Google with THIS shop's name + address (Settings >
+ * General) and return up to 3 matches. It saves nothing — the owner picks a
+ * match, which fills the Place ID field, then presses Save.
+ */
+export type FindPlaceState = {
+  matches?: PlaceMatch[]
+  error?: 'profile_incomplete' | 'rate_limited' | 'no_api_key' | 'no_match' | string
+  gaps?: ShopProfileGap[]
+}
+
+export async function findGooglePlaceAction(
+  _prev: FindPlaceState,
+  _formData: FormData,
+): Promise<FindPlaceState> {
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
+
+  await requireRoleInTenant(ctx.tenantId, SETTINGS_ROLES)
+
+  const admin = createAdminClient()
+  const { data: tenant } = await admin
+    .from('tenants')
+    .select('name, dba, address, city, state, zip')
+    .eq('id', ctx.tenantId)
+    .maybeSingle()
+  if (!tenant) return { error: 'profile_incomplete', gaps: ['name', 'address'] }
+
+  const gaps = shopProfileGaps(tenant)
+  const query = placeSearchQuery(tenant)
+  if (!query) return { error: 'profile_incomplete', gaps }
+
+  // 5 lookups per shop per rolling hour — every lookup is an audit row.
+  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+  const { count } = await admin
+    .from('audit_log')
+    .select('id', { count: 'exact', head: true })
+    .eq('tenant_id', ctx.tenantId)
+    .eq('action', 'google_place_lookup')
+    .gte('created_at', since)
+  if ((count ?? 0) >= PLACE_LOOKUPS_PER_HOUR) return { error: 'rate_limited' }
+
+  // Same key as the reviews sync: the shop's own key, else the platform's.
+  const apiKey =
+    (await getTenantSecret(ctx.tenantId, 'google_places_api_key')) ??
+    process.env.GOOGLE_PLACES_API_KEY ??
+    ''
+  if (!apiKey) return { error: 'no_api_key' }
+
+  const result = await searchPlaces({ query, apiKey })
+
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: 'google_place_lookup',
+    tableName: 'settings',
+    recordId: ctx.tenantId,
+    changes: {
+      query,
+      ...('error' in result
+        ? { error: result.error }
+        : { place_ids: result.matches.map((m) => m.placeId) }),
+    },
+  })
+
+  if ('error' in result) return { error: result.error }
+  if (result.matches.length === 0) return { error: 'no_match' }
+  return { matches: result.matches }
 }
 
 /**

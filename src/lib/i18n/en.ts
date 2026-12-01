@@ -4770,6 +4770,30 @@ export const en = {
     },
   },
 
+  googlePlaceFinder: {
+    label: 'Place ID',
+    help: 'Your Google Place ID identifies your shop on Google Maps.',
+    finderLink: 'Find your Place ID',
+    find: 'Find my shop',
+    finding: 'Searching…',
+    pickPrompt: 'Pick the listing that holds your reviews:',
+    thisIsMyShop: 'This is my shop',
+    picked: 'Selected',
+    pickedSaveHint: 'Place ID filled in. Press Save to keep it.',
+    reviewCount: '{count} reviews',
+    noMatch:
+      "We couldn't find your shop on Google. Check the name and address in your company profile, or paste the Place ID manually.",
+    profileIncomplete: 'Find my shop needs your company profile to have: {missing}.',
+    profileLink: 'Company profile',
+    gapName: 'the shop name',
+    gapAddress: 'the street address',
+    gapCityOrZip: 'the city or ZIP',
+    errRateLimited: 'Too many searches this hour. Try again later, or paste the Place ID manually.',
+    errNoApiKey: 'No Google API key is set up yet. Paste the Place ID manually for now.',
+    errNotEnabled:
+      'Google refused the search: Places API (New) is not turned on for this API key.',
+    errGoogle: 'Google search failed ({error}). Paste the Place ID manually.',
+  },
   settingsLoanRates: {
     title: 'Loan rates',
     subtitle:
