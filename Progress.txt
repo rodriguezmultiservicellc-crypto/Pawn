@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 90 (2026-12-01, saved ~10:50 ET), items 748-756.
+  Last session:   Session 90 (2026-12-01, saved ~11:45 ET), items 748-757.
                   Context budget at save: very high (START FRESH).
                   TWO MIGRATIONS, APPLIED TO THE LIVE DB after a rolled-back
                   dry run each, no RLS policy touched: 0159 (delete reason +
@@ -80,7 +80,8 @@ OPERATION IN FLIGHT: none
                   src/lib/google-reviews/{client,place-query,place-details}.ts,
                   scripts/copy-shop.mjs, patches/0159-0160.
                   RESUME POINT: check the LeadsOnline Sandbox monitor after the
-                  first nightly send (11/30 + 12/01 cleared?), then Eddy clicks
+                  first nightly send (11/30 + 12/01 cleared?) and the Police
+                  report's "Last automatic send" line, then Eddy clicks
                   through the delete / restore / purge screens.
 
   Session 89 (2026-11-30 -> 2026-12-01, saved ~00:40 ET),
@@ -1881,6 +1882,12 @@ sessions are there.)
        files_purged_at / purged_at. Nobody due now.
   756. FEEDBACK SAVED (memory feedback_do_it_now): do clear next steps in the
        same turn, ask only for Eddy's real decisions.
+  757. POLICE REPORT STATES THE AUTOMATIC SEND (48f2981). Eddy: the page said
+       nothing about it. Send to LeadsOnline panel now shows the nightly send
+       + No Transactions times on the shop clock (DST-aware, shopClockTime)
+       and the last automatic run (submissions with submitted_by NULL, 15-min
+       window). Times in src/lib/leadsonline/schedule.ts; schedule.test.ts
+       pins them to vercel.json and the order (tickets before No Transactions).
 
 ================================================================================
 PENDING — NEXT UP
