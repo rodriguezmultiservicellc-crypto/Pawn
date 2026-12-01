@@ -122,7 +122,8 @@ async function ticketImages(admin: Admin, tenantId: string, row: ComplianceLogRo
 
 export async function sendTicketsToLeadsOnline(args: {
   tenantId: string
-  userId: string
+  /** null = the nightly job (leadsonline_submissions.submitted_by stays empty). */
+  userId: string | null
   complianceLogIds: ReadonlyArray<string>
 }): Promise<{ ok: true; env: LeadsOnlineEnv; results: SendResult[] } | { ok: false; error: 'not_configured' | 'too_many' | 'no_tickets' }> {
   const { tenantId, userId } = args
