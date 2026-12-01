@@ -6467,7 +6467,7 @@ export const en = {
     },
   },  shopLogo: {
     title: 'Shop logo',
-    help: 'Prints at the top of receipts, repair tickets, quotes, buy receipts, appraisals and pawn payment receipts, and shows on your public store and customer links. PNG or JPG, up to 1 MB; a wide logo on a white or clear background prints best. The pawn ticket is the state form and prints without it.',
+    help: 'Prints at the top of receipts, repair tickets, quotes, buy receipts, appraisals and pawn payment receipts, and shows on your public store and customer links. PNG or JPG; a large file is made smaller for you. A wide logo on a white or clear background prints best. The pawn ticket is the state form and prints without it.',
     none: 'No logo',
     upload: 'Upload logo',
     replace: 'Replace logo',
@@ -6477,7 +6477,7 @@ export const en = {
     removed: 'Logo removed.',
     errors: {
       no_file: 'Choose a file.',
-      too_large: 'The logo must be 1 MB or less.',
+      too_large: 'This logo is still over 1 MB after making it smaller. Try a simpler PNG.',
       bad_type: 'Use a PNG or JPG file.',
       failed: 'The logo could not be saved. Try again.',
     },

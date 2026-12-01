@@ -6461,7 +6461,7 @@ export const es: Dictionary = {
     },
   },  shopLogo: {
     title: 'Logo de la tienda',
-    help: 'Se imprime arriba de los recibos, tickets de reparación, cotizaciones, recibos de compra, avalúos y recibos de pago de empeño, y aparece en su tienda pública y en los enlaces para clientes. PNG o JPG, hasta 1 MB; un logo ancho con fondo blanco o transparente se imprime mejor. El ticket de empeño es el formulario del estado y se imprime sin logo.',
+    help: 'Se imprime arriba de los recibos, tickets de reparación, cotizaciones, recibos de compra, avalúos y recibos de pago de empeño, y aparece en su tienda pública y en los enlaces para clientes. PNG o JPG; un archivo grande se reduce solo. Un logo ancho con fondo blanco o transparente se imprime mejor. El ticket de empeño es el formulario del estado y se imprime sin logo.',
     none: 'Sin logo',
     upload: 'Subir logo',
     replace: 'Cambiar logo',
@@ -6471,7 +6471,7 @@ export const es: Dictionary = {
     removed: 'Logo quitado.',
     errors: {
       no_file: 'Elija un archivo.',
-      too_large: 'El logo debe pesar 1 MB o menos.',
+      too_large: 'Este logo sigue pesando más de 1 MB después de reducirlo. Pruebe un PNG más simple.',
       bad_type: 'Use un archivo PNG o JPG.',
       failed: 'No se pudo guardar el logo. Intente de nuevo.',
     },

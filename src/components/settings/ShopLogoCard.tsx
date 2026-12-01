@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from 'react'
 import { ImageSquare } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { LOGO_MAX_BYTES } from '@/lib/branding/logo'
+import { fitLogoForUpload } from '@/lib/branding/fit-logo'
 import { removeLogoAction, uploadLogoAction } from '@/app/(staff)/settings/general/logo-actions'
 
 /**
@@ -19,12 +20,14 @@ export function ShopLogoCard({ logoUrl }: { logoUrl: string | null }) {
   const [pending, start] = useTransition()
   const input = useRef<HTMLInputElement>(null)
 
-  function upload(file: File) {
+  function upload(picked: File) {
     setMsg(null)
-    if (file.size > LOGO_MAX_BYTES) { setMsg({ ok: false, text: tl.errors.too_large }); return }
-    const fd = new FormData()
-    fd.set('logo', file)
     start(async () => {
+      // A big logo is made smaller here first (800 px is plenty to print).
+      const file = await fitLogoForUpload(picked)
+      if (file.size > LOGO_MAX_BYTES) { setMsg({ ok: false, text: tl.errors.too_large }); return }
+      const fd = new FormData()
+      fd.set('logo', file)
       const r = await uploadLogoAction(fd)
       if (r.ok) { setUrl(r.logoUrl); setMsg({ ok: true, text: tl.saved }) }
       else setMsg({ ok: false, text: tl.errors[r.error] })
