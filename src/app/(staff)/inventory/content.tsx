@@ -257,6 +257,7 @@ export default function InventoryContent({
           <option value="electronics">{t.inventory.catElectronics}</option>
           <option value="tool">{t.inventory.catTool}</option>
           <option value="instrument">{t.inventory.catInstrument}</option>
+          <option value="firearm">{t.inventory.catFirearm}</option>
           <option value="other">{t.inventory.catOther}</option>
         </select>
 

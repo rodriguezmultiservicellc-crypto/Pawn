@@ -12,6 +12,7 @@ import {
 import Link from 'next/link'
 import { CheckCircle, FloppyDisk, Plus, Upload } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { FIREARMS_CATEGORY_SLUG } from '@/lib/ffl/firearm'
 import { fitInputFiles } from '@/lib/uploads/fit-photo'
 import StalePriceBanner, {
   StaleSpotConfirm,
@@ -160,6 +161,10 @@ export default function NewPawnLoanForm({
     CreatePurchaseState,
     FormData
   >(createPurchaseAction, {})
+  // Firearm pawn warning (patches/0153 gun log; Eddy, 2026-11-30).
+  const [firearmWarn, setFirearmWarn] = useState(false)
+  const firearmAck = useRef(false)
+  const firearmSubmitter = useRef<HTMLElement | null>(null)
   // Pawn ticket or purchase: the same screen, the same customer and items.
   const [mode, setMode] = useState<'pawn' | 'purchase'>(
     purchaseSetup?.startInPurchase ? 'purchase' : 'pawn',
@@ -414,7 +419,26 @@ export default function NewPawnLoanForm({
       id={PAWN_NEW_FORM_ID}
       action={isPurchase ? purchaseAction : loanAction}
       onSubmit={(e) => {
-        if (!canIssue) e.preventDefault()
+        if (!canIssue) {
+          e.preventDefault()
+          return
+        }
+        // A firearm on a pawn ticket: warn first (background check to take
+        // it out; only the pledgor). Purchases have no pickup.
+        if (!isPurchase && !firearmAck.current) {
+          const fd = new FormData(e.currentTarget)
+          const hasFirearm = [...fd.entries()].some(
+            ([k, v]) => /^collateral_\d+_pawn_category$/.test(k) && v === FIREARMS_CATEGORY_SLUG,
+          )
+          if (hasFirearm) {
+            e.preventDefault()
+            const sub = (e.nativeEvent as SubmitEvent).submitter
+            firearmSubmitter.current = sub instanceof HTMLElement ? sub : null
+            setFirearmWarn(true)
+            return
+          }
+        }
+        firearmAck.current = false
       }}
       className="mx-auto w-full max-w-[1440px] space-y-6"
     >
@@ -882,6 +906,44 @@ export default function NewPawnLoanForm({
       </section>
       </>
       )}
+
+      {/* A firearm pawn: the clerk tells the customer how the gun comes back
+          (Eddy, 2026-11-30) before the ticket is issued. */}
+      {firearmWarn ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="alertdialog" aria-modal="true" aria-labelledby="firearm-warn-title">
+          <div className="w-full max-w-lg space-y-4 rounded-xl border border-warning/40 bg-card p-6 shadow-lg">
+            <h2 id="firearm-warn-title" className="text-lg font-bold text-foreground">{tn.firearmWarnTitle}</h2>
+            <p className="text-sm text-foreground">{tn.firearmWarnIntro}</p>
+            <ul className="list-disc space-y-2 pl-5 text-sm text-foreground">
+              <li>{tn.firearmWarnCheck}</li>
+              <li>{tn.firearmWarnOnlyPledgor}</li>
+              <li>{tn.firearmWarnDenied}</li>
+            </ul>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setFirearmWarn(false)}
+                className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-background"
+              >
+                {tn.firearmWarnBack}
+              </button>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => {
+                  firearmAck.current = true
+                  setFirearmWarn(false)
+                  const form = document.getElementById(PAWN_NEW_FORM_ID) as HTMLFormElement | null
+                  form?.requestSubmit(firearmSubmitter.current ?? undefined)
+                }}
+                className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2"
+              >
+                {tn.firearmWarnConfirm}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </form>
   )
 }

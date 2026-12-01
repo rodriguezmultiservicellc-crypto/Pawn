@@ -54,6 +54,7 @@ export function readCollateralRows(fd: FormData): CollateralRawRow[] {
         firearm_make: fd.get(`collateral_${i}_firearm_make`),
         firearm_model: fd.get(`collateral_${i}_firearm_model`),
         firearm_caliber: fd.get(`collateral_${i}_firearm_caliber`),
+        firearm_importer: fd.get(`collateral_${i}_firearm_importer`),
         firearm_serial_number: fd.get(`collateral_${i}_firearm_serial_number`),
         firearm_type: fd.get(`collateral_${i}_firearm_type`),
         firearm_barrel_length_inches: fd.get(

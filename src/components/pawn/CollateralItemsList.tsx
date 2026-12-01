@@ -206,6 +206,8 @@ type Row = {
   firearm_make: string
   firearm_model: string
   firearm_caliber: string
+  /** Gun log (27 CFR 478.125(e)): the importer of a foreign-made firearm. */
+  firearm_importer: string
   firearm_serial_number: string
   firearm_type: FirearmType
   firearm_barrel_length_inches: string
@@ -284,6 +286,7 @@ function newRow(): Row {
     firearm_make: '',
     firearm_model: '',
     firearm_caliber: '',
+    firearm_importer: '',
     firearm_serial_number: '',
     firearm_type: '',
     firearm_barrel_length_inches: '',
@@ -343,6 +346,7 @@ function rowFromDraft(d: Record<string, string>, photos: StripPhoto[]): Row {
     firearm_make: v('firearm_make'),
     firearm_model: v('firearm_model'),
     firearm_caliber: v('firearm_caliber'),
+    firearm_importer: v('firearm_importer'),
     firearm_serial_number: v('firearm_serial_number'),
     firearm_type: FIREARM_TYPE_VALUES.includes(firearmType) ? firearmType : '',
     firearm_barrel_length_inches: v('firearm_barrel_length_inches'),
@@ -518,6 +522,7 @@ export const CollateralItemsList = forwardRef<
       firearm_make: p.firearm_make ?? '',
       firearm_model: p.firearm_model ?? '',
       firearm_caliber: p.firearm_caliber ?? '',
+      firearm_importer: p.firearm_importer ?? '',
       firearm_serial_number: p.firearm_serial_number ?? '',
       firearm_type: firearmType,
       electronic_brand: p.electronic_brand ?? '',
@@ -598,6 +603,7 @@ export const CollateralItemsList = forwardRef<
       r.firearm_make === '' &&
       r.firearm_model === '' &&
       r.firearm_caliber === '' &&
+      r.firearm_importer === '' &&
       r.firearm_serial_number === '' &&
       r.firearm_type === '' &&
       r.firearm_barrel_length_inches === '' &&
@@ -1880,6 +1886,20 @@ function CollateralRow({
                     onChange({ firearm_caliber: e.target.value })
                   }
                   placeholder="9mm"
+                  className={INPUT}
+                />
+              </label>
+
+              <label className="md:col-span-2 block space-y-1">
+                <span className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">
+                  {t.pawn.new_.itemFirearmImporter}
+                </span>
+                <input
+                  type="text"
+                  name={`collateral_${index}_firearm_importer`}
+                  value={row.firearm_importer}
+                  onChange={(e) => onChange({ firearm_importer: e.target.value })}
+                  placeholder={t.pawn.new_.itemFirearmImporterHint}
                   className={INPUT}
                 />
               </label>

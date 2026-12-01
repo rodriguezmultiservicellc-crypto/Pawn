@@ -10425,6 +10425,7 @@ export type Database = {
         | "tool"
         | "instrument"
         | "other"
+        | "firearm"
       inventory_coating:
         | "none"
         | "gold_plated"
@@ -10853,6 +10854,7 @@ export const Constants = {
         "tool",
         "instrument",
         "other",
+        "firearm",
       ],
       inventory_coating: [
         "none",

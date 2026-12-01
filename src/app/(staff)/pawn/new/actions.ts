@@ -448,6 +448,7 @@ export async function createLoanAction(
       firearm_make: it.firearm_make,
       firearm_model: it.firearm_model,
       firearm_caliber: it.firearm_caliber,
+      firearm_importer: it.firearm_importer,
       firearm_serial_number: it.firearm_serial_number,
       firearm_type: it.firearm_type,
       firearm_barrel_length_inches: it.firearm_barrel_length_inches,

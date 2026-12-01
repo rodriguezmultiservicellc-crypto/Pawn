@@ -67,7 +67,7 @@ export default async function PawnLoanDetailPage(props: {
       .select(
         `id, description, category, metal_type, karat, weight_grams, est_value,
          photo_path, extra_photo_paths, position, jewelry_size, color, gemstone_description,
-         unique_marks, firearm_make, firearm_model, firearm_caliber,
+         unique_marks, firearm_make, firearm_model, firearm_caliber, firearm_importer,
          firearm_serial_number, firearm_type, firearm_barrel_length_inches,
          firearm_action_type, firearm_capacity, firearm_finish,
          firearm_number_of_barrels, electronic_brand, electronic_model,
@@ -123,6 +123,7 @@ export default async function PawnLoanDetailPage(props: {
       firearm_make: c.firearm_make,
       firearm_model: c.firearm_model,
       firearm_caliber: c.firearm_caliber,
+      firearm_importer: c.firearm_importer,
       firearm_serial_number: c.firearm_serial_number,
       firearm_type: c.firearm_type,
       firearm_barrel_length_inches:

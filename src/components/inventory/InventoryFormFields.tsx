@@ -199,7 +199,13 @@ export function InventoryFormFields({
             name="category"
             defaultValue={v.category}
             error={fieldError?.('category')}
-            options={inventoryCategoryOptions(t.inventory)}
+            // A firearm stays a firearm (it is on the gun log); nothing else
+            // may become one here — guns enter by buy, forfeit or transfer in.
+            options={
+              v.category === 'firearm'
+                ? [{ value: 'firearm', label: t.inventory.catFirearm }]
+                : inventoryCategoryOptions(t.inventory)
+            }
           />
           <Field
             label={t.inventory.description}

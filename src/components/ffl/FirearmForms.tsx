@@ -96,11 +96,13 @@ export function FirearmReleaseForm({ loanId, redeemed, lines }: { loanId: string
 export function FirearmSaleCheckForm({
   itemId,
   line,
+  gun,
   open,
   recorded,
 }: {
   itemId: string
   line: number
+  gun: { type: string | null; caliber: string | null; importer: string | null }
   open: boolean
   recorded: { form4473: string; customer: string } | null
 }) {
@@ -118,6 +120,15 @@ export function FirearmSaleCheckForm({
       <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <ShieldCheck size={18} className="text-gold" /> {f.firearmLine.replace('{n}', String(line))}
       </h2>
+      <p className="text-sm text-foreground">
+        {[
+          gun.type ? (f.types as Record<string, string>)[gun.type] : null,
+          gun.caliber,
+          gun.importer ? `${f.importer}: ${gun.importer}` : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
       {!open ? (
         <p className="text-sm text-muted">{f.lineClosed}</p>
       ) : (

@@ -25,6 +25,7 @@ export function categoryLabel(c: Category, t: Dictionary): string {
     case 'electronics': return t.inventory.catElectronics
     case 'tool': return t.inventory.catTool
     case 'instrument': return t.inventory.catInstrument
+    case 'firearm': return t.inventory.catFirearm
     case 'other': return t.inventory.catOther
   }
 }

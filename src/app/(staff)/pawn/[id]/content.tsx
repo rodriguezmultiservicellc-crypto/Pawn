@@ -103,6 +103,7 @@ export type LoanCollateralView = {
   firearm_make: string | null
   firearm_model: string | null
   firearm_caliber: string | null
+  firearm_importer: string | null
   firearm_serial_number: string | null
   firearm_type: string | null
   firearm_barrel_length_inches: number | null
@@ -732,6 +733,7 @@ function CollateralPanel({
     push(tn.itemFirearmMake, c.firearm_make)
     push(tn.itemFirearmModel, c.firearm_model)
     push(tn.itemFirearmCaliber, c.firearm_caliber)
+    push(tn.itemFirearmImporter, c.firearm_importer)
     push(tn.itemFirearmSerialNumber, c.firearm_serial_number)
     push(tn.itemFirearmType, firearmTypeLabel(c.firearm_type))
     push(tn.itemFirearmActionType, c.firearm_action_type)

@@ -71,6 +71,7 @@ export type InventoryCategory =
   | 'electronics'
   | 'tool'
   | 'instrument'
+  | 'firearm'
   | 'other'
 
 export type InventorySource =

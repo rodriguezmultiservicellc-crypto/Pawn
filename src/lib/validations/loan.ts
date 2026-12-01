@@ -177,6 +177,7 @@ export const collateralItemSchema = z.object({
   firearm_make: optionalTrimmedString,
   firearm_model: optionalTrimmedString,
   firearm_caliber: optionalTrimmedString,
+  firearm_importer: optionalTrimmedString,
   firearm_serial_number: optionalTrimmedString,
   firearm_type: z
     .preprocess(

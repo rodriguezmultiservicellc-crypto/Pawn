@@ -42,6 +42,7 @@ const item = (over: Partial<HistoryItemInput>): HistoryItemInput => ({
   firearm_make: null,
   firearm_model: null,
   firearm_caliber: null,
+  firearm_importer: null,
   firearm_serial_number: null,
   firearm_type: null,
   electronic_brand: null,

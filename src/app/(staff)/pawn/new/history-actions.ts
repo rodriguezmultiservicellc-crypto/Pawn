@@ -65,7 +65,7 @@ export async function loadCustomerPawnHistoryAction(
          jewelry_size, color, gemstone_description, unique_marks, pawn_category_slug, pawn_subcategory_slug,
          jewelry_gender, jewelry_style, jewelry_brand, jewelry_model, jewelry_serial, stones, gemstone_notes,
          tool_serial, general_brand, general_model, general_serial, item_size,
-         firearm_make, firearm_model, firearm_caliber, firearm_serial_number, firearm_type,
+         firearm_make, firearm_model, firearm_caliber, firearm_importer, firearm_serial_number, firearm_type,
          electronic_brand, electronic_model, electronic_serial, tool_brand, tool_model`,
       )
       .eq('tenant_id', tenantId)

@@ -65,7 +65,7 @@ export async function loadPawnIntakeCategories(
  * pawn_subcategory_slug are the new source of truth, but the enum
  * column still drives forfeiture-to-inventory routing and reports.
  *
- * Falls back to 'other' for anything we can't map (e.g., firearms,
+ * Falls back to 'other' for anything we can't map (e.g.
  * general, custom operator-added categories).
  */
 export function inventoryCategoryFromSlug(
@@ -102,5 +102,7 @@ export function inventoryCategoryFromSlug(
   }
   if (topSlug === 'electronics') return 'electronics'
   if (topSlug === 'tools') return 'tool'
+  // patches/0155-0156: a firearm is filed as one (and goes on the gun log).
+  if (topSlug === 'firearms') return 'firearm'
   return 'other'
 }

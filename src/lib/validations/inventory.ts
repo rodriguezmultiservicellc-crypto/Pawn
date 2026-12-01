@@ -61,6 +61,7 @@ export const inventoryCategorySchema = z.enum([
   'electronics',
   'tool',
   'instrument',
+  'firearm',
   'other',
 ])
 

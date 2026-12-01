@@ -26,7 +26,7 @@ export async function FirearmReleaseCard({ tenantId, loanId, loanStatus }: { ten
 /** Inventory item: a firearm on the book needs the buyer's 4473 + NICS before it can be rung up. */
 export async function FirearmSaleCard({ tenantId, itemId }: { tenantId: string; itemId: string }) {
   const admin = createAdminClient()
-  const [{ data: line }, { data: check }] = await Promise.all([
+  const [{ data: line }, { data: check }, { data: gun }] = await Promise.all([
     admin
       .from('ffl_book')
       .select('line_number, disposed_on, voided_at')
@@ -42,6 +42,12 @@ export async function FirearmSaleCard({ tenantId, itemId }: { tenantId: string; 
       .order('checked_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    admin
+      .from('inventory_items')
+      .select('firearm_type, firearm_caliber, firearm_importer')
+      .eq('tenant_id', tenantId)
+      .eq('id', itemId)
+      .maybeSingle(),
   ])
   if (!line) return null
   let customer = ''
@@ -53,6 +59,7 @@ export async function FirearmSaleCard({ tenantId, itemId }: { tenantId: string; 
     <FirearmSaleCheckForm
       itemId={itemId}
       line={line.line_number}
+      gun={{ type: gun?.firearm_type ?? null, caliber: gun?.firearm_caliber ?? null, importer: gun?.firearm_importer ?? null }}
       open={!line.disposed_on && !line.voided_at}
       recorded={check ? { form4473: check.form_4473_number, customer } : null}
     />

@@ -61,6 +61,7 @@ export type HistoryItemInput = {
   firearm_make: string | null
   firearm_model: string | null
   firearm_caliber: string | null
+  firearm_importer: string | null
   firearm_serial_number: string | null
   firearm_type: string | null
   electronic_brand: string | null
