@@ -4766,6 +4766,16 @@ export const es: Dictionary = {
     },
   },
 
+  filePurge: {
+    toggle: 'Borrar los archivos de identificación de clientes eliminados cuando ya no se necesiten',
+    help:
+      'Cada noche borra las identificaciones, firmas y fotos de clientes eliminados hace al menos {grace} días cuyo último empeño o compra tiene más de {years} años. El registro del cliente se queda. Un cliente fusionado nunca se toca.',
+    none: 'Ningún cliente eliminado tiene archivos pendientes.',
+    summary: '{due} cliente(s) pendiente(s) ahora, {later} más adelante.',
+    offNote: 'No se borra nada mientras esté apagado.',
+    dueSince: 'pendiente desde {date}',
+    dueOn: 'el {date}',
+  },
   deletes: {
     reason: 'Motivo',
     pickReason: 'Elige un motivo…',

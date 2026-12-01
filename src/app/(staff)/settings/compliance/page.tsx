@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { JURISDICTION_COLUMNS, loadTenantRules } from '@/lib/jurisdictions/load'
 import { toJurisdiction } from '@/lib/jurisdictions/rules'
 import ComplianceSettingsContent from './content'
+import { planFilePurge } from '@/lib/compliance/file-purge-server'
 
 const VIEW_ROLES = new Set(['owner', 'chain_admin', 'manager'])
 const EDIT_ROLES = new Set(['owner', 'chain_admin'])
@@ -35,7 +36,7 @@ export default async function ComplianceSettingsPage() {
     admin
       .from('settings')
       .select(
-        'grace_period_days, buy_hold_period_days, abandoned_repair_days, ofac_screening_enabled, loan_full_periods',
+        'grace_period_days, buy_hold_period_days, abandoned_repair_days, ofac_screening_enabled, loan_full_periods, purge_deleted_customer_files',
       )
       .eq('tenant_id', ctx.tenantId)
       .maybeSingle(),
@@ -47,8 +48,12 @@ export default async function ComplianceSettingsPage() {
       .maybeSingle(),
   ])
 
+  // Deleted customers whose ID files the purge would remove, and when (0160).
+  const purgePlan = await planFilePurge(ctx.tenantId)
+
   return (
     <ComplianceSettingsContent
+      purgePlan={purgePlan.rows}
       canEdit={EDIT_ROLES.has(ctx.tenantRole)}
       jurisdictions={(jurRes.data ?? []).map(toJurisdiction)}
       current={{
@@ -59,6 +64,7 @@ export default async function ComplianceSettingsPage() {
         buyHoldPeriodDays: settingsRes.data?.buy_hold_period_days ?? 30,
         abandonedRepairDays: settingsRes.data?.abandoned_repair_days ?? 90,
         ofacEnabled: settingsRes.data?.ofac_screening_enabled ?? true,
+        purgeFiles: settingsRes.data?.purge_deleted_customer_files ?? false,
       }}
       ofacList={
         listRes.data

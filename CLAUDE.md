@@ -548,6 +548,12 @@ Never kill node processes by image name — always by PID.
       compliance_log's exported_* (those are the file's).
     - A ticket already accepted in that environment goes again as
       UpdateTransaction (a second Submit of a key is error 13).
+    - Every night (`/api/cron/leadsonline-send-tickets`, 10:15 UTC, before
+      the No Transactions job) the tickets of the last 14 days LeadsOnline
+      does not have — or a pawn voided after it took it — go through
+      `sendTicketsToLeadsOnline` (`planNightlySend`); the Send button stays
+      for sending sooner. Without it a day with unsent tickets is left
+      "Action Required" (Sandbox 11/30, 2026-12-01).
     - Do Not Buy: checked when the customer is picked (banner) and when a
       pawn / purchase / buy is written (`doNotBuyGate`): a match is
       refused; LeadsOnline down = the ticket goes through and is audited.
@@ -830,6 +836,14 @@ Never kill node processes by image name — always by PID.
       puts it back in market data.
     - Never put the delete dialog inside another `<form>` — nested forms are
       dropped by the browser (the Loan rates Deactivate bug, 2026-12-01).
+    - A deleted customer's ID files (everything under
+      `customer-documents/<tenant>/<customer>/`) are removed by the nightly
+      `/api/cron/purge-customer-files` ONLY where the shop turned on
+      `settings.purge_deleted_customer_files` (patches/0160, Settings >
+      Compliance): the later of 30 days after the delete and the retention
+      years after the last pawn / buy (`filePurgeVerdict`). Never a merged
+      customer, never with an open loan, never without a state on file. The
+      rows stay, stamped `files_purged_at` / `purged_at`.
 
 ---
 

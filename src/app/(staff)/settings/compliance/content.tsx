@@ -6,6 +6,8 @@ import { ArrowLeft, CheckCircle, Scales, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { maxMonthlyRate, type Jurisdiction } from '@/lib/jurisdictions/rules'
 import { SHOP_TIMEZONES } from '@/lib/jurisdictions/timezones'
+import { PURGE_GRACE_DAYS } from '@/lib/compliance/file-purge'
+import type { PurgePlanRow } from '@/lib/compliance/file-purge-server'
 import {
   saveComplianceSettingsAction,
   type SaveComplianceState,
@@ -20,6 +22,8 @@ type Current = {
   buyHoldPeriodDays: number
   abandonedRepairDays: number
   ofacEnabled: boolean
+  /** patches/0160: remove deleted customers' ID files once retention ends. */
+  purgeFiles: boolean
 }
 
 type OfacListInfo = {
@@ -46,7 +50,10 @@ export default function ComplianceSettingsContent({
   current,
   effective,
   ofacList,
+  purgePlan,
 }: {
+  /** Deleted customers whose files the purge would remove (0160). */
+  purgePlan: PurgePlanRow[]
   canEdit: boolean
   jurisdictions: Jurisdiction[]
   current: Current
@@ -55,6 +62,7 @@ export default function ComplianceSettingsContent({
 }) {
   const { t } = useI18n()
   const tj = t.jurisdiction.settings
+  const tp = t.filePurge
   const [state, formAction, pending] = useActionState<SaveComplianceState, FormData>(
     saveComplianceSettingsAction,
     {},
@@ -232,6 +240,44 @@ export default function ComplianceSettingsContent({
                   .replace('{n}', ofacList.individuals.toLocaleString())
               : t.ofac.settings.listMissing}
           </p>
+        </div>
+
+        <div className="rounded-xl border border-border bg-background p-3">
+          <label className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <input
+              type="checkbox"
+              name="purge_deleted_customer_files"
+              defaultChecked={current.purgeFiles}
+              disabled={!canEdit}
+              className="h-4 w-4 accent-[var(--color-blue)]"
+            />
+            {tp.toggle}
+          </label>
+          <p className="mt-1 text-xs text-muted">
+            {tp.help
+              .replace('{years}', String(effective.retentionYears ?? '—'))
+              .replace('{grace}', String(PURGE_GRACE_DAYS))}
+          </p>
+          <p className="mt-2 text-xs text-foreground">
+            {purgePlan.length === 0
+              ? tp.none
+              : tp.summary
+                  .replace('{due}', String(purgePlan.filter((r) => r.due).length))
+                  .replace('{later}', String(purgePlan.filter((r) => !r.due).length))}
+            {purgePlan.some((r) => r.due) && !current.purgeFiles ? ` ${tp.offNote}` : ''}
+          </p>
+          {purgePlan.length > 0 ? (
+            <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto text-xs">
+              {purgePlan.slice(0, 50).map((r) => (
+                <li key={r.customerId} className="flex justify-between gap-3">
+                  <span className="text-foreground">{r.name}</span>
+                  <span className={r.due ? 'text-warning' : 'text-muted'}>
+                    {(r.due ? tp.dueSince : tp.dueOn).replace('{date}', r.on)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
 
         <p className="text-xs text-muted">

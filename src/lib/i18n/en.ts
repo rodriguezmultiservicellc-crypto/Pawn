@@ -4768,6 +4768,16 @@ export const en = {
     },
   },
 
+  filePurge: {
+    toggle: "Remove deleted customers' ID files when they are no longer needed",
+    help:
+      'Every night, removes the ID scans, signatures and photos of customers deleted at least {grace} days ago whose last pawn or buy is more than {years} years old. The customer record stays. A merged customer is never touched.',
+    none: 'No deleted customer has files waiting.',
+    summary: '{due} customer(s) due now, {later} later.',
+    offNote: 'Nothing is removed while this is off.',
+    dueSince: 'due since {date}',
+    dueOn: 'on {date}',
+  },
   deletes: {
     reason: 'Reason',
     pickReason: 'Pick a reason…',

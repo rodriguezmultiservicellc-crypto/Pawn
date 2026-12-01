@@ -42,6 +42,10 @@
       "schedule": "30 14 * * *"
     },
     {
+      "path": "/api/cron/purge-customer-files",
+      "schedule": "0 9 * * *"
+    },
+    {
       "path": "/api/cron/leadsonline-send-tickets",
       "schedule": "15 10 * * *"
     },

@@ -1809,6 +1809,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["customer_doc_kind"]
           mime_type: string | null
           notes: string | null
+          purged_at: string | null
           storage_path: string
           tenant_id: string
         }
@@ -1827,6 +1828,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["customer_doc_kind"]
           mime_type?: string | null
           notes?: string | null
+          purged_at?: string | null
           storage_path: string
           tenant_id: string
         }
@@ -1844,6 +1846,7 @@ export type Database = {
           kind?: Database["public"]["Enums"]["customer_doc_kind"]
           mime_type?: string | null
           notes?: string | null
+          purged_at?: string | null
           storage_path?: string
           tenant_id?: string
         }
@@ -2082,6 +2085,7 @@ export type Database = {
           email: string | null
           email_unsubscribe_token: string | null
           eye_color: string | null
+          files_purged_at: string | null
           first_name: string
           hair_color: string | null
           height_inches: number | null
@@ -2145,6 +2149,7 @@ export type Database = {
           email?: string | null
           email_unsubscribe_token?: string | null
           eye_color?: string | null
+          files_purged_at?: string | null
           first_name: string
           hair_color?: string | null
           height_inches?: number | null
@@ -2207,6 +2212,7 @@ export type Database = {
           email?: string | null
           email_unsubscribe_token?: string | null
           eye_color?: string | null
+          files_purged_at?: string | null
           first_name?: string
           hair_color?: string | null
           height_inches?: number | null
@@ -7836,6 +7842,7 @@ export type Database = {
           pawn_ticket_print_reverse: boolean
           pos_quick_sale_layout: string
           product_feed_enabled: boolean
+          purge_deleted_customer_files: boolean
           reader_tip_percentages: number[]
           reader_tips_enabled: boolean
           repair_labor_rate: number | null
@@ -7918,6 +7925,7 @@ export type Database = {
           pawn_ticket_print_reverse?: boolean
           pos_quick_sale_layout?: string
           product_feed_enabled?: boolean
+          purge_deleted_customer_files?: boolean
           reader_tip_percentages?: number[]
           reader_tips_enabled?: boolean
           repair_labor_rate?: number | null
@@ -7999,6 +8007,7 @@ export type Database = {
           pawn_ticket_print_reverse?: boolean
           pos_quick_sale_layout?: string
           product_feed_enabled?: boolean
+          purge_deleted_customer_files?: boolean
           reader_tip_percentages?: number[]
           reader_tips_enabled?: boolean
           repair_labor_rate?: number | null

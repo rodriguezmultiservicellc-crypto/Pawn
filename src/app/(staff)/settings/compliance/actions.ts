@@ -37,6 +37,8 @@ const schema = z.object({
   buy_hold_period_days: z.coerce.number().int().min(0).max(365),
   abandoned_repair_days: z.coerce.number().int().min(1).max(3650),
   ofac_screening_enabled: z.boolean(),
+  // patches/0160: remove deleted customers' ID files once retention ends.
+  purge_deleted_customer_files: z.boolean(),
 })
 
 export type SaveComplianceState = {
@@ -70,6 +72,7 @@ export async function saveComplianceSettingsAction(
     buy_hold_period_days: formData.get('buy_hold_period_days'),
     abandoned_repair_days: formData.get('abandoned_repair_days'),
     ofac_screening_enabled: formData.get('ofac_screening_enabled') === 'on',
+    purge_deleted_customer_files: formData.get('purge_deleted_customer_files') === 'on',
   })
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {}
@@ -129,6 +132,7 @@ export async function saveComplianceSettingsAction(
       buy_hold_period_days: v.buy_hold_period_days,
       abandoned_repair_days: v.abandoned_repair_days,
       ofac_screening_enabled: v.ofac_screening_enabled,
+      purge_deleted_customer_files: v.purge_deleted_customer_files,
       updated_at: new Date().toISOString(),
     })
     .eq('tenant_id', tenantId)
@@ -148,6 +152,7 @@ export async function saveComplianceSettingsAction(
       buy_hold_period_days: v.buy_hold_period_days,
       abandoned_repair_days: v.abandoned_repair_days,
       ofac_screening_enabled: v.ofac_screening_enabled,
+      purge_deleted_customer_files: v.purge_deleted_customer_files,
     },
   })
 
