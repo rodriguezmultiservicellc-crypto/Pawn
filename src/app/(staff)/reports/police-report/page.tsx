@@ -9,7 +9,9 @@ import type { PoliceReportFormat } from '@/types/database-aliases'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isSecretConfigured } from '@/lib/secrets/vault'
 import { shopDateTime } from '@/lib/compliance/police-report/formats/fl-leadsonline-xml'
-import { ticketKeyOf } from '@/lib/leadsonline/soap'
+import { LEADSONLINE_SEND_MAX, ticketKeyOf } from '@/lib/leadsonline/soap'
+import { NIGHTLY_SEND_UTC, NO_TRANSACTIONS_UTC } from '@/lib/leadsonline/schedule'
+import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import PoliceReportContent from './content'
 import type { LeadsOnlineTicketView } from './leadsonline-panel'
 import { loadPoliceHoldsReport } from '@/lib/pawn/police-hold'
@@ -140,9 +142,36 @@ export default async function PoliceReportPage(props: {
   })
   const canSend = ctx.tenantRole === 'owner' || ctx.tenantRole === 'chain_admin' || ctx.tenantRole === 'manager'
 
+  // The nightly job (lib/leadsonline/nightly-send.ts) sends with no clerk:
+  // its rows are the submissions without submitted_by. Its last run = the
+  // newest such row and every one within 15 minutes before it.
+  const { data: autoRows } = await admin
+    .from('leadsonline_submissions')
+    .select('ok, created_at')
+    .eq('tenant_id', ctx.tenantId)
+    .eq('environment', loEnv)
+    .is('submitted_by', null)
+    .order('created_at', { ascending: false })
+    .limit(LEADSONLINE_SEND_MAX * 4)
+  let lastAutoRun: { at: string; ok: number; failed: number } | null = null
+  if (autoRows && autoRows.length > 0) {
+    const newest = new Date(autoRows[0].created_at).getTime()
+    const run = autoRows.filter((r) => newest - new Date(r.created_at).getTime() <= 15 * 60 * 1000)
+    const ok = run.filter((r) => r.ok).length
+    lastAutoRun = { at: shopTime(autoRows[0].created_at), ok, failed: run.length - ok }
+  }
+  const today = todayInTimezone(timeZone)
+  const auto = {
+    sendUtc: NIGHTLY_SEND_UTC,
+    noTransactionsUtc: NO_TRANSACTIONS_UTC,
+    timeZone,
+    today,
+    lastRun: lastAutoRun,
+  }
+
   return (
     <PoliceReportContent
-      leadsOnline={{ configured: loConfigured, canSend, env: loEnv, tickets: loTickets }}
+      leadsOnline={{ configured: loConfigured, canSend, env: loEnv, tickets: loTickets, auto }}
       policeHolds={await loadPoliceHoldsReport(ctx.tenantId, reportBounds(range))}
       from={from}
       to={to}

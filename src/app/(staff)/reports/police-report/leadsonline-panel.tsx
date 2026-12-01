@@ -3,7 +3,8 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { PaperPlaneTilt } from '@phosphor-icons/react'
+import { Clock, PaperPlaneTilt } from '@phosphor-icons/react'
+import { shopClockTime } from '@/lib/leadsonline/schedule'
 import { useI18n } from '@/lib/i18n/context'
 import { EnvBadge } from '@/components/leadsonline/EnvBadge'
 import { sendToLeadsOnlineAction } from './actions'
@@ -22,6 +23,16 @@ export type LeadsOnlineTicketView = {
   last: { ok: boolean; text: string; at: string } | null
 }
 
+export type LeadsOnlineAutoView = {
+  sendUtc: { hour: number; minute: number }
+  noTransactionsUtc: { hour: number; minute: number }
+  timeZone: string
+  /** The shop's today (YYYY-MM-DD): the clock time shifts with daylight saving. */
+  today: string
+  /** The nightly job's last run in this environment, shop time. */
+  lastRun: { at: string; ok: number; failed: number } | null
+}
+
 const SEND_MAX = LEADSONLINE_SEND_MAX
 
 export function LeadsOnlinePanel({
@@ -29,13 +40,17 @@ export function LeadsOnlinePanel({
   canSend,
   env,
   tickets,
+  auto,
 }: {
   configured: boolean
   canSend: boolean
   env: 'sandbox' | 'production'
   tickets: LeadsOnlineTicketView[]
+  auto: LeadsOnlineAutoView
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const locale = lang === 'es' ? 'es-US' : 'en-US'
+  const clock = (utc: { hour: number; minute: number }) => shopClockTime(utc, auto.timeZone, auto.today, locale)
   const tl = t.leadsonline.send
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -86,6 +101,27 @@ export function LeadsOnlinePanel({
           </button>
         ) : null}
       </div>
+
+      {configured ? (
+        <div className="rounded-xl border border-border bg-background p-3 text-sm">
+          <p className="flex items-start gap-2 text-foreground">
+            <Clock size={16} weight="bold" className="mt-0.5 shrink-0 text-blue" />
+            <span>
+              {tl.autoSchedule
+                .replace('{send}', clock(auto.sendUtc))
+                .replace('{none}', clock(auto.noTransactionsUtc))}
+            </span>
+          </p>
+          <p className="mt-1 pl-6 text-xs text-text-secondary">
+            {auto.lastRun
+              ? tl.autoLastRun
+                  .replace('{at}', auto.lastRun.at)
+                  .replace('{ok}', String(auto.lastRun.ok))
+                  .replace('{bad}', String(auto.lastRun.failed))
+              : tl.autoNeverRun}
+          </p>
+        </div>
+      ) : null}
 
       {!configured ? (
         <p className="text-sm text-text-secondary">

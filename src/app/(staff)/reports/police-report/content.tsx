@@ -7,7 +7,7 @@ import { DateRangePicker } from '@/components/reports/DateRangePicker'
 import type { PoliceReportFormat } from '@/types/database-aliases'
 import type { LeadsOnlineRow } from '@/lib/compliance/police-report/formats/fl-leadsonline'
 import type { VoidedAfterReport } from '@/lib/reports/police-report'
-import { LeadsOnlinePanel, type LeadsOnlineTicketView } from './leadsonline-panel'
+import { LeadsOnlinePanel, type LeadsOnlineAutoView, type LeadsOnlineTicketView } from './leadsonline-panel'
 import type { PoliceHoldReportRow } from '@/lib/pawn/police-hold'
 
 const SUPPORTED_FORMATS: PoliceReportFormat[] = ['fl_leadsonline']
@@ -43,6 +43,8 @@ export default function PoliceReportContent({
     canSend: boolean
     env: 'sandbox' | 'production'
     tickets: LeadsOnlineTicketView[]
+    /** The nightly send: when it runs and what its last run did. */
+    auto: LeadsOnlineAutoView
   }
 }) {
   const { t } = useI18n()

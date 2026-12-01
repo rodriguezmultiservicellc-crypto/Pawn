@@ -7246,6 +7246,10 @@ export const en = {
       title: 'Send to LeadsOnline',
       helpSandbox: 'These go to the LeadsOnline test system (Sandbox): nothing reaches the police.',
       helpProduction: 'These go to LeadsOnline for real: this is police reporting.',
+      autoSchedule:
+        'Sent automatically every night at {send} (shop time): every ticket of the last 14 days LeadsOnline does not have yet. At {none}, days with no tickets are reported as No Transactions days. Use Send to report sooner.',
+      autoLastRun: 'Last automatic send: {at} — {ok} accepted, {bad} refused.',
+      autoNeverRun: 'The automatic send has not run yet.',
       sendAll: 'Send {n} not accepted yet',
       sending: 'Sending…',
       sendOne: 'Send',

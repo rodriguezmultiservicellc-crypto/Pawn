@@ -7243,6 +7243,10 @@ export const es: Dictionary = {
       title: 'Enviar a LeadsOnline',
       helpSandbox: 'Estos van al sistema de prueba de LeadsOnline (Sandbox): nada llega a la policía.',
       helpProduction: 'Estos van a LeadsOnline de verdad: es el informe policial.',
+      autoSchedule:
+        'Se envían solos cada noche a las {send} (hora de la tienda): cada boleta de los últimos 14 días que LeadsOnline todavía no tiene. A las {none}, los días sin boletas se reportan como días sin transacciones. Usa Enviar para reportar antes.',
+      autoLastRun: 'Último envío automático: {at} — {ok} aceptadas, {bad} rechazadas.',
+      autoNeverRun: 'El envío automático todavía no se ha hecho.',
       sendAll: 'Enviar {n} aún no aceptados',
       sending: 'Enviando…',
       sendOne: 'Enviar',
