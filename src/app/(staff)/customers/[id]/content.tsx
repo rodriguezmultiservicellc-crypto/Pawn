@@ -14,6 +14,9 @@ import {
   User,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { DeleteWithReason } from '@/components/deletes/DeleteWithReason'
+import { CUSTOMER_DELETE_REASONS } from '@/lib/deletes/rules'
+import { deleteErrorText } from '@/lib/deletes/messages'
 import { fitPhotoForUpload } from '@/lib/uploads/fit-photo'
 import { customerFieldErrorText } from '@/lib/customers/field-errors'
 import { PHOTO_ACCEPT, isBrowserRenderableImage } from '@/lib/uploads/mime'
@@ -440,7 +443,6 @@ export default function CustomerDetail({
         />
 
         <div className="flex items-center justify-end gap-3">
-          <DeleteCustomerButton customerId={customer.id} />
           <button
             type="submit"
             disabled={pending}
@@ -450,6 +452,14 @@ export default function CustomerDetail({
           </button>
         </div>
       </form>
+
+      {/* Outside the edit form: the delete dialog has a form of its own.
+          Same roles as deleting an ID document (DELETE_ROLES). */}
+      {canDeleteDocuments ? (
+        <div className="flex justify-end">
+          <DeleteCustomerButton customerId={customer.id} />
+        </div>
+      ) : null}
 
       <DocumentsPanel
         customerId={customer.id}
@@ -1056,33 +1066,18 @@ function BanSection({
 
 function DeleteCustomerButton({ customerId }: { customerId: string }) {
   const { t } = useI18n()
-  const [pending, startTransition] = useTransition()
-  const [blocked, setBlocked] = useState<string | null>(null)
-
-  function onClick() {
-    if (!confirm(t.customers.confirmDelete)) return
-    const fd = new FormData()
-    fd.set('id', customerId)
-    setBlocked(null)
-    startTransition(async () => {
-      const res = await deleteCustomerAction(fd)
-      if (res?.error) setBlocked(deleteBlockedText(t, res.error))
-    })
-  }
-
+  const d = t.deletes
   return (
-    <div className="space-y-1">
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={pending}
-        className="inline-flex items-center gap-1 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm font-medium text-danger hover:bg-danger/10 disabled:opacity-50"
-      >
-        <Trash size={14} weight="bold" />
-        {pending ? t.common.saving : t.common.delete}
-      </button>
-      {blocked ? <p className="max-w-md text-xs text-danger">{blocked}</p> : null}
-    </div>
+    <DeleteWithReason
+      id={customerId}
+      action={deleteCustomerAction}
+      title={d.customerTitle}
+      intro={d.customerIntro}
+      reasons={CUSTOMER_DELETE_REASONS.map((r) => ({ value: r, label: d.customerReasons[r] }))}
+      errorText={(code) =>
+        code.startsWith('delete_blocked:') ? deleteBlockedText(t, code) : deleteErrorText(t, code)
+      }
+    />
   )
 }
 

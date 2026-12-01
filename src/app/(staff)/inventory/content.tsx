@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { MagnifyingGlass, Plus, Image as ImageIcon, Tag, Warning } from '@phosphor-icons/react'
+import { MagnifyingGlass, Plus, Image as ImageIcon, Tag, Trash, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { categoryLabel, inventoryStatusLabel } from '@/lib/inventory/labels'
 import { COATINGS, isSolidMetal, type Coating } from '@/lib/spot-prices/purity'
@@ -78,6 +78,7 @@ export default function InventoryContent({
   coatingFilter,
   needsTag,
   tagChoices,
+  canSeeDeleted = false,
 }: {
   items: InventoryListRow[]
   /** Rows matching the filters, all pages. */
@@ -92,6 +93,8 @@ export default function InventoryContent({
   coatingFilter: InventoryCoatingFilter
   needsTag: boolean
   tagChoices: TemplateChoice[]
+  /** Owner / chain_admin / manager (DELETE_ROLES, patches/0159). */
+  canSeeDeleted?: boolean
 }) {
   const { t } = useI18n()
   const router = useRouter()
@@ -168,6 +171,15 @@ export default function InventoryContent({
       <div className="flex items-center justify-between">
         <h1 className="font-display text-2xl font-bold">{t.inventory.title}</h1>
         <div className="flex items-center gap-2">
+          {canSeeDeleted ? (
+            <Link
+              href="/inventory/deleted"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-4 py-2 font-medium text-foreground hover:border-blue"
+            >
+              <Trash size={16} weight="bold" />
+              <span>{t.deletes.deletedFilter}</span>
+            </Link>
+          ) : null}
           <Link
             href="/inventory/new"
             className="inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-navy font-medium hover:bg-gold-2"

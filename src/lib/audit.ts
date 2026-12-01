@@ -26,6 +26,10 @@ export type AuditAction =
   // Settings rows nothing references (a deactivated loan rate). Never a
   // financial record — those are voided or soft-deleted (rule 2).
   | 'hard_delete'
+  // A soft-deleted row brought back (stock, customers — patches/0159).
+  | 'restore'
+  // A deleted customer's ID files removed after the retention window.
+  | 'purge_files'
   // Google Reviews "Find my shop" — also the per-shop hourly lookup count.
   | 'google_place_lookup'
   // Customer-specific

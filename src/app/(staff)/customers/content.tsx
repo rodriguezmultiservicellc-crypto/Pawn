@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { GitMerge, MagnifyingGlass, Plus, Prohibit } from '@phosphor-icons/react'
+import { GitMerge, MagnifyingGlass, Plus, Prohibit, Trash } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import DlScanner from '@/components/customers/DlScanner'
 import { findCustomerForScan } from '@/lib/customers/picker-search'
@@ -28,11 +28,14 @@ export default function CustomersContent({
   query,
   onlyBanned,
   canMerge = false,
+  canSeeDeleted = false,
 }: {
   customers: CustomerListRow[]
   query: string
   onlyBanned: boolean
   canMerge?: boolean
+  /** Owner / chain_admin / manager (DELETE_ROLES, patches/0159). */
+  canSeeDeleted?: boolean
 }) {
   const { t } = useI18n()
   const router = useRouter()
@@ -94,6 +97,15 @@ export default function CustomersContent({
       <div className="flex items-center justify-between">
         <h1 className="font-display text-2xl font-bold">{t.customers.title}</h1>
         <div className="flex items-center gap-2">
+          {canSeeDeleted ? (
+            <Link
+              href="/customers/deleted"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-4 py-2 font-medium text-foreground hover:border-blue"
+            >
+              <Trash size={16} weight="bold" />
+              <span>{t.deletes.deletedFilter}</span>
+            </Link>
+          ) : null}
           {canMerge ? (
             <Link
               href="/customers/merge"

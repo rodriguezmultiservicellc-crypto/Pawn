@@ -2215,6 +2215,16 @@ PENDING — NEXT UP
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    SESSION 90 (2026-12-01): the REAL shop is now 9ada0b10 "Eddy's Jewelers
+    Corp." (copied by scripts/copy-shop.mjs); 1abc8070 is the TEST shop.
+    PARKED FOR LATER (Eddy: "keep this for later"): Google Reviews. Code is
+    done + pushed (Find my shop 6d47fdb, sync on Places API (New) 5d0255a)
+    but NO key exists anywhere. Eddy: Google Cloud -> enable Places API
+    (New) -> key restricted to it -> GOOGLE_PLACES_API_KEY in Vercel Prod
+    + .env.local -> redeploy. Then in the real shop: Find my shop -> pick
+    ChIJR_p1Tr3DwogRV1Bici1VVk8 -> Save -> Test connection. The saved
+    Place ID in both shops is broken (address pasted after the id) until
+    then. Check Places pricing for the reviews (Enterprise+Atmosphere) SKU.
     Session 89 — Eddy clicks through police hold, firearm pawn warning +
     4473 before redeem, FFL gun log / transfers, Live sale (real card), and
     the Settings > Imports page; fix what he reports. Release firearm line

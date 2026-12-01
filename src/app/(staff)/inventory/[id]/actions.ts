@@ -3,7 +3,17 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireStaff } from '@/lib/supabase/guards'
+import { requireRoleInTenant, requireStaff } from '@/lib/supabase/guards'
+import {
+  DELETE_ROLES,
+  INVENTORY_DELETE_REASONS,
+  inventoryDeleteBlock,
+  inventoryDeleteDbError,
+  inventoryRestoreBlock,
+  parseDeleteReason,
+} from '@/lib/deletes/rules'
+import { loadTenantRules } from '@/lib/jurisdictions/load'
+import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import {
   inventoryItemUpdateSchema,
   inventoryStoneSchema,
@@ -229,36 +239,82 @@ export async function updateInventoryItemAction(
   return { ok: true }
 }
 
+export type DeleteInventoryItemState = { error?: string }
+
+/**
+ * Soft delete with a reason (patches/0159). Owner / chain_admin / manager.
+ * Refuses a piece that is part of a deal or still in its buy hold
+ * (`inventoryDeleteBlock`); the database refuses the same, buy hold aside.
+ * The audit row keeps what the piece was. Restore from the list's Deleted
+ * filter.
+ */
 export async function deleteInventoryItemAction(
+  _prev: DeleteInventoryItemState,
   formData: FormData,
-): Promise<void> {
+): Promise<DeleteInventoryItemState> {
   const id = (formData.get('id') as string | null)?.trim()
-  if (!id) return
+  if (!id) return { error: 'missing_id' }
 
-  const { tenantId, supabase, userId } = await resolveItemTenant(id)
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  const { data: owner } = await ctx.supabase
+    .from('inventory_items')
+    .select('tenant_id')
+    .eq('id', id)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (!owner) return { error: 'not_found' }
+  const tenantId = owner.tenant_id
+  const { supabase, userId } = await requireRoleInTenant(tenantId, DELETE_ROLES)
 
-  // Block delete on sold items — sale references will land in Phase 4.
-  // Also block deletes on items currently part of an open transfer.
+  const parsed = parseDeleteReason(
+    INVENTORY_DELETE_REASONS,
+    formData.get('reason'),
+    formData.get('note'),
+  )
+  if (!parsed.ok) return { error: parsed.error }
+
   const { data: item } = await supabase
     .from('inventory_items')
-    .select('status')
+    .select(
+      'sku, description, status, source, hold_until, reserved_order_id, consignor_id, cost_basis, list_price, is_firearm',
+    )
     .eq('id', id)
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
     .maybeSingle()
+  if (!item) return { error: 'not_found' }
 
-  if (
-    item?.status === 'sold' ||
-    item?.status === 'transferred' ||
-    item?.status === 'used_in_repair'
+  const { data: layawayLines } = await supabase
+    .from('sale_items')
+    .select('sale_id, layaways!inner(status)')
+    .eq('inventory_item_id', id)
+    .is('deleted_at', null)
+    .eq('layaways.status', 'active')
+    .is('layaways.deleted_at', null)
+    .limit(1)
+
+  const rules = await loadTenantRules(supabase, tenantId)
+  const block = inventoryDeleteBlock(
+    { ...item, onLayaway: (layawayLines ?? []).length > 0 },
+    todayInTimezone(rules.timezone),
   )
-    return
+  if (block) return { error: `blocked:${block}` }
 
-  await supabase
+  const { error } = await supabase
     .from('inventory_items')
-    .update({ deleted_at: new Date().toISOString(), updated_by: userId })
+    .update({
+      deleted_at: new Date().toISOString(),
+      deleted_by: userId,
+      deleted_reason: parsed.reason,
+      updated_by: userId,
+    })
     .eq('id', id)
     .eq('tenant_id', tenantId)
+  if (error) {
+    const dbBlock = inventoryDeleteDbError(error.message)
+    return { error: dbBlock ? `blocked:${dbBlock}` : error.message }
+  }
 
   await logAudit({
     tenantId,
@@ -266,10 +322,64 @@ export async function deleteInventoryItemAction(
     action: 'soft_delete',
     tableName: 'inventory_items',
     recordId: id,
+    changes: { reason: parsed.reason, note: parsed.note, item },
   })
 
   revalidatePath('/inventory')
   redirect('/inventory')
+}
+
+export type RestoreInventoryItemState = { ok?: boolean; error?: string }
+
+/** Bring a deleted piece back (not a firearm — the gun log decides). */
+export async function restoreInventoryItemAction(
+  _prev: RestoreInventoryItemState,
+  formData: FormData,
+): Promise<RestoreInventoryItemState> {
+  const id = (formData.get('id') as string | null)?.trim()
+  if (!id) return { error: 'missing_id' }
+
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
+  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, DELETE_ROLES)
+
+  const { data: item } = await supabase
+    .from('inventory_items')
+    .select('id, sku, is_firearm, deleted_reason')
+    .eq('id', id)
+    .eq('tenant_id', ctx.tenantId)
+    .not('deleted_at', 'is', null)
+    .maybeSingle()
+  if (!item) return { error: 'not_found' }
+  const block = inventoryRestoreBlock(item)
+  if (block) return { error: `restore_blocked:${block}` }
+
+  const { error } = await supabase
+    .from('inventory_items')
+    .update({ deleted_at: null, updated_by: userId })
+    .eq('id', id)
+    .eq('tenant_id', ctx.tenantId)
+  if (error) {
+    return {
+      error: error.message.includes('inventory_restore_firearm')
+        ? 'restore_blocked:firearm'
+        : error.message,
+    }
+  }
+
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId,
+    action: 'restore',
+    tableName: 'inventory_items',
+    recordId: id,
+    changes: { sku: item.sku, was_deleted_for: item.deleted_reason },
+  })
+
+  revalidatePath('/inventory')
+  revalidatePath(`/inventory/${id}`)
+  return { ok: true }
 }
 
 // ── Photos ──────────────────────────────────────────────────────────────

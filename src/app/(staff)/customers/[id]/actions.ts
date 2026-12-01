@@ -30,6 +30,12 @@ import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { recordManualAdjust, resetReferralCode } from '@/lib/loyalty/events'
 import { requireRoleInTenant } from '@/lib/supabase/guards'
 import type { TenantRole } from '@/types/database-aliases'
+import {
+  CUSTOMER_DELETE_REASONS,
+  DELETE_ROLES,
+  customerRestoreBlock,
+  parseDeleteReason,
+} from '@/lib/deletes/rules'
 
 export type UpdateCustomerState = {
   error?: string
@@ -292,13 +298,26 @@ export async function banCustomerAction(formData: FormData): Promise<void> {
   revalidatePath('/customers')
 }
 
+/**
+ * Soft delete with a reason (patches/0159). Owner / chain_admin / manager.
+ * Rule 13 gate first; the audit row keeps who the customer was. Restore
+ * from the list's Deleted filter.
+ */
 export async function deleteCustomerAction(
+  _prev: { error?: string },
   formData: FormData,
 ): Promise<{ error?: string }> {
   const id = (formData.get('id') as string | null)?.trim()
   if (!id) return { error: 'missing_id' }
 
-  const { tenantId, supabase, userId } = await resolveCustomerTenant(id)
+  const { tenantId, supabase, userId } = await resolveCustomerTenant(id, DELETE_ROLES)
+
+  const parsed = parseDeleteReason(
+    CUSTOMER_DELETE_REASONS,
+    formData.get('reason'),
+    formData.get('note'),
+  )
+  if (!parsed.ok) return { error: parsed.error }
 
   // CLAUDE.md Rule 13: no delete while work is open or the jurisdiction's
   // record-retention window is running. Soft delete only, even then.
@@ -314,11 +333,24 @@ export async function deleteCustomerAction(
     }
   }
 
-  await supabase
+  const { data: who } = await supabase
     .from('customers')
-    .update({ deleted_at: new Date().toISOString(), updated_by: userId })
+    .select('first_name, last_name, phone, id_number, legacy_ref')
     .eq('id', id)
     .eq('tenant_id', tenantId)
+    .maybeSingle()
+
+  const { error } = await supabase
+    .from('customers')
+    .update({
+      deleted_at: new Date().toISOString(),
+      deleted_by: userId,
+      deleted_reason: parsed.reason,
+      updated_by: userId,
+    })
+    .eq('id', id)
+    .eq('tenant_id', tenantId)
+  if (error) return { error: error.message }
 
   await logAudit({
     tenantId,
@@ -326,10 +358,61 @@ export async function deleteCustomerAction(
     action: 'soft_delete',
     tableName: 'customers',
     recordId: id,
+    changes: { reason: parsed.reason, note: parsed.note, customer: who },
   })
 
   revalidatePath('/customers')
   redirect('/customers')
+}
+
+/**
+ * Bring a deleted customer back. A merged customer stays merged
+ * (`customerRestoreBlock`): their records already live on the winner.
+ */
+export async function restoreCustomerAction(
+  _prev: { ok?: boolean; error?: string },
+  formData: FormData,
+): Promise<{ ok?: boolean; error?: string }> {
+  const id = (formData.get('id') as string | null)?.trim()
+  if (!id) return { error: 'missing_id' }
+
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
+  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, DELETE_ROLES)
+
+  const { data: c } = await supabase
+    .from('customers')
+    .select('id, merged_into_id, deleted_reason')
+    .eq('id', id)
+    .eq('tenant_id', ctx.tenantId)
+    .not('deleted_at', 'is', null)
+    .maybeSingle()
+  if (!c) return { error: 'not_found' }
+  const block = customerRestoreBlock(c)
+  if (block) return { error: `restore_blocked:${block}` }
+
+  const { error } = await supabase
+    .from('customers')
+    .update({ deleted_at: null, deleted_by: null, deleted_reason: null, updated_by: userId })
+    .eq('id', id)
+    .eq('tenant_id', ctx.tenantId)
+  // A unique index (xPawn number, portal login) taken by a live customer
+  // since the delete: they are the same person — merge, don't restore.
+  if (error) return { error: error.code === '23505' ? 'restore_blocked:duplicate' : error.message }
+
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId,
+    action: 'restore',
+    tableName: 'customers',
+    recordId: id,
+    changes: { was_deleted_for: c.deleted_reason },
+  })
+
+  revalidatePath('/customers')
+  revalidatePath(`/customers/${id}`)
+  return { ok: true }
 }
 
 export async function uploadCustomerDocumentAction(

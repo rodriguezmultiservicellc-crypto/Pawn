@@ -3,6 +3,9 @@
 import { useActionState, useRef, useState, useTransition } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { DeleteWithReason } from '@/components/deletes/DeleteWithReason'
+import { INVENTORY_DELETE_REASONS } from '@/lib/deletes/rules'
+import { deleteErrorText } from '@/lib/deletes/messages'
 import {
   ArrowLeft,
   HandCoins,
@@ -247,7 +250,10 @@ export default function InventoryDetail({
   justSaved = false,
   usedOnRepair = null,
   firearm = null,
+  canDelete = false,
 }: {
+  /** Owner / chain_admin / manager (DELETE_ROLES, patches/0159). */
+  canDelete?: boolean
   /** A firearm: its gun-log line + the buyer's 4473 before sale (FirearmSaleCard, patches/0153). */
   firearm?: React.ReactNode
   /** The repair ticket this item went into as a part (status used_in_repair). */
@@ -463,7 +469,6 @@ export default function InventoryDetail({
         />
 
         <div className="flex items-center justify-end gap-3">
-          <DeleteItemButton itemId={item.id} status={item.status} />
           <button
             type="submit"
             disabled={pending}
@@ -473,6 +478,13 @@ export default function InventoryDetail({
           </button>
         </div>
       </form>
+
+      {/* Outside the edit form: the delete dialog has a form of its own. */}
+      {canDelete ? (
+        <div className="flex justify-end">
+          <DeleteItemButton itemId={item.id} status={item.status} />
+        </div>
+      ) : null}
 
       <StonesPanel itemId={item.id} stones={stones} />
 
@@ -922,7 +934,7 @@ function DeleteItemButton({
   status: InventoryStatus
 }) {
   const { t } = useI18n()
-  const [pending, startTransition] = useTransition()
+  const d = t.deletes
 
   if (status === 'sold' || status === 'used_in_repair') {
     return (
@@ -938,25 +950,15 @@ function DeleteItemButton({
     )
   }
 
-  function onClick() {
-    if (!confirm(t.inventory.confirmDelete)) return
-    const fd = new FormData()
-    fd.set('id', itemId)
-    startTransition(() => {
-      deleteInventoryItemAction(fd)
-    })
-  }
-
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={pending}
-      className="inline-flex items-center gap-1 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm font-medium text-danger hover:bg-danger/10 disabled:opacity-50"
-    >
-      <Trash size={14} weight="bold" />
-      {pending ? t.common.saving : t.common.delete}
-    </button>
+    <DeleteWithReason
+      id={itemId}
+      action={deleteInventoryItemAction}
+      title={d.itemTitle}
+      intro={d.itemIntro}
+      reasons={INVENTORY_DELETE_REASONS.map((r) => ({ value: r, label: d.itemReasons[r] }))}
+      errorText={(code) => deleteErrorText(t, code)}
+    />
   )
 }
 

@@ -812,6 +812,25 @@ Never kill node processes by image name — always by PID.
       after `fflContext()`. License copies: private bucket `ffl-documents`,
       service role only.
 
+44. **Deleting stock or a customer: soft, with a reason, and undoable**
+    (patches/0159; Eddy, 2026-12-01). Only owner / chain_admin / manager
+    (`DELETE_ROLES`, `canManageDeletes` in `src/lib/deletes/rules.ts`); the
+    dialog (`DeleteWithReason`) asks a reason — the lists
+    `INVENTORY_DELETE_REASONS` / `CUSTOMER_DELETE_REASONS` are ALSO CHECKs in
+    0159, change both — stored in `deleted_reason` / `deleted_by`; the audit
+    row keeps what the record was. `/inventory/deleted` and
+    `/customers/deleted` list them with Restore.
+    - A piece may not be deleted while it is sold, used in a repair,
+      transferred, held for an order, on an ACTIVE layaway, or consigned —
+      the trigger `inventory_delete_guard` refuses it. The buy hold is
+      refused only by the screen (`inventoryDeleteBlock`), because the two
+      buy rollbacks delete their own held items.
+    - A firearm is never restored (the gun log decides); a merged customer
+      is never restored (merge, don't restore). Restoring a bought piece
+      puts it back in market data.
+    - Never put the delete dialog inside another `<form>` — nested forms are
+      dropped by the browser (the Loan rates Deactivate bug, 2026-12-01).
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

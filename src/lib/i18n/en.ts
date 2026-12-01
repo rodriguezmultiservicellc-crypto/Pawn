@@ -870,7 +870,6 @@ export const en = {
     documentNone: 'No documents on file yet.',
     viewDocument: 'View',
     capturedOn: 'Captured',
-    confirmDelete: 'Delete this customer? This cannot be undone.',
     deleteBlocked: {
       prefix: "Can't delete this customer:",
       until: 'Records must be kept until {date}.',
@@ -1013,7 +1012,6 @@ export const en = {
     stoneClarity: 'Clarity',
     stoneCertificate: 'Certificate',
     stoneNotes: 'Notes',
-    confirmDelete: 'Delete this item? This cannot be undone.',
     deleteBlockedSold:
       'Cannot delete a sold item — its sale record references it. Mark as scrapped instead.',
     catRing: 'Ring',
@@ -4770,6 +4768,65 @@ export const en = {
     },
   },
 
+  deletes: {
+    reason: 'Reason',
+    pickReason: 'Pick a reason…',
+    note: 'Note',
+    notePlaceholder: 'Required for "Other"',
+    confirm: 'Delete',
+    itemTitle: 'Delete this item?',
+    itemIntro:
+      'It leaves the inventory list and every count. A manager can bring it back from Deleted.',
+    itemReasons: {
+      entered_in_error: 'Entered by mistake',
+      damaged: 'Damaged',
+      lost_stolen: 'Lost or stolen',
+      scrapped_outside: 'Scrapped outside the app',
+      other: 'Other',
+    },
+    customerTitle: 'Delete this customer?',
+    customerIntro:
+      'They leave the customer list and search. A manager can bring them back from Deleted.',
+    customerReasons: {
+      duplicate: 'Duplicate record',
+      entered_in_error: 'Entered by mistake',
+      customer_request: 'Customer asked',
+      merged: 'Merged into another customer',
+      other: 'Other',
+    },
+    errReasonRequired: 'Pick a reason.',
+    errNoteRequired: 'Write a note for "Other".',
+    errNotFound: 'This record is no longer here.',
+    errGeneric: 'Could not do that ({error}).',
+    blocked: {
+      sold: 'This piece was sold — its sale needs it.',
+      used_in_repair: 'This piece is a part on a repair ticket.',
+      transferred: 'This piece was transferred to another store.',
+      reserved: 'This piece is held for an online or live order. Release the order first.',
+      on_layaway: 'This piece is on an active layaway. Cancel the layaway first.',
+      consigned: "This piece belongs to a consignor. Return it to them instead.",
+      buy_hold:
+        'This piece is still in its buy hold — the police may ask for it. It can be deleted after the hold ends.',
+      firearm: 'A firearm on the gun log cannot be deleted. Use the gun log.',
+    },
+    restoreBlocked: {
+      firearm: 'A firearm comes back only through the gun log.',
+      merged: 'This customer was merged into another. Their records live on that customer.',
+      duplicate:
+        'A live customer already has the same xPawn number or portal login. Merge them instead.',
+    },
+    deletedFilter: 'Deleted',
+    deletedOn: 'Deleted',
+    deletedBy: 'By',
+    reasonColumn: 'Reason',
+    restore: 'Restore',
+    restoring: 'Restoring…',
+    restored: 'Restored',
+    noDeleted: 'Nothing deleted.',
+    deletedTitleItems: 'Deleted items',
+    deletedTitleCustomers: 'Deleted customers',
+    backToList: 'Back to the list',
+  },
   googlePlaceFinder: {
     label: 'Place ID',
     help: 'Your Google Place ID identifies your shop on Google Maps.',

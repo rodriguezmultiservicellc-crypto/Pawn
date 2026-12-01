@@ -862,7 +862,6 @@ export const es: Dictionary = {
     documentNone: 'Aún no hay documentos en archivo.',
     viewDocument: 'Ver',
     capturedOn: 'Capturado',
-    confirmDelete: '¿Eliminar este cliente? No se puede deshacer.',
     deleteBlocked: {
       prefix: 'No se puede eliminar este cliente:',
       until: 'Los registros deben conservarse hasta el {date}.',
@@ -1006,7 +1005,6 @@ export const es: Dictionary = {
     stoneClarity: 'Claridad',
     stoneCertificate: 'Certificado',
     stoneNotes: 'Notas',
-    confirmDelete: '¿Eliminar este artículo? No se puede deshacer.',
     deleteBlockedSold:
       'No se puede eliminar un artículo vendido — su registro de venta lo referencia. Márcalo como descartado.',
     catRing: 'Anillo',
@@ -4768,6 +4766,65 @@ export const es: Dictionary = {
     },
   },
 
+  deletes: {
+    reason: 'Motivo',
+    pickReason: 'Elige un motivo…',
+    note: 'Nota',
+    notePlaceholder: 'Obligatoria para "Otro"',
+    confirm: 'Eliminar',
+    itemTitle: '¿Eliminar este artículo?',
+    itemIntro:
+      'Sale de la lista de inventario y de todos los conteos. Un gerente puede recuperarlo desde Eliminados.',
+    itemReasons: {
+      entered_in_error: 'Ingresado por error',
+      damaged: 'Dañado',
+      lost_stolen: 'Perdido o robado',
+      scrapped_outside: 'Fundido fuera de la app',
+      other: 'Otro',
+    },
+    customerTitle: '¿Eliminar este cliente?',
+    customerIntro:
+      'Sale de la lista y de la búsqueda de clientes. Un gerente puede recuperarlo desde Eliminados.',
+    customerReasons: {
+      duplicate: 'Registro duplicado',
+      entered_in_error: 'Ingresado por error',
+      customer_request: 'El cliente lo pidió',
+      merged: 'Fusionado con otro cliente',
+      other: 'Otro',
+    },
+    errReasonRequired: 'Elige un motivo.',
+    errNoteRequired: 'Escribe una nota para "Otro".',
+    errNotFound: 'Este registro ya no está aquí.',
+    errGeneric: 'No se pudo hacer ({error}).',
+    blocked: {
+      sold: 'Esta pieza se vendió — su venta la necesita.',
+      used_in_repair: 'Esta pieza es una parte en una orden de reparación.',
+      transferred: 'Esta pieza se transfirió a otra tienda.',
+      reserved: 'Esta pieza está apartada para un pedido en línea o en vivo. Libera el pedido primero.',
+      on_layaway: 'Esta pieza está en un apartado activo. Cancela el apartado primero.',
+      consigned: 'Esta pieza es de un consignatario. Devuélvesela en su lugar.',
+      buy_hold:
+        'Esta pieza sigue en su período de retención de compra — la policía puede pedirla. Se puede eliminar cuando termine.',
+      firearm: 'Un arma de fuego en el libro de armas no se puede eliminar. Usa el libro de armas.',
+    },
+    restoreBlocked: {
+      firearm: 'Un arma de fuego solo vuelve por el libro de armas.',
+      merged: 'Este cliente se fusionó con otro. Sus registros están en ese cliente.',
+      duplicate:
+        'Un cliente activo ya tiene el mismo número de xPawn o acceso al portal. Fusiónalos en su lugar.',
+    },
+    deletedFilter: 'Eliminados',
+    deletedOn: 'Eliminado',
+    deletedBy: 'Por',
+    reasonColumn: 'Motivo',
+    restore: 'Recuperar',
+    restoring: 'Recuperando…',
+    restored: 'Recuperado',
+    noDeleted: 'No hay nada eliminado.',
+    deletedTitleItems: 'Artículos eliminados',
+    deletedTitleCustomers: 'Clientes eliminados',
+    backToList: 'Volver a la lista',
+  },
   googlePlaceFinder: {
     label: 'Place ID',
     help: 'Tu Place ID de Google identifica tu tienda en Google Maps.',
