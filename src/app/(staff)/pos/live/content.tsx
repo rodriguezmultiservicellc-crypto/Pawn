@@ -1,10 +1,23 @@
 'use client'
 
-import { useEffect, useRef, useState, useTransition } from 'react'
+import { Fragment, useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Barcode, Broadcast, CheckCircle, Copy, Warning, X } from '@phosphor-icons/react'
+import {
+  Barcode,
+  Broadcast,
+  ChatText,
+  CheckCircle,
+  Copy,
+  PaperPlaneTilt,
+  Warning,
+  WhatsappLogo,
+  X,
+} from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { en } from '@/lib/i18n/en'
+import { es } from '@/lib/i18n/es'
+import { liveShareMessage, sharePhoneDigits, smsHref, whatsappHref } from '@/lib/store/live-share'
 import { formatMoney } from '@/lib/format/money'
 import { absoluteTimestamp } from '@/lib/format/datetime'
 import { ORDER_STATUS_TONE } from '@/components/store/order-status'
@@ -18,10 +31,13 @@ export default function LiveSaleContent({
   holds,
   holdHours,
   checkoutReady,
+  shopName,
 }: {
   holds: LiveHoldRow[]
   holdHours: number
   checkoutReady: boolean
+  /** Signs the message sent from the shop's phone. */
+  shopName: string
 }) {
   const { t } = useI18n()
   const l = t.liveSale
@@ -37,6 +53,9 @@ export default function LiveSaleContent({
   const [pending, start] = useTransition()
   const scanRef = useRef<HTMLInputElement>(null)
   const [copied, setCopied] = useState<string | null>(null)
+  // "Send" opens a row under the hold: the buyer's phone + Text / WhatsApp.
+  const [sendingId, setSendingId] = useState<string | null>(null)
+  const [sendPhone, setSendPhone] = useState('')
 
   // Paid holds show up without a reload while the live runs.
   useEffect(() => {
@@ -219,6 +238,59 @@ export default function LiveSaleContent({
     </div>
   )
 
+  /** Phone + Text / WhatsApp: opens the shop phone's own app, message written (lib/store/live-share). */
+  function sendRow(r: LiveHoldRow, link: string) {
+    const digits = sharePhoneDigits(sendPhone)
+    const body = liveShareMessage(
+      { en: en.liveSale.shareMessage, es: es.liveSale.shareMessage },
+      { shop: shopName, number: r.orderNumber, total: formatMoney(r.total), link },
+    )
+    const btn =
+      'inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-sm font-semibold'
+    const off = 'pointer-events-none border-border text-muted opacity-50'
+    return (
+      <tr className="bg-background">
+        <td colSpan={7} className="px-3 py-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="block w-56">
+              <span className="block text-xs font-semibold text-foreground">
+                {l.sendPhone.replace('{handle}', r.handle)}
+              </span>
+              <input
+                type="tel"
+                inputMode="tel"
+                autoComplete="off"
+                autoFocus
+                value={sendPhone}
+                onChange={(e) => setSendPhone(e.target.value)}
+                placeholder="(813) 555-0142"
+                className={`${inputCls} mt-1`}
+              />
+            </label>
+            <a
+              href={digits ? smsHref(digits, body) : undefined}
+              aria-disabled={!digits}
+              className={`${btn} ${digits ? 'border-border text-foreground hover:border-blue' : off}`}
+            >
+              <ChatText size={16} /> {l.sendText}
+            </a>
+            <a
+              href={digits ? whatsappHref(digits, body) : undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-disabled={!digits}
+              className={`${btn} ${digits ? 'border-border text-foreground hover:border-blue' : off}`}
+            >
+              <WhatsappLogo size={16} /> {l.sendWhatsapp}
+            </a>
+          </div>
+          <p className="mt-2 text-xs text-muted">{l.sendHelp}</p>
+          {sendPhone.trim() && !digits ? <p className="mt-1 text-xs text-danger">{l.sendBadPhone}</p> : null}
+        </td>
+      </tr>
+    )
+  }
+
   function holdTable(title: string, rows: LiveHoldRow[], empty: string) {
     return (
       <section className="rounded-xl border border-border bg-card">
@@ -241,7 +313,8 @@ export default function LiveSaleContent({
               </thead>
               <tbody className="divide-y divide-border">
                 {rows.map((r) => (
-                  <tr key={r.id} className="align-top">
+                  <Fragment key={r.id}>
+                  <tr className="align-top">
                     <td className="px-3 py-2 font-mono">
                       {r.status === 'pending_payment' ? r.orderNumber : (
                         <Link href={`/pos/online-orders/${r.id}`} className="text-blue hover:text-blue-2">
@@ -284,6 +357,18 @@ export default function LiveSaleContent({
                           </button>{' '}
                           <button
                             type="button"
+                            onClick={() => {
+                              setSendingId(sendingId === r.id ? null : r.id)
+                              setSendPhone('')
+                            }}
+                            disabled={!r.link}
+                            aria-expanded={sendingId === r.id}
+                            className="inline-flex items-center gap-1 rounded-xl border border-border px-2 py-1 text-xs font-semibold text-foreground hover:border-blue disabled:opacity-50"
+                          >
+                            <PaperPlaneTilt size={14} /> {l.send}
+                          </button>{' '}
+                          <button
+                            type="button"
                             onClick={() => release(r)}
                             disabled={pending || r.inCheckout}
                             className="inline-flex items-center gap-1 rounded-xl border border-border px-2 py-1 text-xs font-semibold text-danger hover:border-danger disabled:opacity-50"
@@ -294,6 +379,8 @@ export default function LiveSaleContent({
                       ) : null}
                     </td>
                   </tr>
+                  {sendingId === r.id && r.link && r.status === 'pending_payment' ? sendRow(r, r.link) : null}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

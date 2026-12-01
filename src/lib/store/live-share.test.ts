@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest'
+import { liveShareMessage, sharePhoneDigits, smsHref, whatsappHref } from './live-share'
+
+describe('sharePhoneDigits', () => {
+  it('reads a US number however it is typed', () => {
+    expect(sharePhoneDigits('(813) 555-0142')).toBe('18135550142')
+    expect(sharePhoneDigits('813.555.0142')).toBe('18135550142')
+    expect(sharePhoneDigits('1 813 555 0142')).toBe('18135550142')
+    expect(sharePhoneDigits('+1 813 555 0142')).toBe('18135550142')
+  })
+
+  it('takes an international number with + or 00', () => {
+    expect(sharePhoneDigits('+53 5 123 4567')).toBe('5351234567')
+    expect(sharePhoneDigits('0053 5 123 4567')).toBe('5351234567')
+  })
+
+  it('refuses what is not a phone', () => {
+    expect(sharePhoneDigits('')).toBeNull()
+    expect(sharePhoneDigits('555-0142')).toBeNull()
+    expect(sharePhoneDigits('28135550142')).toBeNull()
+    expect(sharePhoneDigits('+123')).toBeNull()
+  })
+})
+
+describe('share links', () => {
+  const body = 'Pay here: https://x.test/s/a?b=1 & más'
+
+  it('SMS opens Messages with the body encoded', () => {
+    expect(smsHref('18135550142', body)).toBe(
+      'sms:+18135550142?&body=Pay%20here%3A%20https%3A%2F%2Fx.test%2Fs%2Fa%3Fb%3D1%20%26%20m%C3%A1s',
+    )
+  })
+
+  it('WhatsApp opens wa.me on the number', () => {
+    expect(whatsappHref('18135550142', 'hi & bye')).toBe('https://wa.me/18135550142?text=hi%20%26%20bye')
+  })
+
+  it('writes the message in English then Spanish', () => {
+    const msg = liveShareMessage(
+      { en: '{shop}: hold {number} ({total}). Pay: {link}', es: '{shop}: apartado {number} ({total}). Paga: {link}' },
+      { shop: "Eddy's Jewelers", number: 'W-12', total: '$95.00', link: 'https://x.test/p' },
+    )
+    expect(msg).toBe(
+      "Eddy's Jewelers: hold W-12 ($95.00). Pay: https://x.test/p\n\nEddy's Jewelers: apartado W-12 ($95.00). Paga: https://x.test/p",
+    )
+  })
+})

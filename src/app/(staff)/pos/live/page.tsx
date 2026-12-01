@@ -20,7 +20,7 @@ export default async function LiveSalePage() {
   if (!ctx.tenantRole || !STAFF.has(ctx.tenantRole)) redirect('/dashboard')
 
   const [{ data: tenant }, { data: settings }, { data: store }] = await Promise.all([
-    ctx.supabase.from('tenants').select('has_retail').eq('id', ctx.tenantId).maybeSingle(),
+    ctx.supabase.from('tenants').select('has_retail, name, dba').eq('id', ctx.tenantId).maybeSingle(),
     ctx.supabase.from('settings').select('live_hold_hours').eq('tenant_id', ctx.tenantId).maybeSingle(),
     ctx.supabase.from('public_store_settings').select('checkout_enabled').eq('tenant_id', ctx.tenantId).maybeSingle(),
   ])
@@ -32,6 +32,7 @@ export default async function LiveSalePage() {
       holds={holds}
       holdHours={settings?.live_hold_hours ?? 48}
       checkoutReady={store?.checkout_enabled === true}
+      shopName={tenant.dba?.trim() || tenant.name}
     />
   )
 }
