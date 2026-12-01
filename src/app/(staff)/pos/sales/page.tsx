@@ -6,7 +6,6 @@ import { addDaysIso } from '@/lib/pawn/math'
 import { toMoney } from '@/lib/pos/cart'
 import { customerSearchFilters } from '@/lib/customers/search'
 import { mergeNewest } from '@/lib/search/merge'
-import { resolveImportRole } from '@/lib/imports/access'
 import type { SaleKind, SaleStatus } from '@/types/database-aliases'
 import SaleHistoryContent, { type SaleHistoryRow } from './content'
 
@@ -159,7 +158,6 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
       customer_name: c ? `${c.last_name}, ${c.first_name}` : (s.counterparty_name ?? null),
     }
   })
-  const canImport = (await resolveImportRole(ctx)) !== null
 
   return (
     <SaleHistoryContent
@@ -169,7 +167,6 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
       pageSize={PAGE_SIZE}
       filters={{ status, kind, customer, from, to, q }}
       customerName={customerName}
-      canImport={canImport}
     />
   )
 }

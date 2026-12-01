@@ -16,7 +16,6 @@ import type {
 } from '@/types/database-aliases'
 import { loadTagTemplates } from '@/lib/labels/load'
 import { templateChoices } from '@/lib/labels/templates'
-import { resolveImportRole } from '@/lib/imports/access'
 import {
   INVENTORY_PAGE_SIZE,
   inventorySearchFilters,
@@ -82,9 +81,8 @@ export default async function InventoryPage(props: {
 
   // The list, the import role and the tag templates don't depend on each
   // other: fetch them together.
-  const [{ data: items, count }, importRole, tagTemplates] = await Promise.all([
+  const [{ data: items, count }, tagTemplates] = await Promise.all([
     query,
-    resolveImportRole(ctx),
     loadTagTemplates(ctx.supabase, tenantId),
   ])
   const itemRows = items ?? []
@@ -152,7 +150,6 @@ export default async function InventoryPage(props: {
       conditionFilter={conditionFilter}
       coatingFilter={coatingFilter}
       needsTag={needsTag}
-      canImport={importRole !== null}
       tagChoices={templateChoices(tagTemplates, 'inventory')}
     />
   )

@@ -125,7 +125,6 @@ export const en = {
     counts: 'Counts',
     viewInventory: 'View inventory',
     newItem: 'New item',
-    importInventory: 'Import',
     newSale: 'New sale',
     layawayList: 'Layaway list',
     saleHistory: 'Sale history',
@@ -942,7 +941,6 @@ export const en = {
   inventory: {
     title: 'Inventory',
     new: 'New item',
-    importItems: 'Import',
     searchPlaceholder: 'SKU, legacy code, karat, weight (2.4g), words…',
     karatWeightColumn: 'Karat / weight',
     showing: '{first}–{last} of {total}',
@@ -6186,8 +6184,8 @@ export const en = {
     dataImport: {
       title: 'Data import',
       description:
-        'Bring customers in from another pawn system (xPawn, Bravo, or any CSV). Preview before you commit; re-runnable without duplicates.',
-      detail: 'Import customers',
+        'Bring customers, inventory, sales and pawn tickets in from the system you used before (xPawn, Lightspeed, any CSV).',
+      detail: 'Imports',
     },
     billing: {
       title: 'Subscription & Billing',
@@ -6298,12 +6296,30 @@ export const en = {
     cCity: 'City',
     importBtn: 'Import {n} customers',
     importing: 'Importing…',
-    inventoryLink: 'Importing inventory from Lightspeed? Use the inventory import.',
-    salesLink: 'Importing sales history from Lightspeed? Use the sales import.',
   },
 
+  // ── Settings > Imports hub (Eddy, 2026-11-30) ──────────────────────
+  importHub: {
+    title: 'Imports',
+    subtitle: 'Bring your records in from the system you used before. Every import shows a preview first and can be run again without making duplicates.',
+    back: 'All imports',
+    kinds: {
+      customers: 'Customers',
+      inventory: 'Inventory',
+      sales: 'Sales and layaways',
+      pawnLoans: 'Pawn tickets',
+    },
+    sources: {
+      xpawn: { name: 'xPawn', desc: 'Pawn shop software: the Customers.csv export.' },
+      lightspeed: { name: 'Lightspeed Retail', desc: 'Point of sale: item list and sales export.' },
+      csv: { name: 'Any other system (CSV)', desc: 'A spreadsheet from any program. You match its columns once.' },
+    },
+    byRequest: 'Done with Sol support',
+    byRequestHelp: 'Pawn tickets move in one checked conversion. Contact support to schedule it.',
+    moreComing: 'Coming next: Bravo Pawn and other systems. Ask support if yours is not listed.',
+  },
   inventoryImport: {
-    back: 'Back to inventory',
+    back: 'All imports',
     title: 'Import inventory',
     subtitle:
       'Bring your stock in from Lightspeed Retail. Preview before you commit — safe to re-run, never duplicates a piece.',
@@ -6361,8 +6377,7 @@ export const en = {
     },
   },
   salesImport: {
-    button: 'Import from Lightspeed',
-    back: 'Back to sale history',
+    back: 'All imports',
     title: 'Import sales from Lightspeed',
     subtitle: 'Brings Lightspeed’s sales history into Sol Pawn: every receipt with its lines and payments, locked as it was rung.',
     step1: '1. Choose the Lightspeed sales export',

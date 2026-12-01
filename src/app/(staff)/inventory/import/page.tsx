@@ -1,13 +1,6 @@
 import { redirect } from 'next/navigation'
-import { getCtx } from '@/lib/supabase/ctx'
-import { resolveImportRole } from '@/lib/imports/access'
-import InventoryImportContent from './content'
 
-export default async function InventoryImportPage() {
-  const ctx = await getCtx()
-  if (!ctx) redirect('/login')
-  if (!ctx.tenantId) redirect('/no-tenant')
-  if (!(await resolveImportRole(ctx))) redirect('/inventory')
-
-  return <InventoryImportContent />
+/** Imports live under Settings > Imports (Eddy, 2026-11-30). Old links land there. */
+export default function MovedImportPage() {
+  redirect('/settings/import/inventory')
 }

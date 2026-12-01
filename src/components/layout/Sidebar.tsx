@@ -40,7 +40,6 @@ import {
   Globe,
   Broadcast,
   Plus,
-  UploadSimple,
   Truck,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
@@ -233,8 +232,6 @@ export function Sidebar({
   const canSeeMyJobs = !!tenantRole && MY_JOBS_ROLES.has(tenantRole)
   const canSeeBenchStock = !!tenantRole && BENCH_STOCK_ROLES.has(tenantRole)
   const canSeeReceiving = !!tenantRole && RECEIVING_ROLES.has(tenantRole)
-  // Same roles as lib/imports/access resolveImportRole.
-  const canSeeImport = !!tenantRole && AUDIT_ROLES.has(tenantRole)
   const canSeeTransfers =
     tenant?.tenant_type === 'shop' && !!tenant.parent_tenant_id
 
@@ -296,15 +293,6 @@ export function Sidebar({
       label: t.nav.receiving,
       icon: <Truck size={16} weight="regular" />,
       visible: canSeeReceiving,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/inventory/import',
-      group: 'inventory',
-      label: t.nav.importInventory,
-      icon: <UploadSimple size={16} weight="regular" />,
-      visible: canSeeImport,
       child: true,
     },
     {

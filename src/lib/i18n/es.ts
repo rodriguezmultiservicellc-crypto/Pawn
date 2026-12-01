@@ -120,7 +120,6 @@ export const es: Dictionary = {
     counts: 'Conteos',
     viewInventory: 'Ver inventario',
     newItem: 'Nueva pieza',
-    importInventory: 'Importar',
     newSale: 'Nueva venta',
     layawayList: 'Apartados',
     saleHistory: 'Historial de ventas',
@@ -935,7 +934,6 @@ export const es: Dictionary = {
   inventory: {
     title: 'Inventario',
     new: 'Nuevo artículo',
-    importItems: 'Importar',
     searchPlaceholder: 'SKU, código anterior, quilates, peso (2.4g), palabras…',
     karatWeightColumn: 'Quilates / peso',
     showing: '{first}–{last} de {total}',
@@ -6180,8 +6178,8 @@ export const es: Dictionary = {
     dataImport: {
       title: 'Importar datos',
       description:
-        'Trae clientes desde otro sistema de empeño (xPawn, Bravo o cualquier CSV). Revisa antes de confirmar; se puede repetir sin crear duplicados.',
-      detail: 'Importar clientes',
+        'Traiga clientes, inventario, ventas y boletas de empeño desde el sistema que usaba antes (xPawn, Lightspeed, cualquier CSV).',
+      detail: 'Importaciones',
     },
     billing: {
       title: 'Suscripción y facturación',
@@ -6292,12 +6290,30 @@ export const es: Dictionary = {
     cCity: 'Ciudad',
     importBtn: 'Importar {n} clientes',
     importing: 'Importando…',
-    inventoryLink: '¿Importas inventario desde Lightspeed? Usa la importación de inventario.',
-    salesLink: '¿Importas el historial de ventas desde Lightspeed? Usa la importación de ventas.',
   },
 
+  // ── Settings > Imports hub (Eddy, 2026-11-30) ──────────────────────
+  importHub: {
+    title: 'Importaciones',
+    subtitle: 'Traiga sus registros desde el sistema que usaba antes. Cada importación muestra una vista previa primero y se puede repetir sin crear duplicados.',
+    back: 'Todas las importaciones',
+    kinds: {
+      customers: 'Clientes',
+      inventory: 'Inventario',
+      sales: 'Ventas y apartados',
+      pawnLoans: 'Boletas de empeño',
+    },
+    sources: {
+      xpawn: { name: 'xPawn', desc: 'Programa de casas de empeño: la exportación Customers.csv.' },
+      lightspeed: { name: 'Lightspeed Retail', desc: 'Punto de venta: lista de artículos y exportación de ventas.' },
+      csv: { name: 'Cualquier otro sistema (CSV)', desc: 'Una hoja de cálculo de cualquier programa. Usted empareja sus columnas una vez.' },
+    },
+    byRequest: 'Lo hace el soporte de Sol',
+    byRequestHelp: 'Las boletas de empeño se pasan en una sola conversión revisada. Comuníquese con soporte para programarla.',
+    moreComing: 'Próximamente: Bravo Pawn y otros sistemas. Pregunte a soporte si el suyo no aparece.',
+  },
   inventoryImport: {
-    back: 'Volver al inventario',
+    back: 'Todas las importaciones',
     title: 'Importar inventario',
     subtitle:
       'Trae tu mercancía desde Lightspeed Retail. Revisa la vista previa antes de confirmar — puedes repetirlo sin duplicar piezas.',
@@ -6355,8 +6371,7 @@ export const es: Dictionary = {
     },
   },
   salesImport: {
-    button: 'Importar de Lightspeed',
-    back: 'Volver al historial de ventas',
+    back: 'Todas las importaciones',
     title: 'Importar ventas de Lightspeed',
     subtitle: 'Trae el historial de ventas de Lightspeed a Sol Pawn: cada recibo con sus líneas y pagos, bloqueado tal como se cobró.',
     step1: '1. Elija la exportación de ventas de Lightspeed',

@@ -108,7 +108,7 @@ export default function SalesImportContent() {
   return (
     <div className="max-w-5xl space-y-6">
       <div>
-        <Link href="/pos/sales" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
+        <Link href="/settings/import" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
           <ArrowLeft size={14} weight="bold" />
           {ti.back}
         </Link>
