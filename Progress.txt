@@ -60,7 +60,14 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 91 (2026-12-01, saved ~16:45 ET), items 758-769.
+  Last session:   Session 91 (2026-12-01, saved ~18:00 ET), items 758-771.
+                  LATEST: 30373 tags print STRAIGHT to the DYMO LabelWriter 450
+                  through DYMO Connect (f0864e4) — Eddy's first test print
+                  landed on the head with "Head at the other end" ON; content
+                  then turned a quarter clockwise (f7acc9d, Rotation270) to
+                  read with the tail pointing right. NOT yet re-tested by Eddy:
+                  if it reads upside down, switch ROTATION in
+                  src/lib/labels/dymo.ts to 'Rotation90'.
                   Context budget at save: very high (START FRESH).
                   SIX MIGRATIONS, ALL APPLIED TO THE LIVE DB (rolled-back dry
                   run first where money moves), no existing RLS policy touched
@@ -1989,6 +1996,29 @@ sessions are there.)
        StatusBanner shared by /p and /l. Proxy: '/l' public. One live link
        made on TEST layaway L-000082 while testing.
   769. CHECKPOINT GATE. Orphan i18n key pos.layaway.searchResults removed.
+  770. DYMO DIRECT PRINT (f0864e4). Eddy: "i want the dymo tags to go
+       straight to the dymo printer not pdf" (Lightspeed prints them that
+       way). src/lib/labels/dymo.ts: DieCutLabel XML for the 30373 (page =
+       whole die-cut piece 1420x2880 twips per the PPD's 71x144 pt; head
+       15/16x7/8 drawn on it; lines, bold price, Code128Auto with number);
+       DYMO Connect web service client taken from DYMO's SDK source
+       (https://127.0.0.1:41951-41960/DYMO/DLS/Printing: StatusConnected,
+       GetPrinters, PrintLabel, RenderLabel — form-urlencoded, no
+       preflight). Paper names tried in order "30373 Price Tag Label",
+       "30373 Price Tag Label - offset" (DYMO Connect's catalogue); the one
+       that printed is remembered per computer. Settings > Tags:
+       DymoPrinterCard (find, DYMO-drawn preview, test print, "Head at the
+       other end"). PrintTagsMenu sends a DYMO-paper template to the DYMO
+       when one is chosen; "Send to DYMO" in the menu;
+       /api/print/tags?format=dymo returns { paper, contents }.
+       TemplateChoice.dymoPaper. Tests: src/lib/labels/dymo.test.ts.
+       NOTE: the PDF of the 30373 preset is only the head size — through
+       the DYMO driver it would sit wrong; use the direct path.
+  771. DYMO TAG TURNED 90° (f7acc9d). Eddy's photos (IMG_4106-4108): the
+       test tag printed on the head but read along the tail. Every object
+       now Rotation270; lines are strips down the page, first line at the
+       right edge, barcode on the left. Direction of DYMO's Rotation270 not
+       confirmed on paper yet.
 
 ================================================================================
 PENDING — NEXT UP
@@ -1996,6 +2026,10 @@ PENDING — NEXT UP
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    FIRST: Eddy reloads Settings > Tags and test-prints the DYMO 30373 tag
+    (Head at the other end stays ON). With the tail pointing right it must
+    read like the Lightspeed tag. Upside down -> ROTATION = 'Rotation90' in
+    src/lib/labels/dymo.ts (and the test that pins Rotation270).
     SESSION 91 (2026-12-01): Eddy tries on the live site — a real "Pay
     selected" on two layaways and its combined receipt (never printed from a
     real group yet), Void on a layaway payment, the layaway Customer link
