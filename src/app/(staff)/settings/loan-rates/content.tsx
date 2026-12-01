@@ -628,20 +628,23 @@ function EditDialog({
           ) : null}
 
           <div className="flex items-center justify-between gap-3 pt-3">
-            {row && !row.isDefault ? (
-              <form action={delAction}>
-                <input type="hidden" name="id" value={row.id} />
-                <button
-                  type="submit"
-                  disabled={delPending}
+            {row && row.isActive && !row.isDefault ? (
+              // A <form> inside the save <form> is dropped by the browser
+              // (nested forms are invalid HTML), so this button used to
+              // submit Save instead. formAction sends the same form — its
+              // hidden `id` — to the deactivate action.
+              <button
+                type="submit"
+                formAction={delAction}
+                formNoValidate
+                disabled={delPending}
                   className="inline-flex items-center gap-1 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-xs font-medium text-danger hover:bg-danger/10 disabled:opacity-50"
                 >
                   <Trash size={12} weight="bold" />
                   {delPending
                     ? t.common.saving
                     : t.settingsLoanRates.deactivate}
-                </button>
-              </form>
+              </button>
             ) : (
               <span />
             )}

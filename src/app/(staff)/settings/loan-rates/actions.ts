@@ -64,7 +64,9 @@ export async function saveLoanRateAction(
     description: formData.get('description'),
     sort_order: formData.get('sort_order'),
     is_default: formData.get('is_default') === 'on',
-    is_active: formData.get('is_active') !== 'off',
+    // An unchecked checkbox sends nothing — never 'off' — so the old
+    // `!== 'off'` test made every save Active.
+    is_active: formData.get('is_active') === 'on',
   })
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {}
@@ -77,6 +79,22 @@ export async function saveLoanRateAction(
   const v = parsed.data
 
   const admin = createAdminClient()
+
+  // Same rule as deactivateLoanRate: New pawn ticket must always have an
+  // active default to fall back to.
+  if (!v.is_active) {
+    let isDefault = v.is_default
+    if (id && !isDefault) {
+      const { data: cur } = await admin
+        .from('tenant_loan_rates')
+        .select('is_default')
+        .eq('id', id)
+        .eq('tenant_id', ctx.tenantId)
+        .maybeSingle()
+      isDefault = cur?.is_default === true
+    }
+    if (isDefault) return { error: 'cannot_delete_default' }
+  }
 
   // Statutory ceilings from the tenant's jurisdiction (patches/0048). The
   // tenant_loan_rates trigger enforces the same; this returns field errors.
