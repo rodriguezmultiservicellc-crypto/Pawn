@@ -119,7 +119,7 @@ export const DEFAULT_DYMO_TUNE: DymoTune = {
   down: 0,
   lineSize: 6,
   priceSize: 9,
-  barHeight: 22,
+  barHeight: 32,
 }
 
 function clampInt(v: unknown, lo: number, hi: number, dflt: number): number {
@@ -180,6 +180,9 @@ function barcodeObject(data: string, b: Box, rotation: string): string {
 
 /** Twips left clear on each side of the fold. */
 const FOLD_GAP = 30
+/** Extra twips between the front's text and the head's outer edge — the
+ *  first line's tops printed cut off without it (IMG_4113, 2026-12-01). */
+const FRONT_EDGE = 70
 
 /**
  * One tag as DYMO label XML. The 30373 head FOLDS in half along the tail
@@ -216,8 +219,8 @@ export function dymoLabelXml(
   // (page x). As read: a turn by 90 / 270 puts it across (front on top);
   // 0 / 180 puts it down the middle (front on the left).
   const front: Box = quarter
-    ? { x: 0, y: 0, w: readW, h: readH / 2 - FOLD_GAP }
-    : { x: 0, y: 0, w: readW / 2 - FOLD_GAP, h: readH }
+    ? { x: 0, y: FRONT_EDGE, w: readW, h: readH / 2 - FOLD_GAP - FRONT_EDGE }
+    : { x: FRONT_EDGE, y: 0, w: readW / 2 - FOLD_GAP - FRONT_EDGE, h: readH }
   const back: Box = quarter
     ? { x: 0, y: readH / 2 + FOLD_GAP, w: readW, h: readH / 2 - FOLD_GAP }
     : { x: readW / 2 + FOLD_GAP, y: 0, w: readW / 2 - FOLD_GAP, h: readH }

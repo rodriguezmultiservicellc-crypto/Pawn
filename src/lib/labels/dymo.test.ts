@@ -50,9 +50,9 @@ describe('DYMO label XML', () => {
     expect(xml.match(/<Rotation>Rotation270<\/Rotation>/g)).toHaveLength(4)
     const xs = boxesOf(xml).map((b) => b[0])
     expect(xs).toEqual([...xs].sort((a, b) => b - a))
-    // Inner head: x 80..1340, y 45..1215. Front half x 740..1340: the three
-    // rows (663 twips) are squeezed to its 600, LINE1 at the right edge.
-    expect(boxesOf(xml)[0]).toEqual([1166, 45, 174, 1170])
+    // Inner head: x 80..1340, y 45..1215. Front half x 740..1270 (70 clear
+    // of the outer edge): the three rows (663 twips) squeezed to its 530.
+    expect(boxesOf(xml)[0]).toEqual([1117, 45, 153, 1170])
   })
 
   it('never prints across the fold: text on the front half, the barcode on the back half', () => {
@@ -61,8 +61,8 @@ describe('DYMO label XML', () => {
       const boxes = boxesOf(dymoLabelXml(p30373, content, { paperName: 'p', tune }))
       const bar = boxes[boxes.length - 1]
       for (const [bx] of boxes.slice(0, -1)) expect(bx).toBeGreaterThanOrEqual(fold)
-      // The barcode: 22/100 in tall as read (= page width), centered on the back half (x 80..680).
-      expect(bar).toEqual([222, 45, 317, 1170])
+      // The barcode: 32/100 in tall as read (= page width), centered on the back half (x 80..680).
+      expect(bar).toEqual([150, 45, 461, 1170])
       expect(bar[0] + bar[2]).toBeLessThanOrEqual(fold)
     }
     const tall = boxesOf(dymoLabelXml(p30373, DYMO_TEST_TAG, { paperName: 'p', tune: { ...tune, barHeight: 40 } }))
