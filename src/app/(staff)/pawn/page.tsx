@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
+import { createAdminClient } from '@/lib/supabase/admin'
 import PawnContent, { type PawnListRow, type PawnStats } from './content'
 import type { LoanStatus } from '@/types/database-aliases'
 import { customerSearchFilters } from '@/lib/customers/search'
@@ -240,8 +241,23 @@ export default async function PawnListPage(props: {
       payoff: null,
       accrued_interest: null,
       pay: null,
+      police_hold: null,
     }
   })
+
+  // Active police holds (patches/0157): few per shop, so all of them; the
+  // table has RLS on with no policy — read with the service role.
+  const { data: holds } = await createAdminClient()
+    .from('loan_police_holds')
+    .select('loan_id, agency, badge_number')
+    .eq('tenant_id', tenantId)
+    .is('released_at', null)
+  const holdByLoan = new Map<string, string>()
+  for (const h of holds ?? []) {
+    const label = `${h.agency} · #${h.badge_number}`
+    holdByLoan.set(h.loan_id, holdByLoan.has(h.loan_id) ? `${holdByLoan.get(h.loan_id)}; ${label}` : label)
+  }
+  for (const r of rows) r.police_hold = holdByLoan.get(r.id) ?? null
 
   // ── Book-wide stats strip (independent of the active filter) ───────────────
   const since30 = addDaysIso(today, -30)

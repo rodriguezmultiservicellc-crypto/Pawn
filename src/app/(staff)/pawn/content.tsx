@@ -12,6 +12,7 @@ import {
   CaretUp,
   CaretDown,
   FileDashed,
+  Siren,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { daysBetween, type ChargeModel, type LoanMoneyEvent } from '@/lib/pawn/math'
@@ -42,6 +43,8 @@ export type PawnListRow = {
   collateral_extra: number
   payoff: number | null
   accrued_interest: number | null
+  /** Active police hold(s): "agency · #badge"; null = none (patches/0157). */
+  police_hold: string | null
   /** What Payment / Extend needs to open on the list; null on a closed loan. */
   pay: {
     principal: number
@@ -510,6 +513,14 @@ export default function PawnContent({
                     </td>
                     <td className="px-4 py-3 font-mono text-xs font-bold text-navy">
                       {r.ticket_number}
+                      {r.police_hold ? (
+                        <span
+                          title={r.police_hold}
+                          className="mt-1 flex w-fit items-center gap-1 rounded-full border border-danger/30 bg-danger/10 px-2 py-0.5 font-sans text-[11px] font-semibold text-danger"
+                        >
+                          <Siren size={12} weight="fill" /> {t.pawn.policeHold.title}
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3">
                       <div className="font-semibold text-foreground">
