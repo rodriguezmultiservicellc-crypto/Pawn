@@ -47,7 +47,7 @@ export default function OrderStatusContent({
       <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
         <div>
           <h1 className="font-display text-2xl font-bold text-foreground">{s.orderTitle.replace('{number}', order.orderNumber)}</h1>
-          <p className="text-sm text-muted">{s.orderFor.replace('{name}', order.contactName)}</p>
+          {order.contactName ? <p className="text-sm text-muted">{s.orderFor.replace('{name}', order.contactName)}</p> : null}
         </div>
 
         <section className={`flex items-start gap-3 rounded-xl border px-4 py-3 ${bad ? 'border-danger/30 bg-danger/5 text-danger' : 'border-success/30 bg-success/5 text-success'}`}>
@@ -55,7 +55,9 @@ export default function OrderStatusContent({
           <div className="space-y-1 text-sm">
             <p className="font-semibold">{waiting ? s.confirming : statuses[order.status] ?? order.status}</p>
             {justPaid && order.status === 'paid' ? <p>{s.thanks}</p> : null}
-            {order.status === 'cancelled' ? <p>{s.cancelledNote}</p> : null}
+            {order.source === 'store' && order.status === 'cancelled' ? <p>{s.cancelledNote}</p> : null}
+            {order.source === 'live' && (order.status === 'expired' || order.status === 'cancelled' ||
+              (order.status === 'pending_payment' && !waiting)) ? <p>{s.live.ended}</p> : null}
             {order.status === 'ready' ? <p>{s.pickupReady}</p> : null}
             {order.status === 'shipped' && order.trackingNumber ? (
               <p className="font-mono">

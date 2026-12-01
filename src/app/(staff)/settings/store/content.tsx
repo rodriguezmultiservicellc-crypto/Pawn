@@ -122,6 +122,7 @@ export default function StoreSettingsContent({
           </div>
           {num('online_order_max', s.orderMax, s.orderMaxHelp)}
           {num('online_reservation_minutes', s.reservation, s.reservationHelp, '1')}
+          {num('live_hold_hours', s.liveHold, s.liveHoldHelp, '1')}
         </div>
       </section>
 

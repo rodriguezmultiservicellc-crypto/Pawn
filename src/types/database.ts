@@ -5075,15 +5075,17 @@ export type Database = {
         Row: {
           carrier: string | null
           completed_at: string | null
-          contact_email: string
-          contact_name: string
+          contact_email: string | null
+          contact_name: string | null
           contact_phone: string | null
           created_at: string
+          created_by: string | null
           customer_id: string | null
           expires_at: string
-          fulfillment: string
+          fulfillment: string | null
           id: string
           language: string
+          live_handle: string | null
           order_number: string
           paid_at: string | null
           picked_up_by_name: string | null
@@ -5102,6 +5104,7 @@ export type Database = {
           shipped_at: string | null
           shipping_amount: number
           signature_required: boolean
+          source: string
           staff_notes: string | null
           status: string
           stripe_account_id: string | null
@@ -5120,15 +5123,17 @@ export type Database = {
         Insert: {
           carrier?: string | null
           completed_at?: string | null
-          contact_email: string
-          contact_name: string
+          contact_email?: string | null
+          contact_name?: string | null
           contact_phone?: string | null
           created_at?: string
+          created_by?: string | null
           customer_id?: string | null
           expires_at: string
-          fulfillment: string
+          fulfillment?: string | null
           id?: string
           language?: string
+          live_handle?: string | null
           order_number: string
           paid_at?: string | null
           picked_up_by_name?: string | null
@@ -5147,6 +5152,7 @@ export type Database = {
           shipped_at?: string | null
           shipping_amount?: number
           signature_required?: boolean
+          source?: string
           staff_notes?: string | null
           status?: string
           stripe_account_id?: string | null
@@ -5165,15 +5171,17 @@ export type Database = {
         Update: {
           carrier?: string | null
           completed_at?: string | null
-          contact_email?: string
-          contact_name?: string
+          contact_email?: string | null
+          contact_name?: string | null
           contact_phone?: string | null
           created_at?: string
+          created_by?: string | null
           customer_id?: string | null
           expires_at?: string
-          fulfillment?: string
+          fulfillment?: string | null
           id?: string
           language?: string
+          live_handle?: string | null
           order_number?: string
           paid_at?: string | null
           picked_up_by_name?: string | null
@@ -5192,6 +5200,7 @@ export type Database = {
           shipped_at?: string | null
           shipping_amount?: number
           signature_required?: boolean
+          source?: string
           staff_notes?: string | null
           status?: string
           stripe_account_id?: string | null
@@ -7143,6 +7152,7 @@ export type Database = {
           leadsonline_api_env: string
           leadsonline_api_store_id: number | null
           leadsonline_api_username: string | null
+          live_hold_hours: number
           loan_full_periods: number | null
           loyalty_earn_rate_loan_interest: number
           loyalty_earn_rate_retail: number
@@ -7223,6 +7233,7 @@ export type Database = {
           leadsonline_api_env?: string
           leadsonline_api_store_id?: number | null
           leadsonline_api_username?: string | null
+          live_hold_hours?: number
           loan_full_periods?: number | null
           loyalty_earn_rate_loan_interest?: number
           loyalty_earn_rate_retail?: number
@@ -7303,6 +7314,7 @@ export type Database = {
           leadsonline_api_env?: string
           leadsonline_api_store_id?: number | null
           leadsonline_api_username?: string | null
+          live_hold_hours?: number
           loan_full_periods?: number | null
           loyalty_earn_rate_loan_interest?: number
           loyalty_earn_rate_retail?: number
@@ -9262,6 +9274,48 @@ export type Database = {
           last_activity: string
         }[]
       }
+      live_order_checkout: {
+        Args: {
+          p_email: string
+          p_fulfillment: string
+          p_language: string
+          p_name: string
+          p_phone: string
+          p_ship_city?: string
+          p_ship_line1?: string
+          p_ship_line2?: string
+          p_ship_postal?: string
+          p_ship_state?: string
+          p_tenant_id: string
+          p_token: string
+        }
+        Returns: {
+          o_expires_at: string
+          o_order_id: string
+          o_order_number: string
+          o_total: number
+        }[]
+      }
+      live_order_detach_session: {
+        Args: { p_order_id: string; p_session_id: string; p_tenant_id: string }
+        Returns: boolean
+      }
+      live_order_hold: {
+        Args: {
+          p_handle: string
+          p_item_id: string
+          p_price: number
+          p_tenant_id: string
+          p_token: string
+          p_user_id: string
+        }
+        Returns: {
+          o_expires_at: string
+          o_joined: boolean
+          o_order_id: string
+          o_order_number: string
+        }[]
+      }
       loan_apply_online_payment: {
         Args: {
           p_amount: number
@@ -9385,6 +9439,24 @@ export type Database = {
           o_customer_id: string
           o_reason: string
           o_sale_id: string
+        }[]
+      }
+      online_order_quote: {
+        Args: {
+          p_fulfillment: string
+          p_prices: number[]
+          p_ship_state: string
+          p_tenant_id: string
+        }
+        Returns: {
+          o_breakdown: Json
+          o_exempt: string
+          o_line_tax: number[]
+          o_rate: number
+          o_ship: number
+          o_subtotal: number
+          o_tax: number
+          o_total: number
         }[]
       }
       online_order_release: {

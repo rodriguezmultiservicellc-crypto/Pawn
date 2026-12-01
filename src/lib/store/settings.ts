@@ -23,6 +23,8 @@ export const storeSettingsSchema = z.object({
   ship_signature_over: optionalMoney,
   online_order_max: z.coerce.number().min(1).max(1_000_000),
   online_reservation_minutes: z.coerce.number().int().min(30).max(120),
+  /** Live sale holds wait this long for payment (patches/0152). */
+  live_hold_hours: z.coerce.number().int().min(1).max(168),
   store_return_policy_en: text(5000),
   store_return_policy_es: text(5000),
   store_shipping_policy_en: text(5000),

@@ -210,7 +210,7 @@ async function handleOnlineOrderSession(
   const admin = createAdminClient()
   const { data: order } = await admin
     .from('online_orders')
-    .select('id, tenant_id, stripe_account_id, status')
+    .select('id, tenant_id, stripe_account_id, status, source')
     .eq('stripe_session_id', session.id)
     .maybeSingle()
   if (!order) return false
@@ -225,6 +225,16 @@ async function handleOnlineOrderSession(
   }
 
   if (kind === 'expired') {
+    // A live-sale hold outlives its Checkout session (patches/0152): the
+    // buyer abandoned paying, the piece stays held until the hold runs out.
+    if (order.source === 'live') {
+      await admin.rpc('live_order_detach_session', {
+        p_tenant_id: order.tenant_id,
+        p_order_id: order.id,
+        p_session_id: session.id,
+      })
+      return true
+    }
     if (await releaseOrder(order.tenant_id, order.id, 'expired')) {
       await logAudit({
         tenantId: order.tenant_id,

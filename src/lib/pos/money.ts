@@ -33,6 +33,8 @@ export const SALE_MONEY_ERRORS = [
   'bad_line',
   'duplicate_item',
   'inventory_out_of_stock',
+  // patches/0152: the piece is held for an online order / live sale.
+  'inventory_reserved',
   'use_store_credit_redeem',
   'bad_amount',
   'card_needs_payment_intent',
@@ -59,6 +61,8 @@ export function posErrorKey(err: SaleMoneyError): string {
     case 'inventory_out_of_stock':
     case 'duplicate_item':
       return 'inventoryOutOfStock'
+    case 'inventory_reserved':
+      return 'inventoryReserved'
     case 'no_open_session':
       return 'noOpenSession'
     case 'cart_empty':

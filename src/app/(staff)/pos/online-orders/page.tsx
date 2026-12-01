@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
+import { orderBuyerLabel } from '@/lib/store/live'
 import OnlineOrdersContent, { type OrderRow, type OrderTab } from './content'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +25,7 @@ export default async function OnlineOrdersPage(props: { searchParams: Promise<{ 
 
   let q = ctx.supabase
     .from('online_orders')
-    .select('id, order_number, contact_name, fulfillment, total, status, paid_at, created_at')
+    .select('id, order_number, contact_name, live_handle, fulfillment, total, status, paid_at, created_at')
     .eq('tenant_id', ctx.tenantId)
     .order('created_at', { ascending: false })
     .limit(200)
@@ -36,7 +37,7 @@ export default async function OnlineOrdersPage(props: { searchParams: Promise<{ 
   const rows: OrderRow[] = (data ?? []).map((o) => ({
     id: o.id,
     orderNumber: o.order_number,
-    customer: o.contact_name,
+    customer: orderBuyerLabel(o.contact_name, o.live_handle),
     fulfillment: o.fulfillment as 'pickup' | 'ship',
     total: Number(o.total),
     status: o.status,

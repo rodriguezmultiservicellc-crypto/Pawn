@@ -231,6 +231,8 @@ export type AuditAction =
   | 'online_order_paid'
   | 'online_order_release'
   | 'online_order_advance'
+  // Live sale (patches/0152): a clerk held a piece for a TikTok buyer.
+  | 'live_hold'
 
 export async function logAudit(args: {
   tenantId: string

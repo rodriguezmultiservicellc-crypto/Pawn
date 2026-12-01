@@ -24,7 +24,7 @@ export default async function StoreSettingsPage() {
     ctx.supabase
       .from('settings')
       .select(
-        'online_checkout_enabled, default_tax_rate, online_pickup_enabled, online_ship_enabled, ship_flat_rate, ship_free_over, ship_signature_over, online_order_max, online_reservation_minutes, store_return_policy_en, store_return_policy_es, store_shipping_policy_en, store_shipping_policy_es, store_tagline_en, store_tagline_es, store_accent_color, product_feed_enabled',
+        'online_checkout_enabled, default_tax_rate, online_pickup_enabled, online_ship_enabled, ship_flat_rate, ship_free_over, ship_signature_over, online_order_max, online_reservation_minutes, live_hold_hours, store_return_policy_en, store_return_policy_es, store_shipping_policy_en, store_shipping_policy_es, store_tagline_en, store_tagline_es, store_accent_color, product_feed_enabled',
       )
       .eq('tenant_id', ctx.tenantId)
       .maybeSingle(),
@@ -45,6 +45,7 @@ export default async function StoreSettingsPage() {
     ship_signature_over: s?.ship_signature_over == null ? '' : Number(s.ship_signature_over),
     online_order_max: Number(s?.online_order_max ?? 2500),
     online_reservation_minutes: s?.online_reservation_minutes ?? 30,
+    live_hold_hours: s?.live_hold_hours ?? 48,
     store_return_policy_en: s?.store_return_policy_en ?? '',
     store_return_policy_es: s?.store_return_policy_es ?? '',
     store_shipping_policy_en: s?.store_shipping_policy_en ?? '',

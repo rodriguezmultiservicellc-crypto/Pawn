@@ -1,0 +1,37 @@
+import { redirect } from 'next/navigation'
+import { getCtx } from '@/lib/supabase/ctx'
+import { SALE_STAFF_ROLES } from '@/app/(staff)/pos/sales/new/sale-core'
+import { loadLiveHolds } from '@/lib/store/live-orders'
+import LiveSaleContent from './content'
+
+export const dynamic = 'force-dynamic'
+
+const STAFF = new Set<string>(SALE_STAFF_ROLES)
+
+/**
+ * /pos/live — Live Sale (TikTok live, patches/0152). Scan the piece, type the
+ * buyer's TikTok username, Hold: the piece leaves stock and the buyer gets a
+ * pay link. Paid holds become online orders (Online orders queue).
+ */
+export default async function LiveSalePage() {
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
+  if (!ctx.tenantRole || !STAFF.has(ctx.tenantRole)) redirect('/dashboard')
+
+  const [{ data: tenant }, { data: settings }, { data: store }] = await Promise.all([
+    ctx.supabase.from('tenants').select('has_retail').eq('id', ctx.tenantId).maybeSingle(),
+    ctx.supabase.from('settings').select('live_hold_hours').eq('tenant_id', ctx.tenantId).maybeSingle(),
+    ctx.supabase.from('public_store_settings').select('checkout_enabled').eq('tenant_id', ctx.tenantId).maybeSingle(),
+  ])
+  if (!tenant?.has_retail) redirect('/dashboard')
+
+  const holds = await loadLiveHolds(ctx.tenantId)
+  return (
+    <LiveSaleContent
+      holds={holds}
+      holdHours={settings?.live_hold_hours ?? 48}
+      checkoutReady={store?.checkout_enabled === true}
+    />
+  )
+}

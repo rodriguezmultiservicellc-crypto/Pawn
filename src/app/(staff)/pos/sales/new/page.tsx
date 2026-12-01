@@ -55,6 +55,8 @@ export default async function NewSalePage(props: {
       .eq('tenant_id', ctx.tenantId)
       .is('deleted_at', null)
       .eq('status', 'available')
+      // Held for an online order / live sale (patches/0152): not sellable here.
+      .is('reserved_order_id', null)
       .order('created_at', { ascending: false })
       .limit(500),
     loadQuickSaleButtons(ctx.supabase, ctx.tenantId, { activeOnly: true }),

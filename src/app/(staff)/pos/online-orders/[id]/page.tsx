@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { CUSTOMER_DOCUMENTS_BUCKET, getSignedUrl } from '@/lib/supabase/storage'
+import { orderBuyerLabel } from '@/lib/store/live'
 import OnlineOrderDetail, { type OrderDetail } from './content'
 
 export const dynamic = 'force-dynamic'
@@ -37,7 +38,8 @@ export default async function OnlineOrderPage(props: { params: Promise<{ id: str
     orderNumber: o.order_number,
     status: o.status,
     fulfillment: o.fulfillment as 'pickup' | 'ship',
-    contactName: o.contact_name,
+    // A live hold has no contact until the buyer opens the pay page.
+    contactName: orderBuyerLabel(o.contact_name, o.live_handle),
     contactEmail: o.contact_email,
     contactPhone: o.contact_phone,
     address: o.fulfillment === 'ship'

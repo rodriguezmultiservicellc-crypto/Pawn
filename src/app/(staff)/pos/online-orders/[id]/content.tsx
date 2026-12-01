@@ -16,7 +16,7 @@ export type OrderDetail = {
   status: string
   fulfillment: 'pickup' | 'ship'
   contactName: string
-  contactEmail: string
+  contactEmail: string | null
   contactPhone: string | null
   address: string | null
   signatureRequired: boolean

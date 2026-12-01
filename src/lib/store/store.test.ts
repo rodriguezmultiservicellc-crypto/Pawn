@@ -38,6 +38,7 @@ describe('storeSettingsSchema', () => {
     ship_signature_over: '',
     online_order_max: '2500',
     online_reservation_minutes: '30',
+    live_hold_hours: '48',
     store_return_policy_en: '',
     store_return_policy_es: '',
     store_shipping_policy_en: '',
@@ -59,6 +60,8 @@ describe('storeSettingsSchema', () => {
   it('refuses a store with no way to deliver, a short hold and a bad color', () => {
     expect(storeSettingsSchema.safeParse({ ...base, online_pickup_enabled: false }).success).toBe(false)
     expect(storeSettingsSchema.safeParse({ ...base, online_reservation_minutes: '10' }).success).toBe(false)
+    expect(storeSettingsSchema.safeParse({ ...base, live_hold_hours: '0' }).success).toBe(false)
+    expect(storeSettingsSchema.safeParse({ ...base, live_hold_hours: '169' }).success).toBe(false)
     expect(storeSettingsSchema.safeParse({ ...base, store_accent_color: 'red' }).success).toBe(false)
   })
 })
