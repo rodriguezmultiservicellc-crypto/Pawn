@@ -7,6 +7,7 @@ import { formatMoney, shortDate } from '@/lib/format/money'
 import { CustomerHistoryCard } from '@/components/customers/CustomerHistoryCard'
 import type { CustomerSalesHistory as History } from '@/lib/pos/customer-history'
 import { loadCustomerSalesHistoryAction } from '@/app/(staff)/pos/sales/new/history-actions'
+import { saleHref } from '@/lib/pos/sale-href'
 
 const SALE_TONE: Record<string, string> = {
   open: 'border-info/30 bg-info/5 text-info',
@@ -80,7 +81,7 @@ export function CustomerSalesHistory({ customerId }: { customerId: string }) {
       since={history?.first_date ? h.since.replace('{date}', shortDate(history.first_date)) : null}
       rows={(history?.recent ?? []).map((r) => ({
         id: r.id,
-        href: r.layaway_id ? `/pos/layaways/${r.layaway_id}` : `/pos/sales/${r.id}`,
+        href: saleHref(r),
         number: r.sale_number,
         date: shortDate(r.date),
         badge:

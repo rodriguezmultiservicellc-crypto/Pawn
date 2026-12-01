@@ -61,6 +61,7 @@ import { CustomerTextConsentPanel } from '@/components/comms/MessagesPanel'
 import StoreCreditPanel, {
   type StoreCreditEventView,
 } from '@/components/store-credit/StoreCreditPanel'
+import { saleHref } from '@/lib/pos/sale-href'
 import LoyaltyPanel, {
   type LoyaltyEventView,
 } from '@/components/loyalty/LoyaltyPanel'
@@ -145,6 +146,7 @@ export type CustomerRepairRow = {
 
 export type CustomerSaleRow = {
   id: string
+  layaway_id: string | null
   sale_number: string
   sale_kind: SaleKind
   status: SaleStatus
@@ -554,7 +556,7 @@ function CustomerSalesPanel({
           {sales.map((s) => (
             <li key={s.id}>
               <Link
-                href={`/pos/sales/${s.id}`}
+                href={saleHref(s)}
                 className="flex items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-background"
               >
                 <div className="font-mono text-xs text-foreground">

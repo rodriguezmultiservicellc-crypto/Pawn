@@ -8,6 +8,7 @@ import { customerSearchFilters } from '@/lib/customers/search'
 import { mergeNewest } from '@/lib/search/merge'
 import type { SaleKind, SaleStatus } from '@/types/database-aliases'
 import SaleHistoryContent, { type SaleHistoryRow } from './content'
+import { layawayIdOf } from '@/lib/pos/sale-href'
 
 /**
  * Sale history — every sale for the shop, newest first, with filters.
@@ -57,7 +58,7 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
   const { timezone } = await loadTenantRules(ctx.supabase, ctx.tenantId)
 
   const tenantId: string = ctx.tenantId
-  const SALE_COLUMNS = 'id, sale_number, sale_kind, status, total, paid_total, completed_at, created_at, customer_id, counterparty_name'
+  const SALE_COLUMNS = 'id, sale_number, sale_kind, status, total, paid_total, completed_at, created_at, customer_id, counterparty_name, layaways(id)'
   type ListedCustomer = { id: string; first_name: string; last_name: string }
   type ListedSale = {
     id: string
@@ -72,6 +73,7 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
     /** The name an imported (Lightspeed) sale carries instead of a customer. */
     counterparty_name: string | null
     customer: ListedCustomer | null
+    layaways: { id: string } | Array<{ id: string }> | null
   }
 
   /** The sales list with every filter but the search box applied. */
@@ -148,6 +150,7 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
     const c = s.customer
     return {
       id: s.id,
+      layaway_id: layawayIdOf(s.layaways),
       sale_number: s.sale_number ?? '',
       sale_kind: s.sale_kind as SaleKind,
       status: s.status as SaleStatus,

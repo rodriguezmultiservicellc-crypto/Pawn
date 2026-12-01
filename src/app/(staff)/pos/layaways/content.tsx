@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft } from '@phosphor-icons/react'
+import { ArrowLeft, Plus } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { LayawayStatusBadge } from '@/components/pos/Badges'
 import type { LayawayStatus } from '@/types/database-aliases'
@@ -86,7 +86,8 @@ export default function LayawayListContent({
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      {/* Same header as Sale history (Eddy, 2026-12-01: "make them the same"). */}
+      <div className="flex items-center gap-3">
         <Link
           href="/pos"
           className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
@@ -94,7 +95,17 @@ export default function LayawayListContent({
           <ArrowLeft size={14} weight="bold" />
           {t.pos.backToList}
         </Link>
-        <h1 className="text-lg font-semibold text-foreground">{t.pos.layaway.title}</h1>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-2xl font-bold">{t.pos.layaway.title}</h1>
+        <Link
+          href="/pos/sales/new"
+          className="inline-flex items-center gap-1 rounded-xl bg-gold px-4 py-2 font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg"
+        >
+          <Plus size={16} weight="bold" />
+          {t.nav.newSale}
+        </Link>
       </div>
 
       <div className="flex flex-wrap gap-2">

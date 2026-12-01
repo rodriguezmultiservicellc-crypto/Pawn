@@ -6,9 +6,11 @@ import { useI18n } from '@/lib/i18n/context'
 import { SaleStatusBadge } from '@/components/pos/Badges'
 import { formatMoney, formatNumber, shortDateTime } from '@/lib/format/money'
 import type { SaleKind, SaleStatus } from '@/types/database-aliases'
+import { saleHref } from '@/lib/pos/sale-href'
 
 export type SaleHistoryRow = {
   id: string
+  layaway_id: string | null
   sale_number: string
   sale_kind: SaleKind
   status: SaleStatus
@@ -176,7 +178,7 @@ export default function SaleHistoryContent({
               {rows.map((r) => (
                 <tr key={r.id} className="border-b border-border/60 hover:bg-background">
                   <td className="px-3 py-2 font-mono text-xs">
-                    <Link href={`/pos/sales/${r.id}`} className="text-blue hover:underline">
+                    <Link href={saleHref(r)} className="text-blue hover:underline">
                       {r.sale_number || '—'}
                     </Link>
                   </td>

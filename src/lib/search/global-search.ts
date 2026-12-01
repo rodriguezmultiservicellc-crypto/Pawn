@@ -28,6 +28,7 @@ import { customerSearchFilters } from '@/lib/customers/search'
 import { inventorySearchFilters } from '@/lib/inventory/search'
 import { containsPattern, mergeNewest } from '@/lib/search/merge'
 import type { LoanStatus, RepairStatus, SaleStatus, TenantRole } from '@/types/database-aliases'
+import { layawayIdOf } from '@/lib/pos/sale-href'
 
 const STAFF_ROLES: TenantRole[] = ['owner', 'chain_admin', 'manager', 'pawn_clerk', 'repair_tech', 'appraiser']
 const RESULT_LIMIT = 8
@@ -53,6 +54,8 @@ export type SearchRepair = {
 }
 export type SearchSale = {
   id: string
+  /** Set when the sale is a layaway: it opens the layaway page (saleHref). */
+  layaway_id: string | null
   sale_number: string
   customer: string | null
   total: number
@@ -199,7 +202,7 @@ export async function globalSearchAction(raw: string): Promise<GlobalSearchResul
   // POS (sales) ────────────────────────────────────────────────────────────
   const pos = (async (): Promise<Area<SearchSale> | null> => {
     if (!tenant?.has_retail) return null
-    const cols = 'id, sale_number, total, status, created_at'
+    const cols = 'id, sale_number, total, status, created_at, layaways(id)'
     let byName = supabase
       .from('sales')
       .select(`${cols}, customers!inner(first_name, last_name)`)
@@ -217,8 +220,9 @@ export async function globalSearchAction(raw: string): Promise<GlobalSearchResul
         .limit(FETCH),
       nameFilters.length ? byName.order('created_at', { ascending: false }).limit(FETCH) : Promise.resolve({ data: [] }),
     ])
-    const row = (s: { id: string; sale_number: string | null; total: number | string; status: string; created_at: string }, c: Person) => ({
+    const row = (s: { id: string; sale_number: string | null; total: number | string; status: string; created_at: string; layaways: { id: string } | Array<{ id: string }> | null }, c: Person) => ({
       id: s.id,
+      layaway_id: layawayIdOf(s.layaways),
       sale_number: s.sale_number ?? '',
       customer: personName(c),
       total: Number(s.total),

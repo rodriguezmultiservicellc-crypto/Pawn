@@ -7,6 +7,7 @@ import PosHomeContent, {
 import type { SaleKind, SaleStatus } from '@/types/database-aliases'
 import { r4, toMoney } from '@/lib/pos/cart'
 import { expectedDrawerCash, loadDrawerCash } from '@/lib/pos/drawer-cash'
+import { layawayIdOf } from '@/lib/pos/sale-href'
 
 export default async function PosHomePage() {
   const ctx = await getCtx()
@@ -37,7 +38,7 @@ export default async function PosHomePage() {
     .from('sales')
     .select(
       `id, sale_number, sale_kind, status, total, paid_total, completed_at,
-       created_at, customer_id,
+       created_at, customer_id, layaways(id),
        customer:customers(id, first_name, last_name)`,
     )
     .eq('tenant_id', ctx.tenantId)
@@ -83,6 +84,7 @@ export default async function PosHomePage() {
     }).customer
     return {
       id: s.id,
+      layaway_id: layawayIdOf(s.layaways),
       sale_number: s.sale_number ?? '',
       sale_kind: (s.sale_kind ?? 'retail') as SaleKind,
       status: s.status as SaleStatus,

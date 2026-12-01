@@ -19,6 +19,7 @@ import { DrawerCashBreakdown } from '@/components/pos/DrawerCashBreakdown'
 import type { DrawerCashLines } from '@/lib/pos/drawer-cash'
 import { closeRegisterAction, openRegisterAction } from './actions'
 import type { SaleKind, SaleStatus } from '@/types/database-aliases'
+import { saleHref } from '@/lib/pos/sale-href'
 
 export type PosHomeOpenSession = {
   id: string
@@ -34,6 +35,7 @@ export type PosHomeOpenSession = {
 
 export type PosHomeRecentSale = {
   id: string
+  layaway_id: string | null
   sale_number: string
   sale_kind: SaleKind
   status: SaleStatus
@@ -211,11 +213,7 @@ function RecentSalesPanel({ rows }: { rows: PosHomeRecentSale[] }) {
           {rows.map((r) => (
             <li key={r.id}>
               <Link
-                href={
-                  r.sale_kind === 'layaway'
-                    ? `/pos/sales/${r.id}`
-                    : `/pos/sales/${r.id}`
-                }
+                href={saleHref(r)}
                 className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-background"
               >
                 <div className="font-mono text-xs text-foreground">{r.sale_number}</div>

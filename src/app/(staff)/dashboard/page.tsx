@@ -12,6 +12,7 @@ import { loadPledgeAlert } from '@/lib/counts/server'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { chargeModelOf } from '@/lib/jurisdictions/rules'
 import { loadLoanMoneyEvents } from '@/lib/pawn/load-money-events'
+import { layawayIdOf, saleHref } from '@/lib/pos/sale-href'
 
 
 export default async function DashboardPage() {
@@ -128,6 +129,7 @@ export default async function DashboardPage() {
   let todayRevenue = 0
   type SaleFeedRow = {
     id: string
+    layaways: { id: string } | Array<{ id: string }> | null
     sale_number: string | null
     total: number | string | null
     completed_at: string | null
@@ -151,7 +153,7 @@ export default async function DashboardPage() {
         .gte('completed_at', todayStartIso),
       ctx.supabase
         .from('sales')
-        .select('id, sale_number, total, completed_at')
+        .select('id, sale_number, total, completed_at, layaways(id)')
         .eq('tenant_id', ctx.tenantId)
         .is('deleted_at', null)
         .eq('status', 'completed')
@@ -291,7 +293,7 @@ export default async function DashboardPage() {
       subtitle: null as string | null,
       amount: s.total == null ? null : Number(s.total),
       occurredAt: s.completed_at ?? '',
-      href: `/pos/sales/${s.id}`,
+      href: saleHref({ id: s.id, layaway_id: layawayIdOf(s.layaways) }),
     })),
     ...recentLoanEvents.map((e) => {
       const ticket = e.loan?.ticket_number ?? ''

@@ -8,6 +8,7 @@ import {
 } from '@/lib/supabase/storage'
 import CustomerDetail, { type CustomerDocumentItem } from './content'
 import { canMergeCustomers } from '@/lib/customers/merge'
+import { layawayIdOf } from '@/lib/pos/sale-href'
 import type { OfacScreeningView } from '@/components/customers/OfacPanel'
 import type { OfacMatch } from '@/lib/compliance/ofac/match'
 import { loadConsentHistory, loadTextConsent } from '@/lib/comms/messages-panel'
@@ -167,7 +168,7 @@ export default async function CustomerDetailPage(props: {
     ? await ctx.supabase
         .from('sales')
         .select(
-          'id, sale_number, sale_kind, status, total, completed_at, created_at',
+          'id, sale_number, sale_kind, status, total, completed_at, created_at, layaways(id)',
         )
         .eq('customer_id', id)
         .is('deleted_at', null)
@@ -397,6 +398,7 @@ export default async function CustomerDetailPage(props: {
       }))}
       sales={(saleRows ?? []).map((s) => ({
         id: s.id,
+        layaway_id: layawayIdOf(s.layaways),
         sale_number: s.sale_number ?? '',
         sale_kind: s.sale_kind as SaleKind,
         status: s.status as SaleStatus,

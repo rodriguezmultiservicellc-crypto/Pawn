@@ -21,6 +21,7 @@ import { StatusBadge } from '@/components/repair/StatusBadge'
 import { SaleStatusBadge } from '@/components/pos/Badges'
 import { globalSearchAction, type GlobalSearchResult } from '@/lib/search/global-search'
 import type { LoanStatus } from '@/types/database-aliases'
+import { saleHref } from '@/lib/pos/sale-href'
 
 type Tab = 'pos' | 'pawns' | 'repairs' | 'customers' | 'inventory'
 /** The order Eddy drew them in. */
@@ -252,7 +253,7 @@ function Results({ tab, result, onPick }: { tab: Tab; result: GlobalSearchResult
   } else if (tab === 'pos' && result.pos) {
     seeAll = `/pos/sales?q=${q}`
     body = result.pos.rows.map((s) => (
-      <Link key={s.id} href={`/pos/sales/${s.id}`} onClick={onPick} className={row}>
+      <Link key={s.id} href={saleHref(s)} onClick={onPick} className={row}>
         <span className="min-w-0 truncate">
           <span className="font-mono font-bold text-foreground">{s.sale_number}</span>{' '}
           <span className="text-foreground">{s.customer ?? ts.walkIn}</span>
