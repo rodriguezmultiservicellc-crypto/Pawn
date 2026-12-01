@@ -32,7 +32,7 @@ export async function loadShopLogo(tenantId: string): Promise<string | null> {
 }
 
 /** A logo is never printed larger than ~2 in: 600 px on its long side. */
-export const LOGO_PRINT_SIDE = 600
+const LOGO_PRINT_SIDE = 600
 
 /**
  * The logo at print size (PNG keeps a clear background; a JPEG stays a

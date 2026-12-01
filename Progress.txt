@@ -60,7 +60,39 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 87 (2026-11-30, saved ~21:00), items 728-733.
+  Last session:   Session 88 (2026-11-30, saved ~20:30 ET), items 734-739.
+                  Context budget at save: very high (START FRESH).
+                  TWO MIGRATIONS, APPLIED TO THE LIVE DB after a rolled-back
+                  dry run each, no RLS policy touched: 0150 (private
+                  brand-assets bucket + tenants.logo_path), 0151 ([BUG] the
+                  pawn-category seed broke EVERY new shop since 0038).
+                  CLAUDE.md rule 41 (logo) + rule 40 note. main ==
+                  feature/sol-pawn-brief. Nothing is half-built.
+                  LIVE DATA: Eddy's Jewelers' logo uploaded and shrunk to
+                  600 px (491 KB). NEW SHOP "Eddy's Jewelers — TEST"
+                  (9ada0b10-2166-4c97-8c41-cafed63ae232): Eddy owner, US-FL,
+                  America/New_York, both tax lines (7.5%), both layaway terms,
+                  logo copied, share_market_data / public pages OFF, no
+                  customers / sales / layaways — for a from-zero Lightspeed
+                  import test. NOTHING was deleted in Eddy's Jewelers (Eddy
+                  chose the test shop over wiping sales; rule 2).
+                  !! TWILIO: Luna Azul's Twilio SID / token / number are STILL
+                  LIVE in Eddy's Jewelers (rule 17 test; "keep, I'll handle it").
+                  !! TESTING MODE: Lightspeed is still the book for layaways —
+                  take layaway payments in LIGHTSPEED only and re-import.
+                  ACTIVE FILES: src/lib/branding/{logo,logo-server,fit-logo}.ts,
+                  src/components/settings/ShopLogoCard.tsx,
+                  src/app/(staff)/settings/general/logo-actions.ts,
+                  src/app/api/shop-logo/[tenantId]/route.ts,
+                  src/lib/pdf/shop-logo.tsx, src/lib/pos/receipt-html.ts,
+                  src/app/(staff)/pos/layaways/[id]/{page,content}.tsx,
+                  patches/0150-0151.
+                  RESUME POINT: nothing half-built. Eddy switches to the TEST
+                  shop and runs the Lightspeed import from zero (expect ~9,827
+                  sales, 77 layaways moved, 62 customers created). Ask whether
+                  the Twilio test is done (remove creds + rule 17 line).
+
+  Session 87 (2026-11-30, saved ~21:00), items 728-733.
                   Context budget at save: very high (START FRESH).
                   FIVE MIGRATIONS, ALL APPLIED TO THE LIVE DB after a
                   rolled-back dry run each, no RLS policy touched:
@@ -2037,12 +2069,66 @@ sessions are there.)
 
   733. TESTS: lightspeed-sales.test.ts (24). Suite 1,508 passed.
 
+--- Session 88 (2026-11-30) — Shop logo on documents; Lightspeed receipt on layaways; TEST shop ---
+
+  734. SHOP LOGO ON EVERY CUSTOMER DOCUMENT (5350f9b, 0150, CLAUDE.md rule
+       41; Eddy: "company logos are not in any invoice"). tenants.logo_url
+       existed but nothing set it and no document used it. Settings >
+       General > Shop logo (ShopLogoCard, logo-actions.ts; owner /
+       chain_admin): PNG / JPEG by magic bytes (sniffLogoType), private
+       brand-assets bucket, tenants.logo_path, service role only.
+       loadShopLogo -> data URI: PdfShopLogo in the sale receipt, repair
+       ticket, custom quote, buy receipt and appraisal PDFs; logoImgHtml on
+       the letter + thermal sale receipt (receipt-data carries logo), pawn
+       payment receipt (one + Pay together) and payment history. Public
+       pages: logo_url = /api/shop-logo/<tenant>?v=<n> (serves only that
+       shop's file; bucket stays private). Pawn / purchase ticket (state
+       form) untouched. logo.test.ts (4) + a PDF render with / without.
+
+  735. LOGO SIZE (b000c10, b6ee1c2, 1d864db): thermal logo fixed 16 mm tall,
+       centered (Eddy's square 1254 px logo was too big). Eddy's file was
+       1.6 MB (refused at 1 MB): fitLogoForUpload shrinks in the browser
+       (800 px PNG, then 600/400, JPEG on white last); the server shrinks
+       again with sharp to 600 px (shrinkLogo) because every receipt embeds
+       it — the stored 991 KB logo made each receipt page 1.3 MB. Eddy's
+       stored logo re-shrunk 991 -> 491 KB. Eddy confirmed imported
+       Lightspeed receipts print (the audit log showed the route rendering;
+       the heavy page was the slow part).
+
+  736. MOVED LAYAWAY SHOWS ITS LIGHTSPEED RECEIPT (5350f9b; Eddy: "doesn't
+       show the Lightspeed invoice or control number"): lightspeedReceiptOf
+       (legacy_ref) -> "Lightspeed receipt 9610 · 2026-10-03" under the
+       layaway number (L-000025), "Lightspeed 9610" in the Layaways list,
+       the sale link shows its number.
+
+  737. WIPE DECLINED -> TEST SHOP: Eddy first asked to delete every sale and
+       layaway (imported + own) to re-test the import, answered the
+       confirmation, then chose "create a new agency" instead. NOTHING
+       deleted. "Eddy's Jewelers — TEST" (9ada0b10-…) created with
+       create_tenant_with_owner as Eddy; jurisdiction, timezone, tax lines,
+       layaway terms and logo copied; market data + public pages off.
+
+  738. [BUG] NO NEW SHOP COULD BE CREATED (65f7cd0, 0151): patches/0038
+       replaced UNIQUE (tenant_id, slug) on pawn_intake_categories with
+       (tenant_id, COALESCE(parent_id, 0-uuid), slug), but
+       seed_pawn_intake_categories (run by the tenant insert trigger) still
+       said ON CONFLICT (tenant_id, slug) -> every create_tenant_with_owner
+       raised (Admin > Tenants > New included). The seed now names the
+       index expression. Dry run created + rolled back a shop (23
+       categories) before applying.
+
+  739. TESTS: suite 1,513 passed.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    Session 88 — Eddy runs the Lightspeed import from zero in the TEST shop
+    (switch shop at the top bar) and checks sales, layaways, customers,
+    receipts with the logo. Eddy's Jewelers keeps its imported data; it was
+    not wiped.
     Session 87 — Eddy re-imports a newer Lightspeed sales export and checks
     the layaway sync preview. While testing, layaway payments are taken in
     Lightspeed only. The 59 customers created from Lightspeed names need
