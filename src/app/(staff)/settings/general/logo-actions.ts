@@ -7,6 +7,7 @@ import { requireRoleInTenant } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { LOGO_BUCKET, LOGO_MAX_BYTES, logoPath, logoPublicUrl, sniffLogoType } from '@/lib/branding/logo'
+import { shrinkLogo } from '@/lib/branding/logo-server'
 
 /** Who sets the shop's logo: the same people who edit its name (General). */
 const LOGO_ROLES = ['owner', 'chain_admin'] as const
@@ -15,7 +16,7 @@ export type LogoActionResult = { ok: true; logoUrl: string | null } | { ok: fals
 
 /**
  * Settings → General: upload the shop's logo (patches/0150). PNG or JPEG,
- * up to 1 MB, checked by its bytes. Stored in the private brand-assets
+ * up to 1 MB, checked by its bytes, shrunk to print size (600 px). Stored in the private brand-assets
  * bucket with the service role, after the role check (rule 10); the old
  * file is removed.
  */
@@ -29,9 +30,11 @@ export async function uploadLogoAction(formData: FormData): Promise<LogoActionRe
   const file = formData.get('logo')
   if (!(file instanceof Blob) || file.size === 0) return { ok: false, error: 'no_file' }
   if (file.size > LOGO_MAX_BYTES) return { ok: false, error: 'too_large' }
-  const bytes = new Uint8Array(await file.arrayBuffer())
-  const type = sniffLogoType(bytes)
+  const original = new Uint8Array(await file.arrayBuffer())
+  const type = sniffLogoType(original)
   if (!type) return { ok: false, error: 'bad_type' }
+  // Print size: every receipt embeds it (see shrinkLogo).
+  const bytes = (await shrinkLogo(original, type)) ?? original
 
   const admin = createAdminClient()
   const { data: before } = await admin.from('tenants').select('logo_path').eq('id', tenantId).maybeSingle()
