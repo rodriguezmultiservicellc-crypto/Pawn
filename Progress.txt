@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 91 (2026-12-01, saved ~18:00 ET), items 758-771.
+  Last session:   Session 91 (2026-12-01, saved ~18:30 ET), items 758-772.
                   LATEST: 30373 tags print STRAIGHT to the DYMO LabelWriter 450
                   through DYMO Connect (f0864e4) — Eddy's first test print
                   landed on the head with "Head at the other end" ON; content
