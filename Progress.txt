@@ -60,38 +60,37 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 89 (2026-11-30, saved ~23:30 ET), items 740-742.
-                  ONE MIGRATION, APPLIED TO THE LIVE DB after a rolled-back
-                  dry run, no RLS policy touched: 0152 (Live Sale + [BUG]
-                  counter could sell a piece reserved by an online checkout).
-                  Pushed: 6d2029d (Live Sale), 281fb74 (Settings > Imports).
+  Last session:   Session 89 (2026-11-30 -> 2026-12-01, saved ~00:40 ET),
+                  items 740-747. Context budget at save: very high (START FRESH).
+                  SEVEN MIGRATIONS, ALL APPLIED TO THE LIVE DB after a
+                  rolled-back dry run each, no existing RLS policy touched (new
+                  tables RLS on, NO policy): 0152 Live Sale, 0153-0154 FFL gun
+                  log, 0155-0156 Firearm inventory category, 0157 police hold,
+                  0158 4473 before redemption. CLAUDE.md rules 42-43.
                   main == feature/sol-pawn-brief. Nothing is half-built.
-                  LATER SAME SESSION: FFL BUILT + PUSHED (f4dd95f), patches
-                  0153-0154 applied after rolled-back dry runs; CLAUDE.md rules
-                  42-43. Gaps left: importer field not on the pawn intake
-                  popup (fix by correction), FL waiting period not enforced,
-                  /buy/new (non-FL) has no firearm capture, a returned firearm
-                  sale is not re-booked. FFL menu shows only with
-                  tenants.has_firearms on (Settings > Pawn categories).
-                  (Original plan:) sidebar group "FFL" with
-                  Gun log, Transfer in, Transfer out. Shop has NO FFL yet
-                  (build ahead of the license). Entries AUTOMATIC from the
-                  counter (firearm pawn / buy = acquisition; redemption,
-                  sale, transfer out = disposition), never deleted, corrected
-                  with a reason. Transfer out = to another FFL only (their
-                  FFL number, name, address, license copy). Per-shop switch
-                  tenants.has_ffl, off by default. Design 27 CFR 478.125(e)
-                  fields + ATF Rul. 2016-1 (electronic book) before building;
-                  show Eddy the design first.
-                  ACTIVE FILES: patches/0152-live-sale.sql,
-                  src/lib/store/{live,live-orders,orders}.ts,
-                  src/app/(staff)/pos/live/*, src/components/store/CheckoutForm.tsx,
-                  src/app/(staff)/settings/import/{page,content}.tsx.
-                  RESUME POINT: design the FFL gun log (bound-book fields,
-                  which counter events write which entries, transfer in/out
-                  screens) and show it to Eddy before migration 0153.
-                  Live Sale not yet tested with a real card; Eddy's
-                  Jewelers ship_flat_rate is $0.
+                  LIVE DATA: tenants.has_firearms ON for Eddy's Jewelers (audit
+                  row). Test rows Eddy made while trying it: a police hold
+                  (agency "gfddgf") and a firearm pawn ("fdsa afds") redeemed
+                  BEFORE 0158 - its gun-log line #3 waits for Release firearm
+                  (4473 + NICS) on that ticket.
+                  !! TWILIO: Luna Azul's Twilio creds STILL live in Eddy's
+                  Jewelers (rule 17 test; "keep, I'll handle it").
+                  !! TESTING MODE: Lightspeed is still the book for layaways.
+                  ACTIVE FILES: patches/0152-0158, src/lib/ffl/{firearm,server}.ts,
+                  src/app/(staff)/ffl/*, src/components/ffl/*,
+                  src/lib/pawn/police-hold.ts, src/components/pawn/PoliceHold*.tsx,
+                  src/app/(staff)/pawn/[id]/{actions,police-hold-actions}.ts,
+                  src/app/(staff)/reports/police-report/*,
+                  src/app/(staff)/pos/live/*, src/lib/store/live*.ts.
+                  RESUME POINT: nothing half-built. Eddy clicks through the new
+                  screens (police hold place / release / list filter / report;
+                  firearm pawn warning + 4473 before redeem; FFL gun log and
+                  transfers; Live sale with a real card) and reports what to
+                  change. Ask about the Twilio test. Open gaps: FL firearm
+                  waiting period not enforced; /buy/new (non-FL) has no firearm
+                  capture; a returned firearm sale is not re-booked; the
+                  LeadsOnline file has no hold field (holds = their own CSV);
+                  "Paid on TikTok" waits for the TikTok Shop API.
 
   Session 88 (2026-11-30, saved ~20:30 ET), items 734-739.
                   Context budget at save: very high (START FRESH).
@@ -2181,6 +2180,34 @@ sessions are there.)
        Import buttons on Inventory / Sale history and the sidebar entry
        removed. xPawn pawn tickets shown as "done with Sol support" (the
        importer is still the CLI script). Tests 1,520 passed; build green.
+  743. FFL GUN LOG (f4dd95f, patches/0153-0154) — sidebar FFL > Gun log /
+       Transfer in / Transfer out (tenants.has_firearms). ffl_book one line
+       per firearm, written only by triggers / ffl_* functions; corrections
+       via ffl_book_correct (old / new / reason). CSV + PDF export, license
+       number / type / expiry. [BUG caught in dry run] ffl_transfer_in
+       failed without a cost (cost_basis NOT NULL) - fixed in 0154. A buy
+       withdrawn mid-way voids its line (0154).
+  744. FIREARMS: IMPORTER + CATEGORY + PAWN WARNING (2fda2d9, 0155-0156) —
+       Importer field in the pawn popup (through snapshot, ticket, book);
+       inventory category 'firearm' (SKU GUN-), a firearm is always filed
+       Firearm and nothing else can be (trigger inventory_firearm_category);
+       New pawn warns before issuing a firearm ticket (4473 + NICS at pickup,
+       only the pledgor, denied = no release).
+  745. POLICE HOLD (4ddd7ea, f82994e, a58f102, 67be46b; patches/0157) —
+       loan_police_holds (agency/jurisdiction + badge required, officer,
+       case, item, notes; released once by owner/manager with a reason;
+       append-only). Active hold: trigger refuses redeemed / forfeited;
+       app refuses closing payment / Redeem / Forfeit (buttons off); portal
+       no payoff link; online payoff flagged for refund. Panel on the ticket,
+       red badge + "On police hold" filter on the Pawns list, Police holds
+       section + CSV on Reports > Police report (NOT in the LeadsOnline XML).
+       Data: has_firearms ON for Eddy's Jewelers.
+  746. 4473 BEFORE REDEMPTION (464514e, patches/0158) — Eddy: the form must
+       be filled before redeeming. ffl_redemption_checks recorded on the
+       OPEN ticket; trigger on 'redeemed' refuses without one and writes the
+       disposition; app checks first (needsFirearmCheck); portal refuses
+       payoff on a firearm ticket; webhook flags an online payoff for refund.
+  747. TESTS 1,525 passed; build green after each commit.
 
 ================================================================================
 PENDING — NEXT UP
@@ -2188,10 +2215,11 @@ PENDING — NEXT UP
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
-    Session 89 — FFL: design the gun log (Gun log / Transfer in / Transfer
-    out, decisions in the RESUME block) and show Eddy before 0153. Eddy
-    tests Live Sale with a real card (set a shipping rate first if wanted).
-    Offered: make the xPawn pawn-ticket import an in-app wizard.
+    Session 89 — Eddy clicks through police hold, firearm pawn warning +
+    4473 before redeem, FFL gun log / transfers, Live sale (real card), and
+    the Settings > Imports page; fix what he reports. Release firearm line
+    #3 on the test ticket redeemed before 0158.
+    Offered (Session 89): make the xPawn pawn-ticket import an in-app wizard.
     Session 88 — Eddy runs the Lightspeed import from zero in the TEST shop
     (switch shop at the top bar) and checks sales, layaways, customers,
     receipts with the logo. Eddy's Jewelers keeps its imported data; it was
