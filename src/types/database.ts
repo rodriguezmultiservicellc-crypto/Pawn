@@ -9515,6 +9515,298 @@ export type Database = {
         }
         Relationships: []
       }
+      xpawn_import_events: {
+        Row: {
+          amount: number | null
+          event_type: string
+          fees_paid: number
+          interest_paid: number
+          legacy_ref: string
+          new_due_date: string | null
+          notes: string | null
+          occurred_at: string
+          payment_method: string | null
+          principal_paid: number
+          run_id: string
+          ticket_key: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          event_type: string
+          fees_paid: number
+          interest_paid: number
+          legacy_ref: string
+          new_due_date?: string | null
+          notes?: string | null
+          occurred_at: string
+          payment_method?: string | null
+          principal_paid: number
+          run_id: string
+          ticket_key: number
+        }
+        Update: {
+          amount?: number | null
+          event_type?: string
+          fees_paid?: number
+          interest_paid?: number
+          legacy_ref?: string
+          new_due_date?: string | null
+          notes?: string | null
+          occurred_at?: string
+          payment_method?: string | null
+          principal_paid?: number
+          run_id?: string
+          ticket_key?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xpawn_import_events_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "xpawn_import_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xpawn_import_items: {
+        Row: {
+          category: string
+          color: string | null
+          created_at: string | null
+          description: string
+          electronic_brand: string | null
+          electronic_model: string | null
+          electronic_serial: string | null
+          est_value: number
+          firearm_action_type: string | null
+          firearm_caliber: string | null
+          firearm_finish: string | null
+          firearm_make: string | null
+          firearm_model: string | null
+          firearm_serial_number: string | null
+          firearm_type: string | null
+          gemstone_description: string | null
+          jewelry_size: string | null
+          karat: number | null
+          legacy_key: number
+          metal_type: string | null
+          pawn_category_slug: string | null
+          pawn_subcategory_slug: string | null
+          position: number
+          run_id: string
+          ticket_key: number
+          tool_brand: string | null
+          tool_model: string | null
+          unique_marks: string | null
+          weight_grams: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          color?: string | null
+          created_at?: string | null
+          description: string
+          electronic_brand?: string | null
+          electronic_model?: string | null
+          electronic_serial?: string | null
+          est_value: number
+          firearm_action_type?: string | null
+          firearm_caliber?: string | null
+          firearm_finish?: string | null
+          firearm_make?: string | null
+          firearm_model?: string | null
+          firearm_serial_number?: string | null
+          firearm_type?: string | null
+          gemstone_description?: string | null
+          jewelry_size?: string | null
+          karat?: number | null
+          legacy_key: number
+          metal_type?: string | null
+          pawn_category_slug?: string | null
+          pawn_subcategory_slug?: string | null
+          position: number
+          run_id: string
+          ticket_key: number
+          tool_brand?: string | null
+          tool_model?: string | null
+          unique_marks?: string | null
+          weight_grams?: number | null
+        }
+        Update: {
+          category?: string
+          color?: string | null
+          created_at?: string | null
+          description?: string
+          electronic_brand?: string | null
+          electronic_model?: string | null
+          electronic_serial?: string | null
+          est_value?: number
+          firearm_action_type?: string | null
+          firearm_caliber?: string | null
+          firearm_finish?: string | null
+          firearm_make?: string | null
+          firearm_model?: string | null
+          firearm_serial_number?: string | null
+          firearm_type?: string | null
+          gemstone_description?: string | null
+          jewelry_size?: string | null
+          karat?: number | null
+          legacy_key?: number
+          metal_type?: string | null
+          pawn_category_slug?: string | null
+          pawn_subcategory_slug?: string | null
+          position?: number
+          run_id?: string
+          ticket_key?: number
+          tool_brand?: string | null
+          tool_model?: string | null
+          unique_marks?: string | null
+          weight_grams?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xpawn_import_items_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "xpawn_import_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xpawn_import_loans: {
+        Row: {
+          action: string | null
+          created_at: string
+          current_status: string | null
+          customer_key: number
+          due_date: string
+          final_number: string | null
+          flags: string[]
+          issue_date: string
+          legacy_key: number
+          min_charge: number | null
+          notes: string | null
+          pickup_customer_key: number | null
+          principal: number
+          rate: number
+          run_id: string
+          status: string
+          ticket_number: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          action?: string | null
+          created_at: string
+          current_status?: string | null
+          customer_key: number
+          due_date: string
+          final_number?: string | null
+          flags?: string[]
+          issue_date: string
+          legacy_key: number
+          min_charge?: number | null
+          notes?: string | null
+          pickup_customer_key?: number | null
+          principal: number
+          rate: number
+          run_id: string
+          status: string
+          ticket_number: string
+          updated_at: string
+        }
+        Update: {
+          action?: string | null
+          created_at?: string
+          current_status?: string | null
+          customer_key?: number
+          due_date?: string
+          final_number?: string | null
+          flags?: string[]
+          issue_date?: string
+          legacy_key?: number
+          min_charge?: number | null
+          notes?: string | null
+          pickup_customer_key?: number | null
+          principal?: number
+          rate?: number
+          run_id?: string
+          status?: string
+          ticket_number?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xpawn_import_loans_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "xpawn_import_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xpawn_import_runs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          finished_at: string | null
+          id: string
+          plan: Json | null
+          rate_approximated: number
+          result: Json | null
+          skipped: NonNullable<Json>
+          skipped_open: NonNullable<Json>
+          source: NonNullable<Json>
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          finished_at?: string | null
+          id?: string
+          plan?: Json | null
+          rate_approximated?: number
+          result?: Json | null
+          skipped?: NonNullable<Json>
+          skipped_open?: NonNullable<Json>
+          source?: NonNullable<Json>
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          finished_at?: string | null
+          id?: string
+          plan?: Json | null
+          rate_approximated?: number
+          result?: Json | null
+          skipped?: NonNullable<Json>
+          skipped_open?: NonNullable<Json>
+          source?: NonNullable<Json>
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xpawn_import_runs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xpawn_import_runs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       public_catalog_items: {
@@ -10635,6 +10927,47 @@ export type Database = {
           p_weight_grams?: number
         }
         Returns: undefined
+      }
+      xpawn_import_apply: {
+        Args: {
+          p_actor: string
+          p_dry: boolean
+          p_from: number
+          p_run: string
+          p_tenant: string
+          p_to: number
+        }
+        Returns: Json
+      }
+      xpawn_import_finish: {
+        Args: {
+          p_actor: string
+          p_leave_out: boolean
+          p_run: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      xpawn_import_plan: {
+        Args: { p_run: string; p_tenant: string }
+        Returns: Json
+      }
+      xpawn_import_stage_add: {
+        Args: {
+          p_events: Json
+          p_items: Json
+          p_loans: Json
+          p_rate_approximated: number
+          p_run: string
+          p_skipped: Json
+          p_skipped_open: Json
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      xpawn_import_start: {
+        Args: { p_actor: string; p_source: Json; p_tenant: string }
+        Returns: string
       }
     }
     Enums: {

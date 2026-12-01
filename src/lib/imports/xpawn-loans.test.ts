@@ -9,7 +9,11 @@ import {
   shopDate,
   weightGrams,
   type XRow,
+  excelSerialToInstant,
+  normalizeXpawnDates,
+  mapXpawnChunk,
 } from './xpawn-loans'
+import { detectXpawnFile, missingXpawnColumns, pickXpawnColumns } from './xpawn-files'
 
 const opts = { timezone: 'America/New_York', rateCap: 0.25, minChargeCap: 5 }
 
@@ -274,5 +278,84 @@ describe('items', () => {
     expect(mapMetal('', '')).toBeNull()
     expect(weightGrams(10, 'Dwt')).toBe(15.5517)
     expect(weightGrams(0, 'Grams')).toBeNull()
+  })
+})
+
+describe('the files', () => {
+  it('tells the three exports apart by their columns', () => {
+    expect(detectXpawnFile(['Ticket Key', 'Ticket No', 'Ticket Type', 'Amount'])).toBe('tickets')
+    expect(detectXpawnFile(['Key', 'TicketKey', 'Net Payment'])).toBe('payments')
+    expect(detectXpawnFile(['Item Key', 'Ticket Key', 'Category Code'])).toBe('items')
+    expect(detectXpawnFile(['First Name', 'Last Name'])).toBeNull()
+  })
+  it('keeps only the mapped columns, every repeat of a stone column included', () => {
+    const s = pickXpawnColumns('items', ['Item Key', 'Junk', 'Color', 'Qty', 'Color'], [[1, 'x', 'Red', 2, 'Blue'], [null, null, '', null, null]])
+    expect(s).toEqual({ header: ['Item Key', 'Color', 'Qty', 'Color'], rows: [[1, 'Red', 2, 'Blue']] })
+    expect(missingXpawnColumns('payments', ['Key', 'TicketKey'])).toContain('Net Payment')
+  })
+})
+
+describe('spreadsheet date numbers', () => {
+  it('are the shop wall clock, whatever the reader timezone', () => {
+    // 46343.6353 = 2026-11-17 15:14:50 on the shop clock = 20:14:50 UTC (EST).
+    expect(excelSerialToInstant(46343.635300925926, 'America/New_York')).toBe('2026-11-17T20:14:50.000Z')
+    // Summer: EDT is UTC-4.
+    expect(excelSerialToInstant(46203.5, 'America/New_York')).toBe('2026-06-30T16:00:00.000Z')
+    expect(excelSerialToInstant(0, 'America/New_York')).toBeNull()
+  })
+  it('a date-only number stays on its day for shopDate', () => {
+    const iso = excelSerialToInstant(46352, 'America/New_York')
+    expect(shopDate(iso, 'America/New_York')).toBe('2026-11-26')
+  })
+  it('only numbers in date columns are converted', () => {
+    const s = normalizeXpawnDates('tickets', { header: ['Issue Date', 'Creation Timestamp', 'Amount'], rows: [['11/17/2026', 46343.5, 300]] }, 'America/New_York')
+    expect(s.rows[0]).toEqual(['11/17/2026', '2026-11-17T17:00:00.000Z', 300])
+  })
+})
+
+describe('mapXpawnChunk', () => {
+  const sheet = (rows: XRow[]): { header: string[]; rows: unknown[][] } => {
+    const header = [...new Set(rows.flatMap((r) => Object.keys(r)))]
+    return { header, rows: rows.map((r) => header.map((h) => r[h] ?? null)) }
+  }
+  const itemHeader = ['Item Key', 'Ticket Key', 'Item No.', 'Category Code', 'Public Description', 'Cost']
+
+  it('maps whole tickets with their payments and items, and counts what it leaves out', () => {
+    const r = mapXpawnChunk(
+      {
+        tickets: sheet([
+          ticket(),
+          ticket({ 'Ticket Key': 101, 'Ticket No': 15665, 'Ticket Type': 0 }),
+          ticket({ 'Ticket Key': 102, 'Ticket No': 15666, Amount: 0, Active: true }),
+        ]),
+        payments: sheet([{ ...payment(), TicketKey: 100 }, { ...payment({ Key: 2 }), TicketKey: 101 }]),
+        items: {
+          header: itemHeader,
+          rows: [
+            [2, 100, 2, 'CHAIN', 'Rope chain', 50],
+            [1, 100, 1, 'RING', 'Band', 80],
+            [3, 101, 1, 'RING', 'Bought ring', 10],
+          ],
+        },
+      },
+      opts,
+    )
+    expect(r.loans.map((l) => l.legacy_key)).toEqual([100])
+    expect(r.events.map((e) => e.event_type)).toEqual(['issued', 'payment', 'extension'])
+    expect(r.items.map((i) => [i.legacy_key, i.position])).toEqual([[1, 0], [2, 1]])
+    expect(r.skipped).toEqual({ buy: 1, no_amount: 1 })
+    expect(r.skippedOpen).toEqual([{ ticket: '15666', reason: 'no_amount' }])
+  })
+
+  it('turns spreadsheet date numbers into the shop day before mapping', () => {
+    const r = mapXpawnChunk(
+      {
+        tickets: sheet([ticket({ 'Creation Timestamp': 46343.635300925926, 'Update Timestamp': 46343.635300925926 })]),
+        payments: { header: ['TicketKey'], rows: [] },
+        items: { header: itemHeader, rows: [] },
+      },
+      opts,
+    )
+    expect(r.loans[0].created_at).toBe('2026-11-17T20:14:50.000Z')
   })
 })

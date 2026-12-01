@@ -306,11 +306,26 @@ Never kill node processes by image name — always by PID.
     `xpawn:pay:35063[:ext|:red]`); NULL for anything written in Pawn.
     Eddy's Jewelers' xPawn book (2004 → 2026-11-17) was loaded on
     2026-11-23: 12,782 loans, 20,563 items, 83,998 events.
-    - The importer is `scripts/import-xpawn-loans.mjs` (stage → dry-run →
-      commit) over the pure, tested mapping in
-      `src/lib/imports/xpawn-loans.ts`. The conversion is ONE transaction
-      that checks its own totals against the files and aborts on any
-      difference. Running it again writes nothing.
+    - The importer is the wizard Settings > Import > xPawn > Pawn tickets
+      (`/settings/import/pawn-loans` → `/api/imports/xpawn-loans`,
+      patches/0161; the old script is gone). The browser reads the three
+      .xls in a Web Worker and sends whole tickets; the server maps them
+      with the pure, tested `mapXpawnChunk` (`src/lib/imports/xpawn-loans.ts`
+      — date NUMBERS become the SHOP's wall clock there, never the
+      browser's) into `xpawn_import_*` staging tables. Then
+      `xpawn_import_plan` → a TEST RUN of every batch (`xpawn_import_apply`
+      p_dry: written, every trigger checked, rolled back) → the real
+      batches → `xpawn_import_finish` (counter, files-vs-database check,
+      audit). Batches, because the API stops a statement at 8 s: each is one
+      transaction and legacy_ref makes a stopped run resumable.
+    - Running it again with NEWER files brings an imported ticket up to
+      date (new payments, status, due date, closing time) ONLY when Sol
+      Pawn never touched it; anything else is REPORTED, never rewritten
+      (flags in the plan). A ticket whose old customer is not in Sol Pawn
+      waits for the customer import, or is left out when the shop ticks
+      it — never linked to anyone else. `loans.updated_at` keeps the
+      file's closing time only under `app.xpawn_import_write`, set by
+      `xpawn_import_apply` alone.
     - Old tickets keep the number printed on the customer's paper ticket
       (`15664`, no prefix). New tickets continue the count as
       `PT-015665` — the two can never collide.

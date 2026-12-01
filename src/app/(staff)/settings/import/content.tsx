@@ -5,8 +5,8 @@ import { ArrowLeft, ArrowRight, Database, FileCsv, Storefront } from '@phosphor-
 import { useI18n } from '@/lib/i18n/context'
 
 type Kind = 'customers' | 'inventory' | 'sales' | 'pawnLoans'
-/** href = an import wizard; null = done with Sol support (no screen yet). */
-type Entry = { kind: Kind; href: string | null }
+/** href = the import wizard. */
+type Entry = { kind: Kind; href: string }
 type Source = { id: 'xpawn' | 'lightspeed' | 'csv'; icon: React.ReactNode; entries: Entry[] }
 
 export default function ImportHubContent({ hasRetail, hasPawn }: { hasRetail: boolean; hasPawn: boolean }) {
@@ -19,7 +19,7 @@ export default function ImportHubContent({ hasRetail, hasPawn }: { hasRetail: bo
       icon: <Database size={20} />,
       entries: [
         { kind: 'customers', href: '/settings/import/customers' },
-        ...(hasPawn ? [{ kind: 'pawnLoans' as const, href: null }] : []),
+        ...(hasPawn ? [{ kind: 'pawnLoans' as const, href: '/settings/import/pawn-loans' }] : []),
       ],
     },
     {
@@ -59,20 +59,13 @@ export default function ImportHubContent({ hasRetail, hasPawn }: { hasRetail: bo
             <ul className="mt-3 space-y-2">
               {s.entries.map((e) => (
                 <li key={e.kind}>
-                  {e.href ? (
-                    <Link
-                      href={e.href}
-                      className="flex items-center justify-between rounded-xl border border-border px-3 py-2 text-sm font-semibold text-foreground transition-all hover:-translate-y-0.5 hover:border-gold hover:shadow-lg"
-                    >
-                      {h.kinds[e.kind]}
-                      <ArrowRight size={14} className="text-muted" />
-                    </Link>
-                  ) : (
-                    <div className="rounded-xl border border-dashed border-border px-3 py-2 text-sm">
-                      <span className="font-semibold text-foreground">{h.kinds[e.kind]}</span>
-                      <span className="block text-xs text-muted">{h.byRequest}. {h.byRequestHelp}</span>
-                    </div>
-                  )}
+                  <Link
+                    href={e.href}
+                    className="flex items-center justify-between rounded-xl border border-border px-3 py-2 text-sm font-semibold text-foreground transition-all hover:-translate-y-0.5 hover:border-gold hover:shadow-lg"
+                  >
+                    {h.kinds[e.kind]}
+                    <ArrowRight size={14} className="text-muted" />
+                  </Link>
                 </li>
               ))}
             </ul>

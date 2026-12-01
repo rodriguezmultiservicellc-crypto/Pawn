@@ -1,8 +1,11 @@
 /**
  * xPawn (the shop's previous pawn system) → Pawn loans. PURE mapping: no
- * database, no file access, no clock. The loader script
- * (scripts/import-xpawn-loans.mjs) feeds it the rows of the Tickets, Items and
- * PawnPayments exports and stages what it returns.
+ * database, no file access, no clock. The import wizard
+ * (Settings > Import > xPawn > Pawn tickets, /api/imports/xpawn-loans) reads
+ * the Tickets, Items and PawnPayments exports in the browser, sends them in
+ * chunks of whole tickets, and stages what `mapXpawnChunk` returns
+ * (patches/0161). Numbering and the loan counter need every ticket at once:
+ * they are decided in the database (`xpawn_import_plan`).
  *
  * What an old ticket becomes
  *   Ticket (type 1-4)  → one loan. Type 0 is a BUY — not a loan, not mapped here.
@@ -27,6 +30,9 @@
  *   - Dates in the exports are the SHOP's wall clock. Day values are taken in
  *     the shop's timezone, never UTC.
  */
+
+import { wallClockToUtc } from '@/lib/jurisdictions/rules'
+import { XPAWN_DATE_COLUMNS, XPAWN_TICKET_KEY_COLUMN, type XpawnFileKind, type XpawnSheet } from './xpawn-files'
 
 export type XRow = Record<string, unknown>
 
@@ -610,4 +616,103 @@ export function makeItemMapper(header: ReadonlyArray<string>) {
       created_at: instant(at(c.created)),
     }
   }
+}
+
+// ── the files → staged rows ────────────────────────────────────────────────
+
+const EXCEL_EPOCH_SERIAL = 25569 // 1970-01-01 in the spreadsheet's day count
+
+/**
+ * A spreadsheet date number (days since 1899-12-30, the fraction is the time
+ * of day) as the instant it names on the SHOP's wall clock. The xPawn files
+ * hold the shop's local time; the browser that read them may be anywhere.
+ */
+export function excelSerialToInstant(serial: number, timezone: string): string | null {
+  if (!Number.isFinite(serial) || serial <= 0) return null
+  const wall = new Date(Math.round((serial - EXCEL_EPOCH_SERIAL) * 86400) * 1000)
+  if (Number.isNaN(wall.getTime())) return null
+  const iso = wall.toISOString()
+  return wallClockToUtc(iso.slice(0, 10), iso.slice(11, 19), timezone)
+}
+
+/** The sheet with every date NUMBER in a date column turned into an instant (text dates stay text). */
+export function normalizeXpawnDates(kind: XpawnFileKind, sheet: XpawnSheet, timezone: string): XpawnSheet {
+  const dateCols = new Set(XPAWN_DATE_COLUMNS[kind])
+  const idx = sheet.header.flatMap((h, i) => (dateCols.has(h) ? [i] : []))
+  if (idx.length === 0) return sheet
+  return {
+    header: sheet.header,
+    rows: sheet.rows.map((r) => {
+      const out = r.slice()
+      for (const i of idx) if (typeof out[i] === 'number') out[i] = excelSerialToInstant(out[i] as number, timezone)
+      return out
+    }),
+  }
+}
+
+const asObjects = ({ header, rows }: XpawnSheet): XRow[] =>
+  rows.map((r) => Object.fromEntries(header.map((k, i) => [k, r[i]])))
+
+export type XpawnChunk = Record<XpawnFileKind, XpawnSheet>
+
+export type MappedChunk = {
+  loans: StagedLoan[]
+  events: StagedEvent[]
+  items: StagedItem[]
+  skipped: Partial<Record<SkipReason, number>>
+  /** Open tickets left out (not buys): the shop should know about each one. */
+  skippedOpen: Array<{ ticket: string; reason: SkipReason }>
+  rateApproximated: number
+}
+
+/**
+ * Whole tickets (each with ALL its payments and items) → staged rows.
+ * Ticket numbers are kept as printed; a number used twice is settled in the
+ * database, where every ticket is seen at once.
+ */
+export function mapXpawnChunk(chunk: XpawnChunk, opts: XpawnOptions): MappedChunk {
+  const tickets = asObjects(normalizeXpawnDates('tickets', chunk.tickets, opts.timezone))
+  const payments = asObjects(normalizeXpawnDates('payments', chunk.payments, opts.timezone))
+  const itemSheet = normalizeXpawnDates('items', chunk.items, opts.timezone)
+
+  const paymentsByTicket = new Map<number, XRow[]>()
+  for (const p of payments) {
+    const k = num(p[XPAWN_TICKET_KEY_COLUMN.payments])
+    const list = paymentsByTicket.get(k)
+    if (list) list.push(p)
+    else paymentsByTicket.set(k, [p])
+  }
+
+  const out: MappedChunk = { loans: [], events: [], items: [], skipped: {}, skippedOpen: [], rateApproximated: 0 }
+  for (const t of tickets) {
+    const res = mapLoan(t, paymentsByTicket.get(num(t['Ticket Key'])) ?? [], opts)
+    if (!res.ok) {
+      out.skipped[res.reason] = (out.skipped[res.reason] ?? 0) + 1
+      if (res.reason !== 'buy' && t['Active'] === true) {
+        out.skippedOpen.push({ ticket: String(t['Ticket No'] ?? '').trim(), reason: res.reason })
+      }
+      continue
+    }
+    if (res.warnings.includes('rate_approximated')) out.rateApproximated++
+    out.loans.push(res.loan)
+    out.events.push(...res.events)
+  }
+
+  const kept = new Set(out.loans.map((l) => l.legacy_key))
+  const mapItem = makeItemMapper(itemSheet.header)
+  const ticketCol = itemSheet.header.indexOf(XPAWN_TICKET_KEY_COLUMN.items)
+  const noCol = itemSheet.header.indexOf('Item No.')
+  const perTicket = new Map<number, unknown[][]>()
+  for (const row of itemSheet.rows) {
+    const k = num(row[ticketCol])
+    if (!kept.has(k)) continue
+    const list = perTicket.get(k)
+    if (list) list.push(row)
+    else perTicket.set(k, [row])
+  }
+  for (const rows of perTicket.values()) {
+    rows.sort((a, b) => num(a[noCol]) - num(b[noCol]))
+    rows.forEach((row, i) => out.items.push(mapItem(row, i)))
+  }
+  return out
 }
