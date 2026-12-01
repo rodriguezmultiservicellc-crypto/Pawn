@@ -86,56 +86,130 @@ function bounds(b: Box): string {
 }
 
 /**
- * The tag is read with its tail pointing RIGHT (how it hangs, and how the
- * shop's Lightspeed tag reads): on the page that is a quarter turn, so every
- * object is turned 90° clockwise — the words run down the page (Eddy,
- * 2026-12-01: "the tag needs to be moved 90 degrees").
+ * How the tag is laid out on the head — set PER COMPUTER on Settings > Tags
+ * (Eddy, 2026-12-01: "put controls to adjust myself this settings").
+ *   turn       quarter turns CLOCKWISE of everything on the head, as the tag
+ *              is read. 90 = read with the tail pointing right (the shop's
+ *              Lightspeed tag; the first test print read along the tail).
+ *   headAtEnd  the head is at the far end of the 2-inch page.
+ *   right/down move everything, in 1/100 in, as the tag is read.
+ *   lineSize / priceSize  font points (text still shrinks to fit).
  */
-const ROTATION = 'Rotation270'
-
-function textObject(name: string, text: string, b: Box, size: number, bold: boolean): string {
-  return `<ObjectInfo><TextObject><Name>${name}</Name>${COLOR_BLACK}${COLOR_CLEAR}<LinkedObjectName></LinkedObjectName><Rotation>${ROTATION}</Rotation><IsMirrored>False</IsMirrored><IsVariable>False</IsVariable><HorizontalAlignment>Left</HorizontalAlignment><VerticalAlignment>Middle</VerticalAlignment><TextFitMode>ShrinkToFit</TextFitMode><UseFullFontHeight>True</UseFullFontHeight><Verticalized>False</Verticalized><StyledText><Element><String>${xmlEscape(text)}</String><Attributes><Font Family="Arial" Size="${size}" Bold="${bold ? 'True' : 'False'}" Italic="False" Underline="False" Strikeout="False" />${COLOR_BLACK}</Attributes></Element></StyledText></TextObject>${bounds(b)}</ObjectInfo>`
+export type DymoTune = {
+  turn: 0 | 90 | 180 | 270
+  headAtEnd: boolean
+  right: number
+  down: number
+  lineSize: number
+  priceSize: number
 }
 
-function barcodeObject(data: string, b: Box): string {
-  return `<ObjectInfo><BarcodeObject><Name>BARCODE</Name>${COLOR_BLACK}${COLOR_CLEAR}<LinkedObjectName></LinkedObjectName><Rotation>${ROTATION}</Rotation><IsMirrored>False</IsMirrored><IsVariable>False</IsVariable><Text>${xmlEscape(data)}</Text><Type>Code128Auto</Type><Size>Small</Size><TextPosition>Bottom</TextPosition><TextFont Family="Arial" Size="6" Bold="False" Italic="False" Underline="False" Strikeout="False" /><CheckSumFont Family="Arial" Size="6" Bold="False" Italic="False" Underline="False" Strikeout="False" /><TextEmbedding>None</TextEmbedding><ECLevel>0</ECLevel><HorizontalAlignment>Center</HorizontalAlignment><QuietZonesPadding Left="0" Top="0" Right="0" Bottom="0" /></BarcodeObject>${bounds(b)}</ObjectInfo>`
+export const DYMO_TURNS = [0, 90, 180, 270] as const
+export const DYMO_SHIFT_MAX = 25
+export const DYMO_LINE_SIZES = [4, 10] as const
+export const DYMO_PRICE_SIZES = [6, 14] as const
+
+export const DEFAULT_DYMO_TUNE: DymoTune = { turn: 90, headAtEnd: false, right: 0, down: 0, lineSize: 6, priceSize: 9 }
+
+function clampInt(v: unknown, lo: number, hi: number, dflt: number): number {
+  const n = typeof v === 'number' ? v : Number(v)
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : dflt
+}
+
+/** Any stored value → a valid tune (unknown / out of range → the default). */
+export function normalizeDymoTune(raw: unknown): DymoTune {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const d = DEFAULT_DYMO_TUNE
+  const turn = Number(r.turn)
+  return {
+    turn: (DYMO_TURNS as readonly number[]).includes(turn) && r.turn !== undefined ? (turn as DymoTune['turn']) : d.turn,
+    headAtEnd: typeof r.headAtEnd === 'boolean' ? r.headAtEnd : d.headAtEnd,
+    right: clampInt(r.right, -DYMO_SHIFT_MAX, DYMO_SHIFT_MAX, d.right),
+    down: clampInt(r.down, -DYMO_SHIFT_MAX, DYMO_SHIFT_MAX, d.down),
+    lineSize: clampInt(r.lineSize, DYMO_LINE_SIZES[0], DYMO_LINE_SIZES[1], d.lineSize),
+    priceSize: clampInt(r.priceSize, DYMO_PRICE_SIZES[0], DYMO_PRICE_SIZES[1], d.priceSize),
+  }
+}
+
+/** DYMO's rotation names count counter-clockwise: a clockwise quarter is Rotation270. */
+const ROTATION_OF: Record<DymoTune['turn'], string> = {
+  0: 'Rotation0',
+  90: 'Rotation270',
+  180: 'Rotation180',
+  270: 'Rotation90',
+}
+
+/**
+ * A box laid out as the tag is READ (x along the words, y down the lines,
+ * from the reading area's top-left) → the same box on the page, for a
+ * clockwise turn of the reading area inside the page box `area`.
+ */
+export function placeOnPage(b: Box, turn: DymoTune['turn'], area: Box): Box {
+  switch (turn) {
+    case 0:
+      return { x: area.x + b.x, y: area.y + b.y, w: b.w, h: b.h }
+    case 180:
+      return { x: area.x + area.w - b.x - b.w, y: area.y + area.h - b.y - b.h, w: b.w, h: b.h }
+    case 90:
+      // The top of the reading is the page's right edge; the words run down.
+      return { x: area.x + area.w - b.y - b.h, y: area.y + b.x, w: b.h, h: b.w }
+    case 270:
+      return { x: area.x + b.y, y: area.y + area.h - b.x - b.w, w: b.h, h: b.w }
+  }
+}
+
+function textObject(name: string, text: string, b: Box, size: number, bold: boolean, rotation: string): string {
+  return `<ObjectInfo><TextObject><Name>${name}</Name>${COLOR_BLACK}${COLOR_CLEAR}<LinkedObjectName></LinkedObjectName><Rotation>${rotation}</Rotation><IsMirrored>False</IsMirrored><IsVariable>False</IsVariable><HorizontalAlignment>Left</HorizontalAlignment><VerticalAlignment>Middle</VerticalAlignment><TextFitMode>ShrinkToFit</TextFitMode><UseFullFontHeight>True</UseFullFontHeight><Verticalized>False</Verticalized><StyledText><Element><String>${xmlEscape(text)}</String><Attributes><Font Family="Arial" Size="${size}" Bold="${bold ? 'True' : 'False'}" Italic="False" Underline="False" Strikeout="False" />${COLOR_BLACK}</Attributes></Element></StyledText></TextObject>${bounds(b)}</ObjectInfo>`
+}
+
+function barcodeObject(data: string, b: Box, rotation: string): string {
+  return `<ObjectInfo><BarcodeObject><Name>BARCODE</Name>${COLOR_BLACK}${COLOR_CLEAR}<LinkedObjectName></LinkedObjectName><Rotation>${rotation}</Rotation><IsMirrored>False</IsMirrored><IsVariable>False</IsVariable><Text>${xmlEscape(data)}</Text><Type>Code128Auto</Type><Size>Small</Size><TextPosition>Bottom</TextPosition><TextFont Family="Arial" Size="6" Bold="False" Italic="False" Underline="False" Strikeout="False" /><CheckSumFont Family="Arial" Size="6" Bold="False" Italic="False" Underline="False" Strikeout="False" /><TextEmbedding>None</TextEmbedding><ECLevel>0</ECLevel><HorizontalAlignment>Center</HorizontalAlignment><QuietZonesPadding Left="0" Top="0" Right="0" Bottom="0" /></BarcodeObject>${bounds(b)}</ObjectInfo>`
 }
 
 /**
  * One tag as DYMO label XML, laid out like the shop's Lightspeed rat-tail
- * tag: the small lines (metal · weight, description…) on top, the price in
- * bold, then the barcode with its number under it — all on the head.
+ * tag as it is read: the small lines (metal · weight, description…) on top,
+ * the price in bold, then the barcode with its number under it — all on the
+ * head, turned / moved / sized by the computer's DymoTune.
  */
 export function dymoLabelXml(
   paper: DymoPaper,
   content: TagContent,
-  opts: { paperName: string; headAtEnd: boolean },
+  opts: { paperName: string; tune: DymoTune },
 ): string {
+  const tune = opts.tune
   const head: Box = {
     x: (paper.page.w - paper.width_in * TWIPS) / 2,
-    y: opts.headAtEnd ? paper.page.h - paper.height_in * TWIPS : 0,
+    y: tune.headAtEnd ? paper.page.h - paper.height_in * TWIPS : 0,
     w: paper.width_in * TWIPS,
     h: paper.height_in * TWIPS,
   }
   const pad = 45
   const inner: Box = { x: head.x + pad, y: head.y + pad, w: head.w - 2 * pad, h: head.h - 2 * pad }
+  const quarter = tune.turn === 90 || tune.turn === 270
+  // The reading area: the head's inside, as the tag is read.
+  const readW = quarter ? inner.h : inner.w
+  const readH = quarter ? inner.w : inner.h
+  const dx = tune.right * (TWIPS / 100)
+  const dy = tune.down * (TWIPS / 100)
+  const rotation = ROTATION_OF[tune.turn]
 
-  // Turned a quarter clockwise (ROTATION): each line is a strip down the
-  // page, the first one at the right edge (the top of the tag as it is
-  // read), the barcode in what is left on the left (its bottom).
-  const small = content.lines.filter(Boolean).slice(0, 2)
-  const smallW = 190
-  const priceW = 280
+  // Row heights follow the font sizes (≈ 32 twips a point).
+  const lineH = Math.round(tune.lineSize * 32)
+  const priceH = Math.round(tune.priceSize * 31)
   const objects: string[] = []
-  let right = inner.x + inner.w
-  const strip = (w: number): Box => {
-    right -= w
-    return { x: right, y: inner.y, w, h: inner.h }
+  let y = 0
+  const row = (h: number): Box => {
+    const b = placeOnPage({ x: dx, y: y + dy, w: readW, h }, tune.turn, inner)
+    y += h
+    return b
   }
-  small.forEach((line, i) => objects.push(textObject(`LINE${i + 1}`, line, strip(smallW), 6, false)))
-  if (content.headline) objects.push(textObject('PRICE', content.headline, strip(priceW), 9, true))
-  const barW = right - inner.x
-  if (barW > 200) objects.push(barcodeObject(content.barcode, { x: inner.x, y: inner.y, w: barW, h: inner.h }))
+  content.lines.filter(Boolean).slice(0, 2).forEach((line, i) => {
+    objects.push(textObject(`LINE${i + 1}`, line, row(lineH), tune.lineSize, false, rotation))
+  })
+  if (content.headline) objects.push(textObject('PRICE', content.headline, row(priceH), tune.priceSize, true, rotation))
+  const barH = readH - y
+  if (barH > 200) objects.push(barcodeObject(content.barcode, row(barH), rotation))
 
   return `<?xml version="1.0" encoding="utf-8"?>
 <DieCutLabel Version="8.0" Units="twips"><PaperOrientation>Portrait</PaperOrientation><Id>SolPawnTag${paper.id}</Id><PaperName>${xmlEscape(opts.paperName)}</PaperName><DrawCommands><RoundRectangle X="${Math.round(head.x)}" Y="${Math.round(head.y)}" Width="${Math.round(head.w)}" Height="${Math.round(head.h)}" Rx="60" Ry="60" /></DrawCommands>${objects.join('')}</DieCutLabel>`
@@ -204,7 +278,9 @@ const LAST_PORT = 41960
 const CHECK_TIMEOUT_MS = 3000
 const COMMAND_TIMEOUT_MS = 15000
 const KEY_PRINTER = 'pawn.dymoPrinter'
-const KEY_HEAD_AT_END = 'pawn.dymoHeadAtEnd'
+/** Before the tune existed: kept so a computer keeps its setting. */
+const KEY_HEAD_AT_END_OLD = 'pawn.dymoHeadAtEnd'
+const KEY_TUNE = 'pawn.dymoTune'
 const KEY_PAPER_NAME = 'pawn.dymoPaperName.'
 export const DYMO_CHANGED_EVENT = 'pawn-dymo-changed'
 
@@ -288,17 +364,24 @@ export function saveDymoPrinter(name: string | null): void {
   window.dispatchEvent(new Event(DYMO_CHANGED_EVENT))
 }
 
-export function dymoHeadAtEnd(): boolean {
+/** This computer's tune. The earlier "head at the other end" switch carries over. */
+export function savedDymoTune(): DymoTune {
   try {
-    return window.localStorage.getItem(KEY_HEAD_AT_END) === '1'
+    const raw = window.localStorage.getItem(KEY_TUNE)
+    if (raw) return normalizeDymoTune(JSON.parse(raw))
+    return normalizeDymoTune({ headAtEnd: window.localStorage.getItem(KEY_HEAD_AT_END_OLD) === '1' })
   } catch {
-    return false
+    return DEFAULT_DYMO_TUNE
   }
 }
 
-export function saveDymoHeadAtEnd(on: boolean): void {
-  if (on) window.localStorage.setItem(KEY_HEAD_AT_END, '1')
-  else window.localStorage.removeItem(KEY_HEAD_AT_END)
+/** The tune as a string, for useSyncExternalStore (a stable snapshot). */
+export function savedDymoTuneKey(): string {
+  return JSON.stringify(savedDymoTune())
+}
+
+export function saveDymoTune(tune: DymoTune): void {
+  window.localStorage.setItem(KEY_TUNE, JSON.stringify(normalizeDymoTune(tune)))
   window.dispatchEvent(new Event(DYMO_CHANGED_EVENT))
 }
 
@@ -321,7 +404,7 @@ function paperNamesToTry(paper: DymoPaper): string[] {
 export async function printTagsToDymo(paper: DymoPaper, contents: readonly TagContent[]): Promise<DymoPrinter> {
   const printer = chooseDymoPrinter(await listDymoPrinters(), savedDymoPrinter())
   if (!printer) throw new DymoError('no_printer')
-  const headAtEnd = dymoHeadAtEnd()
+  const tune = savedDymoTune()
   const names = paperNamesToTry(paper)
   let nameAt = 0
   for (const content of contents) {
@@ -329,7 +412,7 @@ export async function printTagsToDymo(paper: DymoPaper, contents: readonly TagCo
       const res = await post('PrintLabel', {
         printerName: printer.name,
         printParamsXml: '',
-        labelXml: dymoLabelXml(paper, content, { paperName: names[nameAt], headAtEnd }),
+        labelXml: dymoLabelXml(paper, content, { paperName: names[nameAt], tune }),
         labelSetXml: '',
       })
       if (res.ok) break
@@ -349,11 +432,15 @@ export async function printTagsToDymo(paper: DymoPaper, contents: readonly TagCo
 }
 
 /** DYMO Connect's own drawing of a tag (PNG data URL) — what it will print. */
-export async function renderDymoPreview(paper: DymoPaper, content: TagContent): Promise<string> {
+export async function renderDymoPreview(
+  paper: DymoPaper,
+  content: TagContent,
+  tune: DymoTune = savedDymoTune(),
+): Promise<string> {
   const names = paperNamesToTry(paper)
   for (const name of names) {
     const res = await post('RenderLabel', {
-      labelXml: dymoLabelXml(paper, content, { paperName: name, headAtEnd: dymoHeadAtEnd() }),
+      labelXml: dymoLabelXml(paper, content, { paperName: name, tune }),
       renderParamsXml: '',
       printerName: '',
     })

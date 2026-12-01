@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Printer } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { INPUT, LABEL, OUTLINE_BTN } from '@/lib/ui/ledger'
@@ -9,11 +9,18 @@ import {
   DYMO_PAPERS,
   DYMO_TEST_TAG,
   DymoError,
-  dymoHeadAtEnd,
+  DEFAULT_DYMO_TUNE,
+  DYMO_LINE_SIZES,
+  DYMO_PRICE_SIZES,
+  DYMO_SHIFT_MAX,
+  DYMO_TURNS,
+  normalizeDymoTune,
+  saveDymoTune,
+  savedDymoTuneKey,
+  type DymoTune,
   listDymoPrinters,
   printTagsToDymo,
   renderDymoPreview,
-  saveDymoHeadAtEnd,
   saveDymoPrinter,
   savedDymoPrinter,
   type DymoPrinter,
@@ -36,8 +43,10 @@ export function useDymoPrinterName(): string | null {
   return useSyncExternalStore(subscribe, () => savedDymoPrinter(), () => null)
 }
 
-function useHeadAtEnd(): boolean {
-  return useSyncExternalStore(subscribe, () => dymoHeadAtEnd(), () => false)
+/** This computer's tune (lib/labels/dymo.ts DymoTune). */
+function useDymoTune(): DymoTune {
+  const key = useSyncExternalStore(subscribe, () => savedDymoTuneKey(), () => JSON.stringify(DEFAULT_DYMO_TUNE))
+  return normalizeDymoTune(JSON.parse(key))
 }
 
 /**
@@ -51,7 +60,7 @@ export function DymoPrinterCard() {
   const { t } = useI18n()
   const td = t.tags.dymo
   const current = useDymoPrinterName()
-  const headAtEnd = useHeadAtEnd()
+  const tune = useDymoTune()
   const [printers, setPrinters] = useState<DymoPrinter[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState<string | null>(null)
@@ -84,6 +93,20 @@ export function DymoPrinterCard() {
     run(async () => {
       setPreview(await renderDymoPreview(paper, DYMO_TEST_TAG))
     })
+
+  const tuneKey = JSON.stringify(tune)
+  const firstTune = useRef(tuneKey)
+  useEffect(() => {
+    if (!preview || tuneKey === firstTune.current) return
+    firstTune.current = tuneKey
+    const timer = setTimeout(() => {
+      renderDymoPreview(paper, DYMO_TEST_TAG).then(setPreview, () => undefined)
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [tuneKey, preview, paper])
+
+  const setTune = (patch: Partial<DymoTune>) => saveDymoTune({ ...tune, ...patch })
+  const num = (v: string, dflt: number) => (v.trim() === '' || v === '-' ? dflt : Number(v))
 
   const test = () =>
     run(async () => {
@@ -143,21 +166,100 @@ export function DymoPrinterCard() {
       </div>
 
       {current ? (
-        <label className="mt-3 flex items-start gap-2 text-sm text-foreground">
-          <input
-            type="checkbox"
-            checked={headAtEnd}
-            onChange={(e) => {
-              saveDymoHeadAtEnd(e.target.checked)
-              setPreview(null)
-            }}
-            className="mt-1 h-4 w-4 accent-gold"
-          />
-          <span>
-            {td.headAtEnd}
-            <span className="block text-xs text-text-secondary">{td.headAtEndHelp}</span>
-          </span>
-        </label>
+        <fieldset className="mt-4 rounded-xl border border-border p-3">
+          <legend className="px-1 text-sm font-bold text-foreground">{td.tune.title}</legend>
+          <p className="text-xs text-text-secondary">{td.tune.help}</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <label className="block">
+              <span className={`block ${LABEL}`}>{td.tune.turn}</span>
+              <select
+                value={tune.turn}
+                onChange={(e) => setTune({ turn: Number(e.target.value) as DymoTune['turn'] })}
+                className={`${INPUT} mt-1`}
+              >
+                {DYMO_TURNS.map((deg) => (
+                  <option key={deg} value={deg}>
+                    {td.tune.turns[deg]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className={`block ${LABEL}`}>{td.tune.right}</span>
+              <input
+                type="number"
+                step={1}
+                min={-DYMO_SHIFT_MAX}
+                max={DYMO_SHIFT_MAX}
+                value={tune.right}
+                onChange={(e) => setTune({ right: num(e.target.value, 0) })}
+                className={`${INPUT} mt-1`}
+              />
+              <span className="mt-0.5 block text-[11px] text-text-secondary">{td.tune.rightHelp}</span>
+            </label>
+            <label className="block">
+              <span className={`block ${LABEL}`}>{td.tune.down}</span>
+              <input
+                type="number"
+                step={1}
+                min={-DYMO_SHIFT_MAX}
+                max={DYMO_SHIFT_MAX}
+                value={tune.down}
+                onChange={(e) => setTune({ down: num(e.target.value, 0) })}
+                className={`${INPUT} mt-1`}
+              />
+              <span className="mt-0.5 block text-[11px] text-text-secondary">{td.tune.downHelp}</span>
+            </label>
+            <label className="block">
+              <span className={`block ${LABEL}`}>{td.tune.lineSize}</span>
+              <input
+                type="number"
+                step={1}
+                min={DYMO_LINE_SIZES[0]}
+                max={DYMO_LINE_SIZES[1]}
+                value={tune.lineSize}
+                onChange={(e) => setTune({ lineSize: num(e.target.value, DEFAULT_DYMO_TUNE.lineSize) })}
+                className={`${INPUT} mt-1`}
+              />
+            </label>
+            <label className="block">
+              <span className={`block ${LABEL}`}>{td.tune.priceSize}</span>
+              <input
+                type="number"
+                step={1}
+                min={DYMO_PRICE_SIZES[0]}
+                max={DYMO_PRICE_SIZES[1]}
+                value={tune.priceSize}
+                onChange={(e) => setTune({ priceSize: num(e.target.value, DEFAULT_DYMO_TUNE.priceSize) })}
+                className={`${INPUT} mt-1`}
+              />
+            </label>
+            <label className="flex items-start gap-2 self-end text-sm text-foreground">
+              <input
+                type="checkbox"
+                checked={tune.headAtEnd}
+                onChange={(e) => setTune({ headAtEnd: e.target.checked })}
+                className="mt-1 h-4 w-4 accent-gold"
+              />
+              <span>
+                {td.headAtEnd}
+                <span className="block text-xs text-text-secondary">{td.headAtEndHelp}</span>
+              </span>
+            </label>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={() => void test()} className={OUTLINE_BTN}>
+              {td.test}
+            </button>
+            <button
+              type="button"
+              onClick={() => saveDymoTune({ ...DEFAULT_DYMO_TUNE, headAtEnd: tune.headAtEnd })}
+              className="inline-flex h-11 items-center text-sm font-semibold text-blue hover:underline"
+            >
+              {td.tune.reset}
+            </button>
+          </div>
+        </fieldset>
       ) : null}
 
       {preview ? (

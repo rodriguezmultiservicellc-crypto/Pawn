@@ -65,9 +65,9 @@ OPERATION IN FLIGHT: none
                   through DYMO Connect (f0864e4) — Eddy's first test print
                   landed on the head with "Head at the other end" ON; content
                   then turned a quarter clockwise (f7acc9d, Rotation270) to
-                  read with the tail pointing right. NOT yet re-tested by Eddy:
-                  if it reads upside down, switch ROTATION in
-                  src/lib/labels/dymo.ts to 'Rotation90'.
+                  read with the tail pointing right. Then a FINE TUNE section
+                  on the DYMO card (turn / move right / move down / sizes /
+                  head end, per computer, DymoTune) so Eddy adjusts it himself.
                   Context budget at save: very high (START FRESH).
                   SIX MIGRATIONS, ALL APPLIED TO THE LIVE DB (rolled-back dry
                   run first where money moves), no existing RLS policy touched
@@ -2019,6 +2019,12 @@ sessions are there.)
        now Rotation270; lines are strips down the page, first line at the
        right edge, barcode on the left. Direction of DYMO's Rotation270 not
        confirmed on paper yet.
+  772. DYMO FINE TUNE (per computer). DymoTune { turn 0/90/180/270 clockwise,
+       headAtEnd, right / down in 1/100 in (±25), lineSize 4-10, priceSize
+       6-14 }, normalizeDymoTune, placeOnPage (reading frame -> page for each
+       turn; DYMO counts CCW so 90 CW = Rotation270). localStorage
+       pawn.dymoTune; the old pawn.dymoHeadAtEnd carries over. Card: Fine
+       tune fieldset, preview redraws 0.4 s after a change, Back to standard.
 
 ================================================================================
 PENDING — NEXT UP
@@ -2026,10 +2032,9 @@ PENDING — NEXT UP
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
-    FIRST: Eddy reloads Settings > Tags and test-prints the DYMO 30373 tag
-    (Head at the other end stays ON). With the tail pointing right it must
-    read like the Lightspeed tag. Upside down -> ROTATION = 'Rotation90' in
-    src/lib/labels/dymo.ts (and the test that pins Rotation270).
+    FIRST: Eddy test-prints the DYMO 30373 tag and adjusts it himself in
+    Settings > Tags > DYMO > Fine tune (turn, move, sizes, head end). If a
+    setting he needs is missing, add it to DymoTune (src/lib/labels/dymo.ts).
     SESSION 91 (2026-12-01): Eddy tries on the live site — a real "Pay
     selected" on two layaways and its combined receipt (never printed from a
     real group yet), Void on a layaway payment, the layaway Customer link

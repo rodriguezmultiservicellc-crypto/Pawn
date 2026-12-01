@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DEFAULT_DYMO_TUNE,
   DYMO_PAPERS,
   DYMO_TEST_TAG,
   chooseDymoPrinter,
   dymoLabelXml,
   dymoPaperFor,
+  normalizeDymoTune,
+  placeOnPage,
   parseDymoPrinters,
   xmlEscape,
 } from './dymo'
@@ -23,7 +26,10 @@ describe('DYMO papers', () => {
 })
 
 describe('DYMO label XML', () => {
-  const xml = dymoLabelXml(p30373, DYMO_TEST_TAG, { paperName: '30373 Price Tag Label', headAtEnd: false })
+  const tune = DEFAULT_DYMO_TUNE
+  const xml = dymoLabelXml(p30373, DYMO_TEST_TAG, { paperName: '30373 Price Tag Label', tune })
+  const boxesOf = (x: string) =>
+    [...x.matchAll(/<Bounds X="(-?\d+)" Y="(-?\d+)" Width="(\d+)" Height="(\d+)" \/>/g)].map((m) => m.slice(1).map(Number))
 
   it('is a DieCutLabel on the 30373 paper with the head at the start of the page', () => {
     expect(xml).toMatch(/^<\?xml version="1\.0" encoding="utf-8"\?>\n<DieCutLabel Version="8\.0" Units="twips">/)
@@ -40,31 +46,65 @@ describe('DYMO label XML', () => {
     expect(xml).toContain('<TextPosition>Bottom</TextPosition>')
   })
 
-  it('turns every object a quarter clockwise: first line at the right edge, barcode on the left', () => {
+  it('standard tune = a quarter clockwise: first line at the right edge, barcode on the left', () => {
     expect(xml.match(/<Rotation>Rotation270<\/Rotation>/g)).toHaveLength(4)
-    expect(xml).not.toContain('Rotation0')
-    const xs = [...xml.matchAll(/<Bounds X="(\d+)" Y="(\d+)" Width="(\d+)" Height="(\d+)" \/>/g)].map((m) => Number(m[1]))
-    // LINE1, LINE2, PRICE, BARCODE — right to left.
+    const xs = boxesOf(xml).map((b) => b[0])
     expect(xs).toEqual([...xs].sort((a, b) => b - a))
-    expect(xml).toMatch(/<Bounds X="1150" Y="45" Width="190" Height="1170" \/><\/ObjectInfo>/)
+    // Inner head: x 80..1340, y 45..1215. LINE1 = 192 twips at the right edge.
+    expect(boxesOf(xml)[0]).toEqual([1148, 45, 192, 1170])
   })
 
-  it('keeps every object inside the head, and moves it to the end on request', () => {
-    const boxes = [...xml.matchAll(/<Bounds X="(\d+)" Y="(\d+)" Width="(\d+)" Height="(\d+)" \/>/g)].map((m) => m.slice(1).map(Number))
-    expect(boxes.length).toBe(4)
-    for (const [x, y, w, h] of boxes) {
-      expect(x).toBeGreaterThanOrEqual(35)
-      expect(x + w).toBeLessThanOrEqual(35 + 1350)
-      expect(y).toBeGreaterThanOrEqual(0)
-      expect(y + h).toBeLessThanOrEqual(1260)
+  it('keeps every object inside the head at every turn, and at the far end on request', () => {
+    for (const turn of [0, 90, 180, 270] as const) {
+      const x = dymoLabelXml(p30373, DYMO_TEST_TAG, { paperName: 'p', tune: { ...tune, turn } })
+      for (const [bx, by, bw, bh] of boxesOf(x)) {
+        expect(bx).toBeGreaterThanOrEqual(35)
+        expect(bx + bw).toBeLessThanOrEqual(35 + 1350)
+        expect(by).toBeGreaterThanOrEqual(0)
+        expect(by + bh).toBeLessThanOrEqual(1260)
+      }
     }
-    const end = dymoLabelXml(p30373, DYMO_TEST_TAG, { paperName: 'x', headAtEnd: true })
+    const end = dymoLabelXml(p30373, DYMO_TEST_TAG, { paperName: 'x', tune: { ...tune, headAtEnd: true } })
     expect(end).toContain('<RoundRectangle X="35" Y="1620" Width="1350" Height="1260"')
+    expect(dymoLabelXml(p30373, DYMO_TEST_TAG, { paperName: 'x', tune: { ...tune, turn: 0 } })).toContain('Rotation0')
+    expect(dymoLabelXml(p30373, DYMO_TEST_TAG, { paperName: 'x', tune: { ...tune, turn: 270 } })).toContain('Rotation90')
+  })
+
+  it('moves and sizes as set: right / down in 1/100 inch, as the tag is read', () => {
+    const base = boxesOf(dymoLabelXml(p30373, DYMO_TEST_TAG, { paperName: 'x', tune: { ...tune, turn: 0 } }))[0]
+    const moved = boxesOf(
+      dymoLabelXml(p30373, DYMO_TEST_TAG, { paperName: 'x', tune: { ...tune, turn: 0, right: 5, down: -2 } }),
+    )[0]
+    expect(moved[0] - base[0]).toBe(72) // 5/100 in = 72 twips
+    expect(moved[1] - base[1]).toBe(-29) // -2/100 in ≈ -29 twips
+    const big = dymoLabelXml(p30373, DYMO_TEST_TAG, { paperName: 'x', tune: { ...tune, priceSize: 12, lineSize: 5 } })
+    expect(big).toMatch(/Size="12" Bold="True"/)
+    expect(big).toMatch(/<String>14K YG · 1\.9 g<\/String><Attributes><Font Family="Arial" Size="5"/)
+  })
+
+  it('a turn by 90 maps reading boxes onto the page', () => {
+    const area = { x: 0, y: 0, w: 100, h: 200 }
+    // Reading top-left strip (y 0, height 10) → right edge, running down.
+    expect(placeOnPage({ x: 0, y: 0, w: 200, h: 10 }, 90, area)).toEqual({ x: 90, y: 0, w: 10, h: 200 })
+    expect(placeOnPage({ x: 0, y: 0, w: 200, h: 10 }, 270, area)).toEqual({ x: 0, y: 0, w: 10, h: 200 })
+    expect(placeOnPage({ x: 0, y: 0, w: 100, h: 10 }, 180, area)).toEqual({ x: 0, y: 190, w: 100, h: 10 })
+  })
+
+  it('reads any stored tune safely', () => {
+    expect(normalizeDymoTune(null)).toEqual(DEFAULT_DYMO_TUNE)
+    expect(normalizeDymoTune({ turn: 45, right: 99, down: '-3', lineSize: 1, priceSize: 'x', headAtEnd: true })).toEqual({
+      ...DEFAULT_DYMO_TUNE,
+      right: 25,
+      down: -3,
+      lineSize: 4,
+      headAtEnd: true,
+    })
+    expect(normalizeDymoTune({ turn: 0 }).turn).toBe(0)
   })
 
   it('escapes what it prints', () => {
     expect(xmlEscape(`A&B <"x">'`)).toBe('A&amp;B &lt;&quot;x&quot;&gt;&apos;')
-    const x = dymoLabelXml(p30373, { ...DYMO_TEST_TAG, lines: ['Ring <14K> & stone'] }, { paperName: 'p', headAtEnd: false })
+    const x = dymoLabelXml(p30373, { ...DYMO_TEST_TAG, lines: ['Ring <14K> & stone'] }, { paperName: 'p', tune })
     expect(x).toContain('<String>Ring &lt;14K&gt; &amp; stone</String>')
   })
 })
