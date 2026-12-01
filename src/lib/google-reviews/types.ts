@@ -1,8 +1,10 @@
 // src/lib/google-reviews/types.ts
 
 /**
- * Shape of a single review as returned by Google Places Details API.
- * We accept the raw shape but only use the listed fields.
+ * A review as stored in tenant_google_reviews.payload. This is the legacy
+ * Places Details shape; since the move to Places API (New) it is built by
+ * `placeDetailsFromNew` (place-details.ts). `time` = publish time in unix
+ * seconds, the key of settings.google_reviews_hidden_review_times.
  */
 export type GoogleReview = {
   author_name: string
@@ -15,9 +17,8 @@ export type GoogleReview = {
 }
 
 /**
- * Subset of the Places Details payload we care about. The full payload
- * has many more fields; we only persist what we use to keep the JSONB
- * row lean.
+ * What we persist of a place (legacy Places Details field names, kept so
+ * rows written before the move to Places API (New) still read the same).
  */
 export type PlaceDetails = {
   name?: string

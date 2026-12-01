@@ -113,7 +113,7 @@ export async function updateGoogleReviewsSettingsAction(
  * without raising the min-star floor for everyone.
  *
  * Hide is keyed on the Google review's `time` field — the closest
- * thing to a stable identifier in the Places Details payload.
+ * thing to a stable identifier (its publish time, unix seconds).
  */
 export type ToggleHideReviewState = {
   ok?: boolean

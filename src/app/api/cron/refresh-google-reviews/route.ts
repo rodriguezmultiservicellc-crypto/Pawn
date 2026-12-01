@@ -27,7 +27,8 @@
  * `vercel.json`. Schedule frequency does not change cost — the staleness
  * filter caps each tenant at one Places API call per ~18–24h regardless.
  *
- * Cost note: each refreshed tenant = one Places Details API call. With
+ * Cost note: each refreshed tenant = one Places API (New) Place Details
+ * call (reviews make it the Enterprise + Atmosphere SKU). With
  * a per-tenant API key override, the cost lands on the tenant's quota.
  * Without an override, it lands on the platform's GOOGLE_PLACES_API_KEY.
  *
