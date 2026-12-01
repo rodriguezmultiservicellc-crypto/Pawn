@@ -1585,6 +1585,7 @@ export const es: Dictionary = {
       filterRedeemed: 'Rescatados',
       filterForfeited: 'No rescatados',
       filterVoided: 'Anulados',
+      filterPoliceHold: 'En retención policial',
       filterExtended: 'Extendidos',
       dueWindowAll: 'Todas las fechas',
       dueWindowOverdue: 'Pasados de fecha',

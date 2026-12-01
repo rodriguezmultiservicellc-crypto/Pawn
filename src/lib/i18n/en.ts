@@ -1586,6 +1586,7 @@ export const en = {
       filterRedeemed: 'Redeemed',
       filterForfeited: 'Forfeited',
       filterVoided: 'Voided',
+      filterPoliceHold: 'On police hold',
       filterExtended: 'Extended',
       dueWindowAll: 'All due dates',
       dueWindowOverdue: 'Past due',

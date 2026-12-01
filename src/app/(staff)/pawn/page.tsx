@@ -52,7 +52,7 @@ export default async function PawnListPage(props: {
   // No tab picked = Active, with or without a search (Eddy, 2026-11-24: a
   // name search starts on the customer's open tickets). The "All" tab
   // widens it to every status.
-  const statusFilter = (params.status ?? 'active') as LoanStatus | 'all' | 'dueSoon'
+  const statusFilter = (params.status ?? 'active') as LoanStatus | 'all' | 'dueSoon' | 'policeHold'
   const dueWindow = (params.due ?? 'all') as
     | 'all'
     | 'overdue'
@@ -90,6 +90,19 @@ export default async function PawnListPage(props: {
     customer: ListedCustomer | null
   }
 
+  // Active police holds (patches/0157): few per shop, so all of them; the
+  // table has RLS on with no policy — read with the service role.
+  const { data: holds } = await createAdminClient()
+    .from('loan_police_holds')
+    .select('loan_id, agency, badge_number')
+    .eq('tenant_id', tenantId)
+    .is('released_at', null)
+  const holdByLoan = new Map<string, string>()
+  for (const h of holds ?? []) {
+    const label = `${h.agency} · #${h.badge_number}`
+    holdByLoan.set(h.loan_id, holdByLoan.has(h.loan_id) ? `${holdByLoan.get(h.loan_id)}; ${label}` : label)
+  }
+
   /** The list query with the tab, due-date and customer filters applied. */
   const listQuery = (select: string) => {
     let query = ctx.supabase
@@ -113,6 +126,10 @@ export default async function PawnListPage(props: {
       query = query.eq('status', statusFilter)
     }
     // 'all' / 'dueSoon' fall through to no .eq() and rely on dueWindow.
+    // 'policeHold': the tickets with an active police hold (patches/0157).
+    if (statusFilter === 'policeHold') {
+      query = query.in('id', holdByLoan.size > 0 ? [...holdByLoan.keys()] : ['00000000-0000-0000-0000-000000000000'])
+    }
 
     // Due-date window filter.
     if (dueWindow === 'overdue') {
@@ -245,18 +262,6 @@ export default async function PawnListPage(props: {
     }
   })
 
-  // Active police holds (patches/0157): few per shop, so all of them; the
-  // table has RLS on with no policy — read with the service role.
-  const { data: holds } = await createAdminClient()
-    .from('loan_police_holds')
-    .select('loan_id, agency, badge_number')
-    .eq('tenant_id', tenantId)
-    .is('released_at', null)
-  const holdByLoan = new Map<string, string>()
-  for (const h of holds ?? []) {
-    const label = `${h.agency} · #${h.badge_number}`
-    holdByLoan.set(h.loan_id, holdByLoan.has(h.loan_id) ? `${holdByLoan.get(h.loan_id)}; ${label}` : label)
-  }
   for (const r of rows) r.police_hold = holdByLoan.get(r.id) ?? null
 
   // ── Book-wide stats strip (independent of the active filter) ───────────────
@@ -470,6 +475,7 @@ export default async function PawnListPage(props: {
         redeemed: countRedeemed ?? 0,
         forfeited: countForfeited ?? 0,
         voided: countVoided ?? 0,
+        policeHold: holdByLoan.size,
       }}
       stats={stats}
       today={today}

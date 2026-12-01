@@ -62,6 +62,8 @@ export type Counts = {
   redeemed: number
   forfeited: number
   voided: number
+  /** Tickets with an active police hold (patches/0157). */
+  policeHold: number
 }
 
 export type PawnStats = {
@@ -314,6 +316,13 @@ export default function PawnContent({
           active={dueWindow === 'dueSoon7'}
           tone="warning"
           onClick={() => pushParams({ status: 'active', due: 'dueSoon7' })}
+        />
+        <Chip
+          label={t.pawn.list.filterPoliceHold}
+          count={counts.policeHold}
+          active={statusFilter === 'policeHold'}
+          tone="error"
+          onClick={() => pushParams({ status: 'policeHold', due: null })}
         />
         <Chip
           label={t.pawn.list.filterRedeemed}
