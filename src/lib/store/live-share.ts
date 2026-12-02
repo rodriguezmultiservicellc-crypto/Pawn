@@ -40,11 +40,12 @@ export function whatsappHref(digits: string, body: string): string {
 
 /**
  * The message, in English AND Spanish (rule 6: the buyer has no language
- * on file). Each template takes {shop} {number} {total} {link}.
+ * on file). Each template takes {shop} {number} {total} {link}. When the
+ * shop's online store is open, each language adds its store line ({store}).
  */
 export function liveShareMessage(
-  templates: { en: string; es: string },
-  vars: { shop: string; number: string; total: string; link: string },
+  templates: { en: string; es: string; storeEn: string; storeEs: string },
+  vars: { shop: string; number: string; total: string; link: string; store: string | null },
 ): string {
   const fill = (tpl: string) =>
     tpl
@@ -52,5 +53,8 @@ export function liveShareMessage(
       .replaceAll('{number}', vars.number)
       .replaceAll('{total}', vars.total)
       .replaceAll('{link}', vars.link)
-  return `${fill(templates.en)}\n\n${fill(templates.es)}`
+      .replaceAll('{store}', vars.store ?? '')
+  const part = (main: string, store: string) =>
+    vars.store ? `${fill(main)}\n${fill(store)}` : fill(main)
+  return `${part(templates.en, templates.storeEn)}\n\n${part(templates.es, templates.storeEs)}`
 }

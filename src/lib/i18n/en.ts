@@ -8194,6 +8194,7 @@ export const en = {
     sendHelp: "Opens this phone's Messages or WhatsApp with the pay link written in English and Spanish — press Send there. Sol Pawn does not send it or keep the number.",
     sendBadPhone: 'Enter a 10-digit phone, or + and the country code.',
     shareMessage: '{shop}: your TikTok live order {number} ({total}) is held for you. Pay here: {link}',
+    shareStoreLine: 'See more pieces in our online store: {store}',
     release: 'Release',
     releaseConfirm: 'Release {number} for @{handle}? The pieces go back to stock and the link stops working.',
     columns: { order: 'Hold', buyer: 'Buyer', items: 'Pieces', total: 'Total', when: 'When', status: 'Status' },

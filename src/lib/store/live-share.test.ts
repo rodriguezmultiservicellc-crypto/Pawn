@@ -35,13 +35,24 @@ describe('share links', () => {
     expect(whatsappHref('18135550142', 'hi & bye')).toBe('https://wa.me/18135550142?text=hi%20%26%20bye')
   })
 
+  const templates = {
+    en: '{shop}: hold {number} ({total}). Pay: {link}',
+    es: '{shop}: apartado {number} ({total}). Paga: {link}',
+    storeEn: 'More: {store}',
+    storeEs: 'Más: {store}',
+  }
+  const vars = { shop: "Eddy's Jewelers", number: 'W-12', total: '$95.00', link: 'https://x.test/p' }
+
   it('writes the message in English then Spanish', () => {
-    const msg = liveShareMessage(
-      { en: '{shop}: hold {number} ({total}). Pay: {link}', es: '{shop}: apartado {number} ({total}). Paga: {link}' },
-      { shop: "Eddy's Jewelers", number: 'W-12', total: '$95.00', link: 'https://x.test/p' },
-    )
-    expect(msg).toBe(
+    expect(liveShareMessage(templates, { ...vars, store: null })).toBe(
       "Eddy's Jewelers: hold W-12 ($95.00). Pay: https://x.test/p\n\nEddy's Jewelers: apartado W-12 ($95.00). Paga: https://x.test/p",
+    )
+  })
+
+  it('adds the online store line in each language when the store is open', () => {
+    expect(liveShareMessage(templates, { ...vars, store: 'https://x.test/s/eddys/catalog' })).toBe(
+      "Eddy's Jewelers: hold W-12 ($95.00). Pay: https://x.test/p\nMore: https://x.test/s/eddys/catalog" +
+        "\n\nEddy's Jewelers: apartado W-12 ($95.00). Paga: https://x.test/p\nMás: https://x.test/s/eddys/catalog",
     )
   })
 })

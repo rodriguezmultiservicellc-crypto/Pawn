@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { SALE_STAFF_ROLES } from '@/app/(staff)/pos/sales/new/sale-core'
 import { loadLiveHolds } from '@/lib/store/live-orders'
+import { appBaseUrl } from '@/lib/store/orders'
 import LiveSaleContent from './content'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +21,11 @@ export default async function LiveSalePage() {
   if (!ctx.tenantRole || !STAFF.has(ctx.tenantRole)) redirect('/dashboard')
 
   const [{ data: tenant }, { data: settings }, { data: store }] = await Promise.all([
-    ctx.supabase.from('tenants').select('has_retail, name, dba').eq('id', ctx.tenantId).maybeSingle(),
+    ctx.supabase
+      .from('tenants')
+      .select('has_retail, name, dba, public_slug, public_landing_enabled, public_catalog_enabled')
+      .eq('id', ctx.tenantId)
+      .maybeSingle(),
     ctx.supabase.from('settings').select('live_hold_hours').eq('tenant_id', ctx.tenantId).maybeSingle(),
     ctx.supabase.from('public_store_settings').select('checkout_enabled').eq('tenant_id', ctx.tenantId).maybeSingle(),
   ])
@@ -33,6 +38,11 @@ export default async function LiveSalePage() {
       holdHours={settings?.live_hold_hours ?? 48}
       checkoutReady={store?.checkout_enabled === true}
       shopName={tenant.dba?.trim() || tenant.name}
+      storeUrl={
+        tenant.public_slug && tenant.public_landing_enabled && tenant.public_catalog_enabled
+          ? `${appBaseUrl()}/s/${tenant.public_slug}/catalog`
+          : null
+      }
     />
   )
 }

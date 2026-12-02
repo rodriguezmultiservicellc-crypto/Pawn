@@ -32,12 +32,15 @@ export default function LiveSaleContent({
   holdHours,
   checkoutReady,
   shopName,
+  storeUrl,
 }: {
   holds: LiveHoldRow[]
   holdHours: number
   checkoutReady: boolean
   /** Signs the message sent from the shop's phone. */
   shopName: string
+  /** The shop's online store (catalog), or null when it is not public. */
+  storeUrl: string | null
 }) {
   const { t } = useI18n()
   const l = t.liveSale
@@ -242,8 +245,13 @@ export default function LiveSaleContent({
   function sendRow(r: LiveHoldRow, link: string) {
     const digits = sharePhoneDigits(sendPhone)
     const body = liveShareMessage(
-      { en: en.liveSale.shareMessage, es: es.liveSale.shareMessage },
-      { shop: shopName, number: r.orderNumber, total: formatMoney(r.total), link },
+      {
+        en: en.liveSale.shareMessage,
+        es: es.liveSale.shareMessage,
+        storeEn: en.liveSale.shareStoreLine,
+        storeEs: es.liveSale.shareStoreLine,
+      },
+      { shop: shopName, number: r.orderNumber, total: formatMoney(r.total), link, store: storeUrl },
     )
     const btn =
       'inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-sm font-semibold'

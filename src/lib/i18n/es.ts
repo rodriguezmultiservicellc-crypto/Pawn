@@ -8191,6 +8191,7 @@ export const es: Dictionary = {
     sendHelp: 'Abre Mensajes o WhatsApp de este teléfono con el enlace de pago escrito en inglés y español; presione Enviar allí. Sol Pawn no lo envía ni guarda el número.',
     sendBadPhone: 'Escriba un teléfono de 10 dígitos, o + y el código del país.',
     shareMessage: '{shop}: tu pedido {number} del live de TikTok ({total}) está apartado para ti. Paga aquí: {link}',
+    shareStoreLine: 'Mira más piezas en nuestra tienda en línea: {store}',
     release: 'Liberar',
     releaseConfirm: '¿Liberar {number} de @{handle}? Las piezas vuelven al inventario y el enlace deja de funcionar.',
     columns: { order: 'Apartado', buyer: 'Comprador', items: 'Piezas', total: 'Total', when: 'Cuándo', status: 'Estado' },
