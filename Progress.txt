@@ -60,54 +60,80 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 93 (2026-12-01 -> 12-02, saved ~00:30 ET),
-                  items 785-797. Context budget at save: very high (START FRESH).
-  Last worked on: the MULTI-STORE plan (CLAUDE.md rule 51), all five steps
-                  built and pushed, then tried on the TEST stores.
+  Last session:   Session 94 (2026-12-02, saved ~09:50 ET), items 798-806.
+                  Context budget at save: very high (START FRESH).
+  Last worked on: the full code check Eddy asked for (dead code, bugs, lint,
+                  vulnerabilities, Luna Azul's bug history), then the
+                  per-store menu page.
 
-  WHAT SESSION 93 SHIPPED (details: history log items 785-797):
-    - Admin console like Luna Azul's (rule 50, patches/0173): /admin
-      dashboard + AdminSidebar, landing pages, announcements (staff bell +
-      banner + /announcements), Sol Pawn contact, public /terms + /privacy
-      (EN + ES, default text — counsel to review).
-    - Multi-store (rule 51): /all-stores dashboard; Stores side by side
-      report (/reports/cross-shop rebuilt); bring a customer over from a
-      sister store (0174); Make a chain (0175); Copy setup to a branch
-      (0176). Chain admins now keep their role in a branch
-      (resolveTenantRole). Store credit moved off the sidebar (Settings).
-    - Progress.txt resume block trimmed; Luna Azul got a handoff to do the
-      same (Eddy sent it).
-    Migrations 0173-0176 ALL APPLIED after rolled-back dry runs; no RLS
-    policy touched. main == feature/sol-pawn-brief. Nothing is half-built.
+  WHAT SESSION 94 SHIPPED (details: history log items 798-806):
+    - PENDING put back: the 12-01 trim had moved the old resume entries'
+      open items to the archive (798).
+    - [CRITICAL, FIXED] patches/0177: get_tenant_secret / set_tenant_secret
+      / delete_tenant_cascade / create_tenant_with_owner answered the
+      PUBLIC key. Closed, dry-run tested, applied, re-probed (800).
+    - About 90 reviewed fixes in code: sign-in redirects, role checks,
+      proxy, CSV / search / XML escaping, webhooks, reports past 1,000 rows,
+      pawn / POS / inventory / repair guards, purge + delete gate fail
+      closed, buy-hold cron, reminders (801-803).
+    - Next.js 16.2.4 -> 16.4.6 + audit fixes (25 advisories -> 3, dev only);
+      dead code out (804).
+    - [BUG, FIXED] `settings` is owner-only under RLS: managers and clerks
+      got defaults (tax 0, the state's full months). loadTenantRules + 22
+      reads / writes now use the service role after the guard (805).
+    - NEW: Admin > Tenants > Menu — tick which links each store's side menu
+      shows (patches/0178, CLAUDE.md rule 52) (806).
+    Migrations 0177 + 0178 APPLIED (0177 after a rolled-back dry run); no
+    RLS policy touched. CLAUDE.md rules 52-53. main ==
+    feature/sol-pawn-brief. Nothing is half-built.
 
-  LIVE DATA CHANGED AT EDDY'S REQUEST (2026-12-02):
-    - TEST shop 1abc8070 → branch of "Eddy's Jewelers TEST HQ" (ffae94e2…).
-    - "Eddy's Jewelers — TEST Branch 2" (5a94ded5…) under that HQ, setup
-      copied from the TEST shop (plan check overridden).
-    - sister_customer_sharing ON in the TEST shop + TEST Branch 2. The real
-      shop 9ada0b10 is still standalone with sharing OFF.
-    Eddy checked /all-stores: the real shop's numbers were verified against
-    the database (sales $636, 66 open pawns $39,421.48, 77 layaways
-    $44,296.77, 3,285 pieces).
+  HOW IT WAS VERIFIED: tsc clean, eslint 0 messages, 1,681 tests pass,
+    `next build` exit 0 on Next 16.4.6 (three times: after the fixes, after
+    the menu page, after the settings fix). 0177: every case in a rolled-back
+    dry run + a live probe with the public key before and after. The menu
+    page: driven in a real browser on TEST Branch 2 (untick, save, sidebar,
+    tick all; the store's menu was put back).
+    NOT run in a browser: any of the code-check fixes (pawn / POS / repair /
+    inventory screens). Nothing was tried as a manager or a clerk — there is
+    still no such user.
 
   ACTIVE FILE(S):
-    - src/lib/portfolio/{scope,server,queries,rollup,compare}.ts
-    - src/lib/customers/sister-store{,-server}.ts
-    - src/app/(admin)/admin/tenants/{content.tsx,convert-actions.ts,new/*}
-    - patches/0173-0176
+    - patches/0177-close-open-function-grants.sql, 0178-tenant-menu-links.sql
+    - src/lib/nav/menu-links.ts (+ test), src/components/layout/Sidebar.tsx,
+      src/app/(admin)/admin/tenants/[id]/menu/*
+    - src/lib/jurisdictions/load.ts, src/lib/auth/safe-next.ts,
+      src/lib/compliance/{retention,file-purge-server}.ts,
+      src/app/api/cron/release-buy-holds/route.ts, src/lib/reports/*
 
   RESUME POINT:
-    Nothing in flight. Eddy tests "Bring over" in TEST Branch 2 (scan or
-    "Find in my other stores" for a TEST shop customer) and reports. Then:
-    decide when to press "Make a chain" on the real Eddy's Jewelers, and
-    pricing per location (decision D — until then New tenant → Shop needs
-    "Skip the plan check").
+    Nothing in flight. Start with Eddy's answers to DECISIONS WAITING below
+    (PENDING > IMMEDIATE has the same list with the detail), the first one
+    first: change the passwords that were readable. Then Session 93's "Bring
+    over" test in TEST Branch 2.
 
-  OPEN QUESTIONS FOR EDDY:
-    - Pricing per extra location (D).
-    - Terms acceptance tracking (Luna Azul records which version a user
-      accepted) — not built; only if he wants sign-in to require it.
-    - Terms / Privacy default text → counsel.
+  DECISIONS WAITING FOR EDDY (from the code check; none was guessed):
+    1. CHANGE THE SECRETS THAT WERE READABLE until 0177: the Twilio token
+       (Luna Azul's, in the TEST shop — change it in Twilio and tell the
+       Luna Azul session), the LeadsOnline Sandbox password (2 shops), the
+       OroCut order token + webhook secret. No sign anyone read them; the
+       database keeps no log of those calls.
+    2. Sister stores = "same owner": the superadmin is owner of every shop
+       he creates, so every shop with sharing ON is everyone's sister.
+       Recommended: same chain only. (Only the two TEST stores share today.)
+    3. Staff roles: the app lets every staff role void / forfeit a pawn,
+       edit an item's status / cost / price, change metal pay rates, ban a
+       customer and open every report; and RLS lets every staff role write
+       loans / loan_events / inventory_items directly. Apply the role table
+       in CLAUDE.md? (needs RLS changes — rule 1.)
+    4. Imported xPawn loans still get automatic reminder EMAILS while xPawn
+       is the live book. Hold them until cutover?
+    5. Before the online store goes live: a visitor can hold the whole
+       catalog without paying (cap per shop / per IP).
+    6. Team invite hands the inviter a working sign-in link and can make an
+       existing account an owner without that person accepting.
+    7. Voice intake creates the customer before the clerk confirms it.
+    8. Tag cost-code word: owner / chain admin only (kept) or managers too?
+    The rest (atomic database functions, smaller items) is in PENDING.
 
 
   STANDING FACTS (carried forward; the old stacked resume entries for
@@ -124,6 +150,14 @@ OPERATION IN FLIGHT: none
        for the new session; the old one already lives in the history log.
        Never stack "Session N-1" entries here again (that is how this
        block reached 1,480 lines).
+    !! ANYTHING THAT CHANGES THE SIDE MENU UPDATES THE MENU SECTION TOO
+       (Eddy, 2026-12-02). A link added to, removed from, renamed or moved in
+       src/components/layout/Sidebar.tsx gets the same change in MENU_LINKS
+       (src/lib/nav/menu-links.ts) in the SAME commit — that list is what
+       Admin > Tenants > Menu (/admin/tenants/<id>/menu) shows as checkboxes,
+       store by store. A new group also goes in MENU_GROUP_KEY. The test
+       src/lib/nav/menu-links.test.ts reads the Sidebar and fails when the
+       two differ: run it after any menu change. (CLAUDE.md rule 52.)
     !! BEFORE AN OLD RESUME ENTRY GOES TO THE ARCHIVE, MOVE ITS OPEN ITEMS
        INTO PENDING (try-on-live lists, "not verified", open gaps, tooling
        notes). The archive is never read on resume. The 2026-12-01 trim
@@ -1210,11 +1244,209 @@ sessions are there.)
        2 bench materials; a second copy added nothing; copying into the HQ
        refused (copy_setup_not_same_chain).
 
+--- Session 94 (2026-12-02) — Full code check (security, bugs, dead code, Luna Azul's history) + per-store menu ---
+
+  798. PENDING ITEMS PUT BACK. Eddy: "why did by mistake you erased pending
+       items". Root cause: the 2026-12-01 trim (d4fc9dc) moved the stacked
+       resume entries for Sessions 62-92 to Progress_archive.txt, and those
+       entries held the try-on-live lists, "not verified" lists, open gaps
+       and tooling notes; PENDING only POINTED at them ("RESUME block list
+       1-5"). The archive is never read on resume. Nothing was lost (archive
+       + git). Fix: PENDING > RESTORED holds them inline, the pointers were
+       rewritten, TOOLING NOTES are back in the resume block, and a standing
+       rule says to move open items into PENDING before archiving. (da327c1)
+
+  799. HOW THE CODE CHECK RAN. tsc, eslint, vitest, npm audit, knip; five
+       read-only reviews (API routes; pawn / POS / customer actions; repair /
+       settings / admin / portal; public pages + HTML output + outbound
+       calls; money math + reports + crons); a read of Luna Azul's history
+       (READ-ONLY, their lane) for bug classes; live catalog queries (RLS,
+       policies, grants, SECURITY DEFINER functions, buckets, views). Fixes
+       by four workers on separate folders + this session; a finding marked
+       "plausible" was confirmed first or left as a decision. Clean in the
+       catalog: every table has RLS, no public bucket, the public_* views
+       expose no cost column.
+
+  800. [CRITICAL] PRIVILEGED DATABASE FUNCTIONS ANSWERED THE PUBLIC KEY
+       (patches/0177, applied). Root cause: Supabase grants EXECUTE on every
+       new function to anon and authenticated BY NAME; 0001 / 0017 / 0033 /
+       0034 / 0037 / 0038 / 0061 revoked "FROM PUBLIC" only, which removes
+       nothing from a named grant. get_tenant_secret (Vault: Twilio token,
+       LeadsOnline password, OroCut tokens), set_tenant_secret,
+       delete_tenant_cascade, create_tenant_with_owner,
+       consume_google_reviews_quota and the seed functions were callable with
+       no sign-in; a tenant id is public (/api/shop-logo/<id>). Confirmed
+       with a harmless call (random tenant id -> 200). Fix: service role
+       only; next_tenant_counter loses anon and refuses a signed-in caller
+       who is not staff of that shop (any account could push another shop's
+       PT- / BT- numbers); claim_tenant_with_license_key only for yourself;
+       search_path pinned on the three touched. Dry run rolled back: anon and
+       a stranger refused, staff + service role + tenant creation (23
+       categories seeded) still work. Re-probed live: 401. LEFT, to do WITH
+       Eddy (rule 1): the RLS helpers my_* / get_my_customer_id have no
+       search_path; 35 "RLS on, no policy" tables still carry the default
+       table grants (not reachable, but only RLS stands there).
+
+  801. SECURITY FIXES IN CODE. ?next= through safeNextPath on magic-link /
+       set-password / auth callback (script + open redirect; REVIEW item 24).
+       Role checks: eBay OAuth callback (any signed-in account could write a
+       shop's eBay tokens), police report page + CSV + police holds CSV +
+       batch download (owner / chain admin / manager; REVIEW item 18), cert
+       lookup. Proxy: ten staff folders missing from STAFF_PATH_PREFIXES; the
+       extension skip matched ANY path containing ".png". CSV formula cells;
+       PostgREST strings escaped (watch models, catalog search, portal login
+       — "%@%.%" mailed a sign-in link to a stranger — voice intake); XML
+       strips control characters; Stripe webhook accepts several v1
+       signatures, SaaS webhook has no unsigned mode, Resend checks the
+       timestamp; SaaS trial length only from the superadmin; cross-shop
+       export audits into a verified store; timeouts on seven outbound
+       calls; the drawer constants no longer pull the service-role module
+       toward a client bundle; voice intake validates the model's reply.
+
+  802. MONEY AND COMPLIANCE FIXES.
+       - [BUG] release-buy-holds put a piece on an ACTIVE LAYAWAY back on
+         sale: a bought piece keeps hold_until for life and a layaway also
+         uses status 'held'. Now skips pieces on an open layaway sale and
+         reserved pieces. Live data checked: none was affected.
+       - [BUG] ID-file purge: a failed loans read looked like "no history"
+         -> files removed after 30 days instead of the retention years; a
+         failed listing stamped "purged". Both fail closed; merged records
+         are followed (chains too). Customer delete gate fails closed
+         (check_failed) and uses the shop's day.
+       - loadTenantRules throws on a failed read (it priced by the day from
+         day one).
+       - Pawn: redeem + commitPayment check their reads and writes; fees
+         forced to 0 on the server (rule 25); has_pawn gate on ticket
+         actions; a Florida buy refused off the form (rule 30); signature
+         checked before the loan row.
+       - POS: no void of a sale with returns (it refunded twice) or with an
+         active layaway; no store credit on a layaway sale; register close
+         and repair pickup cannot run twice; a metal sale refuses consigned /
+         firearm / reserved pieces.
+       - Repair: a deposit correction books only the difference (the drawer
+         counted both); abandon puts the ticket back when the inventory row
+         fails; removeStone checks the lock; chain admin can claim.
+       - Inventory: the statutory buy hold cannot be edited away; transfers
+         refuse firearms / reserved / consigned pieces, cannot half-move,
+         cannot race.
+       - A Checkout session is expired before a website order or a live hold
+         is released (rule 42); a refused release now tells the clerk.
+       - A reminder whose send throws gives its once-only claim back
+         (REVIEW item 31, the throw path); spot pay rates are not cached on a
+         failed read; tax lines throw instead of falling back to flat.
+       - Settings: pawn category "Active" could never be unticked; Vault
+         save results checked.
+
+  803. REPORTS PAST 1,000 ROWS (REVIEW item 26 closed): sales summary, pawn
+       aging, police report, 1099, daily register, inventory turn, repair
+       summary, tips, counts, the dashboard loan book; long .in() lists
+       chunked; the nightly LeadsOnline file stamps in groups. Daily register
+       card totals count only tenders that took money (a decline + an
+       approval showed double). Sales tax nets imported Lightspeed refunds.
+       UTC "today" fixed on the dashboard, repair list, 1099 default year.
+
+  804. PACKAGES AND DEAD CODE. Next.js 16.2.4 -> 16.4.6 (it is pinned exact;
+       `npm audit fix` alone leaves it) + eslint-config-next; zod and the
+       rest by audit fix: 25 advisories (2 critical) -> 3 moderate, all
+       vitest (dev only). The new lint rule about window.location is off with
+       the reason written in eslint.config.mjs. Removed: 26 unreferenced
+       functions / constants, src/lib/twilio/templates.ts, the unused portal
+       content.tsx, updateAppraisalAction, updateRepairTicketAction,
+       @dnd-kit/sortable, @dnd-kit/utilities. Sign-out ends THIS device only
+       (it signed the counter PC out when the iPad signed out). Left on
+       purpose: react-hook-form + @hookform/resolvers (unused, but in the
+       locked stack), tokens.ts, 132 names exported but used only in their
+       own file. Noted: `sharp` and `server-only` are imported but not listed
+       in package.json (Next brings both). Next 16.4's `next dev` rewrites
+       its own block in AGENTS.md — commit it, do not fight it.
+
+  805. [BUG] MANAGERS AND CLERKS COULD NOT READ THE SHOP'S SETTINGS. Root
+       cause: patches/0019 made `settings` readable by owner / chain_admin
+       only (direct membership), and later screens read it with the user's
+       client. For anyone else the row is not returned — no error — so New
+       sale opened with tax 0, loadTenantRules used the state's two full
+       months instead of the shop's one, the Consignors link vanished, the
+       printed ticket lost the shop's back page, and five settings saves
+       changed nothing and said "saved". Never seen because every user today
+       is an owner. Fix: loadTenantRules + 22 reads / writes in 16 files use
+       the service role after their guard (same columns); writes check a row
+       changed. CLAUDE.md rule 53. (f36fc09)
+
+  806. ADMIN > TENANTS > MENU (patches/0178, CLAUDE.md rule 52; Eddy: "a
+       page for every store in the admin where I check what links show in
+       the menu"). /admin/tenants/<id>/menu: a checkbox per sidebar link,
+       grouped like the menu; unticking a group hides everything under it;
+       "Tick all"; a link whose module is off for the store says so. Saved
+       as the UNTICKED links (tenants.menu_hidden_links), so a new link shows
+       everywhere until unticked. MENU_LINKS (src/lib/nav/menu-links.ts) is
+       the list; its test reads Sidebar.tsx and fails when they differ.
+       Display only — never a permission. Browser-checked on TEST Branch 2
+       (11 checks, no console error; the menu was put back). Standing rule
+       added at Eddy's request: anything that changes the menu updates
+       MENU_LINKS in the same commit. (1764a64)
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
+    SESSION 94 FIRST — the code check's DECISIONS (the resume block has the
+    short list). Detail and the rest:
+    - CHANGE THE READABLE SECRETS (0177): Twilio token in the TEST shop
+      (Luna Azul's — their lane: tell that session), LeadsOnline Sandbox
+      password in both shops (Settings > LeadsOnline), OroCut order token +
+      webhook secret. Then Eddy opens Admin > Tenants > Menu on a store and
+      unticks what he does not want shown.
+    - WITH EDDY (rule 1, RLS): narrow the write policies on loans /
+      loan_events / inventory_items (today any staff role, a repair tech
+      included, can write them straight through the API, delete rows too);
+      pin search_path on my_* / get_my_customer_id; revoke the default table
+      grants on the 35 "RLS on, no policy" tables.
+    - ROLES, one decision: follow the role table in CLAUDE.md? Today a clerk
+      can void / forfeit a ticket (REVIEW 21), any staff can edit an item's
+      status / cost / price / source, change metal pay rates, ban a customer,
+      reassign or void a repair, and every report but 1099 / tips / police is
+      open to every staff role. Also: guards never read tenants.is_active.
+    - SISTER STORES (rule 51): "same owner" includes the superadmin (owner of
+      every tenant he creates) and can be forged by inviting an existing
+      account as owner. Recommended: sisters = branches of the same chain.
+    - TEAM INVITES: the inviter is handed a working sign-in link for a new
+      account; an existing account is made owner with no acceptance; the
+      Team page lists portal customers; a chain admin can demote a branch's
+      only owner (REVIEW 23).
+    - IMPORTED LOANS + REMINDERS: the six pawn automations are on and
+      nothing holds imported xPawn loans; email needs no consent. Hold them
+      until cutover? Also layaway "payment due" goes to customers who paid.
+    - ONLINE STORE before go-live: no cap on unpaid holds (Zelle holds 24 h);
+      shipping-tax question still open.
+    - VOICE INTAKE creates / matches the customer before the clerk confirms
+      (newest same-name customer when no birth date is spoken).
+    - POLICE REPORT manual download never marked rows exported (no UPDATE
+      policy on compliance_log — the update changed 0 rows). Should it?
+    - DRAWER: voiding a pawn that took payments counts the WHOLE principal
+      back (the 11-24 assumption); a layaway cancellation refund is always
+      booked as cash; a voided layaway payment still prints on the sale
+      receipt.
+    - NEEDS A DATABASE FUNCTION (not started): forfeit (skips failed items,
+      cost = estimated value), returns (double submit), layaway cancel,
+      Redeem through planPayment -> commitPayment (rule 25), repair ticket
+      create + quote convert, loyalty redeem / undo (replay), pawn intake
+      (issued event + compliance row unchecked — REVIEW 8), merge_customers
+      stamps every moved loan's updated_at with now (rule 22: restarts the
+      retention clock — patch 0091's function).
+    - LEADSONLINE (Sandbox): on error 13 send UpdateTransaction; a pawn
+      voided more than 14 days after intake is never sent as void; switching
+      to Production would send the last 14 days of test tickets.
+    - SMALLER: refunds not rounded to cents (returns.ts); consignment 0%
+      default becomes 20%; OFAC refresh can activate a half-loaded list;
+      online payoff link paid after midnight leaves cents owed; eBay screens
+      are a stub that records success; repair board skips the weigh-in /
+      one-timer rules; 1099 threshold ($600) to confirm; server-rendered
+      dates without a timezone (hydration) in ~40 files; PDFs "printed on"
+      in UTC; police XML sends 21.6K as 216; Reports page still shows the
+      Police report card to clerks (they are sent back); the onboarding page
+      shows raw error text; label_templates writes on Settings > Tags not
+      checked for a chain admin in a branch.
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
     SESSION 93 FIRST: Eddy tests "Bring over" in TEST Branch 2 (sharing
     is ON there and in the TEST shop) — scan or "Find in my other stores"
