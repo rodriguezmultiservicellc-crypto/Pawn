@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useLangLocal } from '@/lib/i18n/use-lang'
+import { safeNextPath } from '@/lib/auth/safe-next'
 
 /**
  * Magic-link page. Two modes:
@@ -27,7 +28,8 @@ export default function MagicLinkForm() {
   const params = useSearchParams()
   const { t, lang, setLang } = useLangLocal()
 
-  const next = params.get('next') ?? '/portal/loans'
+  // A path on this site only: this value reaches window.location.assign.
+  const next = safeNextPath(params.get('next'), '/portal/loans')
   const tokenHash = params.get('token_hash')
   const tokenType = params.get('type') ?? 'magiclink'
 

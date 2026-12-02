@@ -55,8 +55,6 @@ export const messageKindSchema = z.enum([
 ])
 
 export const messageChannelSchema = z.enum(['sms', 'whatsapp', 'email'])
-export const messageLanguageSchema = z.enum(['en', 'es'])
-
 /**
  * Per-tenant comms settings form. The secret fields (twilio_auth_token,
  * resend_api_key) are NOT validated here — they're read directly from

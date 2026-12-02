@@ -104,11 +104,15 @@ export async function updateCommsSettingsAction(
 
   // Vault is the sole secret store. Plaintext columns were dropped in
   // patches/0034.
+  // A secret that was not stored must not read as saved (nor go in the
+  // audit row as changed).
   if (twilioTokenChange !== undefined) {
-    await setTenantSecret(ctx.tenantId, 'twilio_auth_token', twilioTokenChange)
+    const r = await setTenantSecret(ctx.tenantId, 'twilio_auth_token', twilioTokenChange)
+    if (!r.ok) return { error: r.error }
   }
   if (resendKeyChange !== undefined) {
-    await setTenantSecret(ctx.tenantId, 'resend_api_key', resendKeyChange)
+    const r = await setTenantSecret(ctx.tenantId, 'resend_api_key', resendKeyChange)
+    if (!r.ok) return { error: r.error }
   }
 
   await logAudit({

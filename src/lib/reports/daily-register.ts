@@ -6,7 +6,8 @@
  * report and the close always agree (POS, pawn payments and loans, repair
  * payments, buys, consignor payouts). One drawer is open at a time, so a
  * drawer's cash is the shop's cash between its open and its close.
- * Card: sale_payments of the sales rung on that session.
+ * Card: sale_payments of the sales rung on that session — only the card
+ * tenders that took money (CARD_TOOK_MONEY).
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -14,6 +15,12 @@ import { reportBounds } from './range'
 import type { Database } from '@/types/database'
 import type { ReportRange, ReportResult } from './types'
 import { drawerCashNet, loadDrawerCash } from '@/lib/pos/drawer-cash'
+import { allRows, chunks } from './all-rows'
+
+/** sale_payments.card_present_status of a card tender that took money:
+ *  charged on the reader, entered by hand (no reader), or charged and later
+ *  refunded. 'pending' and 'failed' never did. */
+const CARD_TOOK_MONEY = new Set(['succeeded', 'not_used', 'refunded'])
 
 export type DailyRegisterRow = {
   session_id: string
@@ -72,25 +79,48 @@ export async function getDailyRegister(args: {
   const sessionIds = (sessions ?? []).map((s) => s.id)
 
   // Card per session: the sale_payments of the sales rung on it. PostgREST
-  // has no group-by, so it is added up here; volumes are bounded.
-  const { data: sessionSales, error: cardErr } =
-    sessionIds.length > 0
-      ? await supabase
+  // has no group-by, so it is added up here. Paged, and the sessions in
+  // groups: a busy range is past the API's 1,000-row answer.
+  type SessionSale = {
+    register_session_id: string | null
+    sale_payments: Array<{
+      amount: number | string
+      payment_method: string
+      card_present_status: string
+      deleted_at: string | null
+      legacy_ref: string | null
+    }> | null
+  }
+  const sessionSales: SessionSale[] = []
+  for (const part of chunks(sessionIds)) {
+    sessionSales.push(
+      ...(await allRows<SessionSale>('daily_register_card', (from, to) =>
+        supabase
           .from('sales')
-          .select('register_session_id, sale_payments(amount, payment_method)')
-          .in('register_session_id', sessionIds)
+          .select(
+            'id, register_session_id, sale_payments(amount, payment_method, card_present_status, deleted_at, legacy_ref)',
+          )
+          .in('register_session_id', part)
           .is('deleted_at', null)
-      : { data: [], error: null }
-  if (cardErr) throw new Error(`daily_register_card_failed: ${cardErr.message}`)
+          .order('id', { ascending: true })
+          .range(from, to),
+      )),
+    )
+  }
 
   const cardBySession = new Map<string, { cardSales: number; cardRefunds: number }>()
-  for (const s of sessionSales ?? []) {
+  for (const s of sessionSales) {
     const sid = s.register_session_id
     if (!sid) continue
     const acc = cardBySession.get(sid) ?? { cardSales: 0, cardRefunds: 0 }
     for (const p of s.sale_payments ?? []) {
       const amt = Number(p.amount)
       if (!isFinite(amt) || p.payment_method !== 'card') continue
+      // Only a tender that took money: a declined card followed by an
+      // approval is two rows, and 'pending' / 'failed' never charged anyone.
+      // Never a removed row or an imported one (legacy_ref, patches/0145).
+      if (p.deleted_at != null || p.legacy_ref != null) continue
+      if (!CARD_TOOK_MONEY.has(p.card_present_status)) continue
       if (amt >= 0) acc.cardSales += amt
       else acc.cardRefunds += -amt
     }
@@ -162,19 +192,22 @@ export async function getDailyRegister(args: {
 
   // Online store sales (patches/0078): paid by card on the website, never
   // in a drawer, so they sit on their own line beside the session rows.
-  const { data: online, error: onlineErr } = await supabase
-    .from('sales')
-    .select('total')
-    .in('tenant_id', tenantIds as string[])
-    .eq('channel', 'online')
-    .is('deleted_at', null)
-    .neq('status', 'voided')
-    .gte('completed_at', fromIso)
-    .lt('completed_at', toExclusiveIso)
-  if (onlineErr) throw new Error(`daily_register_online_failed: ${onlineErr.message}`)
+  const online = await allRows<{ total: number | string }>('daily_register_online', (from, to) =>
+    supabase
+      .from('sales')
+      .select('id, total')
+      .in('tenant_id', tenantIds as string[])
+      .eq('channel', 'online')
+      .is('deleted_at', null)
+      .neq('status', 'voided')
+      .gte('completed_at', fromIso)
+      .lt('completed_at', toExclusiveIso)
+      .order('id', { ascending: true })
+      .range(from, to),
+  )
   const onlineTotals = {
-    online_sales: (online ?? []).reduce((acc, s) => acc + Number(s.total), 0),
-    online_count: (online ?? []).length,
+    online_sales: online.reduce((acc, s) => acc + Number(s.total), 0),
+    online_count: online.length,
   }
 
   return { rows, totals: { ...totals, ...onlineTotals }, tenantIds: [...tenantIds] }

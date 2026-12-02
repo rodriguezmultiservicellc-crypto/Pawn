@@ -78,9 +78,6 @@ export function isStripeTestKey(key: string | null | undefined): boolean {
   return !!key && key.startsWith('sk_test_')
 }
 
-/** Stripe's registration code for a simulated WisePOS E (test mode only). */
-export const SIMULATED_READER_CODE = 'simulated-wpe'
-
 /** Pairing form: the code the reader shows (e.g. "sepia-cerulean-aardvark") + a name. */
 export const pairReaderSchema = z.object({
   registration_code: z

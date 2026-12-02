@@ -69,6 +69,14 @@ async function resolveLoanScope(
     .is('deleted_at', null)
     .maybeSingle()
   if (!loan) redirect('/pawn')
+  // Module gate, as the ticket page does (rule 16): no pawn action in a shop
+  // whose pawn module is off, whatever the browser posts.
+  const { data: tenant } = await ctx.supabase
+    .from('tenants')
+    .select('has_pawn')
+    .eq('id', loan.tenant_id)
+    .maybeSingle()
+  if (!tenant?.has_pawn) redirect('/dashboard')
   const { supabase, userId } = await requireRoleInTenant(loan.tenant_id, roles)
   return { loan, supabase, userId, tenantId: loan.tenant_id }
 }
@@ -168,7 +176,11 @@ async function planPayment(args: {
     periods: v.periods,
     newDueDate: v.new_due_date ?? null,
     amount: v.amount,
-    fees: v.fees_paid,
+    // The fee field is OFF until Eddy confirms which fees § 539.001 allows
+    // (CLAUDE.md rule 25). The form sends 0; a fee posted any other way is
+    // ignored here, the one place a payment is priced — the whole amount
+    // goes to interest and principal. commitPayment books plan.fees_paid.
+    fees: 0,
   })
   if (!plan.ok) {
     return {
@@ -233,13 +245,26 @@ async function commitPayment(args: {
     })
     .select('id')
     .single()
-  if (evErr || !paymentEvent) return { error: evErr?.message ?? 'insert_failed' }
+  if (evErr || !paymentEvent) {
+    console.error('[pawn.payment] payment event insert failed', loan.id, evErr?.message)
+    return { error: 'generic' }
+  }
 
   // Recompute payoff to decide next status.
-  const { data: events } = await supabase
+  const { data: events, error: eventsErr } = await supabase
     .from('loan_events')
     .select('id, reverses_event_id, principal_paid, interest_paid, fees_paid, interest_waived, occurred_at')
     .eq('loan_id', loan.id)
+  // The money is already on the ticket. Never decide from an empty list: a
+  // failed read would leave a paid-off loan open and say all went well.
+  if (eventsErr) {
+    console.error('[pawn.payment] events re-read failed after payment', loan.id, eventsErr.message)
+    revalidatePath(`/pawn/${loan.id}`)
+    return {
+      error: plan.new_due_date ? 'due_date_not_moved' : 'status_not_updated',
+      eventId: paymentEvent.id,
+    }
+  }
   const payoff = payoffFromLoan(loanForPayoff, events ?? [], today, charge)
 
   let newStatus: LoanStatus = loan.status as LoanStatus
@@ -248,7 +273,7 @@ async function commitPayment(args: {
   // customer who paid interest ahead can owe $0 today on an open loan.
   if (payoff.principalOutstanding <= 0) {
     newStatus = 'redeemed'
-    await supabase.from('loan_events').insert({
+    const { error: redErr } = await supabase.from('loan_events').insert({
       loan_id: loan.id,
       tenant_id: tenantId,
       event_type: 'redemption',
@@ -259,6 +284,14 @@ async function commitPayment(args: {
       payment_method: null,
       performed_by: userId,
     })
+    // A ticket marked redeemed with no redemption line cannot have its
+    // closing payment voided later (planPaymentVoid) and is missing from the
+    // redemption counts: stop here and say the ticket did not close.
+    if (redErr) {
+      console.error('[pawn.payment] redemption event insert failed after payment', loan.id, redErr.message)
+      revalidatePath(`/pawn/${loan.id}`)
+      return { error: 'status_not_updated', eventId: paymentEvent.id }
+    }
   } else if (plan.new_due_date) {
     // The print-immutability trigger lets due_date change only while the
     // status is 'extended'.
@@ -497,7 +530,10 @@ export async function giveFreeTimeAction(
     .select('id, reverses_event_id, principal_paid, interest_paid, fees_paid, interest_waived, occurred_at')
     .eq('loan_id', loan.id)
     .eq('tenant_id', tenantId)
-  if (paidErr) return { error: paidErr.message }
+  if (paidErr) {
+    console.error('[pawn.freeTime] events read failed', loan.id, paidErr.message)
+    return { error: 'generic' }
+  }
   const plan = planFreeTime(
     {
       principal: toMoney(loan.principal),
@@ -528,7 +564,10 @@ export async function giveFreeTimeAction(
     notes: v.notes,
     performed_by: userId,
   })
-  if (evErr) return { error: evErr.message }
+  if (evErr) {
+    console.error('[pawn.freeTime] waiver event insert failed', loan.id, evErr.message)
+    return { error: 'generic' }
+  }
 
   // The print-immutability trigger lets due_date change only while the
   // status is 'extended'.
@@ -785,10 +824,15 @@ export async function redeemLoanAction(
     return { error: 'ffl_4473_required' }
   }
 
-  const { data: events } = await supabase
+  const { data: events, error: eventsErr } = await supabase
     .from('loan_events')
     .select('id, reverses_event_id, principal_paid, interest_paid, fees_paid, interest_waived, occurred_at')
     .eq('loan_id', loan.id)
+  // A failed read must not price the payoff as if nothing was ever paid.
+  if (eventsErr) {
+    console.error('[pawn.redeem] events read failed', loan.id, eventsErr.message)
+    return { error: 'payoff_unavailable' }
+  }
   // Interest is owed through the shop's day, not UTC's.
   const redeemRules = await loadTenantRules(supabase, tenantId)
   const payoff = payoffFromLoan(
@@ -828,9 +872,14 @@ export async function redeemLoanAction(
     .single()
   // No payment on the ticket, no redemption: never close a loan on money
   // that was not recorded.
-  if (payoffErr || !payoffEvent) return { error: payoffErr?.message ?? 'insert_failed' }
+  if (payoffErr || !payoffEvent) {
+    console.error('[pawn.redeem] payoff event insert failed', loan.id, payoffErr?.message)
+    return { error: 'generic' }
+  }
 
-  await supabase.from('loan_events').insert({
+  // The money is on the ticket from here on. If either step below fails the
+  // loan is still open: say so, never answer ok.
+  const { error: redErr } = await supabase.from('loan_events').insert({
     loan_id: loan.id,
     tenant_id: tenantId,
     event_type: 'redemption',
@@ -841,12 +890,22 @@ export async function redeemLoanAction(
     payment_method: null,
     performed_by: userId,
   })
+  if (redErr) {
+    console.error('[pawn.redeem] redemption event insert failed after payment', loan.id, redErr.message)
+    revalidatePath(`/pawn/${loan.id}`)
+    return { error: 'status_not_updated' }
+  }
 
-  await supabase
+  const { error: upErr } = await supabase
     .from('loans')
     .update({ status: 'redeemed' as LoanStatus, updated_by: userId })
     .eq('id', loan.id)
     .eq('tenant_id', tenantId)
+  if (upErr) {
+    console.error('[pawn.redeem] loan update failed after payment', loan.id, upErr.message)
+    revalidatePath(`/pawn/${loan.id}`)
+    return { error: 'status_not_updated' }
+  }
 
   await logAudit({
     tenantId,

@@ -32,6 +32,7 @@ import type { ComplianceLogRow } from '@/types/database-aliases'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { dayStartInTimezone } from '@/lib/jurisdictions/rules'
+import { allRows, chunks } from './all-rows'
 
 export const FORM_1099_DEFAULT_THRESHOLD = 600
 
@@ -183,19 +184,22 @@ export async function buildForm1099Report(args: {
   const fromIso = dayStartInTimezone(`${taxYear}-01-01`, timezone)
   const toExclusiveIso = dayStartInTimezone(`${taxYear + 1}-01-01`, timezone)
 
-  const { data: rows, error } = await admin
-    .from('compliance_log')
-    .select(
-      'id, occurred_at, amount, customer_snapshot, event_type, tenant_id',
-    )
-    .eq('tenant_id', tenantId)
-    .eq('event_type', 'buy_outright')
-    .gte('occurred_at', fromIso)
-    .lt('occurred_at', toExclusiveIso)
-
-  if (error) throw new Error(`form_1099_query_failed:${error.message}`)
-
-  const complianceRows = (rows ?? []) as ComplianceLogRow[]
+  // Paged: a year of buys is past the API's 1,000-row answer, and a short
+  // read would leave a seller under the threshold who is over it.
+  const complianceRows = await allRows<ComplianceLogRow>('form_1099_query', (from, to) =>
+    admin
+      .from('compliance_log')
+      .select(
+        'id, occurred_at, amount, customer_snapshot, event_type, tenant_id',
+      )
+      .eq('tenant_id', tenantId)
+      .eq('event_type', 'buy_outright')
+      .gte('occurred_at', fromIso)
+      .lt('occurred_at', toExclusiveIso)
+      .order('occurred_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to),
+  )
 
   const buckets = new Map<string, Bucket>()
   let totalPaidAcrossAll = 0
@@ -252,19 +256,18 @@ export async function buildForm1099Report(args: {
     deleted_at: string | null
   }
 
-  let liveById = new Map<string, LiveRow>()
-  if (liveCustomerIds.length > 0) {
+  const liveById = new Map<string, LiveRow>()
+  // In groups: hundreds of ids in one .in() do not fit in a request.
+  for (const part of chunks(liveCustomerIds)) {
     const { data: live, error: liveErr } = await admin
       .from('customers')
       .select('id, phone, email, deleted_at')
       .eq('tenant_id', tenantId)
-      .in('id', liveCustomerIds)
+      .in('id', part)
     if (liveErr) {
       throw new Error(`form_1099_customers_lookup_failed:${liveErr.message}`)
     }
-    liveById = new Map(
-      (live ?? []).map((r) => [r.id, r as unknown as LiveRow]),
-    )
+    for (const r of live ?? []) liveById.set(r.id, r as unknown as LiveRow)
   }
 
   const candidates: Form1099Candidate[] = qualifying.map((b) => {

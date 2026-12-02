@@ -82,18 +82,6 @@ export const serviceTypeSchema = z.enum([
   'custom',
 ])
 
-export const repairStatusSchema = z.enum([
-  'intake',
-  'quoted',
-  'awaiting_approval',
-  'in_progress',
-  'needs_parts',
-  'ready',
-  'picked_up',
-  'abandoned',
-  'voided',
-])
-
 export const repairPhotoKindSchema = z.enum([
   'intake',
   'in_progress',

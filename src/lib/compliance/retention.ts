@@ -18,7 +18,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
-import type { EffectiveRules } from '@/lib/jurisdictions/rules'
+import { todayInTimezone, type EffectiveRules } from '@/lib/jurisdictions/rules'
 
 export type DeleteBlockReason =
   | 'active_loan'
@@ -30,6 +30,9 @@ export type DeleteBlockReason =
   // the debt (patches/0053-0054).
   | 'unspent_store_credit'
   | 'open_consignment'
+  // One of the reads behind this answer failed. "Could not look" must never
+  // read as "nothing there": the delete (and the last ID scan) waits.
+  | 'check_failed'
 
 export type CanDeleteCustomerResult =
   | { canDelete: true }
@@ -54,6 +57,7 @@ const DOCUMENT_HOLD_REASONS: ReadonlyArray<DeleteBlockReason> = [
   'active_loan',
   'pawn_retention_window',
   'buy_retention_window',
+  'check_failed',
 ]
 
 export type DocumentDeleteDecision =
@@ -95,8 +99,36 @@ function addYearsIso(ts: string, years: number): string {
 }
 
 /**
+ * This customer's id plus the id of every record merged into it, however
+ * many merges deep (A merged into B, B later merged into this one — the
+ * merge never re-points A). A merged-away record keeps its OWN id on the
+ * police rows it made (compliance_log is write-once), so its buys count as
+ * this customer's. `loadMergedInto` answers the ids merged directly into
+ * the ids it is given, and throws when it cannot read.
+ */
+export async function customerIdsWithMerged(
+  customerId: string,
+  loadMergedInto: (ids: string[]) => Promise<string[]>,
+): Promise<string[]> {
+  const all = [customerId]
+  const seen = new Set(all)
+  let frontier = [customerId]
+  while (frontier.length > 0) {
+    const next = [...new Set(await loadMergedInto(frontier))].filter((id) => !seen.has(id))
+    for (const id of next) {
+      seen.add(id)
+      all.push(id)
+    }
+    frontier = next
+  }
+  return all
+}
+
+/**
  * Determine whether a customer record may be deleted today. Pure reads
  * against tenant-scoped tables; the caller has already gated by role.
+ * A read that fails blocks the delete (`check_failed`) — never "nothing
+ * found".
  */
 export async function canDeleteCustomer(args: {
   supabase: SupabaseClient<Database>
@@ -105,12 +137,36 @@ export async function canDeleteCustomer(args: {
   rules: EffectiveRules
 }): Promise<CanDeleteCustomerResult> {
   const { supabase, customerId, tenantId, rules } = args
-  const today = new Date().toISOString().slice(0, 10)
+  // The shop's today, not the UTC date (rule 18).
+  const today = todayInTimezone(rules.timezone)
   const years = rules.retentionYears
+  const checkFailed: CanDeleteCustomerResult = {
+    canDelete: false,
+    reasons: ['check_failed'],
+    blockedUntil: null,
+  }
   const reasons: DeleteBlockReason[] = []
   let blockedUntil: string | null = null
   const extend = (iso: string) => {
     blockedUntil = blockedUntil != null && blockedUntil > iso ? blockedUntil : iso
+  }
+
+  // Buys written under a record later merged into this one still carry
+  // that record's id in their snapshot.
+  let snapshotIds: string[]
+  try {
+    snapshotIds = await customerIdsWithMerged(customerId, async (ids) => {
+      const { data, error } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('tenant_id', tenantId)
+        .in('merged_into_id', ids)
+      if (error) throw new Error(error.message)
+      return (data ?? []).map((c) => c.id)
+    })
+  } catch (e) {
+    console.error('[retention] merged-records read failed', customerId, e)
+    return checkFailed
   }
 
   const [
@@ -144,7 +200,7 @@ export async function canDeleteCustomer(args: {
         .select('occurred_at')
         .eq('tenant_id', tenantId)
         .eq('event_type', 'buy_outright')
-        .eq('customer_snapshot->>id', customerId)
+        .in('customer_snapshot->>id', snapshotIds)
         .order('occurred_at', { ascending: false })
         .limit(1),
       supabase
@@ -176,6 +232,20 @@ export async function canDeleteCustomer(args: {
         .eq('tenant_id', tenantId)
         .is('deleted_at', null),
     ])
+
+  const failed = [
+    openLoans,
+    closedLoan,
+    lastBuy,
+    openRepairs,
+    openLayaways,
+    creditRow,
+    consignorRows,
+  ].find((r) => r.error)
+  if (failed?.error) {
+    console.error('[retention] delete-gate read failed', customerId, failed.error.message)
+    return checkFailed
+  }
 
   if ((openLoans.data ?? []).length > 0) reasons.push('active_loan')
 
@@ -212,7 +282,10 @@ export async function canDeleteCustomer(args: {
   // mean an open account with this person.
   const consignorIds = (consignorRows.data ?? []).map((c) => c.id)
   if (consignorIds.length > 0) {
-    const [{ data: floorItems }, { data: openPayables }] = await Promise.all([
+    const [
+      { data: floorItems, error: floorError },
+      { data: openPayables, error: payablesError },
+    ] = await Promise.all([
       supabase
         .from('inventory_items')
         .select('id')
@@ -229,6 +302,14 @@ export async function canDeleteCustomer(args: {
         .eq('status', 'open')
         .limit(1),
     ])
+    if (floorError || payablesError) {
+      console.error(
+        '[retention] consignment read failed',
+        customerId,
+        (floorError ?? payablesError)?.message,
+      )
+      return checkFailed
+    }
     if ((floorItems ?? []).length > 0 || (openPayables ?? []).length > 0) {
       reasons.push('open_consignment')
     }

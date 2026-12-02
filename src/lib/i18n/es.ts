@@ -925,6 +925,8 @@ export const es: Dictionary = {
           'crédito de tienda sin usar que el negocio aún le debe',
         open_consignment:
           'mercancía en consignación en piso o un saldo de consignación pendiente',
+        check_failed:
+          'una revisión de registros que no terminó (intenta de nuevo en un momento)',
       },
     },
     deleteBlockedActiveLoans:
@@ -1434,6 +1436,8 @@ export const es: Dictionary = {
           'Uno o más artículos ya están en una transferencia. Recarga e intenta de nuevo.',
         itemsNotAvailable:
           'Uno o más artículos ya no están disponibles. Recarga y vuelve a elegir.',
+        itemsNotMoved:
+          'No se pudieron mover uno o más artículos, así que no se cambió nada. Recarga e intenta de nuevo.',
         crossChainBlocked:
           'Las transferencias entre cadenas están bloqueadas. Ambas tiendas deben compartir la misma sede.',
         notAuthorized:
@@ -3950,6 +3954,9 @@ export const es: Dictionary = {
       cartEmpty: 'Agrega al menos un artículo al carrito.',
       noEligibleItems: 'No quedan artículos por devolver en esta venta.',
       importedSale: 'Esta venta se importó de Lightspeed. Anúlela o devuélvala en Lightspeed; la próxima importación lo trae.',
+      voidHasReturns: 'Esta venta ya tiene una devolución, así que no se puede anular: el dinero se devolvería dos veces. Devuelve lo que queda con otra devolución.',
+      voidLayawayActive: 'Esta venta es de un apartado activo. Cancela el apartado: eso cierra la venta y calcula lo que se devuelve.',
+      saleChanged: 'Esta venta cambió mientras trabajabas en ella. Recarga la página y revísala antes de intentarlo de nuevo.',
       paymentExceedsBalance: 'Es más de lo que se debe. Ingrese el saldo o menos (un pago con tarjeta pendiente cuenta).',
       balanceRemaining: 'Todavía hay saldo por pagar antes de completar la venta.',
       layawayNotActive: 'Este apartado ya no está activo.',
@@ -5440,6 +5447,8 @@ export const es: Dictionary = {
       sale_insert_failed: 'No se pudo guardar la venta. No se registró nada.',
       sale_items_failed: 'No se pudieron guardar las líneas. La venta fue retirada.',
       sale_payments_failed: 'No se pudieron guardar los pagos. La venta fue retirada.',
+      sale_stock_not_updated: 'La venta SÍ se guardó, pero una pieza del inventario no quedó marcada como vendida. No vuelvas a registrar la venta. Pide a un gerente que revise la venta y esa pieza en el inventario.',
+      purchase_on_form: 'En este estado la compra se escribe en el formulario de transacción del prestamista. Aquí no se guardó nada: abre Nuevo empeño y elige Compra directa.',
     },
     form: {
       title: 'Comprar oro (compra directa)',
@@ -7205,6 +7214,8 @@ export const es: Dictionary = {
       store_credit_event_not_found: 'No se encontró ese movimiento de crédito.',
       store_credit_issue_failed:
         'La transacción se guardó pero el crédito NO se otorgó. Otórgalo a mano desde la página del cliente.',
+      store_credit_layaway:
+        'Todavía no se puede aplicar crédito de tienda a un apartado. Registra un pago del apartado.',
       store_credit_failed:
         'No se pudo aplicar el crédito de tienda. Inténtalo de nuevo.',
     },
@@ -8449,6 +8460,7 @@ export const es: Dictionary = {
     },
     release: 'Liberar',
     releaseConfirm: '¿Liberar {number} de @{handle}? Las piezas vuelven al inventario y el enlace deja de funcionar.',
+    releaseRefused: '{number} no se liberó: primero no se pudo cerrar la página de pago con tarjeta del comprador (puede estar pagando ahora mismo, o Stripe no respondió). Las piezas siguen apartadas. Intenta de nuevo en un minuto.',
     columns: { order: 'Apartado', buyer: 'Comprador', items: 'Piezas', total: 'Total', when: 'Cuándo', status: 'Estado' },
     errors: {
       checkout_off: 'Active primero el pago en línea: el comprador paga en su sitio web.',

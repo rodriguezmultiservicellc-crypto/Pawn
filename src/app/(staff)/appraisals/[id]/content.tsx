@@ -114,6 +114,9 @@ export default function AppraisalDetail({
   const isLocked = appraisal.is_printed && appraisal.status === 'finalized'
   const isVoided = appraisal.status === 'voided'
   const isDraft = appraisal.status === 'draft'
+  // Stones and photos change only on a draft never printed — the same test
+  // the server applies (`editLock` in actions.ts).
+  const canEditParts = isDraft && !appraisal.is_printed
 
   function lookupErrorMsg(error: string | undefined): string | null {
     if (!error) return null
@@ -380,7 +383,7 @@ export default function AppraisalDetail({
           <h2 className="text-sm font-semibold text-foreground">
             {t.appraisal.detail.sectionPhotos}
           </h2>
-          {!isLocked ? (
+          {canEditParts ? (
             <PhotoUploader onSubmit={onAddPhotoSubmit} pending={pending} />
           ) : null}
         </div>
@@ -408,7 +411,7 @@ export default function AppraisalDetail({
                     {t.appraisal.photoKinds[p.kind]}
                     {p.caption ? ` · ${p.caption}` : ''}
                   </span>
-                  {!isLocked ? (
+                  {canEditParts ? (
                     <button
                       type="button"
                       onClick={() => onRemovePhoto(p.id)}
@@ -431,7 +434,7 @@ export default function AppraisalDetail({
           <h2 className="text-sm font-semibold text-foreground">
             {t.appraisal.detail.sectionStones}
           </h2>
-          {!isLocked ? (
+          {canEditParts ? (
             <button
               type="button"
               onClick={() => setShowAddStone((v) => !v)}
@@ -498,7 +501,7 @@ export default function AppraisalDetail({
                         : '—'}
                     </td>
                     <td className="px-2 py-2 text-right">
-                      {!isLocked ? (
+                      {canEditParts ? (
                         <button
                           type="button"
                           onClick={() => onRemoveStone(s.id)}

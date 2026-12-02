@@ -277,6 +277,9 @@ export type LoanCreateInput = z.infer<typeof loanCreateSchema>
 // dropped here. Letting the client choose the split let a payment retire all
 // principal with interest unpaid, which flipped the loan to redeemed with
 // the interest forgiven. Fees are the only part the clerk enters.
+// The fee field is OFF (CLAUDE.md rule 25): `fees_paid` is still parsed so
+// the form posts as before, but the server prices every payment with a fee
+// of 0 (planPayment in app/(staff)/pawn/[id]/actions.ts) whatever is sent.
 //
 // `periods` is how many periods the payment moves the due date (0 = it
 // stays). `new_due_date` is the other way to ask: the day the clerk wants the

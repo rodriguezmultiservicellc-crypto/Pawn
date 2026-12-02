@@ -127,10 +127,25 @@ export async function createMetalSaleAction(
   if (linkedIds.length > 0) {
     const { data: rows } = await supabase
       .from('inventory_items')
-      .select('id, status')
+      .select('id, status, consignor_id, is_firearm, reserved_order_id, deleted_at')
       .eq('tenant_id', tenantId)
       .in('id', linkedIds)
-    const ok = new Set((rows ?? []).filter((r) => r.status === 'available').map((r) => r.id))
+    // Not through this screen: a consigned piece (this sale is written
+    // already completed, so the consignor's accrual would never fire), a
+    // firearm on the gun log, a piece held for an online order, a deleted
+    // piece. The picker leaves them out; checked again here.
+    const ok = new Set(
+      (rows ?? [])
+        .filter(
+          (r) =>
+            r.status === 'available' &&
+            !r.consignor_id &&
+            !r.is_firearm &&
+            !r.reserved_order_id &&
+            !r.deleted_at,
+        )
+        .map((r) => r.id),
+    )
     if (linkedIds.some((id) => !ok.has(id))) {
       return { error: 'inventory_not_available', values: echo }
     }
@@ -183,6 +198,7 @@ export async function createMetalSaleAction(
       lines: saved.lineSnapshots,
       tenders: split.tenders,
       notes: v.notes,
+      ...(saved.stockNotSoldIds.length > 0 ? { stock_not_marked_sold: saved.stockNotSoldIds } : {}),
       stale_spot_ack: staleGate.acknowledged
         ? {
             confirmed_by: userId,
@@ -196,5 +212,11 @@ export async function createMetalSaleAction(
   revalidatePath('/pos')
   revalidatePath('/inventory')
   revalidatePath('/buy/sell')
+  // The sale is saved and audited, but a linked piece is still in stock:
+  // say so instead of showing the sale as if all went well. Nothing is
+  // unwound here — a manager checks the sale and the piece.
+  if (saved.stockNotSoldIds.length > 0) {
+    return { error: 'sale_stock_not_updated', values: echo }
+  }
   redirect(`/buy/sell/${saved.saleId}`)
 }

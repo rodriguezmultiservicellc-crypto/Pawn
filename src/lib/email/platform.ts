@@ -13,6 +13,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import type { MessageKind, MessageLogInsert } from '@/types/database-aliases'
 
 const RESEND_API_BASE = 'https://api.resend.com'
+/** No answer by then = a failed send in message_log, not a request left hanging. */
+const TIMEOUT_MS = 15_000
 
 export type SendPlatformEmailResult =
   | {
@@ -141,6 +143,7 @@ export async function sendPlatformEmail(
         html: args.html,
         text: args.text,
       }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     })
 
     const json = (await res.json().catch(() => null)) as

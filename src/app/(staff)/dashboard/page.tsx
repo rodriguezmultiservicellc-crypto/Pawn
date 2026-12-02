@@ -4,13 +4,14 @@ import DashboardContent, {
   type DueSoonRow,
   type ActivityRow,
 } from './content'
-import { todayDateString, daysBetween, payoffBalance } from '@/lib/pawn/math'
+import { daysBetween, payoffBalance } from '@/lib/pawn/math'
 import { loadDisplayPct, loadMetalsStrip } from '@/lib/spot-prices/strip'
 import { loadPayAndSellRates } from '@/lib/metal-counter/rates'
 import { COUNT_RESOLVE_ROLES } from '@/lib/counts/types'
 import { loadPledgeAlert } from '@/lib/counts/server'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
-import { chargeModelOf } from '@/lib/jurisdictions/rules'
+import { chargeModelOf, dayStartInTimezone, todayInTimezone } from '@/lib/jurisdictions/rules'
+import { allRows } from '@/lib/reports/all-rows'
 import { loadLoanMoneyEvents } from '@/lib/pawn/load-money-events'
 import { layawayIdOf, saleHref } from '@/lib/pos/sale-href'
 
@@ -23,14 +24,18 @@ export default async function DashboardPage() {
   // Module gate for pawn / repair / retail cards.
   const { data: tenant } = await ctx.supabase
     .from('tenants')
-    .select('has_pawn, has_repair, has_retail')
+    .select('has_pawn, has_repair, has_retail, timezone')
     .eq('id', ctx.tenantId)
     .maybeSingle()
   const hasPawn = tenant?.has_pawn ?? false
   const hasRepair = tenant?.has_repair ?? false
   const hasRetail = tenant?.has_retail ?? false
-  const today = todayDateString()
-  const todayStartIso = `${today}T00:00:00.000Z`
+  const tenantId: string = ctx.tenantId
+  // "Today" is the SHOP's day (rule 18), not the UTC date: after 7 PM
+  // Eastern the UTC date is already tomorrow.
+  const timezone = tenant?.timezone ?? 'UTC'
+  const today = todayInTimezone(timezone)
+  const todayStartIso = dayStartInTimezone(today, timezone)
 
   const NON_TERMINAL = ['active', 'extended', 'partial_paid'] as const
 
@@ -201,18 +206,23 @@ export default async function DashboardPage() {
       min_monthly_charge: number | string | null
       customer: { first_name: string; last_name: string } | null
     }
-    const [{ data: bookData }, { data: evFeed }] = await Promise.all([
-      ctx.supabase
-        .from('loans')
-        .select(
-          `id, ticket_number, principal, interest_rate_monthly, issue_date,
-           due_date, min_monthly_charge,
-           customer:customers(first_name, last_name)`,
-        )
-        .eq('tenant_id', ctx.tenantId)
-        .is('deleted_at', null)
-        .in('status', NON_TERMINAL)
-        .limit(1000),
+    const [book, { data: evFeed }] = await Promise.all([
+      // Every open loan, paged: the totals below add up the whole book and
+      // the API stops at 1,000 rows without saying so (rule 22).
+      allRows<BookLoan>('dashboard_loan_book', (from, to) =>
+        ctx.supabase
+          .from('loans')
+          .select(
+            `id, ticket_number, principal, interest_rate_monthly, issue_date,
+             due_date, min_monthly_charge,
+             customer:customers(first_name, last_name)`,
+          )
+          .eq('tenant_id', tenantId)
+          .is('deleted_at', null)
+          .in('status', NON_TERMINAL)
+          .order('id')
+          .range(from, to),
+      ),
       ctx.supabase
         .from('loan_events')
         .select(
@@ -223,7 +233,6 @@ export default async function DashboardPage() {
         .order('occurred_at', { ascending: false })
         .limit(8),
     ])
-    const book = (bookData ?? []) as unknown as BookLoan[]
     recentLoanEvents = (evFeed ?? []) as unknown as LoanEventFeedRow[]
     activeLoanCount = book.length
 

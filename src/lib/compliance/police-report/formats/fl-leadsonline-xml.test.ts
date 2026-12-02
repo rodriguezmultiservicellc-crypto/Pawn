@@ -122,6 +122,17 @@ describe('LeadsOnline XML', () => {
     expect(val(xml, 'company_nm')).toBe("Eddy's Jewelers")
   })
 
+  it('drops control characters, which XML 1.0 does not allow', () => {
+    const pasted = {
+      ...pawn,
+      customer_snapshot: { first_name: 'Eddy', last_name: 'Rodriguez', place_of_employment: 'Acme\u0007 Tool\u0000 \u001F& Die' },
+    } as unknown as ComplianceLogRow
+    const x = build([{ row: pasted, voided: false }])
+    expect(val(x, 'employer_nm')).toBe('Acme Tool &amp; Die')
+    expect(x).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/)
+    expect(tagsOf(x)).toEqual(XPAWN_ORDER)
+  })
+
   it('a voided ticket goes out with void Y', () => {
     expect(val(build([{ row: pawn, voided: true }]), 'void')).toBe('Y')
   })

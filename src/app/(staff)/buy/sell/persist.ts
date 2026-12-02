@@ -31,7 +31,14 @@ export type PersistMetalSaleArgs = {
 }
 
 export type PersistMetalSaleResult =
-  | { ok: true; saleId: string; saleNumber: string; lineSnapshots: Record<string, unknown>[] }
+  | {
+      ok: true
+      saleId: string
+      saleNumber: string
+      lineSnapshots: Record<string, unknown>[]
+      /** Linked pieces that did NOT leave stock: the sale is saved and needs a look. */
+      stockNotSoldIds: string[]
+    }
   | { ok: false; error: 'sale_insert_failed' | 'sale_items_failed' | 'sale_payments_failed' }
 
 /** Soft-delete a half-written sale so a failed step leaves no live row. */
@@ -135,16 +142,27 @@ export async function persistMetalSale(a: PersistMetalSaleArgs): Promise<Persist
     return { ok: false, error: 'sale_payments_failed' }
   }
 
-  // Linked stock leaves the shelf.
+  // Linked stock leaves the shelf. The sale is already written and paid: a
+  // piece that does not flip (sold meanwhile, or refused by a trigger) is
+  // reported, never hidden — the caller says the sale needs attention.
+  const stockNotSoldIds: string[] = []
+  // A piece entered on two lines flips once; its second line is not a miss.
+  const seen = new Set<string>()
   for (const l of a.lines) {
-    if (!l.inventory_item_id) continue
-    await a.supabase
+    if (!l.inventory_item_id || seen.has(l.inventory_item_id)) continue
+    seen.add(l.inventory_item_id)
+    const { data: flipped, error: flipErr } = await a.supabase
       .from('inventory_items')
       .update({ status: 'sold', updated_by: a.userId })
       .eq('id', l.inventory_item_id)
       .eq('tenant_id', a.tenantId)
       .eq('status', 'available')
+      .select('id')
+    if (flipErr || (flipped ?? []).length === 0) {
+      console.error('[metal-sale] stock not marked sold', sale.id, l.inventory_item_id, flipErr?.message)
+      stockNotSoldIds.push(l.inventory_item_id)
+    }
   }
 
-  return { ok: true, saleId: sale.id, saleNumber: sale.sale_number ?? '', lineSnapshots }
+  return { ok: true, saleId: sale.id, saleNumber: sale.sale_number ?? '', lineSnapshots, stockNotSoldIds }
 }

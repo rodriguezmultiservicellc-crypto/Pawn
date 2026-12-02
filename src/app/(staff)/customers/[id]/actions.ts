@@ -260,20 +260,22 @@ export async function updateIdFromScanAction(input: {
   return { ok: true }
 }
 
-export async function banCustomerAction(formData: FormData): Promise<void> {
+export async function banCustomerAction(
+  formData: FormData,
+): Promise<{ ok?: boolean; error?: string }> {
   const raw = {
     customer_id: formData.get('customer_id'),
     is_banned: formData.get('is_banned') === 'on' ? true : false,
     reason: formData.get('reason'),
   }
   const parsed = banCustomerSchema.safeParse(raw)
-  if (!parsed.success) return
+  if (!parsed.success) return { error: 'validation_failed' }
 
   const { tenantId, supabase, userId } = await resolveCustomerTenant(
     parsed.data.customer_id,
   )
 
-  await supabase
+  const { error } = await supabase
     .from('customers')
     .update({
       is_banned: parsed.data.is_banned,
@@ -284,6 +286,12 @@ export async function banCustomerAction(formData: FormData): Promise<void> {
     })
     .eq('id', parsed.data.customer_id)
     .eq('tenant_id', tenantId)
+  if (error) {
+    // Not saved: no audit row saying this customer was banned / cleared,
+    // and the screen is told.
+    console.error('[customers.ban] update failed', parsed.data.customer_id, error.message)
+    return { error: 'update_failed' }
+  }
 
   await logAudit({
     tenantId,
@@ -296,6 +304,7 @@ export async function banCustomerAction(formData: FormData): Promise<void> {
 
   revalidatePath(`/customers/${parsed.data.customer_id}`)
   revalidatePath('/customers')
+  return { ok: true }
 }
 
 /**

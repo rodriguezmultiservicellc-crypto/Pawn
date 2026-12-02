@@ -7,6 +7,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { allRows } from './all-rows'
 import { reportBounds } from './range'
 import type { Database } from '@/types/database'
 import type { InventorySource } from '@/types/database-aliases'
@@ -36,21 +37,38 @@ export async function getInventoryTurn(args: {
   // The shop's day, not UTC's (REVIEW-2026-11-11 finding 10).
   const { fromIso, toExclusiveIso } = reportBounds(range)
 
-  const { data, error } = await supabase
-    .from('inventory_items')
-    .select(
-      'id, tenant_id, sku, description, category, source, cost_basis, sale_price, acquired_at, sold_at, status',
-    )
-    .in('tenant_id', tenantIds as string[])
-    .is('deleted_at', null)
-    .eq('status', 'sold')
-    .gte('sold_at', fromIso)
-    .lt('sold_at', toExclusiveIso)
-    .order('sold_at', { ascending: false })
+  type Sold = {
+    id: string
+    tenant_id: string
+    sku: string
+    description: string
+    category: string
+    source: string
+    cost_basis: number | string | null
+    sale_price: number | string | null
+    acquired_at: string | null
+    sold_at: string | null
+  }
 
-  if (error) throw new Error(`inventory_turn_query_failed: ${error.message}`)
+  // Paged: a long range is past the API's 1,000-row answer, and a short read
+  // would under-report revenue and margin.
+  const data = await allRows<Sold>('inventory_turn_query', (from, to) =>
+    supabase
+      .from('inventory_items')
+      .select(
+        'id, tenant_id, sku, description, category, source, cost_basis, sale_price, acquired_at, sold_at, status',
+      )
+      .in('tenant_id', tenantIds as string[])
+      .is('deleted_at', null)
+      .eq('status', 'sold')
+      .gte('sold_at', fromIso)
+      .lt('sold_at', toExclusiveIso)
+      .order('sold_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to),
+  )
 
-  const rows: InventoryTurnRow[] = (data ?? []).map((i) => {
+  const rows: InventoryTurnRow[] = data.map((i) => {
     const acqMs = i.acquired_at
       ? Date.UTC(
           Number(i.acquired_at.slice(0, 4)),

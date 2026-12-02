@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useLangLocal } from '@/lib/i18n/use-lang'
 import { PasswordInput } from '@/components/ui/PasswordInput'
+import { safeNextPath } from '@/lib/auth/safe-next'
 
 /**
  * First-time password set for invited portal users (and password reset
@@ -19,7 +20,8 @@ import { PasswordInput } from '@/components/ui/PasswordInput'
 export default function SetPasswordForm() {
   const router = useRouter()
   const params = useSearchParams()
-  const next = params.get('next') ?? '/portal/loans'
+  // A path on this site only: this value reaches window.location.assign.
+  const next = safeNextPath(params.get('next'), '/portal/loans')
   const { t, lang, setLang } = useLangLocal()
 
   const [pw, setPw] = useState('')

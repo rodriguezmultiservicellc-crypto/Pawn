@@ -23,7 +23,10 @@ export async function loadTaxRates(
     .is('deleted_at', null)
     .order('created_at', { ascending: true })
   if (opts.activeOnly) q = q.eq('is_active', true)
-  const { data: rows } = await q
+  const { data: rows, error } = await q
+  // A failed read is not "this shop has no tax lines": the sale screen would
+  // fall back to one flat rate and drop the per-item caps (rule 20).
+  if (error) throw new Error(`tax_rates_failed: ${error.message}`)
 
   return byTaxLevel(
     (rows ?? []).map((r) => ({

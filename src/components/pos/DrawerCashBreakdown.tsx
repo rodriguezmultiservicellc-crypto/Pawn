@@ -6,7 +6,7 @@ import {
   DRAWER_LINES_OUT,
   drawerCashNet,
   type DrawerCashLines,
-} from '@/lib/pos/drawer-cash'
+} from '@/lib/pos/drawer-cash-lines'
 
 const fmt = (n: number): string =>
   n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })

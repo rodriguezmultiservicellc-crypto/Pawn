@@ -241,7 +241,9 @@ export function buildSalesTaxReport(input: {
     }
     const base = cents(s.base)
     const tax = cents(s.tax)
-    const untaxed = !s.exempt && tax === 0 && base > 0
+    // base !== 0, not > 0: an imported refund receipt (negative) with no tax
+    // comes off the untaxed sales.
+    const untaxed = !s.exempt && tax === 0 && base !== 0
     totals.sales += 1
     totals.gross += base
     totals.tax += tax
@@ -428,7 +430,9 @@ function toSale(s: SaleRow): TaxSaleInput {
     completed_at: s.completed_at,
     voided_at: s.voided_at,
     customer_name: s.customer ? `${s.customer.last_name}, ${s.customer.first_name}` : null,
-    base: Math.max(0, Number(s.subtotal) - discount),
+    // Not held at 0: an imported Lightspeed refund receipt has a negative
+    // subtotal (rule 40) and must net against the sale it gives back.
+    base: Number(s.subtotal) - discount,
     discount,
     tax: Number(s.tax_amount),
     tax_rate: Number(s.tax_rate),

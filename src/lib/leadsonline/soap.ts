@@ -119,9 +119,12 @@ export function xmlEscape(v: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;')
+    // Control characters are not allowed in XML 1.0 at all: one pasted into
+    // a description made the ticket a SOAP fault every night.
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
 }
 
-const el = (tag: string, value: string) => `<${tag}>${xmlEscape(value)}</${tag}>`
+const el =(tag: string, value: string) => `<${tag}>${xmlEscape(value)}</${tag}>`
 
 /** "2026-11-17T16:34:00" (shop time) → "11/17/2026 16:34", a format the API
  *  document lists for ticketDateTime. */

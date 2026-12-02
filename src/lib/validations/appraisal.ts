@@ -73,8 +73,6 @@ const requiredDecimalPositive = z.preprocess(
 
 // ── Enums ───────────────────────────────────────────────────────────────────
 
-export const appraisalStatusSchema = z.enum(['draft', 'finalized', 'voided'])
-
 export const appraisalPurposeSchema = z.enum([
   'insurance',
   'estate',
@@ -252,12 +250,4 @@ export const ALLOWED_APPRAISAL_PHOTO_MIME_TYPES = [
   'image/heic',
 ] as const
 
-export const ALLOWED_APPRAISAL_SIGNATURE_MIME_TYPES = [
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'image/webp',
-] as const
-
 export const MAX_APPRAISAL_PHOTO_BYTES = 8 * 1024 * 1024 // 8 MB
-export const MAX_APPRAISAL_SIGNATURE_BYTES = 5 * 1024 * 1024 // 5 MB

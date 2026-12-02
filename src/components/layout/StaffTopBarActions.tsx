@@ -20,7 +20,9 @@ export function StaffTopBarActions({ userName }: { userName: string }) {
     if (signingOut) return
     setSigningOut(true)
     const supabase = createClient()
-    await supabase.auth.signOut()
+    // This device only. The default signs the person out EVERYWHERE, so
+    // leaving the iPad would also end the session on the counter computer.
+    await supabase.auth.signOut({ scope: 'local' })
     window.location.assign('/login')
   }
 

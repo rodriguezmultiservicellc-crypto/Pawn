@@ -76,10 +76,14 @@ export async function POST(req: NextRequest) {
   const runId = String(form.get('run_id') ?? '')
   const admin = createAdminClient()
 
+  // The page shows WHICH step or batch stopped and the database's reason
+  // under the translated error: the wizard is for the shop's owner / manager
+  // (resolveImportRole above), and "ticket 18749: rate over the cap" is what
+  // they need to fix the file. The full message is in the server log too.
   const dbFail = (where: string, message: string) => {
     console.error(`[imports.xpawn-loans] ${where}`, message)
     const code = xpawnErrorCode(message)
-    return fail(code === 'batch_failed' ? 500 : 409, code, { detail: message.slice(0, 500) })
+    return fail(code === 'batch_failed' ? 500 : 409, code, { detail: `${where}: ${message}`.slice(0, 500) })
   }
 
   /** The plan this run was given (to hold the import back while customers are missing). */

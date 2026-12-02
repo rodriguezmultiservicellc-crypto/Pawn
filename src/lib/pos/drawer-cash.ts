@@ -45,23 +45,12 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { allRows } from '@/lib/reports/all-rows'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { drawerCashNet, type DrawerCashLines } from './drawer-cash-lines'
 
-export type DrawerCashLines = {
-  /** In. */
-  posSales: number
-  /** Out (a positive number is money that left the drawer). */
-  posRefunds: number
-  pawnPayments: number
-  pawnLoans: number
-  pawnLoanVoids: number
-  repairPayments: number
-  buys: number
-  consignment: number
-  vendorPayments: number
-}
-
-export const DRAWER_LINES_IN = ['posSales', 'pawnPayments', 'pawnLoanVoids', 'repairPayments'] as const
-export const DRAWER_LINES_OUT = ['posRefunds', 'pawnLoans', 'buys', 'consignment', 'vendorPayments'] as const
+// The lines and their net live in drawer-cash-lines.ts (no database import),
+// so the browser's DrawerCashBreakdown can take them without this file's
+// service-role client. Server code imports them from here as before.
+export { DRAWER_LINES_IN, DRAWER_LINES_OUT, drawerCashNet, type DrawerCashLines } from './drawer-cash-lines'
 
 const r4 = (x: number): number => Math.round(x * 10000) / 10000
 const n = (v: number | string | null | undefined): number => {
@@ -71,13 +60,6 @@ const n = (v: number | string | null | undefined): number => {
 
 export function emptyDrawerCash(): DrawerCashLines {
   return { posSales: 0, posRefunds: 0, pawnPayments: 0, pawnLoans: 0, pawnLoanVoids: 0, repairPayments: 0, buys: 0, consignment: 0, vendorPayments: 0 }
-}
-
-/** Cash in less cash out. */
-export function drawerCashNet(l: DrawerCashLines): number {
-  const ins = DRAWER_LINES_IN.reduce((s, k) => s + l[k], 0)
-  const outs = DRAWER_LINES_OUT.reduce((s, k) => s + l[k], 0)
-  return r4(ins - outs)
 }
 
 /** What should be in the drawer: the opening count plus the net. */

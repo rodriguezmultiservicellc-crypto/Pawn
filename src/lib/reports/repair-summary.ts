@@ -4,6 +4,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { allRows } from './all-rows'
 import { reportBounds } from './range'
 import type { Database } from '@/types/database'
 import type { RepairStatus, ServiceType } from '@/types/database-aliases'
@@ -35,21 +36,25 @@ export async function getRepairSummary(args: {
   // The shop's day, not UTC's (REVIEW-2026-11-11 finding 10).
   const { fromIso, toExclusiveIso } = reportBounds(range)
 
-  const { data, error } = await supabase
-    .from('repair_tickets')
-    .select(
-      `id, tenant_id, ticket_number, service_type, status, title,
-       quote_amount, deposit_amount, paid_amount, promised_date,
-       created_at, completed_at, picked_up_at,
-       customer:customers(first_name, last_name)`,
-    )
-    .in('tenant_id', tenantIds as string[])
-    .is('deleted_at', null)
-    .gte('created_at', fromIso)
-    .lt('created_at', toExclusiveIso)
-    .order('created_at', { ascending: false })
-
-  if (error) throw new Error(`repair_summary_query_failed: ${error.message}`)
+  // Paged: a long range is past the API's 1,000-row answer, and a short read
+  // would under-report what was collected.
+  const data = await allRows<unknown>('repair_summary_query', (from, to) =>
+    supabase
+      .from('repair_tickets')
+      .select(
+        `id, tenant_id, ticket_number, service_type, status, title,
+         quote_amount, deposit_amount, paid_amount, promised_date,
+         created_at, completed_at, picked_up_at,
+         customer:customers(first_name, last_name)`,
+      )
+      .in('tenant_id', tenantIds as string[])
+      .is('deleted_at', null)
+      .gte('created_at', fromIso)
+      .lt('created_at', toExclusiveIso)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to),
+  )
 
   type Joined = {
     id: string
@@ -68,7 +73,7 @@ export async function getRepairSummary(args: {
     customer: { first_name: string; last_name: string } | null
   }
 
-  const rows: RepairSummaryRow[] = ((data ?? []) as unknown as Joined[]).map(
+  const rows: RepairSummaryRow[] = (data as Joined[]).map(
     (t) => ({
       ticket_id: t.id,
       tenant_id: t.tenant_id,

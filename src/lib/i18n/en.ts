@@ -932,6 +932,7 @@ export const en = {
         unspent_store_credit: 'unspent store credit the shop still owes them',
         open_consignment:
           'consigned goods on the floor or an unsettled consignment balance',
+        check_failed: 'a records check that did not finish (try again in a moment)',
       },
     },
     deleteBlockedActiveLoans:
@@ -1438,6 +1439,8 @@ export const en = {
           'One or more items are already being transferred. Refresh and try again.',
         itemsNotAvailable:
           'One or more items are no longer available. Refresh and pick again.',
+        itemsNotMoved:
+          'One or more items could not be moved, so nothing was changed. Refresh and try again.',
         crossChainBlocked:
           'Cross-chain transfers are blocked. Both shops must share the same chain HQ.',
         notAuthorized: 'You do not have permission to act on this transfer.',
@@ -3955,6 +3958,9 @@ export const en = {
       cartEmpty: 'Add at least one item to the cart.',
       noEligibleItems: 'No items remaining to return on this sale.',
       importedSale: 'This sale was imported from Lightspeed. Void or return it in Lightspeed; the next import brings it over.',
+      voidHasReturns: 'This sale already has a return, so it cannot be voided: the money would go back twice. Give back what is left with another return.',
+      voidLayawayActive: 'This sale belongs to an active layaway. Cancel the layaway instead: that closes the sale and figures what goes back.',
+      saleChanged: 'This sale changed while you were working on it. Reload the page and check it before trying again.',
       paymentExceedsBalance: 'That is more than is still owed. Enter the balance or less (a pending card counts toward it).',
       balanceRemaining: 'There is still a balance to pay before the sale can be completed.',
       layawayNotActive: 'This layaway is no longer active.',
@@ -5441,6 +5447,8 @@ export const en = {
       sale_insert_failed: 'The sale could not be saved. Nothing was recorded.',
       sale_items_failed: 'The sale lines could not be saved. The sale was withdrawn.',
       sale_payments_failed: 'The payment rows could not be saved. The sale was withdrawn.',
+      sale_stock_not_updated: 'The sale WAS saved, but a piece from stock was not marked sold. Do not enter the sale again. Have a manager check the sale and that piece in inventory.',
+      purchase_on_form: 'In this state a purchase is written on the pawnbroker transaction form. Nothing was saved here: open New pawn ticket and choose Buy outright.',
     },
     form: {
       title: 'Buy gold (outright)',
@@ -7208,6 +7216,8 @@ export const en = {
       store_credit_event_not_found: 'That credit entry could not be found.',
       store_credit_issue_failed:
         'The transaction was saved but the store credit was NOT issued. Issue it by hand from the customer page.',
+      store_credit_layaway:
+        'Store credit cannot be applied to a layaway yet. Take a layaway payment instead.',
       store_credit_failed: 'Store credit could not be applied. Try again.',
     },
   },
@@ -8452,6 +8462,7 @@ export const en = {
     },
     release: 'Release',
     releaseConfirm: 'Release {number} for @{handle}? The pieces go back to stock and the link stops working.',
+    releaseRefused: '{number} was not released: the card payment page of the buyer could not be closed first (they may be paying right now, or Stripe did not answer). The pieces are still held. Try again in a minute.',
     columns: { order: 'Hold', buyer: 'Buyer', items: 'Pieces', total: 'Total', when: 'When', status: 'Status' },
     errors: {
       checkout_off: 'Turn on online checkout first: the buyer pays on your website.',

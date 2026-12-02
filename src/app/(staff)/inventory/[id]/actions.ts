@@ -135,7 +135,7 @@ export async function updateInventoryItemAction(
   // defense-in-depth — the UI also disables editing.
   const { data: lockCheck } = await supabase
     .from('inventory_items')
-    .select('status')
+    .select('status, source, hold_until')
     .eq('id', id)
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
@@ -148,6 +148,27 @@ export async function updateInventoryItemAction(
   if ((lockCheck?.status === 'used_in_repair') !== (v.status === 'used_in_repair')) {
     return { error: 'item_used_in_repair', values: echo }
   }
+
+  // A bought piece still inside its police hold (Fla. Stat. § 539.001(9)(c))
+  // keeps its source, status and hold date whatever the form sent — saved as
+  // new stock / available it could be sold inside the hold. The hold ends
+  // the day `hold_until` arrives in the SHOP's timezone, as the release job
+  // reads it.
+  let buyHold: { source: typeof v.source; status: typeof v.status; hold_until: string } | null =
+    null
+  if (lockCheck?.source === 'bought' && lockCheck.hold_until) {
+    const rules = await loadTenantRules(supabase, tenantId)
+    if (lockCheck.hold_until > todayInTimezone(rules.timezone)) {
+      buyHold = {
+        source: lockCheck.source,
+        status: lockCheck.status,
+        hold_until: lockCheck.hold_until,
+      }
+    }
+  }
+  const source = buyHold ? buyHold.source : v.source
+  const status = buyHold ? buyHold.status : v.status
+  const holdUntil = buyHold ? buyHold.hold_until : v.hold_until
 
   const { error } = await supabase
     .from('inventory_items')
@@ -172,16 +193,16 @@ export async function updateInventoryItemAction(
       cost_basis: v.cost_basis,
       list_price: v.list_price,
       sale_price: v.sale_price,
-      source: v.source,
+      source,
       source_vendor: v.source_vendor,
       acquired_at: v.acquired_at,
       acquired_cost: v.acquired_cost,
-      hold_until: v.hold_until,
+      hold_until: holdUntil,
       location: v.location,
-      status: v.status,
+      status,
       // If status flipped to sold and no sold_at yet, stamp it.
       sold_at:
-        v.status === 'sold'
+        status === 'sold'
           ? (formData.get('__current_sold_at') as string | null) ||
             new Date().toISOString()
           : null,
@@ -211,7 +232,7 @@ export async function updateInventoryItemAction(
     recordId: id,
     changes: {
       description: v.description,
-      status: v.status,
+      status,
       location: v.location,
       list_price: v.list_price,
       sale_price: v.sale_price,
@@ -482,12 +503,17 @@ export async function makePhotoPrimaryAction(
 
   // The BEFORE TRIGGER on inventory_item_photos.is_primary demotes other
   // primaries; we just set this one TRUE.
-  await supabase
+  const { error } = await supabase
     .from('inventory_item_photos')
     .update({ is_primary: true })
     .eq('id', photoId)
     .eq('item_id', itemId)
     .eq('tenant_id', tenantId)
+  if (error) {
+    // Nothing changed: no audit row for a change that was not made.
+    console.error('[inventory.photo] set main failed', photoId, error.message)
+    return
+  }
 
   await logAudit({
     tenantId,
@@ -521,11 +547,17 @@ export async function deleteInventoryPhotoAction(
 
   if (!photo) return
 
-  await supabase
+  const { error: removeErr } = await supabase
     .from('inventory_item_photos')
     .update({ deleted_at: new Date().toISOString(), is_primary: false })
     .eq('id', photoId)
     .eq('tenant_id', tenantId)
+  if (removeErr) {
+    // The photo is still on the piece: keep its file, promote nothing,
+    // write no audit row.
+    console.error('[inventory.photo] remove failed', photoId, removeErr.message)
+    return
+  }
 
   await deletePhotoFileIfUnused(supabase, tenantId, photo.storage_path)
 
@@ -625,11 +657,18 @@ export async function replaceInventoryPhotoAction(
     return { error: error?.message ?? 'insert_failed' }
   }
 
-  await supabase
+  const { error: retireErr } = await supabase
     .from('inventory_item_photos')
     .update({ deleted_at: new Date().toISOString(), is_primary: false })
     .eq('id', photoId)
     .eq('tenant_id', tenantId)
+  if (retireErr) {
+    // The new photo is on the piece but the old one is too: say so (its
+    // file stays — the row still shows it) so the clerk removes it by hand.
+    console.error('[inventory.photo] old photo not retired', photoId, retireErr.message)
+    revalidatePath(`/inventory/${itemId}`)
+    return { error: retireErr.message }
+  }
 
   await deletePhotoFileIfUnused(supabase, tenantId, old.storage_path)
 
@@ -774,12 +813,18 @@ export async function deleteInventoryStoneAction(
 
   const { tenantId, supabase, userId } = await resolveItemTenant(itemId)
 
-  await supabase
+  const { error } = await supabase
     .from('inventory_item_stones')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', stoneId)
     .eq('item_id', itemId)
     .eq('tenant_id', tenantId)
+  if (error) {
+    // The stone is still on the piece: no audit row for a removal that
+    // did not happen.
+    console.error('[inventory.stone] remove failed', stoneId, error.message)
+    return
+  }
 
   await logAudit({
     tenantId,

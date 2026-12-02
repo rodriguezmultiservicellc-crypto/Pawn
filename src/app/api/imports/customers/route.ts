@@ -100,7 +100,11 @@ export async function POST(req: NextRequest) {
       .eq('import_source', importSource)
       .not('legacy_ref', 'is', null)
       .range(from, from + 999)
-    if (error) return bad(500, error.message)
+    if (error) {
+      // The database's own words stay in the server log, not on the screen.
+      console.error('[imports.customers] existing refs', error.message)
+      return bad(500, 'Could not read the customers already imported. Try again.')
+    }
     for (const r of data ?? []) if (r.legacy_ref) existingRefs.add(r.legacy_ref)
     if (!data || data.length < 1000) break
   }
@@ -125,8 +129,14 @@ export async function POST(req: NextRequest) {
     const chunk = records.slice(i, i + BATCH)
     const { error } = await ctx.supabase.from('customers').insert(chunk as never)
     if (error) {
+      // The database's own words stay in the server log, not on the screen.
+      console.error('[imports.customers] insert', `rows ${i + 1}-${i + chunk.length}`, error.message)
       return NextResponse.json(
-        { error: error.message, insertedBeforeError: inserted, report },
+        {
+          error: `The import stopped at rows ${i + 1}-${i + chunk.length}: the database refused them. ${inserted} customers were saved; fix the file and run it again (saved customers are skipped).`,
+          insertedBeforeError: inserted,
+          report,
+        },
         { status: 500 },
       )
     }

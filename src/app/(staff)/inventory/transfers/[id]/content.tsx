@@ -522,6 +522,8 @@ function translateError(
       return t.inventory.transfers.errors.notAuthorized
     case 'cross_chain_blocked':
       return t.inventory.transfers.errors.crossChainBlocked
+    case 'items_not_moved':
+      return t.inventory.transfers.errors.itemsNotMoved
     case 'reason_too_short':
       return t.inventory.transfers.actions.rejectReasonPlaceholder
     case 'validation_failed':

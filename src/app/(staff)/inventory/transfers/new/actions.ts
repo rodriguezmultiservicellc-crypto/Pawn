@@ -97,7 +97,9 @@ export async function createTransferAction(
   // and we'll switch to admin only for the cross-tenant writes later.
   const { data: itemsCheck, error: itemsErr } = await ctx.supabase
     .from('inventory_items')
-    .select('id, sku, description, status, list_price, cost_basis')
+    .select(
+      'id, sku, description, status, list_price, cost_basis, is_firearm, reserved_order_id, consignor_id',
+    )
     .in('id', v.item_ids)
     .eq('tenant_id', ctx.tenantId)
     .is('deleted_at', null)
@@ -107,7 +109,16 @@ export async function createTransferAction(
   if (items.length !== v.item_ids.length) {
     return { error: 'items_not_found' }
   }
-  const notAvailable = items.find((it) => it.status !== 'available')
+  // Not movable: a firearm (the gun log decides where it goes), a piece
+  // held for an online / live order, and a consigned piece — its contract
+  // is with THIS shop.
+  const notAvailable = items.find(
+    (it) =>
+      it.status !== 'available' ||
+      it.is_firearm ||
+      it.reserved_order_id != null ||
+      it.consignor_id != null,
+  )
   if (notAvailable) {
     return { error: 'items_not_available' }
   }
@@ -187,13 +198,47 @@ export async function createTransferAction(
   }
 
   // Hold the items so they can't be sold or re-transferred while pending.
-  const { error: holdErr } = await admin
+  // Only a piece still available is held: one sold or taken since the check
+  // above stays as it is and the transfer is not made.
+  const { data: heldRows, error: holdErr } = await admin
     .from('inventory_items')
     .update({ status: 'transferred' })
     .in('id', v.item_ids)
     .eq('tenant_id', ctx.tenantId)
-  if (holdErr) {
-    return { error: holdErr.message }
+    .eq('status', 'available')
+    .select('id')
+  const heldIds = (heldRows ?? []).map((r) => r.id)
+  if (holdErr || heldIds.length !== v.item_ids.length) {
+    // A pending transfer whose items are not held would still be moved by
+    // Accept. Put back whatever was held and close the transfer made a
+    // moment ago (cancelled + soft-deleted, never a hard delete).
+    if (heldIds.length > 0) {
+      const { error: releaseErr } = await admin
+        .from('inventory_items')
+        .update({ status: 'available' })
+        .in('id', heldIds)
+        .eq('tenant_id', ctx.tenantId)
+        .eq('status', 'transferred')
+      if (releaseErr) {
+        console.error('[transfer.create] release after failed hold', releaseErr.message)
+      }
+    }
+    const nowIso = new Date().toISOString()
+    const { error: undoErr } = await admin
+      .from('inventory_transfers')
+      .update({
+        status: 'cancelled',
+        cancelled_by: userId,
+        cancelled_at: nowIso,
+        deleted_at: nowIso,
+        updated_by: userId,
+      } as unknown as never)
+      .eq('id', transferId)
+      .eq('tenant_id', ctx.tenantId)
+    if (undoErr) {
+      console.error('[transfer.create] undo after failed hold', undoErr.message)
+    }
+    return { error: holdErr?.message ?? 'items_not_available' }
   }
 
   await logAudit({

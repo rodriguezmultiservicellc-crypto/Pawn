@@ -51,10 +51,18 @@ export async function requestPortalLoginAction(
     language: 'en' | 'es' | null
     auth_user_id: string | null
   }
+  // ilike reads % and _ as wildcards: unescaped, "%@%.%" matched any
+  // customer on the platform and mailed them a sign-in link. Escaped, it is
+  // a plain case-insensitive match of the whole address.
+  // Only a record with a portal account: a newer copy of the same person
+  // with none (a sister-store copy, a duplicate) must not hide the one
+  // that can sign in.
+  const emailPattern = rawEmail.replace(/[\\%_]/g, (c) => `\\${c}`)
   const { data: rows } = await admin
     .from('customers')
     .select('id, tenant_id, first_name, last_name, email, language, auth_user_id')
-    .ilike('email', rawEmail)
+    .ilike('email', emailPattern)
+    .not('auth_user_id', 'is', null)
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .limit(1)

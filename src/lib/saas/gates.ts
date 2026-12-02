@@ -189,22 +189,6 @@ export async function checkPlanLimit(
   }
 }
 
-export async function requirePlanLimit(
-  tenantId: string,
-  limitKey: string,
-  currentCount: number,
-): Promise<void> {
-  const check = await checkPlanLimit(tenantId, limitKey, currentCount)
-  if (!check.allowed) {
-    throw new PlanGateError({
-      message: `plan_gate:${check.reason}`,
-      planCode: check.planCode,
-      limit: check.limit,
-      current: check.current,
-    })
-  }
-}
-
 // ── Resource counters ────────────────────────────────────────────────────
 //
 // Counts used by the limit gates. Stay close to the gate so callers don't
@@ -218,16 +202,6 @@ export async function countActiveLoans(tenantId: string): Promise<number> {
     .eq('tenant_id', tenantId)
     .in('status', ['active', 'extended', 'partial_paid'])
     .is('deleted_at', null)
-  return count ?? 0
-}
-
-export async function countActiveUserTenants(tenantId: string): Promise<number> {
-  const admin = createAdminClient()
-  const { count } = await admin
-    .from('user_tenants')
-    .select('user_id', { count: 'exact', head: true })
-    .eq('tenant_id', tenantId)
-    .eq('is_active', true)
   return count ?? 0
 }
 

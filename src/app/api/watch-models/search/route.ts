@@ -23,7 +23,13 @@ export async function GET(req: NextRequest) {
   }
 
   const url = new URL(req.url)
-  const q = (url.searchParams.get('q') ?? '').trim().toLowerCase()
+  // The text goes into a PostgREST .or() filter below: the characters that
+  // mean something there (wildcards, separators, quotes) become spaces, as
+  // loadBook does (lib/ffl/server.ts).
+  const q = (url.searchParams.get('q') ?? '')
+    .replace(/[%_,()"\\*]/g, ' ')
+    .trim()
+    .toLowerCase()
   const limit = Math.min(
     50,
     Math.max(1, parseInt(url.searchParams.get('limit') ?? '20', 10) || 20),
@@ -56,7 +62,9 @@ export async function GET(req: NextRequest) {
     .limit(limit)
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    // The database's own words stay in the server log.
+    console.error('[watch-models.search]', error.message)
+    return NextResponse.json({ error: 'search_failed' }, { status: 500 })
   }
 
   // NUMERIC columns come back as string per generated types; coerce.

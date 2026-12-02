@@ -181,7 +181,9 @@ export default function NewTransferForm({
 
       {state.error ? (
         <div className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
-          {state.error}
+          {state.error === 'items_not_available'
+            ? t.inventory.transfers.errors.itemsNotAvailable
+            : state.error}
         </div>
       ) : state.fieldErrors && Object.keys(state.fieldErrors).length > 0 ? (
         <div className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">

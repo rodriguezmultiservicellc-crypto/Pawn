@@ -12,6 +12,7 @@ import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { logAudit } from '@/lib/audit'
 import { filePurgeVerdict } from './file-purge'
+import { customerIdsWithMerged } from './retention'
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -31,7 +32,11 @@ export async function planFilePurge(tenantId: string): Promise<{ today: string; 
   const rules = await loadTenantRules(admin, tenantId)
   const today = todayInTimezone(rules.timezone)
 
-  const { data: customers } = await admin
+  // Every read below is checked. A read that failed must never look like
+  // "no loans, no buys": that is exactly the answer that lets ID files go
+  // 30 days after the delete instead of after the retention years (rule 13),
+  // and removed files do not come back.
+  const { data: customers, error: customersError } = await admin
     .from('customers')
     .select('id, first_name, last_name, deleted_at, merged_into_id, files_purged_at')
     .eq('tenant_id', tenantId)
@@ -40,10 +45,34 @@ export async function planFilePurge(tenantId: string): Promise<{ today: string; 
     .is('files_purged_at', null)
     .order('deleted_at', { ascending: true })
     .limit(500)
+  if (customersError) throw new Error(`purge_plan_failed: ${customersError.message}`)
 
   const rows: PurgePlanRow[] = []
   for (const c of customers ?? []) {
-    const [{ data: loans }, { data: lastBuy }] = await Promise.all([
+    // A record merged INTO this customer keeps its own id on the police rows
+    // it made (compliance_log is write-once), so its buys count here too.
+    // Merges chain (A into B, then B into this one), so follow them all —
+    // the same walk the delete gate makes.
+    let snapshotIds: string[]
+    try {
+      snapshotIds = await customerIdsWithMerged(c.id, async (ids) => {
+        const { data, error } = await admin
+          .from('customers')
+          .select('id')
+          .eq('tenant_id', tenantId)
+          .in('merged_into_id', ids)
+        if (error) throw new Error(error.message)
+        return (data ?? []).map((m) => m.id)
+      })
+    } catch (err) {
+      console.error(
+        '[file-purge] merged-records read failed; customer left alone',
+        c.id,
+        err instanceof Error ? err.message : err,
+      )
+      continue
+    }
+    const [{ data: loans, error: loansError }, { data: lastBuy, error: buyError }] = await Promise.all([
       admin
         .from('loans')
         .select('status, updated_at')
@@ -56,10 +85,18 @@ export async function planFilePurge(tenantId: string): Promise<{ today: string; 
         .from('compliance_log')
         .select('occurred_at')
         .eq('tenant_id', tenantId)
-        .eq('customer_snapshot->>id', c.id)
+        .in('customer_snapshot->>id', snapshotIds)
         .order('occurred_at', { ascending: false })
         .limit(1),
     ])
+    if (loansError || buyError) {
+      console.error(
+        '[file-purge] history read failed; customer left alone',
+        c.id,
+        (loansError ?? buyError)?.message,
+      )
+      continue
+    }
     const lastLoan = loans?.[0]?.updated_at ?? null
     const lastTx = [lastLoan, lastBuy?.[0]?.occurred_at ?? null]
       .filter((x): x is string => !!x)
@@ -90,7 +127,11 @@ export async function planFilePurge(tenantId: string): Promise<{ today: string; 
 
 async function listFolder(admin: Admin, prefix: string): Promise<string[]> {
   const out: string[] = []
-  const { data } = await admin.storage.from(CUSTOMER_DOCUMENTS_BUCKET).list(prefix, { limit: 1000 })
+  // A failed listing must not read as "no files": the customer would be
+  // stamped purged with every file still in the bucket, and never looked at
+  // again. The caller counts the throw as a failure and retries next run.
+  const { data, error } = await admin.storage.from(CUSTOMER_DOCUMENTS_BUCKET).list(prefix, { limit: 1000 })
+  if (error) throw new Error(`purge_list_failed: ${error.message}`)
   for (const entry of data ?? []) {
     const path = `${prefix}/${entry.name}`
     // A folder has no id; files do.
@@ -111,7 +152,14 @@ export async function runFilePurge(
   let files = 0
   let failed = 0
   for (const r of rows.filter((x) => x.due)) {
-    const paths = await listFolder(admin, `${tenantId}/${r.customerId}`)
+    let paths: string[]
+    try {
+      paths = await listFolder(admin, `${tenantId}/${r.customerId}`)
+    } catch (err) {
+      console.error('[file-purge] listing failed', r.customerId, err instanceof Error ? err.message : err)
+      failed++
+      continue
+    }
     if (paths.length > 0) {
       const { error } = await admin.storage.from(CUSTOMER_DOCUMENTS_BUCKET).remove(paths)
       if (error) {

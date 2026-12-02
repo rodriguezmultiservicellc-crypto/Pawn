@@ -134,7 +134,11 @@ export default function LeadsContent({
       'principal_address', 'principal_city', 'principal_zip', 'matched_keywords',
       'lead_status', 'notes', 'sunbiz_url',
     ]
-    const cell = (v: string | null | undefined) => `"${(v ?? '').replaceAll('"', '""')}"`
+    // A company name or a note that starts with = + - @ would run as a formula
+    // in Excel / Sheets: a leading ' shows it as text (as csvSafeText does in
+    // lib/reports/http.ts, which a client component does not import).
+    const safe = (s: string) => (/^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s) ? `'${s}` : s)
+    const cell = (v: string | null | undefined) => `"${safe(v ?? '').replaceAll('"', '""')}"`
     const lines = shown.map((r) =>
       [
         r.created_at, r.doc_number, r.name, r.status_code, r.filing_type, r.file_date,

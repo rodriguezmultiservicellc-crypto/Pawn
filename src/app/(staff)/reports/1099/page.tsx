@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { requireRoleInTenant } from '@/lib/supabase/guards'
 import { buildForm1099Report, FORM_1099_DEFAULT_THRESHOLD } from '@/lib/reports/form-1099'
+import { loadTenantRules } from '@/lib/jurisdictions/load'
+import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import Form1099Content from './content'
 
 /**
@@ -42,7 +44,10 @@ export default async function Form1099Page(props: { searchParams: SearchParams }
   await requireRoleInTenant(ctx.tenantId, ['owner', 'manager', 'chain_admin'])
 
   const params = await props.searchParams
-  const currentYear = new Date().getUTCFullYear()
+  // The shop's year, not UTC's: on the evening of Dec 31 in Florida UTC is
+  // already in the next year.
+  const { timezone } = await loadTenantRules(ctx.supabase, ctx.tenantId)
+  const currentYear = Number(todayInTimezone(timezone).slice(0, 4))
   const taxYear = parseYear(params.year, currentYear)
   const threshold = parseThreshold(params.threshold)
 

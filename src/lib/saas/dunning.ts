@@ -309,9 +309,11 @@ function paragraphHtml(text: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
+  // & < > are escaped above; inside href="…" a quote must be too, or a
+  // link carrying one closes the attribute and writes its own.
   const withLinks = escaped.replace(
     /(https?:\/\/[^\s<]+)/g,
-    (m) => `<a href="${m}">${m}</a>`,
+    (m) => `<a href="${m.replace(/"/g, '&quot;')}">${m}</a>`,
   )
   const paragraphs = withLinks
     .split(/\n{2,}/)

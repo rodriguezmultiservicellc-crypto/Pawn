@@ -53,8 +53,15 @@ const s = (v: unknown): string =>
 const digits = (v: unknown) => s(v).replace(/\D/g, '')
 
 /** Element text: & < > only. Quotes stay as typed (5'07"), as in the
- *  accepted files; the only attributes written are fixed codes. */
-const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+ *  accepted files; the only attributes written are fixed codes. Control
+ *  characters are not allowed in XML 1.0 at all (a pasted one made the whole
+ *  file invalid), so they are dropped. */
+const esc = (v: string) =>
+  v
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
 
 /** "(813) 876-3119" — the store phone as xPawn wrote it. */
 function storePhone(v: string): string {

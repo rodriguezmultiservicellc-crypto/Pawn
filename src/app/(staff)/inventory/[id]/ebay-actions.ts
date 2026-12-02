@@ -41,18 +41,23 @@ export type EbayPanelSimpleResult = { ok: true } | { ok: false; error: string }
 async function resolveItemTenant(itemId: string) {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
+
+  // Guard FIRST (the active shop), admin client SECOND (rule 10): the item
+  // is then read as this shop's only.
+  await requireStaff(ctx.tenantId)
 
   const admin = createAdminClient()
   const { data: item } = await admin
     .from('inventory_items')
     .select('tenant_id, sku')
     .eq('id', itemId)
+    .eq('tenant_id', ctx.tenantId)
     .is('deleted_at', null)
     .maybeSingle()
 
   if (!item) redirect('/inventory')
 
-  await requireStaff(item.tenant_id)
   return { tenantId: item.tenant_id, sku: item.sku, userId: ctx.userId }
 }
 
@@ -261,6 +266,10 @@ export async function publishEbayListingAction(
 ): Promise<EbayPanelSimpleResult> {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
+
+  // Guard FIRST (the active shop), admin client SECOND (rule 10).
+  await requireStaff(ctx.tenantId)
 
   const admin = createAdminClient()
   const { data: existingRow } = await admin
@@ -269,12 +278,11 @@ export async function publishEbayListingAction(
       'id, tenant_id, inventory_item_id, status, ebay_offer_id, ebay_sku, title, condition_id, category_id, format, list_price, currency, quantity, description, marketing_message, photo_urls',
     )
     .eq('id', listingId)
+    .eq('tenant_id', ctx.tenantId)
     .is('deleted_at', null)
     .maybeSingle()
   const existing = existingRow as unknown as EbayListingRow | null
   if (!existing) return { ok: false, error: 'listing_not_found' }
-
-  await requireStaff(existing.tenant_id)
 
   try {
     // 1) createOffer if we don't have one yet.
@@ -333,12 +341,17 @@ export async function endEbayListingAction(
 ): Promise<EbayPanelSimpleResult> {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
+
+  // Guard FIRST (the active shop), admin client SECOND (rule 10).
+  await requireStaff(ctx.tenantId)
 
   const admin = createAdminClient()
   const { data: existingRow } = await admin
     .from('ebay_listings')
     .select('id, tenant_id, inventory_item_id, status')
     .eq('id', listingId)
+    .eq('tenant_id', ctx.tenantId)
     .is('deleted_at', null)
     .maybeSingle()
   const existing = existingRow as unknown as Pick<
@@ -346,8 +359,6 @@ export async function endEbayListingAction(
     'id' | 'tenant_id' | 'inventory_item_id' | 'status'
   > | null
   if (!existing) return { ok: false, error: 'listing_not_found' }
-
-  await requireStaff(existing.tenant_id)
 
   try {
     await endListing({
@@ -377,12 +388,17 @@ export async function syncEbayListingAction(
 ): Promise<EbayPanelSimpleResult> {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
+
+  // Guard FIRST (the active shop), admin client SECOND (rule 10).
+  await requireStaff(ctx.tenantId)
 
   const admin = createAdminClient()
   const { data: existingRow } = await admin
     .from('ebay_listings')
     .select('id, tenant_id, inventory_item_id')
     .eq('id', listingId)
+    .eq('tenant_id', ctx.tenantId)
     .is('deleted_at', null)
     .maybeSingle()
   const existing = existingRow as unknown as Pick<
@@ -390,8 +406,6 @@ export async function syncEbayListingAction(
     'id' | 'tenant_id' | 'inventory_item_id'
   > | null
   if (!existing) return { ok: false, error: 'listing_not_found' }
-
-  await requireStaff(existing.tenant_id)
 
   try {
     await syncListing({ tenantId: existing.tenant_id, listingId })

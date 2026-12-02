@@ -5,6 +5,18 @@ import { logAudit } from '@/lib/audit'
 
 const VALID_LABS: CertLab[] = ['gia', 'igi', 'ags', 'gcal', 'hrd', 'other']
 
+/** The staff roles (requireStaff in lib/supabase/guards.ts) — not 'client'. */
+const STAFF_ROLES = new Set<string>([
+  'owner',
+  'chain_admin',
+  'manager',
+  'pawn_clerk',
+  'repair_tech',
+  'appraiser',
+])
+
+const CERT_NUMBER_MAX = 40
+
 /**
  * POST /api/diamonds/cert-lookup
  *
@@ -22,7 +34,9 @@ export async function POST(req: NextRequest) {
   if (!ctx) {
     return NextResponse.json({ error: 'unauthenticated' }, { status: 401 })
   }
-  if (!ctx.tenantId || !ctx.tenantRole) {
+  // Staff only: a portal customer ('client') has a role here too, and API
+  // routes are not behind the proxy.
+  if (!ctx.tenantId || !ctx.tenantRole || !STAFF_ROLES.has(ctx.tenantRole)) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 })
   }
 
@@ -39,6 +53,14 @@ export async function POST(req: NextRequest) {
   if (!certNumber) {
     return NextResponse.json(
       { error: 'cert_number_required' },
+      { status: 400 },
+    )
+  }
+  // A report number is a short code; anything longer is not one, and it is
+  // written to the audit log below.
+  if (certNumber.length > CERT_NUMBER_MAX) {
+    return NextResponse.json(
+      { error: 'cert_number_too_long' },
       { status: 400 },
     )
   }

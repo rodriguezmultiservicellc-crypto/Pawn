@@ -31,6 +31,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getIntakeRows, getUnexportedPoliceReportRows, type VoidedAfterReport } from '@/lib/reports/police-report'
+import { chunks } from '@/lib/reports/all-rows'
 import { buildNcicBySlug } from '@/lib/compliance/ncic'
 import { dispatch, storeFromTenant } from '@/lib/compliance/police-report'
 import { planPoliceExport } from '@/lib/compliance/police-report/void-plan'
@@ -163,14 +164,18 @@ export async function GET(req: NextRequest) {
     for (const outcome of ['reported', 'reported_void', 'void_notice'] as const) {
       const ids = plan.stamps.filter((st) => st.outcome === outcome).map((st) => st.id)
       if (ids.length === 0) continue
-      const { error: stampErr } = await admin
-        .from('compliance_log')
-        .update({ exported_at: generatedAt, exported_format: format, exported_batch_id: batchId, export_outcome: outcome })
-        .in('id', ids)
-      if (stampErr) {
-        console.error('[cron:leadsonline-export] mark-exported failed', t.id, stampErr.message)
-        skipped.push({ tenant_id: t.id, reason: `mark_exported_failed:${stampErr.message}` })
-        // Batch exists; rows will go again next run (duplicate batch, visible).
+      // In groups: up to 1,000 ids in one .in() do not fit in a request, and
+      // the stamp would fail every night (the same tickets sent again).
+      for (const part of chunks(ids)) {
+        const { error: stampErr } = await admin
+          .from('compliance_log')
+          .update({ exported_at: generatedAt, exported_format: format, exported_batch_id: batchId, export_outcome: outcome })
+          .in('id', part)
+        if (stampErr) {
+          console.error('[cron:leadsonline-export] mark-exported failed', t.id, stampErr.message)
+          skipped.push({ tenant_id: t.id, reason: `mark_exported_failed:${stampErr.message}` })
+          // Batch exists; rows will go again next run (duplicate batch, visible).
+        }
       }
     }
 

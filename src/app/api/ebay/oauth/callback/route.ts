@@ -71,6 +71,16 @@ export async function GET(req: NextRequest) {
     return fail('tenant_mismatch')
   }
 
+  // The same roles /start asks for: being signed in is not enough to wire
+  // up (or replace) the shop's eBay account.
+  if (
+    ctx.tenantRole !== 'owner' &&
+    ctx.tenantRole !== 'chain_admin' &&
+    ctx.tenantRole !== 'manager'
+  ) {
+    return fail('forbidden')
+  }
+
   try {
     // STUB: synthesises tokens. Real impl exchanges `code` at the eBay
     // token endpoint with Basic-auth client credentials.

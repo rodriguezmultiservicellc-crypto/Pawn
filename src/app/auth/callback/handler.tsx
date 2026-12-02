@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { safeNextPath } from '@/lib/auth/safe-next'
 
 /**
  * Auth callback handler. Supports BOTH:
@@ -27,7 +28,7 @@ export default function CallbackHandler() {
 
   useEffect(() => {
     const supabase = createClient()
-    const next = params.get('next') ?? '/'
+    const next = safeNextPath(params.get('next'), '/')
 
     async function run() {
       const code = params.get('code')

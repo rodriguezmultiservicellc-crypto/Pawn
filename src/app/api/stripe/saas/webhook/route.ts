@@ -21,7 +21,8 @@ import {
  * Signing:
  *   Stripe signs the body with STRIPE_SAAS_WEBHOOK_SECRET. The signing
  *   secret is endpoint-specific — distinct from STRIPE_WEBHOOK_SECRET
- *   used by the Connect webhook.
+ *   used by the Connect webhook. With no secret configured the endpoint
+ *   refuses EVERY request (503), in any environment.
  *
  * Idempotency:
  *   Stripe retries on non-2xx for up to 3 days. Our handlers are upserts
@@ -49,24 +50,30 @@ export async function POST(req: NextRequest) {
   const sigHeader = req.headers.get('stripe-signature')
   const payload = await req.text()
 
-  // Signature verify. In dev mode without a secret set we fall through
-  // (matches Connect webhook's policy at src/app/api/stripe/webhook).
-  if (secret) {
-    const verify = await verifyWebhookSignature({
-      payload,
-      signatureHeader: sigHeader,
-      secret,
-    })
-    if (!verify.ok) {
-      console.error('[saas-webhook] signature_invalid', verify.reason)
-      return NextResponse.json(
-        { error: `signature_invalid:${verify.reason}` },
-        { status: 400 },
-      )
-    }
-  } else if (process.env.NODE_ENV === 'production') {
-    console.error('[saas-webhook] STRIPE_SAAS_WEBHOOK_SECRET missing in prod')
-    return NextResponse.json({ error: 'webhook_unconfigured' }, { status: 500 })
+  // Fail closed, as the Connect webhook does (src/app/api/stripe/webhook):
+  // with no signing secret every request is refused — there is no unsigned
+  // mode, in any environment. An unsigned event could put any shop on any
+  // plan.
+  if (!secret) {
+    console.error(
+      '[saas-webhook] STRIPE_SAAS_WEBHOOK_SECRET is not set — refusing request',
+    )
+    return NextResponse.json(
+      { error: 'webhook_not_configured' },
+      { status: 503 },
+    )
+  }
+  const verify = await verifyWebhookSignature({
+    payload,
+    signatureHeader: sigHeader,
+    secret,
+  })
+  if (!verify.ok) {
+    console.error('[saas-webhook] signature_invalid', verify.reason)
+    return NextResponse.json(
+      { error: `signature_invalid:${verify.reason}` },
+      { status: 400 },
+    )
   }
 
   let event: StripeEvent

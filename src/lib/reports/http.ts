@@ -56,7 +56,19 @@ function formatCell(v: string | number | null | undefined): string {
     if (!isFinite(v)) return ''
     return String(v)
   }
-  return v
+  return csvSafeText(v)
+}
+
+/**
+ * A text cell that starts with = + - @ (or a tab / carriage return) is run
+ * as a formula by Excel and Google Sheets — and a customer name or a note is
+ * text anyone can type. A leading ' makes the spreadsheet show it as text.
+ * A plain number that came as text ("-12.50", "+18135550100") is left alone:
+ * it can only ever be a number.
+ */
+export function csvSafeText(s: string): string {
+  if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s)) return `'${s}`
+  return s
 }
 
 function csvEscape(s: string): string {

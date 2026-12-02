@@ -10,7 +10,7 @@ import { resolveScan } from '@/lib/labels/resolve'
 import { SALE_STAFF_ROLES, counterContext } from '@/app/(staff)/pos/sales/new/sale-core'
 import { liveHoldSchema, type LiveHoldError, type LiveHoldInput } from '@/lib/store/live'
 import { holdLiveItem } from '@/lib/store/live-orders'
-import { releaseOrder } from '@/lib/store/orders'
+import { closeOrderCheckoutSession, releaseOrder } from '@/lib/store/orders'
 import { recordZelleReceived } from '@/lib/store/zelle-server'
 import { z } from 'zod'
 import { afterSaleCompleted, posErrorKey, saleMoneyError } from '@/lib/pos/money'
@@ -84,7 +84,12 @@ export async function holdLiveItemAction(
   return { ok: true, orderNumber: r.orderNumber, joined: r.joined, handle: v.handle }
 }
 
-/** Give the pieces of an unpaid live hold back to stock. */
+/**
+ * Give the pieces of an unpaid live hold back to stock. If the buyer has a
+ * Checkout session open it is expired at Stripe FIRST (never release with a
+ * payable session left behind); a session Stripe says is paid, or that
+ * Stripe cannot be asked about, leaves the hold as it is.
+ */
 export async function releaseLiveHoldAction(orderId: string): Promise<{ ok: boolean }> {
   const { tenantId, userId } = await guard()
   const { data: o } = await createAdminClient()
@@ -94,6 +99,10 @@ export async function releaseLiveHoldAction(orderId: string): Promise<{ ok: bool
     .eq('id', orderId)
     .maybeSingle()
   if (!o || o.source !== 'live' || o.status !== 'pending_payment') return { ok: false }
+  if ((await closeOrderCheckoutSession(tenantId, o.id)) !== 'closed') {
+    revalidatePath('/pos/live')
+    return { ok: false }
+  }
   const ok = await releaseOrder(tenantId, o.id, 'cancelled')
   if (ok) {
     await logAudit({

@@ -137,7 +137,9 @@ export async function closeRegisterAction(
     expected,
   })
 
-  const { error: upErr } = await supabase
+  // Only a session that is STILL open closes: two clicks (or two people)
+  // must not write two closes and two audit rows.
+  const { data: closedRows, error: upErr } = await supabase
     .from('register_sessions')
     .update({
       status: 'closed',
@@ -151,7 +153,10 @@ export async function closeRegisterAction(
     })
     .eq('id', session.id)
     .eq('tenant_id', ctx.tenantId)
+    .eq('status', 'open')
+    .select('id')
   if (upErr) return { error: upErr.message }
+  if ((closedRows ?? []).length === 0) return { error: 'session_not_open' }
 
   await logAudit({
     tenantId: ctx.tenantId,

@@ -172,7 +172,7 @@ export async function updateConsignorAction(
     MANAGE_ROLES,
   )
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from('consignors')
     .update({
       business_name: v.business_name,
@@ -187,7 +187,14 @@ export async function updateConsignorAction(
     .eq('id', v.id)
     .eq('tenant_id', ctx.tenantId)
     .is('deleted_at', null)
-  if (error) return { error: error.message }
+    .select('id')
+  if (error) {
+    console.error('[consignor.update] failed', v.id, error.message)
+    return { error: 'consignment_failed' }
+  }
+  // No row changed (a consignor that is gone, or one this user may not
+  // edit) is not "saved".
+  if ((updated ?? []).length === 0) return { error: 'consignment_consignor_not_found' }
 
   await logAudit({
     tenantId: ctx.tenantId,
@@ -308,12 +315,48 @@ export async function returnConsignedItemAction(
     return { error: 'item_not_returnable' }
   }
 
-  const { error } = await supabase
+  // A piece on an ACTIVE layaway is promised to that customer: handed back
+  // now, the layaway would still complete and the consignor would have the
+  // piece AND a payable. Cancel the layaway first. A read that fails
+  // refuses — never "no layaway".
+  const { data: saleLines, error: linesError } = await supabase
+    .from('sale_items')
+    .select('sale_id')
+    .eq('inventory_item_id', v.item_id)
+    .eq('tenant_id', ctx.tenantId)
+    .is('deleted_at', null)
+  if (linesError) {
+    console.error('[consignment.return] sale lines read failed', linesError.message)
+    return { error: 'consignment_failed' }
+  }
+  const saleIds = [...new Set((saleLines ?? []).map((l) => l.sale_id))]
+  if (saleIds.length > 0) {
+    const { data: activeLayaways, error: layawayError } = await supabase
+      .from('layaways')
+      .select('id')
+      .eq('tenant_id', ctx.tenantId)
+      .in('sale_id', saleIds)
+      .eq('status', 'active')
+      .is('deleted_at', null)
+      .limit(1)
+    if (layawayError) {
+      console.error('[consignment.return] layaway read failed', layawayError.message)
+      return { error: 'consignment_failed' }
+    }
+    if ((activeLayaways ?? []).length > 0) return { error: 'item_not_returnable' }
+  }
+
+  // Only from the state just checked: a piece sold or put on layaway in the
+  // meantime changes no row and the return is refused.
+  const { data: returned, error } = await supabase
     .from('inventory_items')
     .update({ status: 'returned', updated_by: userId })
     .eq('id', v.item_id)
     .eq('tenant_id', ctx.tenantId)
+    .in('status', ['available', 'held'])
+    .select('id')
   if (error) return { error: error.message }
+  if ((returned ?? []).length === 0) return { error: 'item_not_returnable' }
 
   await logAudit({
     tenantId: ctx.tenantId,

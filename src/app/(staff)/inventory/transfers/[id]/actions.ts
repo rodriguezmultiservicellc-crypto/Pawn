@@ -82,6 +82,11 @@ export async function acceptTransferAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
+  // The acting staff must be at the active shop — checked BEFORE the
+  // service-role read below. The transfer must name that shop as its
+  // destination (to_tenant_id), tested right after.
+  const { userId } = await requireRoleInTenant(ctx.tenantId, STAFF_ROLES)
+
   const loaded = await loadTransfer(transferId)
   if (!loaded) return { error: 'not_found' }
   const { transfer, itemIds } = loaded
@@ -93,14 +98,13 @@ export async function acceptTransferAction(
     return { error: 'wrong_status' }
   }
 
-  // The acting staff must be at to_tenant_id (or chain_admin parent).
-  const { userId } = await requireRoleInTenant(transfer.to_tenant_id, STAFF_ROLES)
-
   const admin = createAdminClient()
   const nowIso = new Date().toISOString()
 
-  // 1. Mark the transfer accepted.
-  const { error: updErr } = await admin
+  // 1. Mark the transfer accepted — only while it is still pending, so an
+  //    Accept and a Cancel / Reject pressed at the same moment cannot both
+  //    go through.
+  const { data: flipped, error: updErr } = await admin
     .from('inventory_transfers')
     .update({
       status: 'accepted',
@@ -109,22 +113,44 @@ export async function acceptTransferAction(
       updated_by: userId,
     } as unknown as never)
     .eq('id', transferId)
+    .eq('status', 'pending')
+    .select('id')
 
   if (updErr) return { error: updErr.message }
+  if ((flipped ?? []).length === 0) return { error: 'wrong_status' }
 
   // 2. Move the items to the destination tenant + flip status to
   //    available. Admin client because the cross-tenant rewrite would
-  //    fail under user-scoped RLS for the FROM-side staff.
+  //    fail under user-scoped RLS for the FROM-side staff. Only a piece
+  //    still at the sending shop and still held for a transfer moves.
   if (itemIds.length > 0) {
-    const { error: itemsErr } = await admin
+    const { data: movedRows, error: itemsErr } = await admin
       .from('inventory_items')
       .update({
         tenant_id: transfer.to_tenant_id,
         status: 'available',
       })
       .in('id', itemIds)
-    if (itemsErr) {
-      // Best-effort revert of the transfer status flip.
+      .eq('tenant_id', transfer.from_tenant_id)
+      .eq('status', 'transferred')
+      .select('id')
+    const movedIds = (movedRows ?? []).map((r) => r.id)
+    if (itemsErr || movedIds.length !== itemIds.length) {
+      // All or nothing: send back the pieces that did move, then the
+      // transfer goes back to pending (best effort).
+      if (movedIds.length > 0) {
+        const { error: backErr } = await admin
+          .from('inventory_items')
+          .update({
+            tenant_id: transfer.from_tenant_id,
+            status: 'transferred',
+          })
+          .in('id', movedIds)
+          .eq('tenant_id', transfer.to_tenant_id)
+        if (backErr) {
+          console.error('[transfer.accept] items not sent back', backErr.message)
+        }
+      }
       await admin
         .from('inventory_transfers')
         .update({
@@ -133,7 +159,8 @@ export async function acceptTransferAction(
           accepted_at: null,
         } as unknown as never)
         .eq('id', transferId)
-      return { error: itemsErr.message }
+        .eq('status', 'accepted')
+      return { error: itemsErr?.message ?? 'items_not_moved' }
     }
   }
 
@@ -185,6 +212,10 @@ export async function rejectTransferAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
+  // Role check at the active shop BEFORE the service-role read; the
+  // transfer must name that shop as its destination, tested right after.
+  const { userId } = await requireRoleInTenant(ctx.tenantId, STAFF_ROLES)
+
   const loaded = await loadTransfer(transferId)
   if (!loaded) return { error: 'not_found' }
   const { transfer, itemIds } = loaded
@@ -196,12 +227,12 @@ export async function rejectTransferAction(
     return { error: 'wrong_status' }
   }
 
-  const { userId } = await requireRoleInTenant(transfer.to_tenant_id, STAFF_ROLES)
-
   const admin = createAdminClient()
   const nowIso = new Date().toISOString()
 
-  const { error: updErr } = await admin
+  // Only while still pending (an Accept pressed at the same moment wins or
+  // loses, never both).
+  const { data: flipped, error: updErr } = await admin
     .from('inventory_transfers')
     .update({
       status: 'rejected',
@@ -211,15 +242,34 @@ export async function rejectTransferAction(
       updated_by: userId,
     } as unknown as never)
     .eq('id', transferId)
+    .eq('status', 'pending')
+    .select('id')
   if (updErr) return { error: updErr.message }
+  if ((flipped ?? []).length === 0) return { error: 'wrong_status' }
 
-  // Release the hold on sender's items.
+  // Release the hold on sender's items. If that fails the pieces would stay
+  // held with no transfer left to release them: the transfer goes back to
+  // pending so it can be tried again.
   if (itemIds.length > 0) {
-    await admin
+    const { error: releaseErr } = await admin
       .from('inventory_items')
       .update({ status: 'available' })
       .in('id', itemIds)
       .eq('tenant_id', transfer.from_tenant_id)
+    if (releaseErr) {
+      console.error('[transfer.reject] items not released', releaseErr.message)
+      await admin
+        .from('inventory_transfers')
+        .update({
+          status: 'pending',
+          rejected_by: null,
+          rejected_at: null,
+          rejection_reason: null,
+        } as unknown as never)
+        .eq('id', transferId)
+        .eq('status', 'rejected')
+      return { error: 'items_not_moved' }
+    }
   }
 
   await logAudit({
@@ -259,6 +309,10 @@ export async function cancelTransferAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
+  // Role check at the active shop BEFORE the service-role read; the
+  // transfer must name that shop as its origin, tested right after.
+  const { userId } = await requireRoleInTenant(ctx.tenantId, STAFF_ROLES)
+
   const loaded = await loadTransfer(transferId)
   if (!loaded) return { error: 'not_found' }
   const { transfer, itemIds } = loaded
@@ -270,15 +324,12 @@ export async function cancelTransferAction(
     return { error: 'wrong_status' }
   }
 
-  const { userId } = await requireRoleInTenant(
-    transfer.from_tenant_id,
-    STAFF_ROLES,
-  )
-
   const admin = createAdminClient()
   const nowIso = new Date().toISOString()
 
-  const { error: updErr } = await admin
+  // Only while still pending: once the other shop accepted, the pieces are
+  // theirs and a late Cancel must not touch them.
+  const { data: flipped, error: updErr } = await admin
     .from('inventory_transfers')
     .update({
       status: 'cancelled',
@@ -287,14 +338,32 @@ export async function cancelTransferAction(
       updated_by: userId,
     } as unknown as never)
     .eq('id', transferId)
+    .eq('status', 'pending')
+    .select('id')
   if (updErr) return { error: updErr.message }
+  if ((flipped ?? []).length === 0) return { error: 'wrong_status' }
 
+  // Release the hold. If that fails the transfer goes back to pending so it
+  // can be tried again — never cancelled with its pieces still held.
   if (itemIds.length > 0) {
-    await admin
+    const { error: releaseErr } = await admin
       .from('inventory_items')
       .update({ status: 'available' })
       .in('id', itemIds)
       .eq('tenant_id', transfer.from_tenant_id)
+    if (releaseErr) {
+      console.error('[transfer.cancel] items not released', releaseErr.message)
+      await admin
+        .from('inventory_transfers')
+        .update({
+          status: 'pending',
+          cancelled_by: null,
+          cancelled_at: null,
+        } as unknown as never)
+        .eq('id', transferId)
+        .eq('status', 'cancelled')
+      return { error: 'items_not_moved' }
+    }
   }
 
   await logAudit({

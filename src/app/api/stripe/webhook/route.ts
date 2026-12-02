@@ -847,15 +847,19 @@ async function verifyStripeSignature(
   secret: string,
 ): Promise<boolean> {
   if (!header) return false
-  const parts = Object.fromEntries(
-    header.split(',').map((p) => {
-      const idx = p.indexOf('=')
-      return [p.slice(0, idx).trim(), p.slice(idx + 1).trim()]
-    }),
-  ) as { t?: string; v1?: string }
-  const t = parts.t
-  const v1 = parts.v1
-  if (!t || !v1) return false
+  // "t=…,v1=…,v1=…": while a signing secret is being rolled Stripe sends one
+  // v1 per active secret, so every v1 is kept and any one may match.
+  let t: string | undefined
+  const v1s: string[] = []
+  for (const p of header.split(',')) {
+    const idx = p.indexOf('=')
+    if (idx < 0) continue
+    const k = p.slice(0, idx).trim()
+    const v = p.slice(idx + 1).trim()
+    if (k === 't') t = v
+    else if (k === 'v1' && v) v1s.push(v)
+  }
+  if (!t || v1s.length === 0) return false
 
   // Tolerance window: 5 minutes.
   const ts = parseInt(t, 10)
@@ -865,8 +869,12 @@ async function verifyStripeSignature(
 
   const signedPayload = `${t}.${payload}`
   const expected = await hmacSha256(secret, signedPayload)
-  // Constant-time compare.
-  return timingSafeEqual(expected, v1)
+  // Constant-time compare, against every v1 (no early exit).
+  let ok = false
+  for (const v1 of v1s) {
+    if (timingSafeEqual(expected, v1)) ok = true
+  }
+  return ok
 }
 
 async function hmacSha256(secret: string, data: string): Promise<string> {

@@ -11,6 +11,7 @@ import {
   submitTransactionEnvelope,
   ticketFromComplianceRow,
   updateTransactionEnvelope,
+  xmlEscape,
 } from './soap'
 
 const login = { storeId: 57434, userName: 'eddystest01', password: 'p<w>&"' }
@@ -146,6 +147,16 @@ describe('envelopes', () => {
     const x = checkLoginEnvelope(login)
     expect(x).toContain('<CheckLogin xmlns="http://www.leadsonline.com/"><ApiVersion xsi:nil="true"/><login><storeId>57434</storeId>')
     expect(x).toContain('<password>p&lt;w&gt;&amp;&quot;</password>')
+  })
+
+  it('drops control characters, which XML 1.0 does not allow', () => {
+    expect(xmlEscape('Ring\u0007 14K\u0000 \u001F& chain\tA\nB')).toBe('Ring 14K &amp; chain\tA\nB')
+    const t = ticketFromComplianceRow({
+      row: row({ items_snapshot: [{ category: 'ring', description: 'Gold\u000B ring\u0001', metal_type: 'gold', karat: 14 }] }),
+      voided: false,
+      timeZone: 'America/New_York',
+    })
+    expect(submitTransactionEnvelope(login, t)).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/)
   })
 
   it('SubmitTransaction: WSDL order key, customer, items, isVoid', () => {

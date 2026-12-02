@@ -16,7 +16,12 @@ import 'server-only'
 import { randomBytes } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { stripeFetch } from '@/lib/stripe/http'
-import { expireCheckoutSession, getStripeAccountIdForTenant, type CheckoutSession } from '@/lib/stripe/payment-link'
+import {
+  expireCheckoutSession,
+  getStripeAccountIdForTenant,
+  retrieveCheckoutSession,
+  type CheckoutSession,
+} from '@/lib/stripe/payment-link'
 import { dispatchMessage } from '@/lib/comms/dispatch'
 import { formatMoney } from '@/lib/format/money'
 import type { Database } from '@/types/database'
@@ -238,6 +243,44 @@ export async function releaseOrder(tenantId: string, orderId: string, reason: 'e
   return data === true
 }
 
+/**
+ * Before an unpaid order's pieces go back to stock on someone's say-so (the
+ * shopper's "back" from Stripe, the clerk's Release): its Checkout session is
+ * made unpayable at Stripe FIRST. Released with the session still open, a
+ * late payment charges a card for a piece that may be sold by then
+ * (needs_refund).
+ *
+ *   closed   no session, or Stripe says it can no longer be paid — release
+ *   paid     Stripe says complete: the payment is on its way — change nothing
+ *   failed   Stripe could not be asked — change nothing; the order keeps its
+ *            pieces until its own time runs out
+ */
+export async function closeOrderCheckoutSession(
+  tenantId: string,
+  orderId: string,
+): Promise<'closed' | 'paid' | 'failed'> {
+  const { data: o, error } = await createAdminClient()
+    .from('online_orders')
+    .select('stripe_session_id')
+    .eq('tenant_id', tenantId)
+    .eq('id', orderId)
+    .maybeSingle()
+  if (error) {
+    console.error('[store.release] could not read the order', error.message)
+    return 'failed'
+  }
+  if (!o?.stripe_session_id) return 'closed'
+  try {
+    const session = await retrieveCheckoutSession({ tenantId, sessionId: o.stripe_session_id })
+    if (session.status === 'complete') return 'paid'
+    if (session.status === 'open') await expireCheckoutSession({ tenantId, sessionId: session.id })
+    return 'closed'
+  } catch (err) {
+    console.error('[store.release] could not close the checkout session', err)
+    return 'failed'
+  }
+}
+
 export type PublicOrder = {
   id: string
   tenantId: string
@@ -323,10 +366,16 @@ export async function loadOrderByToken(tenantId: string, token: string): Promise
  * Cancel an unpaid order from the shopper's own page (Stripe "back" button).
  * A live hold is NOT cancelled: the piece stays held for the buyer until the
  * hold runs out, and the pay page lets them try again.
+ *
+ * The Checkout session they came back from is still payable (another tab,
+ * the browser's Back): it is expired at Stripe before the pieces are let go.
+ * If Stripe says it was paid, or cannot be asked, nothing is released — the
+ * webhook posts the payment, or the order runs out on its own.
  */
 export async function cancelPendingByToken(tenantId: string, token: string): Promise<void> {
   const order = await loadOrderByToken(tenantId, token)
   if (order && order.source === 'store' && order.status === 'pending_payment') {
+    if ((await closeOrderCheckoutSession(tenantId, order.id)) !== 'closed') return
     await releaseOrder(tenantId, order.id, 'cancelled')
   }
 }

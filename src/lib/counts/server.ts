@@ -10,6 +10,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { allRows } from '@/lib/reports/all-rows'
 import {
   countErrorToken,
   type CountError,
@@ -82,21 +83,51 @@ export async function loadCountSession(supabase: Db, tenantId: string, id: strin
 export async function listCountSessions(
   supabase: Db,
   tenantIds: string[],
-  opts: { limit?: number; status?: CountStatus; closedFrom?: string; closedToExclusive?: string } = {},
+  /** `all`: every matching count, for a report that adds them up (`limit` is
+   *  ignored). Without it, the newest `limit` (100) for a list. */
+  opts: { limit?: number; all?: boolean; status?: CountStatus; closedFrom?: string; closedToExclusive?: string } = {},
 ): Promise<CountSession[]> {
   if (tenantIds.length === 0) return []
-  let q = supabase
-    .from('count_sessions')
-    .select(SESSION_COLS)
-    .in('tenant_id', tenantIds)
-    .is('deleted_at', null)
-    .order('started_at', { ascending: false })
-    .limit(opts.limit ?? 100)
-  if (opts.status) q = q.eq('status', opts.status)
-  if (opts.closedFrom) q = q.gte('closed_at', opts.closedFrom)
-  if (opts.closedToExclusive) q = q.lt('closed_at', opts.closedToExclusive)
-  const { data } = await q
+  const build = () => {
+    let q = supabase
+      .from('count_sessions')
+      .select(SESSION_COLS)
+      .in('tenant_id', tenantIds)
+      .is('deleted_at', null)
+      .order('started_at', { ascending: false })
+      .order('id', { ascending: true })
+    if (opts.status) q = q.eq('status', opts.status)
+    if (opts.closedFrom) q = q.gte('closed_at', opts.closedFrom)
+    if (opts.closedToExclusive) q = q.lt('closed_at', opts.closedToExclusive)
+    return q
+  }
+  if (opts.all) {
+    // Paged: the API answers 1,000 rows at most, whatever limit is asked for.
+    // A read that fails is no rows, as below.
+    try {
+      const rows = await allRows<Record<string, unknown>>('count_sessions', (from, to) => build().range(from, to))
+      return rows.map(toSession)
+    } catch (e) {
+      console.error('[counts.sessions]', e instanceof Error ? e.message : e)
+      return []
+    }
+  }
+  const { data } = await build().limit(opts.limit ?? 100)
   return (data ?? []).map(toSession)
+}
+
+/** Every row of a count's list, 1,000 at a time; none when the read fails (as
+ *  these reads did before they were paged). */
+async function everyRow<T>(
+  what: string,
+  page: Parameters<typeof allRows>[1],
+): Promise<T[]> {
+  try {
+    return await allRows<T>(what, page)
+  } catch (e) {
+    console.error(`[counts.${what}]`, e instanceof Error ? e.message : e)
+    return []
+  }
 }
 
 /** Live progress: expected total, distinct expected seen, codes read that were not expected. */
@@ -104,12 +135,16 @@ export async function loadCountProgress(supabase: Db, tenantId: string, sessionI
   const [expected, seenRows, extra] = await Promise.all([
     supabase.from('count_expected').select('id', { count: 'exact', head: true })
       .eq('tenant_id', tenantId).eq('session_id', sessionId),
-    supabase.from('count_reads').select('expected_id')
-      .eq('tenant_id', tenantId).eq('session_id', sessionId).not('expected_id', 'is', null),
+    // Paged: a whole-shop count reads far more than 1,000 tags, and "seen"
+    // would stop there.
+    everyRow<{ expected_id: string | null }>('progress_reads', (from, to) =>
+      supabase.from('count_reads').select('id, expected_id')
+        .eq('tenant_id', tenantId).eq('session_id', sessionId).not('expected_id', 'is', null)
+        .order('id', { ascending: true }).range(from, to)),
     supabase.from('count_reads').select('id', { count: 'exact', head: true })
       .eq('tenant_id', tenantId).eq('session_id', sessionId).is('expected_id', null),
   ])
-  const seen = new Set((seenRows.data ?? []).map((r) => r.expected_id)).size
+  const seen = new Set(seenRows.map((r) => r.expected_id)).size
   return { expected: expected.count ?? 0, seen, extra: extra.count ?? 0 }
 }
 
@@ -125,18 +160,23 @@ export type ExpectedRow = {
 
 /** The expected list with a seen flag, for the "not yet seen" panel. */
 export async function loadExpected(supabase: Db, tenantId: string, sessionId: string): Promise<ExpectedRow[]> {
+  // Both paged: the list is the whole count, and a tag read past the first
+  // 1,000 would show as "not yet seen".
   const [exp, reads] = await Promise.all([
-    supabase.from('count_expected')
-      .select('id, code, description, inventory_item_id, collateral_item_id, loan_id')
-      .eq('tenant_id', tenantId).eq('session_id', sessionId)
-      .order('code', { ascending: true })
-      .limit(5000),
-    supabase.from('count_reads').select('expected_id')
-      .eq('tenant_id', tenantId).eq('session_id', sessionId).not('expected_id', 'is', null)
-      .limit(5000),
+    everyRow<Omit<ExpectedRow, 'seen'>>('expected', (from, to) =>
+      supabase.from('count_expected')
+        .select('id, code, description, inventory_item_id, collateral_item_id, loan_id')
+        .eq('tenant_id', tenantId).eq('session_id', sessionId)
+        .order('code', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to)),
+    everyRow<{ expected_id: string | null }>('expected_reads', (from, to) =>
+      supabase.from('count_reads').select('id, expected_id')
+        .eq('tenant_id', tenantId).eq('session_id', sessionId).not('expected_id', 'is', null)
+        .order('id', { ascending: true }).range(from, to)),
   ])
-  const seen = new Set((reads.data ?? []).map((r) => r.expected_id))
-  return (exp.data ?? []).map((e) => ({ ...e, seen: seen.has(e.id) }))
+  const seen = new Set(reads.map((r) => r.expected_id))
+  return exp.map((e) => ({ ...e, seen: seen.has(e.id) }))
 }
 
 export type RecentRead = { code: string; outcome: ReadOutcome; description: string | null; at: string }
@@ -175,14 +215,20 @@ export type StoredException = {
 }
 
 export async function loadExceptions(supabase: Db, tenantId: string, sessionId: string): Promise<StoredException[]> {
-  const { data } = await supabase
-    .from('count_exceptions')
-    .select('id, kind, reason, code, inventory_item_id, collateral_item_id, loan_id, description, value, close_note, resolution, resolution_note, resolved_at')
-    .eq('tenant_id', tenantId)
-    .eq('session_id', sessionId)
-    .limit(5000)
-  return (data ?? []).map((r) => ({
-    ...(r as unknown as StoredException),
+  // Paged: every exception of the count, not the API's first 1,000.
+  const data = await everyRow<Omit<StoredException, 'value'> & { value: number | string | null }>(
+    'exceptions',
+    (from, to) =>
+      supabase
+        .from('count_exceptions')
+        .select('id, kind, reason, code, inventory_item_id, collateral_item_id, loan_id, description, value, close_note, resolution, resolution_note, resolved_at')
+        .eq('tenant_id', tenantId)
+        .eq('session_id', sessionId)
+        .order('id', { ascending: true })
+        .range(from, to),
+  )
+  return data.map((r) => ({
+    ...r,
     value: Number(r.value ?? 0),
   }))
 }

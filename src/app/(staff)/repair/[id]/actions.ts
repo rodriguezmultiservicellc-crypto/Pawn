@@ -26,7 +26,6 @@ import {
   repairStartWorkSchema,
   repairTimeStartSchema,
   repairTimeStopSchema,
-  repairTicketUpdateSchema,
   repairVoidSchema,
 } from '@/lib/validations/repair'
 import {
@@ -111,11 +110,11 @@ async function resolveTicketScope(
     .is('deleted_at', null)
     .maybeSingle()
   if (!ticket) redirect('/repair')
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId, role } = await requireRoleInTenant(
     ticket.tenant_id,
     allowed,
   )
-  return { ticket, supabase, userId, tenantId: ticket.tenant_id }
+  return { ticket, supabase, userId, role, tenantId: ticket.tenant_id }
 }
 
 // ── Auto-timer helpers (used by claim / QA-return / parts-received and
@@ -178,56 +177,6 @@ const MANAGER_ROLES: ReadonlyArray<TenantRole> = [
 ]
 
 // ── Update basic fields (title / promised / description / notes) ─────────────
-
-export async function updateRepairTicketAction(
-  formData: FormData,
-): Promise<ActionResult> {
-  const parsed = repairTicketUpdateSchema.safeParse({
-    ticket_id: formData.get('ticket_id'),
-    title: formData.get('title'),
-    item_description: formData.get('item_description'),
-    description: formData.get('description'),
-    promised_date: formData.get('promised_date'),
-    assigned_to: formData.get('assigned_to'),
-    notes_internal: formData.get('notes_internal'),
-  })
-  if (!parsed.success) return { error: 'validation_failed' }
-  const v = parsed.data
-
-  const { ticket, supabase, userId, tenantId } = await resolveTicketScope(
-    v.ticket_id,
-  )
-  if (ticket.is_locked) return { error: 'customer_locked' }
-
-  const patch: RepairTicketUpdate = { updated_by: userId }
-  if (v.title !== undefined) patch.title = v.title
-  if (v.item_description !== undefined)
-    patch.item_description = v.item_description
-  if (v.description !== undefined) patch.description = v.description
-  if (v.promised_date !== undefined) patch.promised_date = v.promised_date
-  if (v.assigned_to !== undefined) patch.assigned_to = v.assigned_to
-  if (v.notes_internal !== undefined) patch.notes_internal = v.notes_internal
-
-  const { error } = await supabase
-    .from('repair_tickets')
-    .update(patch)
-    .eq('id', ticket.id)
-    .eq('tenant_id', tenantId)
-  if (error) return { error: error.message }
-
-  await logAudit({
-    tenantId,
-    userId,
-    action: 'update',
-    tableName: 'repair_tickets',
-    recordId: ticket.id,
-    changes: patch as Record<string, unknown>,
-  })
-
-  revalidatePath(`/repair/${ticket.id}`)
-  revalidatePath('/repair')
-  return { ok: true }
-}
 
 // ── Set quote ───────────────────────────────────────────────────────────────
 
@@ -353,12 +302,31 @@ export async function collectDepositAction(
   )
   if (ticket.is_locked) return { error: 'customer_locked' }
 
+  // The amount typed is the deposit the ticket should show. The money that
+  // moved NOW is only the difference from the deposit already on it: the
+  // drawer adds up every event amount (`loadDrawerCash`), so booking the
+  // full amount again would count the first deposit twice. A correction
+  // downward is a negative amount — money handed back.
+  const prevDeposit = Number(ticket.deposit_amount ?? 0)
+  const moved = r4(v.deposit_amount - prevDeposit)
+
+  // What the ticket shows now, to put back if the event cannot be written.
+  const { data: before, error: beforeErr } = await supabase
+    .from('repair_tickets')
+    .select('deposit_collected_at, balance_due')
+    .eq('id', ticket.id)
+    .eq('tenant_id', tenantId)
+    .maybeSingle()
+  if (beforeErr || !before) return { error: beforeErr?.message ?? 'not_found' }
+
   const balance = computeBalanceDue({
     quote: ticket.quote_amount,
     deposit: v.deposit_amount,
   })
 
-  const { error } = await supabase
+  // Only from the deposit just read: a second press of the button (or
+  // another clerk) finds it changed and books nothing.
+  const { data: saved, error } = await supabase
     .from('repair_tickets')
     .update({
       deposit_amount: v.deposit_amount,
@@ -368,18 +336,46 @@ export async function collectDepositAction(
     })
     .eq('id', ticket.id)
     .eq('tenant_id', tenantId)
+    .eq('deposit_amount', prevDeposit)
+    .select('id')
   if (error) return { error: error.message }
+  if ((saved ?? []).length === 0) return { error: 'illegalTransition' }
 
-  await supabase.from('repair_ticket_events').insert({
-    ticket_id: ticket.id,
-    tenant_id: tenantId,
-    event_type: 'note',
-    amount: v.deposit_amount,
-    // Money taken: the drawer close reads it by this (patches/0113).
-    payment_method: v.payment_method,
-    notes: `Deposit collected (${v.payment_method})${v.notes ? ` — ${v.notes}` : ''}`,
-    performed_by: userId,
-  })
+  if (moved !== 0) {
+    const { error: eventErr } = await supabase.from('repair_ticket_events').insert({
+      ticket_id: ticket.id,
+      tenant_id: tenantId,
+      event_type: 'note',
+      amount: moved,
+      // Money taken: the drawer close reads it by this (patches/0113).
+      payment_method: v.payment_method,
+      notes:
+        (prevDeposit === 0
+          ? `Deposit collected (${v.payment_method})`
+          : `Deposit changed ${prevDeposit} → ${v.deposit_amount} (${v.payment_method})`) +
+        (v.notes ? ` — ${v.notes}` : ''),
+      performed_by: userId,
+    })
+    if (eventErr) {
+      // Without the event the drawer never hears of this money: the
+      // deposit goes back to what it was and the clerk is told.
+      console.error('[repair.deposit] event insert failed', eventErr.message)
+      const { error: backErr } = await supabase
+        .from('repair_tickets')
+        .update({
+          deposit_amount: prevDeposit,
+          deposit_collected_at: before.deposit_collected_at,
+          balance_due: before.balance_due,
+          updated_by: userId,
+        })
+        .eq('id', ticket.id)
+        .eq('tenant_id', tenantId)
+      if (backErr) {
+        console.error('[repair.deposit] deposit not put back', ticket.id, backErr.message)
+      }
+      return { error: eventErr.message }
+    }
+  }
 
   await logAudit({
     tenantId,
@@ -389,6 +385,7 @@ export async function collectDepositAction(
     recordId: ticket.id,
     changes: {
       deposit_amount: v.deposit_amount,
+      previous_deposit_amount: prevDeposit,
       payment_method: v.payment_method,
     },
   })
@@ -695,7 +692,7 @@ export async function recordPickupAction(
     paymentsApplied: newPaid,
   })
 
-  const { error } = await supabase
+  const { data: pickedUp, error } = await supabase
     .from('repair_tickets')
     .update({
       status: 'picked_up',
@@ -710,7 +707,12 @@ export async function recordPickupAction(
     })
     .eq('id', ticket.id)
     .eq('tenant_id', tenantId)
+    // Only a ticket still waiting for pickup: a second press of the button
+    // changes no row and must not write a second payment.
+    .eq('status', 'ready')
+    .select('id')
   if (error) return { error: error.message }
+  if ((pickedUp ?? []).length === 0) return { error: 'illegalTransition' }
 
   await supabase.from('repair_ticket_events').insert({
     ticket_id: ticket.id,
@@ -794,8 +796,9 @@ export async function markAbandonedAction(
     })
   }
 
-  // 1. Flip to abandoned + lock.
-  const { error: upErr } = await supabase
+  // 1. Flip to abandoned + lock — only from the status just read, so a
+  //    second press of the button cannot put the piece in stock twice.
+  const { data: flipped, error: upErr } = await supabase
     .from('repair_tickets')
     .update({
       status: 'abandoned',
@@ -804,19 +807,12 @@ export async function markAbandonedAction(
     })
     .eq('id', ticket.id)
     .eq('tenant_id', tenantId)
+    .eq('status', fromStatus)
+    .select('id')
   if (upErr) return { error: upErr.message }
+  if ((flipped ?? []).length === 0) return { error: 'illegalTransition' }
 
-  // 2. Event.
-  await supabase.from('repair_ticket_events').insert({
-    ticket_id: ticket.id,
-    tenant_id: tenantId,
-    event_type: 'abandoned_conversion',
-    new_status: 'abandoned',
-    notes: v.abandon_reason,
-    performed_by: userId,
-  })
-
-  // 3. Convert to inventory. Item description carried from the ticket; the
+  // 2. Convert to inventory. Item description carried from the ticket; the
   //    enum value 'abandoned_repair' already exists in inventory_source as of
   //    patches/0003. SKU auto-assigns via the inventory trigger.
   const { data: invRow, error: invErr } = await supabase
@@ -829,7 +825,8 @@ export async function markAbandonedAction(
       category: 'other',
       cost_basis: 0,
       source: 'abandoned_repair',
-      acquired_at: new Date().toISOString().slice(0, 10),
+      // The shop's today, not the UTC date (rule 18).
+      acquired_at: todayInTimezone(rules.timezone),
       acquired_cost: 0,
       location: 'safe',
       status: 'available',
@@ -841,31 +838,58 @@ export async function markAbandonedAction(
     .single()
 
   if (invErr || !invRow) {
+    // An abandoned ticket with no piece in stock is a piece that exists
+    // nowhere. The ticket goes back to what it was and the clerk is told.
     console.error(
       '[repair.abandon] inventory insert failed',
       invErr?.message,
     )
-  } else {
-    // Back-link the new inventory id to the source ticket.
-    await supabase
+    const { error: backErr } = await supabase
       .from('repair_tickets')
-      .update({ source_inventory_item_id: invRow.id })
+      .update({
+        status: fromStatus,
+        is_locked: ticket.is_locked,
+        updated_by: userId,
+      })
       .eq('id', ticket.id)
       .eq('tenant_id', tenantId)
-
-    await logAudit({
-      tenantId,
-      userId,
-      action: 'create',
-      tableName: 'inventory_items',
-      recordId: invRow.id,
-      changes: {
-        source: 'abandoned_repair',
-        from_repair_ticket_id: ticket.id,
-        description: ticket.item_description,
-      },
-    })
+      .eq('status', 'abandoned')
+    if (backErr) {
+      console.error('[repair.abandon] ticket not put back', ticket.id, backErr.message)
+    }
+    revalidatePath(`/repair/${ticket.id}`)
+    return { error: invErr?.message ?? 'inventory_insert_failed' }
   }
+
+  // 3. Event.
+  await supabase.from('repair_ticket_events').insert({
+    ticket_id: ticket.id,
+    tenant_id: tenantId,
+    event_type: 'abandoned_conversion',
+    new_status: 'abandoned',
+    notes: v.abandon_reason,
+    performed_by: userId,
+  })
+
+  // Back-link the new inventory id to the source ticket.
+  await supabase
+    .from('repair_tickets')
+    .update({ source_inventory_item_id: invRow.id })
+    .eq('id', ticket.id)
+    .eq('tenant_id', tenantId)
+
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'create',
+    tableName: 'inventory_items',
+    recordId: invRow.id,
+    changes: {
+      source: 'abandoned_repair',
+      from_repair_ticket_id: ticket.id,
+      description: ticket.item_description,
+    },
+  })
 
   await logAudit({
     tenantId,
@@ -875,7 +899,7 @@ export async function markAbandonedAction(
     recordId: ticket.id,
     changes: {
       reason: v.abandon_reason,
-      created_inventory_id: invRow?.id ?? null,
+      created_inventory_id: invRow.id,
       new_status: 'abandoned',
     },
   })
@@ -1068,7 +1092,7 @@ export async function claimTicketAction(
   if (typeof ticketIdRaw !== 'string' || !ticketIdRaw)
     return { error: 'validation_failed' }
 
-  const { ticket, supabase, userId, tenantId } = await resolveTicketScope(
+  const { ticket, supabase, userId, tenantId, role } = await resolveTicketScope(
     ticketIdRaw,
     TECH_ROLES,
   )
@@ -1079,16 +1103,10 @@ export async function claimTicketAction(
   // Authorization: must be the assigned tech, or a manager-level role.
   // Manager override lets owners reassign-and-claim in one step if a
   // jeweler is out and the ticket needs to move.
-  const { data: myMembership } = await supabase
-    .from('user_tenants')
-    .select('role')
-    .eq('tenant_id', tenantId)
-    .eq('user_id', userId)
-    .eq('is_active', true)
-    .maybeSingle()
-  const myRole = myMembership?.role as TenantRole | undefined
+  // The role the guard resolved — a chain_admin working in a branch has no
+  // membership row of their own there, so re-reading it would refuse them.
   const isManager =
-    myRole === 'owner' || myRole === 'manager' || myRole === 'chain_admin'
+    role === 'owner' || role === 'manager' || role === 'chain_admin'
   if (!isManager && ticket.assigned_to !== userId) {
     return { error: 'notAuthorized' }
   }
@@ -1449,6 +1467,17 @@ export async function removeStoneAction(
     stone.tenant_id,
     STAFF_REPAIR_ROLES,
   )
+
+  // A locked ticket (picked up / abandoned / voided) keeps its stones, as
+  // addStoneAction refuses to add one.
+  const { data: parent } = await supabase
+    .from('repair_tickets')
+    .select('is_locked')
+    .eq('id', stone.ticket_id)
+    .eq('tenant_id', stone.tenant_id)
+    .maybeSingle()
+  if (!parent) return { error: 'not_found' }
+  if (parent.is_locked) return { error: 'customer_locked' }
 
   const { error } = await supabase
     .from('repair_ticket_stones')

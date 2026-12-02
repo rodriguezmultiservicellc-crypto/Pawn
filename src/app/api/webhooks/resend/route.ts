@@ -8,6 +8,7 @@
  *      with the webhook secret (strip `whsec_` prefix + base64-decode).
  *   3. Compare against one of the space-separated `v1,<sig>` entries in
  *      the signature header. Constant-time compare.
+ *   4. Refuse a `svix-timestamp` more than 5 minutes from now (a replay).
  *
  * No external dependency — Node's `crypto` does HMAC + timing-safe
  * compare. We only handle the events we care about: delivered, bounced,
@@ -31,6 +32,9 @@ import { recomputeAggregates } from '@/lib/email/campaigns'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+
+/** How far svix-timestamp may be from now (Svix's own tolerance: 5 minutes). */
+const SVIX_TOLERANCE_SECONDS = 5 * 60
 
 type ResendEvent = {
   type: string
@@ -213,6 +217,13 @@ function verifySvixSignature(
     console.error('[webhook:resend] RESEND_WEBHOOK_SECRET not set')
     return false
   }
+
+  // svix-timestamp (seconds) is part of what is signed, so an old request
+  // sent again still carries a good signature: only one from the last few
+  // minutes is taken.
+  const sentAt = Number(svixTimestamp)
+  if (!Number.isFinite(sentAt)) return false
+  if (Math.abs(Date.now() / 1000 - sentAt) > SVIX_TOLERANCE_SECONDS) return false
 
   // Svix secrets are formatted as `whsec_<base64>`. Strip the prefix.
   const trimmed = secret.startsWith('whsec_') ? secret.slice('whsec_'.length) : secret

@@ -30,6 +30,9 @@ export async function loadCustomerPawnHistoryAction(
   const ctx = await getCtx()
   if (!ctx?.tenantId) return { ok: false }
   const tenantId = ctx.tenantId
+  // Module gate (rule 16): no pawn history in a shop whose pawn module is off.
+  const { data: tenant } = await ctx.supabase.from('tenants').select('has_pawn').eq('id', tenantId).maybeSingle()
+  if (!tenant?.has_pawn) return { ok: false }
   const { supabase } = await requireRoleInTenant(tenantId, ['owner', 'manager', 'pawn_clerk', 'chain_admin', 'appraiser'])
 
   // Counts need every ticket. 1,000 is the API's answer size; no customer is

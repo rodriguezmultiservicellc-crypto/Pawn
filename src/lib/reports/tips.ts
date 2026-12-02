@@ -8,6 +8,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { allRows } from './all-rows'
 import { reportBounds } from './range'
 import type { Database } from '@/types/database'
 import type { ReportRange } from './types'
@@ -48,16 +49,21 @@ export async function getTips(args: {
   // The shop's day, not UTC's.
   const { fromIso, toExclusiveIso } = reportBounds(range)
 
-  const { data, error } = await supabase
-    .from('sale_payments')
-    .select('id, tenant_id, sale_id, amount, tip_amount, tip_user_id, card_last4, occurred_at, sale:sales(sale_number)')
-    .in('tenant_id', tenantIds as string[])
-    .is('deleted_at', null)
-    .gt('tip_amount', 0)
-    .gte('occurred_at', fromIso)
-    .lt('occurred_at', toExclusiveIso)
-    .order('occurred_at', { ascending: false })
-  if (error) throw new Error(`tips_query_failed: ${error.message}`)
+  // Paged: a long range is past the API's 1,000-row answer, and a short read
+  // would pay an employee less than they were tipped.
+  const data = await allRows<unknown>('tips_query', (from, to) =>
+    supabase
+      .from('sale_payments')
+      .select('id, tenant_id, sale_id, amount, tip_amount, tip_user_id, card_last4, occurred_at, sale:sales(sale_number)')
+      .in('tenant_id', tenantIds as string[])
+      .is('deleted_at', null)
+      .gt('tip_amount', 0)
+      .gte('occurred_at', fromIso)
+      .lt('occurred_at', toExclusiveIso)
+      .order('occurred_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to),
+  )
 
   type Joined = {
     id: string
@@ -70,7 +76,7 @@ export async function getTips(args: {
     occurred_at: string
     sale: { sale_number: string | null } | null
   }
-  const rows: TipRow[] = ((data ?? []) as unknown as Joined[]).map((p) => ({
+  const rows: TipRow[] = (data as Joined[]).map((p) => ({
     payment_id: p.id,
     tenant_id: p.tenant_id,
     sale_id: p.sale_id,

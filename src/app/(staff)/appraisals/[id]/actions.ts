@@ -10,7 +10,6 @@ import {
   appraisalAddPhotoSchema,
   appraisalFinalizeSchema,
   appraisalStoneUpsertSchema,
-  appraisalUpdateSchema,
   appraisalVoidSchema,
 } from '@/lib/validations/appraisal'
 import {
@@ -22,11 +21,7 @@ import { extensionForUpload as pickExt, resolveUploadMime } from '@/lib/uploads/
 import { prepareUpload } from '@/lib/uploads/convert'
 import { logAudit } from '@/lib/audit'
 import { canTransition, checkFinalizeReadiness } from '@/lib/appraisals/workflow'
-import type {
-  AppraisalStatus,
-  AppraisalUpdate,
-  TenantRole,
-} from '@/types/database-aliases'
+import type { AppraisalStatus, TenantRole } from '@/types/database-aliases'
 
 export type ActionResult = { error?: string; ok?: boolean }
 
@@ -67,76 +62,20 @@ async function resolveAppraisalScope(appraisalId: string) {
   }
 }
 
-// ── Update basic fields (draft-only) ────────────────────────────────────────
-
-export async function updateAppraisalAction(
-  formData: FormData,
-): Promise<ActionResult> {
-  const parsed = appraisalUpdateSchema.safeParse({
-    appraisal_id: formData.get('appraisal_id'),
-    customer_id: formData.get('customer_id'),
-    inventory_item_id: formData.get('inventory_item_id'),
-    item_description: formData.get('item_description'),
-    metal_type: formData.get('metal_type'),
-    karat: formData.get('karat'),
-    weight_grams: formData.get('weight_grams'),
-    purpose: formData.get('purpose'),
-    appraised_value: formData.get('appraised_value'),
-    replacement_value: formData.get('replacement_value'),
-    valuation_method: formData.get('valuation_method'),
-    notes: formData.get('notes'),
-    valid_from: formData.get('valid_from'),
-    valid_until: formData.get('valid_until'),
-  })
-  if (!parsed.success) return { error: 'validation_failed' }
-  const v = parsed.data
-
-  const { appraisal, supabase, userId, tenantId } = await resolveAppraisalScope(
-    v.appraisal_id,
-  )
-  if (appraisal.status !== 'draft') return { error: 'illegal_status' }
-  if (appraisal.is_printed) return { error: 'locked' }
-
-  const patch: AppraisalUpdate = { updated_by: userId }
-  if (v.customer_id !== undefined) patch.customer_id = v.customer_id
-  if (v.inventory_item_id !== undefined)
-    patch.inventory_item_id = v.inventory_item_id
-  if (v.item_description !== undefined)
-    patch.item_description = v.item_description
-  if (v.metal_type !== undefined) patch.metal_type = v.metal_type
-  if (v.karat !== undefined) patch.karat = v.karat
-  if (v.weight_grams !== undefined) patch.weight_grams = v.weight_grams
-  if (v.purpose !== undefined) patch.purpose = v.purpose
-  if (v.appraised_value !== undefined && v.appraised_value !== null)
-    patch.appraised_value = v.appraised_value
-  if (v.replacement_value !== undefined)
-    patch.replacement_value = v.replacement_value
-  if (v.valuation_method !== undefined)
-    patch.valuation_method = v.valuation_method
-  if (v.notes !== undefined) patch.notes = v.notes
-  if (v.valid_from !== undefined && v.valid_from !== null)
-    patch.valid_from = v.valid_from
-  if (v.valid_until !== undefined) patch.valid_until = v.valid_until
-
-  const { error } = await supabase
-    .from('appraisals')
-    .update(patch)
-    .eq('id', appraisal.id)
-    .eq('tenant_id', tenantId)
-  if (error) return { error: error.message }
-
-  await logAudit({
-    tenantId,
-    userId,
-    action: 'appraisal_update',
-    tableName: 'appraisals',
-    recordId: appraisal.id,
-    changes: patch as Record<string, unknown>,
-  })
-
-  revalidatePath(`/appraisals/${appraisal.id}`)
-  revalidatePath('/appraisals')
-  return { ok: true }
+/**
+ * Why this appraisal's stones and photos may not change, or null. Only a
+ * draft that was never printed can: a finalized or voided appraisal is the
+ * signed record, and a printed one is what the customer (and their insurer)
+ * holds — a stone or photo taken off it afterwards would no longer match
+ * the paper.
+ */
+function editLock(appraisal: {
+  status: string
+  is_printed: boolean
+}): 'locked' | 'illegal_status' | null {
+  if (appraisal.is_printed) return 'locked'
+  if (appraisal.status !== 'draft') return 'illegal_status'
+  return null
 }
 
 // ── Finalize ───────────────────────────────────────────────────────────────
@@ -271,7 +210,8 @@ export async function upsertStoneAction(
   const { appraisal, supabase, userId, tenantId } = await resolveAppraisalScope(
     v.appraisal_id,
   )
-  if (appraisal.is_printed) return { error: 'locked' }
+  const lock = editLock(appraisal)
+  if (lock) return { error: lock }
 
   const row = {
     appraisal_id: appraisal.id,
@@ -296,10 +236,14 @@ export async function upsertStoneAction(
       .update(row)
       .eq('id', v.stone_id)
       .eq('tenant_id', tenantId)
+      // Only a stone of THIS appraisal: an id from another one changes
+      // nothing (it would otherwise be moved here).
+      .eq('appraisal_id', appraisal.id)
       .select('id')
       .maybeSingle()
     if (error) return { error: error.message }
-    recordId = updated?.id ?? v.stone_id
+    if (!updated) return { error: 'not_found' }
+    recordId = updated.id
   } else {
     const { data: inserted, error } = await supabase
       .from('appraisal_stones')
@@ -351,8 +295,11 @@ export async function removeStoneAction(
     .from('appraisals')
     .select('is_printed, status')
     .eq('id', stone.appraisal_id)
+    .eq('tenant_id', stone.tenant_id)
     .maybeSingle()
-  if (parent?.is_printed) return { error: 'locked' }
+  if (!parent) return { error: 'not_found' }
+  const lock = editLock(parent)
+  if (lock) return { error: lock }
 
   const { error } = await supabase
     .from('appraisal_stones')
@@ -391,6 +338,8 @@ export async function addPhotoAction(
   const { appraisal, supabase, userId, tenantId } = await resolveAppraisalScope(
     v.appraisal_id,
   )
+  const lock = editLock(appraisal)
+  if (lock) return { error: lock }
 
   const file = formData.get('file')
   if (!(file instanceof File) || file.size === 0)
@@ -461,6 +410,17 @@ export async function removePhotoAction(
     photo.tenant_id,
     STAFF_APPRAISAL_ROLES,
   )
+
+  // Block if parent is locked.
+  const { data: parent } = await supabase
+    .from('appraisals')
+    .select('is_printed, status')
+    .eq('id', photo.appraisal_id)
+    .eq('tenant_id', photo.tenant_id)
+    .maybeSingle()
+  if (!parent) return { error: 'not_found' }
+  const lock = editLock(parent)
+  if (lock) return { error: lock }
 
   const { error } = await supabase
     .from('appraisal_photos')

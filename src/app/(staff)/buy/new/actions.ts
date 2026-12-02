@@ -119,6 +119,14 @@ export async function createBuyOutrightAction(
     echo[k] = typeof v === 'string' ? v : ''
   }
 
+  // A state that writes purchases on the pawnbroker transaction form (FL
+  // § 539.001(8)(a), patches/0115): the page sends the clerk to New pawn
+  // ticket > Purchase, but a tab left open on this form could still post.
+  // Refused here too, before anything is read or written.
+  if ((await loadTenantRules(createAdminClient(), tenantId)).jurisdiction?.purchase_on_form) {
+    return { error: 'purchase_on_form', values: echo }
+  }
+
   const itemRows = readBuyItemRows(formData)
 
   const parsed = buyOutrightSchema.safeParse({

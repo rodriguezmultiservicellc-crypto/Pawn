@@ -16,6 +16,7 @@ import PoliceReportContent from './content'
 import type { LeadsOnlineTicketView } from './leadsonline-panel'
 import { loadPoliceHoldsReport } from '@/lib/pawn/police-hold'
 import { reportBounds } from '@/lib/reports/range'
+import { chunks } from '@/lib/reports/all-rows'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,12 +28,17 @@ type SearchParams = Promise<{
 
 const PREVIEW_MAX_FLATTENED_ROWS = 50
 
+const VIEW_ROLES = new Set(['owner', 'chain_admin', 'manager'])
+
 export default async function PoliceReportPage(props: {
   searchParams: SearchParams
 }) {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
+  // Pledgor names, ID numbers and addresses: the same people who may send
+  // the report (sendToLeadsOnlineAction), not every staff role.
+  if (!ctx.tenantRole || !VIEW_ROLES.has(ctx.tenantRole)) redirect('/reports')
 
   const params = await props.searchParams
   // Dates in the shop's timezone (REVIEW-2026-11-11 finding 10).
@@ -107,16 +113,18 @@ export default async function PoliceReportPage(props: {
   const timeZone = tenantRow?.timezone || 'America/New_York'
   const ownRows = result.rows.filter((r) => r.tenant_id === ctx.tenantId)
   type LastSend = { compliance_log_id: string; ok: boolean; error_code: number | null; error_response: string | null; created_at: string }
-  let sends: LastSend[] = []
-  if (ownRows.length > 0) {
+  const sends: LastSend[] = []
+  // In groups: hundreds of ids in one .in() do not fit in a request. Each
+  // ticket is in one group, so its sends stay newest first.
+  for (const part of chunks(ownRows.map((r) => r.id))) {
     const { data } = await admin
       .from('leadsonline_submissions')
       .select('compliance_log_id, ok, error_code, error_response, created_at')
       .eq('tenant_id', ctx.tenantId)
       .eq('environment', loEnv)
-      .in('compliance_log_id', ownRows.map((r) => r.id))
+      .in('compliance_log_id', part)
       .order('created_at', { ascending: false })
-    sends = data ?? []
+    sends.push(...(data ?? []))
   }
   const lastSend = new Map<string, LastSend>()
   for (const x of sends) if (!lastSend.has(x.compliance_log_id)) lastSend.set(x.compliance_log_id, x)

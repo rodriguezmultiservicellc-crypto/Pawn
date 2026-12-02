@@ -33,6 +33,9 @@ export async function placePoliceHoldAction(input: z.input<typeof placeSchema>):
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
+  // Module gate (rule 16): no police hold in a shop whose pawn module is off.
+  const { data: tenant } = await ctx.supabase.from('tenants').select('has_pawn').eq('id', ctx.tenantId).maybeSingle()
+  if (!tenant?.has_pawn) redirect('/dashboard')
   const { userId } = await requireRoleInTenant(ctx.tenantId, POLICE_HOLD_ROLES)
   const p = placeSchema.safeParse(input)
   if (!p.success) return { ok: false, error: 'invalid' }
@@ -64,6 +67,9 @@ export async function releasePoliceHoldAction(input: z.input<typeof releaseSchem
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
+  // Module gate (rule 16).
+  const { data: tenant } = await ctx.supabase.from('tenants').select('has_pawn').eq('id', ctx.tenantId).maybeSingle()
+  if (!tenant?.has_pawn) redirect('/dashboard')
   const { userId } = await requireRoleInTenant(ctx.tenantId, POLICE_RELEASE_ROLES)
   const p = releaseSchema.safeParse(input)
   if (!p.success) return { ok: false, error: 'invalid' }

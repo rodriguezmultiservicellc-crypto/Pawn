@@ -1000,14 +1000,17 @@ function BanSection({
   const { t } = useI18n()
   const [pending, startTransition] = useTransition()
   const [reason, setReason] = useState(bannedReason ?? '')
+  // The ban was not saved: say so instead of leaving the screen as it was.
+  const [failed, setFailed] = useState(false)
 
   function toggleBan() {
     const fd = new FormData()
     fd.set('customer_id', customerId)
     fd.set('is_banned', !isBanned ? 'on' : '')
     if (!isBanned) fd.set('reason', reason)
-    startTransition(() => {
-      banCustomerAction(fd)
+    startTransition(async () => {
+      const res = await banCustomerAction(fd)
+      setFailed(!!res.error)
     })
   }
 
@@ -1061,6 +1064,7 @@ function BanSection({
             </button>
           </div>
         )}
+        {failed ? <p className="text-sm text-danger">{t.common.error}</p> : null}
       </div>
     </fieldset>
   )

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   PUBLIC_CATALOG_COLUMNS,
   PUBLIC_CATALOG_SOCIAL_COLUMNS,
+  catalogSearchLiteral,
   escapeIlikeLiteral,
   resolveCatalogPagination,
 } from './tenant-resolver'
@@ -73,6 +74,24 @@ describe('escapeIlikeLiteral', () => {
 
   it('returns plain strings unchanged', () => {
     expect(escapeIlikeLiteral('hello world')).toBe('hello world')
+  })
+})
+
+describe('catalogSearchLiteral', () => {
+  it('takes out what would add conditions to a PostgREST or() filter', () => {
+    expect(catalogSearchLiteral('ring,cost_basis.gt.0')).toBe('ring cost\\_basis.gt.0')
+    expect(catalogSearchLiteral('x),tenant_id.neq.(y')).toBe('x tenant\\_id.neq. y')
+    expect(catalogSearchLiteral('14k (yellow) "gold" *')).toBe('14k yellow gold')
+  })
+
+  it('still escapes the ILIKE wildcards', () => {
+    expect(catalogSearchLiteral(' 50% off ')).toBe('50\\% off')
+  })
+
+  it('is no search when fewer than 2 characters are left', () => {
+    expect(catalogSearchLiteral(undefined)).toBeNull()
+    expect(catalogSearchLiteral(' a ')).toBeNull()
+    expect(catalogSearchLiteral('((,*')).toBeNull()
   })
 })
 

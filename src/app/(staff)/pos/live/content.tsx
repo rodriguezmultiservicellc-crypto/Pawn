@@ -163,7 +163,10 @@ export default function LiveSaleContent({
   const release = (row: LiveHoldRow) => {
     if (!window.confirm(l.releaseConfirm.replace('{number}', row.orderNumber).replace('{handle}', row.handle))) return
     start(async () => {
-      await releaseLiveHoldAction(row.id)
+      const r = await releaseLiveHoldAction(row.id)
+      // Refused when the buyer's card page could not be closed at Stripe
+      // first (it may be paid, or Stripe did not answer): the pieces stay held.
+      if (r && r.ok === false) setMsg({ ok: false, text: l.releaseRefused.replace('{number}', row.orderNumber) })
       router.refresh()
     })
   }

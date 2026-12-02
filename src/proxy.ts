@@ -40,6 +40,9 @@ const PUBLIC_PATHS = [
   '/privacy', // Sol Pawn Privacy Policy (patches/0173)
 ]
 
+// Every folder under src/app/(staff)/ — a new staff folder gets a line here,
+// or its pages skip the staff-role check below and only the page's own
+// guards stand between a portal customer and a staff screen.
 const STAFF_PATH_PREFIXES = [
   '/dashboard',
   '/customers',
@@ -52,6 +55,16 @@ const STAFF_PATH_PREFIXES = [
   '/compliance',
   '/team',
   '/settings',
+  '/all-stores',
+  '/announcements',
+  '/appraisals',
+  '/audit',
+  '/billing',
+  '/buy',
+  '/collections',
+  '/ffl',
+  '/government-forms',
+  '/tools',
 ]
 
 const STAFF_ROLES = new Set([
@@ -218,8 +231,10 @@ export const config = {
      * - api (API routes — they handle their own auth)
      * - _next/static, _next/image (Next internals)
      * - favicon.ico, robots.txt, sitemap.xml, manifest.webmanifest
-     * - file extensions (images, fonts, etc.)
+     * - file extensions (images, fonts, etc.) — only a path that ENDS in
+     *   one ($): without the anchor any path that merely contained ".png"
+     *   (/customers/x.png/…) skipped the proxy.
      */
-    '/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|otf)).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|otf)$).*)',
   ],
 }

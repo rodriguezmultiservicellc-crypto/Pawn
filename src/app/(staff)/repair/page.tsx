@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { addDaysIso, todayDateString } from '@/lib/pawn/math'
+import { addDaysIso } from '@/lib/pawn/math'
+import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import RepairContent, { type RepairListRow } from './content'
 import { customerSearchFilters } from '@/lib/customers/search'
 import { containsPattern, mergeNewest } from '@/lib/search/merge'
@@ -42,7 +43,7 @@ export default async function RepairListPage(props: {
   // Module gate.
   const { data: tenant } = await ctx.supabase
     .from('tenants')
-    .select('has_repair')
+    .select('has_repair, timezone')
     .eq('id', ctx.tenantId)
     .maybeSingle()
   if (!tenant?.has_repair) redirect('/dashboard')
@@ -74,7 +75,9 @@ export default async function RepairListPage(props: {
     ctx.tenantRole === 'manager' ||
     ctx.tenantRole === 'chain_admin'
 
-  const today = todayDateString()
+  // "Overdue" / "Due soon" count by the SHOP's calendar (rule 18), as the
+  // ticket page does — the UTC date is already tomorrow after 7 PM Eastern.
+  const today = todayInTimezone(tenant.timezone)
   const in7 = addDaysIso(today, 7)
 
   const tenantId: string = ctx.tenantId

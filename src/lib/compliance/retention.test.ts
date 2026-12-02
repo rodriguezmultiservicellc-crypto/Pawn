@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decideDocumentDelete } from './retention'
+import { customerIdsWithMerged, decideDocumentDelete } from './retention'
 
 describe('decideDocumentDelete', () => {
   it('allows when the customer has no holds at all', () => {
@@ -66,5 +66,52 @@ describe('decideDocumentDelete', () => {
         otherLiveSameKind: 0,
       }),
     ).toEqual({ allow: false, error: 'delete_blocked:active_loan:' })
+  })
+
+  it('a check that could not be read holds the last scan (never "nothing found")', () => {
+    expect(
+      decideDocumentDelete({
+        gate: { canDelete: false, reasons: ['check_failed'], blockedUntil: null },
+        otherLiveSameKind: 0,
+      }),
+    ).toEqual({ allow: false, error: 'delete_blocked:check_failed:' })
+  })
+})
+
+describe('customerIdsWithMerged', () => {
+  /** loser → the record it was merged into. */
+  const loader = (mergedInto: Record<string, string>) => async (ids: string[]) =>
+    Object.entries(mergedInto)
+      .filter(([, winner]) => ids.includes(winner))
+      .map(([loser]) => loser)
+
+  it('is only the customer when nothing was merged into it', async () => {
+    expect(await customerIdsWithMerged('kept', loader({}))).toEqual(['kept'])
+  })
+
+  it('adds the records merged into the customer', async () => {
+    expect(
+      (await customerIdsWithMerged('kept', loader({ dup1: 'kept', dup2: 'kept', other: 'x' }))).sort(),
+    ).toEqual(['dup1', 'dup2', 'kept'])
+  })
+
+  it('follows a merge of a merge (A into B, then B into the kept record)', async () => {
+    expect(
+      (await customerIdsWithMerged('kept', loader({ a: 'b', b: 'kept' }))).sort(),
+    ).toEqual(['a', 'b', 'kept'])
+  })
+
+  it('stops on a loop in bad data', async () => {
+    expect(
+      (await customerIdsWithMerged('kept', loader({ a: 'kept', kept: 'a' }))).sort(),
+    ).toEqual(['a', 'kept'])
+  })
+
+  it('lets a failed read through as an error (the gate then blocks)', async () => {
+    await expect(
+      customerIdsWithMerged('kept', async () => {
+        throw new Error('read failed')
+      }),
+    ).rejects.toThrow('read failed')
   })
 })

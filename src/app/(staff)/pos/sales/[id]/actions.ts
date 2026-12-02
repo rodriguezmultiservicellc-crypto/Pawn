@@ -10,7 +10,7 @@ import {
   saleVoidSchema,
 } from '@/lib/validations/pos'
 import { logAudit } from '@/lib/audit'
-import { computeBalance, r2 } from '@/lib/pos/cart'
+import { computeBalance, r2, toMoney } from '@/lib/pos/cart'
 import { afterSaleCompleted, posErrorKey, saleAddExternalCard, saleAddPayment, saleComplete } from '@/lib/pos/money'
 import { externalCardSchema } from '@/lib/pos/card'
 import {
@@ -107,11 +107,14 @@ export async function addPaymentAction(
     } catch (e) {
       const msg =
         e instanceof Error ? e.message : 'tenant_stripe_not_connected'
+      if (msg !== 'tenant_stripe_not_connected') {
+        console.error('[pos.addPayment] PaymentIntent not created', sale.id, msg)
+      }
       return {
         error:
           msg === 'tenant_stripe_not_connected'
             ? 'tenantStripeNotConnected'
-            : msg,
+            : 'generic',
       }
     }
   }
@@ -272,7 +275,7 @@ export async function voidSaleAction(
   const { data: sale } = await ctx.supabase
     .from('sales')
     .select(
-      'id, tenant_id, status, total, paid_total, customer_id, legacy_ref',
+      'id, tenant_id, status, total, paid_total, returned_total, customer_id, legacy_ref',
     )
     .eq('id', v.sale_id)
     .is('deleted_at', null)
@@ -283,11 +286,37 @@ export async function voidSaleAction(
   // Sol Pawn with the next import (patches/0145) — unless it is a layaway
   // that moved here (patches/0148).
   if (await isLightspeedOwned(ctx.supabase, sale)) return { error: 'importedSale' }
+  // A void gives back everything still on the sale's cards and every store
+  // credit spent on it. A sale that already has a return was refunded for
+  // those goods once: voiding it would pay the customer again. Only an open
+  // sale, or a completed one nothing was returned on, is voided; what is
+  // left of a returned sale goes back with another return.
+  const voidable =
+    sale.status === 'open' ||
+    (sale.status === 'completed' && toMoney(sale.returned_total) === 0)
+  if (!voidable) return { error: 'voidHasReturns' }
 
   const { supabase, userId } = await requireRoleInTenant(
     sale.tenant_id,
     VOID_ROLES,
   )
+
+  // The sale of an ACTIVE layaway is not voided here: the layaway would stay
+  // active and keep taking payments on a voided sale. Cancelling the layaway
+  // voids its sale and figures what goes back.
+  const { data: activeLayaways, error: layErr } = await supabase
+    .from('layaways')
+    .select('id')
+    .eq('sale_id', sale.id)
+    .eq('tenant_id', sale.tenant_id)
+    .eq('status', 'active')
+    .is('deleted_at', null)
+    .limit(1)
+  if (layErr) {
+    console.error('[pos.voidSale] layaway check failed — sale NOT voided', sale.id, layErr.message)
+    return { error: 'generic' }
+  }
+  if ((activeLayaways ?? []).length > 0) return { error: 'voidLayawayActive' }
 
   // Card refunds FIRST (reader / Stripe charges only — a card-machine
   // payment is refunded on the machine). If Stripe refuses any refund the
@@ -327,8 +356,10 @@ export async function voidSaleAction(
     return { error: 'cardRefundFailed', detail: run.failed.message }
   }
 
-  // Update sale -> voided + locked.
-  const { error: upErr } = await supabase
+  // Update sale -> voided + locked. Only while it is still what was checked
+  // above (open, or completed): a second click, or a return that landed
+  // meanwhile, changes nothing and is told so.
+  const { data: voidedRows, error: upErr } = await supabase
     .from('sales')
     .update({
       status: 'voided' as SaleStatus,
@@ -340,7 +371,13 @@ export async function voidSaleAction(
     })
     .eq('id', sale.id)
     .eq('tenant_id', sale.tenant_id)
-  if (upErr) return { error: upErr.message }
+    .in('status', ['open', 'completed'])
+    .select('id')
+  if (upErr) {
+    console.error('[pos.voidSale] sale update failed', sale.id, upErr.message)
+    return { error: 'generic' }
+  }
+  if ((voidedRows ?? []).length === 0) return { error: 'saleChanged' }
 
   // Restock any inventory items linked to this sale (only flip back if
   // currently 'sold' or 'held' — don't trample a status the receiving side

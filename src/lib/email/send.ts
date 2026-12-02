@@ -19,6 +19,8 @@ import type {
 } from '@/types/database-aliases'
 
 const RESEND_API_BASE = 'https://api.resend.com'
+/** No answer by then = a failed send in message_log, not a request left hanging. */
+const TIMEOUT_MS = 15_000
 
 export type SendEmailResult =
   | {
@@ -132,6 +134,7 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
         html: args.html,
         text: args.text,
       }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     })
 
     const json = (await res.json().catch(() => null)) as

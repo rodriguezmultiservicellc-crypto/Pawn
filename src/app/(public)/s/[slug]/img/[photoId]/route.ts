@@ -18,6 +18,8 @@ export const dynamic = 'force-dynamic'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const notFound = () => new Response('not_found', { status: 404 })
+/** Storage that has not sent the photo by then: the request ends instead of hanging. */
+const TIMEOUT_MS = 15_000
 
 export async function GET(_req: Request, props: { params: Promise<{ slug: string; photoId: string }> }): Promise<Response> {
   const { slug, photoId } = await props.params
@@ -44,7 +46,15 @@ export async function GET(_req: Request, props: { params: Promise<{ slug: string
 
   const url = await getSignedUrl({ bucket: INVENTORY_PHOTOS_BUCKET, path: photo.storage_path, ttlSeconds: 60 })
   if (!url) return notFound()
-  const upstream = await fetch(url, { cache: 'no-store' })
+  let upstream: Response
+  try {
+    upstream = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) })
+  } catch (err) {
+    // Storage did not answer (or not in time): a passing failure, not a
+    // missing photo — nothing here may be cached as "gone".
+    console.error('[store.img] storage fetch failed', err)
+    return new Response('upstream_unavailable', { status: 502 })
+  }
   if (!upstream.ok || !upstream.body) return notFound()
 
   return new Response(upstream.body, {

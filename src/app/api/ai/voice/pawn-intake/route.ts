@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import OpenAI from 'openai'
 import Anthropic from '@anthropic-ai/sdk'
+import { z } from 'zod'
 import { pawnIntakeGate } from '@/lib/ai/pawn-intake-gate'
+import { escapeIlikeLiteral } from '@/lib/tenant-resolver'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { purityFromWords } from '@/lib/spot-prices/purity'
@@ -111,22 +113,52 @@ Rules:
 - If the entire utterance has no pawn content (e.g. greeting only), return
   {"customer": null, "principal": null, "collateral": null}.`
 
-type ExtractedJson = {
-  customer: {
-    firstName: string | null
-    lastName: string | null
-    dateOfBirth: string | null
-  } | null
-  principal: number | null
-  collateral: {
-    description: string
-    category: string
-    metal_type: string | null
-    karat: string | null
-    weight_grams: number | null
-    est_value: number | null
-  } | null
-}
+// The model's reply is checked before anything reads it: JSON.parse alone
+// let a field of the wrong type through (.trim() on a number = a 500 after
+// two paid calls) and put no limit on a name that is written to customers.
+// A field left out is null; keys the prompt did not ask for are dropped; a
+// reply that does not fit is answered like any other unreadable one (502).
+
+/** Text the model may leave out: trimmed, null when absent, refused past `max`. */
+const words = (max: number) =>
+  z.string().trim().max(max).nullish().transform((v) => v || null)
+
+/** Dollars or grams: a number (or the digits as text), never negative. */
+const amount = z
+  .union([z.number(), z.string().max(20)])
+  .nullish()
+  .transform((v) => {
+    if (v == null || (typeof v === 'string' && v.trim() === '')) return null
+    const x = typeof v === 'number' ? v : Number(v.replace(/[$,\s]/g, ''))
+    return Number.isFinite(x) && x >= 0 ? x : null
+  })
+
+const ExtractedSchema = z.object({
+  customer: z
+    .object({
+      firstName: words(80),
+      lastName: words(80),
+      dateOfBirth: words(20),
+    })
+    .nullish()
+    .transform((v) => v ?? null),
+  principal: amount,
+  collateral: z
+    .object({
+      // A long description is cut, not refused: the clerk reads and fixes
+      // it in the popup before the item is on the ticket (rule 33).
+      description: z.string().nullish().transform((v) => (v ?? '').trim().slice(0, 500)),
+      category: z.string().trim().max(40).nullish().transform((v) => v ?? ''),
+      metal_type: words(40),
+      karat: z.union([z.string().max(20), z.number()]).nullish().transform((v) => v ?? null),
+      weight_grams: amount,
+      est_value: amount,
+    })
+    .nullish()
+    .transform((v) => v ?? null),
+})
+
+type ExtractedJson = z.infer<typeof ExtractedSchema>
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -232,7 +264,12 @@ export async function POST(req: NextRequest) {
       .join('')
       .trim()
       .replace(/^```(?:json)?\s*|\s*```$/g, '')
-    extracted = JSON.parse(text) as ExtractedJson
+    const parsed = ExtractedSchema.safeParse(JSON.parse(text))
+    if (!parsed.success) {
+      console.error('[voice/pawn-intake] reply not in the expected shape', parsed.error.issues)
+      return bad(502, 'Extraction failed: the reply was not in the expected shape.')
+    }
+    extracted = parsed.data
   } catch (e) {
     console.error('[voice/pawn-intake] claude/json failed', e)
     const detail = e instanceof Error ? e.message : 'unknown error'
@@ -289,17 +326,18 @@ export async function POST(req: NextRequest) {
         : null
 
     // Search existing — case-insensitive exact match on first+last
-    // (ilike without wildcards). DOB narrows when present. RLS on
-    // customers already scopes to the current tenant, but we filter
-    // explicitly for defense in depth.
+    // (ilike without wildcards: % and _ in a heard name are escaped, or
+    // "%" would match the shop's newest customer, whoever that is). DOB
+    // narrows when present. RLS on customers already scopes to the current
+    // tenant, but we filter explicitly for defense in depth.
     let query = ctx.supabase
       .from('customers')
       .select('id, first_name, last_name, phone')
       .eq('tenant_id', ctx.tenantId)
       .is('deleted_at', null)
       .eq('is_banned', false)
-      .ilike('first_name', firstName)
-      .ilike('last_name', lastName)
+      .ilike('first_name', escapeIlikeLiteral(firstName))
+      .ilike('last_name', escapeIlikeLiteral(lastName))
       .order('created_at', { ascending: false })
       .limit(1)
     if (dob) query = query.eq('date_of_birth', dob)

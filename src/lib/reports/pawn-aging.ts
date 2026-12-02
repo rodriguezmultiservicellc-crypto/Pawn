@@ -12,6 +12,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import type { LoanStatus } from '@/types/database-aliases'
 import type { ReportRange, ReportResult } from './types'
+import { allRows } from './all-rows'
 import { reportToday } from './range'
 
 const NON_TERMINAL: ReadonlyArray<LoanStatus> = [
@@ -62,21 +63,39 @@ export async function getPawnAging(args: {
 }): Promise<ReportResult<PawnAgingRow>> {
   const { supabase, tenantIds, range } = args
 
-  const { data, error } = await supabase
-    .from('loans')
-    .select(
-      `id, tenant_id, ticket_number, principal, interest_rate_monthly,
-       term_days, issue_date, due_date, status,
-       customer:customers(first_name, last_name, phone)`,
-    )
-    .in('tenant_id', tenantIds as string[])
-    .is('deleted_at', null)
-    .in('status', [...NON_TERMINAL])
-    .gte('due_date', range.from)
-    .lte('due_date', range.to)
-    .order('due_date', { ascending: true })
+  type Joined = {
+    id: string
+    tenant_id: string
+    ticket_number: string | null
+    principal: number | string
+    interest_rate_monthly: number | string
+    term_days: number
+    issue_date: string
+    due_date: string
+    status: LoanStatus
+    customer: { first_name: string; last_name: string; phone: string | null } | null
+  }
 
-  if (error) throw new Error(`pawn_aging_query_failed: ${error.message}`)
+  // Paged (rule 22): an imported loan book has far more than the API's 1,000
+  // rows open in a wide range, and a short read would under-report the
+  // principal out.
+  const data = await allRows<Joined>('pawn_aging_query', (from, to) =>
+    supabase
+      .from('loans')
+      .select(
+        `id, tenant_id, ticket_number, principal, interest_rate_monthly,
+         term_days, issue_date, due_date, status,
+         customer:customers(first_name, last_name, phone)`,
+      )
+      .in('tenant_id', tenantIds as string[])
+      .is('deleted_at', null)
+      .in('status', [...NON_TERMINAL])
+      .gte('due_date', range.from)
+      .lte('due_date', range.to)
+      .order('due_date', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to),
+  )
 
   // Days-to-due count from the shop's today, not UTC's.
   const today = reportToday(range)
@@ -86,10 +105,8 @@ export async function getPawnAging(args: {
     Number(today.slice(8, 10)),
   )
 
-  const rows: PawnAgingRow[] = (data ?? []).map((l) => {
-    const c = (l as unknown as {
-      customer: { first_name: string; last_name: string; phone: string | null } | null
-    }).customer
+  const rows: PawnAgingRow[] = data.map((l) => {
+    const c = l.customer
     const dueMs = Date.UTC(
       Number(l.due_date.slice(0, 4)),
       Number(l.due_date.slice(5, 7)) - 1,

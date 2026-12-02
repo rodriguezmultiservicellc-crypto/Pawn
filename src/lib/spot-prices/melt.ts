@@ -130,8 +130,9 @@ async function loadTenantMultiplier(
     .maybeSingle()
 
   if (error) {
+    // Not cached: a shop that pays 60% of spot must not be quoted 100% for
+    // the next five minutes because one read failed. The next call asks again.
     console.error('[spot-prices] override lookup failed', error.message)
-    overrideCache.set(key, { value: 1.0, expiresAt: now + OVERRIDE_TTL_MS })
     return 1.0
   }
 

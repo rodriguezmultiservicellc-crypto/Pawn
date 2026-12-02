@@ -27,6 +27,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import type { MessageLogInsert } from '@/types/database-aliases'
 
 const TWILIO_API_BASE = 'https://api.twilio.com/2010-04-01'
+/** No answer by then = a failed send in message_log, not a request left hanging. */
+const TIMEOUT_MS = 15_000
 /** Twilio error: "Attempt to send to unsubscribed recipient". */
 const TWILIO_UNSUBSCRIBED = 21610
 
@@ -131,6 +133,7 @@ export async function runTwilioSend(
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: prepared.form.toString(),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     })
 
     const json = (await res.json().catch(() => null)) as

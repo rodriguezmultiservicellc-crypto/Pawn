@@ -91,9 +91,6 @@ export async function revokePublicTokens(
     .is('revoked_at', null)
 }
 
-// The pawn ticket's names, kept for its callers.
-export const livePawnToken = (admin: Admin, tenantId: string, loanId: string) =>
-  livePublicToken(admin, 'loan', tenantId, loanId)
 export const createPawnToken = (admin: Admin, tenantId: string, loanId: string, userId: string | null) =>
   createPublicToken(admin, 'loan', tenantId, loanId, userId)
 export const ensurePawnToken = (admin: Admin, tenantId: string, loanId: string, userId: string | null) =>

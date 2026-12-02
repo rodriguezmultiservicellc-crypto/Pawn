@@ -79,9 +79,11 @@ export async function loadPoliceHoldsReport(
   const loanIds = [...new Set(holds.map((h) => h.loan_id))]
   const itemIds = holds.map((h) => h.collateral_item_id).filter((x): x is string => !!x)
   const [{ data: loans }, { data: items }] = await Promise.all([
-    admin.from('loans').select('id, ticket_number, customer:customers(first_name, last_name)').in('id', loanIds),
+    // This shop's rows only: the admin client is not held back by RLS.
+    admin.from('loans').select('id, ticket_number, customer:customers(first_name, last_name)')
+      .eq('tenant_id', tenantId).in('id', loanIds),
     itemIds.length
-      ? admin.from('loan_collateral_items').select('id, description').in('id', itemIds)
+      ? admin.from('loan_collateral_items').select('id, description').eq('tenant_id', tenantId).in('id', itemIds)
       : Promise.resolve({ data: [] as Array<{ id: string; description: string }> }),
   ])
   const loanById = new Map((loans ?? []).map((l) => [l.id, l]))

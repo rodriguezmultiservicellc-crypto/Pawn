@@ -19,6 +19,8 @@ import { logAudit } from '@/lib/audit'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
+const POLICE_REPORT_ROLES = new Set(['owner', 'chain_admin', 'manager'])
+
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -26,6 +28,11 @@ export async function GET(
   const ctx = await getCtx()
   if (!ctx) return new Response('unauthorized', { status: 401 })
   if (!ctx.tenantId) return new Response('no_tenant', { status: 403 })
+  // Pledgor names, ID numbers and addresses: the same people who may send
+  // the police report (sendToLeadsOnlineAction), not every staff role.
+  if (!ctx.tenantRole || !POLICE_REPORT_ROLES.has(ctx.tenantRole)) {
+    return new Response('forbidden', { status: 403 })
+  }
 
   const { id } = await params
 

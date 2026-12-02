@@ -83,7 +83,9 @@ export async function saveCategoryAction(
     icon: formData.get('icon'),
     sort_order: formData.get('sort_order'),
     requires_ffl: formData.get('requires_ffl') === 'on',
-    is_active: formData.get('is_active') !== 'off',
+    // An unchecked checkbox sends nothing — never 'off' — so the old
+    // `!== 'off'` test made every save Active (same fix as Loan rates).
+    is_active: formData.get('is_active') === 'on',
     ncic_code: formData.get('ncic_code'),
     parent_id: formData.get('parent_id'),
   })
@@ -102,6 +104,21 @@ export async function saveCategoryAction(
   // post-migration 0037.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const builder = (admin.from as any)('pawn_intake_categories')
+
+  // The parent comes from the browser: it must be one of THIS shop's
+  // categories (the service role would accept another shop's id) and never
+  // the row itself.
+  if (v.parent_id) {
+    if (v.parent_id === id) return { error: 'invalid_parent' }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: parent, error: parentErr } = await (admin.from as any)('pawn_intake_categories')
+      .select('id')
+      .eq('id', v.parent_id)
+      .eq('tenant_id', ctx.tenantId)
+      .maybeSingle()
+    if (parentErr) return { error: parentErr.message }
+    if (!parent) return { error: 'invalid_parent' }
+  }
 
   if (id) {
     const { error } = await builder

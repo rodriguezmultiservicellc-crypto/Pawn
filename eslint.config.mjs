@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Throwaway browser-check scripts (gitignored).
+    ".smoke/**",
   ]),
   {
     // React 19 server actions used with useActionState have a fixed
@@ -20,6 +22,11 @@ const eslintConfig = defineConfig([
     // underscore prefix is the canonical "intentionally unused" marker
     // and cannot be deleted because the signature is structural.
     rules: {
+      // Every window.location navigation in this app is a deliberate FULL
+      // page load: after sign-out, after the active shop changes (the cookie
+      // the server reads), to start a download, or to leave for Stripe. A
+      // client-side router push would keep the old shop's data on screen.
+      "@next/next/no-location-assign-relative-destination": "off",
       "@typescript-eslint/no-unused-vars": [
         "warn",
         {

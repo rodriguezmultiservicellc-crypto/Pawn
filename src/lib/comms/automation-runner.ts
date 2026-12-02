@@ -78,8 +78,27 @@ async function claim(
     })
     .select('id')
     .single()
-  if (error || !data) return null // 23505 = already claimed
+  if (error || !data) {
+    // 23505 = already claimed (the normal answer). Anything else is a real
+    // failure: say so, or a reminder that was never sent looks like a repeat.
+    if (error && error.code !== '23505') {
+      console.error('[automations] claim failed', args.key, error.message)
+    }
+    return null
+  }
   return data.id
+}
+
+/**
+ * Give a claim back when the send blew up before it could be settled. The
+ * claim is the once-only key: left behind as "in progress" it would stop the
+ * message for good (a final notice never sent). Deleted, the next run tries
+ * again.
+ */
+async function unclaim(admin: Admin, claimId: string, key: string, err: unknown, counts: RunCounts): Promise<void> {
+  console.error('[automations] send threw; claim released', key, err instanceof Error ? err.message : err)
+  counts.skipped++
+  await admin.from('comm_automation_sends').delete().eq('id', claimId)
 }
 
 async function settle(
@@ -160,25 +179,32 @@ export async function runLoanAutomations(args: {
           loanId: loan.id,
         })
         if (!claimId) continue
+        const key = `loan:${loan.id}:${step.kind}:${loan.due_date}`
 
-        // Payoff, amount to bring it current, months, the ticket link.
-        loanVars ??= await loanMessageVars({ admin, tenantId, loan, rules, today, actor: null })
+        let res: DispatchResult
+        try {
+          // Payoff, amount to bring it current, months, the ticket link.
+          loanVars ??= await loanMessageVars({ admin, tenantId, loan, rules, today, actor: null })
 
-        const days = Math.abs(daysBetweenIso(loan.due_date, today))
-        const res = await dispatchMessage({
-          tenantId,
-          customerId: loan.customer_id,
-          kind: step.kind,
-          automatic: true,
-          vars: {
-            ...loanVars.vars,
-            days: String(days),
-            forfeit_date: eligibility.eligibleOn,
-            portal_link: portalLink(),
-          },
-          varsByLanguage: loanVars.varsByLanguage,
-          related: { loanId: loan.id },
-        })
+          const days = Math.abs(daysBetweenIso(loan.due_date, today))
+          res = await dispatchMessage({
+            tenantId,
+            customerId: loan.customer_id,
+            kind: step.kind,
+            automatic: true,
+            vars: {
+              ...loanVars.vars,
+              days: String(days),
+              forfeit_date: eligibility.eligibleOn,
+              portal_link: portalLink(),
+            },
+            varsByLanguage: loanVars.varsByLanguage,
+            related: { loanId: loan.id },
+          })
+        } catch (err) {
+          await unclaim(admin, claimId, key, err, counts)
+          continue
+        }
         await settle(admin, claimId, res, counts)
       }
     }
@@ -251,19 +277,25 @@ async function sendMarketing(args: {
   })
   if (!claimId) return
   touched.add(customer.id)
-  const token = await ensureUnsubscribeToken(customer.id, customer.email_unsubscribe_token)
-  const res = await dispatchMessage({
-    tenantId,
-    customerId: customer.id,
-    kind: cfg.kind,
-    automatic: true,
-    vars: {
-      ...(args.vars ?? {}),
-      unsubscribe_url: token ? buildUnsubscribeUrl(token) : '',
-      portal_link: portalLink(),
-    },
-    related: { loanId: args.loanId ?? null },
-  })
+  let res: DispatchResult
+  try {
+    const token = await ensureUnsubscribeToken(customer.id, customer.email_unsubscribe_token)
+    res = await dispatchMessage({
+      tenantId,
+      customerId: customer.id,
+      kind: cfg.kind,
+      automatic: true,
+      vars: {
+        ...(args.vars ?? {}),
+        unsubscribe_url: token ? buildUnsubscribeUrl(token) : '',
+        portal_link: portalLink(),
+      },
+      related: { loanId: args.loanId ?? null },
+    })
+  } catch (err) {
+    await unclaim(admin, claimId, key, err, counts)
+    return
+  }
   await settle(admin, claimId, res, counts)
 }
 

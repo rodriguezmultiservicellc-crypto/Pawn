@@ -10,6 +10,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { allRows, chunks } from './all-rows'
 import { reportBounds } from './range'
 import type { Database } from '@/types/database'
 import type { ComplianceLogRow } from '@/types/database-aliases'
@@ -31,30 +32,34 @@ export async function getPoliceReportRows(args: {
   const { fromIso, toExclusiveIso } = reportBounds(range)
   const eventTypes = args.eventTypes ?? POLICE_REPORT_DEFAULT_EVENT_TYPES
 
-  const { data, error } = await supabase
-    .from('compliance_log')
-    .select('*')
-    .in('tenant_id', tenantIds as string[])
-    .in('event_type', eventTypes as string[])
-    .gte('occurred_at', fromIso)
-    .lt('occurred_at', toExclusiveIso)
-    .order('occurred_at', { ascending: false })
-
-  if (error) throw new Error(`police_report_query_failed: ${error.message}`)
+  // Paged: a wide range is past the API's 1,000-row answer, and a ticket
+  // left out of the file is a ticket never reported. Newest first, as before.
+  const rows = await allRows<ComplianceLogRow>('police_report_query', (from, to) =>
+    supabase
+      .from('compliance_log')
+      .select('*')
+      .in('tenant_id', tenantIds as string[])
+      .in('event_type', eventTypes as string[])
+      .gte('occurred_at', fromIso)
+      .lt('occurred_at', toExclusiveIso)
+      .order('occurred_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to),
+  )
 
   // Voided tickets stay in the report and go out with <void>Y</void>, as
   // xPawn sent them (patches/0108, 0111). voidRowBySource: ticket -> its
   // pawn_void row.
-  const rows = (data ?? []) as ComplianceLogRow[]
   const intakeIds = rows.filter((r) => r.event_type === 'pawn_intake').map((r) => r.source_id)
   const voidRowBySource: Record<string, string> = {}
-  if (intakeIds.length > 0) {
+  // In groups: hundreds of ids in one .in() do not fit in a request.
+  for (const part of chunks(intakeIds)) {
     const { data: voids, error: vErr } = await supabase
       .from('compliance_log')
       .select('id, source_id')
       .in('tenant_id', tenantIds as string[])
       .eq('event_type', 'pawn_void')
-      .in('source_id', intakeIds)
+      .in('source_id', part)
     if (vErr) throw new Error(`police_report_query_failed: ${vErr.message}`)
     for (const v of voids ?? []) voidRowBySource[v.source_id] = v.id
   }
@@ -128,14 +133,25 @@ export async function getVoidedAfterReport(args: {
   if (error) throw new Error(`voided_after_report_query_failed: ${error.message}`)
   if (!voids || voids.length === 0) return []
 
-  const { data: intakes } = await args.supabase
-    .from('compliance_log')
-    .select('source_id, exported_at, exported_batch_id, export_outcome')
-    .in('tenant_id', args.tenantIds as string[])
-    .eq('event_type', 'pawn_intake')
-    .in('source_id', voids.map((v) => v.source_id))
+  // In groups: hundreds of ids in one .in() do not fit in a request.
+  type IntakeStamp = {
+    source_id: string
+    exported_at: string | null
+    exported_batch_id: string | null
+    export_outcome: string | null
+  }
+  const intakes: IntakeStamp[] = []
+  for (const part of chunks(voids.map((v) => v.source_id))) {
+    const { data } = await args.supabase
+      .from('compliance_log')
+      .select('source_id, exported_at, exported_batch_id, export_outcome')
+      .in('tenant_id', args.tenantIds as string[])
+      .eq('event_type', 'pawn_intake')
+      .in('source_id', part)
+    intakes.push(...(data ?? []))
+  }
   return voids.flatMap((v) => {
-    const intake = (intakes ?? []).find((i) => i.source_id === v.source_id)
+    const intake = intakes.find((i) => i.source_id === v.source_id)
     // Only a ticket that went out BEFORE its void: one voided first went
     // out once, already voided (reported_void / withheld_void).
     if (!intake?.exported_at || intake.export_outcome === 'withheld_void' || intake.export_outcome === 'reported_void') {

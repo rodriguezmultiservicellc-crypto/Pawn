@@ -12,13 +12,20 @@
  *
  * Selection criteria (all must hold):
  *   - status = 'held'
- *   - hold_until IS NOT NULL  ← excludes layaway holds (those use NULL)
+ *   - hold_until IS NOT NULL  ← a piece that was never bought has none
  *   - hold_until <= today     ← regulatory window has elapsed
  *   - deleted_at IS NULL      ← skip soft-deleted rows
+ *   - reserved_order_id IS NULL ← a piece held for an order may not change
+ *                               status (rule 42); one in the batch would
+ *                               refuse the whole update
+ *   - NOT on an open layaway  ← see below
  *
- * The hold_until-NOT-NULL filter is load-bearing: layaway items also use
- * `status='held'` but with hold_until=NULL because those flip via the
- * layaway state machine (paid off / cancelled), not by date.
+ * A layaway ALSO holds its pieces with `status='held'`, and a bought piece
+ * keeps its old hold_until for life (the 0048 trigger forbids clearing it).
+ * So "hold_until is set and past" is true of a bought piece that came off
+ * its police hold, went on sale and was then put on a layaway — releasing it
+ * here put a customer's layaway piece back on sale, to be sold twice. Those
+ * flip through the layaway (paid off / cancelled), never by date.
  *
  * Auth: `Authorization: Bearer ${CRON_SECRET}` only. Vercel Cron sets this
  *       header when CRON_SECRET is configured at the project level. The
@@ -37,6 +44,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { authorizeCron } from '@/lib/cron/auth'
 import { todayDateString } from '@/lib/pawn/math'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
+import { chunks } from '@/lib/reports/all-rows'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -63,6 +71,7 @@ export async function GET(req: NextRequest) {
     .not('hold_until', 'is', null)
     .lte('hold_until', today)
     .is('deleted_at', null)
+    .is('reserved_order_id', null)
 
   if (selectError) {
     return NextResponse.json(
@@ -81,29 +90,52 @@ export async function GET(req: NextRequest) {
   const localToday = new Map(
     (tzRows ?? []).map((t) => [t.id, todayInTimezone(t.timezone)]),
   )
-  const candidates = ((rows ?? []) as ReleasedRow[]).filter(
+  const pastHold = ((rows ?? []) as ReleasedRow[]).filter(
     (r) =>
       r.hold_until != null &&
       r.hold_until <= (localToday.get(r.tenant_id) ?? today),
   )
+
+  // Pieces a layaway is holding stay held (header). If this read fails,
+  // release nothing: a wrong release sells a customer's piece twice.
+  const onLayaway = new Set<string>()
+  for (const part of chunks(pastHold.map((r) => r.id))) {
+    const { data: lines, error: linesError } = await admin
+      .from('sale_items')
+      .select('inventory_item_id, sales!inner(sale_kind, status)')
+      .in('inventory_item_id', part)
+      .is('deleted_at', null)
+      .eq('sales.sale_kind', 'layaway')
+      .eq('sales.status', 'open')
+    if (linesError) {
+      return NextResponse.json(
+        { ok: false, today, error: linesError.message },
+        { status: 502 },
+      )
+    }
+    for (const l of lines ?? []) {
+      if (l.inventory_item_id) onLayaway.add(l.inventory_item_id)
+    }
+  }
+  const candidates = pastHold.filter((r) => !onLayaway.has(r.id))
   if (candidates.length === 0) {
     return NextResponse.json({ ok: true, today, released: 0, tenants: 0 })
   }
 
-  const ids = candidates.map((r) => r.id)
-  const { error: updateError } = await admin
-    .from('inventory_items')
-    .update({
-      status: 'available',
-      updated_at: new Date().toISOString(),
-    })
-    .in('id', ids)
+  const stamp = new Date().toISOString()
+  for (const part of chunks(candidates.map((r) => r.id))) {
+    const { error: updateError } = await admin
+      .from('inventory_items')
+      .update({ status: 'available', updated_at: stamp })
+      .in('id', part)
+      .eq('status', 'held')
 
-  if (updateError) {
-    return NextResponse.json(
-      { ok: false, today, error: updateError.message },
-      { status: 502 },
-    )
+    if (updateError) {
+      return NextResponse.json(
+        { ok: false, today, error: updateError.message },
+        { status: 502 },
+      )
+    }
   }
 
   // Audit-log one row per tenant, summarizing how many items flipped.

@@ -88,6 +88,14 @@ export async function suggestLoanFromCollateralAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
+  // Module gate, as createLoanAction below (rule 16).
+  const { data: tenant } = await ctx.supabase
+    .from('tenants')
+    .select('has_pawn')
+    .eq('id', ctx.tenantId)
+    .maybeSingle()
+  if (!tenant?.has_pawn) redirect('/dashboard')
+
   await requireRoleInTenant(ctx.tenantId, [
     'owner',
     'manager',
@@ -326,6 +334,18 @@ export async function createLoanAction(
   const dnb = await doNotBuyGate({ tenantId, customerId: v.customer_id, userId, context: 'pawn_intake' })
   if (!dnb.ok) return { error: dnb.code }
 
+  // The signature's size and type are checked BEFORE the loan is written: a
+  // file refused after the insert left a numbered ticket behind.
+  const sigFile = formData.get('signature_file')
+  if (sigFile instanceof File && sigFile.size > 0) {
+    if (sigFile.size > MAX_SIGNATURE_BYTES) {
+      return { error: 'signature_too_large' }
+    }
+    if (!ALLOWED_SIGNATURE_MIME_TYPES.includes(resolveUploadMime(sigFile) as never)) {
+      return { error: 'signature_mime_not_allowed' }
+    }
+  }
+
   // Phase 1 of intake: insert the loan first to obtain the id (for storage paths).
   // Trigger assigns ticket_number.
   const { data: loanRow, error: loanErr } = await supabase
@@ -360,16 +380,10 @@ export async function createLoanAction(
 
   // Upload signature, if provided. Bucket: customer-documents (same RLS as
   // ID scans). Path: <tenantId>/<customerId>/loans/<loanId>/signature_<uuid>.<ext>
-  const sigFile = formData.get('signature_file')
+  // (Its size and type were checked above, before the loan was written.)
   let signaturePath: string | null = null
   if (sigFile instanceof File && sigFile.size > 0) {
-    if (sigFile.size > MAX_SIGNATURE_BYTES) {
-      return { error: 'signature_too_large' }
-    }
     const sigMime = resolveUploadMime(sigFile)
-    if (!ALLOWED_SIGNATURE_MIME_TYPES.includes(sigMime as never)) {
-      return { error: 'signature_mime_not_allowed' }
-    }
     const sigUp = await prepareUpload(sigFile, sigMime)
     const ext = pickExt(sigUp.mime, sigUp.filename)
     const path = `${tenantId}/${v.customer_id}/loans/${loanId}/signature_${newUuid()}.${ext}`

@@ -59,6 +59,11 @@ export default async function SellMetalPage() {
       .eq('tenant_id', ctx.tenantId)
       .is('deleted_at', null)
       .eq('status', 'available')
+      // Never a consigned piece, a firearm on the gun log or a piece held
+      // for an online order (the action refuses them too).
+      .is('consignor_id', null)
+      .eq('is_firearm', false)
+      .is('reserved_order_id', null)
       .in('metal', [...PRECIOUS_METALS])
       .order('created_at', { ascending: false })
       .limit(500),

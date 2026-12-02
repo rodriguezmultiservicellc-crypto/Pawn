@@ -108,15 +108,3 @@ export function computeBalance(sale: {
   return Math.max(0, r2(total - paid))
 }
 
-/**
- * Returnable quantity for a sale_item: original quantity − returned_qty,
- * floored at 0.
- */
-export function returnableQty(item: {
-  quantity: number | string | null
-  returned_qty: number | string | null
-}): number {
-  const total = toMoney(item.quantity)
-  const ret = toMoney(item.returned_qty)
-  return r4(Math.max(0, total - ret))
-}

@@ -31,7 +31,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from './send'
-import { renderEmailTemplate } from '@/lib/comms/render'
+import { renderEmailTemplate, renderTemplate } from '@/lib/comms/render'
 import type { Database } from '@/types/database'
 
 type CampaignRow = Database['public']['Tables']['email_campaigns']['Row']
@@ -259,12 +259,23 @@ export async function dispatchCampaign(
           unsubscribe_url: unsubscribeUrl,
         },
       })
+      // The shop's markup is trusted; what is put INTO it is not. The
+      // customer's first name is whatever was typed at the counter (or
+      // imported), so it goes in escaped — never as markup of its own.
+      const operatorHtml = renderTemplate(
+        campaign.body_html,
+        {
+          customer_first_name: customer.first_name ?? '',
+          unsubscribe_url: unsubscribeUrl,
+        },
+        { escapeHtml: true },
+      )
 
       const result = await sendEmail({
         tenantId: campaign.tenant_id,
         to: customer.email,
         subject: rendered.subject,
-        html: renderedHtml.text || renderedHtml.html, // operator-authored HTML wins
+        html: operatorHtml || renderedHtml.html, // operator-authored HTML wins
         text: rendered.text,
         kind: 'email_campaign',
         customerId: row.customer_id,

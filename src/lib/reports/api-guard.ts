@@ -12,6 +12,7 @@ import { resolveReportScope, type ReportTenantScope } from './tenant-scope'
 import { parseRange } from './http'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import type { ReportRange } from './types'
+import type { TenantRole } from '@/types/database-aliases'
 
 const STAFF_ROLES = new Set([
   'owner',
@@ -25,6 +26,8 @@ const STAFF_ROLES = new Set([
 export type ReportApiCtx = {
   userId: string
   tenantId: string
+  /** The caller's staff role here, for routes that are not for every role. */
+  tenantRole: TenantRole
   scope: ReportTenantScope
   range: ReportRange
   supabase: Awaited<ReturnType<typeof getCtx>> extends infer T
@@ -55,6 +58,7 @@ export async function guardReportRequest(
   return {
     userId: ctx.userId,
     tenantId: ctx.tenantId,
+    tenantRole: ctx.tenantRole,
     scope,
     range,
     supabase: ctx.supabase,

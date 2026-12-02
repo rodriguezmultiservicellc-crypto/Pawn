@@ -6,13 +6,13 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useLangLocal } from '@/lib/i18n/use-lang'
 import { PasswordInput } from '@/components/ui/PasswordInput'
+import { safeNextPath } from '@/lib/auth/safe-next'
 
 export default function LoginForm() {
   const router = useRouter()
   const params = useSearchParams()
   // Only a path on this site ("/pawn/new?draft=…"), never another site.
-  const asked = params.get('next') ?? '/'
-  const next = asked.startsWith('/') && !asked.startsWith('//') && !asked.startsWith('/\\') ? asked : '/'
+  const next = safeNextPath(params.get('next'), '/')
   const errorParam = params.get('error')
   const { t, lang, setLang } = useLangLocal()
 

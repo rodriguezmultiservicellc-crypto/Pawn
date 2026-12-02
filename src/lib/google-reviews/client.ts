@@ -10,6 +10,8 @@ import { PLACE_MATCH_MAX, parsePlaceMatches, type PlaceMatch } from './place-que
 import { PLACE_DETAILS_FIELD_MASK, placeDetailsFromNew } from './place-details'
 
 const PLACES_URL = 'https://places.googleapis.com/v1/places'
+/** No answer by then = a `network: …` failure, like any other. */
+const TIMEOUT_MS = 15_000
 // The confirm cards need name, address, rating and review count — that is
 // the Text Search "Pro" tier (monthly free allowance; ~1 lookup per shop).
 const SEARCH_FIELD_MASK =
@@ -31,6 +33,7 @@ async function callPlaces(url: string, init: RequestInit, apiKey: string, fieldM
       ...init,
       // The callers' DB cache is the cache layer.
       cache: 'no-store',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: {
         ...(init.headers ?? {}),
         'X-Goog-Api-Key': apiKey,

@@ -47,8 +47,13 @@ export async function POST(req: NextRequest) {
     typeof body.return_path === 'string' && body.return_path.startsWith('/')
       ? body.return_path
       : '/staff/billing'
+  // Only the platform operator may give a trial: an owner could otherwise
+  // post trial_days=365 for a free year. Anyone else gets what a request
+  // without the field gets (no trial added to the price's own).
   const trialDays =
-    typeof body.trial_days === 'number' && body.trial_days >= 0
+    ctx.globalRole === 'superadmin' &&
+    typeof body.trial_days === 'number' &&
+    body.trial_days >= 0
       ? Math.min(365, Math.floor(body.trial_days))
       : null
 
@@ -142,11 +147,9 @@ export async function POST(req: NextRequest) {
       name: tenant.name,
     })
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'unknown'
-    return NextResponse.json(
-      { error: `customer_failed: ${msg}` },
-      { status: 500 },
-    )
+    // Stripe's / the database's own words stay in the server log.
+    console.error('[saas.checkout] customer', tenantId, err instanceof Error ? err.message : err)
+    return NextResponse.json({ error: 'customer_failed' }, { status: 500 })
   }
 
   let session
@@ -161,11 +164,8 @@ export async function POST(req: NextRequest) {
       trialDays,
     })
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'unknown'
-    return NextResponse.json(
-      { error: `checkout_failed: ${msg}` },
-      { status: 500 },
-    )
+    console.error('[saas.checkout] session', tenantId, err instanceof Error ? err.message : err)
+    return NextResponse.json({ error: 'checkout_failed' }, { status: 500 })
   }
 
   if (!session.url) {

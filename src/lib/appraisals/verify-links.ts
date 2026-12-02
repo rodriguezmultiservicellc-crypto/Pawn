@@ -68,24 +68,3 @@ export function buildCertVerifyUrl(args: {
   }
 }
 
-/**
- * Watch model lookup — deep-link to Chrono24's search page. Real
- * marketplace data (sold prices, listing volume) would require an API
- * relationship; this is the v1 helper.
- */
-export function buildWatchSearchUrl(args: {
-  brand?: string | null
-  model?: string | null
-  serial?: string | null
-}): { url: string; label: string } | null {
-  const brand = (args.brand ?? '').trim()
-  const model = (args.model ?? '').trim()
-  if (!brand && !model) return null
-  const q = [brand, model].filter(Boolean).join(' ')
-  return {
-    url: `https://www.chrono24.com/search/index.htm?query=${encodeURIComponent(
-      q,
-    )}`,
-    label: 'Search Chrono24',
-  }
-}

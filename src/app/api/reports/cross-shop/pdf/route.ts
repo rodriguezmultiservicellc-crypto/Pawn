@@ -44,13 +44,16 @@ export async function GET(req: Request) {
   const range = rollupRange(stores, url.searchParams.get('from'), url.searchParams.get('to'))
   const result = await loadStoreRollup(stores, range.from, range.to)
 
-  if (ctx.tenantId) {
+  // Logged on one of the person's OWN stores (the checked list above) — never
+  // on the active-store cookie, which nothing here has checked.
+  const auditStore = stores[0]
+  if (auditStore) {
     await logAudit({
-      tenantId: ctx.tenantId,
+      tenantId: auditStore.id,
       userId: ctx.userId,
       action: 'export',
       tableName: 'tenants',
-      recordId: ctx.tenantId,
+      recordId: auditStore.id,
       changes: { report: 'cross-shop', format: 'pdf', from: range.from, to: range.to, stores: stores.map((s) => s.id) },
     })
   }

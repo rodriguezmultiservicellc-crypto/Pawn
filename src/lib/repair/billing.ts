@@ -190,17 +190,3 @@ export function elapsedHours(
   return r4(elapsedTimeMs(logs, now) / 3_600_000)
 }
 
-/**
- * STUB for time-billed estimate. Phase 7+ will pull `hourly_rate_cents` from
- * tenant settings; for v1 we accept the rate as a parameter so the call site
- * can leave it null. Returns null when no rate is provided.
- */
-export function timeBilledEstimate(args: {
-  logs: ReadonlyArray<TimeLogRow>
-  hourlyRate?: number | null
-  now?: number
-}): number | null {
-  if (args.hourlyRate == null) return null
-  const hours = elapsedHours(args.logs, args.now ?? Date.now())
-  return r4(hours * args.hourlyRate)
-}

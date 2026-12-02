@@ -31,7 +31,9 @@ export function PortalChrome({
 
   async function handleSignOut() {
     const supabase = createClient()
-    await supabase.auth.signOut()
+    // This device only. The default signs the person out EVERYWHERE, so
+    // leaving the iPad would also end the session on the counter computer.
+    await supabase.auth.signOut({ scope: 'local' })
     // Hard nav so the proxy sees the cleared cookie. Customers land
     // back on the portal sign-in page, not the staff /login.
     window.location.assign('/portal/login')

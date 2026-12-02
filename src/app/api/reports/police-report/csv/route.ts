@@ -36,6 +36,8 @@ export const runtime = 'nodejs'
 
 const SUPPORTED_FORMATS: PoliceReportFormat[] = ['fl_leadsonline']
 
+const POLICE_REPORT_ROLES = new Set(['owner', 'chain_admin', 'manager'])
+
 function isSupportedFormat(s: unknown): s is PoliceReportFormat {
   return typeof s === 'string' && (SUPPORTED_FORMATS as string[]).includes(s)
 }
@@ -44,6 +46,11 @@ export async function GET(req: Request) {
   const ctx = await getCtx()
   if (!ctx) return new Response('unauthorized', { status: 401 })
   if (!ctx.tenantId) return new Response('no_tenant', { status: 403 })
+  // The file carries pledgor names, ID numbers and addresses: the same
+  // people who may send it to LeadsOnline (sendToLeadsOnlineAction).
+  if (!ctx.tenantRole || !POLICE_REPORT_ROLES.has(ctx.tenantRole)) {
+    return new Response('forbidden', { status: 403 })
+  }
 
   const url = new URL(req.url)
   const timeZone = (await loadTenantRules(ctx.supabase, ctx.tenantId)).timezone

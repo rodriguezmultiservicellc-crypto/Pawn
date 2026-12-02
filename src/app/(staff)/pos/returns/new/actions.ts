@@ -211,7 +211,14 @@ export async function createReturnAction(
     })
     .select('id, return_number')
     .single()
-  if (retErr || !ret) return { error: retErr?.message ?? 'return_insert_failed' }
+  if (retErr || !ret) {
+    // Keep the detail in the log (a card refund may already have gone out
+    // above); the screen shows its generic message either way.
+    console.error('[pos.return] return insert failed', sale.id, retErr?.message, {
+      card_refunded: cardRun?.refunded ?? null,
+    })
+    return { error: 'generic' }
+  }
 
   // Insert return_items + bump sale_items.returned_qty + restock as needed.
   for (const ln of v.items) {

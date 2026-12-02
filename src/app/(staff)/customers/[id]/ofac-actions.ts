@@ -65,6 +65,7 @@ export async function reviewOfacScreeningAction(
 ): Promise<OfacActionResult> {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
 
   const parsed = reviewSchema.safeParse({
     screening_id: formData.get('screening_id'),
@@ -77,16 +78,18 @@ export async function reviewOfacScreeningAction(
   }
   const v = parsed.data
 
+  // Guard FIRST (the active shop), admin client SECOND (rule 10): the
+  // screening is then read as this shop's only.
+  const { userId } = await requireRoleInTenant(ctx.tenantId, [...REVIEW_ROLES])
+
   const admin = createAdminClient()
   const { data: screening } = await admin
     .from('ofac_screenings')
     .select('id, tenant_id, customer_id, review_status')
     .eq('id', v.screening_id)
+    .eq('tenant_id', ctx.tenantId)
     .maybeSingle()
   if (!screening) return { error: 'not_found' }
-
-  // Guard FIRST against the screening's own tenant, admin client SECOND.
-  const { userId } = await requireRoleInTenant(screening.tenant_id, [...REVIEW_ROLES])
   if (screening.review_status !== 'pending') return { error: 'not_pending' }
 
   const now = new Date().toISOString()

@@ -9,6 +9,7 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
+import { allRows } from '@/lib/reports/all-rows'
 import { reportBounds } from '@/lib/reports/range'
 import type { ReportRange } from '@/lib/reports/types'
 import { listCountSessions, type CountSession } from './server'
@@ -42,29 +43,49 @@ export async function loadCountsReport(args: {
   const empty = { counts: 0, missingItems: 0, missingValue: 0, writtenOffValue: 0, openPledges: 0 }
   if (tenantIds.length === 0) return { rows: [], totals: empty, sessions: [] }
 
+  // Every row, 1,000 at a time: the API stops there whatever .limit() asks
+  // for, and the totals would be short without saying so. A read that fails
+  // counts as no rows, as it did before.
+  const orNone = <T,>(what: string, rows: Promise<T[]>): Promise<T[]> =>
+    rows.catch((e: unknown) => {
+      console.error(`[counts.report] ${what}`, e instanceof Error ? e.message : e)
+      return []
+    })
   const [tenants, inRange, writeOffs, pledges] = await Promise.all([
     supabase.from('tenants').select('id, name, dba').in('id', tenantIds),
     listCountSessions(supabase, tenantIds, {
-      limit: 2000,
+      all: true,
       status: 'closed',
       closedFrom: fromIso,
       closedToExclusive: toExclusiveIso,
     }),
-    supabase
-      .from('count_exceptions')
-      .select('tenant_id, value')
-      .in('tenant_id', tenantIds)
-      .eq('resolution', 'written_off')
-      .gte('resolved_at', fromIso)
-      .lt('resolved_at', toExclusiveIso)
-      .limit(10000),
-    supabase
-      .from('count_exceptions')
-      .select('tenant_id')
-      .in('tenant_id', tenantIds)
-      .eq('kind', 'missing_pledge')
-      .is('resolution', null)
-      .limit(10000),
+    orNone(
+      'write_offs',
+      allRows<{ tenant_id: string; value: number | string | null }>('count_write_offs', (from, to) =>
+        supabase
+          .from('count_exceptions')
+          .select('id, tenant_id, value')
+          .in('tenant_id', tenantIds)
+          .eq('resolution', 'written_off')
+          .gte('resolved_at', fromIso)
+          .lt('resolved_at', toExclusiveIso)
+          .order('id', { ascending: true })
+          .range(from, to),
+      ),
+    ),
+    orNone(
+      'open_pledges',
+      allRows<{ tenant_id: string }>('count_open_pledges', (from, to) =>
+        supabase
+          .from('count_exceptions')
+          .select('id, tenant_id')
+          .in('tenant_id', tenantIds)
+          .eq('kind', 'missing_pledge')
+          .is('resolution', null)
+          .order('id', { ascending: true })
+          .range(from, to),
+      ),
+    ),
   ])
 
   const names = new Map((tenants.data ?? []).map((t) => [t.id, t.dba?.trim() || t.name]))
@@ -79,11 +100,11 @@ export async function loadCountsReport(args: {
     row.missingItems += s.missing_count ?? 0
     row.missingValue += s.missing_value ?? 0
   }
-  for (const w of writeOffs.data ?? []) {
+  for (const w of writeOffs) {
     const row = byTenant.get(w.tenant_id)
     if (row) row.writtenOffValue += Number(w.value ?? 0)
   }
-  for (const p of pledges.data ?? []) {
+  for (const p of pledges) {
     const row = byTenant.get(p.tenant_id)
     if (row) row.openPledges += 1
   }

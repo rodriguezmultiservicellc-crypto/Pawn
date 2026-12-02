@@ -84,65 +84,6 @@ export function inventoryPhotoPath(args: {
 }
 
 /**
- * Build a storage path for a repair-ticket photo. tenant_id MUST be folder[0]
- * for RLS keying.
- */
-export function repairPhotoPath(args: {
-  tenantId: string
-  ticketId: string
-  kind: 'intake' | 'in_progress' | 'final' | 'reference'
-  mimeType?: string | null
-  filename?: string
-}): string {
-  const ext = extensionForUpload(args.mimeType, args.filename)
-  return `${args.tenantId}/${args.ticketId}/${args.kind}/${newUuid()}.${ext}`
-}
-
-/**
- * Build a storage path for a repair-ticket pickup signature. Lives in the
- * repair-photos bucket under '<tenantId>/<ticketId>/pickup/signature_<uuid>.<ext>'.
- * Treated as regulated retention (FL = 2 years post-pickup).
- */
-export function repairPickupSignaturePath(args: {
-  tenantId: string
-  ticketId: string
-  mimeType?: string | null
-  filename?: string
-}): string {
-  const ext = extensionForUpload(args.mimeType, args.filename)
-  return `${args.tenantId}/${args.ticketId}/pickup/signature_${newUuid()}.${ext}`
-}
-
-/**
- * Build a storage path for an appraisal photo. tenant_id MUST be folder[0]
- * for RLS keying.
- */
-export function appraisalPhotoPath(args: {
-  tenantId: string
-  appraisalId: string
-  kind: 'front' | 'back' | 'detail' | 'serial' | 'cert' | 'reference'
-  mimeType?: string | null
-  filename?: string
-}): string {
-  const ext = extensionForUpload(args.mimeType, args.filename)
-  return `${args.tenantId}/${args.appraisalId}/${args.kind}/${newUuid()}.${ext}`
-}
-
-/**
- * Build a storage path for an appraisal signature. role ∈ {appraiser, customer}.
- */
-export function appraisalSignaturePath(args: {
-  tenantId: string
-  appraisalId: string
-  role: 'appraiser' | 'customer'
-  mimeType?: string | null
-  filename?: string
-}): string {
-  const ext = extensionForUpload(args.mimeType, args.filename)
-  return `${args.tenantId}/${args.appraisalId}/${args.role}/${newUuid()}.${ext}`
-}
-
-/**
  * Upload a file/blob to a private bucket. Uses the admin client so we
  * don't have to set up cookie-bound storage policies on the user-scoped
  * client every time. The path's tenant segment is enforced by callers.

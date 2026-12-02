@@ -11,6 +11,7 @@ import {
 } from '@/lib/validations/appraisal'
 import {
   APPRAISAL_PHOTOS_BUCKET,
+  deleteFromBucket,
   uploadToBucket,
 } from '@/lib/supabase/storage'
 import { extensionForUpload as pickExt, resolveUploadMime } from '@/lib/uploads/mime'
@@ -178,7 +179,22 @@ export async function createAppraisalAction(
       cert_number: s.cert_number,
       notes: s.notes,
     }))
-    await supabase.from('appraisal_stones').insert(rows)
+    const { error: stonesErr } = await supabase.from('appraisal_stones').insert(rows)
+    if (stonesErr) {
+      // An appraisal saved without the stones typed for it would look
+      // complete. Take the draft made a moment ago back out (soft delete)
+      // and say so, so the form can be sent again without leaving a twin.
+      console.error('[appraisal.create] stones insert failed', stonesErr.message)
+      const { error: undoErr } = await supabase
+        .from('appraisals')
+        .update({ deleted_at: new Date().toISOString(), updated_by: userId })
+        .eq('id', appraisalId)
+        .eq('tenant_id', tenantId)
+      if (undoErr) {
+        console.error('[appraisal.create] draft not removed', appraisalId, undoErr.message)
+      }
+      return { error: 'insert_failed' }
+    }
   }
 
   // 3. Upload photos (multiple under 'photo_files'). First photo becomes
@@ -203,7 +219,7 @@ export async function createAppraisalAction(
         body: up.body,
         contentType: up.mime,
       })
-      await supabase.from('appraisal_photos').insert({
+      const { error: photoErr } = await supabase.from('appraisal_photos').insert({
         appraisal_id: appraisalId,
         tenant_id: tenantId,
         storage_path: path,
@@ -211,6 +227,12 @@ export async function createAppraisalAction(
         position: i,
         created_by: userId,
       })
+      if (photoErr) {
+        // Not on the appraisal: don't count it, and don't leave its file.
+        console.error('[appraisal.create] photo row insert failed', photoErr.message)
+        await deleteFromBucket({ bucket: APPRAISAL_PHOTOS_BUCKET, path }).catch(() => {})
+        continue
+      }
       photoCount++
     } catch (err) {
       console.error('[appraisal.create] photo upload failed', err)

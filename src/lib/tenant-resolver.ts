@@ -288,6 +288,19 @@ export function escapeIlikeLiteral(input: string): string {
   return input.replace(/[\\%_]/g, (m) => '\\' + m)
 }
 
+/**
+ * A shopper's search words, made safe for a PostgREST `.or()` filter
+ * string. In that string `,` separates conditions, `( )` group them, `"`
+ * quotes a value and `*` is another spelling of `%` — typed into the public
+ * search box they added conditions of the shopper's own. Each becomes a
+ * space ("ring,gold" still finds "ring gold"), then `% _ \` are escaped for
+ * ILIKE. Returns null when fewer than 2 characters are left: no search.
+ */
+export function catalogSearchLiteral(q: string | undefined): string | null {
+  const words = (q ?? '').replace(/[,()"*]/g, ' ').replace(/\s+/g, ' ').trim()
+  return words.length >= 2 ? escapeIlikeLiteral(words) : null
+}
+
 export type CatalogPaginationInput = {
   total: number
   page: number
@@ -431,8 +444,8 @@ export async function fetchPublicCatalog(args: {
     .select('id', { count: 'exact', head: true })
     .eq('tenant_id', args.tenantId)
   if (args.category) countQuery = countQuery.eq('category', args.category)
-  if (args.q && args.q.trim().length >= 2) {
-    const escaped = escapeIlikeLiteral(args.q.trim())
+  const escaped = catalogSearchLiteral(args.q)
+  if (escaped) {
     countQuery = countQuery.or(
       `description.ilike.%${escaped}%,brand.ilike.%${escaped}%,model.ilike.%${escaped}%,sku.ilike.%${escaped}%,serial_number.ilike.%${escaped}%`,
     )
@@ -457,8 +470,7 @@ export async function fetchPublicCatalog(args: {
     .order('created_at', { ascending: false })
     .range(pagination.offset, pagination.offset + pagination.limit - 1)
   if (args.category) listQuery = listQuery.eq('category', args.category)
-  if (args.q && args.q.trim().length >= 2) {
-    const escaped = escapeIlikeLiteral(args.q.trim())
+  if (escaped) {
     listQuery = listQuery.or(
       `description.ilike.%${escaped}%,brand.ilike.%${escaped}%,model.ilike.%${escaped}%,sku.ilike.%${escaped}%,serial_number.ilike.%${escaped}%`,
     )

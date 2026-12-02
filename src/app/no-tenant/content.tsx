@@ -16,7 +16,9 @@ export default function NoTenantContent({ email, phone }: { email: string; phone
 
   async function onSignOut() {
     const supabase = createClient()
-    await supabase.auth.signOut()
+    // This device only. The default signs the person out EVERYWHERE, so
+    // leaving the iPad would also end the session on the counter computer.
+    await supabase.auth.signOut({ scope: 'local' })
     router.push('/login')
     router.refresh()
   }

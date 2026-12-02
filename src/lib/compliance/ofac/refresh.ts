@@ -18,13 +18,16 @@ const ALT_URL = `${SLS}/ALT.CSV`
 const INSERT_BATCH = 1000
 /** The published list carries thousands of individuals; far fewer means a bad download. */
 const MIN_EXPECTED_NAMES = 5000
+/** Each file is several MB; the limit covers the whole download. Past it the
+ *  refresh throws and the cron answers 502 — the list on file stays current. */
+const TIMEOUT_MS = 60_000
 
 export type RefreshResult =
   | { status: 'unchanged'; versionId: string }
   | { status: 'loaded'; versionId: string; individuals: number; names: number; publishedOn: string | null }
 
 async function download(url: string): Promise<{ text: string; finalUrl: string }> {
-  const res = await fetch(url, { redirect: 'follow', cache: 'no-store' })
+  const res = await fetch(url, { redirect: 'follow', cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (!res.ok) throw new Error(`ofac_download_failed:${res.status}:${url}`)
   return { text: await res.text(), finalUrl: res.url }
 }

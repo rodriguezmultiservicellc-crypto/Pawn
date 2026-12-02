@@ -73,7 +73,10 @@ export async function updateGoogleReviewsSettingsAction(
   // any other non-empty value updates. Vault is the sole store.
   const apiKeyChange = v.google_places_api_key
   if (apiKeyChange !== undefined) {
-    await setTenantSecret(ctx.tenantId, 'google_places_api_key', apiKeyChange)
+    // A key that was not stored must not read as saved (nor go in the
+    // audit row as changed).
+    const r = await setTenantSecret(ctx.tenantId, 'google_places_api_key', apiKeyChange)
+    if (!r.ok) return { error: r.error }
   }
 
   // If place_id was cleared, drop the cache row so /settings shows

@@ -4,6 +4,7 @@ import { SUNBIZ_MAX_FILES_PER_RUN, type SunbizConfig } from './config'
 import { buildActiveKeywords, DEFAULT_ENABLED_LABELS, matchName } from './keywords'
 import { normalize, parseSunbizFile } from './parser'
 import { SunbizSftp } from './sftp'
+import { allRows } from '@/lib/reports/all-rows'
 
 /**
  * The Sunbiz sync — the daily cron and the "Sync now" button both call it.
@@ -59,10 +60,18 @@ export async function runSunbizSync(opts?: { maxFiles?: number; budgetMs?: numbe
   const keywords = buildActiveKeywords(config)
   if (keywords.length === 0) return { ...result, ok: false, error: 'no_keywords' }
 
-  // One row per business day — small; read it whole.
-  const { data: ledger, error: ledgerError } = await admin.from('sunbiz_processed_files').select('filename')
-  if (ledgerError) return { ...result, ok: false, error: `ledger: ${ledgerError.message}` }
-  const done = new Set((ledger ?? []).map((r) => r.filename))
+  // One row per business day, read whole — in pages: past 1,000 files a
+  // single read stops short, the oldest "unread" file is read again, its
+  // ledger row already exists, and the run stopped on that file every day.
+  let ledger: { filename: string }[]
+  try {
+    ledger = await allRows<{ filename: string }>('sunbiz_ledger', (from, to) =>
+      admin.from('sunbiz_processed_files').select('filename').order('filename').range(from, to),
+    )
+  } catch (err) {
+    return { ...result, ok: false, error: `ledger: ${err instanceof Error ? err.message : String(err)}` }
+  }
+  const done = new Set(ledger.map((r) => r.filename))
 
   const sftp = new SunbizSftp()
   try {
@@ -123,7 +132,8 @@ export async function runSunbizSync(opts?: { maxFiles?: number; budgetMs?: numbe
         matched_count: rows.length,
         inserted_count: inserted,
       })
-      if (markError) {
+      if (markError && markError.code !== '23505') {
+        // (23505 = this file is already in the ledger: nothing to mark.)
         // The leads landed; a re-run reads this file again and the
         // doc_number conflict absorbs them.
         result.ok = false

@@ -6,6 +6,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { allRows } from './all-rows'
 import { reportBounds } from './range'
 import type { Database } from '@/types/database'
 import type { SaleKind, SaleStatus } from '@/types/database-aliases'
@@ -37,26 +38,30 @@ export async function getSalesSummary(args: {
   // The shop's day, not UTC's (REVIEW-2026-11-11 finding 10).
   const { fromIso, toExclusiveIso } = reportBounds(range)
 
-  const { data, error } = await supabase
-    .from('sales')
-    .select(
-      `id, tenant_id, sale_number, sale_kind, status, subtotal, tax_amount,
-       discount_amount, total, paid_total, returned_total, completed_at,
-       customer:customers(first_name, last_name)`,
-    )
-    .in('tenant_id', tenantIds as string[])
-    .is('deleted_at', null)
-    .in('status', [
-      'completed',
-      'partial_returned',
-      'fully_returned',
-      'voided',
-    ])
-    .gte('completed_at', fromIso)
-    .lt('completed_at', toExclusiveIso)
-    .order('completed_at', { ascending: false })
-
-  if (error) throw new Error(`sales_summary_query_failed: ${error.message}`)
+  // Paged: a long range (imported Lightspeed sales included) is past the
+  // API's 1,000-row answer, and a short read would under-report the totals.
+  const data = await allRows<unknown>('sales_summary_query', (from, to) =>
+    supabase
+      .from('sales')
+      .select(
+        `id, tenant_id, sale_number, sale_kind, status, subtotal, tax_amount,
+         discount_amount, total, paid_total, returned_total, completed_at,
+         customer:customers(first_name, last_name)`,
+      )
+      .in('tenant_id', tenantIds as string[])
+      .is('deleted_at', null)
+      .in('status', [
+        'completed',
+        'partial_returned',
+        'fully_returned',
+        'voided',
+      ])
+      .gte('completed_at', fromIso)
+      .lt('completed_at', toExclusiveIso)
+      .order('completed_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to),
+  )
 
   type Joined = {
     id: string
@@ -74,7 +79,7 @@ export async function getSalesSummary(args: {
     customer: { first_name: string; last_name: string } | null
   }
 
-  const rows: SalesSummaryRow[] = ((data ?? []) as unknown as Joined[]).map(
+  const rows: SalesSummaryRow[] = (data as Joined[]).map(
     (s) => {
       const total = Number(s.total)
       const returned = Number(s.returned_total)

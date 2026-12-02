@@ -19,6 +19,10 @@
 import 'server-only'
 
 export const STRIPE_API_BASE = 'https://api.stripe.com/v1'
+/** A Stripe call that has not answered by then throws (a TimeoutError), like
+ *  any other failed call — it never holds a request open until the host
+ *  kills it. */
+const TIMEOUT_MS = 30_000
 
 export type StripeFormValue = string | number | boolean | undefined | null
 export type StripeFormBody = Record<string, StripeFormValue>
@@ -62,6 +66,7 @@ export async function stripeFetch<T>(
     headers,
     body: init.body ? encodeForm(init.body) : undefined,
     cache: 'no-store',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   const json = (await res.json()) as unknown
   if (!res.ok) {

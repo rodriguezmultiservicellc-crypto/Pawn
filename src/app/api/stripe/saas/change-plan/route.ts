@@ -153,11 +153,9 @@ export async function POST(req: NextRequest) {
       idempotencyKey: `pawn_change_${tenantId}_${planRes.data.code}_${cycle}_${sub.stripe_subscription_id}`,
     })
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'unknown'
-    return NextResponse.json(
-      { error: `stripe_update_failed: ${msg}` },
-      { status: 500 },
-    )
+    // Stripe's own words stay in the server log.
+    console.error('[saas.change-plan] update', tenantId, err instanceof Error ? err.message : err)
+    return NextResponse.json({ error: 'stripe_update_failed' }, { status: 500 })
   }
 
   await logAudit({

@@ -40,7 +40,7 @@ async function resolveSale(saleId: string) {
   if (!ctx) redirect('/login')
   const { data: sale } = await ctx.supabase
     .from('sales')
-    .select('id, tenant_id, status, total, paid_total, customer_id')
+    .select('id, tenant_id, status, total, paid_total, customer_id, sale_kind')
     .eq('id', saleId)
     .is('deleted_at', null)
     .maybeSingle()
@@ -62,6 +62,11 @@ export async function applyStoreCreditAction(
 
   const { sale, userId, tenantId } = await resolveSale(v.sale_id)
   if (sale.status !== 'open') return { error: 'store_credit_sale_not_open' }
+  // Not on a layaway's sale: the credit would leave the customer's balance
+  // without lowering what the layaway owes, and cancelling the layaway would
+  // not give it back. Until store credit is a layaway tender, the clerk
+  // takes a layaway payment instead. Refused before anything is debited.
+  if (sale.sale_kind === 'layaway') return { error: 'store_credit_layaway' }
   if (!sale.customer_id) return { error: 'store_credit_no_customer' }
 
   const admin = createAdminClient()

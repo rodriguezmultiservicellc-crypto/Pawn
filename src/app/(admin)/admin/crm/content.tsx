@@ -73,7 +73,11 @@ export default function CrmListContent({ leads, owners }: { leads: CrmLeadRow[];
       'estimated_value', 'expected_close', 'next_follow_up', 'won_at', 'won_amount', 'calls', 'emails',
       'texts', 'flyers', 'mailers', 'visits', 'meetings', 'last_contact', 'flyer_dates', 'tags', 'do_not_contact',
     ]
-    const cell = (v: unknown) => `"${String(v ?? '').replaceAll('"', '""')}"`
+    // A company name or a tag that starts with = + - @ would run as a formula
+    // in Excel / Sheets: a leading ' shows it as text (as csvSafeText does in
+    // lib/reports/http.ts, which a client component does not import).
+    const safe = (s: string) => (/^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s) ? `'${s}` : s)
+    const cell = (v: unknown) => `"${safe(String(v ?? '')).replaceAll('"', '""')}"`
     const lines = shown.map((l) =>
       [
         l.company_name, l.contact_name, l.phone, l.email, l.city, l.zip, l.source, l.stage, l.priority,

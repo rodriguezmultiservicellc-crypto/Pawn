@@ -14,9 +14,16 @@ import { logAudit } from '@/lib/audit'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
+const POLICE_REPORT_ROLES = new Set<string>(['owner', 'chain_admin', 'manager'])
+
 export async function GET(req: Request) {
   const guarded = await guardReportRequest(req)
   if (guarded instanceof Response) return guarded
+  // Customer names beside police cases: the same people who may see and send
+  // the Police report (sendToLeadsOnlineAction), not every staff role.
+  if (!POLICE_REPORT_ROLES.has(guarded.tenantRole)) {
+    return new Response('forbidden', { status: 403 })
+  }
   const tz = guarded.range.timezone
   const at = (iso: string | null) =>
     iso ? new Date(iso).toLocaleString('en-US', { timeZone: tz, hour12: false }) : ''
