@@ -37,6 +37,7 @@ import {
   recordPaymentAction,
   redeemLoanAction,
   startPaymentOnReaderAction,
+  voidFreeTimeAction,
   voidLoanAction,
   voidPaymentAction,
   type ActionResult,
@@ -200,7 +201,7 @@ export default function PawnLoanDetail({
   canGiveFreeTime: boolean
   /** The payment a manager may void now (the last one), and what comes back
    *  with it. Null for clerks and when there is none. */
-  voidablePayment: { eventId: string; restoreDueDate: string | null; reopens: boolean } | null
+  voidablePayment: { eventId: string; kind: 'payment' | 'free_time'; restoreDueDate: string | null; reopens: boolean } | null
   forfeit: { eligible: boolean; eligibleOn: string; lastRedemptionDate: string }
   tagChoices: TemplateChoice[]
   /** Envelope label templates (tag kind 'pawn'). */
@@ -499,6 +500,7 @@ export default function PawnLoanDetail({
         loanId={loan.id}
         ticketNumber={loan.ticket_number}
         voidableId={voidablePayment?.eventId ?? null}
+        voidKind={voidablePayment?.kind ?? 'payment'}
         onVoid={setVoidFor}
       />
 
@@ -559,12 +561,15 @@ export default function PawnLoanDetail({
         <VoidPaymentDialog
           loanId={loan.id}
           eventId={voidFor.id}
-          amountLabel={fmtMoney(voidFor.amount ?? 0)}
+          kind={voidablePayment.kind}
+          amountLabel={fmtMoney(voidablePayment.kind === 'free_time' ? voidFor.interest_waived : (voidFor.amount ?? 0))}
           paidAtLabel={new Date(voidFor.occurred_at).toLocaleString()}
           restoreDueDate={voidablePayment.restoreDueDate}
           reopens={voidablePayment.reopens}
           onClose={() => setVoidFor(null)}
-          onSubmit={(fd) => actionWithToast(voidPaymentAction(fd))}
+          onSubmit={(fd) =>
+            actionWithToast(voidablePayment.kind === 'free_time' ? voidFreeTimeAction(fd) : voidPaymentAction(fd))
+          }
         />
       ) : null}
       {paidReceipt ? (
@@ -903,6 +908,7 @@ function EventLogPanel({
   loanId,
   ticketNumber,
   voidableId,
+  voidKind,
   onVoid,
 }: {
   events: LoanEventView[]
@@ -910,6 +916,8 @@ function EventLogPanel({
   ticketNumber: string
   /** The payment a manager may void now; null hides the button. */
   voidableId: string | null
+  /** What the Void button voids: a payment or free time. */
+  voidKind: 'payment' | 'free_time'
   onVoid: (e: LoanEventView) => void
 }) {
   const { t } = useI18n()
@@ -951,7 +959,7 @@ function EventLogPanel({
                 {isReversal ? (
                   <span className="inline-flex items-center gap-1 rounded-full border border-danger/30 bg-danger/5 px-2 py-0.5 text-xs font-semibold text-danger">
                     <Prohibit size={12} weight="bold" />
-                    {t.pawn.voidPayment.eventLabel}
+                    {e.event_type === 'extension' ? t.pawn.voidPayment.freeTimeEventLabel : t.pawn.voidPayment.eventLabel}
                   </span>
                 ) : putBack ? (
                   <span className="inline-flex items-center rounded-full border border-border bg-background px-2 py-0.5 text-xs font-semibold text-foreground">
@@ -987,7 +995,7 @@ function EventLogPanel({
                     className="inline-flex items-center gap-1 rounded-md border border-danger/40 bg-card px-2 py-1 text-xs font-semibold text-danger hover:bg-danger/5"
                   >
                     <Prohibit size={14} weight="bold" />
-                    {t.pawn.voidPayment.button}
+                    {voidKind === 'free_time' ? t.pawn.voidPayment.freeTimeButton : t.pawn.voidPayment.button}
                   </button>
                 ) : null}
                 {e.event_type === 'payment' && !isReversal && !isUndone ? (
@@ -1040,6 +1048,12 @@ function EventLogPanel({
                 <span className="text-foreground">
                   {t.pawn.freeTime.waived}:{' '}
                   <span className="font-mono">{fmtMoney(e.interest_waived)}</span>
+                </span>
+              ) : null}
+              {e.interest_waived < 0 ? (
+                <span className="text-foreground">
+                  {t.pawn.voidPayment.freeTimeTakenBack}:{' '}
+                  <span className="font-mono">{fmtMoney(-e.interest_waived)}</span>
                 </span>
               ) : null}
               {e.new_due_date ?? e.moved_to ? (

@@ -179,23 +179,6 @@ export function planPaymentVoid(args: {
 }
 
 /**
- * The payment a manager may void right now: the last one that still stands,
- * if the rules above allow it. Null when there is none.
- */
-export function voidablePaymentId(args: {
-  loan: { status: LoanStatus; due_date: string; issue_date: string; term_days: number }
-  events: ReadonlyArray<VoidEvent>
-}): string | null {
-  const voided = new Set<string>()
-  for (const e of args.events) if (e.reverses_event_id) voided.add(e.reverses_event_id)
-  const last = [...args.events]
-    .filter((e) => e.event_type === 'payment' && !e.reverses_event_id && !voided.has(e.id))
-    .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at))[0]
-  if (!last) return null
-  return planPaymentVoid({ ...args, eventId: last.id }).ok ? last.id : null
-}
-
-/**
  * The rows of a ticket's log that no longer stand: a voided payment, and
  * what it brought with it (its move of the due date, its redemption) —
  * everything between it and the next payment row. The rows that DO the
@@ -231,4 +214,88 @@ export function undoneEventIds<
     if (ownMove || e.event_type === 'redemption') undone.add(e.id)
   }
   return undone
+}
+
+// ── Free time (patches/0187) ────────────────────────────────────────────────
+
+export type FreeTimeVoidPlan =
+  | {
+      ok: true
+      /** The interest the free time forgave; the reversal carries it negated. */
+      waived: number
+      /** The due date before the free time — where the ticket goes back to. */
+      restoreDueDate: string
+      /** The ticket's status once the free time is gone. */
+      newStatus: 'active' | 'extended' | 'partial_paid'
+    }
+  | { ok: false; reason: VoidRefusal }
+
+const isFreeTime = (e: VoidEvent): boolean => e.event_type === 'extension' && n(e.interest_waived) > 0
+
+/**
+ * Voiding free time (Eddy, 2026-12-02): a reversal row puts back the interest
+ * it forgave and moves the due date back to where it was. Same rules as a
+ * payment: only the LAST thing done on the ticket (no payment or free time
+ * still standing after it, and the due date is still the one it set), never
+ * one brought over from the old system, never on a closed ticket.
+ */
+export function planFreeTimeVoid(args: {
+  loan: { status: LoanStatus; due_date: string; issue_date: string; term_days: number }
+  events: ReadonlyArray<VoidEvent>
+  eventId: string
+}): FreeTimeVoidPlan {
+  const { loan } = args
+  const events = [...args.events].sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))
+  const at = events.findIndex((e) => e.id === args.eventId)
+  if (at < 0) return { ok: false, reason: 'not_found' }
+  const ft = events[at]
+  if (!isFreeTime(ft) || ft.reverses_event_id) return { ok: false, reason: 'not_a_payment' }
+  const voided = new Set<string>()
+  for (const e of events) if (e.reverses_event_id) voided.add(e.reverses_event_id)
+  if (voided.has(ft.id)) return { ok: false, reason: 'already_voided' }
+  if (ft.legacy_ref) return { ok: false, reason: 'imported' }
+  if (loan.status === 'forfeited' || loan.status === 'voided' || loan.status === 'redeemed') {
+    return { ok: false, reason: 'loan_closed' }
+  }
+  const isLive = (e: VoidEvent) => !e.reverses_event_id && !voided.has(e.id)
+  for (const e of events.slice(at + 1)) {
+    if (e.event_type === 'forfeiture' || e.event_type === 'void') return { ok: false, reason: 'loan_closed' }
+    if (isLive(e) && (hasMoney(e) || isFreeTime(e))) return { ok: false, reason: 'not_latest' }
+  }
+  // Something later moved the date: the free time is not the last word.
+  if (!ft.new_due_date || loan.due_date !== ft.new_due_date) return { ok: false, reason: 'not_latest' }
+
+  const earlierMoves = events.slice(0, at).filter((e) => e.event_type === 'extension' && e.new_due_date)
+  const restoreDueDate =
+    ft.previous_due_date ??
+    (earlierMoves.length
+      ? earlierMoves[earlierMoves.length - 1].new_due_date!
+      : addDaysIso(loan.issue_date, loan.term_days))
+  const paymentStands = events.some((e) => e.event_type === 'payment' && isLive(e) && hasMoney(e))
+  return {
+    ok: true,
+    waived: n(ft.interest_waived),
+    restoreDueDate,
+    newStatus: earlierMoves.length > 0 ? 'extended' : paymentStands ? 'partial_paid' : 'active',
+  }
+}
+
+/**
+ * What a manager may void right now: the LAST payment or free time that
+ * still stands, if its rules allow it. Null when there is none.
+ */
+export function voidableEvent(args: {
+  loan: { status: LoanStatus; due_date: string; issue_date: string; term_days: number }
+  events: ReadonlyArray<VoidEvent>
+}): { id: string; kind: 'payment' | 'free_time' } | null {
+  const voided = new Set<string>()
+  for (const e of args.events) if (e.reverses_event_id) voided.add(e.reverses_event_id)
+  const last = [...args.events]
+    .filter((e) => (e.event_type === 'payment' || isFreeTime(e)) && !e.reverses_event_id && !voided.has(e.id))
+    .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at))[0]
+  if (!last) return null
+  if (last.event_type === 'payment') {
+    return planPaymentVoid({ ...args, eventId: last.id }).ok ? { id: last.id, kind: 'payment' } : null
+  }
+  return planFreeTimeVoid({ ...args, eventId: last.id }).ok ? { id: last.id, kind: 'free_time' } : null
 }

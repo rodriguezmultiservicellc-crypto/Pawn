@@ -9,7 +9,7 @@ import {
 } from '@/lib/supabase/storage'
 import { payoffFromLoan } from '@/lib/pawn/math'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
-import { planPaymentVoid, voidablePaymentId } from '@/lib/pawn/payment-void'
+import { planFreeTimeVoid, planPaymentVoid, voidableEvent } from '@/lib/pawn/payment-void'
 import { chargeModelOf, loanForfeitEligibility, todayInTimezone } from '@/lib/jurisdictions/rules'
 import PawnLoanDetail, {
   type LoanCollateralView,
@@ -233,10 +233,16 @@ export default async function PawnLoanDetailPage(props: {
     issue_date: loan.issue_date,
     term_days: loan.term_days,
   }
-  const voidId = isManager ? voidablePaymentId({ loan: voidLoan, events: eventRows ?? [] }) : null
-  const voidPlan = voidId
-    ? planPaymentVoid({ loan: voidLoan, events: eventRows ?? [], eventId: voidId })
-    : null
+  // The last payment or free time a manager may void (patches/0104 / 0187).
+  const voidable = isManager ? voidableEvent({ loan: voidLoan, events: eventRows ?? [] }) : null
+  const voidPlan =
+    voidable?.kind === 'payment'
+      ? planPaymentVoid({ loan: voidLoan, events: eventRows ?? [], eventId: voidable.id })
+      : null
+  const freeTimePlan =
+    voidable?.kind === 'free_time'
+      ? planFreeTimeVoid({ loan: voidLoan, events: eventRows ?? [], eventId: voidable.id })
+      : null
 
   // The customer page link (patches/0127). Its table has no staff policy:
   // read with the service role for this shop's own loan only.
@@ -272,9 +278,11 @@ export default async function PawnLoanDetailPage(props: {
       charge={chargeModelOf(rules)}
       canGiveFreeTime={isManager}
       voidablePayment={
-        voidId && voidPlan?.ok
-          ? { eventId: voidId, restoreDueDate: voidPlan.restoreDueDate, reopens: voidPlan.reopens }
-          : null
+        voidable && voidPlan?.ok
+          ? { eventId: voidable.id, kind: 'payment', restoreDueDate: voidPlan.restoreDueDate, reopens: voidPlan.reopens }
+          : voidable && freeTimePlan?.ok
+            ? { eventId: voidable.id, kind: 'free_time', restoreDueDate: freeTimePlan.restoreDueDate, reopens: false }
+            : null
       }
       forfeit={forfeit}
       tagChoices={templateChoices(tagTemplates, 'collateral')}

@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { planPaymentVoid, voidablePaymentId, type VoidEvent } from './payment-void'
+import { planFreeTimeVoid, planPaymentVoid, voidableEvent, type VoidEvent } from './payment-void'
 import { liveEvents, payoffBalance, type ChargeModel } from './math'
 
 const ev = (over: Partial<VoidEvent>): VoidEvent => ({
@@ -53,14 +53,14 @@ describe('planPaymentVoid — the last payment first', () => {
 
   it('an older payment waits until the newer one is voided', () => {
     expect(planPaymentVoid({ loan: redeemed, events: all, eventId: 'pay80' })).toEqual({ ok: false, reason: 'not_latest' })
-    expect(voidablePaymentId({ loan: redeemed, events: all })).toBe('pay101')
+    expect(voidableEvent({ loan: redeemed, events: all })).toEqual({ id: 'pay101', kind: 'payment' })
   })
 
   it('then the payment before it: the due date goes back to where it was', () => {
     const void101 = ev({ id: 'void101', amount: -101, principal_paid: -100, interest_paid: -1, reverses_event_id: 'pay101', occurred_at: '2026-11-24T04:00:00.000Z' })
     const open = { ...redeemed, status: 'extended' as const }
     const events = [...all, void101]
-    expect(voidablePaymentId({ loan: open, events })).toBe('pay80')
+    expect(voidableEvent({ loan: open, events })).toEqual({ id: 'pay80', kind: 'payment' })
     expect(planPaymentVoid({ loan: open, events, eventId: 'pay80' })).toEqual({
       ok: true,
       reversal: { amount: -80, principal_paid: 0, interest_paid: -80, fees_paid: 0, payment_method: 'cash' },
@@ -79,7 +79,7 @@ describe('planPaymentVoid — the last payment first', () => {
       ev({ id: 'back', event_type: 'extension', amount: null, payment_method: null, new_due_date: '2026-04-24', previous_due_date: '2026-12-20', occurred_at: '2026-11-24T04:01:01.000Z' }),
     ]
     const open = { ...redeemed, status: 'extended' as const, due_date: '2026-04-24' }
-    expect(voidablePaymentId({ loan: open, events })).toBeNull()
+    expect(voidableEvent({ loan: open, events })).toBeNull()
     expect(planPaymentVoid({ loan: open, events, eventId: 'pay80' })).toEqual({ ok: false, reason: 'already_voided' })
 
     // What is owed ignores the voided payments entirely.
@@ -167,5 +167,46 @@ describe('planPaymentVoid — a ticket written in Pawn', () => {
       reversal: { amount: -20, principal_paid: -20, interest_paid: 0, fees_paid: 0 },
     })
     expect(planPaymentVoid({ loan, events: [issued, first, second], eventId: 'p1' })).toEqual({ ok: false, reason: 'not_latest' })
+  })
+})
+
+describe('planFreeTimeVoid — free time is voided like a payment (0187)', () => {
+  // Ticket 15455 on 2026-12-02: imported payments, then free time in Pawn
+  // that forgave $10.14 and moved the due date 11/15 → 12/02.
+  const oldPay = ev({ id: 'op', amount: 17.9, interest_paid: 17.9, occurred_at: '2026-11-14T15:19:04.000Z', legacy_ref: 'xpawn:pay:35052' })
+  const oldExt = ev({ id: 'oe', event_type: 'extension', amount: null, payment_method: null, new_due_date: '2026-11-15', occurred_at: '2026-11-14T15:19:05.000Z', legacy_ref: 'xpawn:pay:35052:ext' })
+  const gift = ev({ id: 'ft', event_type: 'extension', amount: null, payment_method: null, interest_waived: '10.1400', new_due_date: '2026-12-02', previous_due_date: '2026-11-15', occurred_at: '2026-12-02T21:09:09.000Z' })
+  const loan = { status: 'extended' as const, due_date: '2026-12-02', issue_date: '2026-06-17', term_days: 30 }
+  const events = [oldPay, oldExt, gift]
+
+  it('puts the forgiven interest back and the due date back to where it was', () => {
+    expect(planFreeTimeVoid({ loan, events, eventId: 'ft' })).toEqual({
+      ok: true,
+      waived: 10.14,
+      restoreDueDate: '2026-11-15',
+      newStatus: 'extended',
+    })
+    expect(voidableEvent({ loan, events })).toEqual({ id: 'ft', kind: 'free_time' })
+  })
+
+  it('a payment after it comes first; a free time before a payment blocks that payment', () => {
+    const pay = ev({ id: 'p', amount: 50, interest_paid: 50, occurred_at: '2026-12-03T15:00:00.000Z' })
+    expect(planFreeTimeVoid({ loan, events: [...events, pay], eventId: 'ft' })).toEqual({ ok: false, reason: 'not_latest' })
+    expect(voidableEvent({ loan, events: [...events, pay] })).toEqual({ id: 'p', kind: 'payment' })
+  })
+
+  it('refuses one already voided, an imported one, a moved date and a closed ticket', () => {
+    const back = ev({ id: 'vft', event_type: 'extension', amount: null, payment_method: null, interest_waived: -10.14, reverses_event_id: 'ft', new_due_date: '2026-11-15', previous_due_date: '2026-12-02', occurred_at: '2026-12-02T22:00:00.000Z' })
+    expect(planFreeTimeVoid({ loan: { ...loan, due_date: '2026-11-15' }, events: [...events, back], eventId: 'ft' })).toEqual({ ok: false, reason: 'already_voided' })
+    expect(voidableEvent({ loan: { ...loan, due_date: '2026-11-15' }, events: [...events, back] })).toBeNull()
+    expect(planFreeTimeVoid({ loan, events: [oldPay, oldExt, { ...gift, legacy_ref: 'xpawn:x' }], eventId: 'ft' })).toEqual({ ok: false, reason: 'imported' })
+    expect(planFreeTimeVoid({ loan: { ...loan, due_date: '2027-01-01' }, events, eventId: 'ft' })).toEqual({ ok: false, reason: 'not_latest' })
+    expect(planFreeTimeVoid({ loan: { ...loan, status: 'redeemed' }, events, eventId: 'ft' })).toEqual({ ok: false, reason: 'loan_closed' })
+    expect(planFreeTimeVoid({ loan, events, eventId: 'oe' })).toEqual({ ok: false, reason: 'not_a_payment' })
+  })
+
+  it('with it voided, what is owed is what it was before the gift', () => {
+    const back = ev({ id: 'vft', event_type: 'extension', amount: null, payment_method: null, interest_waived: -10.14, reverses_event_id: 'ft', new_due_date: '2026-11-15', previous_due_date: '2026-12-02', occurred_at: '2026-12-02T22:00:00.000Z' })
+    expect(liveEvents([...events, back]).map((e) => e.id)).toEqual(['op', 'oe'])
   })
 })

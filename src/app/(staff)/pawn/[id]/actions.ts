@@ -32,7 +32,7 @@ import {
   recordEarnLoanInterest,
   maybeCreditReferral,
 } from '@/lib/loyalty/events'
-import { planPaymentVoid } from '@/lib/pawn/payment-void'
+import { planFreeTimeVoid, planPaymentVoid } from '@/lib/pawn/payment-void'
 import {
   commitPayment,
   isTerminalStatus,
@@ -525,51 +525,17 @@ export async function voidPaymentAction(
     return { error: hit ? hit[1] : 'void_failed' }
   }
 
-  // 2. The due date and the status that payment had set. The money is
-  // already right; say exactly what did not go back if a step fails.
-  let stepFailed: 'void_due_date_not_restored' | 'void_status_not_restored' | null = null
-  if (plan.restoreDueDate) {
-    // The print-immutability trigger lets due_date change only while the
-    // status is 'extended'.
-    const { error: dueErr } = await supabase
-      .from('loans')
-      .update({ status: 'extended' as LoanStatus, due_date: plan.restoreDueDate, updated_by: userId })
-      .eq('id', loan.id)
-      .eq('tenant_id', tenantId)
-    if (dueErr) {
-      console.error('[pawn.voidPayment] due date not restored', loan.id, dueErr.message)
-      stepFailed = 'void_due_date_not_restored'
-    } else {
-      const { error: backErr } = await supabase.from('loan_events').insert({
-        loan_id: loan.id,
-        tenant_id: tenantId,
-        event_type: 'extension',
-        amount: null,
-        principal_paid: 0,
-        interest_paid: 0,
-        fees_paid: 0,
-        payment_method: null,
-        new_due_date: plan.restoreDueDate,
-        previous_due_date: loan.due_date,
-        performed_by: userId,
-      })
-      if (backErr) {
-        console.error('[pawn.voidPayment] due-date row insert failed', loan.id, backErr.message)
-      }
-    }
-  }
-  const statusNow = plan.restoreDueDate && !stepFailed ? 'extended' : (loan.status as LoanStatus)
-  if (!stepFailed && plan.newStatus !== statusNow) {
-    const { error: stErr } = await supabase
-      .from('loans')
-      .update({ status: plan.newStatus as LoanStatus, updated_by: userId })
-      .eq('id', loan.id)
-      .eq('tenant_id', tenantId)
-    if (stErr) {
-      console.error('[pawn.voidPayment] status not restored', loan.id, stErr.message)
-      stepFailed = 'void_status_not_restored'
-    }
-  }
+  // 2. The due date and the status that payment had set.
+  const stepFailed = await restoreAfterVoid({
+    supabase,
+    userId,
+    tenantId,
+    loan,
+    restoreDueDate: plan.restoreDueDate,
+    newStatus: plan.newStatus,
+    // The reversal of a payment carries no date: a row says the date went back.
+    writeDateRow: true,
+  })
 
   await logAudit({
     tenantId,
@@ -621,6 +587,160 @@ export async function voidPaymentAction(
       })
     }
   }
+
+  revalidatePath(`/pawn/${loan.id}`)
+  revalidatePath('/pawn')
+  return stepFailed ? { error: stepFailed } : { ok: true }
+}
+
+/**
+ * After a void (payment or free time): put the due date back and set the
+ * status the ticket had. The money is already right when this runs, so a
+ * failed step is reported exactly, never hidden.
+ */
+async function restoreAfterVoid(args: {
+  supabase: LoanScope['supabase']
+  userId: string
+  tenantId: string
+  loan: LoanScope['loan']
+  restoreDueDate: string | null
+  newStatus: LoanStatus
+  /** Write an 'extension' row for the date going back (a free-time reversal is that row itself). */
+  writeDateRow: boolean
+}): Promise<'void_due_date_not_restored' | 'void_status_not_restored' | null> {
+  const { supabase, userId, tenantId, loan } = args
+  if (args.restoreDueDate) {
+    // The print-immutability trigger lets due_date change only while the
+    // status is 'extended'.
+    const { error: dueErr } = await supabase
+      .from('loans')
+      .update({ status: 'extended' as LoanStatus, due_date: args.restoreDueDate, updated_by: userId })
+      .eq('id', loan.id)
+      .eq('tenant_id', tenantId)
+    if (dueErr) {
+      console.error('[pawn.void] due date not restored', loan.id, dueErr.message)
+      return 'void_due_date_not_restored'
+    }
+    if (args.writeDateRow) {
+      const { error: backErr } = await supabase.from('loan_events').insert({
+        loan_id: loan.id,
+        tenant_id: tenantId,
+        event_type: 'extension',
+        amount: null,
+        principal_paid: 0,
+        interest_paid: 0,
+        fees_paid: 0,
+        payment_method: null,
+        new_due_date: args.restoreDueDate,
+        previous_due_date: loan.due_date,
+        performed_by: userId,
+      })
+      if (backErr) console.error('[pawn.void] due-date row insert failed', loan.id, backErr.message)
+    }
+  }
+  const statusNow = args.restoreDueDate ? 'extended' : (loan.status as LoanStatus)
+  if (args.newStatus !== statusNow) {
+    const { error: stErr } = await supabase
+      .from('loans')
+      .update({ status: args.newStatus, updated_by: userId })
+      .eq('id', loan.id)
+      .eq('tenant_id', tenantId)
+    if (stErr) {
+      console.error('[pawn.void] status not restored', loan.id, stErr.message)
+      return 'void_status_not_restored'
+    }
+  }
+  return null
+}
+
+/**
+ * Void free time (patches/0187; Eddy, 2026-12-02): a reversal row puts back
+ * the interest it forgave and moves the due date back — the gift never
+ * happened. Owner / chain_admin / manager with a reason, like giving it. Only
+ * the last thing done on the ticket (planFreeTimeVoid).
+ */
+export async function voidFreeTimeAction(formData: FormData): Promise<ActionResult> {
+  const parsed = loanPaymentVoidSchema.safeParse({
+    loan_id: formData.get('loan_id'),
+    event_id: formData.get('event_id'),
+    reason: formData.get('reason'),
+  })
+  if (!parsed.success) return { error: 'validation_failed' }
+  const v = parsed.data
+
+  const { loan, supabase, userId, tenantId } = await resolveLoanScope(v.loan_id, FREE_TIME_ROLES)
+  const { data: events, error: evErr } = await supabase
+    .from('loan_events')
+    .select(
+      'id, event_type, occurred_at, amount, principal_paid, interest_paid, fees_paid, interest_waived, payment_method, new_due_date, previous_due_date, reverses_event_id, legacy_ref, stripe_session_id',
+    )
+    .eq('loan_id', loan.id)
+    .eq('tenant_id', tenantId)
+  if (evErr) return { error: 'void_failed' }
+
+  const plan = planFreeTimeVoid({
+    loan: { status: loan.status as LoanStatus, due_date: loan.due_date, issue_date: loan.issue_date, term_days: loan.term_days },
+    events: events ?? [],
+    eventId: v.event_id,
+  })
+  if (!plan.ok) return { error: plan.reason }
+
+  // 1. The reversal: the forgiven interest back, and the date it moved from.
+  const { data: reversal, error: revErr } = await supabase
+    .from('loan_events')
+    .insert({
+      loan_id: loan.id,
+      tenant_id: tenantId,
+      event_type: 'extension',
+      amount: null,
+      principal_paid: 0,
+      interest_paid: 0,
+      fees_paid: 0,
+      interest_waived: -plan.waived,
+      payment_method: null,
+      new_due_date: plan.restoreDueDate,
+      previous_due_date: loan.due_date,
+      reverses_event_id: v.event_id,
+      notes: v.reason,
+      performed_by: userId,
+    })
+    .select('id')
+    .single()
+  if (revErr || !reversal) {
+    console.error('[pawn.voidFreeTime] reversal refused', loan.id, revErr?.message)
+    return { error: 'void_failed' }
+  }
+
+  // 2. The ticket's due date and status.
+  const stepFailed = await restoreAfterVoid({
+    supabase,
+    userId,
+    tenantId,
+    loan,
+    restoreDueDate: plan.restoreDueDate !== loan.due_date ? plan.restoreDueDate : null,
+    newStatus: plan.newStatus,
+    writeDateRow: false,
+  })
+
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'loans',
+    recordId: loan.id,
+    changes: {
+      kind: 'free_time_void',
+      voided_event_id: v.event_id,
+      reversal_event_id: reversal.id,
+      interest_waived: plan.waived,
+      reason: v.reason,
+      old_due_date: loan.due_date,
+      restored_due_date: plan.restoreDueDate,
+      old_status: loan.status,
+      new_status: stepFailed ? loan.status : plan.newStatus,
+      incomplete: stepFailed,
+    },
+  })
 
   revalidatePath(`/pawn/${loan.id}`)
   revalidatePath('/pawn')

@@ -2621,6 +2621,13 @@ export const en = {
       reasonHelp: 'Required. Minimum 10 characters.',
       submit: 'Void payment',
       submitting: 'Voiding…',
+      freeTimeTitle: 'Void this free time',
+      freeTimeButton: 'Void free time',
+      freeTimeEventLabel: 'Free time voided',
+      freeTimeBody: 'The free time given {date} ({amount} of interest forgiven) will be voided.',
+      freeTimeOwed: 'That interest is owed again, and the due date goes back.',
+      freeTimeTakenBack: 'Forgiven interest owed again',
+      freeTimeSubmit: 'Void free time',
       errors: {
         validation_failed: 'Pick the payment and give a reason of at least 10 characters.',
         not_found: 'That payment is not on this ticket.',
@@ -2629,7 +2636,7 @@ export const en = {
         imported: 'This payment came from the old system and cannot be voided here.',
         online: 'This payment was made online. Refund the card in Stripe instead.',
         not_latest: 'Only the last payment on a ticket can be voided. Void the newer one first.',
-        free_time_after: 'Free time was given after this payment, so it can no longer be voided.',
+        free_time_after: 'Free time was given after this payment. Void the free time first.',
         loan_closed: 'This ticket is closed. Its payments can no longer be voided.',
         void_due_date_not_restored:
           'The payment was voided, but the due date did not go back. Reload the ticket and check it.',

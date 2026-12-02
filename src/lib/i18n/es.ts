@@ -2609,6 +2609,13 @@ export const es: Dictionary = {
       reasonHelp: 'Obligatorio. Mínimo 10 caracteres.',
       submit: 'Anular pago',
       submitting: 'Anulando…',
+      freeTimeTitle: 'Anular este tiempo gratis',
+      freeTimeButton: 'Anular tiempo gratis',
+      freeTimeEventLabel: 'Tiempo gratis anulado',
+      freeTimeBody: 'Se anulará el tiempo gratis dado el {date} ({amount} de interés perdonado).',
+      freeTimeOwed: 'Ese interés se debe otra vez y la fecha de vencimiento vuelve atrás.',
+      freeTimeTakenBack: 'Interés perdonado que se debe otra vez',
+      freeTimeSubmit: 'Anular tiempo gratis',
       errors: {
         validation_failed: 'Elige el pago y escribe un motivo de al menos 10 caracteres.',
         not_found: 'Ese pago no está en este boleto.',
@@ -2617,7 +2624,7 @@ export const es: Dictionary = {
         imported: 'Este pago viene del sistema anterior y no se puede anular aquí.',
         online: 'Este pago se hizo en línea. Reembolsa la tarjeta en Stripe.',
         not_latest: 'Solo se puede anular el último pago de un boleto. Anula primero el más reciente.',
-        free_time_after: 'Se dio tiempo gratis después de este pago, así que ya no se puede anular.',
+        free_time_after: 'Se dio tiempo gratis después de este pago. Anula primero el tiempo gratis.',
         loan_closed: 'Este boleto está cerrado. Sus pagos ya no se pueden anular.',
         void_due_date_not_restored:
           'El pago se anuló, pero la fecha de vencimiento no volvió. Recarga el boleto y revísalo.',

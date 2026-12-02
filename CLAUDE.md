@@ -374,6 +374,15 @@ Never kill node processes by image name — always by PID.
       time was given on top of it.
     - Owner / manager only (`voidPaymentAction`), with a reason. It moves
       no cash and refunds no card.
+    - **Free time is voided the same way** (patches/0187; Eddy, 2026-12-02):
+      ONE reversal row, `event_type 'extension'`, `interest_waived` NEGATED
+      (allowed only on a reversal), `new_due_date` = the date before it,
+      `previous_due_date` = its date; then the ticket's due date + status go
+      back (`restoreAfterVoid`, shared with the payment void). Rules in
+      `planFreeTimeVoid`: only the LAST thing done on the ticket, never an
+      imported one, never on a closed ticket. The Void button points at
+      `voidableEvent()` — the last standing payment OR free time.
+      `voidFreeTimeAction`, owner / chain_admin / manager, with a reason.
     - Every event that moves the due date writes `previous_due_date`.
 
 24. **The drawer's cash has ONE source: `loadDrawerCash`**
