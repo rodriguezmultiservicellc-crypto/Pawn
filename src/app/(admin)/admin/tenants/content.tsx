@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/context'
 import type { TenantType } from '@/types/database-aliases'
 import { switchTenantAction } from '@/lib/tenant-switch-action'
-import { convertToChainAction } from './convert-actions'
+import { convertToChainAction, copySetupAction } from './convert-actions'
 
 export type TenantRow = {
   id: string
@@ -48,6 +48,34 @@ export default function TenantsContent({
   const [converting, setConverting] = useState<{ id: string; hqName: string } | null>(null)
   const [convertMsg, setConvertMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [convertBusy, startConvert] = useTransition()
+  // Rule 51: copy setup from a sister branch (patches/0176).
+  const [copyInto, setCopyInto] = useState<{ id: string; from: string } | null>(null)
+  const siblingsOf = (id: string) => {
+    const me = tenants.find((r) => r.id === id)
+    return tenants.filter((r) => r.id !== id && r.tenant_type === 'shop' && !!me?.parent_tenant_id && r.parent_tenant_id === me.parent_tenant_id)
+  }
+  function copySetup() {
+    if (!copyInto?.from) {
+      setConvertMsg({ ok: false, text: tt.copyErrors.invalid })
+      return
+    }
+    const job = copyInto
+    setConvertMsg(null)
+    startConvert(async () => {
+      const res = await copySetupAction(job.from, job.id)
+      if (!res.ok) {
+        setConvertMsg({ ok: false, text: tt.copyErrors[res.error] })
+        return
+      }
+      const parts = Object.entries(res.counts)
+        .filter(([, n]) => n > 0)
+        .map(([k, n]) => `${n} ${tt.copyCounts[k as keyof typeof tt.copyCounts] ?? k}`)
+      setCopyInto(null)
+      setConvertMsg({ ok: true, text: `${tt.copied.replace('{name}', nameOf(job.id))} ${parts.join(' · ')}` })
+      router.refresh()
+    })
+  }
+
   function convert() {
     if (!converting) return
     const shop = converting
@@ -175,6 +203,46 @@ export default function TenantsContent({
         </div>
       ) : null}
 
+      {copyInto ? (
+        <div className="space-y-3 rounded-xl border border-gold/40 bg-gold/5 p-4">
+          <h2 className="font-display text-lg font-bold text-foreground">
+            {tt.copySetupTitle.replace('{name}', nameOf(copyInto.id))}
+          </h2>
+          <p className="max-w-3xl text-sm text-text-secondary">{tt.copySetupBody}</p>
+          <label className="block max-w-sm">
+            <span className="mb-1 block text-xs font-semibold text-text-secondary">{tt.copyFrom}</span>
+            <select
+              value={copyInto.from}
+              onChange={(e) => setCopyInto({ ...copyInto, from: e.target.value })}
+              className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm focus:border-blue focus:outline-none"
+            >
+              <option value="">—</option>
+              {siblingsOf(copyInto.id).map((r) => (
+                <option key={r.id} value={r.id}>{r.dba?.trim() || r.name}</option>
+              ))}
+            </select>
+          </label>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={copySetup}
+              disabled={convertBusy}
+              className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-50"
+            >
+              {convertBusy ? tt.copying : tt.copyGo}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCopyInto(null)}
+              disabled={convertBusy}
+              className="rounded-xl px-4 py-2 text-sm font-semibold text-muted hover:text-foreground"
+            >
+              {tt.cancel}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {convertMsg ? (
         <div className={`rounded-md border px-3 py-2 text-sm ${convertMsg.ok ? 'border-success/30 bg-success/5 text-success' : 'border-danger/30 bg-danger/5 text-danger'}`}>
           {convertMsg.text}
@@ -250,6 +318,19 @@ export default function TenantsContent({
                         className="rounded-md border border-gold/50 bg-gold/10 px-3 py-1 text-sm font-semibold text-navy hover:bg-gold/20"
                       >
                         {tt.makeChain}
+                      </button>
+                    ) : null}
+                    {tn.tenant_type === 'shop' && siblingsOf(tn.id).length ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConvertMsg(null)
+                          setConverting(null)
+                          setCopyInto({ id: tn.id, from: '' })
+                        }}
+                        className="rounded-md border border-border bg-card px-3 py-1 text-sm text-foreground hover:bg-background"
+                      >
+                        {tt.copySetup}
                       </button>
                     ) : null}
                     {tn.tenant_type === 'chain_hq' ? (

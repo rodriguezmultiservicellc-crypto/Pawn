@@ -11750,6 +11750,10 @@ export type Database = {
         Args: { p_actor: string; p_hq_name: string; p_shop_id: string }
         Returns: string
       }
+      tenant_copy_setup: {
+        Args: { p_actor: string; p_from: string; p_to: string }
+        Returns: Json
+      }
       tenant_grace_days: { Args: { p_tenant_id: string }; Returns: number }
       tenant_today: { Args: { p_tenant_id: string }; Returns: string }
       ticket_counter_highest_used: {

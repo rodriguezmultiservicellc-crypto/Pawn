@@ -60,7 +60,11 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 93 (2026-12-01, saved ~23:45 ET), items 785-796.
+  Last session:   Session 93 (2026-12-02, saved ~00:05 ET), items 785-797.
+                  LATEST (797): multi-store STEP 5 — "Copy setup from…" on a
+                  branch (patches/0176 APPLIED; dry run copied the TEST shop
+                  into a simulated branch and rolled back). ALL FIVE STEPS of
+                  the multi-store plan are built; no store converted yet.
                   LATEST (796): multi-store STEP 4 — "Make a chain" on Admin >
                   Tenants (patches/0175 APPLIED; the dry run converted the
                   TEST shop and rolled back). NO store has been converted.
@@ -76,7 +80,7 @@ OPERATION IN FLIGHT: none
                   dashboard + the chain-admin role fix (CLAUDE.md rule 51,
                   Eddy's decisions A-D there). No migration.
                   NEXT: Eddy decides when to press "Make a chain" on Eddy's
-                  Jewelers; step 5 copy setup to a new store.
+                  Jewelers; pricing per location (D) still open.
                   ADMIN CONSOLE like Luna Azul's (fb8e28b): /admin dashboard
                   + AdminSidebar, /admin/landing-pages, /admin/announcements
                   (staff bell + banner + /announcements), /admin/contact,
@@ -1153,6 +1157,22 @@ sessions are there.)
        active standalone stores (HQ name, default "<store> HQ"), "under
        <HQ>" on branches, "Add a branch" on HQs → New tenant with the HQ and
        type Shop picked (?parent=).
+  797. COPY SETUP TO A BRANCH (step 5, patches/0176 tenant_copy_setup,
+       service role only; Admin > Tenants "Copy setup from…" on a branch
+       with sisters → pick the branch → counts shown). Explicit settings
+       column list (no accounts / logins / place-specific columns, no
+       default_tax_rate) + loan rates, tax lines, layaway terms, tag layouts
+       (copied defaults become the target's), repair stages, bench
+       materials, vendors, metal adjustments, pawn categories (parents then
+       children by parent slug), message templates, automatic messages;
+       update matching / add missing, never delete; audit row with counts.
+       [BUG found in the dry run] one-letter variables T / F collided with
+       table aliases t (column reference "t" is ambiguous) → v_src / v_dst.
+       Dry run (rolled back): TEST shop → chain → new empty branch → copy:
+       2 loan rates, 2 tax lines (7.5% = 7.5%), 2 layaway terms, 3 tag
+       layouts, 23 categories, 138 templates, 6 metal adjustments, 1 vendor,
+       2 bench materials; a second copy added nothing; copying into the HQ
+       refused (copy_setup_not_same_chain).
 
 ================================================================================
 PENDING — NEXT UP
@@ -1166,7 +1186,8 @@ PENDING — NEXT UP
     shop scan the ID of a real-shop customer → "Bring over" → check the copy
     (name, ID, ID scan image; no notes / credit). Step 4: Eddy presses
     Admin > Tenants > "Make a chain" on Eddy's Jewelers when he is ready
-    (could try the TEST shop first). Then step 5 — copy setup to a new store.
+    (could try the TEST shop first); then "Add a branch" + "Copy setup
+    from…" for a new location. Pricing per location (decision D) is open.
     SESSION 93: Eddy opens /admin (dashboard) and clicks through Landing
     pages, Announcements (publish a test one aimed at the TEST shop 1abc8070
     and check the bell + banner there, then delete it), Contact (fill phone /

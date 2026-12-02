@@ -1031,7 +1031,19 @@ Never kill node processes by image name — always by PID.
       Never flip tenant_type / parent_tenant_id by hand. "Add a branch" on
       an HQ opens New tenant with the HQ picked; the multi_shop plan gate
       reads the HQ's plan (pricing undecided — use the override for now).
-    - Still to build: copy setup to a new store.
+    - **A branch's setup is copied ONLY through `tenant_copy_setup()`**
+      (patches/0176, Admin > Tenants > "Copy setup from…" on a branch,
+      superadmin): both stores branches of the SAME chain; one transaction;
+      matching rows updated, others added, nothing deleted. Settings copy an
+      EXPLICIT column list (`v_cols`) — a new settings column is NOT copied
+      until added there, and never add an account / login / place-specific
+      column (LeadsOnline, Twilio, Stripe / reader / tips, Resend, Zelle
+      recipient, Google, sister sharing) or default_tax_rate (trigger-owned).
+      Also copied: loan rates, tax lines, layaway terms, tag layouts, repair
+      stages, bench materials (no balances), vendors, metal adjustments, pawn
+      categories (parents first), message templates, automatic messages.
+      Variables in that function are v_src / v_dst — a one-letter name
+      collides with a table alias (SQL is case-insensitive).
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN
