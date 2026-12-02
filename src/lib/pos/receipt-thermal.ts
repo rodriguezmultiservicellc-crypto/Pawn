@@ -79,6 +79,27 @@ export function center(text: string, width: number): string[] {
 }
 
 /**
+ * A line printed at DOUBLE size (thermalReceiptPage draws it at 2× the font):
+ * the text is centered in half the width, so the doubled line still spans
+ * the roll. Marked by a leading control character no other line can carry.
+ */
+export const BIG_LINE = '\u0001'
+export function bigLine(text: string, width: number): string {
+  const half = Math.floor(width / 2)
+  return `${BIG_LINE}${center(text.slice(0, half), half)[0] ?? ''}`
+}
+
+/**
+ * The amount still owed, the number the customer needs most: its label
+ * centered in capitals, the amount below it at double size, boxed between
+ * heavy rules. Sale / layaway receipt and the combined layaway receipt.
+ */
+export function bigBalance(label: string, amount: number, width: number): string[] {
+  const heavy = '='.repeat(width)
+  return [heavy, ...center(label.toUpperCase(), width), bigLine(money(amount), width), heavy]
+}
+
+/**
  * Label on the left, value flush right. When both do not fit on one line,
  * the label wraps and the value goes right-aligned on the last label line
  * (or a line of its own).
@@ -320,14 +341,10 @@ export function thermalReceiptLines(data: SaleReceiptDoc, width: number = THERMA
     if ((p.tip ?? 0) > 0) push(...row(bi(en.tip, es.tip), money(p.tip ?? 0), W))
   }
   push(...row(bi(en.totals.paid, es.totals.paid), money(data.paid_total), W))
-  // What is still owed: boxed between heavy rules, in capitals, so it is the
-  // first thing read on a strip of plain text.
+  // What is still owed: boxed between heavy rules, the amount at double
+  // size, so it is the first thing read on a strip of plain text.
   const owed = balanceOwed(data)
-  if (owed) {
-    push(heavy)
-    push(...row(bi(owed.en, owed.es).toUpperCase(), money(owed.amount), W))
-    push(heavy)
-  }
+  if (owed) push(...bigBalance(bi(owed.en, owed.es), owed.amount, W))
 
   // ── Layaway terms
   if (terms) {

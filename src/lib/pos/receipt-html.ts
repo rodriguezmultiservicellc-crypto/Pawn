@@ -17,6 +17,7 @@ import { reportColors } from '@/lib/tokens'
 import type { SaleReceiptDoc } from './receipt-data'
 import type { ReceiptFormat } from './receipt-format'
 import {
+  BIG_LINE,
   THERMAL_WIDTH,
   bi,
   cardDetail,
@@ -80,7 +81,11 @@ function thermalHtml(data: SaleReceiptDoc, title: string): string {
  * shop's logo (patches/0150), when it has one, prints centered above it.
  */
 export function thermalReceiptPage(title: string, lines: ReadonlyArray<string>, logo?: string | null): string {
-  const text = lines.map(e).join('\n')
+  // A BIG_LINE prints at double size (bigLine: half the columns, so it still
+  // fits the roll).
+  const text = lines
+    .map((l) => (l.startsWith(BIG_LINE) ? `<span class="big">${e(l.slice(BIG_LINE.length))}</span>` : e(l)))
+    .join('\n')
   // A monospace glyph is ~0.6em wide, so 40 columns ≈ 24em. Sizing the font
   // off the page width (vw = the printable width when printing) makes the
   // 40 columns fill whatever roll the driver reports, capped so a wide
@@ -91,6 +96,7 @@ pre{margin:0;padding:0;white-space:pre;overflow:hidden;
 font-family:"Courier New",Courier,"Lucida Console",monospace;
 font-size:min(calc(100vw / ${(THERMAL_WIDTH * 0.6 + 0.6).toFixed(1)}), 14px);
 line-height:1.2;color:#000;font-weight:600}
+.big{font-size:2em;line-height:1.15;font-weight:800}
 .feed{height:12mm}
 .logo{display:block;margin:0 auto 1.5mm;height:16mm;width:auto;max-width:50%;object-fit:contain;filter:grayscale(1)}`
   return receiptPage(title, css, `${logoImgHtml(logo)}<pre>${text}</pre><div class="feed"></div>`)

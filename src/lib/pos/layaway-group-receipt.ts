@@ -18,7 +18,7 @@ import { reportColors } from '@/lib/tokens'
 import { LETTER_CSS, shopLines, type PaymentReceiptDoc } from '@/lib/pawn/payment-receipt'
 import { escapeHtml, receiptPage, thermalReceiptPage } from './receipt-html'
 import type { ReceiptFormat } from './receipt-format'
-import { THERMAL_WIDTH, bi, center, money, paymentLabel, row, shopDateTime, wrap } from './receipt-thermal'
+import { THERMAL_WIDTH, bi, bigBalance, center, money, paymentLabel, row, shopDateTime, wrap } from './receipt-thermal'
 
 export type LayawayGroupReceiptLine = {
   layaway_number: string
@@ -81,6 +81,8 @@ function rows(doc: LayawayGroupReceiptDoc) {
           [L('paidToDate'), money(l.paid_to_date)],
           [L('balance'), money(balance)],
         ] as Array<[string, string]>,
+        // The thermal receipt prints this one large (bigBalance), not in `after`.
+        balance,
         paidOff: balance <= 0 && !l.voided ? L('paidOff') : null,
         voided: l.voided ? L('voided') : null,
       }
@@ -110,7 +112,9 @@ export function layawayGroupReceiptLines(doc: LayawayGroupReceiptDoc, width: num
     for (const it of s.items) out.push(...wrap(`  ${it}`, W))
     out.push(rule)
     out.push(...row(s.paid[0], s.paid[1], W))
-    for (const [l, v] of s.after) out.push(...row(l, v, W))
+    const balanceLabel = r.L('balance')
+    for (const [l, v] of s.after) if (l !== balanceLabel) out.push(...row(l, v, W))
+    if (s.balance > 0 && !s.voided) out.push(...bigBalance(balanceLabel, s.balance, W))
     if (s.paidOff) out.push(...center(s.paidOff.toUpperCase(), W))
     if (s.voided) out.push(...center(`*** ${s.voided} ***`, W))
   }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { en } from '@/lib/i18n/en'
 import { es } from '@/lib/i18n/es'
 import type { SaleReceiptDoc } from './receipt-data'
-import { bi, center, row, thermalReceiptLines, wrap } from './receipt-thermal'
+import { BIG_LINE, bi, center, row, thermalReceiptLines, wrap } from './receipt-thermal'
 import { escapeHtml, saleReceiptHtml } from './receipt-html'
 
 function doc(over: Partial<SaleReceiptDoc> = {}): SaleReceiptDoc {
@@ -169,6 +169,15 @@ describe('layaway receipt', () => {
     expect(lines.filter((l) => l.toUpperCase().includes(label))).toHaveLength(1)
     // Before the terms block, not buried inside it.
     expect(at).toBeLessThan(lines.findIndex((l) => l.includes(en.pos.print.layaway.terms.toUpperCase())))
+
+    // The amount is its own DOUBLE-SIZE line (half the columns), right under the label.
+    expect(lines[at + 1].startsWith(BIG_LINE)).toBe(true)
+    expect(lines[at + 1].slice(BIG_LINE.length).trim()).toBe('$290.00')
+    expect(lines[at + 1].length - BIG_LINE.length).toBeLessThanOrEqual(20)
+    const thermal = saleReceiptHtml(lay, 'thermal')
+    expect(thermal).toContain('<span class="big">')
+    expect(thermal).toContain('$290.00</span>')
+    expect(thermal).not.toContain(BIG_LINE)
 
     const html = saleReceiptHtml(lay, 'letter')
     expect(html.match(/class="balance"/g)).toHaveLength(1)
