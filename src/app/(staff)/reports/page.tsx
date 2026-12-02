@@ -1,6 +1,8 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { resolveReportScope } from '@/lib/reports/tenant-scope'
+import { loadPortfolioScope } from '@/lib/portfolio/server'
+import { PORTFOLIO_MIN_STORES } from '@/lib/portfolio/scope'
 import ReportsLanding from './content'
 
 /**
@@ -10,7 +12,7 @@ import ReportsLanding from './content'
  *   - Pawn Aging / Loan Activity: gated on `has_pawn`.
  *   - Sales Summary / Daily Register: gated on `has_retail`.
  *   - Repair Tickets: gated on `has_repair`.
- *   - Cross-Shop Rollup: gated on tenant_type === 'chain_hq'.
+ *   - Stores side by side: the person runs 2+ stores (loadPortfolioScope, rule 51).
  */
 export default async function ReportsLandingPage() {
   const ctx = await getCtx()
@@ -39,5 +41,6 @@ export default async function ReportsLandingPage() {
         has_retail: tenant?.has_retail ?? false,
       }
 
-  return <ReportsLanding modules={modules} isChainHq={scope.isChainHq} />
+  const stores = await loadPortfolioScope(ctx.userId)
+  return <ReportsLanding modules={modules} multiStore={stores.length >= PORTFOLIO_MIN_STORES} />
 }

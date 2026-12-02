@@ -1000,10 +1000,14 @@ Never kill node processes by image name — always by PID.
       those ids are queried (admin client after that). Each store's
       numbers use ITS timezone and page past 1,000 rows (`loadStoreSnapshot`,
       `src/lib/portfolio/`).
-    - Still to build: side-by-side reports (replace `/reports/cross-shop`,
-      which does NOT page past 1,000 rows and counts original principal),
-      bring a customer over from a sister store, convert a standalone shop
-      into a chain, copy setup to a new store.
+    - "Stores side by side" is `/reports/cross-shop` (+ CSV / PDF): the same
+      store list, the chosen dates in each store's timezone, and the
+      same-length period before (`priorRange`, `change` in
+      `src/lib/portfolio/compare.ts`). /all-stores and this report count
+      through ONE set of queries (`src/lib/portfolio/queries.ts`) — never a
+      second way to add up sales, interest, pawns or principal out.
+    - Still to build: bring a customer over from a sister store, convert a
+      standalone shop into a chain, copy setup to a new store.
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

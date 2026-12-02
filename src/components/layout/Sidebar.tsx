@@ -98,7 +98,6 @@ const COLLECTIONS_ROLES = new Set<TenantRole>(['owner', 'manager', 'chain_admin'
 const COUNT_ROLES = new Set<TenantRole>(['owner', 'manager', 'chain_admin', 'pawn_clerk'])
 const SETTINGS_ROLES = new Set<TenantRole>(['owner', 'manager', 'chain_admin'])
 const BILLING_ROLES = new Set<TenantRole>(['owner', 'chain_admin'])
-const LOYALTY_ROLES = new Set<TenantRole>(['owner', 'chain_admin'])
 /** Who works the bench (repair timer roles). */
 const MY_JOBS_ROLES = new Set<TenantRole>(['owner', 'manager', 'repair_tech', 'chain_admin'])
 /** Who issues bench materials to the technicians (patches/0136). */
@@ -236,7 +235,6 @@ export function Sidebar({
   const canSeeCollections = !!tenantRole && COLLECTIONS_ROLES.has(tenantRole)
   const canSeeSettings = !!tenantRole && SETTINGS_ROLES.has(tenantRole)
   const canSeeBilling = !!tenantRole && BILLING_ROLES.has(tenantRole)
-  const canSeeLoyalty = !!tenantRole && LOYALTY_ROLES.has(tenantRole)
   const canSeeCounts = !!tenantRole && COUNT_ROLES.has(tenantRole)
   const canSeeMyJobs = !!tenantRole && MY_JOBS_ROLES.has(tenantRole)
   const canSeeBenchStock = !!tenantRole && BENCH_STOCK_ROLES.has(tenantRole)
@@ -666,13 +664,6 @@ export function Sidebar({
       label: t.nav.team,
       icon: <UsersThree size={18} weight="regular" />,
       visible: canSeeAudit, // owner / chain_admin / manager
-    },
-    {
-      kind: 'item',
-      href: '/settings/store-credit',
-      label: t.nav.storeCredit,
-      icon: <Wallet size={18} weight="regular" />,
-      visible: canSeeLoyalty,
     },
     {
       kind: 'item',

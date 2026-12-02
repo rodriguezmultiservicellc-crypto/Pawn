@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import { ArrowRight, Storefront } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { formatMoney, formatNumber } from '@/lib/format/money'
@@ -61,6 +62,9 @@ export default function AllStoresContent({
         <h1 className="font-display text-2xl font-bold text-foreground">{a.title}</h1>
         <p className="mt-1 text-sm text-muted">{a.subtitle}</p>
         {someManaged ? <p className="mt-1 text-xs text-muted">{a.managerNote}</p> : null}
+        <Link href="/reports/cross-shop" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-blue hover:underline">
+          {t.reports.crossShop.title} <ArrowRight size={12} weight="bold" />
+        </Link>
       </header>
 
       {error ? <div className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm text-danger">{error}</div> : null}

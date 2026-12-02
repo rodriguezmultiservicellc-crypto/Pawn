@@ -1,70 +1,62 @@
 import { getCtx } from '@/lib/supabase/ctx'
-import { resolveReportScope } from '@/lib/reports/tenant-scope'
-import { getCrossShopRollup, type CrossShopRow } from '@/lib/reports/cross-shop'
-import {
-  csvResponse,
-  parseRange,
-  rowsToCsv,
-  type CsvColumn,
-} from '@/lib/reports/http'
-import { loadTenantRules } from '@/lib/jurisdictions/load'
+import { csvResponse, rowsToCsv, type CsvColumn } from '@/lib/reports/http'
+import { loadPortfolioScope } from '@/lib/portfolio/server'
+import { PORTFOLIO_MIN_STORES } from '@/lib/portfolio/scope'
+import { loadStoreRollup, rollupRange, type StoreRollupRow } from '@/lib/portfolio/rollup'
+import { change, PERIOD_METRICS } from '@/lib/portfolio/compare'
 import { logAudit } from '@/lib/audit'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-const COLUMNS: ReadonlyArray<CsvColumn<CrossShopRow>> = [
-  { header: 'tenant_id', value: 'tenant_id' },
-  { header: 'tenant_name', value: 'tenant_name' },
-  { header: 'active_loans', value: 'active_loans' },
-  { header: 'loans_principal_outstanding', value: 'loans_principal_outstanding' },
-  { header: 'redemptions_in_range', value: 'redemptions_in_range' },
-  { header: 'forfeitures_in_range', value: 'forfeitures_in_range' },
-  { header: 'interest_income_in_range', value: 'interest_income_in_range' },
-  { header: 'sales_count_in_range', value: 'sales_count_in_range' },
-  { header: 'sales_total_in_range', value: 'sales_total_in_range' },
-  { header: 'repair_tickets_in_range', value: 'repair_tickets_in_range' },
-  { header: 'inventory_units_sold_in_range', value: 'inventory_units_sold_in_range' },
-  { header: 'inventory_revenue_in_range', value: 'inventory_revenue_in_range' },
+/**
+ * Stores side by side — CSV (rule 51). Per metric: the period, the period
+ * before, and the change (fraction). The person's own stores only
+ * (loadPortfolioScope).
+ */
+type Row = Pick<StoreRollupRow, 'name' | 'current' | 'prior' | 'openLoans' | 'principalOut'> & { id: string }
+
+const round4 = (v: number) => Math.round(v * 10000) / 10000
+
+const COLUMNS: ReadonlyArray<CsvColumn<Row>> = [
+  { header: 'store_id', value: 'id' },
+  { header: 'store', value: 'name' },
+  ...PERIOD_METRICS.flatMap((m): CsvColumn<Row>[] => [
+    { header: m, value: (r) => round4(r.current[m]) },
+    { header: `${m}_prior`, value: (r) => round4(r.prior[m]) },
+    {
+      header: `${m}_change`,
+      value: (r) => {
+        const c = change(r.current[m], r.prior[m])
+        return c === null ? '' : round4(c)
+      },
+    },
+  ]),
+  { header: 'open_pawns_now', value: 'openLoans' },
+  { header: 'principal_out_now', value: (r) => round4(r.principalOut) },
 ]
 
 export async function GET(req: Request) {
   const ctx = await getCtx()
   if (!ctx) return new Response('unauthorized', { status: 401 })
-  if (!ctx.tenantId) return new Response('no_tenant', { status: 403 })
-
-  const scope = await resolveReportScope({
-    supabase: ctx.supabase,
-    tenantId: ctx.tenantId,
-  })
-  if (!scope.isChainHq) return new Response('forbidden', { status: 403 })
+  const stores = await loadPortfolioScope(ctx.userId)
+  if (stores.length < PORTFOLIO_MIN_STORES) return new Response('forbidden', { status: 403 })
 
   const url = new URL(req.url)
-  const range = parseRange(url.searchParams, (await loadTenantRules(ctx.supabase, ctx.tenantId)).timezone)
+  const range = rollupRange(stores, url.searchParams.get('from'), url.searchParams.get('to'))
+  const result = await loadStoreRollup(stores, range.from, range.to)
+  const rows: Row[] = [...result.rows, { id: 'all', name: 'All stores', ...result.total }]
 
-  const result = await getCrossShopRollup({
-    supabase: ctx.supabase,
-    hqTenantId: ctx.tenantId,
-    range,
-  })
+  if (ctx.tenantId) {
+    await logAudit({
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      action: 'export',
+      tableName: 'tenants',
+      recordId: ctx.tenantId,
+      changes: { report: 'cross-shop', format: 'csv', from: range.from, to: range.to, stores: stores.map((s) => s.id) },
+    })
+  }
 
-  await logAudit({
-    tenantId: ctx.tenantId,
-    userId: ctx.userId,
-    action: 'export',
-    tableName: 'tenants',
-    recordId: ctx.tenantId,
-    changes: {
-      report: 'cross-shop',
-      format: 'csv',
-      from: range.from,
-      to: range.to,
-      row_count: result.rows.length,
-    },
-  })
-
-  return csvResponse(
-    `cross-shop-${range.from}_to_${range.to}.csv`,
-    rowsToCsv(result.rows, COLUMNS),
-  )
+  return csvResponse(`stores-side-by-side-${range.from}_to_${range.to}.csv`, rowsToCsv(rows, COLUMNS))
 }

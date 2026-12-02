@@ -1,122 +1,92 @@
 'use client'
 
+import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/context'
 import { ReportPageShell } from '@/components/reports/ReportPageShell'
-import { ReportTable, type ReportColumn } from '@/components/reports/ReportTable'
-import { formatMoney } from '@/lib/format/money'
-import type { CrossShopRow } from '@/lib/reports/cross-shop'
+import { formatMoney, formatNumber } from '@/lib/format/money'
+import { change, MONEY_METRICS, PERIOD_METRICS, type PeriodMetric, type PeriodValues } from '@/lib/portfolio/compare'
+import type { StoreRollupRow } from '@/lib/portfolio/rollup'
+
+type Total = Omit<StoreRollupRow, 'id' | 'name'>
 
 export default function CrossShopContent({
   from,
   to,
+  priorFrom,
+  priorTo,
   rows,
-  totals,
+  total,
 }: {
   from: string
   to: string
-  rows: CrossShopRow[]
-  totals: Record<string, number>
+  priorFrom: string
+  priorTo: string
+  rows: StoreRollupRow[]
+  total: Total
 }) {
   const { t } = useI18n()
-  const c = t.reports.crossShop.columns
-  const tt = t.reports.crossShop.totals
+  const c = t.reports.crossShop
+  const fmt = (m: PeriodMetric, v: number) => (MONEY_METRICS.has(m) ? formatMoney(v) : formatNumber(v))
 
-  const columns: ReportColumn<CrossShopRow>[] = [
-    { key: 'shop', header: c.shop, render: (r) => r.tenant_name },
-    {
-      key: 'active',
-      header: c.activeLoans,
-      align: 'right',
-      mono: true,
-      render: (r) => String(r.active_loans),
-    },
-    {
-      key: 'principal',
-      header: c.principalOutstanding,
-      align: 'right',
-      mono: true,
-      render: (r) => formatMoney(r.loans_principal_outstanding),
-    },
-    {
-      key: 'red',
-      header: c.redemptions,
-      align: 'right',
-      mono: true,
-      render: (r) => String(r.redemptions_in_range),
-    },
-    {
-      key: 'forf',
-      header: c.forfeitures,
-      align: 'right',
-      mono: true,
-      render: (r) => String(r.forfeitures_in_range),
-    },
-    {
-      key: 'int',
-      header: c.interestIncome,
-      align: 'right',
-      mono: true,
-      render: (r) => formatMoney(r.interest_income_in_range),
-    },
-    {
-      key: 'salesCt',
-      header: c.salesCount,
-      align: 'right',
-      mono: true,
-      render: (r) => String(r.sales_count_in_range),
-    },
-    {
-      key: 'salesTot',
-      header: c.salesTotal,
-      align: 'right',
-      mono: true,
-      render: (r) => formatMoney(r.sales_total_in_range),
-    },
-    {
-      key: 'rep',
-      header: c.repairTickets,
-      align: 'right',
-      mono: true,
-      render: (r) => String(r.repair_tickets_in_range),
-    },
-    {
-      key: 'units',
-      header: c.unitsSold,
-      align: 'right',
-      mono: true,
-      render: (r) => String(r.inventory_units_sold_in_range),
-    },
-    {
-      key: 'invRev',
-      header: c.inventoryRevenue,
-      align: 'right',
-      mono: true,
-      render: (r) => formatMoney(r.inventory_revenue_in_range),
-    },
+  const tiles = [
+    { label: c.metric.salesNet, value: formatMoney(total.current.salesNet) },
+    { label: c.metric.interest, value: formatMoney(total.current.interest) },
+    { label: c.metric.pawnsPrincipal, value: formatMoney(total.current.pawnsPrincipal) },
+    { label: c.principalOut, value: formatMoney(total.principalOut) },
   ]
 
-  const totalsTiles = [
-    { label: tt.activeLoans, value: String(totals.active_loans ?? 0) },
-    {
-      label: tt.principalOutstanding,
-      value: formatMoney(totals.loans_principal_outstanding ?? 0),
-    },
-    { label: tt.salesTotal, value: formatMoney(totals.sales_total ?? 0) },
-    {
-      label: tt.interestIncome,
-      value: formatMoney(totals.interest_income ?? 0),
-    },
-  ]
+  const Cell = ({ m, cur, prior, strong }: { m: PeriodMetric; cur: PeriodValues; prior: PeriodValues; strong?: boolean }) => {
+    const d = change(cur[m], prior[m])
+    return (
+      <td className="px-3 py-2 text-right align-top">
+        <div className={`font-mono ${strong ? 'font-bold' : ''}`}>{fmt(m, cur[m])}</div>
+        <div className="font-mono text-[11px] text-muted" title={`${c.prior}: ${fmt(m, prior[m])}`}>
+          {d === null ? '—' : `${d >= 0 ? '+' : ''}${Math.round(d * 100)}%`}
+        </div>
+      </td>
+    )
+  }
 
   return (
-    <ReportPageShell
-      title={t.reports.landing.crossShop.title}
-      slug="cross-shop"
-      from={from}
-      to={to}
-      totals={totalsTiles}
-    >
-      <ReportTable rows={rows} columns={columns} />
+    <ReportPageShell title={c.title} slug="cross-shop" from={from} to={to} totals={tiles}>
+      <p className="text-xs text-muted">
+        {c.compareNote.replace('{from}', priorFrom).replace('{to}', priorTo)}{' '}
+        <Link href="/all-stores" className="text-blue hover:underline">{t.nav.allStores}</Link>
+      </p>
+      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <table className="w-full min-w-[1100px] text-sm">
+          <thead>
+            <tr className="border-b border-border bg-background/50 text-[11px] uppercase tracking-wide text-muted">
+              <th className="px-3 py-2.5 text-left font-semibold">{c.store}</th>
+              {PERIOD_METRICS.map((m) => (
+                <th key={m} className="px-3 py-2.5 text-right font-semibold">{c.metric[m]}</th>
+              ))}
+              <th className="px-3 py-2.5 text-right font-semibold">{c.openLoans}</th>
+              <th className="px-3 py-2.5 text-right font-semibold">{c.principalOut}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td className="px-3 py-2 align-top font-semibold text-foreground">{r.name}</td>
+                {PERIOD_METRICS.map((m) => (
+                  <Cell key={m} m={m} cur={r.current} prior={r.prior} />
+                ))}
+                <td className="px-3 py-2 text-right align-top font-mono">{formatNumber(r.openLoans)}</td>
+                <td className="px-3 py-2 text-right align-top font-mono">{formatMoney(r.principalOut)}</td>
+              </tr>
+            ))}
+            <tr className="bg-background/50">
+              <td className="px-3 py-2 align-top font-bold text-foreground">{c.total}</td>
+              {PERIOD_METRICS.map((m) => (
+                <Cell key={m} m={m} cur={total.current} prior={total.prior} strong />
+              ))}
+              <td className="px-3 py-2 text-right align-top font-mono font-bold">{formatNumber(total.openLoans)}</td>
+              <td className="px-3 py-2 text-right align-top font-mono font-bold">{formatMoney(total.principalOut)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </ReportPageShell>
   )
 }

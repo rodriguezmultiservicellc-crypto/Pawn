@@ -33,10 +33,10 @@ type CardDef = {
 
 export default function ReportsLanding({
   modules,
-  isChainHq,
+  multiStore,
 }: {
   modules: Modules
-  isChainHq: boolean
+  multiStore: boolean
 }) {
   const { t } = useI18n()
 
@@ -111,7 +111,7 @@ export default function ReportsLanding({
       href: '/reports/cross-shop',
       icon: <Buildings size={20} weight="regular" />,
       title: 'crossShop',
-      visible: isChainHq,
+      visible: multiStore,
     },
   ]
 

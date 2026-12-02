@@ -60,15 +60,17 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 93 (2026-12-01, saved ~23:10 ET), items 785-792.
+  Last session:   Session 93 (2026-12-01, saved ~23:20 ET), items 785-794.
+                  LATEST (793-794): multi-store STEP 2 done — Stores side by
+                  side (/reports/cross-shop) rebuilt on shared paged queries
+                  with the period before; Store credit off the sidebar (it is
+                  in Settings).
                   LATEST (791-792): MULTI-STORE step 1 — /all-stores
                   dashboard + the chain-admin role fix (CLAUDE.md rule 51,
                   Eddy's decisions A-D there). No migration.
-                  NEXT: step 2 side-by-side reports (rebuild
-                  /reports/cross-shop on loadStoreSnapshot-style paged
-                  queries), then step 3 bring a customer over from a sister
-                  store, step 4 convert Eddy's Jewelers into a chain, step 5
-                  copy setup to a new store.
+                  NEXT: step 3 bring a customer over from a sister store,
+                  step 4 convert Eddy's Jewelers into a chain, step 5 copy
+                  setup to a new store.
                   ADMIN CONSOLE like Luna Azul's (fb8e28b): /admin dashboard
                   + AdminSidebar, /admin/landing-pages, /admin/announcements
                   (staff bell + banner + /announcements), /admin/contact,
@@ -1099,6 +1101,21 @@ sessions are there.)
        reload). Sidebar "All stores" only for 2+ stores. Live read-only
        check on Eddy's Jewelers: 66 open pawns, $39,421.48 principal out,
        ~6 s. tsc / eslint / 1641 tests / build green.
+  793. STORES SIDE BY SIDE (step 2). /reports/cross-shop rebuilt: stores
+       from loadPortfolioScope (2+ stores, not only an active HQ), each store
+       reads the dates in its own timezone, 11 period metrics (net sales,
+       sales, interest, pawns written + amount lent, redeemed, forfeited,
+       buys + paid, repairs taken in, pieces sold) each with the % change
+       against the same-length period before (priorRange / change, tested),
+       plus open pawns + principal out now; All stores total row. CSV has
+       current / prior / change per metric; PDF current with %. [BUG] fixed
+       by the rebuild: the old rollup stopped at 1,000 rows and showed the
+       ORIGINAL principal as "outstanding". src/lib/reports/cross-shop.ts
+       removed; /all-stores and the report share src/lib/portfolio/queries.ts.
+       Reports landing shows the card for 2+ stores; All stores links to it.
+  794. STORE CREDIT OFF THE SIDEBAR (Eddy). Settings already has its card
+       (owner / chain_admin, same people as before); removed the sidebar
+       item, its unused role set and the nav.storeCredit key.
 
 ================================================================================
 PENDING — NEXT UP
@@ -1106,9 +1123,9 @@ PENDING — NEXT UP
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
-    MULTI-STORE (rule 51): Eddy opens "All stores" (he owns the real shop
-    and the TEST shop, so he sees two cards) and checks the numbers; then
-    build step 2 (side-by-side reports replacing /reports/cross-shop).
+    MULTI-STORE (rule 51): Eddy opens "All stores" and Reports > Stores side
+    by side (he owns the real shop and the TEST shop); then step 3 — bring a
+    customer over from a sister store (copy identity + ID only).
     SESSION 93: Eddy opens /admin (dashboard) and clicks through Landing
     pages, Announcements (publish a test one aimed at the TEST shop 1abc8070
     and check the bell + banner there, then delete it), Contact (fill phone /

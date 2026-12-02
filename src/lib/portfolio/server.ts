@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { allRows } from '@/lib/reports/all-rows'
 import { reportBounds, reportToday } from '@/lib/reports/range'
 import { periodDates, portfolioStores, type PortfolioStore, type TenantLite } from './scope'
+import { countedSales, loanEventTotals, openPawnBook, pawnsWritten } from './queries'
 
 /**
  * /all-stores reads (the multi-store dashboard). Every read is the admin
@@ -11,10 +12,6 @@ import { periodDates, portfolioStores, type PortfolioStore, type TenantLite } fr
  * store cookie is never trusted for which stores are shown, and only the
  * ids it returns are ever queried.
  */
-
-const OPEN_LOAN = ['active', 'extended', 'partial_paid'] as const
-const COUNTED_SALE = ['completed', 'partial_returned', 'fully_returned'] as const
-const CLOSED_REPAIR = '("picked_up","abandoned","voided")'
 
 export async function loadPortfolioScope(userId: string): Promise<PortfolioStore[]> {
   const admin = createAdminClient()
@@ -68,73 +65,17 @@ export async function loadStoreSnapshot(store: PortfolioStore, now = new Date())
   const day = reportBounds({ from: p.today, to: p.today, timezone: tz })
   const id = store.id
 
-  const [sales, openLoans, paidOnOpen, interest, pawns, repairs, layaways, items] = await Promise.all([
-    allRows<{ total: number | string; returned_total: number | string | null; completed_at: string }>('sales', (from, to) =>
-      admin
-        .from('sales')
-        .select('total, returned_total, completed_at')
-        .eq('tenant_id', id)
-        .is('deleted_at', null)
-        .in('status', [...COUNTED_SALE])
-        .gte('completed_at', year.fromIso)
-        .lt('completed_at', year.toExclusiveIso)
-        .order('id')
-        .range(from, to),
-    ),
-    allRows<{ principal: number | string }>('loans', (from, to) =>
-      admin
-        .from('loans')
-        .select('principal')
-        .eq('tenant_id', id)
-        .is('deleted_at', null)
-        .in('status', [...OPEN_LOAN])
-        .order('id')
-        .range(from, to),
-    ),
-    // Principal already paid back on the open loans (reversal rows carry
-    // negative money, so adding the raw rows nets a voided payment out).
-    allRows<{ principal_paid: number | string | null }>('loan_events', (from, to) =>
-      admin
-        .from('loan_events')
-        .select('principal_paid, loans!inner(status, deleted_at)')
-        .eq('tenant_id', id)
-        .in('loans.status', [...OPEN_LOAN])
-        .is('loans.deleted_at', null)
-        .order('id')
-        .range(from, to),
-    ),
-    // Interest earned this month: every interest_paid row, never filtered to
-    // > 0 (a refund of unused interest is a negative row — rule 18).
-    allRows<{ interest_paid: number | string | null }>('loan_events', (from, to) =>
-      admin
-        .from('loan_events')
-        .select('interest_paid')
-        .eq('tenant_id', id)
-        .gte('occurred_at', month.fromIso)
-        .lt('occurred_at', month.toExclusiveIso)
-        .order('id')
-        .range(from, to),
-    ),
-    // Pawns written in Sol Pawn this month (imported tickets are history).
-    allRows<{ principal: number | string }>('loans', (from, to) =>
-      admin
-        .from('loans')
-        .select('principal')
-        .eq('tenant_id', id)
-        .is('deleted_at', null)
-        .is('legacy_ref', null)
-        .neq('status', 'voided')
-        .gte('created_at', month.fromIso)
-        .lt('created_at', month.toExclusiveIso)
-        .order('id')
-        .range(from, to),
-    ),
+  const [sales, book, events, pawns, repairs, layaways, items] = await Promise.all([
+    countedSales(admin, id, year.fromIso, year.toExclusiveIso),
+    openPawnBook(admin, id),
+    loanEventTotals(admin, id, month.fromIso, month.toExclusiveIso),
+    pawnsWritten(admin, id, month.fromIso, month.toExclusiveIso),
     admin
       .from('repair_tickets')
       .select('id', { count: 'exact', head: true })
       .eq('tenant_id', id)
       .is('deleted_at', null)
-      .not('status', 'in', CLOSED_REPAIR),
+      .not('status', 'in', '("picked_up","abandoned","voided")'),
     allRows<{ balance_remaining: number | string }>('layaways', (from, to) =>
       admin
         .from('layaways')
@@ -157,19 +98,17 @@ export async function loadStoreSnapshot(store: PortfolioStore, now = new Date())
   let salesMonth = 0
   let salesYear = 0
   let salesCountMonth = 0
+  const monthStart = Date.parse(month.fromIso)
+  const dayStart = Date.parse(day.fromIso)
   for (const s of sales) {
-    const net = n(s.total) - n(s.returned_total)
-    const at = Date.parse(s.completed_at)
-    salesYear += net
-    if (at >= Date.parse(month.fromIso)) {
-      salesMonth += net
+    const at = Date.parse(s.at)
+    salesYear += s.net
+    if (at >= monthStart) {
+      salesMonth += s.net
       salesCountMonth++
     }
-    if (at >= Date.parse(day.fromIso)) salesToday += net
+    if (at >= dayStart) salesToday += s.net
   }
-
-  const principalLent = openLoans.reduce((s, l) => s + n(l.principal), 0)
-  const principalPaid = paidOnOpen.reduce((s, e) => s + n(e.principal_paid), 0)
 
   return {
     id,
@@ -180,11 +119,11 @@ export async function loadStoreSnapshot(store: PortfolioStore, now = new Date())
     salesMonth,
     salesYear,
     salesCountMonth,
-    pawnsMonth: pawns.length,
-    pawnsMonthPrincipal: pawns.reduce((s, l) => s + n(l.principal), 0),
-    interestMonth: interest.reduce((s, e) => s + n(e.interest_paid), 0),
-    openLoans: openLoans.length,
-    principalOut: Math.max(0, principalLent - principalPaid),
+    pawnsMonth: pawns.count,
+    pawnsMonthPrincipal: pawns.principal,
+    interestMonth: events.interest,
+    openLoans: book.openLoans,
+    principalOut: book.principalOut,
     openRepairs: repairs.count ?? 0,
     activeLayaways: layaways.length,
     layawayBalance: layaways.reduce((s, l) => s + n(l.balance_remaining), 0),

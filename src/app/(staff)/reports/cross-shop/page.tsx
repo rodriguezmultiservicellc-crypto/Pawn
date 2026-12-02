@@ -1,49 +1,39 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { shopReportRange } from '@/lib/reports/shop-range'
-import { resolveReportScope } from '@/lib/reports/tenant-scope'
-import { getCrossShopRollup } from '@/lib/reports/cross-shop'
+import { loadPortfolioScope } from '@/lib/portfolio/server'
+import { PORTFOLIO_MIN_STORES } from '@/lib/portfolio/scope'
+import { loadStoreRollup, rollupRange } from '@/lib/portfolio/rollup'
 import CrossShopContent from './content'
 
 export const dynamic = 'force-dynamic'
 
 type SearchParams = Promise<{ from?: string; to?: string }>
 
-export default async function CrossShopPage(props: {
-  searchParams: SearchParams
-}) {
+/**
+ * Stores side by side (rule 51): every store the person runs, for the
+ * chosen dates, with the same-length period before. Stores come from the
+ * person's OWN memberships (loadPortfolioScope) — owner / manager at 2+
+ * stores, or chain_admin at an HQ — not from the active store.
+ */
+export default async function CrossShopPage(props: { searchParams: SearchParams }) {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
-  if (!ctx.tenantId) redirect('/no-tenant')
-
-  // Gate: only accessible for chain_hq tenants.
-  const scope = await resolveReportScope({ supabase: ctx.supabase, tenantId: ctx.tenantId })
-  if (!scope.isChainHq) redirect('/reports')
+  const stores = await loadPortfolioScope(ctx.userId)
+  if (stores.length < PORTFOLIO_MIN_STORES) redirect('/reports')
 
   const params = await props.searchParams
-  // Dates in the shop's timezone (REVIEW-2026-11-11 finding 10).
-  const range = await shopReportRange({
-    supabase: ctx.supabase,
-    tenantId: ctx.tenantId,
-    from: params.from,
-    to: params.to,
-    defaultFromDays: -30,
-    defaultToDays: 0,
-  })
-  const { from, to } = range
-
-  const result = await getCrossShopRollup({
-    supabase: ctx.supabase,
-    hqTenantId: ctx.tenantId,
-    range,
-  })
+  // Calendar days; each store reads them in its own timezone.
+  const range = rollupRange(stores, params.from, params.to)
+  const result = await loadStoreRollup(stores, range.from, range.to)
 
   return (
     <CrossShopContent
-      from={from}
-      to={to}
+      from={range.from}
+      to={range.to}
+      priorFrom={result.prior.from}
+      priorTo={result.prior.to}
       rows={result.rows}
-      totals={result.totals ?? {}}
+      total={result.total}
     />
   )
 }
