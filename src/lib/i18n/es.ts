@@ -3802,7 +3802,7 @@ export const es: Dictionary = {
       trackingSave: 'Guardar',
       trackingNone: 'Ninguno',
       trackingError: 'No se pudo guardar el número de seguimiento.',
-      trackingShort: 'Sobre {n}',
+      trackingColumn: 'Sobre',
       customerLink: {
         title: 'Enlace para el cliente',
         help: 'La página propia del cliente para este apartado: la mercancía, lo pagado, el saldo y la fecha del próximo pago. Sin iniciar sesión.',

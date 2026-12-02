@@ -3809,7 +3809,7 @@ export const en = {
       trackingSave: 'Save',
       trackingNone: 'None',
       trackingError: 'Could not save the tracking number.',
-      trackingShort: 'Env. {n}',
+      trackingColumn: 'Envelope',
       customerLink: {
         title: 'Customer link',
         help: 'The customer’s own page for this layaway: the items, what is paid, the balance and the next payment date. No login.',

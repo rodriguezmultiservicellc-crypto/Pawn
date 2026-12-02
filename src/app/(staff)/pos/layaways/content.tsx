@@ -247,6 +247,7 @@ export default function LayawayListContent({
               <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
                 <th className="w-8 px-3 py-2"><span className="sr-only">{tl.selectToPay}</span></th>
                 <th className="px-3 py-2">{t.pos.layaway.layawayNumber}</th>
+                <th className="px-3 py-2">{t.pos.layaway.trackingColumn}</th>
                 <th className="px-3 py-2">{t.pos.sale.customer}</th>
                 <th className="px-3 py-2 text-right">{t.pos.sale.total}</th>
                 <th className="px-3 py-2 text-right">
@@ -288,15 +289,18 @@ export default function LayawayListContent({
                     {r.imported ? (
                       <span className="ml-1 font-sans text-[11px] text-muted">· {t.pos.layaway.fromLightspeed}</span>
                     ) : null}
-                    {r.tracking_number ? (
-                      <span className="mt-0.5 block font-sans text-xs font-semibold text-foreground">
-                        {t.pos.layaway.trackingShort.replace('{n}', r.tracking_number)}
-                      </span>
-                    ) : null}
                     {r.lightspeed_receipt ? (
                       <span className="block font-sans text-[11px] text-muted">
                         {t.pos.layaway.lightspeedShort.replace('{n}', r.lightspeed_receipt)}
                       </span>
+                    ) : null}
+                  </td>
+                  {/* The envelope / tracking number (patches/0181), big enough to read across the counter. */}
+                  <td className="whitespace-nowrap px-3 py-2">
+                    {r.tracking_number ? (
+                      <Link href={r.href} className="font-mono text-lg font-bold text-foreground hover:underline">
+                        {r.tracking_number}
+                      </Link>
                     ) : null}
                   </td>
                   <td className="px-3 py-2 text-foreground">
