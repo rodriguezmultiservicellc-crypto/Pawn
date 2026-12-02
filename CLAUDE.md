@@ -1021,8 +1021,17 @@ Never kill node processes by image name — always by PID.
       sister stores again on every call — never take a store id from the
       browser on trust. Every copy = a `customer_store_copies` row
       (append-only, RLS on, NO policy) + an audit row.
-    - Still to build: convert a standalone shop into a chain, copy setup to
-      a new store.
+    - **A single store becomes a chain ONLY through
+      `tenant_convert_to_chain()`** (patches/0175, Admin > Tenants > "Make a
+      chain", superadmin): one transaction — a new chain_hq (contact,
+      modules, police format, timezone, jurisdiction copied), the store moved
+      under it as a 'shop' with NOTHING else changed (id, history, numbers,
+      settings, LeadsOnline login, subscription), its active owners made
+      chain_admin at the HQ (they keep owner at the store), audit on both.
+      Never flip tenant_type / parent_tenant_id by hand. "Add a branch" on
+      an HQ opens New tenant with the HQ picked; the multi_shop plan gate
+      reads the HQ's plan (pricing undecided — use the override for now).
+    - Still to build: copy setup to a new store.
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

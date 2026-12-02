@@ -365,6 +365,23 @@ export const es: Dictionary = {
       typeChainHq: 'Sede de cadena',
       typeShop: 'Tienda',
       typeStandalone: 'Independiente',
+      underHq: 'de {hq}',
+      makeChain: 'Convertir en cadena',
+      makeChainTitle: 'Convertir {name} en una cadena',
+      makeChainBody:
+        'Crea una oficina central y pone esta tienda bajo ella como su primera sucursal. Nada cambia en la tienda — clientes, tickets, números, ajustes, reportes a la policía y suscripción quedan igual. Sus dueños pasan a administrar la cadena y verán cada sucursal que agregue después.',
+      hqName: 'Nombre de la oficina central',
+      convert: 'Crear la cadena',
+      converting: 'Creando…',
+      cancel: 'Cancelar',
+      converted: '{name} es ahora la primera sucursal de {hq}. Agregue más sucursales con Nuevo inquilino → Tienda.',
+      addBranch: 'Agregar sucursal',
+      convertErrors: {
+        invalid: 'Escriba un nombre para la oficina central (hasta 120 caracteres).',
+        not_standalone: 'Esta tienda ya es parte de una cadena.',
+        inactive: 'Esta tienda está inactiva.',
+        failed: 'No se pudo crear la cadena. No se cambió nada.',
+      },
     },
     newTenant: {
       title: 'Nuevo tenant',

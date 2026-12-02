@@ -15,15 +15,18 @@ const initialState: CreateTenantState = {}
 
 export default function NewTenantForm({
   parentOptions,
+  initialParent = null,
 }: {
   parentOptions: ChainParentOption[]
+  /** A chain HQ to add a branch to (Tenants → Add a branch). */
+  initialParent?: string | null
 }) {
   const { t } = useI18n()
   const [state, formAction, pending] = useActionState(
     createTenantAction,
     initialState,
   )
-  const [tenantType, setTenantType] = useState<TenantType>('standalone')
+  const [tenantType, setTenantType] = useState<TenantType>(initialParent ? 'shop' : 'standalone')
 
   const fieldError = (key: string) => state.fieldErrors?.[key]
 
@@ -88,6 +91,7 @@ export default function NewTenantForm({
               <select
                 name="parent_tenant_id"
                 required
+                defaultValue={initialParent ?? ''}
                 className={`block w-full rounded-md border bg-card px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue/10 ${
                   fieldError('parent_tenant_id')
                     ? 'border-danger'

@@ -60,7 +60,10 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 93 (2026-12-01, saved ~23:30 ET), items 785-795.
+  Last session:   Session 93 (2026-12-01, saved ~23:45 ET), items 785-796.
+                  LATEST (796): multi-store STEP 4 — "Make a chain" on Admin >
+                  Tenants (patches/0175 APPLIED; the dry run converted the
+                  TEST shop and rolled back). NO store has been converted.
                   LATEST (795): multi-store STEP 3 — bring a customer over
                   from a sister store (patches/0174 APPLIED after a
                   rolled-back dry run, no RLS policy touched). Sharing is
@@ -72,8 +75,8 @@ OPERATION IN FLIGHT: none
                   LATEST (791-792): MULTI-STORE step 1 — /all-stores
                   dashboard + the chain-admin role fix (CLAUDE.md rule 51,
                   Eddy's decisions A-D there). No migration.
-                  NEXT: step 4 convert Eddy's Jewelers into a chain, step 5
-                  copy setup to a new store.
+                  NEXT: Eddy decides when to press "Make a chain" on Eddy's
+                  Jewelers; step 5 copy setup to a new store.
                   ADMIN CONSOLE like Luna Azul's (fb8e28b): /admin dashboard
                   + AdminSidebar, /admin/landing-pages, /admin/announcements
                   (staff bell + banner + /announcements), /admin/contact,
@@ -1136,6 +1139,20 @@ sessions are there.)
        SisterSharingCard in Settings > General (lists the other stores and
        whether each shares). NOT RUN LIVE: no copy was made (it would write
        a customer into a real store); Eddy tries it with the TEST shop.
+  796. MAKE A CHAIN (step 4, patches/0175 tenant_convert_to_chain, service
+       role only). One transaction: checks the store is an active
+       standalone; create_tenant_with_owner(chain_hq) with the store's
+       contact / modules / police format, then timezone + jurisdiction;
+       store → 'shop' under it (nothing else touched); every active owner →
+       chain_admin at the HQ (the superadmin's own owner row there becomes
+       chain_admin); audit rows on both. [BUG found in the dry run] the
+       function needs search_path public, extensions (create_tenant uses
+       uuid_generate_v4). Dry run on the TEST shop (rolled back): shop/true,
+       HQ chain_admin, HQ timezone America/New_York, a second convert
+       refused (shop_not_standalone). Admin > Tenants: "Make a chain" on
+       active standalone stores (HQ name, default "<store> HQ"), "under
+       <HQ>" on branches, "Add a branch" on HQs → New tenant with the HQ and
+       type Shop picked (?parent=).
 
 ================================================================================
 PENDING — NEXT UP
@@ -1147,8 +1164,9 @@ PENDING — NEXT UP
     by side. Step 3 test: Settings > General > "Share customers with my
     other stores" ON in BOTH the real shop and the TEST shop; in the TEST
     shop scan the ID of a real-shop customer → "Bring over" → check the copy
-    (name, ID, ID scan image; no notes / credit). Then step 4 — convert
-    Eddy's Jewelers into a chain.
+    (name, ID, ID scan image; no notes / credit). Step 4: Eddy presses
+    Admin > Tenants > "Make a chain" on Eddy's Jewelers when he is ready
+    (could try the TEST shop first). Then step 5 — copy setup to a new store.
     SESSION 93: Eddy opens /admin (dashboard) and clicks through Landing
     pages, Announcements (publish a test one aimed at the TEST shop 1abc8070
     and check the bell + banner there, then delete it), Contact (fill phone /

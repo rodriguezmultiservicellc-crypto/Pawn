@@ -369,6 +369,23 @@ export const en = {
       typeChainHq: 'Chain HQ',
       typeShop: 'Shop',
       typeStandalone: 'Standalone',
+      underHq: 'under {hq}',
+      makeChain: 'Make a chain',
+      makeChainTitle: 'Turn {name} into a chain',
+      makeChainBody:
+        'Creates a chain HQ and puts this store under it as its first branch. Nothing in the store changes — customers, tickets, numbers, settings, police reporting and subscription stay as they are. Its owners become chain admins and will see every branch you add later.',
+      hqName: 'HQ name',
+      convert: 'Create the chain',
+      converting: 'Creating…',
+      cancel: 'Cancel',
+      converted: '{name} is now the first branch of {hq}. Add more branches with New tenant → Shop.',
+      addBranch: 'Add a branch',
+      convertErrors: {
+        invalid: 'Type an HQ name (up to 120 characters).',
+        not_standalone: 'This store is already part of a chain.',
+        inactive: 'This store is inactive.',
+        failed: 'Could not create the chain. Nothing was changed.',
+      },
     },
     newTenant: {
       title: 'New tenant',

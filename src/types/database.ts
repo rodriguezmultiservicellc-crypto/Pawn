@@ -11746,6 +11746,10 @@ export type Database = {
         }[]
       }
       tenant_buy_hold_days: { Args: { p_tenant_id: string }; Returns: number }
+      tenant_convert_to_chain: {
+        Args: { p_actor: string; p_hq_name: string; p_shop_id: string }
+        Returns: string
+      }
       tenant_grace_days: { Args: { p_tenant_id: string }; Returns: number }
       tenant_today: { Args: { p_tenant_id: string }; Returns: string }
       ticket_counter_highest_used: {

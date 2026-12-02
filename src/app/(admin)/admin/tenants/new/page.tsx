@@ -1,7 +1,7 @@
 import { requireSuperAdmin } from '@/lib/supabase/guards'
 import NewTenantForm, { type ChainParentOption } from './form'
 
-export default async function NewTenantPage() {
+export default async function NewTenantPage(props: { searchParams: Promise<{ parent?: string }> }) {
   const { admin } = await requireSuperAdmin()
 
   // Pre-fetch chain_hq tenants so the parent picker is available without a
@@ -17,5 +17,8 @@ export default async function NewTenantPage() {
     label: (p.dba || p.name) ?? '—',
   }))
 
-  return <NewTenantForm parentOptions={parentOptions} />
+  // "Add a branch" on Tenants opens this with the HQ picked (rule 51).
+  const { parent } = await props.searchParams
+  const initialParent = parentOptions.some((p) => p.id === parent) ? parent! : null
+  return <NewTenantForm parentOptions={parentOptions} initialParent={initialParent} />
 }

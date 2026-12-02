@@ -1,10 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/context'
 import type { TenantType } from '@/types/database-aliases'
 import { switchTenantAction } from '@/lib/tenant-switch-action'
+import { convertToChainAction } from './convert-actions'
 
 export type TenantRow = {
   id: string
@@ -36,6 +38,31 @@ export default function TenantsContent({
 
   const [pendingTenantId, setPendingTenantId] = useState<string | null>(null)
   const [openError, setOpenError] = useState<string | null>(null)
+  const router = useRouter()
+  const tt = t.admin.tenants
+  const nameOf = (id: string | null) => {
+    const x = tenants.find((r) => r.id === id)
+    return x ? x.dba?.trim() || x.name : ''
+  }
+  // Rule 51: turning a single store into a chain (patches/0175).
+  const [converting, setConverting] = useState<{ id: string; hqName: string } | null>(null)
+  const [convertMsg, setConvertMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [convertBusy, startConvert] = useTransition()
+  function convert() {
+    if (!converting) return
+    const shop = converting
+    setConvertMsg(null)
+    startConvert(async () => {
+      const res = await convertToChainAction(shop.id, shop.hqName)
+      if (!res.ok) {
+        setConvertMsg({ ok: false, text: tt.convertErrors[res.error] })
+        return
+      }
+      setConverting(null)
+      setConvertMsg({ ok: true, text: tt.converted.replace('{name}', nameOf(shop.id)).replace('{hq}', shop.hqName.trim()) })
+      router.refresh()
+    })
+  }
 
   // Build the onboard URL identically on server and client (no `typeof window`
   // branch — that caused a hydration mismatch). NEXT_PUBLIC_APP_URL is
@@ -112,6 +139,48 @@ export default function TenantsContent({
         </div>
       ) : null}
 
+      {converting ? (
+        <div className="space-y-3 rounded-xl border border-gold/40 bg-gold/5 p-4">
+          <h2 className="font-display text-lg font-bold text-foreground">
+            {tt.makeChainTitle.replace('{name}', nameOf(converting.id))}
+          </h2>
+          <p className="max-w-2xl text-sm text-text-secondary">{tt.makeChainBody}</p>
+          <label className="block max-w-sm">
+            <span className="mb-1 block text-xs font-semibold text-text-secondary">{tt.hqName}</span>
+            <input
+              value={converting.hqName}
+              maxLength={120}
+              onChange={(e) => setConverting({ ...converting, hqName: e.target.value })}
+              className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm focus:border-blue focus:outline-none"
+            />
+          </label>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={convert}
+              disabled={convertBusy}
+              className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-50"
+            >
+              {convertBusy ? tt.converting : tt.convert}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConverting(null)}
+              disabled={convertBusy}
+              className="rounded-xl px-4 py-2 text-sm font-semibold text-muted hover:text-foreground"
+            >
+              {tt.cancel}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {convertMsg ? (
+        <div className={`rounded-md border px-3 py-2 text-sm ${convertMsg.ok ? 'border-success/30 bg-success/5 text-success' : 'border-danger/30 bg-danger/5 text-danger'}`}>
+          {convertMsg.text}
+        </div>
+      ) : null}
+
       {tenants.length === 0 ? (
         <div className="rounded-xl border border-border bg-card p-12 text-center">
           <p className="text-muted">{t.admin.tenants.empty}</p>
@@ -149,6 +218,9 @@ export default function TenantsContent({
                       : tn.tenant_type === 'shop'
                       ? t.admin.tenants.typeShop
                       : t.admin.tenants.typeStandalone}
+                    {tn.tenant_type === 'shop' && tn.parent_tenant_id ? (
+                      <div className="text-xs text-muted">{tt.underHq.replace('{hq}', nameOf(tn.parent_tenant_id))}</div>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3 text-foreground">
                     <div className="flex flex-wrap gap-1">
@@ -167,6 +239,27 @@ export default function TenantsContent({
                     {new Date(tn.created_at).toLocaleDateString()}
                   </td>
                   <td className="px-4 py-3 text-right">
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                    {tn.tenant_type === 'standalone' && tn.is_active ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConvertMsg(null)
+                          setConverting({ id: tn.id, hqName: `${tn.dba?.trim() || tn.name} HQ` })
+                        }}
+                        className="rounded-md border border-gold/50 bg-gold/10 px-3 py-1 text-sm font-semibold text-navy hover:bg-gold/20"
+                      >
+                        {tt.makeChain}
+                      </button>
+                    ) : null}
+                    {tn.tenant_type === 'chain_hq' ? (
+                      <Link
+                        href={`/admin/tenants/new?parent=${tn.id}`}
+                        className="rounded-md border border-border bg-card px-3 py-1 text-sm text-foreground hover:bg-background"
+                      >
+                        {tt.addBranch}
+                      </Link>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => openTenant(tn.id)}
@@ -177,6 +270,7 @@ export default function TenantsContent({
                         ? t.common.opening
                         : t.common.open}
                     </button>
+                    </div>
                   </td>
                 </tr>
               ))}
