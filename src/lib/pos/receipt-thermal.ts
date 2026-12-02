@@ -141,6 +141,18 @@ export function shopDateTime(iso: string, timezone: string): string {
   }).replace(',', '')
 }
 
+/** "11/21/2026" — the shop's calendar day of a moment (rule 18), no time. */
+export function shopDate(iso: string, timezone: string): string {
+  const d = new Date(iso)
+  if (!isFinite(d.getTime())) return ''
+  return d.toLocaleDateString('en-US', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+}
+
 export function paymentLabel(method: string, en: PrintDict, es: PrintDict): string {
   const key: Record<string, keyof PrintDict['payment']> = {
     cash: 'cash',
@@ -334,7 +346,10 @@ export function thermalReceiptLines(data: SaleReceiptDoc, width: number = THERMA
     push(...wrap(bi(en.paymentsEmpty, es.paymentsEmpty), W))
   }
   for (const p of data.payments) {
-    push(...row(paymentLabel(p.method, en, es), money(p.amount), W))
+    // The day each payment was taken (Eddy, 2026-12-02): a layaway's list
+    // spans weeks. "08/05/2026 Cash / Efectivo   $100.00".
+    const day = shopDate(p.occurred_at, data.timezone)
+    push(...row(`${day ? `${day} ` : ''}${paymentLabel(p.method, en, es)}`, money(p.amount), W))
     const card = cardDetail(p, en, es)
     if (card) push(...indented(card, W))
     // A tip added on the card reader: charged on top of the payment above.

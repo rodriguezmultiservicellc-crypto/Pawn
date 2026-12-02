@@ -13,6 +13,7 @@ import { confirmIntakePhotos } from '@/lib/uploads/intake-photos-server'
 import { logAudit } from '@/lib/audit'
 import { applyRepairQuote, approveRepairQuote } from '@/lib/repair/quote'
 import { r4 } from '@/lib/repair/billing'
+import { envelopeNumberSchema } from '@/lib/validations/envelope'
 
 export type CreateRepairTicketState = {
   error?: string
@@ -140,6 +141,12 @@ export async function createRepairTicketAction(
 
   const v = parsed.data
 
+  // The envelope the pieces go in (patches/0188): every ticket opens with
+  // one — the form's popup asks for it or generates it.
+  const envelopeParsed = envelopeNumberSchema.safeParse(formData.get('tracking_number'))
+  if (!envelopeParsed.success || envelopeParsed.data == null) return { error: 'envelope_required' }
+  const envelope = envelopeParsed.data
+
   // "Quoted and approved at drop-off": the customer said yes at the counter.
   // Only a ticket whose every item is priced has a quote to approve.
   const approvedAtDropoff = formData.get('approved_at_dropoff') === '1'
@@ -188,6 +195,7 @@ export async function createRepairTicketAction(
       promised_date: v.promised_date,
       assigned_to: v.assigned_to,
       notes_internal: v.notes_internal,
+      tracking_number: envelope,
       status: 'intake',
       created_by: userId,
       updated_by: userId,
@@ -317,6 +325,7 @@ export async function createRepairTicketAction(
       stones_count: v.stones?.length ?? 0,
       photos_count: photoCount,
       approved_at_dropoff: approvedAtDropoff,
+      tracking_number: envelope,
     },
   })
 

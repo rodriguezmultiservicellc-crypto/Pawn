@@ -36,6 +36,8 @@ import type { ClaimResult } from '@/lib/pawn/draft-handoff'
 import type { RepairDraftPayload } from '@/lib/repair/draft-payload'
 import { DraftHandoffButton, TicketMovedNotice } from '@/components/pawn/DraftHandoff'
 import { saveRepairDraftAction } from '../drafts/actions'
+import { flushSync } from 'react-dom'
+import { EnvelopeNumberAsk } from '@/components/envelope/EnvelopeNumberAsk'
 
 export type { LineItem }
 
@@ -186,6 +188,11 @@ export default function NewRepairTicketForm({
   const [promisedDate, setPromisedDate] = useState(draft?.promised_date ?? '')
   const [assignedTo, setAssignedTo] = useState(draft?.assigned_to ?? '')
   const [notesInternal, setNotesInternal] = useState(draft?.notes_internal ?? '')
+  // The envelope the pieces go in (patches/0188). Empty at Open ticket = the
+  // popup asks for it, or generates the shop's next four-digit number.
+  const [envelope, setEnvelope] = useState(draft?.tracking_number ?? '')
+  const [askEnvelope, setAskEnvelope] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
 
   const view = useSyncExternalStore(subscribeView, readPersistedView, serverView)
 
@@ -264,13 +271,36 @@ export default function NewRepairTicketForm({
 
   return (
     <form
+      ref={formRef}
       id={REPAIR_FORM_ID}
       action={formAction}
       onSubmit={(e) => {
-        if (!canOpen) e.preventDefault()
+        if (!canOpen) {
+          e.preventDefault()
+          return
+        }
+        if (envelope.trim() === '') {
+          e.preventDefault()
+          setAskEnvelope(true)
+        }
       }}
       className="mx-auto w-full max-w-[1440px]"
     >
+      {askEnvelope ? (
+        <EnvelopeNumberAsk
+          kind="repair"
+          confirmLabel={tn.submit}
+          onCancel={() => setAskEnvelope(false)}
+          onConfirm={(n) => {
+            // Commit the number into the hidden field first, then submit.
+            flushSync(() => {
+              setAskEnvelope(false)
+              setEnvelope(n)
+            })
+            formRef.current?.requestSubmit()
+          }}
+        />
+      ) : null}
       {/* Same page shape as New pawn ticket: no visible title row (the
           sidebar is the way back), the view switch on top. */}
       <h1 className="sr-only">{tn.title}</h1>
@@ -337,7 +367,9 @@ export default function NewRepairTicketForm({
             ? tn.photosInvalid
             : state.error === 'approval_needs_prices'
               ? tn.approvedAtDropoffNeedsPrices
-              : state.error}
+              : state.error === 'envelope_required'
+                ? t.envelope.required
+                : state.error}
         </div>
       ) : state.fieldErrors && Object.keys(state.fieldErrors).length > 0 ? (
         <div className="mb-6 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
@@ -391,6 +423,7 @@ export default function NewRepairTicketForm({
       {savedDraftId ? <input type="hidden" name="draft_id" value={savedDraftId} /> : null}
       <input type="hidden" name="assigned_to" value={assignedTo} />
       <input type="hidden" name="notes_internal" value={notesInternal} />
+      <input type="hidden" name="tracking_number" value={envelope} />
       <input
         type="hidden"
         name="approved_at_dropoff"
@@ -459,6 +492,8 @@ export default function NewRepairTicketForm({
           itemsError={state.fieldErrors?.line_items}
           promisedDate={promisedDate}
           onPromisedDateChange={setPromisedDate}
+          envelope={envelope}
+          onEnvelopeChange={setEnvelope}
           assignedTo={assignedTo}
           onAssignedToChange={setAssignedTo}
           deposit={deposit}
@@ -600,6 +635,22 @@ export default function NewRepairTicketForm({
                 />
               </label>
               <MoneyField label={tn.depositLabel} value={deposit} onChange={setDeposit} />
+              <label className="block space-y-1.5">
+                <span className={`block ${LABEL}`}>{t.envelope.label}</span>
+                <input
+                  maxLength={40}
+                  value={envelope}
+                  onChange={(e) => setEnvelope(e.target.value)}
+                  onKeyDown={(e) => {
+                    // Enter here = the button, so the popup can still ask.
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      formRef.current?.requestSubmit()
+                    }
+                  }}
+                  className={`${INPUT} font-mono`}
+                />
+              </label>
             </div>
             <p className={HINT}>{tn.list.priceHelp}</p>
           </div>

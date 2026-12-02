@@ -250,7 +250,7 @@ export default function LayawayListContent({
               <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
                 <th className="w-8 px-3 py-2"><span className="sr-only">{tl.selectToPay}</span></th>
                 <th className="px-3 py-2">{t.pos.layaway.layawayNumber}</th>
-                <th className="px-3 py-2">{t.pos.layaway.trackingColumn}</th>
+                <th className="px-3 py-2">{t.envelope.column}</th>
                 <th className="px-3 py-2">{t.pos.sale.customer}</th>
                 <th className="px-3 py-2 text-right">{t.pos.sale.total}</th>
                 <th className="px-3 py-2 text-right">

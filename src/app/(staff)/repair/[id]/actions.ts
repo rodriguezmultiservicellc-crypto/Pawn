@@ -28,6 +28,7 @@ import {
   repairTimeStopSchema,
   repairVoidSchema,
 } from '@/lib/validations/repair'
+import { envelopeNumberSchema } from '@/lib/validations/envelope'
 import {
   REPAIR_PHOTOS_BUCKET,
   deleteFromBucket,
@@ -2045,4 +2046,56 @@ export async function stopTimerAction(
   revalidatePath(`/repair/${log.ticket_id}`)
   revalidatePath('/repair/my-jobs')
   return { ok: true }
+}
+
+// ── Envelope number ────────────────────────────────────────────────────────
+
+/**
+ * Set or change the ticket's envelope number (patches/0188). The shop's own
+ * label, not money, so any status may carry one (the ticket lock does not
+ * cover it). Clearing it is refused: a ticket opens with one and keeps one.
+ * Audited.
+ */
+export async function setRepairTrackingAction(input: {
+  ticket_id: string
+  tracking_number: string
+}): Promise<{ ok: true; tracking_number: string } | { ok: false; error: 'validation_failed' | 'generic' }> {
+  const id = String(input.ticket_id ?? '')
+  const parsed = envelopeNumberSchema.safeParse(input.tracking_number ?? '')
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !parsed.success || parsed.data == null) {
+    return { ok: false, error: 'validation_failed' }
+  }
+  const next = parsed.data
+
+  const { ticket, supabase, userId, tenantId } = await resolveTicketScope(id)
+
+  const { data: before } = await supabase
+    .from('repair_tickets')
+    .select('tracking_number')
+    .eq('id', ticket.id)
+    .eq('tenant_id', tenantId)
+    .maybeSingle()
+  const { data: saved, error } = await supabase
+    .from('repair_tickets')
+    .update({ tracking_number: next, updated_by: userId })
+    .eq('id', ticket.id)
+    .eq('tenant_id', tenantId)
+    .select('id')
+  if (error || !saved?.length) {
+    console.error('[repair.envelope]', error?.message ?? 'no row changed')
+    return { ok: false, error: 'generic' }
+  }
+
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'repair_tickets',
+    recordId: ticket.id,
+    changes: { tracking_number: { from: before?.tracking_number ?? null, to: next } },
+  })
+
+  revalidatePath(`/repair/${ticket.id}`)
+  revalidatePath('/repair')
+  return { ok: true, tracking_number: next }
 }

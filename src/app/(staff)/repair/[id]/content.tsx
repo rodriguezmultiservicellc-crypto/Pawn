@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { EnvelopeNumberEditor } from '@/components/envelope/EnvelopeNumberEditor'
 import { PhotoViewer } from '@/components/uploads/PhotoViewer'
 import { FOCUS, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import {
@@ -106,6 +107,8 @@ export type RepairTicketView = {
   customer_phone: string | null
   customer_email: string | null
   ticket_number: string
+  /** The envelope number (patches/0188). */
+  tracking_number: string | null
   service_type: ServiceType
   title: string
   description: string | null
@@ -620,6 +623,7 @@ export default function RepairTicketDetail({
               ) : null}
             </div>
             <div className="mt-1.5 text-[17px] font-semibold text-foreground">{ticket.title}</div>
+            <EnvelopeNumberEditor kind="repair" id={ticket.id} value={ticket.tracking_number} />
           </div>
           <div className="min-w-0 flex-[1_1_220px]">
             <div className={LBL}>{td.customerLabel}</div>

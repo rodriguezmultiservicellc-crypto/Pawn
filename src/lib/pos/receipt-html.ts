@@ -71,6 +71,9 @@ export function saleReceiptHtml(data: SaleReceiptDoc, format: ReceiptFormat): st
 
 // ── Thermal ────────────────────────────────────────────────────────────────
 
+/** The page width, in em, the 40 columns are sized against (see below). */
+export const THERMAL_FONT_COLUMNS_EM = ((THERMAL_WIDTH + 2.5) * 0.6).toFixed(1)
+
 function thermalHtml(data: SaleReceiptDoc, title: string): string {
   return thermalReceiptPage(title, thermalReceiptLines(data, THERMAL_WIDTH), data.logo)
 }
@@ -87,14 +90,17 @@ export function thermalReceiptPage(title: string, lines: ReadonlyArray<string>, 
     .map((l) => (l.startsWith(BIG_LINE) ? `<span class="big">${e(l.slice(BIG_LINE.length))}</span>` : e(l)))
     .join('\n')
   // A monospace glyph is ~0.6em wide, so 40 columns ≈ 24em. Sizing the font
-  // off the page width (vw = the printable width when printing) makes the
-  // 40 columns fill whatever roll the driver reports, capped so a wide
-  // preview stays readable.
+  // off the page width (vw = the width the driver reports) makes the 40
+  // columns fill the roll, capped so a wide preview stays readable. The
+  // driver's width is wider than what the head really prints: with only
+  // 0.6 column spare, the 40th column (the last digit of every amount) came
+  // out cut in half on the shop's printer (Eddy, 2026-12-02). So the font is
+  // sized for 42.5 columns: 2.5 columns of room on the right.
   const css = `
 @page{margin:0}
 pre{margin:0;padding:0;white-space:pre;overflow:hidden;
 font-family:"Courier New",Courier,"Lucida Console",monospace;
-font-size:min(calc(100vw / ${(THERMAL_WIDTH * 0.6 + 0.6).toFixed(1)}), 14px);
+font-size:min(calc(100vw / ${THERMAL_FONT_COLUMNS_EM}), 14px);
 line-height:1.2;color:#000;font-weight:600}
 .big{font-size:2em;line-height:1.15;font-weight:800}
 .feed{height:12mm}

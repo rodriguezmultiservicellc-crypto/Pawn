@@ -208,6 +208,7 @@ export default function LiveSaleContent({
       final_due_date: p.final_due_date,
       cancellation_fee_pct: p.cancellation_fee_pct,
       layaway_term_id: p.layaway_term_id,
+      tracking_number: p.tracking_number,
     })
     if (!r.ok) return { error: finishErrors[r.error] ?? posErrors[r.error] ?? finishErrors.generic }
     setLayawayFor(null)

@@ -22,7 +22,7 @@ import {
 } from '@react-pdf/renderer'
 import { reportColors } from '@/lib/tokens'
 import type { Dictionary } from '@/lib/i18n/en'
-import { receiptTax } from '@/lib/pos/receipt-thermal'
+import { receiptTax, shopDate } from '@/lib/pos/receipt-thermal'
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -452,7 +452,14 @@ function Field({
 
 // ── Component ──────────────────────────────────────────────────────────────
 
-export default function SaleReceiptPDF({ data }: { data: SaleReceiptData }) {
+export default function SaleReceiptPDF({
+  data,
+  timezone,
+}: {
+  data: SaleReceiptData
+  /** The shop's timezone: each payment prints the shop's day, never UTC's. */
+  timezone: string
+}) {
   const en = data.i18n.en.pos.print
   const es = data.i18n.es.pos.print
   const tax = receiptTax(data)
@@ -667,7 +674,7 @@ export default function SaleReceiptPDF({ data }: { data: SaleReceiptData }) {
                 <Text style={styles.paymentMethod}>
                   {paymentMethodLabel(p.method, en, es)}
                   {p.occurred_at
-                    ? ` · ${p.occurred_at.slice(0, 10)}`
+                    ? ` · ${shopDate(p.occurred_at, timezone)}`
                     : ''}
                   {cardLine(p, en, es) ? ` · ${cardLine(p, en, es)}` : ''}
                 </Text>

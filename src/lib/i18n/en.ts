@@ -2878,7 +2878,7 @@ export const en = {
       balance: 'Balance',
       empty: 'No repair tickets yet. Create one to get started.',
       emptyForFilter: 'No tickets match the current filter.',
-      searchPlaceholder: 'Search by ticket, customer, or title…',
+      searchPlaceholder: 'Search by ticket, envelope #, customer, or title…',
       openBoard: 'Open work-order board',
     },
     board: {
@@ -3822,13 +3822,6 @@ export const en = {
       overBalance: 'More than the balance ({balance}).',
       cashShort: 'The cash received is {short} short of the payment.',
       payAmount: 'Record {amount}',
-      trackingNumber: 'Envelope / tracking #',
-      trackingNumberHint: 'Where the pieces are kept, e.g. the envelope number. Optional.',
-      trackingEdit: 'Edit',
-      trackingSave: 'Save',
-      trackingNone: 'None',
-      trackingError: 'Could not save the tracking number.',
-      trackingColumn: 'Envelope',
       customerLink: {
         title: 'Customer link',
         help: 'The customer’s own page for this layaway: the items, what is paid, the balance and the next payment date. No login.',
@@ -4070,6 +4063,7 @@ export const en = {
       firearmCustomerRequired: 'A firearm cannot be sold to a walk-in: pick the customer who filled out the Form 4473.',
       firearmStatus: 'A firearm on the gun log leaves only by a sale with a Form 4473 or an FFL transfer out.',
       customerRequiredForLayaway: 'Layaway requires a customer.',
+      envelopeRequired: 'Every layaway needs an envelope number.',
       refundExceedsPaid: 'Refund cannot exceed amount paid.',
       returnQtyExceeds: 'Return quantity exceeds what remains returnable.',
       cardSaleNotOpen:
@@ -9395,6 +9389,25 @@ export const en = {
     down: 'Down',
     left: 'Left',
     right: 'Right',
+  },
+  // Envelope numbers on repair tickets and layaways (patches/0181, 0188).
+  envelope: {
+    label: 'Envelope #',
+    hint: 'The number on the envelope the pieces go in.',
+    column: 'Envelope',
+    none: 'None',
+    edit: 'Edit',
+    save: 'Save',
+    saveError: 'Could not save the envelope number.',
+    askTitle: 'Envelope number',
+    askRepair: 'Type the number on this repair’s envelope. No number on the envelope? Generate one and write it on the envelope.',
+    askLayaway: 'Type the number on this layaway’s envelope. No number on the envelope? Generate one and write it on the envelope.',
+    generate: 'Generate a number',
+    generating: 'Generating…',
+    writeIt: 'Write {n} on the envelope.',
+    exhausted: 'Every number from 0001 to 9999 is on an open repair or layaway.',
+    generateError: 'Could not get a number. Try again.',
+    required: 'Every repair ticket and layaway needs an envelope number.',
   },
 }
 

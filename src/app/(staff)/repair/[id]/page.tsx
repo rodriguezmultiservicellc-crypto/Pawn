@@ -48,7 +48,7 @@ export default async function RepairTicketDetailPage(props: {
   const { data: ticket } = await ctx.supabase
     .from('repair_tickets')
     .select(
-      `id, tenant_id, customer_id, ticket_number, service_type, title, description,
+      `id, tenant_id, customer_id, ticket_number, tracking_number, service_type, title, description,
        item_description, quote_amount, quote_set_at, quote_approved_at,
        deposit_amount, deposit_collected_at, balance_due, paid_amount,
        promised_date, completed_at, picked_up_at, pickup_by_name,
@@ -290,6 +290,7 @@ export default async function RepairTicketDetailPage(props: {
     customer_phone: c?.phone ?? null,
     customer_email: c?.email ?? null,
     ticket_number: ticket.ticket_number ?? '',
+    tracking_number: ticket.tracking_number ?? null,
     service_type: ticket.service_type as ServiceType,
     title: ticket.title,
     description: ticket.description,

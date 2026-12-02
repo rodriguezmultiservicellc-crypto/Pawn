@@ -50,6 +50,9 @@ export type SimpleViewProps = {
   itemsError?: string
   promisedDate: string
   onPromisedDateChange: (v: string) => void
+  /** The envelope number (patches/0188); form.tsx owns it and its popup. */
+  envelope: string
+  onEnvelopeChange: (v: string) => void
   assignedTo: string
   onAssignedToChange: (v: string) => void
   deposit: string
@@ -110,6 +113,8 @@ export function SimpleRepairTicketView({
   itemsError,
   promisedDate,
   onPromisedDateChange,
+  envelope,
+  onEnvelopeChange,
   assignedTo,
   onAssignedToChange,
   deposit,
@@ -259,6 +264,8 @@ export function SimpleRepairTicketView({
           technicians={technicians}
           promisedDate={promisedDate}
           onPromisedDateChange={onPromisedDateChange}
+          envelope={envelope}
+          onEnvelopeChange={onEnvelopeChange}
           assignedTo={assignedTo}
           onAssignedToChange={onAssignedToChange}
           deposit={deposit}
@@ -546,6 +553,8 @@ function PickupAndPrice({
   technicians,
   promisedDate,
   onPromisedDateChange,
+  envelope,
+  onEnvelopeChange,
   assignedTo,
   onAssignedToChange,
   deposit,
@@ -558,6 +567,8 @@ function PickupAndPrice({
   technicians: TechnicianOption[]
   promisedDate: string
   onPromisedDateChange: (v: string) => void
+  envelope: string
+  onEnvelopeChange: (v: string) => void
   assignedTo: string
   onAssignedToChange: (v: string) => void
   deposit: string
@@ -654,6 +665,24 @@ function PickupAndPrice({
         />
       </div>
       <p className="mt-2 text-xs text-muted">{tn.list.priceHelp}</p>
+
+      <label className="mt-4 block space-y-1.5">
+        <span className={fieldLabel}>{t.envelope.label}</span>
+        <input
+          maxLength={40}
+          value={envelope}
+          onChange={(e) => onEnvelopeChange(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter here = the Open button, so the popup can still ask.
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              e.currentTarget.form?.requestSubmit()
+            }
+          }}
+          className={`${inputCls} font-mono sm:max-w-xs`}
+        />
+        <span className="block text-xs text-muted">{t.envelope.hint}</span>
+      </label>
 
       <label className="mt-4 block space-y-1.5">
         <span className={fieldLabel}>{ts.technician}</span>

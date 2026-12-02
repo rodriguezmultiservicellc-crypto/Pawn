@@ -15,6 +15,8 @@ import { recordZelleReceived } from '@/lib/store/zelle-server'
 import { z } from 'zod'
 import { afterSaleCompleted, posErrorKey, saleMoneyError } from '@/lib/pos/money'
 import { LAYAWAY_SCHEDULE_KINDS } from '@/lib/pos/layaway-terms'
+import { envelopeNumberSchema } from '@/lib/validations/envelope'
+import { setNewLayawayEnvelope } from '@/lib/envelope/save'
 
 async function guard() {
   const ctx = await getCtx()
@@ -158,6 +160,8 @@ const toLayawaySchema = z.object({
   final_due_date: z.iso.date(),
   cancellation_fee_pct: z.coerce.number().min(0).max(1),
   layaway_term_id: z.uuid().nullable(),
+  // Every layaway opens with an envelope number (patches/0188).
+  tracking_number: envelopeNumberSchema,
 })
 
 /**
@@ -173,9 +177,11 @@ export async function liveToLayawayAction(
   const v = toLayawaySchema.safeParse(input)
   if (!v.success) return { ok: false, error: 'generic' }
   const d = v.data
+  if (!d.tracking_number) return { ok: false, error: 'envelopeRequired' }
   const { tenantId, userId, registerSessionId } = c.c
 
-  const { data, error } = await createAdminClient().rpc('live_order_to_layaway', {
+  const admin = createAdminClient()
+  const { data, error } = await admin.rpc('live_order_to_layaway', {
     p_tenant_id: tenantId,
     p_user_id: userId,
     p_register_session_id: registerSessionId,
@@ -193,6 +199,14 @@ export async function liveToLayawayAction(
     const live = liveFinishError(error?.message)
     return { ok: false, error: live !== 'generic' ? live : posErrorKey(saleMoneyError(error?.message)) }
   }
+
+  const envelope = await setNewLayawayEnvelope({
+    supabase: admin,
+    tenantId,
+    layawayId: row.o_layaway_id,
+    userId,
+    envelope: d.tracking_number,
+  })
 
   await logAudit({
     tenantId,
@@ -213,6 +227,7 @@ export async function liveToLayawayAction(
       cancellation_fee_pct: d.cancellation_fee_pct,
       layaway_term_id: d.layaway_term_id,
       completed: row.o_completed,
+      ...(envelope ? { tracking_number: envelope } : {}),
     },
   })
   if (row.o_completed) await afterSaleCompleted({ tenantId, saleId: row.o_sale_id })

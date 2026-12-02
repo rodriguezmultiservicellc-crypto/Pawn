@@ -26,7 +26,7 @@ import { ItemPhotoThumb } from '@/components/uploads/ItemPhotoThumb'
 import { useI18n } from '@/lib/i18n/context'
 import { LayawayStatusBadge } from '@/components/pos/Badges'
 import { LayawayPaymentDialog } from '@/components/pos/LayawayPaymentDialog'
-import { LayawayTrackingNumber } from '@/components/pos/LayawayTrackingNumber'
+import { EnvelopeNumberEditor } from '@/components/envelope/EnvelopeNumberEditor'
 import { CancelLayawayDialog } from '@/components/pos/CancelLayawayDialog'
 import { SendReminderDialog } from '@/components/comms/SendReminderDialog'
 import { manualSendAction } from '@/app/(staff)/settings/communications/actions'
@@ -165,7 +165,7 @@ export default function LayawayDetailContent({
             <h1 className="font-display font-mono text-2xl font-bold text-foreground">
               {layaway.layaway_number}
             </h1>
-            <LayawayTrackingNumber layawayId={layaway.id} value={layaway.tracking_number} />
+            <EnvelopeNumberEditor kind="layaway" id={layaway.id} value={layaway.tracking_number} />
             {layaway.lightspeed ? (
               <div className="mt-1 text-sm font-semibold text-foreground">
                 {t.pos.layaway.lightspeedReceipt

@@ -13,6 +13,7 @@ import {
   saleComplete,
 } from '@/lib/pos/money'
 import type { PaymentMethod } from '@/types/database-aliases'
+import { setNewLayawayEnvelope } from '@/lib/envelope/save'
 import {
   counterContext,
   createRetailSale,
@@ -133,6 +134,9 @@ async function createLayawayInternal(args: {
   }
   const v = parsed.data
   if (v.items.length === 0) return { error: 'cartEmpty' }
+  // Every layaway opens with an envelope number (patches/0188): the dialog's
+  // popup asks for one or generates one, so none here is a stale screen.
+  if (!v.tracking_number) return { error: 'envelopeRequired' }
 
   // Sale, lines, stock hold, layaway row and down payment in one database
   // transaction (patches/0076). A down payment at the layaway counter is
@@ -158,19 +162,13 @@ async function createLayawayInternal(args: {
   })
   if (!r.ok) return { error: posErrorKey(r.error) }
 
-  // The envelope / tracking number (patches/0181) is the shop's own label,
-  // not money: set on the new row right after the transaction. A failure
-  // here leaves the layaway as created; the clerk can add it on its page.
-  let trackingNumber: string | null = null
-  if (v.tracking_number) {
-    const { error: trackErr } = await args.supabase
-      .from('layaways')
-      .update({ tracking_number: v.tracking_number, updated_by: args.userId })
-      .eq('id', r.data.layawayId)
-      .eq('tenant_id', args.tenantId)
-    if (trackErr) console.error('[layaway.create] tracking number not saved', trackErr.message)
-    else trackingNumber = v.tracking_number
-  }
+  const trackingNumber = await setNewLayawayEnvelope({
+    supabase: args.supabase,
+    tenantId: args.tenantId,
+    layawayId: r.data.layawayId,
+    userId: args.userId,
+    envelope: v.tracking_number,
+  })
 
   await logAudit({
     tenantId: args.tenantId,

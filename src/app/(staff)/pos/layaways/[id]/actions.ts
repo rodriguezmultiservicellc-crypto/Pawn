@@ -7,8 +7,8 @@ import { requireRoleInTenant } from '@/lib/supabase/guards'
 import {
   layawayAddPaymentSchema,
   layawayCancelSchema,
-  layawayTrackingNumberSchema,
 } from '@/lib/validations/pos'
+import { envelopeNumberSchema } from '@/lib/validations/envelope'
 import { logAudit } from '@/lib/audit'
 import { r2, toMoney } from '@/lib/pos/cart'
 import { layawayAddPayment, posErrorKey } from '@/lib/pos/money'
@@ -135,16 +135,20 @@ export async function startLayawayPaymentOnReaderAction(formData: FormData): Pro
 // ── Envelope / tracking number ─────────────────────────────────────────────
 
 /**
- * Set or clear the layaway's envelope / tracking number (patches/0181). The
- * shop's own label — not money — so any status may carry one. Audited.
+ * Set or change the layaway's envelope number (patches/0181). The shop's own
+ * label — not money — so any status may carry one. Audited.
  */
 export async function setLayawayTrackingAction(input: {
   layaway_id: string
   tracking_number: string
-}): Promise<{ ok: true; tracking_number: string | null } | { ok: false; error: 'validation_failed' | 'generic' }> {
+}): Promise<{ ok: true; tracking_number: string } | { ok: false; error: 'validation_failed' | 'generic' }> {
   const id = String(input.layaway_id ?? '')
-  const parsed = layawayTrackingNumberSchema.safeParse(input.tracking_number ?? '')
-  if (!/^[0-9a-f-]{36}$/i.test(id) || !parsed.success) return { ok: false, error: 'validation_failed' }
+  const parsed = envelopeNumberSchema.safeParse(input.tracking_number ?? '')
+  // Clearing is refused: a layaway opens with an envelope number (patches/0188)
+  // and keeps one.
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !parsed.success || parsed.data == null) {
+    return { ok: false, error: 'validation_failed' }
+  }
   const next = parsed.data
 
   const { lay, ctx } = await resolveLayawayScope(id)

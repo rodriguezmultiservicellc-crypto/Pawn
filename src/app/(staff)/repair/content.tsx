@@ -35,6 +35,8 @@ export type RepairListRow = {
   assigned_to_name: string | null
   is_locked: boolean
   created_at: string
+  /** The envelope number (patches/0188). */
+  tracking_number: string | null
 }
 
 export type Counts = {
@@ -276,6 +278,7 @@ export default function RepairContent({
             <thead className="border-b border-border text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">{t.repair.list.ticket}</th>
+                <th className="px-4 py-3 font-medium">{t.envelope.column}</th>
                 <th className="px-4 py-3 font-medium">
                   {t.repair.list.customer}
                 </th>
@@ -315,6 +318,10 @@ export default function RepairContent({
                   >
                     <td className="px-4 py-3 font-mono text-xs text-foreground">
                       {r.ticket_number}
+                    </td>
+                    {/* The envelope number, big enough to read across the counter (as on Layaways). */}
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-lg font-bold text-foreground">
+                      {r.tracking_number ?? ''}
                     </td>
                     <td className="px-4 py-3">
                       <div className="font-medium text-foreground">

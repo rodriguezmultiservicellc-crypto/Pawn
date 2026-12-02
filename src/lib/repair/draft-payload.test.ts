@@ -32,6 +32,7 @@ describe('repair draft payload', () => {
         assigned_to: 'abc',
         notes_internal: 'rush',
         est_deposit: '20',
+        tracking_number: '0042',
       }),
     )
     expect(payload.line_items).toHaveLength(2)
@@ -50,6 +51,7 @@ describe('repair draft payload', () => {
     expect(payload.line_items[1].photos).toEqual([])
     expect(payload.stones[0]).toMatchObject({ stone_type: 'Diamond', size_mm: '5', source: 'shop_supplied' })
     expect(payload.est_deposit).toBe('20')
+    expect(payload.tracking_number).toBe('0042')
     // Stored as JSON and read back: nothing lost.
     expect(parseRepairDraftPayload(JSON.parse(JSON.stringify(payload)))).toEqual(payload)
   })

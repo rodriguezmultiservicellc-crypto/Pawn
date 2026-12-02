@@ -973,11 +973,26 @@ Never kill node processes by image name — always by PID.
       drawer (rule 24) is the money kept. All the math is
       `src/lib/pos/cash-change.ts` (whole cents, tested) and the field is ONE
       component, `CashReceivedBox`.
-    - **Envelope / tracking number** (patches/0181): `layaways.tracking_number`,
-      free text ≤ 40, NOT unique, internal only (never on the customer's
-      page). Typed in the New-sale layaway dialog or on the layaway page
-      (`setLayawayTrackingAction`, audited); shown and searched on the
-      Layaways list.
+    - **Envelope number — layaways AND repair tickets** (patches/0181, 0188;
+      Eddy, 2026-12-02). `layaways.tracking_number` and
+      `repair_tickets.tracking_number`: free text ≤ 40, NOT unique, internal
+      only (never on the customer's page). EVERY new layaway (New sale, Live
+      sale) and repair ticket opens with one: when the field is empty at
+      submit, `EnvelopeNumberAsk` (`src/components/envelope/`) asks for it or
+      generates one; the server actions refuse none (`envelopeRequired` /
+      `envelope_required`) and the page editors refuse clearing it.
+      Generated numbers come ONLY from `envelope_number_next()` (via
+      `nextEnvelopeNumberAction`): ONE counter for both (`tenant_counters`
+      'envelope'), always four digits 0001-9999 then back to 0001, skipping a
+      number on an open repair or an active layaway (typed "42" blocks 0042).
+      A new layaway's number is written by `setNewLayawayEnvelope`
+      (`src/lib/envelope/save.ts`). Edited on the ticket / layaway page with
+      `EnvelopeNumberEditor` (audited); shown and searched on the Repair and
+      Layaways lists; the repair draft keeps it. The schema is
+      `envelopeNumberSchema` (`src/lib/validations/envelope.ts`).
+    - **Thermal receipts print each payment's date** (shop's day,
+      `shopDate`) and are sized for 42.5 columns
+      (`THERMAL_FONT_COLUMNS_EM`) so column 40 is never cut on the printer.
 48. **Sunbiz leads are platform data, superadmin only** (patches/0169; Eddy,
     2026-12-01, ported from Luna Azul). `/admin/leads` lists new Florida
     companies whose name matches the keywords, read daily from the Florida

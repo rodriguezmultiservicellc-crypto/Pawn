@@ -7824,6 +7824,7 @@ export type Database = {
           tenant_id: string
           ticket_number: string | null
           title: string
+          tracking_number: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -7864,6 +7865,7 @@ export type Database = {
           tenant_id: string
           ticket_number?: string | null
           title: string
+          tracking_number?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -7903,6 +7905,7 @@ export type Database = {
           tenant_id?: string
           ticket_number?: string | null
           title?: string
+          tracking_number?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -11094,6 +11097,11 @@ export type Database = {
         Args: { p_tenant_id: string }
         Returns: undefined
       }
+      envelope_number_in_use: {
+        Args: { p_n: number; p_tenant: string }
+        Returns: boolean
+      }
+      envelope_number_next: { Args: { p_tenant_id: string }; Returns: string }
       ffl_book_correct: {
         Args: {
           p_book_id: string

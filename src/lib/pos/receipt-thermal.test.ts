@@ -118,6 +118,22 @@ describe('thermalReceiptLines', () => {
     expect(text).toContain('11/21/2026 1:06 PM')
   })
 
+  it('prints the shop day each payment was taken, never the UTC day', () => {
+    const lines = thermalReceiptLines(
+      doc({
+        payments: [
+          { amount: 100, method: 'cash', occurred_at: '2026-08-05T18:43:00Z' },
+          // 11:30 PM in Tampa on Aug 20 is already Aug 21 in UTC.
+          { amount: 50, method: 'cash', occurred_at: '2026-08-21T03:30:00Z' },
+        ],
+      }),
+    )
+    const cash = bi(en.pos.print.payment.cash, es.pos.print.payment.cash)
+    expect(lines).toContain(row(`08/05/2026 ${cash}`, '$100.00', 40)[0])
+    expect(lines).toContain(row(`08/20/2026 ${cash}`, '$50.00', 40)[0])
+    expect(lines.every((l) => l.replace(BIG_LINE, '').length <= 40)).toBe(true)
+  })
+
   it('shows a balance line only when money is still owed', () => {
     expect(text.toUpperCase()).not.toContain(en.pos.print.totals.balance.toUpperCase())
     const owing = thermalReceiptLines(doc({ paid_total: 1000 }))

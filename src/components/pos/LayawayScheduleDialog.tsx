@@ -16,6 +16,7 @@ import type { LayawayScheduleKind, PaymentMethod } from '@/types/database-aliase
 import { Modal, Footer } from './Modal'
 import { CashReceivedBox, cashReceivedOk } from './CashReceivedBox'
 import { moneyCents } from '@/lib/pos/cash-change'
+import { EnvelopeNumberAsk } from '@/components/envelope/EnvelopeNumberAsk'
 
 export type LayawayScheduleSubmit = {
   schedule_kind: LayawayScheduleKind
@@ -26,7 +27,7 @@ export type LayawayScheduleSubmit = {
   cancellation_fee_pct: string
   /** The saved terms the clerk picked; null when typed by hand ("Custom"). */
   layaway_term_id: string | null
-  /** The shop's envelope / tracking number (patches/0181); '' = none. */
+  /** The envelope number (patches/0181, 0188); never empty — the popup asks. */
   tracking_number: string
 }
 
@@ -85,6 +86,7 @@ export function LayawayScheduleDialog({
   const [finalDueDate, setFinalDueDate] = useState<string>('')
   const [cancellationFeePct, setCancellationFeePct] = useState<string>('0.10')
   const [trackingNumber, setTrackingNumber] = useState('')
+  const [askEnvelope, setAskEnvelope] = useState(false)
   // Cash handed over for the down payment; blank = exact (lib/pos/cash-change).
   const [received, setReceived] = useState('')
 
@@ -114,6 +116,16 @@ export function LayawayScheduleDialog({
         return
       }
     }
+    // No envelope number yet: the popup asks for one, or generates one
+    // (patches/0188); it then opens the layaway with it.
+    if (trackingNumber.trim() === '') {
+      setAskEnvelope(true)
+      return
+    }
+    open(trackingNumber.trim())
+  }
+
+  function open(envelope: string) {
     startTransition(async () => {
       const res = await onSubmit(
         plan && picked
@@ -125,7 +137,7 @@ export function LayawayScheduleDialog({
               final_due_date: plan.final_due_date,
               cancellation_fee_pct: String(plan.cancellation_fee_pct),
               layaway_term_id: picked.id,
-              tracking_number: trackingNumber.trim(),
+              tracking_number: envelope,
             }
           : {
               schedule_kind: scheduleKind,
@@ -135,7 +147,7 @@ export function LayawayScheduleDialog({
               final_due_date: finalDueDate,
               cancellation_fee_pct: cancellationFeePct,
               layaway_term_id: null,
-              tracking_number: trackingNumber.trim(),
+              tracking_number: envelope,
             },
       )
       if (res.error) setError(res.error)
@@ -340,17 +352,34 @@ export function LayawayScheduleDialog({
         ) : null}
 
         <label className="block space-y-1">
-          <span className={labelCls}>{t.pos.layaway.trackingNumber}</span>
+          <span className={labelCls}>{t.envelope.label}</span>
           <input
             type="text"
             maxLength={40}
             value={trackingNumber}
             onChange={(e) => setTrackingNumber(e.target.value)}
-            className={fieldCls}
+            className={`${fieldCls} font-mono`}
           />
-          <span className="block text-xs text-muted">{t.pos.layaway.trackingNumberHint}</span>
+          <span className="block text-xs text-muted">{t.envelope.hint}</span>
         </label>
       </div>
+
+      {askEnvelope ? (
+        <EnvelopeNumberAsk
+          kind="layaway"
+          confirmLabel={
+            Number.isFinite(downNow) && downNow > 0
+              ? lt.submitWithDown.replace('{amount}', fmtMoney(downNow))
+              : lt.submitNoDown
+          }
+          onCancel={() => setAskEnvelope(false)}
+          onConfirm={(n) => {
+            setAskEnvelope(false)
+            setTrackingNumber(n)
+            open(n)
+          }}
+        />
+      ) : null}
 
       <Footer>
         <button

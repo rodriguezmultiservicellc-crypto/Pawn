@@ -83,7 +83,7 @@ export default async function RepairListPage(props: {
   const tenantId: string = ctx.tenantId
   const TICKET_COLUMNS = `id, ticket_number, customer_id, service_type, title, promised_date, status,
        quote_amount, deposit_amount, balance_due, paid_amount,
-       assigned_to, is_locked, created_at, updated_at`
+       assigned_to, is_locked, created_at, updated_at, tracking_number`
   const CUSTOMER_COLUMNS = 'id, first_name, last_name, phone'
   type ListedCustomer = { id: string; first_name: string; last_name: string; phone: string | null }
   type ListedTicket = {
@@ -99,6 +99,7 @@ export default async function RepairListPage(props: {
     assigned_to: string | null
     is_locked: boolean
     created_at: string
+    tracking_number: string | null
     customer: ListedCustomer | null
   }
 
@@ -142,7 +143,7 @@ export default async function RepairListPage(props: {
     return query
   }
 
-  // Search: ticket number or title, OR the customer (name / phone, one
+  // Search: ticket number, envelope number (patches/0188) or title, OR the customer (name / phone, one
   // filter per word). The customer is in another table, so these are two
   // queries, merged — as /pawn and the header search do. (Filtering the
   // customer name after a ticket / title query, the earlier behaviour,
@@ -158,7 +159,7 @@ export default async function RepairListPage(props: {
     for (const f of nameFilters) byCustomer = byCustomer.or(f, { referencedTable: 'customers' })
     const [byTicket, byName] = await Promise.all([
       listQuery(`${TICKET_COLUMNS}, customer:customers(${CUSTOMER_COLUMNS})`).or(
-        `ticket_number.ilike.${like},title.ilike.${like}`,
+        `ticket_number.ilike.${like},tracking_number.ilike.${like},title.ilike.${like}`,
       ),
       nameFilters.length ? byCustomer : Promise.resolve({ data: [] }),
     ])
@@ -267,6 +268,7 @@ export default async function RepairListPage(props: {
       assigned_to_name: t.assigned_to ? assigneeNames[t.assigned_to] ?? null : null,
       is_locked: t.is_locked,
       created_at: t.created_at,
+      tracking_number: t.tracking_number,
     }
   })
 

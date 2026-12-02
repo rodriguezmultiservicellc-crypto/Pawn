@@ -28,6 +28,6 @@ export async function renderSaleReceiptPdf(args: {
 }): Promise<RenderSaleReceiptResult> {
   const data = await loadSaleReceiptData(args)
   registerPdfFonts()
-  const buffer = await renderToBuffer(<SaleReceiptPDF data={data} />)
+  const buffer = await renderToBuffer(<SaleReceiptPDF data={data} timezone={data.timezone} />)
   return { buffer, saleNumber: data.sale_number }
 }
