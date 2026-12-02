@@ -30,7 +30,7 @@ export default async function StoreSettingsPage() {
       .maybeSingle(),
     ctx.supabase
       .from('tenants')
-      .select('public_landing_enabled, public_catalog_enabled, public_slug, has_retail, custom_domain, custom_domain_token, custom_domain_verified_at')
+      .select('public_landing_enabled, public_catalog_enabled, public_slug, has_retail, custom_domain, custom_domain_token, custom_domain_verified_at, name, dba')
       .eq('id', ctx.tenantId)
       .maybeSingle(),
     isTenantStripeConnected(ctx.tenantId),
@@ -77,6 +77,7 @@ export default async function StoreSettingsPage() {
         // The token is only for the owner to paste into DNS.
         token: EDIT.has(ctx.tenantRole) ? (t?.custom_domain_token ?? null) : null,
         verified: !!t?.custom_domain_verified_at,
+        shopName: t?.dba?.trim() || t?.name || '',
       }}
       feed={{
         url: feedBase ? `${feedBase}/feeds/products.xml` : null,

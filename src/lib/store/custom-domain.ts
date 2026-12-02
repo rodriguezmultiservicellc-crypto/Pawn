@@ -68,3 +68,49 @@ export async function slugForCustomDomain(host: string): Promise<string | null> 
   cache.set(host, { slug, at: Date.now() })
   return slug
 }
+
+/** Two-part endings where the ROOT domain has three labels (example.co.uk). */
+const TWO_PART_SUFFIXES = new Set([
+  'co.uk', 'org.uk', 'com.mx', 'com.br', 'com.co', 'com.ar', 'com.au', 'co.nz', 'com.do', 'com.pr', 'com.ve', 'com.pe', 'com.ec',
+])
+
+/** The registrable (root) domain of a host: shop.example.com → example.com. */
+export function rootDomainOf(domain: string): string {
+  const labels = domain.split('.')
+  const two = labels.slice(-2).join('.')
+  const keep = TWO_PART_SUFFIXES.has(two) ? 3 : 2
+  return labels.slice(-keep).join('.')
+}
+
+/** Vercel's address for a root domain (an A record; a root cannot carry a CNAME). */
+export const VERCEL_APEX_IP = '76.76.21.21'
+export const VERCEL_CNAME_TARGET = 'cname.vercel-dns.com'
+
+export type DnsRecord = {
+  type: 'TXT' | 'A' | 'CNAME'
+  /** Full name, e.g. _solpawn.shop.example.com */
+  name: string
+  /** What most DNS panels want in "Name / Host": relative to the root ('@' = the root). */
+  host: string
+  value: string
+}
+
+/**
+ * The records a shop adds for its own domain: the verification TXT, and
+ * either an A record (root domain) or a CNAME (subdomain). Pure — tested.
+ */
+export function customDomainRecords(domain: string, token: string): DnsRecord[] {
+  const root = rootDomainOf(domain)
+  const rel = (full: string) => (full === root ? '@' : full.slice(0, -(root.length + 1)))
+  const txtName = verificationRecordName(domain)
+  const point: DnsRecord =
+    domain === root
+      ? { type: 'A', name: domain, host: '@', value: VERCEL_APEX_IP }
+      : { type: 'CNAME', name: domain, host: rel(domain), value: VERCEL_CNAME_TARGET }
+  return [{ type: 'TXT', name: txtName, host: rel(txtName), value: token }, point]
+}
+
+/** One line per record: "TXT  _solpawn.example.com  (Host: _solpawn)  →  value". */
+export function dnsRecordLines(records: readonly DnsRecord[], hostLabel: string): string {
+  return records.map((r) => `${r.type}  ${r.name}  (${hostLabel}: ${r.host})  →  ${r.value}`).join('\n')
+}
