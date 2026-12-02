@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { payoffFromLoan, toMoney, type ChargeModel } from '@/lib/pawn/math'
 import { loadLoanMoneyEvents } from '@/lib/pawn/load-money-events'
 import {
@@ -26,8 +27,13 @@ export type CollectionsData = {
   config: AgingConfig
 }
 
-export async function loadAgingConfig(client: Client, tenantId: string): Promise<AgingConfig> {
-  const { data } = await client
+/**
+ * settings is owner-only under RLS (rule 53), so the shop's two numbers are
+ * read with the service role whatever client is passed (as loadTenantRules).
+ * The caller has already established who may act for `tenantId`.
+ */
+export async function loadAgingConfig(_client: Client, tenantId: string): Promise<AgingConfig> {
+  const { data } = await createAdminClient()
     .from('settings')
     .select('collections_slight_days, collections_very_days')
     .eq('tenant_id', tenantId)

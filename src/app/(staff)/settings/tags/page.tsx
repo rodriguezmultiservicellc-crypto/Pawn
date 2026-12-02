@@ -45,7 +45,9 @@ export default async function TagsSettingsPage() {
   return (
     <TagsSettingsContent
       templates={templates}
-      costCodeWord={shop.costCodeWord}
+      // The word is a (weak) secret: only those who may edit it get it in the
+      // browser. A manager saw none before the rule-53 read fix; kept so.
+      costCodeWord={EDIT_ROLES.has(ctx.tenantRole) ? shop.costCodeWord : null}
       canEdit={EDIT_ROLES.has(ctx.tenantRole)}
       kinds={{ inventory: true, collateral: shop.hasPawn, pawn: shop.hasPawn, repair: shop.hasRepair }}
       samples={samples}

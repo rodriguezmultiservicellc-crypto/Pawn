@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { claimHandoff, type ClaimResult } from '@/lib/pawn/draft-handoff'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getCtx } from '@/lib/supabase/ctx'
+import { createAdminClient } from '@/lib/supabase/admin'
 import NewPawnLoanForm, {
   type LoanRateOption,
   type DraftInitial,
@@ -49,7 +50,9 @@ export default async function NewPawnLoanPage(props: {
       .order('rate_monthly'),
     // Tenant-wide loan policy — patches/0022. min_loan_amount is the
     // company-wide floor on principal.
-    ctx.supabase
+    // settings is owner-only under RLS (rule 53): service role — the proxy and
+    // the staff layout checked this person is staff at ctx.tenantId.
+    createAdminClient()
       .from('settings')
       .select('min_loan_amount')
       .eq('tenant_id', ctx.tenantId)
@@ -153,7 +156,7 @@ export default async function NewPawnLoanPage(props: {
   let purchase: { startInPurchase: boolean; buyHoldDays: number; storeCreditEnabled: boolean } | null =
     null
   if (j?.purchase_on_form) {
-    const { data: sc } = await ctx.supabase
+    const { data: sc } = await createAdminClient()
       .from('settings')
       .select('store_credit_enabled')
       .eq('tenant_id', ctx.tenantId)

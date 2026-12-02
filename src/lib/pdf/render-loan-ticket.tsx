@@ -23,6 +23,7 @@
 import { renderToBuffer } from '@react-pdf/renderer'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { en } from '@/lib/i18n/en'
 import { es } from '@/lib/i18n/es'
 import {
@@ -105,7 +106,9 @@ export async function renderLoanTicketPdf(args: {
       .select('id, name, dba, address, city, state, zip, phone')
       .eq('id', tenantId)
       .maybeSingle(),
-    supabase
+    // settings is owner-only under RLS (rule 53): a clerk's ticket lost the
+    // shop's reverse-side choices. Service role — the caller has guarded.
+    createAdminClient()
       .from('settings')
       .select('pawn_ticket_backpage, pawn_ticket_print_reverse')
       .eq('tenant_id', tenantId)

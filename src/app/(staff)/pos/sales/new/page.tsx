@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
+import { createAdminClient } from '@/lib/supabase/admin'
 import NewSaleForm from './form'
 import type { InventoryPickRow } from '@/components/pos/AddInventoryItemDialog'
 import { OUT_OF_STOCK_ADD_ROLES, QUICK_SALE_EDIT_ROLES, quickSaleLayoutOf } from '@/lib/pos/quick-sale'
@@ -63,7 +64,9 @@ export default async function NewSalePage(props: {
     loadLayawayTerms(ctx.supabase, ctx.tenantId, { activeOnly: true }),
     loadTaxRates(ctx.supabase, ctx.tenantId, { activeOnly: true }),
     // The total a sale is charged: kept by the 0094 trigger = sum of the rates.
-    ctx.supabase.from('settings').select('default_tax_rate, pos_quick_sale_layout').eq('tenant_id', ctx.tenantId).maybeSingle(),
+    // settings is owner-only under RLS (rule 53): service role — the proxy and
+    // the staff layout checked this person is staff at ctx.tenantId.
+    createAdminClient().from('settings').select('default_tax_rate, pos_quick_sale_layout').eq('tenant_id', ctx.tenantId).maybeSingle(),
   ])
 
   const inventoryOpts: InventoryPickRow[] = (items ?? []).map((i) => ({

@@ -65,7 +65,9 @@ export async function pairReaderAction(input: PairReaderInput): Promise<ReaderAc
   // A Terminal Location is required per reader; create it once from the
   // shop's address and keep it.
   const current = await loadShopReader(tenantId)
-  const { data: s } = await supabase
+  // settings is owner-only under RLS and sees direct membership only (rule 53):
+  // every settings read / write in this file uses the service role after owner().
+  const { data: s } = await createAdminClient()
     .from('settings')
     .select('stripe_terminal_location_id')
     .eq('tenant_id', tenantId)
@@ -94,7 +96,7 @@ export async function pairReaderAction(input: PairReaderInput): Promise<ReaderAc
       locationId,
     })
 
-    const { error } = await supabase
+    const { data: saved, error } = await createAdminClient()
       .from('settings')
       .update({
         stripe_terminal_location_id: locationId,
@@ -102,8 +104,10 @@ export async function pairReaderAction(input: PairReaderInput): Promise<ReaderAc
         stripe_terminal_reader_label: parsed.data.label,
       })
       .eq('tenant_id', tenantId)
-    if (error) {
-      console.error('[card-reader] save failed', error.message)
+      .select('tenant_id')
+      .maybeSingle()
+    if (error || !saved) {
+      console.error('[card-reader] save failed', error?.message)
       return { ok: false, error: 'generic' }
     }
 
@@ -130,18 +134,20 @@ export async function pairReaderAction(input: PairReaderInput): Promise<ReaderAc
 }
 
 export async function removeReaderAction(): Promise<ReaderActionResult> {
-  const { supabase, userId, tenantId } = await owner()
+  const { userId, tenantId } = await owner()
   const current = await loadShopReader(tenantId)
   if (!current) return { ok: true }
 
   // Unlink only. The reader stays registered on Stripe: it may be shared
   // with another app (e.g. Luna Azul), and deleting it there would take it
   // away from that app too. Remove it in the Stripe dashboard if wanted.
-  const { error } = await supabase
+  const { data: saved, error } = await createAdminClient()
     .from('settings')
     .update({ stripe_terminal_reader_id: null, stripe_terminal_reader_label: null })
     .eq('tenant_id', tenantId)
-  if (error) return { ok: false, error: 'generic' }
+    .select('tenant_id')
+    .maybeSingle()
+  if (error || !saved) return { ok: false, error: 'generic' }
 
   await logAudit({
     tenantId,
@@ -245,7 +251,7 @@ export async function setChargeModeAction(input: { mode: StripeChargeMode; key?:
  * Location comes with it.
  */
 export async function adoptReaderAction(readerId: string): Promise<ReaderActionResult> {
-  const { supabase, userId, tenantId } = await owner()
+  const { userId, tenantId } = await owner()
   if (!/^tmr_[A-Za-z0-9]+$/.test(readerId)) return { ok: false, error: 'invalid' }
   if (!(await tenantStripeReady(tenantId))) return { ok: false, error: 'notConnected' }
 
@@ -256,7 +262,7 @@ export async function adoptReaderAction(readerId: string): Promise<ReaderActionR
     return { ok: false, error: 'pairFailed', detail: e instanceof Error ? e.message : undefined }
   }
 
-  const { error } = await supabase
+  const { data: saved, error } = await createAdminClient()
     .from('settings')
     .update({
       stripe_terminal_reader_id: reader.id,
@@ -264,8 +270,10 @@ export async function adoptReaderAction(readerId: string): Promise<ReaderActionR
       stripe_terminal_location_id: reader.location ?? null,
     })
     .eq('tenant_id', tenantId)
-  if (error) {
-    console.error('[card-reader] use existing failed', error.message)
+    .select('tenant_id')
+    .maybeSingle()
+  if (error || !saved) {
+    console.error('[card-reader] use existing failed', error?.message)
     return { ok: false, error: 'generic' }
   }
 
@@ -291,7 +299,7 @@ export async function adoptReaderAction(readerId: string): Promise<ReaderActionR
  * skip_tipping, so the screen is gone on the very next sale.
  */
 export async function saveReaderTipsAction(input: ReaderTipsInput): Promise<ReaderActionResult> {
-  const { supabase, userId, tenantId } = await owner()
+  const { userId, tenantId } = await owner()
   const parsed = readerTipsSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: 'tipsInvalid' }
   const v = parsed.data
@@ -301,7 +309,7 @@ export async function saveReaderTipsAction(input: ReaderTipsInput): Promise<Read
     const reader = await loadShopReader(tenantId)
     if (!reader) return { ok: false, error: 'tipsNeedReader' }
     if (!(await tenantStripeReady(tenantId))) return { ok: false, error: 'notConnected' }
-    const { data: s } = await supabase
+    const { data: s } = await createAdminClient()
       .from('settings')
       .select('stripe_terminal_tip_config_id')
       .eq('tenant_id', tenantId)
@@ -323,7 +331,7 @@ export async function saveReaderTipsAction(input: ReaderTipsInput): Promise<Read
     }
   }
 
-  const { error } = await supabase
+  const { data: saved, error } = await createAdminClient()
     .from('settings')
     .update({
       reader_tips_enabled: v.enabled,
@@ -331,8 +339,10 @@ export async function saveReaderTipsAction(input: ReaderTipsInput): Promise<Read
       ...(configId ? { stripe_terminal_tip_config_id: configId } : {}),
     })
     .eq('tenant_id', tenantId)
-  if (error) {
-    console.error('[card-reader] tips save failed', error.message)
+    .select('tenant_id')
+    .maybeSingle()
+  if (error || !saved) {
+    console.error('[card-reader] tips save failed', error?.message)
     return { ok: false, error: 'generic' }
   }
 

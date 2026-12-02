@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { SALE_STAFF_ROLES } from '@/app/(staff)/pos/sales/new/sale-core'
 import { loadLiveHolds, loadShopZelle } from '@/lib/store/live-orders'
 import { appBaseUrl } from '@/lib/store/orders'
@@ -31,7 +32,8 @@ export default async function LiveSalePage() {
       .select('has_retail, name, dba, timezone, public_slug, public_landing_enabled, public_catalog_enabled')
       .eq('id', ctx.tenantId)
       .maybeSingle(),
-    ctx.supabase.from('settings').select('live_hold_hours').eq('tenant_id', ctx.tenantId).maybeSingle(),
+    // settings is owner-only under RLS (rule 53): service role after the role check above.
+    createAdminClient().from('settings').select('live_hold_hours').eq('tenant_id', ctx.tenantId).maybeSingle(),
     ctx.supabase.from('public_store_settings').select('checkout_enabled').eq('tenant_id', ctx.tenantId).maybeSingle(),
     loadShopZelle(ctx.tenantId),
     loadLayawayTerms(ctx.supabase, ctx.tenantId, { activeOnly: true }),

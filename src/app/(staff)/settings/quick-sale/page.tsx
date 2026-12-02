@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { QUICK_SALE_EDIT_ROLES, quickSaleLayoutOf } from '@/lib/pos/quick-sale'
 import { loadQuickSaleButtons } from '@/lib/pos/quick-sale-server'
 import type { InventoryPickRow } from '@/components/pos/AddInventoryItemDialog'
@@ -25,7 +26,8 @@ export default async function QuickSaleSettingsPage() {
       .eq('status', 'available')
       .order('created_at', { ascending: false })
       .limit(500),
-    ctx.supabase.from('settings').select('pos_quick_sale_layout').eq('tenant_id', ctx.tenantId).maybeSingle(),
+    // settings is owner-only under RLS (rule 53): service role after the role check above.
+    createAdminClient().from('settings').select('pos_quick_sale_layout').eq('tenant_id', ctx.tenantId).maybeSingle(),
   ])
 
   const rows: QuickSaleRow[] = buttons.map((b) =>

@@ -6,6 +6,7 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
+import { createAdminClient } from '@/lib/supabase/admin'
 import {
   buildCollateralTag,
   buildInventoryTag,
@@ -55,7 +56,9 @@ export async function loadTagShopContext(
 ): Promise<{ shopName: string | null; costCodeWord: string | null; hasPawn: boolean; hasRepair: boolean }> {
   const [{ data: tenant }, { data: settings }] = await Promise.all([
     supabase.from('tenants').select('name, dba, has_pawn, has_repair').eq('id', tenantId).maybeSingle(),
-    supabase.from('settings').select('tag_cost_code').eq('tenant_id', tenantId).maybeSingle(),
+    // settings is owner-only under RLS (rule 53): a clerk's tags printed without
+    // the cost code. Service role — the caller has guarded `tenantId`.
+    createAdminClient().from('settings').select('tag_cost_code').eq('tenant_id', tenantId).maybeSingle(),
   ])
   return {
     shopName: tenant?.dba || tenant?.name || null,

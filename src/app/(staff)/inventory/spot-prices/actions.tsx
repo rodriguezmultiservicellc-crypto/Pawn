@@ -195,7 +195,8 @@ export type DisplayPctState = { ok?: boolean; error?: 'invalid' | 'generic' }
 /**
  * Dashboard live-metals display percent (patches/0083). DISPLAY ONLY — buy,
  * sell and melt math keep using the overrides above. Owners / chain admins
- * (settings RLS: owner write); the user client so RLS is the second check.
+ * after the guard, with the service role: settings RLS sees direct membership
+ * only, so a chain admin working in a branch changed no row (rule 53).
  */
 export async function saveDashboardDisplayPctAction(
   _prev: DisplayPctState,
@@ -203,13 +204,13 @@ export async function saveDashboardDisplayPctAction(
 ): Promise<DisplayPctState> {
   const ctx = await getCtx()
   if (!ctx?.tenantId) return { error: 'generic' }
-  const { supabase, userId } = await requireOwner(ctx.tenantId)
+  const { userId } = await requireOwner(ctx.tenantId)
 
   const pct = parseFloat(String(formData.get('display_pct') ?? '').trim())
   if (!Number.isFinite(pct) || pct <= 0 || pct > 200) return { error: 'invalid' }
   const fraction = Math.round(pct * 100) / 10000
 
-  const { data, error } = await supabase
+  const { data, error } = await createAdminClient()
     .from('settings')
     .update({ dashboard_spot_display_pct: fraction })
     .eq('tenant_id', ctx.tenantId)

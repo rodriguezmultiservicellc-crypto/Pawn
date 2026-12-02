@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { getCtx } from '@/lib/supabase/ctx'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { I18nProvider } from '@/lib/i18n/context'
 import { isLanguage } from '@/lib/i18n/config'
 import {
@@ -88,8 +89,10 @@ export default async function StaffLayout({
   // Consignment is a per-tenant module gate in `settings`, not a column on
   // `tenants` — it rides on top of inventory rather than being a surface of
   // its own (same reasoning as loyalty, patches/0028).
+  // settings is owner-only under RLS (rule 53): read with the service role
+  // after the staff-role check above (tenantRole is the role AT ctx.tenantId).
   const { data: tenantSettings } = ctx.tenantId
-    ? await ctx.supabase
+    ? await createAdminClient()
         .from('settings')
         .select('consignment_enabled')
         .eq('tenant_id', ctx.tenantId)

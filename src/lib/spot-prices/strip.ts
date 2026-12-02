@@ -5,6 +5,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { getLatestSpotPrices, getSpotFreshness, getSpotPriceHistory } from './lookup'
 import { spotKey } from './purity'
 import { PURITY_MAP } from './refresh'
@@ -45,9 +46,13 @@ export type MetalsStripData = {
   displayPct: number
 }
 
-/** The shop's display percent (settings.dashboard_spot_display_pct, 0083). */
-export async function loadDisplayPct(supabase: SupabaseClient<Database>, tenantId: string): Promise<number> {
-  const { data } = await supabase
+/**
+ * The shop's display percent (settings.dashboard_spot_display_pct, 0083).
+ * settings is owner-only under RLS (rule 53): read with the service role
+ * whatever client is passed — the caller has guarded `tenantId`.
+ */
+export async function loadDisplayPct(_supabase: SupabaseClient<Database>, tenantId: string): Promise<number> {
+  const { data } = await createAdminClient()
     .from('settings')
     .select('dashboard_spot_display_pct')
     .eq('tenant_id', tenantId)

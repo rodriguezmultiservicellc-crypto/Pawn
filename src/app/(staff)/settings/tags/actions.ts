@@ -4,14 +4,16 @@
  * /settings/tags — tag templates (patches/0074) and the cost-code word.
  *
  * Owner-tier only (requireOwner: owner, or chain_admin at the parent). The
- * writes use the user's own client, so RLS label_templates_owner_write and
- * settings_write enforce the same rule a second time. Only async functions
+ * template writes use the user's own client, so RLS label_templates_owner_write
+ * enforces the same rule a second time (the cost code is saved with the
+ * service role after the guard — rule 53). Only async functions
  * are exported (a 'use server' module may export nothing else).
  */
 
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
 import { requireOwner } from '@/lib/supabase/guards'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { checkCostCodeWord } from '@/lib/labels/cost-code'
 import { FIELDS_BY_KIND, tagTemplateInputSchema, type TagTemplateInput } from '@/lib/labels/templates'
@@ -120,8 +122,15 @@ export async function saveTagCostCodeAction(raw: string): Promise<Result> {
     if (!check.ok) return { ok: false, error: check.error }
     word = check.word
   }
-  const { error } = await c.supabase.from('settings').update({ tag_cost_code: word }).eq('tenant_id', c.tenantId)
-  if (error) return { ok: false, error: 'saveFailed' }
+  // settings RLS sees direct membership only (rule 53): service role after the
+  // guard above, and a save that changed no row is an error.
+  const { data: saved, error } = await createAdminClient()
+    .from('settings')
+    .update({ tag_cost_code: word })
+    .eq('tenant_id', c.tenantId)
+    .select('tenant_id')
+    .maybeSingle()
+  if (error || !saved) return { ok: false, error: 'saveFailed' }
   // The word itself is a (weak) secret: audit that it changed, not its value.
   await logAudit({
     tenantId: c.tenantId,

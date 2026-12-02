@@ -107,7 +107,9 @@ export default async function SpotPricesPage() {
 
   // Dashboard strip display percent (0083) — owners / chain admins edit it.
   const canEditDisplay = ctx.tenantRole === 'owner' || ctx.tenantRole === 'chain_admin'
-  const { data: displayRow } = await ctx.supabase
+  // settings is owner-only under RLS (rule 53): service role — the proxy and
+  // the staff layout checked this person is staff at ctx.tenantId.
+  const { data: displayRow } = await createAdminClient()
     .from('settings')
     .select('dashboard_spot_display_pct')
     .eq('tenant_id', ctx.tenantId)

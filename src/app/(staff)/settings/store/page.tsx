@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { fractionToPercent } from '@/lib/format/money'
 import { getCtx } from '@/lib/supabase/ctx'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { isTenantStripeConnected } from '@/lib/stripe/payment-link'
 import { storeBaseUrl } from '@/lib/tenant-resolver'
 import { feedEligible } from '@/lib/store/feed'
@@ -21,7 +22,8 @@ export default async function StoreSettingsPage() {
   if (!ctx.tenantRole || !VIEW.has(ctx.tenantRole)) redirect('/dashboard')
 
   const [{ data: s }, { data: t }, stripe] = await Promise.all([
-    ctx.supabase
+    // settings is owner-only under RLS (rule 53): service role after the role check above.
+    createAdminClient()
       .from('settings')
       .select(
         'online_checkout_enabled, default_tax_rate, online_pickup_enabled, online_ship_enabled, ship_flat_rate, ship_free_over, ship_signature_over, online_order_max, online_reservation_minutes, live_hold_hours, zelle_recipient, zelle_name, zelle_hold_hours, store_return_policy_en, store_return_policy_es, store_shipping_policy_en, store_shipping_policy_es, store_tagline_en, store_tagline_es, store_accent_color, product_feed_enabled',

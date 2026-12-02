@@ -264,7 +264,8 @@ export async function createLoanAction(
   // validation so we don't run a query on a malformed submission, but
   // BEFORE customer lookup / inserts so a too-small loan never lands
   // partially in the DB.
-  const { data: settingsRow } = await supabase
+  // settings is owner-only under RLS (rule 53): service role after the guard above.
+  const { data: settingsRow } = await createAdminClient()
     .from('settings')
     .select('min_loan_amount')
     .eq('tenant_id', tenantId)

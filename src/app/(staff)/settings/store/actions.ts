@@ -18,15 +18,22 @@ export async function saveStoreSettingsAction(input: StoreSettingsInput): Promis
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { supabase, userId } = await requireOwner(ctx.tenantId)
+  const { userId } = await requireOwner(ctx.tenantId)
 
   const parsed = storeSettingsSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: 'invalid' }
   const patch = parsed.data
 
-  const { error } = await supabase.from('settings').update(patch).eq('tenant_id', ctx.tenantId)
-  if (error) {
-    console.error('[settings.store] save failed', error.message)
+  // settings RLS sees direct membership only (rule 53): service role after the
+  // guard above, and a save that changed no row is an error.
+  const { data: saved, error } = await createAdminClient()
+    .from('settings')
+    .update(patch)
+    .eq('tenant_id', ctx.tenantId)
+    .select('tenant_id')
+    .maybeSingle()
+  if (error || !saved) {
+    console.error('[settings.store] save failed', error?.message)
     return { ok: false, error: 'generic' }
   }
 
