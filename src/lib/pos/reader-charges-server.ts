@@ -291,6 +291,7 @@ async function bookLoanPayment(row: ReaderChargeRow) {
     periods: req.data.periods,
     new_due_date: req.data.new_due_date ?? undefined,
     notes: req.data.notes,
+    principal_first: req.data.principal_first,
   }
   const scoped = loan as unknown as ScopedLoan
   const planned = await planPayment({ supabase: admin, loan: scoped, today, charge, input })

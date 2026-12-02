@@ -12,6 +12,7 @@ import {
   loanPaymentsSchema,
   loanPaymentVoidSchema,
   loanVoidSchema,
+  PRINCIPAL_FIRST_ROLES,
 } from '@/lib/validations/loan'
 import { logAudit } from '@/lib/audit'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
@@ -113,6 +114,7 @@ export async function recordPaymentAction(
     periods: formData.get('periods') ?? 0,
     new_due_date: formData.get('new_due_date') ?? undefined,
     notes: formData.get('notes'),
+    principal_first: formData.get('principal_first') ?? false,
   })
   if (!parsed.success) {
     const feesIssue = parsed.error.issues.some(
@@ -122,7 +124,11 @@ export async function recordPaymentAction(
   }
   const v = parsed.data
 
-  const { loan, supabase, userId, tenantId } = await resolveLoanScope(v.loan_id)
+  // Principal before interest is an owner / manager override.
+  const { loan, supabase, userId, tenantId } = await resolveLoanScope(
+    v.loan_id,
+    v.principal_first ? PRINCIPAL_FIRST_ROLES : undefined,
+  )
   // The shop's day and the jurisdiction's way of charging — never UTC,
   // never a constant.
   const rules = await loadTenantRules(supabase, tenantId)
@@ -152,11 +158,15 @@ export async function startPaymentOnReaderAction(formData: FormData): Promise<St
     periods: formData.get('periods') ?? 0,
     new_due_date: formData.get('new_due_date') ?? undefined,
     notes: formData.get('notes'),
+    principal_first: formData.get('principal_first') ?? false,
   })
   if (!parsed.success) return { ok: false, error: 'validation_failed' }
   const v = parsed.data
 
-  const { loan, supabase, userId, tenantId } = await resolveLoanScope(v.loan_id)
+  const { loan, supabase, userId, tenantId } = await resolveLoanScope(
+    v.loan_id,
+    v.principal_first ? PRINCIPAL_FIRST_ROLES : undefined,
+  )
   const rules = await loadTenantRules(supabase, tenantId)
   const today = todayInTimezone(rules.timezone)
   const charge = chargeModelOf(rules)
@@ -170,7 +180,7 @@ export async function startPaymentOnReaderAction(formData: FormData): Promise<St
     kind: 'loan_payment',
     loanId: loan.id,
     amount: v.amount,
-    request: { periods: v.periods, new_due_date: v.new_due_date ?? null, notes: v.notes ?? null },
+    request: { periods: v.periods, new_due_date: v.new_due_date ?? null, notes: v.notes ?? null, principal_first: v.principal_first },
     description: `Pawn ticket ${t?.ticket_number ?? loan.id} payment`,
   })
 }

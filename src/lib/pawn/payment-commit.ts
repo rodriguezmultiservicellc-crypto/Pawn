@@ -49,6 +49,11 @@ export type PaymentRequest = {
   periods: number
   new_due_date?: string
   notes?: string | null
+  /**
+   * Owner / manager override: principal before interest (planLoanPayment's
+   * principalFirst). The CALLER checks PRINCIPAL_FIRST_ROLES before setting it.
+   */
+  principal_first?: boolean
 }
 
 /**
@@ -89,6 +94,7 @@ export async function planPayment(args: {
     // ignored here, the one place a payment is priced — the whole amount
     // goes to interest and principal. commitPayment books plan.fees_paid.
     fees: 0,
+    principalFirst: v.principal_first === true,
   })
   if (!plan.ok) {
     return {
@@ -265,6 +271,7 @@ export async function commitPayment(args: {
       periods: newDueDate ? plan.periods : 0,
       // A date the clerk picked shows as 0 periods and its days.
       move_days: newDueDate ? plan.move_days : 0,
+      ...(v.principal_first ? { principal_first: true } : {}),
       old_due_date: loan.due_date,
       new_due_date: newDueDate,
       new_status: newStatus,

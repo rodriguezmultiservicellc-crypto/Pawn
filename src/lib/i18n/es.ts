@@ -2472,9 +2472,15 @@ export const es: Dictionary = {
         'Como ${principal} se abonan al préstamo, el tiempo pagado por adelantado cuesta ${cost}, no ${was}.',
       splitTooltip:
         'Primero el interés adeudado y después el principal. El sistema define la división.',
+      principalFirst: 'Principal primero (dueño / gerente)',
+      principalFirstHelp:
+        'El pago se abona al préstamo antes que al interés. El interés adeudado sigue pendiente en el boleto y la fecha de vencimiento no se mueve.',
       submit: 'Registrar pago',
       submitting: 'Registrando…',
       errors: {
+        principal_first_move: 'Principal primero no mueve la fecha de vencimiento. Elige “No moverla”.',
+        principal_first_payoff:
+          'Eso liquida todo el principal mientras todavía se debe interés. Cobra la liquidación completa (${payoff}).',
         exceeds_payoff:
           'Eso es más que el saldo de liquidación de ${payoff}. Ingresa ese monto o menos.',
         fees_exceed_amount: 'Los cargos no pueden ser mayores que el monto cobrado.',

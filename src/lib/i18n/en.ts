@@ -2484,9 +2484,15 @@ export const en = {
         'Because ${principal} goes toward the loan, the time paid ahead costs ${cost}, not ${was}.',
       splitTooltip:
         'Interest owed comes off first, then principal. The system sets the split.',
+      principalFirst: 'Principal first (owner / manager)',
+      principalFirstHelp:
+        'The payment goes on the loan before the interest. The interest owed stays owed on the ticket, and the due date does not move.',
       submit: 'Record payment',
       submitting: 'Recording…',
       errors: {
+        principal_first_move: 'Principal first does not move the due date. Choose “Do not move it”.',
+        principal_first_payoff:
+          'That pays off all the principal while interest is still owed. Take the full payoff (${payoff}) instead.',
         exceeds_payoff:
           'That is more than the payoff balance of ${payoff}. Enter the payoff or less.',
         fees_exceed_amount: 'Fees cannot be more than the amount collected.',

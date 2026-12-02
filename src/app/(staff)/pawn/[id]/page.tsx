@@ -24,6 +24,7 @@ import { TransactionMessages } from '@/components/comms/TransactionMessages'
 import { FirearmReleaseCard } from '@/components/ffl/FirearmPanels'
 import { PoliceHoldCard } from '@/components/pawn/PoliceHoldCard'
 import { counterReaderView } from '@/lib/pos/reader-server'
+import { PRINCIPAL_FIRST_ROLES } from '@/lib/validations/loan'
 import { activePoliceHolds } from '@/lib/pawn/police-hold'
 
 type Params = Promise<{ id: string }>
@@ -279,6 +280,7 @@ export default async function PawnLoanDetailPage(props: {
       tagChoices={templateChoices(tagTemplates, 'collateral')}
       envelopeChoices={templateChoices(tagTemplates, 'pawn')}
       counterReader={await counterReaderView(ctx.tenantId)}
+      canPrincipalFirst={!!ctx.tenantRole && (PRINCIPAL_FIRST_ROLES as readonly string[]).includes(ctx.tenantRole)}
     />
   )
 }

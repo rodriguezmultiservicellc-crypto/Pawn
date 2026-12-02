@@ -336,6 +336,37 @@ describe('planLoanPayment — paying and extending are one act', () => {
     expect(p).toMatchObject({ ok: true, interest_paid: 500, principal_paid: 0, new_due_date: '2026-11-19' })
   })
 
+  describe('principal first (owner / manager override)', () => {
+    // Oct 5, 15 days past due: well over $100 of interest is owed.
+    const today = '2026-10-05'
+    it('puts the payment on the loan before interest, and leaves the interest owed', () => {
+      const p = planLoanPayment({ ...loan, today, periods: 0, amount: 100, principalFirst: true })
+      expect(p).toMatchObject({ ok: true, principal_paid: 100, interest_paid: 0, new_due_date: null, closes: false })
+      const normal = planLoanPayment({ ...loan, today, periods: 0, amount: 100 })
+      expect(normal).toMatchObject({ ok: true, principal_paid: 0, interest_paid: 100 })
+    })
+    it('never moves the due date', () => {
+      expect(planLoanPayment({ ...loan, today, periods: 1, amount: 300, principalFirst: true })).toEqual({
+        ok: false,
+        reason: 'principal_first_move',
+      })
+    })
+    it('refuses to pay off all the principal while interest is owed', () => {
+      expect(planLoanPayment({ ...loan, today, periods: 0, amount: 1000, principalFirst: true })).toEqual({
+        ok: false,
+        reason: 'principal_first_payoff',
+      })
+    })
+    it('the whole payoff still closes the ticket the normal way', () => {
+      const payoff = payoffBalance({ ...loan, today, minMonthlyCharge: null }).payoff
+      expect(planLoanPayment({ ...loan, today, periods: 0, amount: payoff, principalFirst: true })).toMatchObject({
+        ok: true,
+        closes: true,
+        principal_paid: 1000,
+      })
+    })
+  })
+
   it('refuses to move the date on interest that was not paid', () => {
     expect(planLoanPayment({ ...loan, today: '2026-09-20', periods: 1, amount: 100 })).toEqual({
       ok: false,

@@ -57,8 +57,12 @@ export function RecordPaymentDialog({
   testMode = false,
   onStartReader,
   onReaderPaid,
+  canPrincipalFirst = false,
 }: {
   loanId: string
+  /** Owner / manager (PRINCIPAL_FIRST_ROLES): may put the payment on the
+   *  principal before the interest owed. The server checks again. */
+  canPrincipalFirst?: boolean
   /** The shop's paired card reader, or null (patches/0184). */
   reader?: { label: string | null } | null
   testMode?: boolean
@@ -104,6 +108,7 @@ export function RecordPaymentDialog({
   )
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [notes, setNotes] = useState<string>('')
+  const [principalFirst, setPrincipalFirst] = useState(false)
   const canReader = !!reader && !!onStartReader
   const [cardMode, setCardMode] = useState<'reader' | 'machine'>(canReader ? 'reader' : 'machine')
   const onReader = method === 'card' && canReader && cardMode === 'reader'
@@ -141,8 +146,9 @@ export function RecordPaymentDialog({
         newDueDate: toDate,
         amount,
         fees,
+        principalFirst,
       }),
-    [loan, today, periods, toDate, amount],
+    [loan, today, periods, toDate, amount, principalFirst],
   )
 
   function translateError(code: string, needed?: number): string {
@@ -165,6 +171,7 @@ export function RecordPaymentDialog({
     fd.set('payment_method', method)
     fd.set('fees_paid', '0')
     if (notes) fd.set('notes', notes)
+    if (principalFirst) fd.set('principal_first', '1')
     if (onReader) {
       setReaderFd(fd)
       return
@@ -256,6 +263,7 @@ export function RecordPaymentDialog({
             {tp.moveDueDate}
           </span>
           <select
+            disabled={principalFirst}
             value={toDate != null ? 'date' : String(periods)}
             onChange={(e) => {
               if (e.target.value !== 'date') {
@@ -341,6 +349,28 @@ export function RecordPaymentDialog({
             </select>
           </label>
         </div>
+
+        {canPrincipalFirst ? (
+          <label className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning/5 px-3 py-2">
+            <input
+              type="checkbox"
+              checked={principalFirst}
+              onChange={(e) => {
+                setPrincipalFirst(e.target.checked)
+                // Principal first never moves the date.
+                if (e.target.checked && (periods !== 0 || toDate != null)) {
+                  setToDate(null)
+                  setPeriods(0)
+                }
+              }}
+              className="mt-1 h-4 w-4 accent-navy"
+            />
+            <span>
+              <span className="block text-sm font-semibold text-foreground">{tp.principalFirst}</span>
+              <span className="block text-xs text-text-secondary">{tp.principalFirstHelp}</span>
+            </span>
+          </label>
+        ) : null}
 
         {method === 'card' && canReader ? (
           <div role="radiogroup" aria-label={t.pos.card.modeReader} className="inline-flex overflow-hidden rounded-md border border-foreground">

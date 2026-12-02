@@ -703,6 +703,10 @@ export type LoanPaymentPlan =
         | 'extension_underpaid'
         /** The date asked for is not after the current due date, or too far. */
         | 'bad_due_date'
+        /** Principal first cannot also move the due date. */
+        | 'principal_first_move'
+        /** Principal first would pay off all the principal: take the payoff. */
+        | 'principal_first_payoff'
       /** For 'extension_underpaid': the interest the move takes. */
       needed?: number
     }
@@ -735,6 +739,11 @@ export type LoanPaymentPlan =
  *   same payment: they start after today, so they are figured on the
  *   balance this payment leaves (§ 539.001(11)(e)). The customer is never
  *   charged in advance on money they are handing over right now.
+ * - `principalFirst` (an owner / manager override, PRINCIPAL_FIRST_ROLES;
+ *   Eddy, 2026-12-02): the payment goes to the loan FIRST and only what is
+ *   left to interest. The interest still owed stays owed. It never moves
+ *   the due date, and never pays off all the principal while interest is
+ *   owed (that is the payoff).
  */
 export function planLoanPayment(
   args: PlanLoan & {
@@ -744,6 +753,8 @@ export function planLoanPayment(
     newDueDate?: string | null
     amount: number
     fees?: number | null
+    /** Owner / manager override: principal before interest. */
+    principalFirst?: boolean
   },
 ): LoanPaymentPlan {
   const amount = r4(args.amount)
@@ -800,6 +811,25 @@ export function planLoanPayment(
       fees_paid: fees,
       new_due_date: null,
       closes: true,
+    }
+  }
+  if (args.principalFirst) {
+    if (moveDays > 0) return { ok: false, reason: 'principal_first_move' }
+    const owedNow = now.principalOutstanding
+    const toPrincipal = r4(Math.min(toLoan, owedNow))
+    // Paying every dollar of principal would close the ticket with interest
+    // still owed: that payment is the payoff, taken above.
+    if (toPrincipal >= owedNow - 0.0001) return { ok: false, reason: 'principal_first_payoff' }
+    return {
+      ok: true,
+      periods: 0,
+      move_days: 0,
+      extension_cost: 0,
+      interest_paid: r4(toLoan - toPrincipal),
+      principal_paid: toPrincipal,
+      fees_paid: fees,
+      new_due_date: null,
+      closes: false,
     }
   }
   if (moveDays > 0 && toLoan < cost - 0.0001) {

@@ -100,7 +100,10 @@ export default function PawnContent({
   charge,
   printPrompt,
   counterReader = { reader: null, testMode: false },
+  canPrincipalFirst = false,
 }: {
+  /** Owner / manager: Principal first on a payment (PRINCIPAL_FIRST_ROLES). */
+  canPrincipalFirst?: boolean
   /** The shop's card reader, for the payment popup (patches/0184). */
   counterReader?: { reader: { label: string | null } | null; testMode: boolean }
   /** A ticket just issued (/pawn?print=<id>): ask to print it now. */
@@ -666,6 +669,7 @@ export default function PawnContent({
             }
             return res
           }}
+          canPrincipalFirst={canPrincipalFirst}
           reader={counterReader.reader}
           testMode={counterReader.testMode}
           onStartReader={(fd) => {

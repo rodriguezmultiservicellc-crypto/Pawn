@@ -189,6 +189,14 @@ Never kill node processes by image name — always by PID.
     ahead AND pays the loan down figures the time paid ahead on the
     balance it leaves (`planLoanPayment`) — never collect interest in
     advance on money the customer is handing over.
+    **Interest owed is paid before principal — except "Principal first"**
+    (Eddy, 2026-12-02: "override as manager or owner"): an owner /
+    chain_admin / manager (`PRINCIPAL_FIRST_ROLES`) may tick it on Record
+    payment (also on the reader). `planLoanPayment({ principalFirst })` puts
+    the money on the loan first; the interest owed STAYS owed; it never moves
+    the due date and never pays off all the principal while interest is owed
+    (that is the payoff). The server narrows the role check when the flag is
+    set; the audit row says `principal_first`.
     The due date moves by whole periods or to a date the clerk picks
     (`newDueDate`); both are requests the server prices
     (`extensionCost` / `extensionCostToDate`) — the browser never sets a

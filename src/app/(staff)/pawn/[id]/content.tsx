@@ -183,7 +183,10 @@ export default function PawnLoanDetail({
   policeHold,
   policeHoldActive = false,
   counterReader = { reader: null, testMode: false },
+  canPrincipalFirst = false,
 }: {
+  /** Owner / manager: Principal first on a payment (PRINCIPAL_FIRST_ROLES). */
+  canPrincipalFirst?: boolean
   /** The shop's card reader, for Record payment (patches/0184). */
   counterReader?: { reader: { label: string | null } | null; testMode: boolean }
   loan: LoanView
@@ -517,6 +520,7 @@ export default function PawnLoanDetail({
           onSubmit={(fd) =>
             thenReceipt(recordPaymentAction(fd), parseFloat(String(fd.get('amount') ?? '0')) || 0)
           }
+          canPrincipalFirst={canPrincipalFirst}
           reader={counterReader.reader}
           testMode={counterReader.testMode}
           onStartReader={(fd) => {
