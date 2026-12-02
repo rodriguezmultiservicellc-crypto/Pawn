@@ -60,80 +60,76 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 94 (2026-12-02, saved ~09:50 ET), items 798-806.
-                  Context budget at save: very high (START FRESH).
-  Last worked on: the full code check Eddy asked for (dead code, bugs, lint,
-                  vulnerabilities, Luna Azul's bug history), then the
-                  per-store menu page.
+  Last session:   Session 95 (2026-12-02, saved ~13:30 ET), items 807-814.
+                  Context budget at save: high (start fresh).
+  Last worked on: Stripe for Eddy's Jewelers — its OWN existing account now
+                  takes card AND online payments (patches/0183); waiting for
+                  Eddy to paste the shop's secret key.
 
-  WHAT SESSION 94 SHIPPED (details: history log items 798-806):
-    - PENDING put back: the 12-01 trim had moved the old resume entries'
-      open items to the archive (798).
-    - [CRITICAL, FIXED] patches/0177: get_tenant_secret / set_tenant_secret
-      / delete_tenant_cascade / create_tenant_with_owner answered the
-      PUBLIC key. Closed, dry-run tested, applied, re-probed (800).
-    - About 90 reviewed fixes in code: sign-in redirects, role checks,
-      proxy, CSV / search / XML escaping, webhooks, reports past 1,000 rows,
-      pawn / POS / inventory / repair guards, purge + delete gate fail
-      closed, buy-hold cron, reminders (801-803).
-    - Next.js 16.2.4 -> 16.4.6 + audit fixes (25 advisories -> 3, dev only);
-      dead code out (804).
-    - [BUG, FIXED] `settings` is owner-only under RLS: managers and clerks
-      got defaults (tax 0, the state's full months). loadTenantRules + 22
-      reads / writes now use the service role after the guard (805).
-    - NEW: Admin > Tenants > Menu — tick which links each store's side menu
-      shows (patches/0178, CLAUDE.md rule 52) (806).
-    Migrations 0177 + 0178 APPLIED (0177 after a rolled-back dry run); no
-    RLS policy touched. CLAUDE.md rules 52-53. main ==
-    feature/sol-pawn-brief. Nothing is half-built.
+  WHAT SESSION 95 SHIPPED (details: history log items 807-814):
+    - Sister stores = active branches of the SAME chain only (807, rule 51).
+    - Admin > Tenants > Menu is a WYSIWYG editor: drag / arrows / Move to,
+      dividers, rename EN + ES, next to the REAL sidebar previewed by role +
+      language (808, patches/0179, rule 52).
+    - Admin > Store types: named profiles (e.g. TikToker) with their own
+      menu; a store with a type follows it LIVE (809, patches/0180).
+    - Layaways: envelope / tracking # (own column on the list, searchable)
+      and cash change at the counter (810-811, patches/0181).
+    - Decision #4: automatic messages on imported xPawn tickets HELD until
+      cutover (812, patches/0182; Settings > Communications).
+    - Stripe own_key mode now covers online payments: per-shop webhook
+      created on the shop's account, shared handlers (813, patches/0183,
+      rule 54).
+    Migrations 0179-0183 APPLIED; no RLS policy touched. CLAUDE.md rules 39,
+    47, 51, 52, 54. main == feature/sol-pawn-brief. Nothing is half-built.
 
-  HOW IT WAS VERIFIED: tsc clean, eslint 0 messages, 1,681 tests pass,
-    `next build` exit 0 on Next 16.4.6 (three times: after the fixes, after
-    the menu page, after the settings fix). 0177: every case in a rolled-back
-    dry run + a live probe with the public key before and after. The menu
-    page: driven in a real browser on TEST Branch 2 (untick, save, sidebar,
-    tick all; the store's menu was put back).
-    NOT run in a browser: any of the code-check fixes (pawn / POS / repair /
-    inventory screens). Nothing was tried as a manager or a clerk — there is
-    still no such user.
+  HOW IT WAS VERIFIED: tsc clean, eslint clean, 1,709 tests pass, next build
+    exit 0 (after each piece). Real-browser runs: menu editor + store types
+    on TEST Branch 2 (17 checks, branch put back); layaway envelope # / cash
+    change / import hold on the TEST shop (14 checks, no payment written);
+    shop webhook route on localhost (8 checks: fail-closed, signatures,
+    other-shop secret, connected-account event, account mismatch; no money
+    moved, TEST shop restored).
+    NOT verified: any real Stripe call for own_key (no key here) — creating
+    the webhook on Eddy's Jewelers' account and a real paid Checkout.
 
   ACTIVE FILE(S):
-    - patches/0177-close-open-function-grants.sql, 0178-tenant-menu-links.sql
-    - src/lib/nav/menu-links.ts (+ test), src/components/layout/Sidebar.tsx,
-      src/app/(admin)/admin/tenants/[id]/menu/*
-    - src/lib/jurisdictions/load.ts, src/lib/auth/safe-next.ts,
-      src/lib/compliance/{retention,file-purge-server}.ts,
-      src/app/api/cron/release-buy-holds/route.ts, src/lib/reports/*
+    - src/lib/stripe/online.ts, src/lib/stripe/webhook-events.ts,
+      src/app/api/stripe/webhook/route.ts,
+      src/app/api/stripe/webhook/shop/[tenantId]/route.ts,
+      src/app/(staff)/settings/card-reader/{actions,content,page}.tsx
+    - src/lib/nav/menu-layout.ts (+ test), src/components/admin/MenuEditor.tsx,
+      src/components/layout/Sidebar.tsx, src/lib/nav/store-menu-server.ts
+    - src/components/pos/{LayawayPaymentDialog,CashReceivedBox,
+      LayawayTrackingNumber}.tsx, src/lib/pos/cash-change.ts
 
   RESUME POINT:
-    Nothing in flight. Start with Eddy's answers to DECISIONS WAITING below
-    (PENDING > IMMEDIATE has the same list with the detail), the first one
-    first: change the passwords that were readable. Then Session 93's "Bring
-    over" test in TEST Branch 2.
+    Eddy pastes Eddy's Jewelers' Stripe secret key in Settings > Card reader
+    ("Own Stripe key" > Save account). Then CHECK: settings.stripe_own_account_id
+    and stripe_own_webhook_endpoint_id are set for 9ada0b10, the Vault secret
+    'stripe_webhook_secret' exists, and the card-reader page says "Online
+    payments ... Ready". Offer the Stripe CLI as a second profile
+    (`stripe login --project-name eddys-jewelers`, Eddy approves in the
+    browser) to confirm the endpoint on Stripe's side — Eddy has not answered
+    that yet. Then the reader move (delete Main Terminal from the RMS account —
+    Luna Azul's lane, handoff below — pair with a new code) and a first small
+    real online payment.
 
-  DECISIONS WAITING FOR EDDY (from the code check; none was guessed):
-    1. CHANGE THE SECRETS THAT WERE READABLE until 0177: the Twilio token
-       (Luna Azul's, in the TEST shop — change it in Twilio and tell the
-       Luna Azul session), the LeadsOnline Sandbox password (2 shops), the
-       OroCut order token + webhook secret. No sign anyone read them; the
-       database keeps no log of those calls.
-    2. Sister stores = "same owner": the superadmin is owner of every shop
-       he creates, so every shop with sharing ON is everyone's sister.
-       Recommended: same chain only. (Only the two TEST stores share today.)
-    3. Staff roles: the app lets every staff role void / forfeit a pawn,
-       edit an item's status / cost / price, change metal pay rates, ban a
-       customer and open every report; and RLS lets every staff role write
-       loans / loan_events / inventory_items directly. Apply the role table
-       in CLAUDE.md? (needs RLS changes — rule 1.)
-    4. Imported xPawn loans still get automatic reminder EMAILS while xPawn
-       is the live book. Hold them until cutover?
-    5. Before the online store goes live: a visitor can hold the whole
-       catalog without paying (cap per shop / per IP).
-    6. Team invite hands the inviter a working sign-in link and can make an
-       existing account an owner without that person accepting.
-    7. Voice intake creates the customer before the clerk confirms it.
-    8. Tag cost-code word: owner / chain admin only (kept) or managers too?
-    The rest (atomic database functions, smaller items) is in PENDING.
+  OPEN / WAITING FOR EDDY:
+    1. Stripe key + reader move (above). Handoff for Luna Azul's session:
+       C:\Users\rodri\AppData\Local\Temp\claude\a9873ce27cb9a987\c75bb519-b685-429a-9679-7484b93a0e72\scratchpad\HANDOFF-luna-azul-reader-move.md
+       (scratchpad — copy it out if it must survive a reboot: Luna Azul
+       loses the reader when it is deleted from acct_1Q0xJ9Hwkn4Ub4Te).
+    2. CHANGE THE SECRETS THAT WERE READABLE until 0177 (from Session 94):
+       Twilio token (Luna Azul's, TEST shop), LeadsOnline Sandbox password
+       (2 shops), OroCut order token + webhook secret.
+    3. Code-check decisions still open: #3 staff roles + RLS write policies
+       (rule 1), #5 online-store hold cap, #6 team invites, #7 voice intake
+       creates the customer early, #8 tag cost-code word. (#2 sister stores
+       and #4 import hold were DONE this session.)
+    4. Receipts do not print "cash received / change"; New sale has no change
+       calculator either — offered, not asked for yet.
+    The rest is in PENDING.
 
 
   STANDING FACTS (carried forward; the old stacked resume entries for
@@ -1385,11 +1381,98 @@ sessions are there.)
        added at Eddy's request: anything that changes the menu updates
        MENU_LINKS in the same commit. (1764a64)
 
+--- Session 95 (2026-12-02) — Menu editor + store types; layaway envelope # + cash change; import hold; Stripe own account online ---
+
+  807. SISTER STORES = SAME CHAIN ONLY (decision #2, Eddy: "go with your
+       recommendation"). sameOwnerStores → chainSisterStores
+       (src/lib/customers/sister-store-server.ts): other ACTIVE 'shop'
+       branches with the same parent_tenant_id. Root of the old problem: the
+       superadmin owns every shop he creates, so "same owner" made every shop
+       with sharing ON everyone's sister. Real shop (standalone) has none; the
+       two TEST branches still share. Settings card text EN/ES updated. (894da7b)
+
+  808. MENU PAGE IS A WYSIWYG EDITOR (patches/0179, tenants.menu_layout JSONB;
+       Eddy: "so when I need something changed I don't have to ask").
+       src/lib/nav/menu-layout.ts (tested): defaultMenuLayout from MENU_LINKS
+       + dividers, resolveMenuLayout (drops junk, re-inserts links added
+       later at their default place), cleanMenuLayout (NULL = default),
+       moveMenuItem / nudge / moveToGroup / dividers. Sidebar.tsx now takes
+       WHAT a link is from its defs and WHERE from menuRows(); new `preview`
+       prop (not sticky, links inert, local fold state). MenuEditor
+       (src/components/admin/MenuEditor.tsx): rows with drag, arrows, Move to,
+       show/hide, rename EN+ES; right side = the real Sidebar as a chosen role
+       + language. (894da7b)
+
+  809. STORE TYPES (patches/0180: store_types + tenants.store_type_id; Eddy:
+       "a store type called tiktoker … in the future it also changes other
+       features"). Admin > Store types (add / rename / delete when unused /
+       Edit menu); a store's Menu page picks its type; with a type the store
+       shows the type's menu LIVE; None copies the type's menu to the store.
+       loadStoreMenu() (src/lib/nav/store-menu-server.ts) is the only reader
+       (staff layout + admin page). RLS on, no policy. Browser run on TEST
+       Branch 2: 17 checks (the first drag check failed only because
+       Playwright scrolled mid-drag; tall viewport passed). (894da7b)
+
+  810. LAYAWAY ENVELOPE / TRACKING # (patches/0181, layaways.tracking_number,
+       ≤40, not unique). Set in New sale's layaway dialog or on the layaway
+       page (setLayawayTrackingAction, audited); Layaways list has its own
+       "Envelope" column in large type (Eddy's screenshot) and the search box
+       finds it. (fee264b, 52c1d44)
+
+  811. [BUG] LAYAWAY PAYMENT COULD NOT MAKE CHANGE. Root cause: the dialog
+       only took the exact amount (L-000020: balance $437.50, customer gave
+       $440, the clerk did the $2.50 by hand). Now "Cash received" → applied
+       = up to the balance, change shown big, and again before the receipt;
+       Pay together and the down payment too. src/lib/pos/cash-change.ts
+       (whole cents, tested), one CashReceivedBox. Change is never stored;
+       only the applied amount is booked (drawer unchanged). (fee264b)
+
+  812. IMPORTED xPAWN TICKETS: NO AUTOMATIC MESSAGES UNTIL CUTOVER (decision
+       #4; patches/0182 settings.hold_imported_loan_messages, default TRUE).
+       dispatchMessage refuses automatic messages about a loan with a
+       legacy_ref (importedLoanHeld, fails closed); Messages panel says so;
+       Settings > Communications card with "Start sending" (owner / chain
+       admin). Only one automatic message had gone out on an imported ticket
+       (an overdue SMS that failed). (fee264b)
+
+  813. STRIPE: A SHOP'S OWN ACCOUNT TAKES ONLINE PAYMENTS (patches/0183,
+       CLAUDE.md rule 54). Eddy first chose Connect, then: "Eddy's Jewelers
+       has its own Stripe account" (Express would open a NEW account).
+       own_key used to drive only the reader. Now: saving the key records
+       settings.stripe_own_account_id and CREATES Sol Pawn's webhook on that
+       account (setupOwnWebhook, src/lib/stripe/online.ts) →
+       /api/stripe/webhook/shop/<tenant>, secret in Vault
+       'stripe_webhook_secret'. All Checkout (payoff / layaway links, store,
+       live sale) goes through onlineStripe(); link rows now record the
+       charge account (was always NULL — metadata never had it). Webhook
+       handlers moved to src/lib/stripe/webhook-events.ts
+       (processStripeEvent + EventOrigin) and shared by both routes. Card
+       reader page: "Online payments on this account" + set-up button.
+       Integrations "misconfigured" banner = no STRIPE_SECRET_KEY on Vercel
+       (expected: Connect not used). (284be14)
+
+  814. STRIPE FACTS FOUND. Vercel production has NO STRIPE_* vars (only
+       NEXT_PUBLIC_APP_URL); neither shop had an account / key / reader. The
+       Vercel MCP connector cannot see the pawn project (other account) — use
+       `npx vercel env ls` (names only). The Stripe CLI (1.40.5) on this PC is
+       logged into the RMS account acct_1Q0xJ9Hwkn4Ub4Te and its key has
+       EXPIRED. The reader "Main Terminal" is on that RMS account (Luna
+       Azul's) — moving it is Luna Azul's lane (handoff written, item 1 of
+       OPEN in the resume block).
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
+    SESSION 95 FIRST — Stripe for Eddy's Jewelers (resume block RESUME
+    POINT): Eddy saves the shop's own secret key in Settings > Card reader;
+    verify account id + webhook endpoint id + Vault secret on 9ada0b10 and
+    "Online payments … Ready"; reader moved (RMS account → delete, Luna
+    Azul's lane; pair with a new code); first small real online payment.
+    Also try on the live site: Admin > Tenants > Menu editor + Admin > Store
+    types on a real store; layaway Add payment with cash received; envelope
+    # on New sale's layaway dialog.
     SESSION 94 FIRST — the code check's DECISIONS (the resume block has the
     short list). Detail and the rest:
     - CHANGE THE READABLE SECRETS (0177): Twilio token in the TEST shop
@@ -1407,16 +1490,13 @@ PENDING — NEXT UP
       status / cost / price / source, change metal pay rates, ban a customer,
       reassign or void a repair, and every report but 1099 / tips / police is
       open to every staff role. Also: guards never read tenants.is_active.
-    - SISTER STORES (rule 51): "same owner" includes the superadmin (owner of
-      every tenant he creates) and can be forged by inviting an existing
-      account as owner. Recommended: sisters = branches of the same chain.
+    - SISTER STORES: DONE Session 95 (same chain only, item 807).
     - TEAM INVITES: the inviter is handed a working sign-in link for a new
       account; an existing account is made owner with no acceptance; the
       Team page lists portal customers; a chain admin can demote a branch's
       only owner (REVIEW 23).
-    - IMPORTED LOANS + REMINDERS: the six pawn automations are on and
-      nothing holds imported xPawn loans; email needs no consent. Hold them
-      until cutover? Also layaway "payment due" goes to customers who paid.
+    - IMPORTED LOANS + REMINDERS: HELD until cutover, DONE Session 95 (item
+      812). Still open: layaway "payment due" goes to customers who paid.
     - ONLINE STORE before go-live: no cap on unpaid holds (Zelle holds 24 h);
       shipping-tax question still open.
     - VOICE INTAKE creates / matches the customer before the clerk confirms
