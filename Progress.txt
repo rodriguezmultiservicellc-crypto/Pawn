@@ -60,7 +60,11 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 92 (2026-12-01, saved ~22:30 ET), items 773-783.
+  Last session:   Session 92 (2026-12-01, saved ~23:30 ET), items 773-784.
+                  784: website orders take Zelle (0172, applied) + New
+                  customer on the live-sale layaway. FIRST: Eddy fills his
+                  Zelle in Settings > Online store (it is EMPTY — why LS-000002
+                  showed no Zelle).
                   Context budget at save: very high (START FRESH).
                   LATEST (779-783): live message store line; Sunbiz leads
                   (0169) + sales CRM (0171) under /admin; live sale Zelle +
@@ -2160,6 +2164,19 @@ sessions are there.)
        for a root, TXT + CNAME for a subdomain, each with its short Host.
        "Send these steps" opens the shop's own email / Messages / WhatsApp
        (or Copy) with the records EN + ES. Removed i18n domain.txt / cname.
+  784. WEBSITE ORDERS TAKE ZELLE + NEW CUSTOMER ON LIVE LAYAWAY (73072b3,
+       patches/0172, rule 42 note). Eddy's link LS-000002 showed no Zelle
+       because settings.zelle_recipient was empty (not a bug). Cart: Card |
+       Zelle (PayWithChoice in CheckoutForm.tsx, shared with the live pay
+       page) → online_order_reserve_zelle (= online_order_reserve, held
+       settings.zelle_hold_hours, default 24) → order page LiveZelleWaiting
+       (PublicOrder.zellePayable). Online orders > Waiting for Zelle: Zelle
+       received / Release. ONE booking path: recordZelleReceived
+       (src/lib/store/zelle-server.ts) → online_order_zelle_received;
+       live_order_zelle_received kept as a live-only wrapper. Dry run on the
+       real shop (rolled back): zelle_off refused, WO reserved $376.25 held
+       24 h, received → sale paid "Zelle ref9". Live sale > Layaway: "+ New
+       customer" (QuickCustomerModal) for a winner not on file.
 
 ================================================================================
 PENDING — NEXT UP
@@ -2184,6 +2201,8 @@ PENDING — NEXT UP
     TXT, and RMS must add the domain to the Vercel project. Open question:
     should a Zelle payment have its own payment method (today: 'transfer'
     noted "Zelle …")?
+    784: try a website order with Zelle (cart → order page → Online orders
+    > Waiting for Zelle → Zelle received) once the shop's Zelle is saved.
     SESSION 91 (2026-12-01): Eddy tries on the live site — a real "Pay
     selected" on two layaways and its combined receipt (never printed from a
     real group yet), Void on a layaway payment, the layaway Customer link
