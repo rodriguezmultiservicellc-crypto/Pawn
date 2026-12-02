@@ -11,6 +11,12 @@ import {
 import { Sidebar } from '@/components/layout/Sidebar'
 import { StaffTopBarActions } from '@/components/layout/StaffTopBarActions'
 import { GlobalSearch } from '@/components/layout/GlobalSearch'
+import {
+  AnnouncementBanner,
+  AnnouncementBell,
+  AnnouncementsProvider,
+} from '@/components/announcements/StaffAnnouncements'
+import { loadStaffAnnouncements } from '@/lib/announcements/server'
 
 const STAFF_ROLES = new Set([
   'owner',
@@ -88,8 +94,15 @@ export default async function StaffLayout({
         .maybeSingle()
     : { data: null }
 
+  // Announcements from Sol Pawn live for this shop (patches/0173). The
+  // user is staff at ctx.tenantId (checked above).
+  const announcements = ctx.tenantId
+    ? await loadStaffAnnouncements(ctx.tenantId, ctx.userId)
+    : { list: [], readIds: [] }
+
   return (
     <I18nProvider initialLang={initialLang}>
+      <AnnouncementsProvider list={announcements.list} readIds={announcements.readIds}>
       <div className="flex min-h-screen bg-background">
         <Sidebar
           modules={modules}
@@ -119,7 +132,7 @@ export default async function StaffLayout({
               <div className="flex shrink-0 items-center gap-2 text-sm sm:gap-4">
                 {ctx.globalRole === 'superadmin' ? (
                   <Link
-                    href="/admin/tenants"
+                    href="/admin"
                     className="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted transition-all hover:bg-background hover:text-foreground"
                   >
                     <span className="rounded-full bg-navy px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
@@ -128,15 +141,20 @@ export default async function StaffLayout({
                     <span className="hidden sm:inline">Console</span>
                   </Link>
                 ) : null}
+                <AnnouncementBell />
                 <StaffTopBarActions
                   userName={profile?.full_name ?? ctx.email ?? ''}
                 />
               </div>
             </div>
           </header>
-          <main className="min-w-0 flex-1 overflow-x-auto px-3 py-4 sm:px-6 sm:py-6">{children}</main>
+          <main className="min-w-0 flex-1 overflow-x-auto px-3 py-4 sm:px-6 sm:py-6">
+            <AnnouncementBanner />
+            {children}
+          </main>
         </div>
       </div>
+      </AnnouncementsProvider>
     </I18nProvider>
   )
 }

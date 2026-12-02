@@ -18,6 +18,13 @@ import {
   CaretDown,
   type Icon,
 } from '@phosphor-icons/react'
+import {
+  SOCIAL_KEYS,
+  SOCIAL_LABELS,
+  phoneDigits,
+  whatsappLink,
+  type PlatformContact,
+} from '@/lib/platform/contact'
 
 /**
  * Sol Pawn public marketing landing (apex domain "/"). Self-contained +
@@ -63,10 +70,11 @@ const COPY = {
     ctaSub:
       'Stop juggling spreadsheets, paper tickets, and three different apps. This is what your shop should have had all along.',
     footerTagline: 'The operating system for pawn & jewelry shops.',
-    footerProduct: 'A product of Rodriguez Multi Service LLC.',
+    footerProduct: 'A product of {company}.',
     colPlatform: 'Platform',
     colCompany: 'Company',
     linkPrivacy: 'Privacy',
+    linkTerms: 'Terms',
     linkContact: 'Contact',
     rights: 'All rights reserved.',
   },
@@ -96,10 +104,11 @@ const COPY = {
     ctaSub:
       'Deja de hacer malabares con hojas de cálculo, tickets de papel y tres apps distintas. Esto es lo que tu tienda debió tener desde siempre.',
     footerTagline: 'El sistema operativo para casas de empeño y joyerías.',
-    footerProduct: 'Un producto de Rodriguez Multi Service LLC.',
+    footerProduct: 'Un producto de {company}.',
     colPlatform: 'Plataforma',
     colCompany: 'Compañía',
     linkPrivacy: 'Privacidad',
+    linkTerms: 'Términos',
     linkContact: 'Contacto',
     rights: 'Todos los derechos reservados.',
   },
@@ -294,12 +303,17 @@ const FAQS: ReadonlyArray<{
 
 export default function LandingPage({
   initialLang = 'en',
+  contact,
 }: {
   initialLang?: Lang
+  /** Sol Pawn's contact, from /admin/contact (patches/0173). */
+  contact: PlatformContact
 }) {
   const [lang, setLang] = useState<Lang>(initialLang)
   const t = COPY[lang]
   const nav = NAV[lang]
+  const wa = contact.whatsapp ? whatsappLink(contact.whatsapp) : null
+  const socials = SOCIAL_KEYS.filter((k) => contact[k])
 
   return (
     <main className="flex-1 bg-background text-foreground">
@@ -579,7 +593,28 @@ export default function LandingPage({
             <p className="mt-2 max-w-xs text-sm text-text-secondary">
               {t.footerTagline}
             </p>
-            <p className="mt-3 text-xs text-muted">{t.footerProduct}</p>
+            {contact.company ? (
+              <p className="mt-3 text-xs text-muted">{t.footerProduct.replace('{company}', contact.company)}</p>
+            ) : null}
+            {contact.phone || wa ? (
+              <p className="mt-2 flex flex-wrap gap-3 text-xs text-text-secondary">
+                {contact.phone ? (
+                  <a href={`tel:${phoneDigits(contact.phone)}`} className="hover:text-foreground">{contact.phone}</a>
+                ) : null}
+                {wa ? (
+                  <a href={wa} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">WhatsApp</a>
+                ) : null}
+              </p>
+            ) : null}
+            {socials.length ? (
+              <p className="mt-2 flex flex-wrap gap-3 text-xs text-text-secondary">
+                {socials.map((k) => (
+                  <a key={k} href={contact[k]} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
+                    {SOCIAL_LABELS[k]}
+                  </a>
+                ))}
+              </p>
+            ) : null}
           </div>
           <div>
             <div className="text-xs font-bold uppercase tracking-wide text-muted">
@@ -598,17 +633,21 @@ export default function LandingPage({
             </div>
             <ul className="mt-3 space-y-2 text-sm text-text-secondary">
               <li><Link href="/login" className="hover:text-foreground">{t.login}</Link></li>
-              <li>
-                <a href="mailto:hello@solpawn.com" className="hover:text-foreground">
-                  {t.linkContact}
-                </a>
-              </li>
+              {contact.email ? (
+                <li>
+                  <a href={`mailto:${contact.email}`} className="hover:text-foreground">
+                    {t.linkContact}
+                  </a>
+                </li>
+              ) : null}
+              <li><Link href={`/terms?lang=${lang}`} className="hover:text-foreground">{t.linkTerms}</Link></li>
+              <li><Link href={`/privacy?lang=${lang}`} className="hover:text-foreground">{t.linkPrivacy}</Link></li>
             </ul>
           </div>
         </div>
         <div className="border-t border-border">
           <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-muted sm:flex-row sm:px-6">
-            <span>© 2026 Rodriguez Multi Service LLC. {t.rights}</span>
+            <span>© 2026 {contact.company || 'Sol Pawn'}. {t.rights}</span>
             <LangToggle lang={lang} onChange={setLang} />
           </div>
         </div>

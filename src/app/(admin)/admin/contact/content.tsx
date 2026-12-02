@@ -1,0 +1,104 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { FloppyDisk } from '@phosphor-icons/react'
+import { useI18n } from '@/lib/i18n/context'
+import { SOCIAL_KEYS, SOCIAL_LABELS, type PlatformContact } from '@/lib/platform/contact'
+import { CRM_INPUT } from '../crm/LeadForm'
+import { savePlatformContactAction } from './actions'
+
+export default function ContactContent({ initial }: { initial: PlatformContact }) {
+  const { t } = useI18n()
+  const c = t.platformContact
+  const router = useRouter()
+  const [v, setV] = useState<PlatformContact>(initial)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, start] = useTransition()
+  const set = (k: keyof PlatformContact, val: string) => setV((p) => ({ ...p, [k]: val }))
+  const label = 'mb-1 block text-xs font-semibold text-text-secondary'
+  const hint = 'mt-1 block text-[11px] text-muted'
+
+  function save() {
+    setMsg(null)
+    start(async () => {
+      const res = await savePlatformContactAction(v)
+      if (!res.ok) {
+        setMsg({ ok: false, text: c.errors[res.error] })
+        return
+      }
+      setMsg({ ok: true, text: c.saved })
+      router.refresh()
+    })
+  }
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="font-display text-2xl font-bold text-foreground">{c.title}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted">{c.subtitle}</p>
+      </header>
+
+      <form
+        className="max-w-2xl space-y-4 rounded-xl border border-border bg-card p-5"
+        onSubmit={(e) => {
+          e.preventDefault()
+          save()
+        }}
+      >
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="block md:col-span-2">
+            <span className={label}>{c.company}</span>
+            <input maxLength={120} value={v.company} onChange={(e) => set('company', e.target.value)} className={CRM_INPUT} />
+          </label>
+          <label className="block">
+            <span className={label}>{c.email}</span>
+            <input type="email" maxLength={200} value={v.email} onChange={(e) => set('email', e.target.value)} className={CRM_INPUT} />
+            <span className={hint}>{c.emailHint}</span>
+          </label>
+          <label className="block">
+            <span className={label}>{c.phone}</span>
+            <input type="tel" maxLength={40} value={v.phone} onChange={(e) => set('phone', e.target.value)} className={CRM_INPUT} />
+          </label>
+          <label className="block">
+            <span className={label}>{c.whatsapp}</span>
+            <input type="tel" maxLength={40} value={v.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} className={CRM_INPUT} />
+            <span className={hint}>{c.whatsappHint}</span>
+          </label>
+          <label className="block">
+            <span className={label}>{c.website}</span>
+            <input type="url" maxLength={300} value={v.website} onChange={(e) => set('website', e.target.value)} placeholder="https://" className={CRM_INPUT} />
+          </label>
+          <label className="block md:col-span-2">
+            <span className={label}>{c.address}</span>
+            <textarea rows={2} maxLength={300} value={v.address} onChange={(e) => set('address', e.target.value)} className={CRM_INPUT} />
+          </label>
+        </div>
+
+        <fieldset className="border-t border-border pt-4">
+          <legend className="text-sm font-bold text-foreground">{c.socials}</legend>
+          <p className="mb-3 text-[11px] text-muted">{c.socialHint}</p>
+          <div className="grid gap-4 md:grid-cols-2">
+            {SOCIAL_KEYS.map((k) => (
+              <label key={k} className="block">
+                <span className={label}>{SOCIAL_LABELS[k]}</span>
+                <input type="url" maxLength={300} value={v[k]} onChange={(e) => set(k, e.target.value)} placeholder="https://" className={CRM_INPUT} />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+          <button
+            type="submit"
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-50"
+          >
+            <FloppyDisk size={15} /> {busy ? c.saving : c.save}
+          </button>
+          {msg ? <span className={`text-xs ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</span> : null}
+        </div>
+      </form>
+    </div>
+  )
+}

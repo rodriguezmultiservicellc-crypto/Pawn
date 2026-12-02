@@ -3,13 +3,14 @@
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useLangLocal } from '@/lib/i18n/use-lang'
+import { phoneDigits } from '@/lib/platform/contact'
 
 /**
  * Parking page for authenticated users who don't have a tenant role at
  * the active tenant (or have no tenant at all). Lives outside the (auth)
  * group because authenticated users can land here.
  */
-export default function NoTenantContent() {
+export default function NoTenantContent({ email, phone }: { email: string; phone: string }) {
   const { t, lang, setLang } = useLangLocal()
   const router = useRouter()
 
@@ -31,6 +32,14 @@ export default function NoTenantContent() {
             {t.noTenant.title}
           </h1>
           <p className="text-sm text-muted">{t.noTenant.body}</p>
+          {email || phone ? (
+            <p className="text-sm text-text-secondary">
+              {t.noTenant.help}{' '}
+              {email ? <a className="text-blue underline" href={`mailto:${email}`}>{email}</a> : null}
+              {email && phone ? ' · ' : null}
+              {phone ? <a className="text-blue underline" href={`tel:${phoneDigits(phone)}`}>{phone}</a> : null}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-col items-stretch gap-2">
           <button

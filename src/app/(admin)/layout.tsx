@@ -5,11 +5,13 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { I18nProvider } from '@/lib/i18n/context'
 import { getDictionary, isLanguage } from '@/lib/i18n/config'
 import { StaffTopBarActions } from '@/components/layout/StaffTopBarActions'
+import { AdminSidebar } from '@/components/layout/AdminSidebar'
 
 /**
  * Superadmin route group. Proxy already gates /admin/* on
  * globalRole='superadmin', but we double-check here against the user-scoped
  * client (defense in depth — proxy reads cookies, this reads the live row).
+ * Navigation is the grouped AdminSidebar; /admin is the dashboard.
  */
 export default async function AdminLayout({
   children,
@@ -28,13 +30,14 @@ export default async function AdminLayout({
     .maybeSingle()
 
   const initialLang = isLanguage(profile?.language) ? profile.language : 'en'
+  const nav = getDictionary(initialLang).adminNav
 
   return (
     <I18nProvider initialLang={initialLang}>
       <div className="flex min-h-screen flex-col bg-background">
         <header className="border-b border-border bg-card">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-            <Link href="/admin/tenants" className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <Link href="/admin" className="flex items-center gap-2">
               <span className="font-display text-xl font-bold text-navy">
                 Sol Pawn
               </span>
@@ -42,69 +45,24 @@ export default async function AdminLayout({
                 Admin
               </span>
             </Link>
-            <div className="flex items-center gap-4 text-sm">
-              <Link
-                href="/admin/tenants"
-                className="text-text-secondary transition-colors hover:text-blue"
-              >
-                Tenants
-              </Link>
-              <Link
-                href="/admin/billing"
-                className="text-text-secondary transition-colors hover:text-blue"
-              >
-                Billing
-              </Link>
-              <Link
-                href="/admin/watch-models"
-                className="text-text-secondary transition-colors hover:text-blue"
-              >
-                Watches
-              </Link>
-              <Link
-                href="/admin/jurisdictions"
-                className="text-text-secondary transition-colors hover:text-blue"
-              >
-                {getDictionary(initialLang).jurisdiction.admin.navLabel}
-              </Link>
-              <Link
-                href="/admin/market-data"
-                className="text-text-secondary transition-colors hover:text-blue"
-              >
-                Market data
-              </Link>
-              <Link
-                href="/admin/crm"
-                className="text-text-secondary transition-colors hover:text-blue"
-              >
-                {getDictionary(initialLang).crm.navLabel}
-              </Link>
-              <Link
-                href="/admin/leads"
-                className="text-text-secondary transition-colors hover:text-blue"
-              >
-                {getDictionary(initialLang).sunbizLeads.navLabel}
-              </Link>
-              <Link
-                href="/admin/settings"
-                className="text-text-secondary transition-colors hover:text-blue"
-              >
-                Settings
-              </Link>
+            <div className="flex items-center gap-3 text-sm">
               <Link
                 href="/dashboard"
                 className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted transition-all hover:bg-background hover:text-foreground"
-                title="Return to the staff workspace for the active tenant"
+                title={nav.staffTitle}
               >
-                Staff →
+                {nav.staff}
               </Link>
               <StaffTopBarActions userName={ctx.email ?? ''} />
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-          {children}
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col md:flex-row">
+          <AdminSidebar />
+          <main className="min-w-0 flex-1 overflow-x-auto px-4 py-6">
+            <div className="mx-auto w-full max-w-6xl">{children}</div>
+          </main>
+        </div>
       </div>
     </I18nProvider>
   )

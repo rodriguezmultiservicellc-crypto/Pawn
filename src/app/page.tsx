@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 import LandingPage from '@/components/marketing/LandingPage'
+import { detectLanguageFromHeaders } from '@/lib/i18n/server'
+import { getPlatformContact } from '@/lib/platform/contact-server'
 
 /**
  * Apex "/" is the public marketing landing. The proxy passes unauthenticated
@@ -22,21 +23,11 @@ export const metadata: Metadata = {
 }
 
 /**
- * Sniff Accept-Language server-side (es-* → Spanish, else English) so the
- * page renders in the visitor's language with no client flicker. The nav
- * EN|ES toggle takes over from there. Mirrors the tenant-storefront layout.
+ * Accept-Language picks the first render's language (no client flicker);
+ * the nav EN|ES toggle takes over from there. The footer's contact comes
+ * from /admin/contact (patches/0173).
  */
-async function detectInitialLang(): Promise<'en' | 'es'> {
-  const accept = (await headers()).get('accept-language')?.toLowerCase() ?? ''
-  for (const part of accept.split(',')) {
-    const code = part.trim().split(';')[0]
-    if (code?.startsWith('es')) return 'es'
-    if (code?.startsWith('en')) return 'en'
-  }
-  return 'en'
-}
-
 export default async function Home() {
-  const initialLang = await detectInitialLang()
-  return <LandingPage initialLang={initialLang} />
+  const [initialLang, contact] = await Promise.all([detectLanguageFromHeaders(), getPlatformContact()])
+  return <LandingPage initialLang={initialLang} contact={contact} />
 }

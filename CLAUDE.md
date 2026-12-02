@@ -957,6 +957,31 @@ Never kill node processes by image name — always by PID.
     `src/lib/crm/model.ts` AND CHECKs in 0171 — change both. A first contact
     moves New → Contacted; a logged Sale moves the lead to Won with its date
     and amount; a follow-up time sets `next_follow_up_at` and adds a task.
+
+50. **The admin console: dashboard, landing pages, announcements, contact,
+    terms & privacy** (patches/0173; Eddy, 2026-12-01, modeled on Luna
+    Azul's screens). `/admin` is the dashboard (superadmin lands there) and
+    `AdminSidebar` is the admin navigation — a new admin screen gets a line
+    there. All four tables (`landing_pages`, `announcements`,
+    `announcement_reads`, `platform_settings`): RLS on with NO policy —
+    admin client after `requireSuperAdmin()` (staff: after `requireStaff()`).
+    - Dashboard revenue counts ONLY `active` subscriptions; trials are shown
+      apart, never as revenue (`revenueSummary`, `src/lib/admin/dashboard.ts`).
+    - Landing pages list platform / one shop's public links; a shop's own
+      store pages are NEVER stored — `shopPublicPages()` reads them from the
+      shop's settings. The category list is also a CHECK in 0173.
+    - Announcements reach staff as a banner (above every page) + the bell +
+      `/announcements`, all from ONE `AnnouncementsProvider` loaded in the
+      staff layout. Targeting / timing / language live in
+      `src/lib/announcements/model.ts` (tested); its lists are CHECKs in 0173.
+      EN required, ES optional (blank = English shown).
+    - Sol Pawn's contact is `platform_settings` 'contact', read ONLY through
+      `getPlatformContact()` (marketing footer, /terms, /privacy, /no-tenant).
+      Never type Sol Pawn's email or phone in a page again.
+    - /terms and /privacy (public, EN + ES, `?lang=`) come from
+      `platform_settings` 'legal_pages' merged over `DEFAULT_LEGAL_CONTENT`
+      (`src/lib/legal/content.ts`). The defaults are a starting point —
+      counsel reviews before Sol Pawn relies on them.
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

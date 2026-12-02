@@ -14,6 +14,103 @@ export type Database = {
   }
   public: {
     Tables: {
+      announcement_reads: {
+        Row: {
+          announcement_id: string
+          read_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcement_id: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          announcement_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcement_reads_announcement_id_fkey"
+            columns: ["announcement_id"]
+            isOneToOne: false
+            referencedRelation: "announcements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      announcements: {
+        Row: {
+          body: string | null
+          body_es: string | null
+          created_at: string
+          created_by: string | null
+          display_mode: string
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          link_label: string | null
+          link_label_es: string | null
+          link_url: string | null
+          priority: string
+          starts_at: string | null
+          target_module: string | null
+          target_tenant_ids: string[]
+          target_type: string
+          title: string
+          title_es: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          body_es?: string | null
+          created_at?: string
+          created_by?: string | null
+          display_mode?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          link_label?: string | null
+          link_label_es?: string | null
+          link_url?: string | null
+          priority?: string
+          starts_at?: string | null
+          target_module?: string | null
+          target_tenant_ids?: string[]
+          target_type?: string
+          title: string
+          title_es?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body?: string | null
+          body_es?: string | null
+          created_at?: string
+          created_by?: string | null
+          display_mode?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          link_label?: string | null
+          link_label_es?: string | null
+          link_url?: string | null
+          priority?: string
+          starts_at?: string | null
+          target_module?: string | null
+          target_tenant_ids?: string[]
+          target_type?: string
+          title?: string
+          title_es?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       appraisal_photos: {
         Row: {
           appraisal_id: string
@@ -4297,6 +4394,67 @@ export type Database = {
           },
         ]
       }
+      landing_pages: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean
+          label: string
+          sort_order: number
+          tenant_id: string | null
+          updated_at: string
+          updated_by: string | null
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          label: string
+          sort_order?: number
+          tenant_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          url: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          label?: string
+          sort_order?: number
+          tenant_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "landing_pages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "landing_pages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       laser_orders: {
         Row: {
           chain_length_in: number | null
@@ -6281,6 +6439,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      platform_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: []
       }
       profiles: {
         Row: {

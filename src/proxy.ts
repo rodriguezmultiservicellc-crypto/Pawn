@@ -36,6 +36,8 @@ const PUBLIC_PATHS = [
   '/l', // public layaway page — /l/<token> (patches/0166); exact '/l' or '/l/…' only
   '/q', // public custom-quote page — /q/<token> (patches/0063)
   '/unsubscribe', // email-campaign unsubscribe link target
+  '/terms', // Sol Pawn Terms of Service (patches/0173, edited at /admin/legal-pages)
+  '/privacy', // Sol Pawn Privacy Policy (patches/0173)
 ]
 
 const STAFF_PATH_PREFIXES = [
@@ -192,7 +194,7 @@ export async function proxy(request: NextRequest) {
   if (pathname === '/') {
     const url = request.nextUrl.clone()
     if (globalRole === 'superadmin') {
-      url.pathname = '/admin/tenants'
+      url.pathname = '/admin'
     } else if (tenantRole === 'client') {
       url.pathname = '/portal'
     } else if (tenantRole && STAFF_ROLES.has(tenantRole)) {
