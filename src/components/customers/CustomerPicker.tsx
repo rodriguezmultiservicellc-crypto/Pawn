@@ -21,6 +21,9 @@ import {
   searchCustomersForPicker,
   type PickerCustomerResult,
 } from '@/lib/customers/picker-search'
+import { findSisterCustomersAction } from '@/app/(staff)/customers/sister-actions'
+import type { SisterMatch } from '@/lib/customers/sister-store-server'
+import { SisterStoreMatches } from '@/components/customers/SisterStoreMatches'
 
 const DEBOUNCE_MS = 250
 const MIN_QUERY_LEN = 2
@@ -116,7 +119,9 @@ const CustomerPicker = forwardRef<
   const [isSearching, startTransition] = useTransition()
   const [scanNotice, setScanNotice] = useState<string | null>(null)
   // The scan found no one, and the page can add a customer: ask what to do.
-  const [noMatch, setNoMatch] = useState<CustomerScan | null>(null)
+  // A scanned license not on file here: the scan + the same person at a
+  // sister store, when one shares customers (rule 51).
+  const [noMatch, setNoMatch] = useState<(CustomerScan & { sister: SisterMatch[] }) | null>(null)
   // A scan found the customer by name + birth date, not by number: a renewed
   // license. Offer to put the new number on file.
   const [renewal, setRenewal] = useState<{
@@ -262,9 +267,17 @@ const CustomerPicker = forwardRef<
             ? { customerId: match.id, info, onFile: match.idNumberOnFile, status: 'ask' }
             : null,
         )
-      } else if (onAddFromScan) {
-        setNoMatch({ info, raw })
       } else {
+        const sister = await findSisterCustomersAction({
+          idNumber: info.licenseNumber,
+          firstName: info.firstName,
+          lastName: info.lastName,
+          dob: info.dob,
+        })
+        if (onAddFromScan || sister.length) {
+          setNoMatch({ info, raw, sister })
+          return
+        }
         const name =
           [info.firstName, info.lastName].filter(Boolean).join(' ').trim() ||
           info.licenseNumber
@@ -420,11 +433,20 @@ const CustomerPicker = forwardRef<
       {noMatch ? (
         <ScanNoMatchDialog
           scan={noMatch}
-          onAdd={() => {
-            const s = noMatch
+          sister={noMatch.sister}
+          onBrought={(c) => {
             setNoMatch(null)
-            onAddFromScan?.(s)
+            pick(c)
           }}
+          onAdd={
+            onAddFromScan
+              ? () => {
+                  const { info, raw } = noMatch
+                  setNoMatch(null)
+                  onAddFromScan({ info, raw })
+                }
+              : undefined
+          }
           onSearch={() => {
             setNoMatch(null)
             requestAnimationFrame(() => inputRef.current?.focus())
@@ -489,11 +511,16 @@ export default CustomerPicker
  */
 function ScanNoMatchDialog({
   scan,
+  sister,
+  onBrought,
   onAdd,
   onSearch,
 }: {
   scan: CustomerScan
-  onAdd: () => void
+  /** The same person at a sister store (rule 51) — bring them over instead. */
+  sister: SisterMatch[]
+  onBrought: (c: PickerCustomerResult) => void
+  onAdd?: () => void
   onSearch: () => void
 }) {
   const { t } = useI18n()
@@ -542,6 +569,11 @@ function ScanNoMatchDialog({
             {info.state ? ` · ${info.state}` : ''}
           </dd>
         </dl>
+        {sister.length ? (
+          <div className="mt-4">
+            <SisterStoreMatches matches={sister} via="scan" onBrought={onBrought} />
+          </div>
+        ) : null}
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <button
             type="button"
@@ -551,15 +583,17 @@ function ScanNoMatchDialog({
             <MagnifyingGlass size={16} weight="bold" />
             {cp.noMatchSearch}
           </button>
-          <button
-            ref={addRef}
-            type="button"
-            onClick={onAdd}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gold px-4 py-2.5 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg"
-          >
-            <UserPlus size={16} weight="bold" />
-            {cp.noMatchAdd}
-          </button>
+          {onAdd ? (
+            <button
+              ref={addRef}
+              type="button"
+              onClick={onAdd}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gold px-4 py-2.5 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg"
+            >
+              <UserPlus size={16} weight="bold" />
+              {cp.noMatchAdd}
+            </button>
+          ) : null}
         </div>
       </div>
     </div>,

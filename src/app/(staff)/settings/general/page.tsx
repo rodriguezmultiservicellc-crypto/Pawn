@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { loadInventoryTargetMargin } from '@/lib/inventory/pricing'
 import { loadAgingConfig } from '@/lib/collections/load'
 import GeneralSettingsContent from './content'
+import { sameOwnerStores } from '@/lib/customers/sister-store-server'
 
 const SETTINGS_ROLES = new Set(['owner', 'chain_admin'])
 
@@ -57,6 +58,8 @@ export default async function GeneralSettingsPage() {
   if (!tenant) redirect('/settings')
 
   // Inventory pricing default (patches/0067) lives on settings, not tenants.
+  // Owner / chain_admin checked above (SETTINGS_ROLES). Rule 51.
+  const sister = await sameOwnerStores(ctx.tenantId)
   const [targetMarginPct, aging] = await Promise.all([
     loadInventoryTargetMargin(admin, ctx.tenantId),
     loadAgingConfig(admin, ctx.tenantId),
@@ -64,6 +67,7 @@ export default async function GeneralSettingsPage() {
 
   return (
     <GeneralSettingsContent
+      sisterSharing={sister.stores.length ? { sharing: sister.sharingHere, stores: sister.stores } : null}
       targetMarginPct={targetMarginPct}
       aging={aging}
       tenant={{

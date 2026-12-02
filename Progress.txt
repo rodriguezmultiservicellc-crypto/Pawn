@@ -60,7 +60,11 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 93 (2026-12-01, saved ~23:20 ET), items 785-794.
+  Last session:   Session 93 (2026-12-01, saved ~23:30 ET), items 785-795.
+                  LATEST (795): multi-store STEP 3 — bring a customer over
+                  from a sister store (patches/0174 APPLIED after a
+                  rolled-back dry run, no RLS policy touched). Sharing is
+                  OFF in every store until the owner turns it on.
                   LATEST (793-794): multi-store STEP 2 done — Stores side by
                   side (/reports/cross-shop) rebuilt on shared paged queries
                   with the period before; Store credit off the sidebar (it is
@@ -68,9 +72,8 @@ OPERATION IN FLIGHT: none
                   LATEST (791-792): MULTI-STORE step 1 — /all-stores
                   dashboard + the chain-admin role fix (CLAUDE.md rule 51,
                   Eddy's decisions A-D there). No migration.
-                  NEXT: step 3 bring a customer over from a sister store,
-                  step 4 convert Eddy's Jewelers into a chain, step 5 copy
-                  setup to a new store.
+                  NEXT: step 4 convert Eddy's Jewelers into a chain, step 5
+                  copy setup to a new store.
                   ADMIN CONSOLE like Luna Azul's (fb8e28b): /admin dashboard
                   + AdminSidebar, /admin/landing-pages, /admin/announcements
                   (staff bell + banner + /announcements), /admin/contact,
@@ -1116,6 +1119,23 @@ sessions are there.)
   794. STORE CREDIT OFF THE SIDEBAR (Eddy). Settings already has its card
        (owner / chain_admin, same people as before); removed the sidebar
        item, its unused role set and the nav.storeCredit key.
+  795. BRING A CUSTOMER OVER FROM A SISTER STORE (step 3, patches/0174:
+       settings.sister_customer_sharing + append-only customer_store_copies).
+       Sister = same owner (owner at both / chain_admin at the HQ, worked
+       out from loadPortfolioScope of each owner) with sharing ON at both.
+       sameOwnerStores / sisterStores / findSisterMatches (ID number, else
+       exact first + last + DOB) / copyCustomerFromSister
+       (src/lib/customers/sister-store-server.ts): SISTER_COPY_FIELDS only
+       (tested), import_source 'sister_store', ID-scan files copied in
+       storage to the new <tenant>/<customer>/ folder (sisterFilePath,
+       tested), duplicate check at this store (open it / bring anyway),
+       copy log + audit. UI: SisterStoreMatches (banned there = red
+       warning, not copied) in CustomerPicker's scan no-match dialog (also
+       when the picker has no "add" handler) and New customer (after a
+       scan + "Find in my other stores" when a sister shares);
+       SisterSharingCard in Settings > General (lists the other stores and
+       whether each shares). NOT RUN LIVE: no copy was made (it would write
+       a customer into a real store); Eddy tries it with the TEST shop.
 
 ================================================================================
 PENDING — NEXT UP
@@ -1124,8 +1144,11 @@ PENDING — NEXT UP
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
     MULTI-STORE (rule 51): Eddy opens "All stores" and Reports > Stores side
-    by side (he owns the real shop and the TEST shop); then step 3 — bring a
-    customer over from a sister store (copy identity + ID only).
+    by side. Step 3 test: Settings > General > "Share customers with my
+    other stores" ON in BOTH the real shop and the TEST shop; in the TEST
+    shop scan the ID of a real-shop customer → "Bring over" → check the copy
+    (name, ID, ID scan image; no notes / credit). Then step 4 — convert
+    Eddy's Jewelers into a chain.
     SESSION 93: Eddy opens /admin (dashboard) and clicks through Landing
     pages, Announcements (publish a test one aimed at the TEST shop 1abc8070
     and check the bell + banner there, then delete it), Contact (fill phone /

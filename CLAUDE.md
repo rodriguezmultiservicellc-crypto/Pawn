@@ -1006,8 +1006,23 @@ Never kill node processes by image name — always by PID.
       `src/lib/portfolio/compare.ts`). /all-stores and this report count
       through ONE set of queries (`src/lib/portfolio/queries.ts`) — never a
       second way to add up sales, interest, pawns or principal out.
-    - Still to build: bring a customer over from a sister store, convert a
-      standalone shop into a chain, copy setup to a new store.
+    - **Bring a customer over from a sister store** (patches/0174). A sister
+      store = same owner (owner at both, or chain_admin at their HQ) with
+      `settings.sister_customer_sharing` ON at BOTH stores (Settings >
+      General, owner / chain_admin, off by default). Offered when a scanned
+      ID is not on file (CustomerPicker's no-match dialog) and on New
+      customer (after a scan, or "Find in my other stores"). It is a COPY:
+      only `SISTER_COPY_FIELDS` + the ID scan images
+      (`src/lib/customers/sister-store.ts`, tested) — never history, notes,
+      store credit, loyalty, text consent (starts not_asked, rule 39),
+      portal login or the banned flag (a ban there is SHOWN, not copied).
+      Everything goes through `copyCustomerFromSister` /
+      `findSisterMatches` (`sister-store-server.ts`), which work out the
+      sister stores again on every call — never take a store id from the
+      browser on trust. Every copy = a `customer_store_copies` row
+      (append-only, RLS on, NO policy) + an audit row.
+    - Still to build: convert a standalone shop into a chain, copy setup to
+      a new store.
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

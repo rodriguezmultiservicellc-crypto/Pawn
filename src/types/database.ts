@@ -2327,6 +2327,86 @@ export type Database = {
           },
         ]
       }
+      customer_store_copies: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          files_copied: number
+          from_customer_id: string
+          from_tenant_id: string
+          id: string
+          to_customer_id: string
+          to_tenant_id: string
+          via: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          files_copied?: number
+          from_customer_id: string
+          from_tenant_id: string
+          id?: string
+          to_customer_id: string
+          to_tenant_id: string
+          via: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          files_copied?: number
+          from_customer_id?: string
+          from_tenant_id?: string
+          id?: string
+          to_customer_id?: string
+          to_tenant_id?: string
+          via?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_store_copies_from_customer_id_fkey"
+            columns: ["from_customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_store_copies_from_tenant_id_fkey"
+            columns: ["from_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_store_copies_from_tenant_id_fkey"
+            columns: ["from_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_store_copies_to_customer_id_fkey"
+            columns: ["to_customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_store_copies_to_tenant_id_fkey"
+            columns: ["to_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_store_copies_to_tenant_id_fkey"
+            columns: ["to_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_text_consent_events: {
         Row: {
           consent: Database["public"]["Enums"]["text_consent"]
@@ -8348,6 +8428,7 @@ export type Database = {
           ship_flat_rate: number
           ship_free_over: number | null
           ship_signature_over: number | null
+          sister_customer_sharing: boolean
           store_accent_color: string | null
           store_credit_enabled: boolean
           store_credit_expiry_days: number | null
@@ -8434,6 +8515,7 @@ export type Database = {
           ship_flat_rate?: number
           ship_free_over?: number | null
           ship_signature_over?: number | null
+          sister_customer_sharing?: boolean
           store_accent_color?: string | null
           store_credit_enabled?: boolean
           store_credit_expiry_days?: number | null
@@ -8519,6 +8601,7 @@ export type Database = {
           ship_flat_rate?: number
           ship_free_over?: number | null
           ship_signature_over?: number | null
+          sister_customer_sharing?: boolean
           store_accent_color?: string | null
           store_credit_enabled?: boolean
           store_credit_expiry_days?: number | null

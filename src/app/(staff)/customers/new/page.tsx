@@ -1,6 +1,8 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import NewCustomerForm from './form'
+import { requireStaff } from '@/lib/supabase/guards'
+import { sisterStores } from '@/lib/customers/sister-store-server'
 
 export default async function NewCustomerPage() {
   const ctx = await getCtx()
@@ -13,5 +15,9 @@ export default async function NewCustomerPage() {
     .eq('id', ctx.tenantId)
     .maybeSingle()
 
-  return <NewCustomerForm hasPawn={tenant?.has_pawn ?? false} />
+  // Sister stores sharing customers (rule 51) — the lookup shows only then.
+  await requireStaff(ctx.tenantId)
+  const sisters = await sisterStores(ctx.tenantId)
+
+  return <NewCustomerForm hasPawn={tenant?.has_pawn ?? false} hasSisterStores={sisters.length > 0} />
 }

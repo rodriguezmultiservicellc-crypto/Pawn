@@ -4,6 +4,8 @@ import { useActionState, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, CheckCircle, Warning } from '@phosphor-icons/react'
 import { ShopLogoCard } from '@/components/settings/ShopLogoCard'
+import { SisterSharingCard } from '@/components/settings/SisterSharingCard'
+import type { SameOwnerStore } from '@/lib/customers/sister-store-server'
 import { useI18n } from '@/lib/i18n/context'
 import {
   updateGeneralAction,
@@ -74,7 +76,10 @@ export default function GeneralSettingsContent({
   tenant,
   targetMarginPct,
   aging,
+  sisterSharing,
 }: {
+  /** Share customers with the owner's other stores (rule 51); null = no other stores. */
+  sisterSharing: { sharing: boolean; stores: SameOwnerStore[] } | null
   tenant: TenantGeneralView
   /** settings.inventory_target_margin_pct as a fraction (patches/0067). */
   targetMarginPct: number
@@ -124,6 +129,8 @@ export default function GeneralSettingsContent({
       </header>
 
       <ShopLogoCard logoUrl={tenant.logo_url} />
+
+      {sisterSharing ? <SisterSharingCard sharing={sisterSharing.sharing} stores={sisterSharing.stores} /> : null}
 
       {state.error ? (
         <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">

@@ -1,7 +1,8 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useState, useTransition } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/context'
 import { customerFieldErrorText } from '@/lib/customers/field-errors'
 import {
@@ -17,6 +18,9 @@ import {
   createCustomerAction,
   type CreateCustomerState,
 } from './actions'
+import { SisterStoreLookup, SisterStoreMatches } from '@/components/customers/SisterStoreMatches'
+import { findSisterCustomersAction } from '../sister-actions'
+import type { SisterMatch } from '@/lib/customers/sister-store-server'
 
 /**
  * Map a flat string-only echo from a server-action error response back
@@ -95,8 +99,11 @@ function mergeScanIntoCustomer(
 
 export default function NewCustomerForm({
   hasPawn = false,
+  hasSisterStores = false,
 }: {
   hasPawn?: boolean
+  /** Another store of the same owner shares customers with this one (rule 51). */
+  hasSisterStores?: boolean
 }) {
   const { t } = useI18n()
   const [state, formAction, pending] = useActionState<
@@ -124,6 +131,11 @@ export default function NewCustomerForm({
   // ID with documentation), but the warning ensures it's a deliberate
   // decision, not a missed detail.
   const [expiredAt, setExpiredAt] = useState<string | null>(null)
+  // The scanned person at a sister store (rule 51) — offered before typing them in again.
+  const [sisterMatches, setSisterMatches] = useState<SisterMatch[]>([])
+  const [, startSister] = useTransition()
+  const router = useRouter()
+  const openBrought = (c: { id: string }) => router.push(`/customers/${c.id}`)
 
   // On each new server-action response carrying echoed values,
   // repopulate `initial` and bump the key so CustomerFormFields
@@ -140,6 +152,17 @@ export default function NewCustomerForm({
   }
 
   function handleScanResult(info: DLInfo, raw: string) {
+    setSisterMatches([])
+    startSister(async () => {
+      setSisterMatches(
+        await findSisterCustomersAction({
+          idNumber: info.licenseNumber,
+          firstName: info.firstName,
+          lastName: info.lastName,
+          dob: info.dob,
+        }),
+      )
+    })
     setInitial((cur) => mergeScanIntoCustomer(cur, info))
     setRawPayload(raw)
     setFormGen((g) => g + 1)
@@ -181,6 +204,12 @@ export default function NewCustomerForm({
           {t.common.fixErrorsBelow}
         </div>
       ) : null}
+
+      {sisterMatches.length ? (
+        <SisterStoreMatches matches={sisterMatches} via="scan" onBrought={openBrought} />
+      ) : null}
+
+      {hasSisterStores ? <SisterStoreLookup onBrought={openBrought} /> : null}
 
       {autoFilledFlash ? (
         <div className="rounded-md border border-success/30 bg-success/5 px-3 py-2 text-sm text-success">
