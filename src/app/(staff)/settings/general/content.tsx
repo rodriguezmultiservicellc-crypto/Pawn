@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ArrowLeft, CheckCircle, Warning } from '@phosphor-icons/react'
 import { ShopLogoCard } from '@/components/settings/ShopLogoCard'
 import { SisterSharingCard } from '@/components/settings/SisterSharingCard'
-import type { SameOwnerStore } from '@/lib/customers/sister-store-server'
+import type { ChainSisterStore } from '@/lib/customers/sister-store-server'
 import { useI18n } from '@/lib/i18n/context'
 import {
   updateGeneralAction,
@@ -79,7 +79,7 @@ export default function GeneralSettingsContent({
   sisterSharing,
 }: {
   /** Share customers with the owner's other stores (rule 51); null = no other stores. */
-  sisterSharing: { sharing: boolean; stores: SameOwnerStore[] } | null
+  sisterSharing: { sharing: boolean; stores: ChainSisterStore[] } | null
   tenant: TenantGeneralView
   /** settings.inventory_target_margin_pct as a fraction (patches/0067). */
   targetMarginPct: number

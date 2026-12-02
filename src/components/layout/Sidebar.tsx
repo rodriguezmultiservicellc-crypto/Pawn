@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -46,9 +46,11 @@ import {
   Plus,
   Truck,
 } from '@phosphor-icons/react'
+import type { Icon } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { TenantRole, TenantType } from '@/types/database-aliases'
 import { isMenuLinkHidden } from '@/lib/nav/menu-links'
+import { menuLabel, menuRows, resolveMenuLayout } from '@/lib/nav/menu-layout'
 
 /**
  * Staff sidebar. Module entries (Pawn / Repair / POS) render only when the
@@ -180,6 +182,8 @@ export function Sidebar({
   consignmentEnabled = false,
   allStores = false,
   hiddenLinks,
+  menuLayout,
+  preview = false,
 }: {
   modules: Modules
   tenantRole: TenantRole | null
@@ -188,18 +192,31 @@ export function Sidebar({
   consignmentEnabled?: boolean
   /** The person runs 2+ stores (loadPortfolioScope) — shows "All stores". */
   allStores?: boolean
-  /** tenants.menu_hidden_links — links unticked for this store on Admin >
-   *  Tenants > Menu. Display only, never a permission. */
+  /** Links unticked for this store (or its store type) on Admin > Tenants >
+   *  Menu. Display only, never a permission. */
   hiddenLinks?: ReadonlyArray<string>
+  /** The store's (or its store type's) menu layout as stored, patches/0179.
+   *  Null / missing = the program's default menu. */
+  menuLayout?: unknown
+  /** Admin > Menu's live preview: not pinned to the window, links do not
+   *  navigate, and folding / collapsing never touches the person's own
+   *  saved sidebar. */
+  preview?: boolean
 }) {
-  const { t } = useI18n()
-  const pathname = usePathname()
-  const isMobile = useSyncExternalStore(subscribeIsMobile, readIsMobile, serverFalse)
-  const preferCollapsed = useSyncExternalStore(
+  const { t, lang } = useI18n()
+  const layout = useMemo(() => resolveMenuLayout(menuLayout), [menuLayout])
+  const realPathname = usePathname()
+  // Nothing on the admin page is a staff page: nothing lights up in preview.
+  const pathname = preview ? '' : realPathname
+  const realIsMobile = useSyncExternalStore(subscribeIsMobile, readIsMobile, serverFalse)
+  const isMobile = preview ? false : realIsMobile
+  const realCollapsed = useSyncExternalStore(
     subscribeUserPreference,
     readUserPreference,
     serverFalse,
   )
+  const [previewCollapsed, setPreviewCollapsed] = useState(false)
+  const preferCollapsed = preview ? previewCollapsed : realCollapsed
   // On a phone the full menu is a sheet over the page, open until a link is
   // followed (the path changes) or the page behind it is tapped.
   const [sheetOpenAt, setSheetOpenAt] = useState<string | null>(null)
@@ -207,6 +224,10 @@ export function Sidebar({
   const collapsed = isMobile ? !sheetOpen : preferCollapsed
 
   const toggle = () => {
+    if (preview) {
+      setPreviewCollapsed((v) => !v)
+      return
+    }
     if (isMobile) {
       setSheetOpenAt(sheetOpen ? null : pathname)
       return
@@ -217,20 +238,24 @@ export function Sidebar({
     window.dispatchEvent(new Event(COLLAPSED_EVENT))
   }
 
+  const realClosedGroups = useSyncExternalStore(
+    subscribeClosedGroups,
+    readClosedGroups,
+    serverClosedGroups,
+  )
+  const [previewClosedGroups, setPreviewClosedGroups] = useState('')
   const closedGroups = new Set(
-    useSyncExternalStore(
-      subscribeClosedGroups,
-      readClosedGroups,
-      serverClosedGroups,
-    )
-      .split(',')
-      .filter(Boolean),
+    (preview ? previewClosedGroups : realClosedGroups).split(',').filter(Boolean),
   )
 
   const toggleGroup = (group: GroupId) => {
     const next = new Set(closedGroups)
     if (next.has(group)) next.delete(group)
     else next.add(group)
+    if (preview) {
+      setPreviewClosedGroups([...next].join(','))
+      return
+    }
     try {
       localStorage.setItem(GROUPS_KEY, [...next].join(','))
     } catch {}
@@ -252,7 +277,7 @@ export function Sidebar({
     kind: 'item'
     href: string
     label: string
-    icon: React.ReactNode
+    icon: Icon
     disabled?: boolean
     visible?: boolean
     /** Highlight for every path under this prefix, when href is a deep link. */
@@ -276,420 +301,118 @@ export function Sidebar({
     kind: 'section'
   }
 
+  /** What a link IS: label, icon, who sees it. WHERE it sits (order,
+   *  group, dividers) and a store's own label come from the store's menu
+   *  layout (lib/nav/menu-layout, patches/0179). */
+  type ItemDef = { href: string; label: string; icon: Icon; visible?: boolean; heading?: boolean }
+
   // A link added here must be added to MENU_LINKS (lib/nav/menu-links.ts)
-  // too — its test reads this list and fails when they differ.
-  const allItems: Array<NavItem | NavSection> = [
-    // Operations — top-level day-to-day navigation, no section label.
-    { kind: 'item', href: '/all-stores', label: t.nav.allStores, icon: <Storefront size={18} weight="regular" />, visible: allStores },
-    { kind: 'item', href: '/dashboard', label: t.nav.dashboard, icon: <House size={18} weight="regular" /> },
-    { kind: 'item', href: '/customers', label: t.nav.customers, icon: <Users size={18} weight="regular" /> },
-    { kind: 'item', href: '/inventory', label: t.nav.inventory, icon: <Package size={18} weight="regular" />, group: 'inventory' },
-    // Inventory's own actions, indented under it.
-    {
-      kind: 'item',
-      href: '/inventory',
-      group: 'inventory',
-      label: t.nav.viewInventory,
-      icon: <ListBullets size={16} weight="regular" />,
-      child: true,
-      listRow: true,
-    },
-    {
-      kind: 'item',
-      href: '/inventory/new',
-      group: 'inventory',
-      label: t.nav.newItem,
-      icon: <Plus size={16} weight="regular" />,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/inventory/receiving',
-      group: 'inventory',
-      label: t.nav.receiving,
-      icon: <Truck size={16} weight="regular" />,
-      visible: canSeeReceiving,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/inventory/counts',
-      group: 'inventory',
-      label: t.nav.counts,
-      icon: <ListChecks size={16} weight="regular" />,
-      visible: canSeeCounts,
-      child: true,
-    },
+  // too — its test reads this list and fails when they differ. The order
+  // here does not matter; the default order is MENU_LINKS'.
+  const defs: ItemDef[] = [
+    { href: '/dashboard', label: t.nav.dashboard, icon: House },
+    { href: '/customers', label: t.nav.customers, icon: Users },
+    { href: '/inventory', label: t.nav.inventory, icon: Package },
+    { href: '/inventory/new', label: t.nav.newItem, icon: Plus },
+    { href: '/inventory/receiving', label: t.nav.receiving, icon: Truck, visible: canSeeReceiving },
+    { href: '/inventory/counts', label: t.nav.counts, icon: ListChecks, visible: canSeeCounts },
     // Consigned goods ARE inventory, the shop just doesn't own them.
-    {
-      kind: 'item',
-      href: '/consignors',
-      group: 'inventory',
-      label: t.nav.consignors,
-      icon: <HandCoins size={16} weight="regular" />,
-      visible: consignmentEnabled,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/inventory/transfers',
-      group: 'inventory',
-      label: t.nav.transfers,
-      icon: <ArrowsLeftRight size={16} weight="regular" />,
-      visible: canSeeTransfers,
-      child: true,
-    },
-
-    // Modules — gated per tenant.has_pawn / has_repair / has_retail.
-    { kind: 'section' },
-    // POS hub (register, returns) with its three everyday pages under it.
-    // The longest matching root wins, so /pos/sales/123 lights Sale
-    // history and /pos/returns lights POS.
-    {
-      kind: 'item',
-      href: '/pos',
-      group: 'pos',
-      label: t.nav.pos,
-      icon: <CashRegister size={18} weight="regular" />,
-      visible: modules.has_retail,
-    },
-    {
-      kind: 'item',
-      href: '/pos/sales/new',
-      group: 'pos',
-      label: t.nav.newSale,
-      icon: <Plus size={16} weight="regular" />,
-      visible: modules.has_retail,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/pos/layaways',
-      group: 'pos',
-      label: t.nav.layawayList,
-      icon: <Wallet size={16} weight="regular" />,
-      visible: modules.has_retail,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/pos/sales',
-      group: 'pos',
-      label: t.nav.saleHistory,
-      icon: <Receipt size={16} weight="regular" />,
-      visible: modules.has_retail,
-      child: true,
-    },
-    // Orders paid on the shop's website (patches/0078). A more specific
-    // root than /pos, so it — not POS — lights up on its own pages.
-    {
-      kind: 'item',
-      href: '/pos/online-orders',
-      group: 'pos',
-      label: t.nav.onlineOrders,
-      icon: <Globe size={16} weight="regular" />,
-      visible: modules.has_retail && canSeeCounts,
-      child: true,
-    },
+    { href: '/consignors', label: t.nav.consignors, icon: HandCoins, visible: consignmentEnabled },
+    { href: '/inventory/transfers', label: t.nav.transfers, icon: ArrowsLeftRight, visible: canSeeTransfers },
+    // POS hub (register, returns). The longest matching root wins, so
+    // /pos/sales/123 lights Sale history and /pos/returns lights POS.
+    { href: '/pos', label: t.nav.pos, icon: CashRegister, visible: modules.has_retail },
+    { href: '/pos/sales/new', label: t.nav.newSale, icon: Plus, visible: modules.has_retail },
+    { href: '/pos/layaways', label: t.nav.layawayList, icon: Wallet, visible: modules.has_retail },
+    { href: '/pos/sales', label: t.nav.saleHistory, icon: Receipt, visible: modules.has_retail },
+    // Orders paid on the shop's website (patches/0078).
+    { href: '/pos/online-orders', label: t.nav.onlineOrders, icon: Globe, visible: modules.has_retail && canSeeCounts },
     // Live sale (TikTok live, patches/0152): hold by username, pay by link.
-    {
-      kind: 'item',
-      href: '/pos/live',
-      group: 'pos',
-      label: t.nav.liveSale,
-      icon: <Broadcast size={16} weight="regular" />,
-      visible: modules.has_retail && canSeeCounts,
-      child: true,
-    },
-    // Pawns — a heading (not a link) over the pawn counter's four pages.
-    {
-      kind: 'item',
-      href: '#pawns',
-      group: 'pawns',
-      label: t.nav.pawns,
-      icon: <Coins size={18} weight="regular" />,
-      visible: modules.has_pawn,
-      heading: true,
-    },
-    {
-      kind: 'item',
-      href: '/pawn/new',
-      group: 'pawns',
-      label: t.nav.newPawn,
-      icon: <Plus size={16} weight="regular" />,
-      visible: modules.has_pawn,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/pawn',
-      group: 'pawns',
-      label: t.nav.pawns,
-      icon: <Coins size={16} weight="regular" />,
-      visible: modules.has_pawn,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/buy/new',
-      group: 'pawns',
-      label: t.nav.buyOutright,
-      icon: <HandCoins size={16} weight="regular" />,
-      visible: modules.has_pawn,
-      child: true,
-    },
+    { href: '/pos/live', label: t.nav.liveSale, icon: Broadcast, visible: modules.has_retail && canSeeCounts },
+    // Pawns — a heading (not a link) over the pawn counter's pages.
+    { href: '#pawns', label: t.nav.pawns, icon: Coins, visible: modules.has_pawn, heading: true },
+    { href: '/pawn/new', label: t.nav.newPawn, icon: Plus, visible: modules.has_pawn },
+    { href: '/pawn', label: t.nav.pawns, icon: Coins, visible: modules.has_pawn },
+    { href: '/buy/new', label: t.nav.buyOutright, icon: HandCoins, visible: modules.has_pawn },
     // Every buy, newest first; a buy's own page (/buy/<id>) lights it up.
-    {
-      kind: 'item',
-      href: '/buy',
-      group: 'pawns',
-      label: t.nav.buys,
-      icon: <ClipboardText size={16} weight="regular" />,
-      visible: modules.has_pawn,
-      child: true,
-    },
-    // The police report: every pawn and buy (compliance_log). Under Pawns
-    // (Eddy, 2026-11-28).
-    {
-      kind: 'item',
-      href: '/reports/police-report',
-      group: 'pawns',
-      label: t.nav.compliance,
-      icon: <Shield size={16} weight="regular" />,
-      visible: modules.has_pawn,
-      child: true,
-    },
-    // Repair — a heading over the bench's three pages.
-    {
-      kind: 'item',
-      href: '#repair',
-      group: 'repair',
-      label: t.nav.repair,
-      icon: <Wrench size={18} weight="regular" />,
-      visible: modules.has_repair,
-      heading: true,
-    },
-    {
-      kind: 'item',
-      href: '/repair/new',
-      group: 'repair',
-      label: t.nav.newRepair,
-      icon: <Plus size={16} weight="regular" />,
-      visible: modules.has_repair,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/repair',
-      group: 'repair',
-      label: t.nav.repairs,
-      icon: <Wrench size={16} weight="regular" />,
-      visible: modules.has_repair,
-      child: true,
-    },
+    { href: '/buy', label: t.nav.buys, icon: ClipboardText, visible: modules.has_pawn },
+    // The police report: every pawn and buy (compliance_log).
+    { href: '/reports/police-report', label: t.nav.compliance, icon: Shield, visible: modules.has_pawn },
+    // Repair — a heading over the bench's pages.
+    { href: '#repair', label: t.nav.repair, icon: Wrench, visible: modules.has_repair, heading: true },
+    { href: '/repair/new', label: t.nav.newRepair, icon: Plus, visible: modules.has_repair },
+    { href: '/repair', label: t.nav.repairs, icon: Wrench, visible: modules.has_repair },
     // The technician's bench: their jobs + Start / Stop timer.
-    {
-      kind: 'item',
-      href: '/repair/my-jobs',
-      group: 'repair',
-      label: t.nav.myJobs,
-      icon: <Timer size={16} weight="regular" />,
-      visible: modules.has_repair && canSeeMyJobs,
-      child: true,
-    },
+    { href: '/repair/my-jobs', label: t.nav.myJobs, icon: Timer, visible: modules.has_repair && canSeeMyJobs },
     // Wire, solder, gold stock… issued to the technicians by weight.
-    {
-      kind: 'item',
-      href: '/repair/bench-stock',
-      group: 'repair',
-      label: t.nav.benchStock,
-      icon: <Stack size={16} weight="regular" />,
-      visible: modules.has_repair && canSeeBenchStock,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/repair/quotes',
-      group: 'repair',
-      label: t.nav.quotes,
-      icon: <Sparkle size={16} weight="regular" />,
-      visible: modules.has_repair,
-      child: true,
-    },
-    // FFL (Eddy, 2026-11-30): the gun log and transfers between licensees
-    // (patches/0153). Shops with firearms on (tenants.has_firearms).
-    {
-      kind: 'item',
-      href: '#ffl',
-      group: 'ffl',
-      label: t.nav.ffl,
-      icon: <ShieldCheck size={18} weight="regular" />,
-      visible: modules.has_firearms && canSeeCounts,
-      heading: true,
-    },
-    {
-      kind: 'item',
-      href: '/ffl',
-      group: 'ffl',
-      label: t.nav.gunLog,
-      icon: <BookOpen size={16} weight="regular" />,
-      visible: modules.has_firearms && canSeeCounts,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/ffl/transfers/in',
-      group: 'ffl',
-      label: t.nav.transferIn,
-      icon: <ArrowSquareIn size={16} weight="regular" />,
-      visible: modules.has_firearms && canSeeCounts,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/ffl/transfers/out',
-      group: 'ffl',
-      label: t.nav.transferOut,
-      icon: <ArrowSquareOut size={16} weight="regular" />,
-      visible: modules.has_firearms && canSeeCounts,
-      child: true,
-    },
-
-    // Reporting + records, led by the System tools group (Eddy,
-    // 2026-11-22): a heading over Sell metal, Spot prices, Appraisals and
-    // Bench tools. Appraisals and Bench tools are open to every staff
-    // role, so the heading always has something under it.
-    { kind: 'section' },
-    {
-      kind: 'item',
-      href: '#system-tools',
-      group: 'tools',
-      label: t.nav.systemTools,
-      icon: <Toolbox size={18} weight="regular" />,
-      heading: true,
-    },
-    // Sell metal (brief Phase 3) — scrap / bullion out the door. Rung up
-    // as a sale, so a retail-only shop gets it too.
-    {
-      kind: 'item',
-      href: '/buy/sell',
-      group: 'tools',
-      label: t.nav.sellMetal,
-      icon: <Coins size={16} weight="regular" />,
-      visible: modules.has_pawn || modules.has_retail,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/inventory/spot-prices',
-      group: 'tools',
-      label: t.nav.spotPrices,
-      icon: <Scales size={16} weight="regular" />,
-      visible: canSeeSettings || modules.has_pawn || modules.has_retail,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/appraisals',
-      group: 'tools',
-      label: t.nav.appraisals,
-      icon: <Certificate size={16} weight="regular" />,
-      child: true,
-    },
-    // Bench calculators (brief Phase 4.1) — any staff role.
-    {
-      kind: 'item',
-      href: '/tools',
-      group: 'tools',
-      label: t.nav.tools,
-      icon: <Calculator size={16} weight="regular" />,
-      child: true,
-    },
-    // Gem Chase — a maze-chase game (Eddy, 2026-11-28). Any staff role.
-    {
-      kind: 'item',
-      href: '/tools/game',
-      group: 'tools',
-      label: t.nav.game,
-      icon: <GameController size={16} weight="regular" />,
-      child: true,
-    },
-    // Collections (brief Phase 4.3) — everyone who owes money, all sources.
-    // Under System tools with the 1099 report and the audit log (Eddy,
-    // 2026-11-28).
-    {
-      kind: 'item',
-      href: '/collections',
-      group: 'tools',
-      label: t.nav.collections,
-      icon: <CurrencyDollar size={16} weight="regular" />,
-      visible: canSeeCollections,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/reports/1099',
-      group: 'tools',
-      label: t.nav.form1099,
-      icon: <Receipt size={16} weight="regular" />,
-      // Owner / manager / chain_admin only — pawn_clerks and repair_techs
-      // shouldn't see year-end totals. Same membership as audit log.
-      visible: canSeeAudit,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/audit',
-      group: 'tools',
-      label: t.nav.audit,
-      icon: <ClockCounterClockwise size={16} weight="regular" />,
-      visible: canSeeAudit,
-      child: true,
-    },
-    {
-      kind: 'item',
-      href: '/inventory/listings/ebay',
-      label: t.nav.ebayListings,
-      icon: <Storefront size={18} weight="regular" />,
-      visible: modules.has_retail,
-    },
-    { kind: 'item', href: '/reports', label: t.nav.reports, icon: <ChartBar size={18} weight="regular" /> },
-    // Agency forms filled from the business profile (patches/0110). Owner
-    // only: the profile holds the EIN and bank.
-    {
-      kind: 'item',
-      href: '/government-forms',
-      label: t.nav.governmentForms,
-      icon: <Bank size={18} weight="regular" />,
-      visible: canSeeBilling,
-    },
-
-    // Admin.
-    { kind: 'section' },
-    {
-      kind: 'item',
-      href: '/team',
-      label: t.nav.team,
-      icon: <UsersThree size={18} weight="regular" />,
-      visible: canSeeAudit, // owner / chain_admin / manager
-    },
-    {
-      kind: 'item',
-      href: '/billing',
-      label: t.nav.billing,
-      icon: <CreditCard size={18} weight="regular" />,
-      visible: canSeeBilling,
-    },
-    {
-      kind: 'item',
-      href: '/settings',
-      label: t.nav.settings,
-      icon: <Gear size={18} weight="regular" />,
-      visible: canSeeSettings,
-    },
+    { href: '/repair/bench-stock', label: t.nav.benchStock, icon: Stack, visible: modules.has_repair && canSeeBenchStock },
+    { href: '/repair/quotes', label: t.nav.quotes, icon: Sparkle, visible: modules.has_repair },
+    // FFL (patches/0153): the gun log and transfers between licensees.
+    { href: '#ffl', label: t.nav.ffl, icon: ShieldCheck, visible: modules.has_firearms && canSeeCounts, heading: true },
+    { href: '/ffl', label: t.nav.gunLog, icon: BookOpen, visible: modules.has_firearms && canSeeCounts },
+    { href: '/ffl/transfers/in', label: t.nav.transferIn, icon: ArrowSquareIn, visible: modules.has_firearms && canSeeCounts },
+    { href: '/ffl/transfers/out', label: t.nav.transferOut, icon: ArrowSquareOut, visible: modules.has_firearms && canSeeCounts },
+    // System tools — a heading. Appraisals and Bench tools are open to
+    // every staff role, so it always has something under it by default.
+    { href: '#system-tools', label: t.nav.systemTools, icon: Toolbox, heading: true },
+    // Sell metal — rung up as a sale, so a retail-only shop gets it too.
+    { href: '/buy/sell', label: t.nav.sellMetal, icon: Coins, visible: modules.has_pawn || modules.has_retail },
+    { href: '/inventory/spot-prices', label: t.nav.spotPrices, icon: Scales, visible: canSeeSettings || modules.has_pawn || modules.has_retail },
+    { href: '/appraisals', label: t.nav.appraisals, icon: Certificate },
+    { href: '/tools', label: t.nav.tools, icon: Calculator },
+    { href: '/tools/game', label: t.nav.game, icon: GameController },
+    { href: '/collections', label: t.nav.collections, icon: CurrencyDollar, visible: canSeeCollections },
+    // Year-end totals: owner / manager / chain_admin only.
+    { href: '/reports/1099', label: t.nav.form1099, icon: Receipt, visible: canSeeAudit },
+    { href: '/audit', label: t.nav.audit, icon: ClockCounterClockwise, visible: canSeeAudit },
+    { href: '/inventory/listings/ebay', label: t.nav.ebayListings, icon: Storefront, visible: modules.has_retail },
+    { href: '/reports', label: t.nav.reports, icon: ChartBar },
+    // Agency forms from the business profile (patches/0110): owner only,
+    // the profile holds the EIN and bank.
+    { href: '/government-forms', label: t.nav.governmentForms, icon: Bank, visible: canSeeBilling },
+    { href: '/team', label: t.nav.team, icon: UsersThree, visible: canSeeAudit },
+    { href: '/billing', label: t.nav.billing, icon: CreditCard, visible: canSeeBilling },
+    { href: '/settings', label: t.nav.settings, icon: Gear, visible: canSeeSettings },
   ]
+  const defByHref = new Map(defs.map((d) => [d.href, d]))
 
-  // What this STORE shows: the links the platform operator unticked for it
+  // The menu as this store lays it out. "All stores" is about the PERSON,
+  // not the store, so it is always first; "View inventory" always opens the
+  // Inventory group.
+  const allItems: Array<NavItem | NavSection> = [
+    { kind: 'item', href: '/all-stores', label: t.nav.allStores, icon: Storefront, visible: allStores },
+  ]
+  for (const row of menuRows(layout)) {
+    if (row.kind === 'divider') {
+      allItems.push({ kind: 'section' })
+      continue
+    }
+    const d = defByHref.get(row.key)
+    if (!d) continue
+    allItems.push({
+      kind: 'item',
+      href: d.href,
+      label: menuLabel(layout, row.key, lang) ?? d.label,
+      icon: d.icon,
+      visible: d.visible,
+      heading: d.heading,
+      group: row.group,
+      child: row.child,
+    })
+    if (row.isGroup && row.key === '/inventory') {
+      allItems.push({
+        kind: 'item',
+        href: '/inventory',
+        group: 'inventory',
+        label: t.nav.viewInventory,
+        icon: ListBullets,
+        child: true,
+        listRow: true,
+      })
+    }
+  }
+
+  // What this STORE shows: the links unticked for it (or its store type)
   // are gone, a whole group with its own row. A heading (Pawns, Repair…)
   // with nothing left under it goes too.
   const hidden = new Set(hiddenLinks ?? [])
@@ -744,6 +467,11 @@ export function Sidebar({
     />
   )
 
+  const iconOf = (it: NavItem) => {
+    const I = it.icon
+    return <I size={it.child ? 16 : 18} weight="regular" />
+  }
+
   return (
     // The menu and the page scroll on their own (Eddy, 2026-11-26): the menu
     // is pinned to the window's height and scrolls inside itself; reaching its
@@ -762,8 +490,16 @@ export function Sidebar({
       </>
     ) : null}
     <nav
-      className={`${sheetOpen ? 'fixed left-0 top-0 z-50 shadow-lg' : 'sticky top-0'} flex h-dvh ${widthClass} shrink-0 flex-col gap-0.5 self-start overflow-y-auto overscroll-contain bg-navy [&>*]:shrink-0 px-2 py-4 transition-[width] duration-150 [scrollbar-color:rgb(255_255_255/0.2)_transparent] [scrollbar-width:thin]`}
+      className={`${preview ? 'relative h-[70vh] rounded-xl' : sheetOpen ? 'fixed left-0 top-0 z-50 h-dvh shadow-lg' : 'sticky top-0 h-dvh'} flex ${widthClass} shrink-0 flex-col gap-0.5 self-start overflow-y-auto overscroll-contain bg-navy [&>*]:shrink-0 px-2 py-4 transition-[width] duration-150 [scrollbar-color:rgb(255_255_255/0.2)_transparent] [scrollbar-width:thin]`}
       aria-label="Primary"
+      // In preview a click never leaves the admin page.
+      onClickCapture={
+        preview
+          ? (e) => {
+              if ((e.target as HTMLElement).closest('a')) e.preventDefault()
+            }
+          : undefined
+      }
     >
       <button
         type="button"
@@ -829,7 +565,7 @@ export function Sidebar({
                 className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 ${rowTone(lit)}`}
               >
                 <span className={lit ? 'text-gold' : 'text-white/65'}>
-                  {it.icon}
+                  {iconOf(it)}
                 </span>
                 {/* Wraps instead of truncating: "Herramientas del sistema"
                     does not fit on one line at this width. */}
@@ -862,7 +598,7 @@ export function Sidebar({
                 aria-disabled
                 title={collapsed ? it.label : `${it.label} — coming soon`}
               >
-                <span className="text-white/40">{it.icon}</span>
+                <span className="text-white/40">{iconOf(it)}</span>
                 {collapsed ? null : <span className="truncate">{it.label}</span>}
               </span>
             )
@@ -881,7 +617,7 @@ export function Sidebar({
                   className="flex min-w-0 flex-1 items-center gap-2 rounded-lg py-2 pl-3"
                 >
                   <span className={isActive ? 'text-gold' : 'text-white/65'}>
-                    {it.icon}
+                    {iconOf(it)}
                   </span>
                   <span className="truncate">{it.label}</span>
                 </Link>
@@ -907,7 +643,7 @@ export function Sidebar({
               aria-label={collapsed ? it.label : undefined}
             >
               <span className={isActive ? 'text-gold' : 'text-white/65'}>
-                {it.icon}
+                {iconOf(it)}
               </span>
               {collapsed ? null : <span className="truncate">{it.label}</span>}
             </Link>

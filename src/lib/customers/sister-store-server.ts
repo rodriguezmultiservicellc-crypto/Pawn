@@ -1,7 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { CUSTOMER_DOCUMENTS_BUCKET } from '@/lib/supabase/storage'
-import { loadPortfolioScope } from '@/lib/portfolio/server'
 import { logAudit } from '@/lib/audit'
 import { idTail, sisterCopyRow, sisterFilePath, SISTER_COPY_FIELDS, type SisterCopyField } from './sister-store'
 
@@ -9,60 +8,55 @@ import { idTail, sisterCopyRow, sisterFilePath, SISTER_COPY_FIELDS, type SisterC
  * Sister-store customers (rule 51, patches/0174). Every function here uses
  * the service role, so callers MUST have checked the person is staff at
  * `tenantId` (requireStaff) first. The sister set is worked out again on
- * every call from the owner graph — never taken from the browser — so a
- * forged store id can never reach an unrelated store's customers.
+ * every call from the chain — never taken from the browser — so a forged
+ * store id can never reach an unrelated store's customers.
+ *
+ * A sister store is another ACTIVE branch of the SAME chain (same
+ * parent_tenant_id). Eddy, 2026-12-02: "same chain only" — "same owner" made
+ * every shop the superadmin created everyone's sister. A standalone store has
+ * no sisters.
  */
 
 export type SisterStore = { id: string; name: string }
 
-export type SameOwnerStore = SisterStore & { sharing: boolean }
+export type ChainSisterStore = SisterStore & { sharing: boolean }
 
 /**
- * Every OTHER store with the same owner as `tenantId` — owner membership at
- * both, or chain_admin at their HQ — with whether its sharing switch is on,
- * plus this store's own switch.
+ * Every OTHER active branch of `tenantId`'s chain, with whether its sharing
+ * switch is on, plus this store's own switch.
  */
-export async function sameOwnerStores(tenantId: string): Promise<{ sharingHere: boolean; stores: SameOwnerStore[] }> {
+export async function chainSisterStores(tenantId: string): Promise<{ sharingHere: boolean; stores: ChainSisterStore[] }> {
   const admin = createAdminClient()
   const [{ data: here }, { data: tenant }] = await Promise.all([
     admin.from('settings').select('sister_customer_sharing').eq('tenant_id', tenantId).maybeSingle(),
-    admin.from('tenants').select('parent_tenant_id').eq('id', tenantId).maybeSingle(),
+    admin.from('tenants').select('parent_tenant_id, tenant_type').eq('id', tenantId).maybeSingle(),
   ])
   const sharingHere = here?.sister_customer_sharing === true
+  if (!tenant?.parent_tenant_id || tenant.tenant_type !== 'shop') return { sharingHere, stores: [] }
 
-  // The people who own this store: owners here + chain admins of its HQ.
-  const ownerRows = await Promise.all([
-    admin.from('user_tenants').select('user_id').eq('tenant_id', tenantId).eq('role', 'owner').eq('is_active', true),
-    tenant?.parent_tenant_id
-      ? admin
-          .from('user_tenants')
-          .select('user_id')
-          .eq('tenant_id', tenant.parent_tenant_id)
-          .eq('role', 'chain_admin')
-          .eq('is_active', true)
-      : Promise.resolve({ data: [] as { user_id: string }[] }),
-  ])
-  const owners = [...new Set(ownerRows.flatMap((r) => (r.data ?? []).map((x) => x.user_id)))]
-  const names = new Map<string, string>()
-  for (const scope of await Promise.all(owners.map((u) => loadPortfolioScope(u)))) {
-    for (const st of scope) if (st.access === 'owner' && st.id !== tenantId) names.set(st.id, st.name)
-  }
-  if (!names.size) return { sharingHere, stores: [] }
+  const { data: branches } = await admin
+    .from('tenants')
+    .select('id, name, dba')
+    .eq('parent_tenant_id', tenant.parent_tenant_id)
+    .eq('tenant_type', 'shop')
+    .eq('is_active', true)
+    .neq('id', tenantId)
+  if (!branches?.length) return { sharingHere, stores: [] }
 
   const { data: flags } = await admin
     .from('settings')
     .select('tenant_id, sister_customer_sharing')
-    .in('tenant_id', [...names.keys()])
+    .in('tenant_id', branches.map((b) => b.id))
   const on = new Set((flags ?? []).filter((f) => f.sister_customer_sharing).map((f) => f.tenant_id))
-  const stores = [...names.entries()]
-    .map(([id, name]) => ({ id, name, sharing: on.has(id) }))
+  const stores = branches
+    .map((b) => ({ id: b.id, name: b.dba || b.name, sharing: on.has(b.id) }))
     .sort((x, y) => x.name.localeCompare(y.name))
   return { sharingHere, stores }
 }
 
-/** Sister stores customers can come from: same owner, sharing on at BOTH stores. Empty when this store's switch is off. */
+/** Sister stores customers can come from: same chain, sharing on at BOTH stores. Empty when this store's switch is off. */
 export async function sisterStores(tenantId: string): Promise<SisterStore[]> {
-  const { sharingHere, stores } = await sameOwnerStores(tenantId)
+  const { sharingHere, stores } = await chainSisterStores(tenantId)
   if (!sharingHere) return []
   return stores.filter((st) => st.sharing).map(({ id, name }) => ({ id, name }))
 }

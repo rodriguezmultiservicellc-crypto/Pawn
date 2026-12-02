@@ -49,7 +49,7 @@ export const MENU_GROUP_KEY: Record<MenuGroupId, string> = {
 /** Sidebar links that are about the PERSON, not the store, so no store hides them. */
 export const MENU_LINKS_NOT_PER_STORE: ReadonlyArray<string> = ['/all-stores']
 
-/** In the Sidebar's own order. */
+/** The DEFAULT menu order: defaultMenuLayout() (menu-layout.ts) is built from it. */
 export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '/dashboard', label: 'dashboard' },
   { key: '/customers', label: 'customers' },

@@ -8870,6 +8870,43 @@ export type Database = {
           },
         ]
       }
+      store_types: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          description: string | null
+          id: string
+          menu_hidden_links: string[]
+          menu_layout: Json | null
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          menu_hidden_links?: string[]
+          menu_layout?: Json | null
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          menu_hidden_links?: string[]
+          menu_layout?: Json | null
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       stripe_payment_links: {
         Row: {
           amount: number
@@ -9767,6 +9804,7 @@ export type Database = {
           logo_path: string | null
           logo_url: string | null
           menu_hidden_links: string[]
+          menu_layout: Json | null
           name: string
           notes: string | null
           parent_tenant_id: string | null
@@ -9779,6 +9817,7 @@ export type Database = {
           public_slug: string | null
           share_market_data: boolean
           state: string | null
+          store_type_id: string | null
           tenant_type: Database["public"]["Enums"]["tenant_type"]
           timezone: string
           updated_at: string
@@ -9810,6 +9849,7 @@ export type Database = {
           logo_path?: string | null
           logo_url?: string | null
           menu_hidden_links?: string[]
+          menu_layout?: Json | null
           name: string
           notes?: string | null
           parent_tenant_id?: string | null
@@ -9822,6 +9862,7 @@ export type Database = {
           public_slug?: string | null
           share_market_data?: boolean
           state?: string | null
+          store_type_id?: string | null
           tenant_type?: Database["public"]["Enums"]["tenant_type"]
           timezone?: string
           updated_at?: string
@@ -9852,6 +9893,7 @@ export type Database = {
           logo_path?: string | null
           logo_url?: string | null
           menu_hidden_links?: string[]
+          menu_layout?: Json | null
           name?: string
           notes?: string | null
           parent_tenant_id?: string | null
@@ -9864,6 +9906,7 @@ export type Database = {
           public_slug?: string | null
           share_market_data?: boolean
           state?: string | null
+          store_type_id?: string | null
           tenant_type?: Database["public"]["Enums"]["tenant_type"]
           timezone?: string
           updated_at?: string
@@ -9889,6 +9932,13 @@ export type Database = {
             columns: ["parent_tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenants_store_type_id_fkey"
+            columns: ["store_type_id"]
+            isOneToOne: false
+            referencedRelation: "store_types"
             referencedColumns: ["id"]
           },
         ]

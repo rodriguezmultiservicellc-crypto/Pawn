@@ -5,14 +5,14 @@ import { useRouter } from 'next/navigation'
 import { ArrowsLeftRight } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { setSisterSharingAction } from '@/app/(staff)/customers/sister-actions'
-import type { SameOwnerStore } from '@/lib/customers/sister-store-server'
+import type { ChainSisterStore } from '@/lib/customers/sister-store-server'
 
 /**
  * Settings > General: "Share customers with my other stores" (rule 51,
- * patches/0174). Shown only to an owner of 2+ stores; lists the other stores
+ * patches/0174). Shown only at a chain branch that has other branches; lists them
  * and whether each one shares too (both must).
  */
-export function SisterSharingCard({ sharing, stores }: { sharing: boolean; stores: SameOwnerStore[] }) {
+export function SisterSharingCard({ sharing, stores }: { sharing: boolean; stores: ChainSisterStore[] }) {
   const { t } = useI18n()
   const s = t.sisterStore
   const router = useRouter()

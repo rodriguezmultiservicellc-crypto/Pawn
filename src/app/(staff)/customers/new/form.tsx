@@ -102,7 +102,7 @@ export default function NewCustomerForm({
   hasSisterStores = false,
 }: {
   hasPawn?: boolean
-  /** Another store of the same owner shares customers with this one (rule 51). */
+  /** Another branch of the same chain shares customers with this one (rule 51). */
   hasSisterStores?: boolean
 }) {
   const { t } = useI18n()

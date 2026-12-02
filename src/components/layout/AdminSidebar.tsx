@@ -15,6 +15,7 @@ import {
   Phone,
   Scales,
   SquaresFour,
+  Tag,
   Watch,
   Binoculars,
 } from '@phosphor-icons/react'
@@ -38,6 +39,7 @@ export function AdminSidebar() {
       label: n.shops,
       items: [
         { href: '/admin/tenants', label: n.tenants, icon: Buildings },
+        { href: '/admin/store-types', label: n.storeTypes, icon: Tag },
         { href: '/admin/billing', label: n.billing, icon: CreditCard },
       ],
     },

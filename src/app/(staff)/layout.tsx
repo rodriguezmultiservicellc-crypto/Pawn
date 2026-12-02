@@ -20,6 +20,7 @@ import {
 import { loadStaffAnnouncements } from '@/lib/announcements/server'
 import { loadPortfolioScope } from '@/lib/portfolio/server'
 import { PORTFOLIO_MIN_STORES } from '@/lib/portfolio/scope'
+import { loadStoreMenu } from '@/lib/nav/store-menu-server'
 
 const STAFF_ROLES = new Set([
   'owner',
@@ -53,7 +54,7 @@ export default async function StaffLayout({
   const { data: accessibleTenants } = await ctx.supabase
     .from('tenants')
     .select(
-      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, menu_hidden_links',
+      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, menu_hidden_links, menu_layout, store_type_id',
     )
     .order('name')
 
@@ -101,13 +102,18 @@ export default async function StaffLayout({
 
   // Announcements from Sol Pawn live for this shop (patches/0173). The
   // user is staff at ctx.tenantId (checked above).
-  const [announcements, portfolio] = await Promise.all([
+  const [announcements, portfolio, storeMenu] = await Promise.all([
     ctx.tenantId
       ? loadStaffAnnouncements(ctx.tenantId, ctx.userId)
       : Promise.resolve({ list: [], readIds: [] }),
     // Runs 2+ stores → "All stores" in the sidebar (the person's OWN
     // memberships, never the active-store cookie).
     loadPortfolioScope(ctx.userId),
+    // The store's side menu: its store type's while it has one (patches/0180),
+    // else its own. Staff at this store (checked above).
+    activeTenant
+      ? loadStoreMenu(activeTenant)
+      : Promise.resolve({ hidden: [] as string[], layout: null, storeType: null }),
   ])
 
   return (
@@ -120,7 +126,8 @@ export default async function StaffLayout({
           tenant={sidebarTenant}
           consignmentEnabled={tenantSettings?.consignment_enabled === true}
           allStores={portfolio.length >= PORTFOLIO_MIN_STORES}
-          hiddenLinks={activeTenant?.menu_hidden_links ?? []}
+          hiddenLinks={storeMenu.hidden}
+          menuLayout={storeMenu.layout}
         />
         {/* min-w-0: a wide page (a table) scrolls inside <main>, it never
             pushes the whole shell past the screen on a phone. */}

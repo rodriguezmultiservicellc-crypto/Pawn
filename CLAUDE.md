@@ -1007,7 +1007,10 @@ Never kill node processes by image name — always by PID.
       through ONE set of queries (`src/lib/portfolio/queries.ts`) — never a
       second way to add up sales, interest, pawns or principal out.
     - **Bring a customer over from a sister store** (patches/0174). A sister
-      store = same owner (owner at both, or chain_admin at their HQ) with
+      store = another ACTIVE branch of the SAME chain (same
+      `parent_tenant_id`, `chainSisterStores`; Eddy, 2026-12-02: "same chain
+      only" — "same owner" made every shop the superadmin created everyone's
+      sister; a standalone store has none) with
       `settings.sister_customer_sharing` ON at BOTH stores (Settings >
       General, owner / chain_admin, off by default). Offered when a scanned
       ID is not on file (CustomerPicker's no-match dialog) and on New
@@ -1058,6 +1061,33 @@ Never kill node processes by image name — always by PID.
     its address. Written only by `saveTenantMenuAction`
     (`cleanHiddenLinks` keeps known keys); not copied by
     `tenant_copy_setup`.
+    - **The page is a WYSIWYG editor** (patches/0179; Eddy, 2026-12-02: "so
+      when I need something changed I don't have to ask"): drag / arrows /
+      "Move to" (into or out of any group), dividers, rename EN + ES, next to
+      the REAL Sidebar drawn from the layout being edited (`preview` prop,
+      role + language pickers). `tenants.menu_layout` (NULL = default) holds
+      order / groups / dividers / labels; everything about it is
+      `src/lib/nav/menu-layout.ts` (tested): `resolveMenuLayout` on every
+      read (drops junk, puts back any link added to the program since, at
+      its default place), `cleanMenuLayout` before every save (NULL when it
+      equals the default). The Sidebar takes WHAT a link is (label, icon,
+      who sees it) from its own `defs` and WHERE it sits from `menuRows()` —
+      never put order back into the Sidebar; a new link's default place is
+      its spot in MENU_LINKS. "All stores" stays first and "View inventory"
+      stays under Inventory; neither is per store. The one editor is
+      `src/components/admin/MenuEditor.tsx`.
+    - **Store types** (patches/0180; Eddy, 2026-12-02: "a store type called
+      tiktoker … in the future it also changes other features"). Admin >
+      Store types: `store_types` (name, description, `menu_hidden_links`,
+      `menu_layout`; soft delete, refused while a store has it) — platform
+      data, RLS on with NO policy, service role after the guard. A store's
+      `tenants.store_type_id` makes its menu the TYPE's, LIVE (edit the type
+      once, every store of it changes); taking a store off its type copies
+      the type's menu into the store's own columns. Which menu a store shows
+      is ONLY `loadStoreMenu()` (`src/lib/nav/store-menu-server.ts`) — staff
+      layout and admin page. A new per-type feature goes on `store_types`
+      and is read the same way; it is never a permission unless Eddy says
+      so.
 
 53. **Rules the 2026-12-02 code check left behind** (patches/0177).
     - **A function is locked with `REVOKE ALL … FROM PUBLIC, anon,

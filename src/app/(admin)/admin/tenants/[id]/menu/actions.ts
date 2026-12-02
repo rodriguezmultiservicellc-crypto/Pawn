@@ -5,22 +5,25 @@ import { z } from 'zod'
 import { requireSuperAdmin } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { cleanHiddenLinks } from '@/lib/nav/menu-links'
+import { cleanMenuLayout } from '@/lib/nav/menu-layout'
+import type { MenuSaveResult } from '@/components/admin/MenuEditor'
+import type { Json } from '@/types/database'
 
 /**
- * Save which links a store's side menu hides (patches/0178, Admin > Tenants >
- * Menu). Superadmin only. The browser sends the links it UNTICKED; only keys
- * of MENU_LINKS are kept. Display only — never a permission.
+ * A store's side menu (patches/0178-0180, Admin > Tenants > Menu).
+ * Superadmin only. Display only — never a permission.
  */
-export type SaveMenuResult = { ok: true; hidden: string[] } | { ok: false; error: 'invalid' | 'not_found' | 'failed' }
 
-export async function saveTenantMenuAction(tenantId: string, hiddenLinks: string[]): Promise<SaveMenuResult> {
+/** Save the store's OWN menu: hidden links + layout, both cleaned again here. */
+export async function saveTenantMenuAction(tenantId: string, hiddenLinks: unknown, layoutIn: unknown): Promise<MenuSaveResult> {
   const { admin, userId } = await requireSuperAdmin()
   if (!z.uuid().safeParse(tenantId).success || !Array.isArray(hiddenLinks)) return { ok: false, error: 'invalid' }
   const hidden = cleanHiddenLinks(hiddenLinks)
+  const layout = cleanMenuLayout(layoutIn)
 
   const { data: before, error: readError } = await admin
     .from('tenants')
-    .select('id, menu_hidden_links')
+    .select('id, menu_hidden_links, menu_layout, store_type_id')
     .eq('id', tenantId)
     .maybeSingle()
   if (readError) {
@@ -28,10 +31,13 @@ export async function saveTenantMenuAction(tenantId: string, hiddenLinks: string
     return { ok: false, error: 'failed' }
   }
   if (!before) return { ok: false, error: 'not_found' }
+  // A store with a type shows the type's menu; its own is edited only once
+  // it is off the type (the page offers no editor then).
+  if (before.store_type_id) return { ok: false, error: 'invalid' }
 
   const { data: saved, error } = await admin
     .from('tenants')
-    .update({ menu_hidden_links: hidden })
+    .update({ menu_hidden_links: hidden, menu_layout: layout as unknown as Json })
     .eq('id', tenantId)
     .select('id')
   if (error || !saved?.length) {
@@ -45,11 +51,98 @@ export async function saveTenantMenuAction(tenantId: string, hiddenLinks: string
     action: 'update',
     tableName: 'tenants',
     recordId: tenantId,
-    changes: { menu_hidden_links: { from: before.menu_hidden_links ?? [], to: hidden } },
+    changes: {
+      menu_hidden_links: { from: before.menu_hidden_links ?? [], to: hidden },
+      menu_layout: { from: before.menu_layout ?? null, to: layout },
+    },
   })
 
   revalidatePath(`/admin/tenants/${tenantId}/menu`)
   // The staff sidebar is drawn by the layout of every staff page.
   revalidatePath('/', 'layout')
-  return { ok: true, hidden }
+  return { ok: true, hidden, layout }
+}
+
+export type SetStoreTypeResult =
+  | { ok: true; leftType: string | null }
+  | { ok: false; error: 'invalid' | 'not_found' | 'failed' | 'type_not_found' }
+
+/**
+ * Give the store a type (its menu becomes the type's, live), or take it off
+ * (`null`): the store then keeps a COPY of the type's menu as its own, so
+ * nothing on screen jumps.
+ */
+export async function setTenantStoreTypeAction(tenantId: string, storeTypeId: string | null): Promise<SetStoreTypeResult> {
+  const { admin, userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(tenantId).success) return { ok: false, error: 'invalid' }
+  if (storeTypeId !== null && !z.uuid().safeParse(storeTypeId).success) return { ok: false, error: 'invalid' }
+
+  const { data: tenant, error: readError } = await admin
+    .from('tenants')
+    .select('id, store_type_id')
+    .eq('id', tenantId)
+    .maybeSingle()
+  if (readError) {
+    console.error('[admin.tenant-type] read failed', readError.message)
+    return { ok: false, error: 'failed' }
+  }
+  if (!tenant) return { ok: false, error: 'not_found' }
+  if (tenant.store_type_id === storeTypeId) return { ok: true, leftType: null }
+
+  let update: { store_type_id: string | null; menu_hidden_links?: string[]; menu_layout?: Json } = {
+    store_type_id: storeTypeId,
+  }
+  let leftType: string | null = null
+
+  if (storeTypeId) {
+    const { data: type } = await admin
+      .from('store_types')
+      .select('id')
+      .eq('id', storeTypeId)
+      .is('deleted_at', null)
+      .maybeSingle()
+    if (!type) return { ok: false, error: 'type_not_found' }
+  } else if (tenant.store_type_id) {
+    // Leaving a type: keep its menu as the store's own.
+    const { data: old, error: typeError } = await admin
+      .from('store_types')
+      .select('name, menu_hidden_links, menu_layout')
+      .eq('id', tenant.store_type_id)
+      .maybeSingle()
+    if (typeError) {
+      console.error('[admin.tenant-type] type read failed', typeError.message)
+      return { ok: false, error: 'failed' }
+    }
+    if (old) {
+      leftType = old.name
+      update = {
+        store_type_id: null,
+        menu_hidden_links: cleanHiddenLinks(old.menu_hidden_links),
+        menu_layout: cleanMenuLayout(old.menu_layout) as unknown as Json,
+      }
+    }
+  }
+
+  const { data: saved, error } = await admin.from('tenants').update(update).eq('id', tenantId).select('id')
+  if (error || !saved?.length) {
+    console.error('[admin.tenant-type] save failed', error?.message ?? 'no row changed')
+    return { ok: false, error: 'failed' }
+  }
+
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'tenants',
+    recordId: tenantId,
+    changes: {
+      store_type_id: { from: tenant.store_type_id, to: storeTypeId },
+      ...(leftType ? { menu_copied_from_type: leftType } : {}),
+    },
+  })
+
+  revalidatePath(`/admin/tenants/${tenantId}/menu`)
+  revalidatePath('/admin/store-types')
+  revalidatePath('/', 'layout')
+  return { ok: true, leftType }
 }
