@@ -60,59 +60,55 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 93 (2026-12-02, saved ~00:05 ET), items 785-797.
-                  LATEST (797): multi-store STEP 5 — "Copy setup from…" on a
-                  branch (patches/0176 APPLIED; dry run copied the TEST shop
-                  into a simulated branch and rolled back). ALL FIVE STEPS of
-                  the multi-store plan are built.
-                  LIVE DATA (Eddy asked, 2026-12-02): the TEST shop 1abc8070
-                  is now a branch of "Eddy's Jewelers TEST HQ" (ffae94e2…,
-                  chain_hq); Eddy = owner at TEST + chain_admin at that HQ.
-                  The real shop 9ada0b10 is still standalone.
-                  TEST BRANCH (Eddy asked): "Eddy's Jewelers — TEST Branch 2"
-                  (5a94ded5…) under TEST HQ, setup copied from the TEST shop
-                  (2 rates, 2 tax lines 7.5%, 2 layaway terms, 3 tag layouts,
-                  23 categories, 138 templates, 6 metal adj., 1 vendor, 2
-                  materials). [BUG] New tenant had no "Skip the plan check"
-                  checkbox (the action read override_plan_gate, the form never
-                  sent it) — so NO branch could be added; and plan errors
-                  showed as raw codes. Both fixed (form + planErrorText).
-                  SHARING ON (Eddy asked) in the TEST shop + TEST Branch 2
-                  (audit rows); the real shop stays OFF.
-                  LATEST (796): multi-store STEP 4 — "Make a chain" on Admin >
-                  Tenants (patches/0175 APPLIED; the dry run converted the
-                  TEST shop and rolled back). NO store has been converted.
-                  LATEST (795): multi-store STEP 3 — bring a customer over
-                  from a sister store (patches/0174 APPLIED after a
-                  rolled-back dry run, no RLS policy touched). Sharing is
-                  OFF in every store until the owner turns it on.
-                  LATEST (793-794): multi-store STEP 2 done — Stores side by
-                  side (/reports/cross-shop) rebuilt on shared paged queries
-                  with the period before; Store credit off the sidebar (it is
-                  in Settings).
-                  LATEST (791-792): MULTI-STORE step 1 — /all-stores
-                  dashboard + the chain-admin role fix (CLAUDE.md rule 51,
-                  Eddy's decisions A-D there). No migration.
-                  NEXT: Eddy decides when to press "Make a chain" on Eddy's
-                  Jewelers; pricing per location (D) still open.
-                  ADMIN CONSOLE like Luna Azul's (fb8e28b): /admin dashboard
-                  + AdminSidebar, /admin/landing-pages, /admin/announcements
-                  (staff bell + banner + /announcements), /admin/contact,
-                  /admin/legal-pages + public /terms and /privacy (EN + ES).
-                  patches/0173 APPLIED TO THE LIVE DB (rolled-back dry run
-                  first), no RLS policy touched. CLAUDE.md rule 50. Nothing
-                  half-built. Context budget at save: high.
-                  RESUME POINT (785-790): Eddy clicks through the five admin
-                  screens; a test announcement aimed at the TEST shop; fills
-                  Contact; counsel reviews the Terms / Privacy text.
-                  ACTIVE FILES (785-790): patches/0173,
-                  src/app/(admin)/admin/{page,content}.tsx,
-                  src/app/(admin)/admin/{landing-pages,announcements,contact,legal-pages}/*,
-                  src/app/(staff)/announcements/*, src/app/(staff)/layout.tsx,
-                  src/components/{announcements,legal}/*,
-                  src/components/layout/AdminSidebar.tsx,
-                  src/lib/{admin,announcements,landing-pages,legal,platform}/*,
-                  src/app/{terms,privacy}/page.tsx.
+  Last session:   Session 93 (2026-12-01 -> 12-02, saved ~00:30 ET),
+                  items 785-797. Context budget at save: very high (START FRESH).
+  Last worked on: the MULTI-STORE plan (CLAUDE.md rule 51), all five steps
+                  built and pushed, then tried on the TEST stores.
+
+  WHAT SESSION 93 SHIPPED (details: history log items 785-797):
+    - Admin console like Luna Azul's (rule 50, patches/0173): /admin
+      dashboard + AdminSidebar, landing pages, announcements (staff bell +
+      banner + /announcements), Sol Pawn contact, public /terms + /privacy
+      (EN + ES, default text — counsel to review).
+    - Multi-store (rule 51): /all-stores dashboard; Stores side by side
+      report (/reports/cross-shop rebuilt); bring a customer over from a
+      sister store (0174); Make a chain (0175); Copy setup to a branch
+      (0176). Chain admins now keep their role in a branch
+      (resolveTenantRole). Store credit moved off the sidebar (Settings).
+    - Progress.txt resume block trimmed; Luna Azul got a handoff to do the
+      same (Eddy sent it).
+    Migrations 0173-0176 ALL APPLIED after rolled-back dry runs; no RLS
+    policy touched. main == feature/sol-pawn-brief. Nothing is half-built.
+
+  LIVE DATA CHANGED AT EDDY'S REQUEST (2026-12-02):
+    - TEST shop 1abc8070 → branch of "Eddy's Jewelers TEST HQ" (ffae94e2…).
+    - "Eddy's Jewelers — TEST Branch 2" (5a94ded5…) under that HQ, setup
+      copied from the TEST shop (plan check overridden).
+    - sister_customer_sharing ON in the TEST shop + TEST Branch 2. The real
+      shop 9ada0b10 is still standalone with sharing OFF.
+    Eddy checked /all-stores: the real shop's numbers were verified against
+    the database (sales $636, 66 open pawns $39,421.48, 77 layaways
+    $44,296.77, 3,285 pieces).
+
+  ACTIVE FILE(S):
+    - src/lib/portfolio/{scope,server,queries,rollup,compare}.ts
+    - src/lib/customers/sister-store{,-server}.ts
+    - src/app/(admin)/admin/tenants/{content.tsx,convert-actions.ts,new/*}
+    - patches/0173-0176
+
+  RESUME POINT:
+    Nothing in flight. Eddy tests "Bring over" in TEST Branch 2 (scan or
+    "Find in my other stores" for a TEST shop customer) and reports. Then:
+    decide when to press "Make a chain" on the real Eddy's Jewelers, and
+    pricing per location (decision D — until then New tenant → Shop needs
+    "Skip the plan check").
+
+  OPEN QUESTIONS FOR EDDY:
+    - Pricing per extra location (D).
+    - Terms acceptance tracking (Luna Azul records which version a user
+      accepted) — not built; only if he wants sign-in to require it.
+    - Terms / Privacy default text → counsel.
+
 
   STANDING FACTS (carried forward; the old stacked resume entries for
   Sessions 62-92 were moved to Progress_archive.txt on 2026-12-01):
@@ -1194,17 +1190,13 @@ PENDING — NEXT UP
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
-    MULTI-STORE (rule 51): Eddy opens "All stores" and Reports > Stores side
-    by side. Step 3 test: Settings > General > "Share customers with my
-    other stores" ON in BOTH the real shop and the TEST shop; in the TEST
-    shop scan the ID of a real-shop customer → "Bring over" → check the copy
-    (name, ID, ID scan image; no notes / credit). Step 4: Eddy presses
-    Admin > Tenants > "Make a chain" on Eddy's Jewelers when he is ready
-    (the TEST shop is already a chain — check it on the live site first);
-    then "Add a branch" + "Copy setup from…" for a new location. Pricing per location (decision D) is open.
+    SESSION 93 FIRST: Eddy tests "Bring over" in TEST Branch 2 (sharing
+    is ON there and in the TEST shop) — scan or "Find in my other stores"
+    for a TEST shop customer; check the copy has name / ID / ID image and no
+    notes / credit. Then Make a chain on the real shop when he decides;
+    pricing per location (D) open.
     SESSION 93: Eddy opens /admin (dashboard) and clicks through Landing
-    pages, Announcements (publish a test one aimed at the TEST shop 1abc8070
-    and check the bell + banner there, then delete it), Contact (fill phone /
+    pages, Announcements (TESTED by Eddy 2026-12-01 — works), Contact (fill phone /
     WhatsApp / address / socials) and Terms & privacy (read both, both
     languages; send to counsel). Open: Luna Azul records which Terms version
     each user accepted (re-consent) — Pawn has no acceptance tracking yet;
