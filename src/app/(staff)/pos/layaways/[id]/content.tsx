@@ -26,6 +26,7 @@ import { ItemPhotoThumb } from '@/components/uploads/ItemPhotoThumb'
 import { useI18n } from '@/lib/i18n/context'
 import { LayawayStatusBadge } from '@/components/pos/Badges'
 import { LayawayPaymentDialog } from '@/components/pos/LayawayPaymentDialog'
+import { LayawayTrackingNumber } from '@/components/pos/LayawayTrackingNumber'
 import { CancelLayawayDialog } from '@/components/pos/CancelLayawayDialog'
 import { SendReminderDialog } from '@/components/comms/SendReminderDialog'
 import { manualSendAction } from '@/app/(staff)/settings/communications/actions'
@@ -41,6 +42,8 @@ export type LayawayDetailView = {
   tenant_id: string
   sale_id: string
   layaway_number: string
+  /** The shop's envelope / tracking number (patches/0181), or null. */
+  tracking_number: string | null
   sale_number: string | null
   /** The Lightspeed receipt it moved from (patches/0148), or null. */
   lightspeed: { receipt: string; date: string } | null
@@ -120,12 +123,6 @@ export default function LayawayDetailContent({
     if (autoPrint) router.replace(`/pos/layaways/${layaway.id}`, { scroll: false })
   }
 
-  async function payThenPrint(fd: FormData) {
-    const res = await addLayawayPaymentAction(fd)
-    // A payment is money in hand, same as a sale: offer its receipt.
-    if (res.ok) setShowPrint(true)
-    return res
-  }
   const [showCancel, setShowCancel] = useState(false)
   // Reprint of a combined receipt (layaways paid together).
   const [groupPrint, setGroupPrint] = useState<string | null>(null)
@@ -165,6 +162,7 @@ export default function LayawayDetailContent({
             <h1 className="font-display font-mono text-2xl font-bold text-foreground">
               {layaway.layaway_number}
             </h1>
+            <LayawayTrackingNumber layawayId={layaway.id} value={layaway.tracking_number} />
             {layaway.lightspeed ? (
               <div className="mt-1 text-sm font-semibold text-foreground">
                 {t.pos.layaway.lightspeedReceipt
@@ -462,9 +460,12 @@ export default function LayawayDetailContent({
       {showPay ? (
         <LayawayPaymentDialog
           layawayId={layaway.id}
-          defaultAmount={layaway.balance_remaining}
+          balance={layaway.balance_remaining}
           onClose={() => setShowPay(false)}
-          onSubmit={payThenPrint}
+          onSubmit={addLayawayPaymentAction}
+          // A payment is money in hand, same as a sale: offer its receipt
+          // (after the change was handed back).
+          onPaid={() => setShowPrint(true)}
         />
       ) : null}
       {voiding ? (

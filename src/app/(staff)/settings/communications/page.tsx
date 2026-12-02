@@ -33,6 +33,8 @@ export default async function CommunicationsSettingsPage() {
     configuredSecrets,
     { data: automationRows },
     { count: optInCount },
+    { data: holdRow },
+    { count: importedCount },
   ] = await Promise.all([
     admin
       .from('settings')
@@ -52,6 +54,13 @@ export default async function CommunicationsSettingsPage() {
       .eq('tenant_id', ctx.tenantId)
       .eq('marketing_opt_in', true)
       .is('deleted_at', null),
+    // Imported pawn tickets and their automatic-message hold (patches/0182).
+    admin.from('settings').select('hold_imported_loan_messages').eq('tenant_id', ctx.tenantId).maybeSingle(),
+    admin
+      .from('loans')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', ctx.tenantId)
+      .not('legacy_ref', 'is', null),
   ])
 
   const settings: CommsSettingsView = {
@@ -120,6 +129,15 @@ export default async function CommunicationsSettingsPage() {
       templates={templates}
       automations={mergeAutomations(automationRows ?? [])}
       marketingOptInCount={optInCount ?? 0}
+      importHold={
+        (importedCount ?? 0) > 0
+          ? {
+              held: holdRow?.hold_imported_loan_messages !== false,
+              importedCount: importedCount ?? 0,
+              canChange: ctx.tenantRole === 'owner' || ctx.tenantRole === 'chain_admin',
+            }
+          : null
+      }
     />
   )
 }

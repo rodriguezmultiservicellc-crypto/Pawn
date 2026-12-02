@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, useTransition } from 'react'
+import { ImportedLoanHoldCard } from '@/components/settings/ImportedLoanHoldCard'
 import Link from 'next/link'
 import {
   ArrowLeft,
@@ -77,11 +78,14 @@ export default function CommunicationsContent({
   templates,
   automations,
   marketingOptInCount,
+  importHold,
 }: {
   settings: CommsSettingsView
   templates: TemplateRowView[]
   automations: AutomationConfig[]
   marketingOptInCount: number
+  /** Imported pawn tickets and their automatic-message hold (patches/0182); null = none imported. */
+  importHold: { held: boolean; importedCount: number; canChange: boolean } | null
 }) {
   const { t } = useI18n()
   const [editing, setEditing] = useState<TemplateRowView | null>(null)
@@ -122,6 +126,14 @@ export default function CommunicationsContent({
         </header>
         <CredsForm settings={settings} action={updateCommsSettingsAction} />
       </section>
+
+      {importHold ? (
+        <ImportedLoanHoldCard
+          held={importHold.held}
+          importedCount={importHold.importedCount}
+          canChange={importHold.canChange}
+        />
+      ) : null}
 
       <section className="space-y-3">
         <header className="flex items-center gap-2">

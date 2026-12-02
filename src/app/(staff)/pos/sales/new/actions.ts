@@ -125,6 +125,7 @@ async function createLayawayInternal(args: {
     cancellation_fee_pct: args.formData.get('cancellation_fee_pct'),
     notes: args.formData.get('notes'),
     layaway_term_id: args.formData.get('layaway_term_id'),
+    tracking_number: args.formData.get('tracking_number'),
     items: args.items,
   })
   if (!parsed.success) {
@@ -157,6 +158,20 @@ async function createLayawayInternal(args: {
   })
   if (!r.ok) return { error: posErrorKey(r.error) }
 
+  // The envelope / tracking number (patches/0181) is the shop's own label,
+  // not money: set on the new row right after the transaction. A failure
+  // here leaves the layaway as created; the clerk can add it on its page.
+  let trackingNumber: string | null = null
+  if (v.tracking_number) {
+    const { error: trackErr } = await args.supabase
+      .from('layaways')
+      .update({ tracking_number: v.tracking_number, updated_by: args.userId })
+      .eq('id', r.data.layawayId)
+      .eq('tenant_id', args.tenantId)
+    if (trackErr) console.error('[layaway.create] tracking number not saved', trackErr.message)
+    else trackingNumber = v.tracking_number
+  }
+
   await logAudit({
     tenantId: args.tenantId,
     userId: args.userId,
@@ -174,6 +189,7 @@ async function createLayawayInternal(args: {
       cancellation_fee_pct: v.cancellation_fee_pct,
       terms: await layawayTermsLabel(args.supabase, args.tenantId, v.layaway_term_id),
       completed: r.data.completed,
+      ...(trackingNumber ? { tracking_number: trackingNumber } : {}),
       ...(v.tax_mode === 'exempt'
         ? { tax_exempt_reason: v.tax_exempt_reason, tax_exempt_certificate: v.tax_exempt_certificate }
         : {}),

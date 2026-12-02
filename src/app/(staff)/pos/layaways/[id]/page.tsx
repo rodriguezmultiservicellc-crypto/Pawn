@@ -40,6 +40,7 @@ export default async function LayawayDetailPage(props: {
        total_due, paid_total, balance_remaining, schedule_kind,
        down_payment, first_payment_due, final_due_date,
        cancellation_fee_pct, cancelled_at, completed_at, notes, created_at,
+       tracking_number,
        sale:sales(sale_number, legacy_ref),
        customer:customers(id, first_name, last_name, phone, email)`,
     )
@@ -153,6 +154,7 @@ export default async function LayawayDetailPage(props: {
     tenant_id: lay.tenant_id,
     sale_id: lay.sale_id,
     layaway_number: lay.layaway_number ?? '',
+    tracking_number: lay.tracking_number,
     sale_number: lay.sale?.sale_number ?? null,
     // Moved from Lightspeed (patches/0148): its receipt there.
     lightspeed: lightspeedReceiptOf(lay.sale?.legacy_ref),

@@ -30,6 +30,8 @@ export type MessagesPanelProps = {
     error: string | null
   }>
   hold: { reason: string | null; held_at: string; held_by: string | null } | null
+  /** An imported pawn ticket held until cutover (patches/0182). */
+  importHold?: boolean
   consent: TextConsentProps
   canStop: boolean
   canRecordConsent: boolean
@@ -234,6 +236,7 @@ export function MessagesPanel({
   customerId,
   messages,
   hold,
+  importHold = false,
   consent,
   canStop,
   canRecordConsent,
@@ -283,10 +286,10 @@ export function MessagesPanel({
             <span className={LABEL}>{tm.autoLabel}</span>
             <span
               className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                hold ? 'border-danger/40 bg-danger/10 text-danger' : 'border-success/40 bg-success/10 text-success'
+                hold || importHold ? 'border-danger/40 bg-danger/10 text-danger' : 'border-success/40 bg-success/10 text-success'
               }`}
             >
-              {hold ? tm.autoOff : tm.autoOn}
+              {hold || importHold ? tm.autoOff : tm.autoOn}
             </span>
             {hold ? (
               <span className="text-sm text-text-secondary">
@@ -304,7 +307,7 @@ export function MessagesPanel({
               </button>
             ) : null}
           </div>
-          <p className="text-sm text-text-secondary">{hold ? tm.autoOffHelp : tm.autoOnHelp}</p>
+          <p className="text-sm text-text-secondary">{hold ? tm.autoOffHelp : importHold ? tm.importHeld : tm.autoOnHelp}</p>
           {stopping ? (
             <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-background p-3">
               <label className="block min-w-64 flex-1">

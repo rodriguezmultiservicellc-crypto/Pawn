@@ -14,6 +14,8 @@ import {
 } from '@/lib/pos/layaway-terms'
 import type { LayawayScheduleKind, PaymentMethod } from '@/types/database-aliases'
 import { Modal, Footer } from './Modal'
+import { CashReceivedBox, cashReceivedOk } from './CashReceivedBox'
+import { moneyCents } from '@/lib/pos/cash-change'
 
 export type LayawayScheduleSubmit = {
   schedule_kind: LayawayScheduleKind
@@ -24,6 +26,8 @@ export type LayawayScheduleSubmit = {
   cancellation_fee_pct: string
   /** The saved terms the clerk picked; null when typed by hand ("Custom"). */
   layaway_term_id: string | null
+  /** The shop's envelope / tracking number (patches/0181); '' = none. */
+  tracking_number: string
 }
 
 const CUSTOM = 'custom'
@@ -80,12 +84,18 @@ export function LayawayScheduleDialog({
   const [firstPaymentDue, setFirstPaymentDue] = useState<string>('')
   const [finalDueDate, setFinalDueDate] = useState<string>('')
   const [cancellationFeePct, setCancellationFeePct] = useState<string>('0.10')
+  const [trackingNumber, setTrackingNumber] = useState('')
+  // Cash handed over for the down payment; blank = exact (lib/pos/cash-change).
+  const [received, setReceived] = useState('')
 
   // What "Open layaway" will collect now — shown on the button itself, read
   // from the same value that is sent, so the clerk sees the exact amount.
   const downNow = Number.parseFloat(downPayment || '0')
   const picked = terms.find((term) => term.id === choice) ?? null
   const plan = picked ? applied(picked) : null
+  const downCents = moneyCents(downPayment || '0')
+  const cashDown = downPaymentMethod === 'cash' && Number.isFinite(downCents) && downCents > 0
+  const cashBad = cashDown && !cashReceivedOk(received, downCents)
 
   function pick(id: string) {
     setError(null)
@@ -115,6 +125,7 @@ export function LayawayScheduleDialog({
               final_due_date: plan.final_due_date,
               cancellation_fee_pct: String(plan.cancellation_fee_pct),
               layaway_term_id: picked.id,
+              tracking_number: trackingNumber.trim(),
             }
           : {
               schedule_kind: scheduleKind,
@@ -124,6 +135,7 @@ export function LayawayScheduleDialog({
               final_due_date: finalDueDate,
               cancellation_fee_pct: cancellationFeePct,
               layaway_term_id: null,
+              tracking_number: trackingNumber.trim(),
             },
       )
       if (res.error) setError(res.error)
@@ -323,6 +335,21 @@ export function LayawayScheduleDialog({
             </select>
           </label>
         </div>
+        {cashDown ? (
+          <CashReceivedBox received={received} onChange={setReceived} paymentCents={downCents} />
+        ) : null}
+
+        <label className="block space-y-1">
+          <span className={labelCls}>{t.pos.layaway.trackingNumber}</span>
+          <input
+            type="text"
+            maxLength={40}
+            value={trackingNumber}
+            onChange={(e) => setTrackingNumber(e.target.value)}
+            className={fieldCls}
+          />
+          <span className="block text-xs text-muted">{t.pos.layaway.trackingNumberHint}</span>
+        </label>
       </div>
 
       <Footer>
@@ -335,7 +362,7 @@ export function LayawayScheduleDialog({
         </button>
         <button
           type="button"
-          disabled={pending}
+          disabled={pending || cashBad}
           onClick={submit}
           className="inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50"
         >

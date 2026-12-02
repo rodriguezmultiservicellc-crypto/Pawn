@@ -132,6 +132,7 @@ export default function NewSaleForm({
       fd.set('final_due_date', extra.final_due_date)
       fd.set('cancellation_fee_pct', extra.cancellation_fee_pct || '0')
       if (extra.layaway_term_id) fd.set('layaway_term_id', extra.layaway_term_id)
+      if (extra.tracking_number) fd.set('tracking_number', extra.tracking_number)
     }
     return fd
   }

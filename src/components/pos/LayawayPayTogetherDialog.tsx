@@ -8,6 +8,8 @@ import type { PaymentMethod } from '@/types/database-aliases'
 import { payLayawaysTogetherAction, type PayTogetherResult } from '@/app/(staff)/pos/layaways/actions'
 import { Modal, Footer } from './Modal'
 import { ReceiptFormatDialog } from './PrintReceiptDialog'
+import { CashReceivedBox, cashReceivedOk } from './CashReceivedBox'
+import { cashChange, moneyCents } from '@/lib/pos/cash-change'
 
 export type PayTogetherLayaway = {
   id: string
@@ -48,6 +50,9 @@ export function LayawayPayTogetherDialog({
   const [amounts, setAmounts] = useState<Record<string, string>>({})
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [notes, setNotes] = useState('')
+  // Cash handed over for the whole visit; blank = exact (lib/pos/cash-change).
+  const [received, setReceived] = useState('')
+  const [changeCents, setChangeCents] = useState(0)
   const [result, setResult] = useState<Extract<PayTogetherResult, { ok: true }> | null>(null)
   // The combined receipt (one for the whole visit), offered the moment it is paid.
   const [printing, setPrinting] = useState(false)
@@ -61,6 +66,7 @@ export function LayawayPayTogetherDialog({
   const totalCents = lines.reduce((s, x) => s + (Number.isNaN(x.c) ? 0 : x.c), 0)
   const anyBad = lines.some((x) => x.bad)
   const toPay = lines.filter((x) => !x.bad && x.c > 0)
+  const cashBad = method === 'cash' && !cashReceivedOk(received, totalCents)
 
   function submit() {
     setError(null)
@@ -77,7 +83,10 @@ export function LayawayPayTogetherDialog({
         return
       }
       setResult(res)
-      setPrinting(true)
+      const change = method === 'cash' && received.trim() !== '' ? cashChange(moneyCents(received), totalCents).changeCents : 0
+      setChangeCents(change)
+      // With change to hand back, show it first; the receipt is one click away.
+      setPrinting(change === 0)
       onPaid()
     })
   }
@@ -95,6 +104,15 @@ export function LayawayPayTogetherDialog({
     }
     return (
       <Modal title={tl.payTogetherDone} onClose={onClose} size="lg">
+        {changeCents > 0 ? (
+          <div className="mb-4 rounded-xl border-2 border-gold bg-gold/10 px-4 py-4 text-center">
+            <div className="text-sm font-semibold text-foreground">{tl.giveChange}</div>
+            <div className="mt-1 font-mono text-4xl font-bold text-foreground">{money(changeCents / 100)}</div>
+            <div className="mt-1 text-sm text-text-secondary">
+              {tl.changeSummary.replace('{received}', money(moneyCents(received) / 100)).replace('{paid}', money(paidTotal))}
+            </div>
+          </div>
+        ) : null}
         <ul className="space-y-2">
           {result.payments.map((p) => {
             const l = layaways.find((x) => x.id === p.layawayId)
@@ -198,6 +216,11 @@ export function LayawayPayTogetherDialog({
           <div className="font-mono text-xl font-bold text-foreground">{money(totalCents / 100)}</div>
         </div>
       </div>
+      {method === 'cash' ? (
+        <div className="mt-3">
+          <CashReceivedBox received={received} onChange={setReceived} paymentCents={totalCents} />
+        </div>
+      ) : null}
       <label className="mt-3 block space-y-1">
         <span className="text-sm font-medium text-foreground">{t.pos.payment.noteLabel}</span>
         <textarea
@@ -218,7 +241,7 @@ export function LayawayPayTogetherDialog({
         </button>
         <button
           type="button"
-          disabled={pending || anyBad || toPay.length === 0}
+          disabled={pending || anyBad || cashBad || toPay.length === 0}
           onClick={submit}
           className="inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50"
         >

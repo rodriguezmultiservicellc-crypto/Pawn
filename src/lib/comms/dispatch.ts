@@ -32,7 +32,7 @@ import { sendWhatsApp } from '@/lib/twilio/whatsapp'
 import { sendEmail } from '@/lib/email/send'
 import { renderTemplate, renderEmailTemplate, type RenderVars } from './render'
 import { chooseChannel } from './channel'
-import { holdTargetOf, loadOpenHold } from './holds'
+import { holdTargetOf, importedLoanHeld, loadOpenHold } from './holds'
 import type {
   CommPreference,
   Language,
@@ -96,6 +96,11 @@ export async function dispatchMessage(
   if (args.automatic) {
     const target = holdTargetOf(args.related)
     if (target && (await loadOpenHold(args.tenantId, target))) {
+      return { ok: false, reason: 'held', error: null, messageLogId: null }
+    }
+    // An imported pawn ticket while the old system is still the live book
+    // (settings.hold_imported_loan_messages, patches/0182).
+    if (target?.kind === 'loan' && (await importedLoanHeld(args.tenantId, target.id))) {
       return { ok: false, reason: 'held', error: null, messageLogId: null }
     }
   }

@@ -2,7 +2,7 @@ import 'server-only'
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { MessageChannel, MessageKind, TextConsent } from '@/types/database-aliases'
-import { HOLD_COLUMN, type HoldKind, type HoldTarget } from './holds'
+import { HOLD_COLUMN, importedLoanHeld, type HoldKind, type HoldTarget } from './holds'
 
 /**
  * What the Messages panel on a pawn ticket / repair ticket / layaway shows
@@ -46,6 +46,8 @@ export type MessagesPanelData = {
   customerId: string
   messages: PanelMessage[]
   hold: PanelHold | null
+  /** An imported pawn ticket the shop holds until cutover (patches/0182). */
+  importHold: boolean
   consent: TextConsentView
 }
 
@@ -114,7 +116,7 @@ export async function loadMessagesPanel(
   customerId: string,
 ): Promise<MessagesPanelData> {
   const admin = createAdminClient()
-  const [msgs, hold, consent] = await Promise.all([
+  const [msgs, hold, consent, importHold] = await Promise.all([
     admin
       .from('message_log')
       .select('id, created_at, kind, channel, status, to_address, body_rendered, error_text')
@@ -130,6 +132,7 @@ export async function loadMessagesPanel(
       .is('released_at', null)
       .maybeSingle(),
     loadTextConsent(tenantId, customerId),
+    target.kind === 'loan' ? importedLoanHeld(tenantId, target.id) : Promise.resolve(false),
   ])
   if (msgs.error) throw new Error(`message_log: ${msgs.error.message}`)
   if (hold.error) throw new Error(`auto_message_holds: ${hold.error.message}`)
@@ -154,6 +157,7 @@ export async function loadMessagesPanel(
           held_by: hold.data.held_by ? (names.get(hold.data.held_by) ?? null) : null,
         }
       : null,
+    importHold,
     consent,
   }
 }

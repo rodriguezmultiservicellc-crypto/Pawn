@@ -28,6 +28,7 @@ export async function TransactionMessages({
       customerId={data.customerId}
       messages={data.messages}
       hold={data.hold}
+      importHold={data.importHold}
       consent={data.consent}
       canStop={!!role && HOLD_ROLES[target.kind].includes(role)}
       canRecordConsent={!!role && TEXT_CONSENT_ROLES.includes(role)}

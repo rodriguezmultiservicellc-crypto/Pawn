@@ -132,6 +132,42 @@ export async function updateCommsSettingsAction(
   return { ok: true }
 }
 
+// ── Imported pawn tickets: hold automatic messages (patches/0182) ──────────
+
+/**
+ * Turn the hold on automatic messages about imported pawn tickets on or off
+ * (settings.hold_imported_loan_messages). Owner / chain_admin: it decides
+ * whether thousands of customers start getting reminders. Audited.
+ */
+export async function setImportedLoanHoldAction(hold: boolean): Promise<{ ok: true } | { ok: false }> {
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
+  const { userId } = await requireRoleInTenant(ctx.tenantId, ['owner', 'chain_admin'])
+  if (typeof hold !== 'boolean') return { ok: false }
+
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('settings')
+    .update({ hold_imported_loan_messages: hold })
+    .eq('tenant_id', ctx.tenantId)
+    .select('tenant_id')
+  if (error || !data?.length) {
+    console.error('[comms.import-hold]', error?.message ?? 'no settings row')
+    return { ok: false }
+  }
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId,
+    action: 'update',
+    tableName: 'settings',
+    recordId: ctx.tenantId,
+    changes: { hold_imported_loan_messages: hold },
+  })
+  revalidatePath('/settings/communications')
+  return { ok: true }
+}
+
 // ── Message templates ───────────────────────────────────────────────────────
 
 export async function updateMessageTemplateAction(

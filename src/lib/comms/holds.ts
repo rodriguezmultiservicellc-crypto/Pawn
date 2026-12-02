@@ -38,6 +38,32 @@ export function holdTargetOf(related?: {
   return null
 }
 
+/**
+ * Is this pawn ticket an IMPORTED one (loans.legacy_ref, rule 22) whose
+ * shop still holds automatic messages about imported tickets
+ * (settings.hold_imported_loan_messages, patches/0182 — on until cutover)?
+ * A failed read throws: an automatic message is never sent on a guess.
+ */
+export async function importedLoanHeld(tenantId: string, loanId: string): Promise<boolean> {
+  const admin = createAdminClient()
+  const { data: loan, error } = await admin
+    .from('loans')
+    .select('legacy_ref')
+    .eq('id', loanId)
+    .eq('tenant_id', tenantId)
+    .maybeSingle()
+  if (error) throw new Error(`loans: ${error.message}`)
+  if (!loan?.legacy_ref) return false
+  const { data: settings, error: settingsError } = await admin
+    .from('settings')
+    .select('hold_imported_loan_messages')
+    .eq('tenant_id', tenantId)
+    .maybeSingle()
+  if (settingsError) throw new Error(`settings: ${settingsError.message}`)
+  // No settings row = the column's default (held).
+  return settings?.hold_imported_loan_messages !== false
+}
+
 export async function loadOpenHold(tenantId: string, target: HoldTarget): Promise<OpenHold | null> {
   const admin = createAdminClient()
   const { data, error } = await admin

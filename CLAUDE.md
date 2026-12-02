@@ -722,6 +722,14 @@ Never kill node processes by image name — always by PID.
       layaway has an open `auto_message_holds` row (reason `held`, no log
       row); a clerk's send ignores it. Holds are written only by
       `auto_message_hold_set()`, never deleted (released_*).
+    - **Imported pawn tickets get no automatic message until cutover**
+      (patches/0182; Eddy, 2026-12-02). While
+      `settings.hold_imported_loan_messages` is TRUE (the default), dispatch
+      refuses an automatic message about a loan with a `legacy_ref` the same
+      way as a hold (`importedLoanHeld`, `src/lib/comms/holds.ts`; a failed
+      read throws, never sends). The Messages panel says so. The shop turns it
+      off at cutover: Settings > Communications, owner / chain_admin. Not
+      copied by `tenant_copy_setup`.
     - A repair ticket waiting for pickup gets the ready notice and then at
       most 3 pickup reminders that went out (`nextPickupMessage`,
       `PICKUP_REMINDER_MAX`, `src/lib/repair/pickup-reminders.ts`; failed
@@ -933,6 +941,19 @@ Never kill node processes by image name — always by PID.
     `LAYAWAY_VOID_ROLES`, `paymentVoidStates` in
     `src/lib/pos/layaway-payment-void.ts`). Moves no card money. A reprinted
     combined receipt stamps a voided layaway VOIDED.
+    - **Cash change at the counter** (Eddy, 2026-12-02: a customer gave
+      $440.00 on a $437.50 balance). Layaway payment, Pay together and the
+      layaway down payment take "Cash received"; the payment books only the
+      APPLIED amount (never more than the balance) and the change shows
+      before the receipt. Change is counter information, never stored, so the
+      drawer (rule 24) is the money kept. All the math is
+      `src/lib/pos/cash-change.ts` (whole cents, tested) and the field is ONE
+      component, `CashReceivedBox`.
+    - **Envelope / tracking number** (patches/0181): `layaways.tracking_number`,
+      free text ≤ 40, NOT unique, internal only (never on the customer's
+      page). Typed in the New-sale layaway dialog or on the layaway page
+      (`setLayawayTrackingAction`, audited); shown and searched on the
+      Layaways list.
 48. **Sunbiz leads are platform data, superadmin only** (patches/0169; Eddy,
     2026-12-01, ported from Luna Azul). `/admin/leads` lists new Florida
     companies whose name matches the keywords, read daily from the Florida

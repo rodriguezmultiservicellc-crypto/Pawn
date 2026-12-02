@@ -7,6 +7,7 @@ import { requireRoleInTenant } from '@/lib/supabase/guards'
 import {
   layawayAddPaymentSchema,
   layawayCancelSchema,
+  layawayTrackingNumberSchema,
 } from '@/lib/validations/pos'
 import { logAudit } from '@/lib/audit'
 import { r2, toMoney } from '@/lib/pos/cart'
@@ -112,6 +113,55 @@ export async function addLayawayPaymentAction(
   revalidatePath('/pos/layaways')
   revalidatePath('/pos')
   return { ok: true }
+}
+
+// ── Envelope / tracking number ─────────────────────────────────────────────
+
+/**
+ * Set or clear the layaway's envelope / tracking number (patches/0181). The
+ * shop's own label — not money — so any status may carry one. Audited.
+ */
+export async function setLayawayTrackingAction(input: {
+  layaway_id: string
+  tracking_number: string
+}): Promise<{ ok: true; tracking_number: string | null } | { ok: false; error: 'validation_failed' | 'generic' }> {
+  const id = String(input.layaway_id ?? '')
+  const parsed = layawayTrackingNumberSchema.safeParse(input.tracking_number ?? '')
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !parsed.success) return { ok: false, error: 'validation_failed' }
+  const next = parsed.data
+
+  const { lay, ctx } = await resolveLayawayScope(id)
+  const { userId } = await requireRoleInTenant(lay.tenant_id, STAFF_ROLES)
+
+  const { data: before } = await ctx.supabase
+    .from('layaways')
+    .select('tracking_number')
+    .eq('id', lay.id)
+    .eq('tenant_id', lay.tenant_id)
+    .maybeSingle()
+  const { data: saved, error } = await ctx.supabase
+    .from('layaways')
+    .update({ tracking_number: next, updated_by: userId })
+    .eq('id', lay.id)
+    .eq('tenant_id', lay.tenant_id)
+    .select('id')
+  if (error || !saved?.length) {
+    console.error('[layaway.tracking]', error?.message ?? 'no row changed')
+    return { ok: false, error: 'generic' }
+  }
+
+  await logAudit({
+    tenantId: lay.tenant_id,
+    userId,
+    action: 'update',
+    tableName: 'layaways',
+    recordId: lay.id,
+    changes: { tracking_number: { from: before?.tracking_number ?? null, to: next } },
+  })
+
+  revalidatePath(`/pos/layaways/${lay.id}`)
+  revalidatePath('/pos/layaways')
+  return { ok: true, tracking_number: next }
 }
 
 // ── Void a payment ─────────────────────────────────────────────────────────

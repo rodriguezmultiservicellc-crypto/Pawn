@@ -48,9 +48,9 @@ export default async function LayawayListPage(props: {
       .select(
         `id, layaway_number, customer_id, status, total_due, paid_total,
          balance_remaining, schedule_kind, first_payment_due, final_due_date,
-         created_at,
+         created_at, tracking_number,
          sale:sales(legacy_ref),
-         customer:${join}(id, first_name, last_name, phone)` as 'id, layaway_number, customer_id, status, total_due, paid_total, balance_remaining, schedule_kind, first_payment_due, final_due_date, created_at, sale:sales(legacy_ref), customer:customers(id, first_name, last_name, phone)',
+         customer:${join}(id, first_name, last_name, phone)` as 'id, layaway_number, customer_id, status, total_due, paid_total, balance_remaining, schedule_kind, first_payment_due, final_due_date, created_at, tracking_number, sale:sales(legacy_ref), customer:customers(id, first_name, last_name, phone)',
       )
       .eq('tenant_id', tenantId)
       .is('deleted_at', null)
@@ -75,18 +75,20 @@ export default async function LayawayListPage(props: {
   }
 
   // Search: the customer's name / phone (every word must match, as in the
-  // header search) or the layaway number — Eddy, 2026-12-01.
+  // header search), the layaway number — Eddy, 2026-12-01 — or the envelope /
+  // tracking number (patches/0181).
   let rows: Awaited<ReturnType<typeof listQuery>>['data']
   if (search) {
     const nameFilters = customerSearchFilters(search, ['first_name', 'last_name', 'phone'])
     let byName = listQuery('customers!inner')
     for (const f of nameFilters) byName = byName.or(f, { referencedTable: 'customer' })
-    const [a, b] = await Promise.all([
+    const [a, b, c] = await Promise.all([
       listQuery('customers').ilike('layaway_number', containsPattern(search)),
       nameFilters.length > 0 ? byName : Promise.resolve({ data: [] }),
+      listQuery('customers').ilike('tracking_number', containsPattern(search)),
     ])
     const seen = new Set<string>()
-    rows = [...(a.data ?? []), ...((b.data ?? []) as NonNullable<typeof a.data>)]
+    rows = [...(a.data ?? []), ...((b.data ?? []) as NonNullable<typeof a.data>), ...(c.data ?? [])]
       .filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)))
       .sort((x, y) => y.created_at.localeCompare(x.created_at))
   } else {
@@ -105,6 +107,7 @@ export default async function LayawayListPage(props: {
     return {
       id: l.id,
       layaway_number: l.layaway_number ?? '',
+      tracking_number: l.tracking_number,
       customer_id: l.customer_id,
       customer_name: c ? `${c.last_name}, ${c.first_name}` : '—',
       status: l.status as LayawayStatus,
@@ -141,6 +144,7 @@ export default async function LayawayListPage(props: {
       list.push({
         id: s.id,
         layaway_number: s.sale_number ?? '',
+        tracking_number: null,
         customer_id: null,
         customer_name: s.counterparty_name ?? '—',
         status: 'completed',

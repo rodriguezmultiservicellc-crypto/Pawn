@@ -13,6 +13,8 @@ import type { LayawayStatus } from '@/types/database-aliases'
 export type LayawayListRow = {
   id: string
   layaway_number: string
+  /** The shop's envelope / tracking number (patches/0181), or null. */
+  tracking_number: string | null
   customer_id: string | null
   customer_name: string
   status: LayawayStatus
@@ -285,6 +287,11 @@ export default function LayawayListContent({
                     </Link>
                     {r.imported ? (
                       <span className="ml-1 font-sans text-[11px] text-muted">· {t.pos.layaway.fromLightspeed}</span>
+                    ) : null}
+                    {r.tracking_number ? (
+                      <span className="mt-0.5 block font-sans text-xs font-semibold text-foreground">
+                        {t.pos.layaway.trackingShort.replace('{n}', r.tracking_number)}
+                      </span>
                     ) : null}
                     {r.lightspeed_receipt ? (
                       <span className="block font-sans text-[11px] text-muted">

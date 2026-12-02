@@ -4904,6 +4904,7 @@ export type Database = {
           status: Database["public"]["Enums"]["layaway_status"]
           tenant_id: string
           total_due: number
+          tracking_number: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -4929,6 +4930,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["layaway_status"]
           tenant_id: string
           total_due: number
+          tracking_number?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -4953,6 +4955,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["layaway_status"]
           tenant_id?: string
           total_due?: number
+          tracking_number?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -8395,6 +8398,7 @@ export type Database = {
           google_reviews_hidden_review_times: number[]
           google_reviews_min_star_floor: number
           grace_period_days: number | null
+          hold_imported_loan_messages: boolean
           inventory_target_margin_pct: number
           leadsonline_api_env: string
           leadsonline_api_store_id: number | null
@@ -8482,6 +8486,7 @@ export type Database = {
           google_reviews_hidden_review_times?: number[]
           google_reviews_min_star_floor?: number
           grace_period_days?: number | null
+          hold_imported_loan_messages?: boolean
           inventory_target_margin_pct?: number
           leadsonline_api_env?: string
           leadsonline_api_store_id?: number | null
@@ -8568,6 +8573,7 @@ export type Database = {
           google_reviews_hidden_review_times?: number[]
           google_reviews_min_star_floor?: number
           grace_period_days?: number | null
+          hold_imported_loan_messages?: boolean
           inventory_target_margin_pct?: number
           leadsonline_api_env?: string
           leadsonline_api_store_id?: number | null
