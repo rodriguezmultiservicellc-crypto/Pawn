@@ -52,7 +52,7 @@ export default async function StaffLayout({
   const { data: accessibleTenants } = await ctx.supabase
     .from('tenants')
     .select(
-      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms',
+      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, menu_hidden_links',
     )
     .order('name')
 
@@ -117,6 +117,7 @@ export default async function StaffLayout({
           tenant={sidebarTenant}
           consignmentEnabled={tenantSettings?.consignment_enabled === true}
           allStores={portfolio.length >= PORTFOLIO_MIN_STORES}
+          hiddenLinks={activeTenant?.menu_hidden_links ?? []}
         />
         {/* min-w-0: a wide page (a table) scrolls inside <main>, it never
             pushes the whole shell past the screen on a phone. */}

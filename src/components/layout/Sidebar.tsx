@@ -48,6 +48,7 @@ import {
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { TenantRole, TenantType } from '@/types/database-aliases'
+import { isMenuLinkHidden } from '@/lib/nav/menu-links'
 
 /**
  * Staff sidebar. Module entries (Pawn / Repair / POS) render only when the
@@ -124,6 +125,7 @@ function serverFalse(): boolean {
   return false
 }
 
+// Same ids as MenuGroupId (lib/nav/menu-links): a store's hidden links are keyed by them.
 type GroupId = 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'tools'
 
 const GROUPS_KEY = 'pawn.sidebar.groups.closed'
@@ -177,6 +179,7 @@ export function Sidebar({
   tenant,
   consignmentEnabled = false,
   allStores = false,
+  hiddenLinks,
 }: {
   modules: Modules
   tenantRole: TenantRole | null
@@ -185,6 +188,9 @@ export function Sidebar({
   consignmentEnabled?: boolean
   /** The person runs 2+ stores (loadPortfolioScope) — shows "All stores". */
   allStores?: boolean
+  /** tenants.menu_hidden_links — links unticked for this store on Admin >
+   *  Tenants > Menu. Display only, never a permission. */
+  hiddenLinks?: ReadonlyArray<string>
 }) {
   const { t } = useI18n()
   const pathname = usePathname()
@@ -270,7 +276,9 @@ export function Sidebar({
     kind: 'section'
   }
 
-  const items: Array<NavItem | NavSection> = [
+  // A link added here must be added to MENU_LINKS (lib/nav/menu-links.ts)
+  // too — its test reads this list and fails when they differ.
+  const allItems: Array<NavItem | NavSection> = [
     // Operations — top-level day-to-day navigation, no section label.
     { kind: 'item', href: '/all-stores', label: t.nav.allStores, icon: <Storefront size={18} weight="regular" />, visible: allStores },
     { kind: 'item', href: '/dashboard', label: t.nav.dashboard, icon: <House size={18} weight="regular" /> },
@@ -680,6 +688,22 @@ export function Sidebar({
       visible: canSeeSettings,
     },
   ]
+
+  // What this STORE shows: the links the platform operator unticked for it
+  // are gone, a whole group with its own row. A heading (Pawns, Repair…)
+  // with nothing left under it goes too.
+  const hidden = new Set(hiddenLinks ?? [])
+  const shownByStore = allItems.filter(
+    (it) => it.kind === 'section' || !isMenuLinkHidden(hidden, it),
+  )
+  const groupsLeft = new Set(
+    shownByStore
+      .filter((it): it is NavItem => it.kind === 'item' && !!it.child && it.visible !== false)
+      .map((it) => it.group),
+  )
+  const items = shownByStore.filter(
+    (it) => it.kind === 'section' || !it.heading || groupsLeft.has(it.group),
+  )
 
   // The longest visible root that contains the current path.
   const bestActiveRoot = items.reduce<string | null>((best, it) => {

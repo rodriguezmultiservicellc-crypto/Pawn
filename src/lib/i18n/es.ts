@@ -376,6 +376,28 @@ export const es: Dictionary = {
       cancel: 'Cancelar',
       converted: '{name} es ahora la primera sucursal de {hq}. Agregue más sucursales con Nuevo inquilino → Tienda.',
       addBranch: 'Agregar sucursal',
+      menuLink: 'Menú',
+      menuPage: {
+        back: 'Inquilinos',
+        title: 'Menú — {store}',
+        intro:
+          'Marque los enlaces que esta tienda muestra en su menú lateral. Un enlace sin marcar queda oculto para todos los que trabajan en esta tienda. Desmarcar un grupo (Inventario, POS, Empeños, Reparación, Armas, Herramientas del sistema) oculta todo lo que tiene debajo.',
+        notPermission:
+          'Esto solo cambia el menú. No es un permiso: la página sigue abriendo desde su dirección, y los módulos y el rol de cada persona siguen decidiendo lo que puede hacer.',
+        save: 'Guardar menú',
+        saving: 'Guardando…',
+        saved: 'Menú guardado. La tienda lo ve en la próxima página que abra.',
+        showAll: 'Marcar todos',
+        count: '{shown} de {total} enlaces visibles',
+        unsaved: 'Sin guardar',
+        moduleOff: 'módulo apagado en esta tienda',
+        hiddenWithGroup: 'oculto con su grupo',
+        errors: {
+          invalid: 'Esa tienda o esa lista de enlaces no es válida.',
+          not_found: 'No se encontró esa tienda.',
+          failed: 'No se pudo guardar el menú. No se cambió nada.',
+        },
+      },
       copySetup: 'Copiar configuración de…',
       copySetupTitle: 'Copiar la configuración a {name}',
       copySetupBody:

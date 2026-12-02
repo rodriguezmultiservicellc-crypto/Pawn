@@ -1044,6 +1044,47 @@ Never kill node processes by image name — always by PID.
       categories (parents first), message templates, automatic messages.
       Variables in that function are v_src / v_dst — a one-letter name
       collides with a table alias (SQL is case-insensitive).
+
+52. **Which links a store's side menu shows is set per store, in the
+    admin** (patches/0178; Eddy, 2026-12-02). Admin > Tenants > Menu
+    (`/admin/tenants/<id>/menu`, superadmin): tick the links that store
+    shows. `tenants.menu_hidden_links` holds the UNTICKED ones (so a new
+    link shows everywhere until someone unticks it); unticking a group's
+    own row hides everything under it. The list of links is `MENU_LINKS`
+    in `src/lib/nav/menu-links.ts` — **a link added to the Sidebar must be
+    added there too** (its test reads the Sidebar's source and fails when
+    they differ). Display ONLY, never a permission: the module switches,
+    the roles and RLS stay the gates and a hidden page still opens from
+    its address. Written only by `saveTenantMenuAction`
+    (`cleanHiddenLinks` keeps known keys); not copied by
+    `tenant_copy_setup`.
+
+53. **Rules the 2026-12-02 code check left behind** (patches/0177).
+    - **A function is locked with `REVOKE ALL … FROM PUBLIC, anon,
+      authenticated`, never `FROM PUBLIC` alone.** Supabase grants EXECUTE
+      on every new function to `anon` and `authenticated` BY NAME, so
+      "FROM PUBLIC" took nothing away: `get_tenant_secret`,
+      `delete_tenant_cascade` and `create_tenant_with_owner` answered the
+      public key until 0177. A SECURITY DEFINER function that a signed-in
+      user must be able to call checks the caller INSIDE
+      (`next_tenant_counter`: `auth.uid() IS NULL OR my_is_staff(tenant)`).
+    - **`settings` is readable only by an owner / chain admin through RLS**
+      (patches/0019). Read through a manager's or clerk's client the row is
+      simply not there — no error. A value every staff member needs is read
+      with the service role AFTER the guard (`loadTenantRules` does). Never
+      trust `ctx.supabase.from('settings')` on a screen a clerk opens.
+    - **`?next=` goes through `safeNextPath()`** (`src/lib/auth/safe-next.ts`)
+      on every page that reads it.
+    - **A read whose emptiness changes money or deletes something is
+      checked.** `loadTenantRules`, the ID-file purge, the customer delete
+      gate and the buy-hold cron throw / skip on a failed read; they never
+      treat it as "nothing found".
+    - **Text typed by a person never goes raw into a PostgREST `.or()` /
+      `.ilike()` string or a CSV cell** (`escapeIlikeLiteral`,
+      `catalogSearchLiteral`, `csvSafeText`).
+    - Next.js is pinned to an exact version: upgrade it by name
+      (`npm install --save-exact next@x eslint-config-next@x`); `npm audit
+      fix` alone leaves it.
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

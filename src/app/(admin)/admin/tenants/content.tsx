@@ -333,6 +333,13 @@ export default function TenantsContent({
                         {tt.copySetup}
                       </button>
                     ) : null}
+                    {/* Which links this store's side menu shows (patches/0178). */}
+                    <Link
+                      href={`/admin/tenants/${tn.id}/menu`}
+                      className="rounded-md border border-border bg-card px-3 py-1 text-sm text-foreground hover:bg-background"
+                    >
+                      {tt.menuLink}
+                    </Link>
                     {tn.tenant_type === 'chain_hq' ? (
                       <Link
                         href={`/admin/tenants/new?parent=${tn.id}`}

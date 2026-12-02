@@ -9766,6 +9766,7 @@ export type Database = {
           license_key: string | null
           logo_path: string | null
           logo_url: string | null
+          menu_hidden_links: string[]
           name: string
           notes: string | null
           parent_tenant_id: string | null
@@ -9808,6 +9809,7 @@ export type Database = {
           license_key?: string | null
           logo_path?: string | null
           logo_url?: string | null
+          menu_hidden_links?: string[]
           name: string
           notes?: string | null
           parent_tenant_id?: string | null
@@ -9849,6 +9851,7 @@ export type Database = {
           license_key?: string | null
           logo_path?: string | null
           logo_url?: string | null
+          menu_hidden_links?: string[]
           name?: string
           notes?: string | null
           parent_tenant_id?: string | null

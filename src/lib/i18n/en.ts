@@ -380,6 +380,28 @@ export const en = {
       cancel: 'Cancel',
       converted: '{name} is now the first branch of {hq}. Add more branches with New tenant → Shop.',
       addBranch: 'Add a branch',
+      menuLink: 'Menu',
+      menuPage: {
+        back: 'Tenants',
+        title: 'Menu — {store}',
+        intro:
+          'Tick the links this store shows in its side menu. An unticked link is hidden for everyone who works in this store. Unticking a group (Inventory, POS, Pawns, Repair, Firearms, System tools) hides everything under it.',
+        notPermission:
+          'This only changes the menu. It is not a permission: the page still opens from its address, and the modules and each person’s role still decide what they can do.',
+        save: 'Save menu',
+        saving: 'Saving…',
+        saved: 'Menu saved. The store sees it on the next page it opens.',
+        showAll: 'Tick all',
+        count: '{shown} of {total} links shown',
+        unsaved: 'Not saved yet',
+        moduleOff: 'module off for this store',
+        hiddenWithGroup: 'hidden with its group',
+        errors: {
+          invalid: 'That store or list of links is not valid.',
+          not_found: 'That store was not found.',
+          failed: 'Could not save the menu. Nothing was changed.',
+        },
+      },
       copySetup: 'Copy setup from…',
       copySetupTitle: 'Copy setup into {name}',
       copySetupBody:
