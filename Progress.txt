@@ -60,7 +60,27 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 92 (2026-12-01, saved ~23:30 ET), items 773-784.
+  Last session:   Session 93 (2026-12-01, saved ~22:40 ET), items 785-790.
+                  ADMIN CONSOLE like Luna Azul's (fb8e28b): /admin dashboard
+                  + AdminSidebar, /admin/landing-pages, /admin/announcements
+                  (staff bell + banner + /announcements), /admin/contact,
+                  /admin/legal-pages + public /terms and /privacy (EN + ES).
+                  patches/0173 APPLIED TO THE LIVE DB (rolled-back dry run
+                  first), no RLS policy touched. CLAUDE.md rule 50. Nothing
+                  half-built. Context budget at save: high.
+                  RESUME POINT (785-790): Eddy clicks through the five admin
+                  screens; a test announcement aimed at the TEST shop; fills
+                  Contact; counsel reviews the Terms / Privacy text.
+                  ACTIVE FILES (785-790): patches/0173,
+                  src/app/(admin)/admin/{page,content}.tsx,
+                  src/app/(admin)/admin/{landing-pages,announcements,contact,legal-pages}/*,
+                  src/app/(staff)/announcements/*, src/app/(staff)/layout.tsx,
+                  src/components/{announcements,legal}/*,
+                  src/components/layout/AdminSidebar.tsx,
+                  src/lib/{admin,announcements,landing-pages,legal,platform}/*,
+                  src/app/{terms,privacy}/page.tsx.
+
+  Session 92 (2026-12-01, saved ~23:30 ET), items 773-784.
                   784: website orders take Zelle (0172, applied) + New
                   customer on the live-sale layaway. FIRST: Eddy fills his
                   Zelle in Settings > Online store (it is EMPTY — why LS-000002
@@ -2178,12 +2198,69 @@ sessions are there.)
        24 h, received → sale paid "Zelle ref9". Live sale > Layaway: "+ New
        customer" (QuickCustomerModal) for a winner not on file.
 
+--- Session 93 (2026-12-01) — Admin console like Luna Azul's (fb8e28b) ---
+
+  Eddy pointed at Luna Azul's /admin/landing-pages, /admin/announcements,
+  /admin/contact, /admin/legal-pages ("I want something like it") and asked
+  for an admin dashboard. Luna Azul's code was READ only (lane held).
+  ONE MIGRATION, APPLIED TO THE LIVE DB after a rolled-back dry run, no RLS
+  policy touched: 0173 (landing_pages + 7 seeded platform links,
+  announcements, announcement_reads, platform_settings with 'contact' =
+  RMS + hello@solpawn.com). All four: RLS on, NO policy. CLAUDE.md rule 50.
+
+  785. ADMIN DASHBOARD + SIDEBAR. /admin (page.tsx + content.tsx): active /
+       inactive / new shops, monthly revenue from ACTIVE subscriptions only
+       (trials shown apart as "In trial"), past due, trials ending in 7
+       days, CRM open / pipeline / due follow-ups / won this month (viewer's
+       day), Sunbiz new in 7 days + last file, 24 h pawns / sales / repairs
+       / messages / audit, modules + shop types, newest shops, content
+       state. Math in src/lib/admin/dashboard.ts (+ test). Proxy "/" and the
+       staff "Admin" button now go to /admin. AdminSidebar replaces the
+       crowded header links (groups; a scrolling row on a phone); header
+       labels are now i18n (were hardcoded English).
+  786. LANDING PAGES (/admin/landing-pages). Grouped by category (marketing
+       / account / portal / shop / other), copy full link, open, edit,
+       deactivate, delete. Below: each shop's store pages (home, catalog,
+       policies, own domain) from shopPublicPages() with Live / Not live —
+       never stored (src/lib/landing-pages/model.ts + test).
+  787. ANNOUNCEMENTS. Admin: EN title/message/link text + optional ES,
+       priority, Banner + bell | Bell only | Hidden, target every shop / a
+       module / chosen shops, start / end, live preview, read count.
+       Staff: AnnouncementsProvider in the staff layout → bell in the top
+       bar, banner above every page (highest priority, then newest), and
+       /announcements; mark read = announcement_reads (markAnnouncementReadAction
+       checks it is live for the user's shop). src/lib/announcements/* (+ test).
+  788. CONTACT (/admin/contact). platform_settings 'contact' (company, email,
+       phone, WhatsApp, address, website, 4 socials), getPlatformContact().
+       The marketing footer lost its hardcoded hello@solpawn.com (now from
+       here, + phone / WhatsApp / socials / Terms / Privacy links);
+       /no-tenant shows it.
+  789. TERMS & PRIVACY. New public /terms and /privacy (proxy PUBLIC_PATHS),
+       EN + ES (?lang= else Accept-Language via detectLanguageFromHeaders),
+       contact block + "Last updated". /admin/legal-pages edits both
+       documents in both languages (sections, reorder, restore default).
+       Default text written for Sol Pawn (pawn law duties stay the shop's,
+       AI features, providers incl. Anthropic / OpenAI / LeadsOnline, market
+       data, text consent, FL 3-year retention) — COUNSEL SHOULD REVIEW.
+  790. CHECKS. tsc + eslint clean; vitest 1638 passed; next build green
+       (needs NODE_OPTIONS=--max-old-space-size=8192 locally — the default
+       heap ran out at the TypeScript step). Local prod server: /terms,
+       /privacy?lang=es 200 in Spanish, footer mailto from the DB, /admin and
+       /announcements → /login when signed out.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    SESSION 93: Eddy opens /admin (dashboard) and clicks through Landing
+    pages, Announcements (publish a test one aimed at the TEST shop 1abc8070
+    and check the bell + banner there, then delete it), Contact (fill phone /
+    WhatsApp / address / socials) and Terms & privacy (read both, both
+    languages; send to counsel). Open: Luna Azul records which Terms version
+    each user accepted (re-consent) — Pawn has no acceptance tracking yet;
+    build it only if Eddy wants sign-up / sign-in to require it.
     FIRST: Eddy prints a 30373 tag with the fold layout (807910b) and sets
     Barcode height himself (Settings > Tags > DYMO > Fine tune); scan it at
     the register; fold one around a piece. If a setting he needs is missing,
