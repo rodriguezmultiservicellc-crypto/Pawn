@@ -1002,6 +1002,7 @@ export const en = {
     instagramUrlPlaceholder: 'https://www.instagram.com/p/…',
     tiktokUrlInvalid: 'Must be a link on tiktok.com.',
     instagramUrlInvalid: 'Must be a link on instagram.com.',
+    onlineStoreLink: 'Online store',
     submitCreate: 'Create item',
     submitUpdate: 'Save changes',
     addPhoto: 'Add photo',

@@ -13,6 +13,7 @@ import {
   Plus,
   Star,
   StarFour,
+  Storefront,
   Trash,
   Upload,
   UploadSimple,
@@ -257,7 +258,10 @@ export default function InventoryDetail({
   usedOnRepair = null,
   firearm = null,
   canDelete = false,
+  storeUrl = null,
 }: {
+  /** The piece's online store page; null when the store does not show it. */
+  storeUrl?: string | null
   /** Owner / chain_admin / manager (DELETE_ROLES, patches/0159). */
   canDelete?: boolean
   /** A firearm: its gun-log line + the buyer's 4473 before sale (FirearmSaleCard, patches/0153). */
@@ -414,6 +418,17 @@ export default function InventoryDetail({
               .replace('{source}', IMPORT_SOURCE_NAMES[imported.source] ?? imported.source)
               .replace('{date}', imported.date)}
           </span>
+        ) : null}
+        {storeUrl ? (
+          <a
+            href={storeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-blue hover:underline"
+          >
+            <Storefront size={14} weight="bold" />
+            {t.inventory.onlineStoreLink}
+          </a>
         ) : null}
         {item.tiktok_url ? (
           <a

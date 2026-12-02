@@ -995,6 +995,7 @@ export const es: Dictionary = {
     instagramUrlPlaceholder: 'https://www.instagram.com/p/…',
     tiktokUrlInvalid: 'Debe ser un enlace de tiktok.com.',
     instagramUrlInvalid: 'Debe ser un enlace de instagram.com.',
+    onlineStoreLink: 'Tienda en línea',
     submitCreate: 'Crear artículo',
     submitUpdate: 'Guardar cambios',
     addPhoto: 'Agregar foto',

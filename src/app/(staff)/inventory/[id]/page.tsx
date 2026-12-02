@@ -215,9 +215,27 @@ export default async function InventoryItemPage(props: {
       : null
   }
 
+  // The piece's page on the shop's online store — only when the store really
+  // shows it: public_catalog_items is the store's own allowlist (store on,
+  // available, priced, not hidden, not held, not a firearm).
+  const [{ data: storeTenant }, { data: onStore }] = await Promise.all([
+    ctx.supabase.from('tenants').select('public_slug').eq('id', item.tenant_id).maybeSingle(),
+    ctx.supabase
+      .from('public_catalog_items')
+      .select('sku')
+      .eq('id', item.id)
+      .eq('tenant_id', item.tenant_id)
+      .maybeSingle(),
+  ])
+  const storeUrl =
+    storeTenant?.public_slug && onStore?.sku
+      ? `/s/${storeTenant.public_slug}/catalog/${encodeURIComponent(onStore.sku)}`
+      : null
+
   return (
     <InventoryDetail
       item={item}
+      storeUrl={storeUrl}
       usedOnRepair={usedOnRepair}
       firearm={item.is_firearm ? <FirearmSaleCard tenantId={item.tenant_id} itemId={item.id} /> : null}
       photos={photos}
