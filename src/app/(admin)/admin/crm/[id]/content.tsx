@@ -217,7 +217,7 @@ export default function CrmLeadContent({
                         {c.outcomes[a.outcome as keyof typeof c.outcomes] ?? a.outcome}
                       </span>
                     ) : null}
-                    {a.duration_min != null ? <span className="text-muted">{a.duration_min} min</span> : null}
+                    {a.duration_min != null ? <span className="text-muted">{a.duration_min} {c.duration.toLowerCase()}</span> : null}
                     {a.amount != null ? <span className="font-mono font-semibold text-success">{formatMoney(a.amount)}</span> : null}
                     {a.created_by ? <span className="text-muted">· {ownerName.get(a.created_by) ?? ''}</span> : null}
                     {a.kind !== 'stage_change' ? (

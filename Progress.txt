@@ -60,9 +60,28 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 92 (2026-12-01, saved ~19:00 ET), items 773-778.
-                  Context budget at save: ~50%.
-                  LATEST: item page "Online store" badge (778) — opens the
+  Last session:   Session 92 (2026-12-01, saved ~22:30 ET), items 773-783.
+                  Context budget at save: very high (START FRESH).
+                  LATEST (779-783): live message store line; Sunbiz leads
+                  (0169) + sales CRM (0171) under /admin; live sale Zelle +
+                  layaway (0170); own-domain card A record for a root domain +
+                  send DNS steps. 0169-0171 APPLIED TO THE LIVE DB (dry runs
+                  first), no RLS policy touched. CLAUDE.md rules 48, 49 + 42
+                  note. main == feature/sol-pawn-brief. Nothing half-built.
+                  RESUME POINT (779-783): Eddy sets his Zelle in Settings >
+                  Online store, ticks "Layaway OK" on a piece, runs a live
+                  hold: Send message, buyer picks Zelle, "Zelle received";
+                  another hold → Layaway. Adds a Sunbiz lead to the CRM, logs
+                  a call + flyer. Domain: replace any CNAME on
+                  eddysjewelers.com with A @ → 76.76.21.21, and RMS adds the
+                  domain to the Vercel project.
+                  ACTIVE FILES (779-783): patches/0169-0171, src/lib/sunbiz/*,
+                  src/lib/crm/*, src/app/(admin)/admin/{leads,crm}/*,
+                  src/app/(staff)/pos/live/*, src/lib/store/{live-orders,
+                  live-share,custom-domain}.ts, src/app/(public)/s/[slug]/
+                  order/[token]/*, src/app/(staff)/settings/store/DomainCard.tsx.
+                  Earlier in Session 92 (773-778):
+                  item page "Online store" badge (778) — opens the
                   piece's store page; shown only when the store shows it.
                   ONE MIGRATION, APPLIED TO THE LIVE DB after a rolled-back
                   dry run, no RLS policy touched: 0167 (inventory_items
@@ -2098,6 +2117,49 @@ sessions are there.)
        shows a Storefront badge before the TikTok one, new tab. No row in the
        view (sold, hidden, held, unpriced, firearm, store off) = no badge.
        i18n inventory.onlineStoreLink (EN + ES).
+  779. LIVE SALE MESSAGE: ONLINE STORE LINE (6b61d68). pos/live/page.tsx builds
+       storeUrl = appBaseUrl()/s/<slug>/catalog only when public_slug + landing
+       + catalog are on. (The held piece itself is reserved, so it is NOT in
+       public_catalog_items — the message links the catalog, not the item.)
+  780. SUNBIZ LEADS (e64f8cd, patches/0169, CLAUDE.md rule 48). Ported from
+       Luna Azul (read-only there): src/lib/sunbiz/{config,parser,keywords,
+       sftp,sync}.ts (+ sunbiz.test.ts), /api/cron/sunbiz-sync (12:15 UTC),
+       /admin/leads (+ nav "Leads"). Platform tables sunbiz_leads /
+       sunbiz_processed_files / sunbiz_lead_settings, RLS on, NO policy.
+       Keywords core pawn/jewelry/joyeria/empeno; broader gold/oro/diamond/
+       bullion/coins/precious metals/watches ("home watch" / "parking watch"
+       excluded after a live probe of 5 files: 70 matches all keywords).
+       ssh2-sftp-client added; ssh2 in serverExternalPackages. Eddy's first
+       syncs: 121 leads.
+  781. LIVE SALE: ZELLE + LAYAWAY (0c4d79f, patches/0170, rule 42 note).
+       settings.zelle_recipient/zelle_name (Settings > Online store);
+       inventory_items.layaway_allowed ("Layaway OK"); online_orders.
+       payment_choice + layaway_id. online_order_settle() = the ONE writer of
+       a paid online order's sale; online_order_paid (card webhook) calls it
+       (live prosrc == 0152 checked first; dry run: zelle / layaway / card all
+       right, rolled back). live_order_choose_zelle (pay page Card | Zelle →
+       LiveZelleWaiting view: total with tax, send-to, memo = order #),
+       live_order_zelle_received (clerk "Zelle received": tender transfer,
+       note "Zelle <ref>", afterSaleCompleted + confirmation message),
+       live_order_to_layaway (customer picker → LayawayScheduleDialog → one
+       transaction with layaway_create, open register, held prices, shop
+       tax). liveShareMessage now takes a list of {en, es} lines (pay link,
+       Zelle, layaway with default terms, store). live-orders.ts: card and
+       Zelle share closeEarlierSession().
+  782. SALES CRM (427af8a, patches/0171, rule 49). /admin/crm (+ nav "CRM"):
+       pipeline views, filters, totals, CSV; /admin/crm/[id]: stage (Won date +
+       amount, Lost reason, days in stage), counts (calls/emails/texts/flyers/
+       mailers/visits/meetings, last contact, flyer dates), log activity
+       (direction, outcome, minutes, amount, follow-up → task), timeline,
+       tasks, details. "Add to CRM" / "In CRM" on /admin/leads. src/lib/crm/
+       {model (+test), server}.ts. Platform tables, RLS on, NO policy.
+  783. OWN DOMAIN: ROOT DOMAIN RECORD + SEND STEPS (bf55128). [BUG] The card
+       always showed CNAME <domain> → cname.vercel-dns.com — a root domain
+       (eddysjewelers.com) cannot carry a CNAME at most providers. Now
+       customDomainRecords() (custom-domain.ts + test): TXT + A 76.76.21.21
+       for a root, TXT + CNAME for a subdomain, each with its short Host.
+       "Send these steps" opens the shop's own email / Messages / WhatsApp
+       (or Copy) with the records EN + ES. Removed i18n domain.txt / cname.
 
 ================================================================================
 PENDING — NEXT UP
@@ -2114,6 +2176,14 @@ PENDING — NEXT UP
     (Text + WhatsApp). Open question for later: show the social links on
     the public store page? DONE (0168). Item page now has an "Online store"
     badge (778) — Eddy clicks it on an item that is on the store.
+    SESSION 92 (779-783): Eddy sets his Zelle (Settings > Online store) and
+    "Layaway OK" on pieces; tries a live hold end to end — Send, buyer picks
+    Zelle, "Zelle received"; another hold → Layaway (needs an open
+    register). Adds Sunbiz leads to the CRM and logs calls / flyers. Own
+    domain: eddysjewelers.com needs A @ → 76.76.21.21 (not a CNAME) + the
+    TXT, and RMS must add the domain to the Vercel project. Open question:
+    should a Zelle payment have its own payment method (today: 'transfer'
+    noted "Zelle …")?
     SESSION 91 (2026-12-01): Eddy tries on the live site — a real "Pay
     selected" on two layaways and its combined receipt (never printed from a
     real group yet), Void on a layaway payment, the layaway Customer link
