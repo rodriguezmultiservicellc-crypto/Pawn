@@ -31,7 +31,12 @@ const addressWhenShipped = (v: { fulfillment: 'pickup' | 'ship'; address?: unkno
   v.fulfillment === 'pickup' || !!v.address
 
 export const checkoutSchema = z
-  .object({ itemIds: z.array(z.uuid()).min(1).max(10), ...contactFields })
+  .object({
+    itemIds: z.array(z.uuid()).min(1).max(10),
+    ...contactFields,
+    /** 'zelle' = no card; the pieces are held while the shop waits for the transfer (patches/0172). */
+    pay_with: z.enum(['card', 'zelle']).default('card'),
+  })
   .refine(addressWhenShipped, { path: ['address'], message: 'address_required' })
 
 export type CheckoutRequest = z.input<typeof checkoutSchema>

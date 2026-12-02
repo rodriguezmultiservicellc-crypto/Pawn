@@ -12,7 +12,7 @@
 
 import { fetchPublicTenant } from '@/lib/tenant-resolver'
 import { checkoutSchema } from '@/lib/store/validation'
-import { startCheckout } from '@/lib/store/orders'
+import { startCheckout, startZelleOrder } from '@/lib/store/orders'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -39,7 +39,8 @@ export async function POST(req: Request, props: { params: Promise<{ slug: string
   }
   const v = parsed.data
 
-  const r = await startCheckout({
+  const start = v.pay_with === 'zelle' ? startZelleOrder : startCheckout
+  const r = await start({
     tenantId: tenant.id,
     slug: tenant.public_slug,
     itemIds: v.itemIds,

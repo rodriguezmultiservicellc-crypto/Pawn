@@ -13,6 +13,7 @@ import {
   Copy,
   PaperPlaneTilt,
   Warning,
+  Plus,
   WhatsappLogo,
   X,
 } from '@phosphor-icons/react'
@@ -24,7 +25,8 @@ import { formatMoney } from '@/lib/format/money'
 import { absoluteTimestamp } from '@/lib/format/datetime'
 import { ORDER_STATUS_TONE } from '@/components/store/order-status'
 import type { LiveHoldRow } from '@/lib/store/live-orders'
-import CustomerPicker from '@/components/customers/CustomerPicker'
+import CustomerPicker, { type CustomerPickerHandle } from '@/components/customers/CustomerPicker'
+import QuickCustomerModal from '@/components/customers/QuickCustomerModal'
 import type { PickerCustomerResult } from '@/lib/customers/picker-search'
 import { LayawayScheduleDialog, type LayawayScheduleSubmit } from '@/components/pos/LayawayScheduleDialog'
 import { Footer, Modal } from '@/components/pos/Modal'
@@ -92,6 +94,9 @@ export default function LiveSaleContent({
   const [layawayFor, setLayawayFor] = useState<LiveHoldRow | null>(null)
   const [layawayCustomer, setLayawayCustomer] = useState<PickerCustomerResult | null>(null)
   const [layawayStep, setLayawayStep] = useState<'customer' | 'terms'>('customer')
+  // A winner not on file yet: added right here (the same quick form as New sale).
+  const [addingCustomer, setAddingCustomer] = useState(false)
+  const layawayPickerRef = useRef<CustomerPickerHandle>(null)
   const finishErrors = l.finishErrors as Record<string, string>
   const posErrors = t.pos.errors as Record<string, string>
   const defaultTerm = initialLayawayTerm(layawayTerms)
@@ -331,7 +336,31 @@ export default function LiveSaleContent({
       {layawayFor && layawayStep === 'customer' ? (
         <Modal title={l.layawayCustomerTitle.replace('{handle}', layawayFor.handle)} onClose={() => setLayawayFor(null)}>
           <p className="mb-3 text-sm text-muted">{l.layawayCustomerHelp}</p>
-          <CustomerPicker name="customer_id" required autoFocus onChange={setLayawayCustomer} />
+          <CustomerPicker
+            ref={layawayPickerRef}
+            name="customer_id"
+            required
+            autoFocus
+            initialCustomer={layawayCustomer}
+            onChange={setLayawayCustomer}
+            trailing={
+              <button
+                type="button"
+                onClick={() => setAddingCustomer(true)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-border px-3 py-2 text-sm font-semibold text-foreground hover:border-blue"
+              >
+                <Plus size={14} weight="bold" /> {l.newCustomer}
+              </button>
+            }
+          />
+          <QuickCustomerModal
+            open={addingCustomer}
+            onClose={() => setAddingCustomer(false)}
+            onCreated={(cust) => {
+              layawayPickerRef.current?.set(cust)
+              setLayawayCustomer(cust)
+            }}
+          />
           <Footer>
             <button
               type="button"

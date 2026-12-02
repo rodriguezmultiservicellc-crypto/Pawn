@@ -832,6 +832,12 @@ Never kill node processes by image name — always by PID.
     'transfer' noted "Zelle …" for Zelle; not drawer cash). "Layaway" =
     `live_order_to_layaway`: releases the hold and calls `layaway_create`
     in the same transaction (held prices, shop tax, open register).
+    **Website orders take Zelle too** (patches/0172): the cart's Zelle is
+    `online_order_reserve_zelle` (= `online_order_reserve`, held
+    `settings.zelle_hold_hours`, no Stripe); Online orders > Waiting for Zelle
+    records it. Every Zelle, website or live, is booked ONLY by
+    `recordZelleReceived` (`src/lib/store/zelle-server.ts`) →
+    `online_order_zelle_received`.
 
 43. **The gun log (FFL A&D book) is written by the database only**
     (patches/0153-0154; Eddy, 2026-11-30, built before the shop holds an

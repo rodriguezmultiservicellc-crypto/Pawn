@@ -8191,6 +8191,7 @@ export type Database = {
           twilio_whatsapp_from: string | null
           twilio_whatsapp_number: string | null
           updated_at: string
+          zelle_hold_hours: number
           zelle_name: string | null
           zelle_recipient: string | null
         }
@@ -8276,6 +8277,7 @@ export type Database = {
           twilio_whatsapp_from?: string | null
           twilio_whatsapp_number?: string | null
           updated_at?: string
+          zelle_hold_hours?: number
           zelle_name?: string | null
           zelle_recipient?: string | null
         }
@@ -8360,6 +8362,7 @@ export type Database = {
           twilio_whatsapp_from?: string | null
           twilio_whatsapp_number?: string | null
           updated_at?: string
+          zelle_hold_hours?: number
           zelle_name?: string | null
           zelle_recipient?: string | null
         }
@@ -11104,6 +11107,29 @@ export type Database = {
           o_total: number
         }[]
       }
+      online_order_reserve_zelle: {
+        Args: {
+          p_email: string
+          p_fulfillment: string
+          p_item_ids: string[]
+          p_language: string
+          p_name: string
+          p_phone: string
+          p_ship_city?: string
+          p_ship_line1?: string
+          p_ship_line2?: string
+          p_ship_postal?: string
+          p_ship_state?: string
+          p_tenant_id: string
+          p_token: string
+        }
+        Returns: {
+          o_expires_at: string
+          o_order_id: string
+          o_order_number: string
+          o_total: number
+        }[]
+      }
       online_order_settle: {
         Args: {
           p_extra_note: string
@@ -11119,6 +11145,19 @@ export type Database = {
         }[]
       }
       online_order_sweep: { Args: Record<PropertyKey, never>; Returns: number }
+      online_order_zelle_received: {
+        Args: {
+          p_order_id: string
+          p_reference: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: {
+          o_customer_id: string
+          o_sale_id: string
+          o_total: number
+        }[]
+      }
       police_hold_place: {
         Args: {
           p_agency: string

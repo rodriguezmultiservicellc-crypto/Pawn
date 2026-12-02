@@ -8,6 +8,8 @@ export const dynamic = 'force-dynamic'
 const STAFF = new Set(['owner', 'chain_admin', 'manager', 'pawn_clerk'])
 const TAB_STATUSES: Record<OrderTab, string[] | null> = {
   action: ['paid', 'picking', 'ready', 'shipped'],
+  // Chose Zelle and not paid yet (patches/0172); filtered on payment_choice below.
+  zelle: ['pending_payment'],
   refund: ['needs_refund'],
   done: ['completed'],
   all: null,
@@ -21,17 +23,19 @@ export default async function OnlineOrdersPage(props: { searchParams: Promise<{ 
   if (!ctx.tenantRole || !STAFF.has(ctx.tenantRole)) redirect('/dashboard')
 
   const sp = await props.searchParams
-  const tab: OrderTab = sp.tab === 'refund' || sp.tab === 'done' || sp.tab === 'all' ? sp.tab : 'action'
+  const tab: OrderTab =
+    sp.tab === 'refund' || sp.tab === 'done' || sp.tab === 'all' || sp.tab === 'zelle' ? sp.tab : 'action'
 
   let q = ctx.supabase
     .from('online_orders')
-    .select('id, order_number, contact_name, live_handle, fulfillment, total, status, paid_at, created_at')
+    .select('id, order_number, contact_name, live_handle, fulfillment, total, status, paid_at, created_at, expires_at, payment_choice')
     .eq('tenant_id', ctx.tenantId)
     .order('created_at', { ascending: false })
     .limit(200)
   const statuses = TAB_STATUSES[tab]
   // "All" still hides abandoned checkouts nobody paid for.
   q = statuses ? q.in('status', statuses) : q.not('status', 'in', '(pending_payment,expired,cancelled)')
+  if (tab === 'zelle') q = q.eq('payment_choice', 'zelle')
   const { data } = await q
 
   const rows: OrderRow[] = (data ?? []).map((o) => ({
@@ -42,6 +46,7 @@ export default async function OnlineOrdersPage(props: { searchParams: Promise<{ 
     total: Number(o.total),
     status: o.status,
     paidAt: o.paid_at,
+    expiresAt: o.expires_at,
   }))
   return <OnlineOrdersContent rows={rows} tab={tab} />
 }

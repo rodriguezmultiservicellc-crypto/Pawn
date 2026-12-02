@@ -154,7 +154,20 @@ export function CheckoutForm({
   )
 }
 
-export function Choice({ checked, onChange, title, help }: { checked: boolean; onChange: () => void; title: string; help: string }) {
+/** Card or Zelle (patches/0170, 0172) — the cart and the live pay page. */
+export function PayWithChoice({ value, onChange }: { value: 'card' | 'zelle'; onChange: (v: 'card' | 'zelle') => void }) {
+  const { t } = useI18n()
+  const l = t.store.live
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-semibold text-foreground">{l.payWith}</legend>
+      <Choice checked={value === 'card'} onChange={() => onChange('card')} title={l.payCard} help={l.payCardHelp} />
+      <Choice checked={value === 'zelle'} onChange={() => onChange('zelle')} title={l.payZelle} help={l.payZelleHelp} />
+    </fieldset>
+  )
+}
+
+function Choice({ checked, onChange, title, help }: { checked: boolean; onChange: () => void; title: string; help: string }) {
   return (
     <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${checked ? 'border-blue bg-blue/5' : 'border-border'}`}>
       <input type="radio" checked={checked} onChange={onChange} className="mt-1" />

@@ -141,6 +141,7 @@ export default function StoreSettingsContent({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {line('zelle_recipient', s.zelleRecipient, s.zelleRecipientHelp, 120)}
           {line('zelle_name', s.zelleName, s.zelleNameHelp, 80)}
+          {num('zelle_hold_hours', s.zelleHold, s.zelleHoldHelp, '1')}
         </div>
       </section>
 

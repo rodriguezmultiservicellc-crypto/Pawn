@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { fetchPublicStore, fetchPublicTenant } from '@/lib/tenant-resolver'
+import { loadShopZelle } from '@/lib/store/live-orders'
 import CartContent from './content'
 
 export const dynamic = 'force-dynamic'
@@ -14,5 +15,5 @@ export default async function CartPage({ params }: { params: Promise<{ slug: str
   if (!tenant || !tenant.has_retail || !tenant.public_catalog_enabled) notFound()
   const store = await fetchPublicStore(tenant.id)
   if (!store?.checkoutEnabled) notFound()
-  return <CartContent tenant={tenant} store={store} />
+  return <CartContent tenant={tenant} store={store} zelleOn={(await loadShopZelle(tenant.id)) !== null} />
 }

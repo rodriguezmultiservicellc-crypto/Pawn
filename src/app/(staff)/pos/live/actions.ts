@@ -10,7 +10,8 @@ import { resolveScan } from '@/lib/labels/resolve'
 import { SALE_STAFF_ROLES, counterContext } from '@/app/(staff)/pos/sales/new/sale-core'
 import { liveHoldSchema, type LiveHoldError, type LiveHoldInput } from '@/lib/store/live'
 import { holdLiveItem } from '@/lib/store/live-orders'
-import { releaseOrder, sendOrderMessage } from '@/lib/store/orders'
+import { releaseOrder } from '@/lib/store/orders'
+import { recordZelleReceived } from '@/lib/store/zelle-server'
 import { z } from 'zod'
 import { afterSaleCompleted, posErrorKey, saleMoneyError } from '@/lib/pos/money'
 import { LAYAWAY_SCHEDULE_KINDS } from '@/lib/pos/layaway-terms'
@@ -126,39 +127,16 @@ function liveFinishError(message: string | undefined): LiveFinishError {
   return 'generic'
 }
 
-/**
- * The winner's Zelle arrived: live_order_zelle_received writes the sale (the
- * same writer as a card payment: online_order_settle), tender 'transfer'
- * noted "Zelle <reference>". Not drawer cash. Then the same follow-up as the
- * card webhook: completion hooks + the order-confirmed message.
- */
+/** The winner's Zelle arrived — recordZelleReceived (lib/store/zelle-server). */
 export async function zelleReceivedAction(
   orderId: string,
   reference: string,
 ): Promise<{ ok: true } | { ok: false; error: LiveFinishError }> {
   const { tenantId, userId } = await guard()
-  const ref = reference.trim().slice(0, 80)
-  const { data, error } = await createAdminClient().rpc('live_order_zelle_received', {
-    p_tenant_id: tenantId,
-    p_user_id: userId,
-    p_order_id: orderId,
-    p_reference: ref,
-  })
-  const row = data?.[0]
-  if (error || !row) return { ok: false, error: liveFinishError(error?.message) }
-
-  await logAudit({
-    tenantId,
-    userId,
-    action: 'online_order_paid',
-    tableName: 'online_orders',
-    recordId: orderId,
-    changes: { via: 'zelle', reference: ref || null, sale_id: row.o_sale_id, total: row.o_total },
-  })
-  await afterSaleCompleted({ tenantId, saleId: row.o_sale_id })
-  await sendOrderMessage({ tenantId, orderId, kind: 'online_order_confirmed' })
+  const r = await recordZelleReceived({ tenantId, userId, orderId, reference })
   revalidatePath('/pos/live')
-  return { ok: true }
+  revalidatePath('/pos/online-orders')
+  return r
 }
 
 const toLayawaySchema = z.object({

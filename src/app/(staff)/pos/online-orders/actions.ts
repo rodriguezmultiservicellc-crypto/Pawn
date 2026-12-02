@@ -10,7 +10,8 @@ import { CUSTOMER_DOCUMENTS_BUCKET, uploadToBucket } from '@/lib/supabase/storag
 import { extensionForUpload, resolveUploadMime } from '@/lib/uploads/mime'
 import { prepareUpload } from '@/lib/uploads/convert'
 import { ALLOWED_REPAIR_SIGNATURE_MIME_TYPES, MAX_REPAIR_SIGNATURE_BYTES } from '@/lib/validations/repair'
-import { sendOrderMessage } from '@/lib/store/orders'
+import { releaseOrder, sendOrderMessage } from '@/lib/store/orders'
+import { recordZelleReceived } from '@/lib/store/zelle-server'
 import type { Database } from '@/types/database'
 
 type Result = { ok: true } | { ok: false; error: string }
@@ -134,4 +135,40 @@ export async function handOverOrderAction(formData: FormData): Promise<Result> {
   }
 
   return advance({ tenantId, userId, orderId, to: 'completed', pickupName, pickupId, signaturePath: path })
+}
+
+// ── Waiting for Zelle (patches/0172) ──────────────────────────────────────
+
+/** The shopper's Zelle arrived — recordZelleReceived (lib/store/zelle-server). */
+export async function zelleReceivedOrderAction(orderId: string, reference: string): Promise<Result> {
+  const { tenantId, userId } = await guard()
+  const r = await recordZelleReceived({ tenantId, userId, orderId, reference })
+  revalidatePath('/pos/online-orders')
+  revalidatePath('/pos/live')
+  return r
+}
+
+/** The Zelle never came: the pieces go back to stock (online_order_release). */
+export async function releaseZelleOrderAction(orderId: string): Promise<Result> {
+  const { tenantId, userId } = await guard()
+  const { data: o } = await createAdminClient()
+    .from('online_orders')
+    .select('id, status, payment_choice')
+    .eq('tenant_id', tenantId)
+    .eq('id', orderId)
+    .maybeSingle()
+  if (!o || o.status !== 'pending_payment' || o.payment_choice !== 'zelle') return { ok: false, error: 'order_not_found' }
+  const ok = await releaseOrder(tenantId, o.id, 'cancelled')
+  if (ok) {
+    await logAudit({
+      tenantId,
+      userId,
+      action: 'online_order_release',
+      tableName: 'online_orders',
+      recordId: o.id,
+      changes: { reason: 'zelle_not_received' },
+    })
+  }
+  revalidatePath('/pos/online-orders')
+  return ok ? { ok: true } : { ok: false, error: 'order_not_found' }
 }

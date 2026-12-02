@@ -9,7 +9,7 @@ import type { PublicStore, PublicTenant } from '@/lib/tenant-resolver'
 import type { PublicOrder } from '@/lib/store/orders'
 import type { ShopZelle } from '@/lib/store/live-orders'
 import { StoreFooter, StoreHeader } from '@/components/store/StoreChrome'
-import { CheckoutForm, Choice, SummaryRow, shippingFor } from '@/components/store/CheckoutForm'
+import { CheckoutForm, PayWithChoice, SummaryRow, shippingFor } from '@/components/store/CheckoutForm'
 
 /**
  * A live-sale hold the buyer has not paid yet (patches/0152): the pieces
@@ -74,15 +74,7 @@ export default function LivePayContent({
             onFulfillment={setFulfillment}
             className="lg:col-span-3"
             submitLabel={payWith === 'zelle' ? s.live.continueZelle : undefined}
-            beforeSubmit={
-              zelle ? (
-                <fieldset className="space-y-2">
-                  <legend className="text-sm font-semibold text-foreground">{s.live.payWith}</legend>
-                  <Choice checked={payWith === 'card'} onChange={() => setPayWith('card')} title={s.live.payCard} help={s.live.payCardHelp} />
-                  <Choice checked={payWith === 'zelle'} onChange={() => setPayWith('zelle')} title={s.live.payZelle} help={s.live.payZelleHelp} />
-                </fieldset>
-              ) : null
-            }
+            beforeSubmit={zelle ? <PayWithChoice value={payWith} onChange={setPayWith} /> : null}
           />
         </div>
       </main>
@@ -105,8 +97,8 @@ export function LiveZelleWaiting({
   tenant: PublicTenant
   order: PublicOrder
   zelle: ShopZelle
-  /** The same page with ?card=1: pay by card instead. */
-  cardHref: string
+  /** Live holds: the same page with ?card=1 (pay by card instead). A website order has no card page: null. */
+  cardHref: string | null
 }) {
   const { t } = useI18n()
   const s = t.store
@@ -142,9 +134,11 @@ export function LiveZelleWaiting({
           <SummaryRow label={s.tax} value={formatMoney(order.taxAmount)} />
           <SummaryRow label={s.total} value={formatMoney(order.total)} strong />
         </dl>
-        <a href={cardHref} className="inline-block text-sm font-semibold text-blue hover:underline">
-          {s.live.payByCardInstead}
-        </a>
+        {cardHref ? (
+          <a href={cardHref} className="inline-block text-sm font-semibold text-blue hover:underline">
+            {s.live.payByCardInstead}
+          </a>
+        ) : null}
       </main>
       <StoreFooter tenant={tenant} />
     </>

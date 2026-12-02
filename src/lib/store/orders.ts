@@ -104,6 +104,37 @@ export async function startCheckout(input: CheckoutInput): Promise<{ ok: true; u
   }
 }
 
+/**
+ * The cart's "Zelle" (patches/0172): online_order_reserve_zelle — the same
+ * reservation and price as card, held settings.zelle_hold_hours, no Stripe.
+ * The shopper lands on their order page, which shows how to send the Zelle.
+ */
+export async function startZelleOrder(input: CheckoutInput): Promise<{ ok: true; url: string } | { ok: false; error: OrderError | 'zelle_off' }> {
+  const token = randomBytes(32).toString('base64url')
+  const args = {
+    p_tenant_id: input.tenantId,
+    p_item_ids: input.itemIds,
+    p_token: token,
+    p_name: input.name,
+    p_email: input.email,
+    p_phone: input.phone,
+    p_language: input.language,
+    p_fulfillment: input.fulfillment,
+    p_ship_line1: input.address?.line1 ?? null,
+    p_ship_line2: input.address?.line2 ?? null,
+    p_ship_city: input.address?.city ?? null,
+    p_ship_state: input.address?.state ?? null,
+    p_ship_postal: input.address?.postal ?? null,
+  } as unknown as Fns['online_order_reserve_zelle']['Args']
+  const { data, error } = await createAdminClient().rpc('online_order_reserve_zelle', args)
+  if (error || !data?.[0]) {
+    if (error) console.warn('[store.zelle] reserve refused', error.message)
+    if (error?.message.includes('zelle_off')) return { ok: false, error: 'zelle_off' }
+    return { ok: false, error: orderError(error?.message) }
+  }
+  return { ok: true, url: orderStatusPath(input.slug, token) }
+}
+
 /** Stripe allows a Checkout session to live at most 24 hours. */
 const STRIPE_SESSION_MAX_S = 23 * 3600 + 50 * 60
 
@@ -221,6 +252,8 @@ export type PublicOrder = {
   livePayable: boolean
   /** 'zelle' = the buyer chose Zelle; the shop waits for the transfer (patches/0170). */
   paymentChoice: 'zelle' | null
+  /** A website order waiting for its Zelle (unpaid, not past its hold — patches/0172). */
+  zellePayable: boolean
   /** NULL on a live hold until the buyer fills the pay page. */
   fulfillment: 'pickup' | 'ship' | null
   contactName: string | null
@@ -264,6 +297,9 @@ export async function loadOrderByToken(tenantId: string, token: string): Promise
     liveHandle: o.live_handle,
     inCheckout: o.status === 'pending_payment' && !!o.stripe_session_id,
     paymentChoice: o.payment_choice === 'zelle' ? 'zelle' : null,
+    zellePayable:
+      o.source !== 'live' && o.payment_choice === 'zelle' && o.status === 'pending_payment' &&
+      new Date(o.expires_at).getTime() > Date.now(),
     livePayable: o.source === 'live' && o.status === 'pending_payment' && new Date(o.expires_at).getTime() > Date.now(),
     fulfillment: o.fulfillment === 'pickup' || o.fulfillment === 'ship' ? o.fulfillment : null,
     contactName: o.contact_name,

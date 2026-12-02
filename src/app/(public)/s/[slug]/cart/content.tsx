@@ -8,11 +8,20 @@ import { formatMoney } from '@/lib/format/money'
 import type { PublicStore, PublicTenant } from '@/lib/tenant-resolver'
 import { keepOnly, removeFromCart, useCart, type CartLine } from '@/components/store/cart'
 import { StoreFooter, StoreHeader } from '@/components/store/StoreChrome'
-import { CheckoutForm, SummaryRow, shippingFor } from '@/components/store/CheckoutForm'
+import { CheckoutForm, PayWithChoice, SummaryRow, shippingFor } from '@/components/store/CheckoutForm'
 
 type Fresh = Pick<CartLine, 'id' | 'sku' | 'description' | 'price' | 'photoUrl'>
 
-export default function CartContent({ tenant, store }: { tenant: PublicTenant; store: PublicStore }) {
+export default function CartContent({
+  tenant,
+  store,
+  zelleOn,
+}: {
+  tenant: PublicTenant
+  store: PublicStore
+  /** The shop takes Zelle (patches/0172): the shopper may pick it instead of card. */
+  zelleOn: boolean
+}) {
   const { t } = useI18n()
   const s = t.store
   const slug = tenant.public_slug ?? ''
@@ -52,6 +61,7 @@ export default function CartContent({ tenant, store }: { tenant: PublicTenant; s
 
   const [fulfillment, setFulfillment] = useState<'pickup' | 'ship'>(store.pickupEnabled ? 'pickup' : 'ship')
   const shipping = shippingFor(store, fulfillment, subtotal)
+  const [payWith, setPayWith] = useState<'card' | 'zelle'>('card')
 
   return (
     <>
@@ -114,10 +124,12 @@ export default function CartContent({ tenant, store }: { tenant: PublicTenant; s
             <CheckoutForm
               store={store}
               endpoint={`/api/store/${slug}/checkout`}
-              extraBody={{ itemIds: lines.map((l) => l.id) }}
+              extraBody={{ itemIds: lines.map((l) => l.id), pay_with: payWith }}
               fulfillment={fulfillment}
               onFulfillment={setFulfillment}
               className="lg:col-span-3"
+              submitLabel={payWith === 'zelle' ? s.live.continueZelle : undefined}
+              beforeSubmit={zelleOn ? <PayWithChoice value={payWith} onChange={setPayWith} /> : null}
             />
           </div>
         )}

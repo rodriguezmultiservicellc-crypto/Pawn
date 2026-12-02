@@ -41,6 +41,7 @@ describe('storeSettingsSchema', () => {
     live_hold_hours: '48',
     zelle_recipient: '  ',
     zelle_name: '',
+    zelle_hold_hours: '24',
     store_return_policy_en: '',
     store_return_policy_es: '',
     store_shipping_policy_en: '',

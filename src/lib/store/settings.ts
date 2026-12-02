@@ -28,6 +28,8 @@ export const storeSettingsSchema = z.object({
   /** The shop's Zelle (email or phone) and the name Zelle shows (patches/0170). Blank = no Zelle. */
   zelle_recipient: text(120).refine((v) => v === null || v.length >= 3),
   zelle_name: text(80),
+  /** Website orders paid by Zelle hold their pieces this long (patches/0172). */
+  zelle_hold_hours: z.coerce.number().int().min(1).max(168),
   store_return_policy_en: text(5000),
   store_return_policy_es: text(5000),
   store_shipping_policy_en: text(5000),

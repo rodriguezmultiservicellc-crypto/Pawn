@@ -27,6 +27,13 @@ export default async function OrderStatusPage(props: {
   const order = await loadOrderByToken(tenant.id, token)
   if (!order) notFound()
 
+  // A website order the shopper chose to pay by Zelle (patches/0172): how to
+  // send it, until the shop records it or the hold runs out.
+  if (order.zellePayable) {
+    const zelle = await loadShopZelle(tenant.id)
+    if (zelle) return <LiveZelleWaiting tenant={tenant} order={order} zelle={zelle} cardHref={null} />
+  }
+
   // A live-sale hold not paid yet: the buyer's pay page (patches/0152).
   // Back from Stripe with ?paid=1 it shows "confirming" like any order.
   if (order.livePayable && sp.paid !== '1') {
