@@ -415,6 +415,12 @@ export const en = {
     },
     newTenant: {
       title: 'New tenant',
+      overridePlan: 'Skip the plan check (superadmin)',
+      overridePlanHint: 'The chain HQ has no plan with more than one location yet. Tick this to add the branch anyway — pricing per location is still to be decided.',
+      planErrors: {
+        multiShop: 'This chain’s plan ({plan}) does not include more than one location. Tick "Skip the plan check" to add the branch anyway.',
+        maxLocations: 'This chain is at its plan’s location limit ({count}, plan {plan}). Tick "Skip the plan check" to add it anyway.',
+      },
       name: 'Name',
       dba: 'Doing business as',
       address: 'Address',

@@ -69,6 +69,14 @@ OPERATION IN FLIGHT: none
                   is now a branch of "Eddy's Jewelers TEST HQ" (ffae94e2…,
                   chain_hq); Eddy = owner at TEST + chain_admin at that HQ.
                   The real shop 9ada0b10 is still standalone.
+                  TEST BRANCH (Eddy asked): "Eddy's Jewelers — TEST Branch 2"
+                  (5a94ded5…) under TEST HQ, setup copied from the TEST shop
+                  (2 rates, 2 tax lines 7.5%, 2 layaway terms, 3 tag layouts,
+                  23 categories, 138 templates, 6 metal adj., 1 vendor, 2
+                  materials). [BUG] New tenant had no "Skip the plan check"
+                  checkbox (the action read override_plan_gate, the form never
+                  sent it) — so NO branch could be added; and plan errors
+                  showed as raw codes. Both fixed (form + planErrorText).
                   LATEST (796): multi-store STEP 4 — "Make a chain" on Admin >
                   Tenants (patches/0175 APPLIED; the dry run converted the
                   TEST shop and rolled back). NO store has been converted.

@@ -411,6 +411,12 @@ export const es: Dictionary = {
     },
     newTenant: {
       title: 'Nuevo tenant',
+      overridePlan: 'Omitir la revisión del plan (superadmin)',
+      overridePlanHint: 'La oficina central todavía no tiene un plan con más de una ubicación. Márquelo para agregar la sucursal de todos modos — el precio por ubicación está por decidirse.',
+      planErrors: {
+        multiShop: 'El plan de esta cadena ({plan}) no incluye más de una ubicación. Marque "Omitir la revisión del plan" para agregar la sucursal de todos modos.',
+        maxLocations: 'Esta cadena llegó al límite de ubicaciones de su plan ({count}, plan {plan}). Marque "Omitir la revisión del plan" para agregarla de todos modos.',
+      },
       name: 'Nombre',
       dba: 'Nombre comercial (DBA)',
       address: 'Dirección',
