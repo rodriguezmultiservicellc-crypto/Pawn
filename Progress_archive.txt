@@ -9168,3 +9168,1198 @@ human reference only.
        first). Used by /pawn, /repair, /pos/sales and global-search.ts (its
        private numberLike + merge body removed). Same behaviour. merge.test.ts
        (3 tests). tsc clean; smoke clean for pawn + both searches.
+
+--- Archived 2026-12-01 (stacked RESUME entries, Sessions 62-92) ---
+
+  Session 92 (2026-12-01, saved ~23:30 ET), items 773-784.
+                  784: website orders take Zelle (0172, applied) + New
+                  customer on the live-sale layaway. FIRST: Eddy fills his
+                  Zelle in Settings > Online store (it is EMPTY — why LS-000002
+                  showed no Zelle).
+                  Context budget at save: very high (START FRESH).
+                  LATEST (779-783): live message store line; Sunbiz leads
+                  (0169) + sales CRM (0171) under /admin; live sale Zelle +
+                  layaway (0170); own-domain card A record for a root domain +
+                  send DNS steps. 0169-0171 APPLIED TO THE LIVE DB (dry runs
+                  first), no RLS policy touched. CLAUDE.md rules 48, 49 + 42
+                  note. main == feature/sol-pawn-brief. Nothing half-built.
+                  RESUME POINT (779-783): Eddy sets his Zelle in Settings >
+                  Online store, ticks "Layaway OK" on a piece, runs a live
+                  hold: Send message, buyer picks Zelle, "Zelle received";
+                  another hold → Layaway. Adds a Sunbiz lead to the CRM, logs
+                  a call + flyer. Domain: replace any CNAME on
+                  eddysjewelers.com with A @ → 76.76.21.21, and RMS adds the
+                  domain to the Vercel project.
+                  ACTIVE FILES (779-783): patches/0169-0171, src/lib/sunbiz/*,
+                  src/lib/crm/*, src/app/(admin)/admin/{leads,crm}/*,
+                  src/app/(staff)/pos/live/*, src/lib/store/{live-orders,
+                  live-share,custom-domain}.ts, src/app/(public)/s/[slug]/
+                  order/[token]/*, src/app/(staff)/settings/store/DomainCard.tsx.
+                  Earlier in Session 92 (773-778):
+                  item page "Online store" badge (778) — opens the
+                  piece's store page; shown only when the store shows it.
+                  ONE MIGRATION, APPLIED TO THE LIVE DB after a rolled-back
+                  dry run, no RLS policy touched: 0167 (inventory_items
+                  tiktok_url / instagram_url) + 0168 (store page view). CLAUDE.md rule 42 note (live
+                  pay link from the shop's phone). main ==
+                  feature/sol-pawn-brief. Nothing is half-built.
+                  DYMO 30373: the head FOLDS in half along the tail, so the
+                  tag is now laid out per half — front = lines + price,
+                  back = barcode (Fine tune "Barcode height", default 0.32",
+                  set per computer by Eddy). Print IMG_4113 confirmed the
+                  split; then taller barcode + text clear of the outer edge.
+                  Inventory items take a TikTok + Instagram link. Live sale:
+                  Send → phone → Text / WhatsApp from the shop's phone.
+                  ACTIVE FILES: src/lib/labels/dymo.ts (+ test),
+                  src/components/labels/DymoPrinterCard.tsx,
+                  src/lib/validations/inventory.ts (+ test),
+                  src/components/inventory/InventoryFormFields.tsx,
+                  src/app/(staff)/inventory/{new,[id]}/*,
+                  src/app/(staff)/pos/live/{page,content}.tsx,
+                  src/lib/store/live-share.ts (+ test), patches/0167.
+                  RESUME POINT: Eddy adjusts Barcode height himself, scans a
+                  tag at the register, folds one; pastes a TikTok / Instagram
+                  link on an item; tries Send on a live hold from the shop's
+                  phone. Then Session 91's list below.
+
+  Session 91 (2026-12-01, saved ~18:30 ET), items 758-772.
+                  LATEST: 30373 tags print STRAIGHT to the DYMO LabelWriter 450
+                  through DYMO Connect (f0864e4) — Eddy's first test print
+                  landed on the head with "Head at the other end" ON; content
+                  then turned a quarter clockwise (f7acc9d, Rotation270) to
+                  read with the tail pointing right. Then a FINE TUNE section
+                  on the DYMO card (turn / move right / move down / sizes /
+                  head end, per computer, DymoTune) so Eddy adjusts it himself.
+                  Context budget at save: very high (START FRESH).
+                  SIX MIGRATIONS, ALL APPLIED TO THE LIVE DB (rolled-back dry
+                  run first where money moves), no existing RLS policy touched
+                  (new tables RLS on, NO policy): 0161 xPawn import wizard,
+                  0162 ticket start numbers + drop xpawn_stage, 0163 layaways
+                  paid together, 0164 layaway payment void, 0165-0166 layaway
+                  customer link. CLAUDE.md rules 22 (rewritten), 45, 46, 47 +
+                  rule 34 note. main == feature/sol-pawn-brief. Nothing is
+                  half-built.
+                  LIVE DATA (real shop 9ada0b10): Eddy ran the xPawn wizard —
+                  12,784 tickets / 20,565 items / 84,012 events, check matched
+                  to the cent; next pawn = PT-016000 (Eddy set it). PT-000001 /
+                  PT-000002 (two $100 test tickets) HARD-DELETED at Eddy's
+                  explicit choice (everything incl. audit rows). Two $1 test
+                  layaway payments (L-000010 / L-000029, Jose Perez) VOIDED by
+                  reversal rows through the new button.
+                  ACTIVE FILES: src/app/(staff)/pos/layaways/{page,content}.tsx,
+                  src/app/(staff)/pos/layaways/[id]/{page,content,actions,link-actions}.ts(x),
+                  src/components/pos/{LayawayPayTogetherDialog,VoidLayawayPaymentDialog}.tsx,
+                  src/components/comms/CustomerLinkPanel.tsx,
+                  src/lib/pos/{layaway-group-receipt,layaway-group-receipt-data,layaway-payment-void,layaway-public}.ts,
+                  src/app/(public)/l/[token]/*, src/lib/pawn/public-link-server.ts,
+                  src/lib/imports/{xpawn-report,xpawn-loans,xpawn-plan,xpawn-files}.ts,
+                  src/app/(staff)/settings/{import/pawn-loans,ticket-numbers}/*,
+                  patches/0161-0166.
+                  RESUME POINT: nothing half-built. Eddy tries on the live site:
+                  a real "Pay selected" on two layaways + the combined receipt
+                  (first real print), Void on a layaway payment, the layaway
+                  Customer link (Send by text needs the customer's recorded
+                  yes), the DYMO 30373 tag on the real LabelWriter (paper =
+                  30373, 100%), and the xPawn import report PDF.
+
+  Session 90 (2026-12-01, saved ~11:45 ET), items 748-757.
+                  Context budget at save: very high (START FRESH).
+                  TWO MIGRATIONS, APPLIED TO THE LIVE DB after a rolled-back
+                  dry run each, no RLS policy touched: 0159 (delete reason +
+                  inventory_delete_guard), 0160 (customer file purge, OFF).
+                  CLAUDE.md rule 44 + rule 34 note. main ==
+                  feature/sol-pawn-brief. Nothing is half-built.
+                  !! THE REAL SHOP IS NOW 9ada0b10 "Eddy's Jewelers Corp."
+                  (customers + stock + setup copied); 1abc8070 = TEST shop,
+                  keeps all history. Both have the Sandbox LeadsOnline login.
+                  !! PARKED: Google Reviews code done, no API key yet
+                  (see PENDING > IMMEDIATE for Eddy's steps).
+                  !! TWILIO: Luna Azul's creds still in the TEST shop only.
+                  ACTIVE FILES: src/lib/deletes/*, src/components/deletes/*,
+                  src/app/(staff)/{inventory,customers}/{[id],deleted}/*,
+                  src/lib/leadsonline/nightly-{plan,send}.ts,
+                  src/lib/compliance/file-purge{,-server}.ts,
+                  src/lib/google-reviews/{client,place-query,place-details}.ts,
+                  scripts/copy-shop.mjs, patches/0159-0160.
+                  RESUME POINT: check the LeadsOnline Sandbox monitor after the
+                  first nightly send (11/30 + 12/01 cleared?) and the Police
+                  report's "Last automatic send" line, then Eddy clicks
+                  through the delete / restore / purge screens.
+
+  Session 89 (2026-11-30 -> 2026-12-01, saved ~00:40 ET),
+                  items 740-747. Context budget at save: very high (START FRESH).
+                  SEVEN MIGRATIONS, ALL APPLIED TO THE LIVE DB after a
+                  rolled-back dry run each, no existing RLS policy touched (new
+                  tables RLS on, NO policy): 0152 Live Sale, 0153-0154 FFL gun
+                  log, 0155-0156 Firearm inventory category, 0157 police hold,
+                  0158 4473 before redemption. CLAUDE.md rules 42-43.
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  LIVE DATA: tenants.has_firearms ON for Eddy's Jewelers (audit
+                  row). Test rows Eddy made while trying it: a police hold
+                  (agency "gfddgf") and a firearm pawn ("fdsa afds") redeemed
+                  BEFORE 0158 - its gun-log line #3 waits for Release firearm
+                  (4473 + NICS) on that ticket.
+                  !! TWILIO: Luna Azul's Twilio creds STILL live in Eddy's
+                  Jewelers (rule 17 test; "keep, I'll handle it").
+                  !! TESTING MODE: Lightspeed is still the book for layaways.
+                  ACTIVE FILES: patches/0152-0158, src/lib/ffl/{firearm,server}.ts,
+                  src/app/(staff)/ffl/*, src/components/ffl/*,
+                  src/lib/pawn/police-hold.ts, src/components/pawn/PoliceHold*.tsx,
+                  src/app/(staff)/pawn/[id]/{actions,police-hold-actions}.ts,
+                  src/app/(staff)/reports/police-report/*,
+                  src/app/(staff)/pos/live/*, src/lib/store/live*.ts.
+                  RESUME POINT: nothing half-built. Eddy clicks through the new
+                  screens (police hold place / release / list filter / report;
+                  firearm pawn warning + 4473 before redeem; FFL gun log and
+                  transfers; Live sale with a real card) and reports what to
+                  change. Ask about the Twilio test. Open gaps: FL firearm
+                  waiting period not enforced; /buy/new (non-FL) has no firearm
+                  capture; a returned firearm sale is not re-booked; the
+                  LeadsOnline file has no hold field (holds = their own CSV);
+                  "Paid on TikTok" waits for the TikTok Shop API.
+
+  Session 88 (2026-11-30, saved ~20:30 ET), items 734-739.
+                  Context budget at save: very high (START FRESH).
+                  TWO MIGRATIONS, APPLIED TO THE LIVE DB after a rolled-back
+                  dry run each, no RLS policy touched: 0150 (private
+                  brand-assets bucket + tenants.logo_path), 0151 ([BUG] the
+                  pawn-category seed broke EVERY new shop since 0038).
+                  CLAUDE.md rule 41 (logo) + rule 40 note. main ==
+                  feature/sol-pawn-brief. Nothing is half-built.
+                  LIVE DATA: Eddy's Jewelers' logo uploaded and shrunk to
+                  600 px (491 KB). NEW SHOP "Eddy's Jewelers — TEST"
+                  (9ada0b10-2166-4c97-8c41-cafed63ae232): Eddy owner, US-FL,
+                  America/New_York, both tax lines (7.5%), both layaway terms,
+                  logo copied, share_market_data / public pages OFF, no
+                  customers / sales / layaways — for a from-zero Lightspeed
+                  import test. NOTHING was deleted in Eddy's Jewelers (Eddy
+                  chose the test shop over wiping sales; rule 2).
+                  !! TWILIO: Luna Azul's Twilio SID / token / number are STILL
+                  LIVE in Eddy's Jewelers (rule 17 test; "keep, I'll handle it").
+                  !! TESTING MODE: Lightspeed is still the book for layaways —
+                  take layaway payments in LIGHTSPEED only and re-import.
+                  ACTIVE FILES: src/lib/branding/{logo,logo-server,fit-logo}.ts,
+                  src/components/settings/ShopLogoCard.tsx,
+                  src/app/(staff)/settings/general/logo-actions.ts,
+                  src/app/api/shop-logo/[tenantId]/route.ts,
+                  src/lib/pdf/shop-logo.tsx, src/lib/pos/receipt-html.ts,
+                  src/app/(staff)/pos/layaways/[id]/{page,content}.tsx,
+                  patches/0150-0151.
+                  RESUME POINT: nothing half-built. Eddy switches to the TEST
+                  shop and runs the Lightspeed import from zero (expect ~9,827
+                  sales, 77 layaways moved, 62 customers created). Ask whether
+                  the Twilio test is done (remove creds + rule 17 line).
+
+  Session 87 (2026-11-30, saved ~21:00), items 728-733.
+                  Context budget at save: very high (START FRESH).
+                  FIVE MIGRATIONS, ALL APPLIED TO THE LIVE DB after a
+                  rolled-back dry run each, no RLS policy touched:
+                  0145 (sales.legacy_ref, sale_payments.legacy_ref, imported
+                  payment may be negative, market data skips imported,
+                  sales_import_lightspeed), 0146 (sale number steps past a
+                  taken one), 0147 (key = receipt + moment rung), 0148
+                  (layaways_import_lightspeed, layaway_payments.legacy_ref),
+                  0149 (layaways_sync_lightspeed). CLAUDE.md rule 40.
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  LIVE DATA (Eddy ran the import himself): 9,826 Lightspeed
+                  sales imported (1 left out = S-000018 rung in both), 77 open
+                  layaways MOVED (76 active, 1 completed, $44,220.77 owed, 59
+                  customers created from the name only), automatic messages
+                  STOPPED on all 82 layaways (auto_message_holds, reason
+                  "Stopped for every layaway after the Lightspeed move").
+                  Zebra: GK420d test label, pawn envelope (2 PCs) and price tag
+                  all printed through Browser Print.
+                  !! TWILIO: Luna Azul's Twilio SID / token / number are STILL
+                  LIVE in Eddy's Jewelers (rule 17 test; Eddy: "keep, I'll
+                  handle it").
+                  !! TESTING MODE: Lightspeed is still the book for layaways —
+                  take layaway payments in LIGHTSPEED only and re-import; a
+                  payment taken in Sol Pawn on a moved layaway is counted twice
+                  (the preview flags it).
+                  ACTIVE FILES: src/lib/imports/lightspeed-sales.ts (+ test),
+                  src/app/api/imports/sales/route.ts,
+                  src/app/(staff)/pos/sales/import/content.tsx,
+                  src/app/(staff)/pos/layaways/{page,content}.tsx,
+                  src/lib/imports/lightspeed-owned.ts, patches/0145-0149.
+                  RESUME POINT: nothing half-built. Eddy re-imports a newer
+                  Lightspeed sales export and checks the layaway sync preview
+                  (new payments / completed / cancelled / flags). Ask whether
+                  the Twilio test is done (remove creds + rule 17 line).
+
+  Session 86 (2026-11-30, saved ~14:15), item 727.
+                  Context budget at save: very high (START FRESH).
+                  No migration. main == feature/sol-pawn-brief. Nothing is
+                  half-built.
+                  Built + pushed: labels print STRAIGHT to a USB Zebra through
+                  Zebra Browser Print (33bc301). VERIFIED at the shop counter
+                  PC: Browser Print sees the GK420d over USB (shows as its
+                  serial 28j180101401), Settings > Tags Test print printed.
+                  !! TWILIO: Luna Azul's Twilio SID / token / number are STILL
+                  LIVE in Eddy's Jewelers (rule 17 test; Eddy: "keep, I'll
+                  handle it"). No customer gets a text without a recorded yes;
+                  reminder EMAILS still go out.
+                  ACTIVE FILES: src/lib/labels/zebra.ts,
+                  src/components/labels/{PrintTagsMenu,ZebraPrinterCard}.tsx,
+                  src/app/(staff)/settings/tags/content.tsx.
+                  RESUME POINT: nothing half-built. Eddy prints a REAL label
+                  to the Zebra (pawn envelope on 3x5 stock, a price tag on
+                  tag stock; calibrate after each roll swap) and reports any
+                  offset / clipping. Ask whether the Twilio test is done
+                  (remove creds + rule 17 history line).
+
+  Session 85 (2026-11-30, saved ~11:40), items 721-726.
+                  Context budget at save: very high (START FRESH).
+                  ONE MIGRATION, APPLIED TO THE LIVE DB, no RLS policy
+                  touched: 0144 (label_templates kind allows 'pawn').
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  Built + pushed: text consent asked on New pawn / New repair
+                  / New layaway (452bbb6, ed4dc78); portal invite + claim
+                  explain a sign-in linked to another customer, a client
+                  login on a staff page goes to /portal (452bbb6); Messages
+                  panel under Collateral on the pawn ticket (ed4dc78); pawn
+                  ENVELOPE label 3x5 + print popup as a list (e9759ec), popup
+                  stays open after the ticket prints (2c3910c); Pawns list sorts
+                  every column (efe1a0f).
+                  !! TWILIO: Luna Azul's Twilio SID / token / number are STILL
+                  LIVE in Eddy's Jewelers (rule 17 test; Eddy: "keep, I'll
+                  handle it"). No customer gets a text without a recorded yes;
+                  reminder EMAILS still go out.
+                  ACTIVE FILES: src/components/pawn/PrintNewTicketPrompt.tsx,
+                  src/app/(staff)/pawn/{page,content}.tsx,
+                  src/lib/labels/{templates,tag-content,scan,resolve,load}.ts,
+                  src/components/comms/TextConsentAsk.tsx,
+                  src/lib/portal/invite.ts, src/proxy.ts, patches/0144.
+                  RESUME POINT: nothing half-built. Ask Eddy whether the Twilio
+                  test is done (remove creds + rule 17 history line). Eddy
+                  prints a pawn envelope on the 3x5 thermal printer (PDF and
+                  ZPL) and checks the new print popup on the next pawn.
+
+  Session 84 (2026-11-30, saved ~10:20), items 712-720.
+                  Context budget at save: high (START FRESH).
+                  FOUR MIGRATIONS, ALL APPLIED TO THE LIVE DB after a
+                  rolled-back dry run each, no RLS policy touched (new tables
+                  have RLS on with NO policy): 0140 (receiving), 0141 (vendor
+                  payables), 0142 (text consent + per-ticket message stop),
+                  0143 (new pawn reminder texts). main == feature/sol-pawn-brief.
+                  Nothing is half-built.
+                  Built + pushed: metal calculator at buying rates (775b655);
+                  Inventory > Receiving wizard + vendors (c8666a2, bef72a8);
+                  vendor terms / payments / what is owed (4cfd25f); text
+                  consent, Stop automatic messages per ticket, Messages panel
+                  on pawn / repair / layaway, pawn reminders with amount to
+                  bring current + months + ticket link (fc58bf6); repair
+                  pickup reminders stop after 3 (20d2a4b). CLAUDE.md rules 38-39.
+                  !! TWILIO: Luna Azul's Twilio SID / token / number are LIVE in
+                  Eddy's Jewelers (Settings > Communications) for a test Eddy
+                  double-confirmed (rule 17). Eddy said "keep, I'll handle it".
+                  Every customer is now text_consent 'not_asked', so no
+                  customer gets a TEXT until a clerk records a yes — but emails
+                  still go to customers with an email on file.
+                  ACTIVE FILES: src/lib/comms/{dispatch,channel,holds,
+                  messages-panel,loan-message-vars,message-roles}.ts,
+                  src/components/comms/{MessagesPanel,TransactionMessages}.tsx,
+                  src/app/(staff)/message-actions.ts,
+                  src/app/api/cron/repair-ready-reminders/route.ts,
+                  src/lib/repair/pickup-reminders.ts, patches/0142-0143.
+                  RESUME POINT: nothing half-built. Ask Eddy whether the Twilio
+                  test is done; when it is, remove the SID / token (Vault) /
+                  number from Eddy's Jewelers and add a rule 17 history line in
+                  CLAUDE.md (like the 11-21 Stripe test). Then Eddy tries the
+                  Messages panel on the live site (record a yes for "Eddy1
+                  Rodriguez1", stop / resume on RT-000002, open a message row).
+
+  Session 83 (2026-11-29, saved ~12:45), items 710-711.
+                  Context budget at save: low.
+                  No migration. main == feature/sol-pawn-brief. Nothing is
+                  half-built.
+                  Built + pushed: header search "See all" for Repairs and POS
+                  (3d150ea); /repair and Sale history now find the customer by
+                  name / phone (repair's old name filter never could); shared
+                  helpers src/lib/search/merge.ts (containsPattern,
+                  mergeNewest) used by /pawn, /repair, /pos/sales, header search.
+                  ACTIVE FILES: src/components/layout/GlobalSearch.tsx,
+                  src/app/(staff)/repair/page.tsx,
+                  src/app/(staff)/pos/sales/{page,content}.tsx,
+                  src/lib/search/{merge,global-search}.ts.
+                  RESUME POINT: nothing half-built. Eddy tries "See all" from
+                  the header search on the live site. Not tried: clicking the
+                  link itself (its target pages were checked directly); Sale
+                  history search past page 20 (capped at 1,000 rows).
+
+  Session 82 (2026-11-28, saved ~17:35), items 708-709.
+                  Context budget at save: moderate.
+                  No migration. main == feature/sol-pawn-brief. Nothing is
+                  half-built.
+                  Built + pushed: menu regrouped (f32b727) — Compliance under
+                  Pawns (has_pawn only now); Collections, 1099 report, Audit
+                  log under System tools. Gem Chase (95834cb), an original
+                  maze-chase game at System tools > Gem Chase (/tools/game),
+                  any staff role, best score per browser.
+                  ACTIVE FILES: src/components/layout/Sidebar.tsx,
+                  src/lib/game/gem-chase.ts (+ .test.ts),
+                  src/app/(staff)/tools/game/{page,content}.tsx,
+                  scripts/smoke-browser.mjs.
+                  RESUME POINT: nothing half-built. Eddy tries the new menu and
+                  Gem Chase on the live site (desktop + phone pad). Not tried:
+                  the phone pad / swipe on a real phone; a full game to level 2
+                  in the browser (covered by the engine tests only).
+
+  Session 81 (2026-11-28, saved ~17:30), item 707.
+                  Context budget at save: high (START FRESH).
+                  ONE MIGRATION, APPLIED TO THE LIVE DB, no RLS policy
+                  touched: 0139 (settings.pos_quick_sale_layout 'row' |
+                  'tiles', default row). main == feature/sol-pawn-brief.
+                  Nothing is half-built.
+                  Built + pushed (122c89f): Settings > Quick sale has a
+                  "Layout on New sale" switch — Row (as before) or Tiles
+                  (big buttons, two across, in a column left of the cart,
+                  above the Customer box). Eddy's Jewelers is on Row (set to
+                  Tiles only for the screenshot, then back).
+                  ACTIVE FILES: src/components/pos/Cart.tsx,
+                  src/app/(staff)/settings/quick-sale/{page,content,actions}.tsx,
+                  src/lib/pos/quick-sale.ts, patches/0139.
+                  RESUME POINT: nothing half-built. Eddy picks the layout he
+                  wants on the live site.
+
+  Session 80 (2026-11-28, saved ~16:55), item 706.
+                  Context budget at save: high (START FRESH).
+                  No migration. main == feature/sol-pawn-brief. Nothing is
+                  half-built.
+                  Built + pushed (4c7daed): the HEADER SEARCH — one box in
+                  the top bar for the whole program (Ctrl+K). 2+ letters open
+                  a panel with tabs POS / Pawns / Repairs / Customers /
+                  Inventory, a count each, rows link to the record, "See all"
+                  for Customers / Pawns / Inventory.
+                  ACTIVE FILES: src/lib/search/global-search.ts,
+                  src/components/layout/GlobalSearch.tsx,
+                  src/app/(staff)/layout.tsx.
+                  RESUME POINT: nothing half-built. Verified in a real
+                  browser: "eddy" (all five tabs), "15668", "813-389" — no
+                  console errors. "eddy" also lists inventory because those
+                  items' brand is "Eddy's Jewelers" (same as the Inventory
+                  list's own search). Not built: "See all" for Repairs / POS
+                  (their list pages search only the ticket / sale number, not
+                  the customer).
+
+  Session 79 (2026-11-28, saved ~14:20), items 698-705.
+                  Context budget at save: high (START FRESH).
+                  THREE MIGRATIONS, ALL APPLIED TO THE LIVE DB after a
+                  rolled-back dry run each, no RLS policy touched (new tables
+                  have RLS on with NO policy): 0136 (bench materials: catalog,
+                  holdings, uses, append-only events ledger + functions), 0137
+                  (repair_material_return_all), 0138 (unaccounted shortfalls:
+                  repair_material_discrepancies, flag / resolve, 'missing' /
+                  'found' events). main == feature/sol-pawn-brief. Nothing is
+                  half-built. CLAUDE.md rule 37 (bench materials).
+                  Built + pushed: My jobs shows every photo of the job and the
+                  tech adds / replaces / captions them; Repair > Bench stock
+                  (issue wire / solder / gold stock by weight at a cost per
+                  gram, weighted average; take back; count; unaccounted box;
+                  write-off totals; history); My jobs: mark a material on a
+                  job, weigh what is left on Stop / switching jobs / Finish
+                  (used = start - end, cost = used x avg $/g); ticket Profit /
+                  loss takes "Bench materials".
+                  ACTIVE FILES: src/app/(staff)/repair/bench-stock/{page,
+                  content,actions}.tsx, src/components/repair/BenchMaterials.tsx,
+                  src/lib/repair/{bench-materials,bench-materials-server}.ts,
+                  src/app/(staff)/repair/my-jobs/{page,content,actions}.tsx,
+                  patches/0136-0138.
+                  RESUME POINT: nothing half-built. Eddy already used Bench
+                  stock live (10kt Wire: issued 20 g, 1 g used on RT-000012,
+                  took back 10 + 5 + 2, flagged 2 g, wrote off 2 g = $260;
+                  Solder 9 g on his bench). Still NOT run end to end by us:
+                  mark -> Stop weigh dialog -> Finish with materials on My
+                  jobs (Eddy did one use on RT-000012, so the weigh path
+                  works live). Known small: two History rows saved in the
+                  same transaction can show in reverse order (same
+                  created_at).
+
+  Session 78 (2026-11-28, saved ~10:30), items 694-697.
+                  Context budget at save: very high (compacted once; START FRESH).
+                  THREE MIGRATIONS, ALL APPLIED TO THE LIVE DB, no RLS policy
+                  touched: 0133 (market data warehouse revived — opt-out flag,
+                  karat TEXT, source_table check, write/remove/search
+                  functions, triggers on loans / collateral / sales /
+                  inventory_items, backfill), 0134 (market_data_set_embeddings
+                  batch write), 0135 (dropped the ivfflat index: exact search).
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  CLAUDE.md rule 36 (market data warehouse).
+                  Built + pushed: Admin > Tenants "Open" / tenant switcher no
+                  longer answer "unauthorized" (switchTenantAction, server
+                  action; /api/tenant/switch removed); /admin/market-data works:
+                  12,701 points (12,690 pawns, 10 sales, 1 buy) all embedded,
+                  defaults Last 365 days + threshold 0.4 + All time.
+                  ACTIVE FILES: src/lib/tenant-switch-action.ts,
+                  src/app/(admin)/admin/market-data/{actions,content}.tsx,
+                  src/lib/market-data/embed.ts,
+                  src/app/api/cron/embed-market-data/route.ts,
+                  patches/0133-0135.
+                  RESUME POINT: nothing half-built. Session 77's live checks
+                  are still owed (RT-000012 Confirm received -> Finish;
+                  drop-off approval; 3x5 envelope label; labor rate) — ask
+                  Eddy. Watch tomorrow that the 15-min embed cron keeps
+                  "Pending embedding" at 0 on Vercel.
+
+  Session 77 (2026-11-27, saved ~18:40), items 681-693.
+                  Context budget at save: very high (compacted once; START FRESH).
+                  FIVE MIGRATIONS, ALL APPLIED TO THE LIVE DB, no RLS policy
+                  touched: 0128 (settings.repair_labor_rate), 0129 (inventory
+                  status 'used_in_repair'), 0130 (repair part takes the item
+                  out of stock + guard + backfill), 0131 (void returns
+                  inventory parts), 0132 (repair item received_* / final_*
+                  weights). main == feature/sol-pawn-brief. Nothing is
+                  half-built. CLAUDE.md rule 35 (repair parts / stock / P&L /
+                  one timer / approval / weigh-in).
+                  Built + pushed (repair): Add part category filter; Profit /
+                  loss on the money card (+ labor = timer hours x rate);
+                  parts take stock (used_in_repair) and come back on remove or
+                  void; parts of a CLOSED ticket added / removed only by owner /
+                  manager with a reason; Technician card shows each tech's
+                  time; repair ticket PDF prints the tracking link as a QR;
+                  3x5 thermal envelope label; Repair > My jobs (tech bench:
+                  Start / Stop, one timer at a time, parts, weigh-in, Finish
+                  -> QA); New repair "quoted and approved at drop-off".
+                  ACTIVE FILES: src/app/(staff)/repair/my-jobs/{page,content,
+                  actions}.tsx, src/app/(staff)/repair/[id]/{actions,content,
+                  page}.tsx, src/app/(staff)/repair/new/{actions,form,
+                  simple-view}.tsx, src/lib/repair/{billing,quote,item-weights,
+                  technicians,part-options}.ts, src/lib/labels/{layout,
+                  tag-content,templates}.ts, src/components/repair/{PartsPanel,
+                  AddPartDialog}.tsx, patches/0128-0132.
+                  RESUME POINT: nothing half-built. Have Eddy try on the live
+                  site: RT-000012 (his running timer) -> Confirm received ->
+                  Finish (ending weight -> QA); open a New repair with every
+                  item priced and "approved at drop-off" checked (should land
+                  Assigned / In progress); print the envelope label on the 3x5
+                  thermal printer; set a labor rate (Settings > Repair stages).
+                  Session 76's LeadsOnline checks are still open (below).
+
+  Session 76 (2026-11-27, saved ~14:10), items 665-680.
+                  Context budget at save: very high (compacted once; START FRESH).
+                  SIX MIGRATIONS, ALL APPLIED TO THE LIVE DB, no existing
+                  policy touched: 0123 (settings LeadsOnline login +
+                  leadsonline_submissions), 0124 (leadsonline_no_transaction_days),
+                  0125 (compliance_log.redeem_by + write-once guard now also
+                  protects reference_number / clerk / redeem_by), 0126
+                  (message_kind pawn_tracking_link), 0127 (loan_public_links +
+                  pawn_tracking_link templates). New tables have RLS ON and
+                  NO policy (service role after the role check).
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  Built + pushed: Sol Pawn app icon; repair drafts list;
+                  repair ticket page redesign; the staff shell fits 390px;
+                  repair items need a work description; LeadsOnline WEB
+                  SERVICE (login in Settings, Send on the police report, Do
+                  Not Buy check at intake, nightly No Transactions Day,
+                  redeem-by date); pawn ticket CUSTOMER PAGE /p/<token>.
+                  LEADSONLINE SANDBOX (store 57434, user eddystest01, Eddy
+                  entered the password in the app): login OK; Do Not Buy
+                  test person FRANK FURTER hits; 6 tickets accepted
+                  (15665-15668, 21668). Transaction Monitor first showed only
+                  the buy; pawn 15667 appeared after "Send again"
+                  (UpdateTransaction). 11/23 set as a no-transactions day.
+                  PT-015668 (Rolex, $10,925.08, OPEN) is Eddy's test pawn with
+                  redeem-by 2026-12-27, sent and accepted.
+                  ACTIVE FILES: src/lib/leadsonline/{soap,client,submit,
+                  do-not-buy,no-transaction-days,no-transaction-plan}.ts,
+                  src/app/(staff)/settings/integrations/leadsonline/*,
+                  src/app/(staff)/reports/police-report/leadsonline-panel.tsx,
+                  src/lib/pawn/{public-ticket,public-link}.ts,
+                  src/app/(public)/p/[token]/*, src/components/pawn/
+                  CustomerLinkPanel.tsx.
+                  RESUME POINT: nothing half-built. Ask Eddy what the
+                  sandbox Transaction Monitor shows for 11/27 (pawn 15668 with
+                  redeem-by 12/27/2026?) and for 11/25 (buy 21668 + pawn
+                  15667). If pawns only show after a second send, tell
+                  LeadsOnline before asking for production credentials.
+                  PT-015668 is a real open ticket: Eddy voids it (then Send
+                  again -> void on the sandbox) when done.
+
+  Session 75 (2026-11-26, saved ~11:30, updated ~12:30),
+                  items 645-664. Later the same day (661-664): Pawned
+                  before piece can be put back; Scan ID inside the New
+                  customer popup; item prices on the printed repair
+                  ticket; per-item price in the Simple repair view (its
+                  labor / materials estimate removed). main == 091c1b5+.
+                  Context budget at save: high (compacted once; START FRESH).
+                  FIVE MIGRATIONS, ALL APPLIED TO THE LIVE DB: 0118
+                  (repair_drafts + 2 staff RLS policies, Eddy approved),
+                  0119 (repair_ticket_photos.line_item_id), 0120 + 0121
+                  (service_type 'nameplate' + its stages), 0122
+                  (repair_ticket_line_items.price). main ==
+                  feature/sol-pawn-brief (bd68965). Nothing is half-built.
+                  Built + pushed: New repair ticket rebuilt like New pawn
+                  (items in popups, browser photo upload, work phrases,
+                  price per item, QR handoff); scanned license with no
+                  customer -> popup -> New customer filled from it; phone
+                  digits find a formatted phone; customer + history on one
+                  row on New pawn / New repair / New sale, Show -> popup.
+                  ACTIVE FILES: src/components/customers/
+                  {CustomerHistoryCard,CustomerPicker,QuickCustomerModal}.tsx,
+                  src/components/repair/RepairItemsList.tsx,
+                  src/app/(staff)/repair/new/{form,actions}.tsx,
+                  src/lib/customers/{search,scan-prefill}.ts.
+                  RESUME POINT: nothing half-built; only tsc / lint / tests /
+                  build ran (and one read-only DB check of the phone search).
+                  Have Eddy try LIVE: 1. New repair ticket: two items with
+                  photos + prices -> opens Quoted; QR to the phone. 2. Scan a
+                  license nobody has -> popup -> Add customer filled. 3. Type
+                  8136475237 in a customer search. 4. Pick a customer on New
+                  pawn / repair / sale -> history card beside / under ->
+                  Show tickets popup. Then the Session 74 list below.
+
+  Session 74 (2026-11-26, saved ~01:40), items 643-644.
+                  Context budget at save: very high (START FRESH).
+                  No migration. main == feature/sol-pawn-brief. Nothing
+                  is half-built. Built + pushed (6211d6a): an item filled
+                  by voice is unconfirmed until the clerk presses Done in
+                  its popup (Issue off + server refuses items_unconfirmed);
+                  a resumed draft / QR handoff now restores EVERY field of
+                  every item (it lost brand, model, serial, marks, stones,
+                  category). CLAUDE.md rule 33.
+                  ACTIVE FILES: src/components/pawn/CollateralItemsList.tsx
+                  (Row.unconfirmed, rowFromDraft, addDraftRow),
+                  src/app/(staff)/pawn/new/form.tsx, src/lib/pawn/
+                  intake-form.ts (hasUnconfirmedItems).
+                  RESUME POINT: have Eddy try live: speak an item -> its
+                  popup opens with the red note; Issue stays off until
+                  Done; save a draft with an unchecked voice item and
+                  resume it (still red; brand / model / stones all back).
+                  His draft 64f555ba was saved before this: its Rolex is
+                  NOT flagged — he checks it by hand. Then the Session 73
+                  list below.
+
+  Session 73 (2026-11-25 -> 11-26, saved ~01:00), items
+                  636-642. Context budget at save: very high (compacted
+                  once; START THE NEXT SESSION FRESH).
+                  ONE MIGRATION, APPLIED TO THE LIVE DB: 0117 (loan_drafts
+                  handoff columns, no policy change). New package: qrcode.
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  Built + pushed: an expired OR missing ID expiry blocks a
+                  pawn / buy (636); watch dial + bezel in Unique marks, and
+                  photos of different items flagged instead of written into
+                  a field (637-638); item popup in steps Photos · Item ·
+                  Stones, one fixed size, whole photos (639-640); QR handoff
+                  of a New pawn ticket to another device (641).
+                  New rule: CLAUDE.md 32 (QR handoff); 26 + 27 updated.
+
+                  ACTIVE FILES (last touched):
+                    src/lib/pawn/draft-handoff.ts  upsert / start / claim
+                    src/app/(staff)/pawn/drafts/handoff-actions.ts
+                    src/components/pawn/DraftHandoff.tsx
+                    src/app/(staff)/pawn/new/{page,form}.tsx
+                    src/components/pawn/CollateralItemsList.tsx  steps
+                    src/components/uploads/PhotoStrip.tsx  large mode
+                    src/lib/customers/pledgor-record.ts  id_expiry
+                    src/lib/ai/prompts.ts + src/lib/pawn/photo-describe.ts
+                    src/proxy.ts + src/app/(auth)/login/form.tsx  next=
+                    patches/0117-loan-draft-handoff.sql
+
+                  RESUME POINT: nothing half-built. Have Eddy try on the
+                  LIVE site (only tsc / lint / tests / build ran):
+                  1. QR handoff: New pawn with a customer -> Continue on
+                     another device -> scan with the iPad (signed in, and
+                     once signed OUT to test the sign-in return) -> ticket
+                     opens there, the computer shows "moved". Keep it here
+                     and an expired code too.
+                  2. Item popup: steps keep one size; Item step scrolls
+                     inside; photos whole; Add item with an empty
+                     description jumps to the field.
+                  3. A customer with no ID expiry -> banner + popup asks for
+                     it; 5,095 customers have none (checked 2026-11-25).
+                  4. Describe from photo on a watch: "Green dial, fluted
+                     bezel"; a chain + a watch photo -> red warning.
+                  Then the Session 72 list below, then PENDING IMMEDIATE.
+
+  Session 72 (2026-11-25, saved ~23:10), items 631-635.
+                  Context budget at save: high (compacted once; start the
+                  next session fresh).
+                  ONE MIGRATION, APPLIED TO THE LIVE DB: 0116
+                  (appraisals.karat NUMERIC(4,2) -> (4,1), 0 rows).
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  Built + pushed: Karat / Purity on the loan calculator +
+                  new appraisal, suggested loan by metal content (631);
+                  Buys list in the side menu, buy print popup, new pawn
+                  ticket -> /pawn?print=<id> with the print popup there
+                  (632); renewed license found by name + DOB, "Put the
+                  new license on file" (633); Complete customer record is
+                  a popup on New pawn / New buy (634).
+
+                  ACTIVE FILES (last touched):
+                    src/components/customers/{CompletePledgorDialog,
+                      PledgorRecordBanner,CustomerPicker}.tsx
+                    src/app/(staff)/customers/pledgor-actions.ts
+                    src/lib/customers/{pledgor-record,picker-search}.ts
+                    src/app/(staff)/buy/{page,content}.tsx  Buys list
+                    src/components/pawn/PrintNewTicketPrompt.tsx
+                    src/app/(staff)/pawn/{page,content}.tsx  ?print=<id>
+                    src/lib/pawn/suggested-loan.ts
+                    patches/0116-appraisal-purity.sql
+
+                  RESUME POINT: nothing half-built. Have Eddy try on the
+                  LIVE site (only tsc / lint / tests / build ran):
+                  1. New pawn ticket: save -> lands on /pawn with "Ticket
+                     saved" popup; Print opens the PDF and locks it.
+                  2. Side menu Pawns > Buys lists buys; a FL purchase opens
+                     the "Purchase saved" popup right away.
+                  3. Pick a customer missing fields -> Complete customer
+                     record popup -> Save clears the banner.
+                  4. Scan his renewed license -> found by name + DOB ->
+                     "Put the new license on file". His 2 records: merge
+                     at /customers/merge (he does it).
+                  5. Calculator / new appraisal: Silver -> 925, 28K refused.
+                  Then the Session 71 list below, then PENDING IMMEDIATE.
+
+  Session 71 (2026-11-25, saved ~18:55), items 617-630.
+                  Context budget at save: high (the conversation was
+                  compacted once; start the next session fresh).
+                  ONE MIGRATION, APPLIED TO THE LIVE DB: 0115 (Florida
+                  purchase on the pawnbroker form: jurisdictions.
+                  purchase_on_form, ticket notice pawn_only, BT-######
+                  buy numbers from counter 'buy_ticket' seeded 21667).
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  Built + pushed: photo viewer everywhere (617-624),
+                  Florida buy = Purchase on the pawn form (623), the AI
+                  reads the weight off a scale (627), Karat / Purity
+                  dropdown that follows the metal on the pawn popup, Buy
+                  outright and inventory (628-629).
+                  New rules: CLAUDE.md 30 (FL purchase) and 31 (purity).
+
+                  ACTIVE FILES (last touched):
+                    src/lib/spot-prices/purity.ts (+ test)  purity rules
+                    src/components/pawn/PurityField.tsx
+                    src/components/pawn/ChoiceOrOther.tsx
+                    src/components/pawn/CollateralItemsList.tsx
+                    src/app/(staff)/buy/new/form.tsx
+                    src/components/inventory/InventoryFormFields.tsx
+                    src/lib/validations/{loan,buy-outright,inventory,purity}.ts
+                    src/lib/buy/record.ts  meltValueAtBuy by content
+                    src/lib/pawn/photo-describe.ts  scale_reading, purity
+                    src/app/(staff)/pawn/new/purchase-actions.ts
+                    src/components/uploads/{PhotoViewer,ItemPhotoThumb}.tsx
+
+                  RESUME POINT: nothing half-built. Have Eddy try on the
+                  LIVE site (only tsc / lint / tests / build ran; no
+                  ticket, buy or inventory item was saved):
+                  1. Pawn popup: Metal Silver -> Purity shows 925 Sterling;
+                     Gold -> Karat 10-24K; type 28 under Other -> red
+                     message, Add item refuses. Description reads
+                     "925 silver chain".
+                  2. Buy outright (non-FL screen) and an inventory item:
+                     the same field; an old item with "14K" opens with
+                     14K picked; saving keeps "14K" / "925".
+                  3. Describe from photo with a photo of the piece ON a
+                     scale -> Weight filled (and a 925 stamp -> Purity).
+                  4. Florida: /buy/new opens New pawn ticket in Purchase
+                     mode; write one test purchase -> BT-021668, print the
+                     form (Purchase checked); then VOID it so the counter
+                     story stays clean (ask Eddy first).
+                  5. The photo popups: ticket, inventory, repair, customer,
+                     buy, layaway, sale, repair pickup signature.
+                  Then the Session 70 list below, then PENDING IMMEDIATE.
+
+  Session 70 (2026-11-25, saved 13:10 and ~14:15), items
+                  608-616. Later today: the AI reads a ring size off a
+                  sizer and a chain length off the tray ruler (folded in
+                  half -> doubled in code) — 615-616. Eddy is building a
+                  black tray with a ruler; check a real tray photo when he
+                  sends one. A "photo could not be read" at 14:00 was a
+                  STALE TAB from before e2aeed9 (old client sends `photo`,
+                  route now wants `photo_paths` -> 400); reload fixes it.
+                  Context budget at save: high (my estimate ~75%; start the
+                  next session fresh).
+                  ONE MIGRATION, APPLIED TO THE LIVE DB: 0114
+                  (loan_collateral_items.extra_photo_paths TEXT[], CHECK <= 5).
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  Built + pushed today: Status column off the Pawn list (608),
+                  HEIC/big photos fitted in the browser + 4 MB server-action
+                  cap (609), "Describe from photo" AI on Sonnet 5.5 (610),
+                  chain length reads "22 in" (611), up to 6 photos per item
+                  on pawn + buy (612), password eye on sign-in (613).
+
+                  ACTIVE FILES (last touched):
+                    src/components/uploads/PhotoStrip.tsx   the photo strip
+                    src/lib/uploads/intake-photos.ts (+ -server, + test)
+                    src/lib/uploads/fit-photo.ts            HEIC -> JPEG
+                    src/components/pawn/CollateralItemsList.tsx
+                    src/app/(staff)/pawn/new/{actions,form,page}.tsx
+                    src/app/(staff)/pawn/[id]/{page,content,actions}.ts(x)
+                    src/app/(staff)/buy/new/{actions,form,page}.tsx
+                    src/app/api/ai/vision/pawn-item/route.ts
+                    src/lib/ai/{prompts,pawn-item-photo,pawn-intake-gate}.ts
+                    src/lib/pawn/photo-describe.ts (+ test)
+                    src/lib/pawn/intake-categories.ts
+                    src/components/ui/PasswordInput.tsx
+                    patches/0114-collateral-extra-photos.sql
+
+                  RESUME POINT: nothing half-built. Have Eddy try on the
+                  LIVE site (none of it was saved through a real ticket —
+                  only local-server browser runs, no ticket/buy issued):
+                  1. New pawn ticket: an item with 3 photos (one HEIC from
+                     his phone), make another the main one, "Describe from
+                     photo", ISSUE it; open the ticket page (all photos show,
+                     tap opens full size). Save a draft with photos and
+                     resume it (photos come back).
+                  2. Buy outright with 2 photos on an item; the item's
+                     inventory page shows both.
+                  3. Confirm ANTHROPIC_API_KEY is set in Vercel (if not,
+                     the button says "not set up yet").
+                  4. Phone login: he got "not attached to any agency" —
+                     NOT a Pawn message (Pawn says "No shop assigned"; his
+                     Pawn account is a superadmin + active owner of Eddy's
+                     Jewelers Corp., checked read-only). Likely the phone
+                     opened Luna Azul. If so: handoff to the Luna Azul
+                     session, not fixed here (lane).
+                  Then PENDING IMMEDIATE.
+
+                  AI COST (measured 2026-11-25 from API usage, Sonnet 5.5,
+                  effort low): 1 photo ~$0.0095 with the system prompt
+                  cached (~$0.018 when the 5-min cache is cold); each extra
+                  photo ~+$0.0055.
+
+                  RULES BELOW — DONE 2026-11-25: now CLAUDE.md rules 28-29:
+                  - Intake photos (pawn + buy) upload from the browser into
+                    <tenant>/intake/<uuid>.<ext> of inventory-photos
+                    (PhotoStrip); forms carry only paths; servers take them
+                    ONLY through confirmIntakePhotos (this tenant + file
+                    exists) before writing anything. Never send photo Files
+                    through a server action again.
+                  - loan_collateral_items.photo_path = main photo; the rest
+                    in extra_photo_paths; read all via allPhotoPaths().
+                  - "Describe from photo": the AI never names a stone
+                    (always Cubic zirconia), never a weight/value/carat;
+                    mapper lib/pawn/photo-describe is the only way its
+                    answer reaches the popup. Model constant in
+                    lib/ai/prompts.ts (PAWN_ITEM_PHOTO_MODEL).
+
+  Session 69 (2026-11-24, ~18:30), item 607 — docs only:
+                  the rules this block listed are now CLAUDE.md critical
+                  rules 24-27. No code, no migration. Context ~15%.
+                  Everything below (Session 68's state, the try-on-live
+                  list, the questions for Eddy) still stands unchanged.
+
+  Session 68 (2026-11-24, ~18:05), items 598-606.
+                  Context budget at save: high (my estimate ~65%).
+                  TWO MIGRATIONS, BOTH APPLIED TO THE LIVE DB: 0112
+                  (loan_events.payment_group_id), 0113
+                  (repair_ticket_events.payment_method + buy_payouts with a
+                  staff READ-only RLS policy Eddy approved).
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  !! THE SHOP STILL RUNS ON xPAWN. Nothing uploads to
+                  LeadsOnline from Pawn. Eddy emailed LeadsOnline for API
+                  access (2026-11-24) — waiting on their answer.
+                  Last worked on: the drawer close (603): loadDrawerCash
+                  counts every cash movement; then closed the May test
+                  drawer (604, no real count) and voided PT-015666 (605).
+                  Earlier: Pay together (600-601), no fee field (602),
+                  name search on Active (599), PT-015665 voided (598).
+
+                  ACTIVE FILES (last touched):
+                    src/lib/pos/drawer-cash.ts (+ test)  the drawer's cash
+                    src/components/pos/DrawerCashBreakdown.tsx
+                    src/app/(staff)/pos/actions.ts  closeRegisterAction
+                    src/app/(staff)/pos/page.tsx, content.tsx
+                    src/lib/reports/daily-register.ts + report screen,
+                      src/app/api/reports/daily-register/{csv,pdf}
+                    src/app/(staff)/buy/new/actions.ts  buy_payouts
+                    src/app/(staff)/repair/[id]/actions.ts  payment_method
+                    src/components/pawn/PayTogetherDialog.tsx
+                    src/components/pawn/RecordPaymentDialog.tsx
+                    src/app/(staff)/pawn/[id]/actions.ts  planPayment /
+                      commitPayment / recordPaymentsAction
+                    src/lib/pawn/payment-choices.ts (moveChoices,
+                      amountForPrincipal), event-log.ts, payment-receipt.ts,
+                      payment-receipt-data.ts
+                    src/app/api/print/loan-payments/[groupId]/route.ts
+                    patches/0112, 0113
+
+                  RESUME POINT: nothing half-built. Next is whatever Eddy
+                  asks. Things to have him try once on the live site (none
+                  were opened in a browser this session — only tsc, lint,
+                  tests, build and read-only live queries):
+                  1. Pay together on two real tickets of one customer: the
+                     dialog, a "Toward principal" amount, "Another date…",
+                     and the combined receipt (Letter + Thermal).
+                  2. A ticket page with a payment + extension: one row.
+                  3. Open a register, take one cash pawn payment, look at
+                     the POS card's cash breakdown, close it, open the Daily
+                     register report (screen, CSV, PDF).
+                  Then PENDING IMMEDIATE.
+
+                  ASSUMPTIONS IN THE DRAWER MATH (tell Eddy if they change):
+                  - Pawn loans are paid out in cash (Pawn does not record
+                    how a loan is handed out).
+                  - Voiding a Pawn-made loan = the customer handed the
+                    principal back that day (cash in).
+
+                  RULES WORTH A /convention — DONE 2026-11-24 (S69): now
+                  CLAUDE.md rules 24-27 (the S66 item-popup rules too):
+                  - Anything that adds up drawer cash goes through
+                    loadDrawerCash (never sum sale_payments + layaway_payments:
+                    layaway payments are in BOTH). A new cash-moving action
+                    must leave a record loadDrawerCash reads.
+                  - Single and multi-ticket pawn payments both go through
+                    planPayment / commitPayment.
+                  - (from S67) a pawn or buy needs missingPledgorFields()
+                    empty; a void of a Pawn-made ticket is a 'pawn_void'
+                    compliance_log row written by a DB trigger.
+                  - CLAUDE.md rule 6 exception (written S67): the legal
+                    pawn ticket is ENGLISH ONLY.
+
+                  TOOLING NOTE: vitest run from the Bash tool fails on
+                  every file ("Cannot read properties of undefined (reading
+                  'config')") because Bash starts in lowercase c:\ and
+                  vitest loads twice. Run vitest from PowerShell
+                  (C:\Users\...). Not a code problem.
+
+  Session 67 (2026-11-24), saved twice (items 576-597): the printed pawn
+                  ticket (English + stamped Spanish copy), complete customer
+                  record before a pawn / buy, Government forms (CBP 5106),
+                  the LeadsOnline upload XML (0108-0111 applied). Eddy has
+                  since done the S67 open items (real ticket printed, test
+                  customer ID fixed, license PDF sent?, LeadsOnline
+                  questions) — he said "1-4 all done" on 2026-11-24; the
+                  license renewal PDF was NOT found in Downloads or the
+                  project, so ask for its path.
+
+  Session 66 (2026-11-23/24), saved THREE times: 00:10
+                  (items 563-564), 00:40 (565-568) and 2026-11-24 01:45
+                  (569-575).
+                  Context budget at the third save: very high (my estimate
+                  ~90%; START THE NEXT SESSION FRESH).
+                  TWO MIGRATIONS, BOTH APPLIED TO THE LIVE DB: 0106, 0107.
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  Last worked on: the New pawn ticket ITEM POPUP, checked
+                  against Fla. Stat. 539.001(8) (2026 edition, read on
+                  leg.state.fl.us on 2026-11-24) — all live:
+                    563  the Principal follows the collateral value
+                    565  the "Pawn loans / New pawn ticket" row is gone
+                    566  an item's details open in a POPUP
+                    567  fields in filling order; the DESCRIPTION WRITES
+                         ITSELF from them
+                    569  METAL VALUE beside Est. value (weight x spot at
+                         the karat x the shop's pay percent), and Est.
+                         value takes it by default
+                    570  jewelry: gender, style, brand / model / serial,
+                         stones in boxes, weight in g or dwt (0106)
+                    572  Color and Style are DROPDOWNS with "Other"
+                    573  tools serial, General brand / model / serial,
+                         size for everything not jewelry (0107); the
+                         description is ALWAYS ENGLISH; the ticket's front
+                         keeps the lending block (continuation sheet);
+                         forfeits carry brand / serial / coating / stones
+
+                  ACTIVE FILES (last touched):
+                    src/components/pawn/CollateralItemsList.tsx  the item
+                      table + the popup (CollateralRow)
+                    src/components/pawn/ChoiceOrOther.tsx  dropdown + Other
+                    src/lib/pawn/item-description.ts   the written description
+                    src/lib/pawn/item-metal-value.ts   metal value
+                    src/lib/pawn/item-options.ts       color / style lists
+                    src/lib/pawn/item-identity.ts      brand / model / serial
+                    src/lib/pawn/stones.ts             stones + printed line
+                    src/lib/pawn/forfeit-inventory.ts  what a forfeit carries
+                    src/lib/pawn/intake-form.ts, src/lib/validations/loan.ts
+                    src/app/(staff)/pawn/new/actions.ts   the save
+                    src/app/(staff)/pawn/[id]/actions.ts  the forfeit copy
+                    src/lib/pdf/PawnTransactionForm.tsx   the printed ticket
+                    src/lib/compliance/police-report/formats/fl-leadsonline.ts
+                    patches/0106, patches/0107
+
+                  RESUME POINT: NOTHING SAVED THROUGH THE NEW FIELDS HAS
+                  BEEN SEEN ON A REAL TICKET. Ask Eddy to issue one real
+                  pawn ticket from the new popup (a jewelry piece with
+                  gender, style, a stone line and weight in dwt) and to
+                  print it; then read that row back (loan_collateral_items:
+                  jewelry_*, stones, gemstone_notes, gemstone_description)
+                  and confirm the printed Style / Gender / Stones cells and
+                  the FLORIDA STATEMENTS at the foot (my sample render
+                  printed the "[PLACEHOLDER ...]" line because it carried
+                  no statements — confirm his real ticket does not). Then
+                  the decisions I made for him, listed in items 569-573.
+                  Then the Session 65 questions below; all still stand.
+
+                  WHAT THE STATUTE SAYS (539.001(8), 2026 edition — I read
+                  the item list (8)(b)2 and (8)(a) only, NOT the whole
+                  form):
+                  - (8)(a): entries "must be typed or written indelibly
+                    and legibly in English". The written description is
+                    English always; the dropdowns SAVE the English word.
+                  - (8)(b)2: a. brand, b. model number, c. serial number,
+                    d. size, e. color, f. precious metal type / weight /
+                    content, g. gemstone description "including the number
+                    of stones", h. firearm details, i. other marks — "if
+                    applicable". Gender and style are NOT in it (they are
+                    xPawn's ItemSex and Style columns).
+                  - (8)(b): "The front of the ... form must include" the
+                    lending terms and statements -> continuation sheet.
+
+                  RULES OF THE NEW CODE (worth a CLAUDE.md rule — Eddy has
+                  not been asked; suggest /convention):
+                  - gemstone_description is COMPOSED, never typed: by
+                    createLoanAction from stones (JSONB) + gemstone_notes
+                    (lib/pawn/stones gemstoneText). Every reader still
+                    reads gemstone_description.
+                  - Brand / model / serial live per category (firearm_*,
+                    electronic_*, tool_*, jewelry_*, general_*). Read them
+                    ONLY through lib/pawn/item-identity itemIdentity().
+                  - The description generator takes its words from the
+                    ENGLISH dictionary (`en`), never from `t`.
+                  - Est. value follows the metal value, and the description
+                    follows the fields, only while the clerk has not typed
+                    their own (estValueAfterChange, descriptionAfterChange).
+                    Every field change must go through CollateralRow's
+                    onChange wrapper.
+
+                  HOW THE ITEM POPUP WORKS (read before touching
+                  CollateralItemsList.tsx):
+                  - It is a native <dialog> opened with showModal(), one
+                    per row, ALWAYS MOUNTED and INSIDE the ticket <form>:
+                    its inputs (and the photo's file input) are what the
+                    form submits. Never move it to a portal, never render
+                    it only while open, never put a display class (flex /
+                    block / grid) on the <dialog> itself — a closed dialog
+                    must stay display:none.
+                  - The file input's "cancel" event bubbles to the dialog's
+                    onCancel; the handler ignores any target but the dialog.
+                  - Enter in a field = "Add item" / "Done". Before 566 it
+                    could submit the whole ticket.
+                  - Every field change goes through CollateralRow's
+                    onChange wrapper, which is what keeps the description
+                    following the fields (descriptionAfterChange).
+
+                  LOOKED AT (headless Chrome through playwright-core, LOCAL
+                  dev server, signed in the way scripts/smoke-browser.mjs
+                  does; no ticket issued, no draft saved; plus sample
+                  tickets rendered to PDF with made-up data and read):
+                  about 165 checks over the night, all passed, no console
+                  error.
+                  NOT VERIFIED: A REAL TICKET SAVED WITH THE NEW FIELDS; a
+                  real FORFEIT (brand / serial / coating / stones into
+                  inventory — unit-tested mapping only); the live deploy;
+                  the screen in Spanish (the staff language is saved on
+                  the profile — I did not flip Eddy's; Spanish words are
+                  unit-tested); the photo upload inside the popup; voice
+                  intake and a resumed draft with the popup; the
+                  continuation sheet on his real printers (duplex order);
+                  a police export file that includes a pawned item's
+                  serial; a phone beyond "nothing runs off the screen".
+
+  Session 65 (2026-11-23), saved 2026-11-23 23:35.
+                  Context budget at save: high (one compaction this session;
+                  my estimate ~85%).
+                  Items 544-562. SIX MIGRATIONS, ALL APPLIED: 0100-0105.
+                  main == feature/sol-pawn-brief. Nothing is half-built.
+                  Last worked on: the pre-save gate — one loader for a
+                  book's loan events, dead helpers out of math.ts.
+
+                  ACTIVE FILES (last touched):
+                    src/lib/pawn/math.ts            the loan math
+                    src/lib/pawn/payment-void.ts    what a void undoes
+                    src/lib/pawn/payment-history.ts payments by period
+                    src/lib/pawn/load-money-events.ts  events of a book
+                    src/lib/jurisdictions/rules.ts  chargeModelOf
+                    src/app/(staff)/pawn/[id]/actions.ts, page.tsx,
+                      content.tsx                   the ticket page
+                    src/app/(staff)/pawn/page.tsx, content.tsx  the list
+                    src/components/pawn/RecordPaymentDialog.tsx
+
+                  RESUME POINT: start by asking Eddy how the new screens
+                  went at the counter (list below). Then the open items in
+                  PENDING. No code is waiting to be finished.
+
+                  HOW A PAWN TICKET IS CHARGED NOW (all in CLAUDE.md rules
+                  18 and 23 — read them before touching math.ts):
+                  - Full periods first, then by the day. The STATE sets the
+                    most (jurisdictions.charge_full_periods, FL = 2); the
+                    SHOP may pick fewer (settings.loan_full_periods, 560).
+                    EDDY'S JEWELERS IS 1: first month flat, then by the
+                    day. I set that from his sentence; he has not confirmed
+                    it. It lowered 9 open tickets by $247.79 in all.
+                  - After a payment toward the loan, later charges are on
+                    the remaining balance (552).
+                  - Interest paid ahead and not used comes off the payoff;
+                    the closing event books it as NEGATIVE interest_paid
+                    (555). Never sum interest_paid with a "> 0" filter.
+                  - Payment and Extend are ONE action (547). The due date
+                    moves from the OLD due date, by periods or to a date
+                    the clerk picks (554); the server prices both.
+                  - Free time: owner / manager; the date moves and the
+                    interest is forgiven (551).
+                  - One payment can be voided: owner / manager, the last
+                    payment only, a reversal row (558).
+                  - Anything that reads loan events to figure a balance
+                    passes LoanMoneyEvent (id, reverses_event_id,
+                    occurred_at required) and, for a whole book, uses
+                    loadLoanMoneyEvents (562).
+
+                  WHAT HAS RUN FOR REAL ON THE LIVE SITE (Eddy, ticket
+                  15551, 2026-11-23): a payment that moved the date
+                  ($80.00), a payoff ($101.00), and BOTH VOIDED at 10:49 PM
+                  — the ticket is open again, due 2026-04-24, owing $181.00.
+                  All four booked right.
+                  NOT YET RUN FOR REAL — ask him: a payment from the list
+                  popup; the receipt offered after a payment; a move to a
+                  picked date; free time; a payoff that gives interest
+                  back; the printed payment history on paper; the "Pawned
+                  before" list on a customer with many pieces; an online
+                  payoff since 0103; anything as a clerk; anything in
+                  Spanish.
+
+                  LOCAL BUILD TRAP: stopping the dev server leaves broken
+                  generated files in .next/dev/types (validator.ts,
+                  routes.d.ts). Delete those two files before tsc / build.
+                  NEVER chain a commit or push after the build with ";" —
+                  check the build's exit code first.
+
+                  STILL ON UTC "TODAY" (found in 546, not fixed): the
+                  dashboard's date, layaways, the repair list and board,
+                  the buy-hold and layaway reminder jobs, "printed on" on
+                  four PDFs.
+
+  Session 64 (2026-11-22/23), saved 2026-11-23 18:50.
+                  Context budget at save: high (my estimate ~80%; two
+                  context compactions happened in this session).
+                  Items 531-543, THREE MIGRATIONS, ALL APPLIED: 0097,
+                  0098, 0099. main == feature/sol-pawn-brief.
+                  ACTIVE FILES (last touched):
+                    src/lib/pdf/PawnTransactionForm.tsx (new ticket front)
+                    src/lib/pdf/PawnTicketPDF.tsx, render-loan-ticket.tsx
+                    scripts/import-xpawn-loans.mjs,
+                    src/lib/imports/xpawn-loans.ts (the import)
+                  RESUME POINT: nothing is half-built. The next move is
+                  Eddy's answer to the charging question below; until
+                  then do not change src/lib/pawn/math.ts.
+                  - THE OLD PAWN BOOK IS IMPORTED (537): 12,782 loans,
+                    65 open. Pawn audit report (539). Loan search by
+                    customer fixed (538). Payment receipts + reprint
+                    (540). Customer history + "pawned before" chips on
+                    New pawn (541).
+                  - The pawn ticket now prints as the Florida
+                    transaction form, after Eddy's photo (542).
+                  - DECISION WAITING ON EDDY: charge by the DAY (Pawn
+                    today) or by the full 30-day PERIOD (his old system
+                    and his paper form). See 537 and 542.
+                  - Online orders keep their tax split and carry it onto
+                    the sale; shipped out of state = exempt 'export'
+                    (535, 0098).
+                  - SALES TAX REPORT at /reports/sales-tax, with CSV and
+                    PDF (533).
+                  - Eddy rang real test sales: 'shop' tax mode and Tax
+                    exempt both work through the API (S-000016,
+                    S-000017).
+                  - The receipt (thermal, letter, PDF) and the sale page
+                    show the tax by tax line (531).
+                  - TAX-EXEMPT SALES: a "Tax exempt" checkbox on New sale
+                    with a reason + certificate number, kept on the sale
+                    and printed on the receipt (532, 0097; CLAUDE.md
+                    rule 20).
+                  - TAX LINES CORRECTED on Eddy's instruction (534): the
+                    "first $" cap moved from FLDOR ($50,000) to
+                    Hillsborough ($5,000). FLDOR 6% now has no cap.
+
+  Session 63 (2026-11-22), saved 2026-11-22 13:15.
+                  Context budget at save: ~65% (my estimate; one context
+                  compaction happened mid-session).
+                  Built and live (main == feature/sol-pawn-brief), items
+                  520-530. FOUR MIGRATIONS, ALL APPLIED: 0093-0096.
+                  - Loyalty settings page translated (520).
+                  - Loyalty / Store credit / Consignment settings forms
+                    no longer reset after a save (521).
+                  - LAYAWAY TERMS: saved plans in Settings, picked in the
+                    New layaway dialog, "Custom" = type by hand (522,
+                    0093).
+                  - Quick "New customer" popup could not save anyone —
+                    fixed; it is now also on the sale form behind a "+"
+                    (523, 524).
+                  - SALES TAX BY DISTRICT: Settings → Sales tax, one line
+                    per tax, total kept in settings.default_tax_rate by a
+                    trigger (524, 0094; CLAUDE.md rule 20).
+                  - PER-ITEM TAX CAP on a tax line; ONE database function
+                    now computes a sale's tax (529, 0095).
+                  - Customer phone / email validated (526).
+                  - Receipt balance large and boxed; layaway list "Due
+                    soon" tab no longer sticks (527, 528).
+                  - CARD READER TIPS, credited to the employee (530,
+                    0096; CLAUDE.md rule 21) — NOT tested against Stripe.
+
+  Session 62 (2026-11-22), items 514-519: fonts self-hosted
+                  (next/font/local), sidebar groups open / close, System
+                  tools group, Communications + Loyalty moved under
+                  /settings, /settings hub translated. No migrations.
+
+  ACTIVE FILE(S):
+    - src/lib/pos/sales-tax.ts (+ .test.ts, -server.ts) — tax lines,
+      quoteSaleTax (mirror of the database), computeCartTotals
+    - patches/0094-tax-rates.sql, 0095-tax-item-cap.sql (sales_tax_quote,
+      sale_create / layaway_create + p_tax_mode, online_order_reserve)
+    - src/components/pos/Cart.tsx; src/app/(staff)/pos/sales/new/
+      {page,form,actions,sale-core}.tsx; src/lib/pos/money.ts;
+      src/lib/validations/pos.ts
+    - src/app/(staff)/settings/sales-tax/* ; settings/layaway-terms/* ;
+      settings/card-reader/{actions,content,page,TipsCard}.tsx
+    - src/lib/pos/layaway-terms.ts (+ test, -server);
+      src/components/pos/LayawayScheduleDialog.tsx; patches/0093
+    - src/lib/pos/{reader,reader-server,card-settle}.ts;
+      src/lib/stripe/terminal.ts; src/app/api/stripe/webhook/route.ts;
+      src/lib/reports/tips.ts; src/app/(staff)/reports/tips/*;
+      patches/0096-reader-tips.sql
+    - src/lib/pos/returns.ts (refund uses the line's own tax);
+      src/lib/pos/receipt-{data,html,thermal}.ts;
+      src/lib/pdf/SaleReceiptPDF.tsx (balance box, tip line)
+    - src/lib/customers/{create,phone,field-errors}.ts;
+      src/lib/validations/customer.ts;
+      src/components/customers/QuickCustomerModal.tsx
+    - src/lib/ui/submit-keeping-values.ts; settings/{loyalty,
+      store-credit,consignment}/content.tsx
+    - src/app/(staff)/pos/layaways/content.tsx (filter tabs)
+    - src/lib/i18n/{en,es}.ts (112 keys added, both languages)
+
+  RESUME POINT:
+    Clean. main == origin/main == feature/sol-pawn-brief at the Session
+    63 checkpoint, nothing in flight, working tree clean. Everything
+    below is built, pushed and deployed; what is left is Eddy's setup
+    and three things nobody has run for real yet.
+
+    WHAT EDDY HAS TO SET UP (the features do nothing until he does):
+      1. Settings → Sales tax: add his tax lines (he named Florida 6% +
+         county 1.5%) and type the per-item cap on the county line. Until
+         then the Tax field on a sale starts at 0, as before.
+      2. Settings → Layaway terms: he already created "90 Days"
+         (default) and "30 Days" himself during the session.
+      3. Card reader tips: blocked on the pawn company's own Stripe key
+         (rule 17) — see Session 60 carry-over below.
+
+    NOT YET RUN FOR REAL (say so before relying on any of it):
+      a. A real sale taxed by the shop's tax lines (p_tax_mode='shop')
+         through the API. Proven in a rolled-back dry run and on screen
+         with the request blocked. The API loads safeupdate (0084); every
+         new UPDATE has a WHERE in the form 0084 used, but the first real
+         capped sale is the first one down that path. If Charge answers
+         "Something went wrong", read the Vercel log line "[pos.money]
+         sale_create" FIRST.
+      b. Opening a layaway from saved terms end to end (the dialog was
+         tested up to the request; Eddy opened L-000002 and L-000003
+         himself, which worked).
+      c. Anything Stripe: tips, the tip Configuration call, the webhook
+         with a tipped charge. See KNOWN ISSUES "CARD READER TIPS".
+
+    HOW THIS SESSION TESTED MONEY CODE WITHOUT TOUCHING LIVE DATA (reuse
+    it): migration SQL + a DO block of test sales + a final RAISE
+    EXCEPTION carrying the results as JSON, sent as ONE request to the
+    Management API. The whole thing rolls back; the numbers come back in
+    the error message. tenant_counters is a table, so sale / layaway
+    numbers roll back too. (The API itself cannot run a rolled-back call:
+    "Prefer: tx=rollback" is ignored.)
+
+    Carried from Session 61: Eddy works the /customers/merge list (53
+    duplicate groups, his own pair first); the Lightspeed import page +
+    the Size / Length field are live but not yet opened in a browser
+    with a real export.
+    Carried from Session 60: Pawn has NO Stripe credentials (RMS keys
+    removed, 493). Card at the counter = card machine only; reader,
+    tips and online checkout wait for the PAWN COMPANY's own Stripe key →
+    Settings → Card reader → "The shop's own Stripe key", then pair or
+    link its reader. Still to ask Eddy: (a) has he got that key;
+    (b) void S-000005 ($10, open) and S-000006 ($5 card-machine test);
+    (c) the rest of the Ledger spec + "From inventory" quick sale test.
+
