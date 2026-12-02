@@ -60,7 +60,15 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 93 (2026-12-01, saved ~22:40 ET), items 785-790.
+  Last session:   Session 93 (2026-12-01, saved ~23:10 ET), items 785-792.
+                  LATEST (791-792): MULTI-STORE step 1 — /all-stores
+                  dashboard + the chain-admin role fix (CLAUDE.md rule 51,
+                  Eddy's decisions A-D there). No migration.
+                  NEXT: step 2 side-by-side reports (rebuild
+                  /reports/cross-shop on loadStoreSnapshot-style paged
+                  queries), then step 3 bring a customer over from a sister
+                  store, step 4 convert Eddy's Jewelers into a chain, step 5
+                  copy setup to a new store.
                   ADMIN CONSOLE like Luna Azul's (fb8e28b): /admin dashboard
                   + AdminSidebar, /admin/landing-pages, /admin/announcements
                   (staff bell + banner + /announcements), /admin/contact,
@@ -1070,6 +1078,27 @@ sessions are there.)
        heap ran out at the TypeScript step). Local prod server: /terms,
        /privacy?lang=es 200 in Spanish, footer mailto from the DB, /admin and
        /announcements → /login when signed out.
+  791. [BUG] CHAIN OWNER SENT TO /no-tenant IN A BRANCH. getCtx() and the
+       proxy read only DIRECT membership, so chain_admin at an HQ who
+       switched into a branch had no role there. Now resolveTenantRole()
+       (src/lib/supabase/tenant-role.ts): own membership, else chain_admin
+       at the shop's HQ — used by getCtx, the proxy (middleware.ts) and
+       switchTenantAction (its copy of the check removed).
+  792. /all-stores — MULTI-STORE DASHBOARD (Luna Azul /portfolio, read
+       only). Plan agreed with Eddy: A each store keeps its own customers
+       (bring over from a sister store = copy), B pawns + layaways stay
+       with their store, C only the superadmin adds stores, D pricing later.
+       loadPortfolioScope(userId): owner / manager memberships + every
+       active branch of an HQ the person is chain_admin at (portfolioStores,
+       pure + test). loadStoreSnapshot per store in ITS timezone, all paged:
+       sales today / month / year (net of returns), open pawns + principal
+       out (lent − principal_paid on open loans via loans!inner), interest
+       this month (raw rows, rule 18), Sol Pawn pawns this month, open
+       repairs, active layaways + balance, pieces for sale. Totals strip +
+       a card per store with "Open this store" (switchTenantAction → full
+       reload). Sidebar "All stores" only for 2+ stores. Live read-only
+       check on Eddy's Jewelers: 66 open pawns, $39,421.48 principal out,
+       ~6 s. tsc / eslint / 1641 tests / build green.
 
 ================================================================================
 PENDING — NEXT UP
@@ -1077,6 +1106,9 @@ PENDING — NEXT UP
 
   IMMEDIATE (do this first next session):
     REMEMBER: the shop still runs on xPawn; production LeadsOnline stays OFF.
+    MULTI-STORE (rule 51): Eddy opens "All stores" (he owns the real shop
+    and the TEST shop, so he sees two cards) and checks the numbers; then
+    build step 2 (side-by-side reports replacing /reports/cross-shop).
     SESSION 93: Eddy opens /admin (dashboard) and clicks through Landing
     pages, Announcements (publish a test one aimed at the TEST shop 1abc8070
     and check the bell + banner there, then delete it), Contact (fill phone /

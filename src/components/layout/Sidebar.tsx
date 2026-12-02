@@ -177,12 +177,15 @@ export function Sidebar({
   tenantRole,
   tenant,
   consignmentEnabled = false,
+  allStores = false,
 }: {
   modules: Modules
   tenantRole: TenantRole | null
   tenant?: Tenant
   /** settings.consignment_enabled — hides the Consignors entry when off. */
   consignmentEnabled?: boolean
+  /** The person runs 2+ stores (loadPortfolioScope) — shows "All stores". */
+  allStores?: boolean
 }) {
   const { t } = useI18n()
   const pathname = usePathname()
@@ -271,6 +274,7 @@ export function Sidebar({
 
   const items: Array<NavItem | NavSection> = [
     // Operations — top-level day-to-day navigation, no section label.
+    { kind: 'item', href: '/all-stores', label: t.nav.allStores, icon: <Storefront size={18} weight="regular" />, visible: allStores },
     { kind: 'item', href: '/dashboard', label: t.nav.dashboard, icon: <House size={18} weight="regular" /> },
     { kind: 'item', href: '/customers', label: t.nav.customers, icon: <Users size={18} weight="regular" /> },
     { kind: 'item', href: '/inventory', label: t.nav.inventory, icon: <Package size={18} weight="regular" />, group: 'inventory' },

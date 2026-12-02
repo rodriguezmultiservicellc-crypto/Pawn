@@ -1,0 +1,46 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@/types/database'
+import type { TenantRole } from '@/types/database-aliases'
+
+/**
+ * The user's role at a shop: their own membership there, else
+ * 'chain_admin' when they are chain_admin at the shop's HQ (the multi-store
+ * model: a chain owner works in every branch without a row per branch).
+ *
+ * ONE resolver for getCtx() (pages, layouts) and the proxy, so a chain
+ * admin who switches into a branch is staff there in both — before this the
+ * proxy and the staff layout only read direct membership and sent them to
+ * /no-tenant. requireRoleInTenant() / switchTenantAction() apply the same
+ * rule.
+ */
+export async function resolveTenantRole(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  tenantId: string,
+): Promise<TenantRole | null> {
+  const { data: direct } = await supabase
+    .from('user_tenants')
+    .select('role')
+    .eq('user_id', userId)
+    .eq('tenant_id', tenantId)
+    .eq('is_active', true)
+    .maybeSingle()
+  if (direct?.role) return direct.role as TenantRole
+
+  const { data: tenant } = await supabase
+    .from('tenants')
+    .select('parent_tenant_id')
+    .eq('id', tenantId)
+    .maybeSingle()
+  if (!tenant?.parent_tenant_id) return null
+
+  const { data: chain } = await supabase
+    .from('user_tenants')
+    .select('role')
+    .eq('user_id', userId)
+    .eq('tenant_id', tenant.parent_tenant_id)
+    .eq('role', 'chain_admin')
+    .eq('is_active', true)
+    .maybeSingle()
+  return chain ? 'chain_admin' : null
+}

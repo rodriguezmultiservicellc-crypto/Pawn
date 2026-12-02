@@ -3,6 +3,7 @@
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { ACTIVE_TENANT_COOKIE } from '@/lib/supabase/middleware'
+import { resolveTenantRole } from '@/lib/supabase/tenant-role'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -28,34 +29,8 @@ export async function switchTenantAction(tenantId: string): Promise<{ ok?: true;
   } = await supabase.auth.getUser()
   if (!user) return { error: 'unauthorized' }
 
-  const { data: direct } = await supabase
-    .from('user_tenants')
-    .select('tenant_id')
-    .eq('user_id', user.id)
-    .eq('tenant_id', tenantId)
-    .eq('is_active', true)
-    .maybeSingle()
-  let allowed = !!direct
-
-  // A chain admin at the parent may open its shops.
-  if (!allowed) {
-    const { data: tenant } = await supabase
-      .from('tenants')
-      .select('parent_tenant_id')
-      .eq('id', tenantId)
-      .maybeSingle()
-    if (tenant?.parent_tenant_id) {
-      const { data: chainAdmin } = await supabase
-        .from('user_tenants')
-        .select('tenant_id')
-        .eq('user_id', user.id)
-        .eq('tenant_id', tenant.parent_tenant_id)
-        .eq('role', 'chain_admin')
-        .eq('is_active', true)
-        .maybeSingle()
-      allowed = !!chainAdmin
-    }
-  }
+  // Own membership, or chain_admin at the shop's HQ — the same rule getCtx uses.
+  const allowed = (await resolveTenantRole(supabase, user.id, tenantId)) !== null
   if (!allowed) return { error: 'forbidden' }
 
   const cookieStore = await cookies()

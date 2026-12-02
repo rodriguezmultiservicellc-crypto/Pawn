@@ -982,6 +982,28 @@ Never kill node processes by image name — always by PID.
       `platform_settings` 'legal_pages' merged over `DEFAULT_LEGAL_CONTENT`
       (`src/lib/legal/content.ts`). The defaults are a starting point —
       counsel reviews before Sol Pawn relies on them.
+
+51. **Several stores, one owner** (Eddy, 2026-12-01, modeled on Luna Azul's
+    /portfolio). Decisions: each store has its OWN customer list (a customer
+    can be brought over from a sister store — a COPY, never a move); pawn
+    tickets and layaways belong to their store only; only the superadmin
+    adds a store; pricing per location is undecided.
+    - A person's role at a shop is `resolveTenantRole()`
+      (`src/lib/supabase/tenant-role.ts`): their own membership, else
+      'chain_admin' when they are chain_admin at the shop's HQ. getCtx, the
+      proxy and switchTenantAction all use it — never read only direct
+      membership again (a chain owner was sent to /no-tenant in a branch).
+    - `/all-stores` is for 2+ stores (owner / manager memberships, or
+      chain_admin at an HQ = all its active branches; the HQ row is not a
+      store). The store list is `loadPortfolioScope(userId)` from the
+      caller's OWN memberships — never the active-store cookie — and only
+      those ids are queried (admin client after that). Each store's
+      numbers use ITS timezone and page past 1,000 rows (`loadStoreSnapshot`,
+      `src/lib/portfolio/`).
+    - Still to build: side-by-side reports (replace `/reports/cross-shop`,
+      which does NOT page past 1,000 rows and counts original principal),
+      bring a customer over from a sister store, convert a standalone shop
+      into a chain, copy setup to a new store.
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

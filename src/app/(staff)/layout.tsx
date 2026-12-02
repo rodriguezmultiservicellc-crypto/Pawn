@@ -17,6 +17,8 @@ import {
   AnnouncementsProvider,
 } from '@/components/announcements/StaffAnnouncements'
 import { loadStaffAnnouncements } from '@/lib/announcements/server'
+import { loadPortfolioScope } from '@/lib/portfolio/server'
+import { PORTFOLIO_MIN_STORES } from '@/lib/portfolio/scope'
 
 const STAFF_ROLES = new Set([
   'owner',
@@ -96,9 +98,14 @@ export default async function StaffLayout({
 
   // Announcements from Sol Pawn live for this shop (patches/0173). The
   // user is staff at ctx.tenantId (checked above).
-  const announcements = ctx.tenantId
-    ? await loadStaffAnnouncements(ctx.tenantId, ctx.userId)
-    : { list: [], readIds: [] }
+  const [announcements, portfolio] = await Promise.all([
+    ctx.tenantId
+      ? loadStaffAnnouncements(ctx.tenantId, ctx.userId)
+      : Promise.resolve({ list: [], readIds: [] }),
+    // Runs 2+ stores → "All stores" in the sidebar (the person's OWN
+    // memberships, never the active-store cookie).
+    loadPortfolioScope(ctx.userId),
+  ])
 
   return (
     <I18nProvider initialLang={initialLang}>
@@ -109,6 +116,7 @@ export default async function StaffLayout({
           tenantRole={ctx.tenantRole}
           tenant={sidebarTenant}
           consignmentEnabled={tenantSettings?.consignment_enabled === true}
+          allStores={portfolio.length >= PORTFOLIO_MIN_STORES}
         />
         {/* min-w-0: a wide page (a table) scrolls inside <main>, it never
             pushes the whole shell past the screen on a phone. */}

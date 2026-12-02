@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { createClient } from './server'
+import { resolveTenantRole } from './tenant-role'
 import type { GlobalRole, TenantRole } from '@/types/database-aliases'
 
 export const ACTIVE_TENANT_COOKIE = 'pawn-active-tenant'
@@ -48,17 +49,10 @@ export async function getCtx(): Promise<UserCtx | null> {
   const tenantId =
     cookieTenantId ?? (profile?.tenant_id as string | null) ?? null
 
-  let tenantRole: TenantRole | null = null
-  if (tenantId) {
-    const { data: ut } = await supabase
-      .from('user_tenants')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('tenant_id', tenantId)
-      .eq('is_active', true)
-      .maybeSingle()
-    tenantRole = (ut?.role as TenantRole) ?? null
-  }
+  // Own membership, else chain_admin at the shop's HQ (resolveTenantRole).
+  const tenantRole: TenantRole | null = tenantId
+    ? await resolveTenantRole(supabase, user.id, tenantId)
+    : null
 
   return {
     userId: user.id,
