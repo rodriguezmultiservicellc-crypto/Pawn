@@ -149,6 +149,7 @@ type ItemRecord = {
   tiktok_url: string | null
   instagram_url: string | null
   is_hidden_from_catalog: boolean | null
+  layaway_allowed: boolean
   consignor_id: string | null
   consignment_commission_pct: number | string | null
   consignment_min_price: number | string | null
@@ -234,6 +235,7 @@ function echoToInventoryFieldValues(
     tiktok_url: s('tiktok_url'),
     instagram_url: s('instagram_url'),
     is_hidden_from_catalog: echo.is_hidden_from_catalog === 'on',
+    layaway_allowed: echo.layaway_allowed === 'on',
     consignor_id: s('consignor_id'),
     consignment_commission_pct: s('consignment_commission_pct'),
     consignment_min_price: s('consignment_min_price'),
@@ -327,6 +329,7 @@ export default function InventoryDetail({
     tiktok_url: item.tiktok_url,
     instagram_url: item.instagram_url,
     is_hidden_from_catalog: item.is_hidden_from_catalog ?? false,
+    layaway_allowed: item.layaway_allowed,
     consignor_id: item.consignor_id,
     consignment_commission_pct: asFieldStr(item.consignment_commission_pct),
     consignment_min_price: asFieldStr(item.consignment_min_price),

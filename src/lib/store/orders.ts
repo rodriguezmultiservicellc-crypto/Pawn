@@ -219,6 +219,8 @@ export type PublicOrder = {
   inCheckout: boolean
   /** A live hold the buyer can still pay (unpaid, not past its time). */
   livePayable: boolean
+  /** 'zelle' = the buyer chose Zelle; the shop waits for the transfer (patches/0170). */
+  paymentChoice: 'zelle' | null
   /** NULL on a live hold until the buyer fills the pay page. */
   fulfillment: 'pickup' | 'ship' | null
   contactName: string | null
@@ -243,7 +245,7 @@ export async function loadOrderByToken(tenantId: string, token: string): Promise
   const admin = createAdminClient()
   const { data: o } = await admin
     .from('online_orders')
-    .select('id, tenant_id, order_number, status, source, live_handle, stripe_session_id, fulfillment, contact_name, language, subtotal, tax_amount, shipping_amount, total, expires_at, paid_at, ready_at, shipped_at, completed_at, carrier, tracking_number')
+    .select('id, tenant_id, order_number, status, source, live_handle, stripe_session_id, fulfillment, contact_name, language, subtotal, tax_amount, shipping_amount, total, expires_at, paid_at, ready_at, shipped_at, completed_at, carrier, tracking_number, payment_choice')
     .eq('tenant_id', tenantId)
     .eq('public_token', token)
     .maybeSingle()
@@ -261,6 +263,7 @@ export async function loadOrderByToken(tenantId: string, token: string): Promise
     source: o.source === 'live' ? 'live' : 'store',
     liveHandle: o.live_handle,
     inCheckout: o.status === 'pending_payment' && !!o.stripe_session_id,
+    paymentChoice: o.payment_choice === 'zelle' ? 'zelle' : null,
     livePayable: o.source === 'live' && o.status === 'pending_payment' && new Date(o.expires_at).getTime() > Date.now(),
     fulfillment: o.fulfillment === 'pickup' || o.fulfillment === 'ship' ? o.fulfillment : null,
     contactName: o.contact_name,

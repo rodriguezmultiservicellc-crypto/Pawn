@@ -6,6 +6,9 @@
  *   holdLiveItem    clerk: live_order_hold (one piece for @handle)
  *   liveCheckout    buyer: forget an abandoned session, live_order_checkout,
  *                   then the same Checkout session the online store opens
+ *   liveChooseZelle buyer: same, but live_order_choose_zelle — no Stripe;
+ *                   the shop waits for the transfer (patches/0170)
+ *   loadShopZelle   the shop's Zelle, for the pay page and the message
  *   loadLiveHolds   the staff screen's list
  */
 
@@ -76,55 +79,14 @@ export async function liveCheckout(input: LiveCheckoutInput): Promise<{ ok: true
     return { ok: false, error: 'stripe_not_connected' }
   }
 
-  const { data: o } = await admin
-    .from('online_orders')
-    .select('id, source, status, stripe_session_id')
-    .eq('tenant_id', input.tenantId)
-    .eq('public_token', input.token)
-    .maybeSingle()
-  if (!o || o.source !== 'live' || o.status !== 'pending_payment') return { ok: false, error: 'order_not_pending' }
+  const closed = await closeEarlierSession(input)
+  if (!closed.ok) return closed
 
-  if (o.stripe_session_id) {
-    try {
-      const prev = await retrieveCheckoutSession({ tenantId: input.tenantId, sessionId: o.stripe_session_id })
-      if (prev.status === 'complete') return { ok: false, error: 'payment_processing' }
-      if (prev.status === 'open') await expireCheckoutSession({ tenantId: input.tenantId, sessionId: prev.id })
-    } catch (err) {
-      console.error('[live.checkout] could not close the earlier session', err)
-      return { ok: false, error: 'generic' }
-    }
-    const { error: detachErr } = await admin.rpc('live_order_detach_session', {
-      p_tenant_id: input.tenantId,
-      p_order_id: o.id,
-      p_session_id: o.stripe_session_id,
-    })
-    if (detachErr) {
-      console.error('[live.checkout] detach', detachErr.message)
-      return { ok: false, error: 'generic' }
-    }
-  }
-
-  const checkoutArgs = {
-    p_tenant_id: input.tenantId,
-    p_token: input.token,
-    p_name: input.name,
-    p_email: input.email,
-    p_phone: input.phone,
-    p_language: input.language,
-    p_fulfillment: input.fulfillment,
-    p_ship_line1: input.address?.line1 ?? null,
-    p_ship_line2: input.address?.line2 ?? null,
-    p_ship_city: input.address?.city ?? null,
-    p_ship_state: input.address?.state ?? null,
-    p_ship_postal: input.address?.postal ?? null,
-  } as unknown as Fns['live_order_checkout']['Args']
-  const { data, error } = await admin.rpc('live_order_checkout', checkoutArgs)
+  const { data, error } = await admin.rpc('live_order_checkout', buyerArgs(input) as unknown as Fns['live_order_checkout']['Args'])
   const priced = data?.[0]
   if (error || !priced) {
     if (error) console.warn('[live.checkout] refused', error.message)
-    const m = error?.message ?? ''
-    if (m.includes('order_not_pending') || m.includes('checkout_in_progress')) return { ok: false, error: 'order_not_pending' }
-    return { ok: false, error: orderError(m) }
+    return { ok: false, error: buyerError(error?.message) }
   }
 
   try {
@@ -147,6 +109,104 @@ export async function liveCheckout(input: LiveCheckoutInput): Promise<{ ok: true
   }
 }
 
+/**
+ * The buyer chose Zelle (patches/0170): same contact / pickup-or-ship /
+ * price-with-tax as card (live_order_choose_zelle runs live_order_checkout),
+ * no Stripe session. An earlier card session is closed first, like Pay.
+ */
+export async function liveChooseZelle(
+  input: LiveCheckoutInput,
+): Promise<{ ok: true } | { ok: false; error: LiveCheckoutError | 'zelle_off' }> {
+  const closed = await closeEarlierSession(input)
+  if (!closed.ok) return closed
+  const { data, error } = await createAdminClient().rpc(
+    'live_order_choose_zelle',
+    buyerArgs(input) as unknown as Fns['live_order_choose_zelle']['Args'],
+  )
+  if (error || !data?.[0]) {
+    if (error) console.warn('[live.zelle] refused', error.message)
+    if (error?.message.includes('zelle_off')) return { ok: false, error: 'zelle_off' }
+    return { ok: false, error: buyerError(error?.message) }
+  }
+  return { ok: true }
+}
+
+function buyerArgs(input: LiveCheckoutInput) {
+  return {
+    p_tenant_id: input.tenantId,
+    p_token: input.token,
+    p_name: input.name,
+    p_email: input.email,
+    p_phone: input.phone,
+    p_language: input.language,
+    p_fulfillment: input.fulfillment,
+    p_ship_line1: input.address?.line1 ?? null,
+    p_ship_line2: input.address?.line2 ?? null,
+    p_ship_city: input.address?.city ?? null,
+    p_ship_state: input.address?.state ?? null,
+    p_ship_postal: input.address?.postal ?? null,
+  }
+}
+
+function buyerError(message: string | undefined): LiveCheckoutError {
+  const m = message ?? ''
+  if (m.includes('order_not_pending') || m.includes('checkout_in_progress')) return 'order_not_pending'
+  return orderError(m)
+}
+
+/**
+ * Before the buyer pays again (card or Zelle): an earlier Checkout session is
+ * made unpayable FIRST (expired at Stripe) and only then forgotten — so no
+ * payment can land on a session the order no longer knows. A session Stripe
+ * says is complete means the payment is on its way: nothing is changed.
+ */
+async function closeEarlierSession(input: {
+  tenantId: string
+  token: string
+}): Promise<{ ok: true } | { ok: false; error: LiveCheckoutError }> {
+  const admin = createAdminClient()
+  const { data: o } = await admin
+    .from('online_orders')
+    .select('id, source, status, stripe_session_id')
+    .eq('tenant_id', input.tenantId)
+    .eq('public_token', input.token)
+    .maybeSingle()
+  if (!o || o.source !== 'live' || o.status !== 'pending_payment') return { ok: false, error: 'order_not_pending' }
+  if (!o.stripe_session_id) return { ok: true }
+
+  try {
+    const prev = await retrieveCheckoutSession({ tenantId: input.tenantId, sessionId: o.stripe_session_id })
+    if (prev.status === 'complete') return { ok: false, error: 'payment_processing' }
+    if (prev.status === 'open') await expireCheckoutSession({ tenantId: input.tenantId, sessionId: prev.id })
+  } catch (err) {
+    console.error('[live.checkout] could not close the earlier session', err)
+    return { ok: false, error: 'generic' }
+  }
+  const { error: detachErr } = await admin.rpc('live_order_detach_session', {
+    p_tenant_id: input.tenantId,
+    p_order_id: o.id,
+    p_session_id: o.stripe_session_id,
+  })
+  if (detachErr) {
+    console.error('[live.checkout] detach', detachErr.message)
+    return { ok: false, error: 'generic' }
+  }
+  return { ok: true }
+}
+
+export type ShopZelle = { recipient: string; name: string | null }
+
+/** The shop's Zelle (Settings → Online store, patches/0170), or null when not offered. */
+export async function loadShopZelle(tenantId: string): Promise<ShopZelle | null> {
+  const { data } = await createAdminClient()
+    .from('settings')
+    .select('zelle_recipient, zelle_name')
+    .eq('tenant_id', tenantId)
+    .maybeSingle()
+  const recipient = data?.zelle_recipient?.trim()
+  return recipient ? { recipient, name: data?.zelle_name?.trim() || null } : null
+}
+
 export type LiveHoldRow = {
   id: string
   orderNumber: string
@@ -160,7 +220,13 @@ export type LiveHoldRow = {
   createdAt: string
   paidAt: string | null
   link: string | null
-  items: Array<{ sku: string; description: string; price: number }>
+  /** The buyer filled the pay page (contact + pickup / shipping): the total includes tax. */
+  buyerReady: boolean
+  /** 'zelle' = the buyer chose Zelle and the shop waits for the transfer (patches/0170). */
+  paymentChoice: 'zelle' | null
+  /** The layaway this hold became (patches/0170). */
+  layaway: { id: string; number: string } | null
+  items: Array<{ sku: string; description: string; price: number; layawayAllowed: boolean }>
 }
 
 /** Live holds of the last `days` days, newest first (staff screen). */
@@ -170,7 +236,7 @@ export async function loadLiveHolds(tenantId: string, days = 14): Promise<LiveHo
   const [{ data: orders }, { data: t }] = await Promise.all([
     admin
       .from('online_orders')
-      .select('id, order_number, live_handle, status, stripe_session_id, contact_name, total, expires_at, created_at, paid_at, public_token')
+      .select('id, order_number, live_handle, status, stripe_session_id, contact_name, contact_email, fulfillment, payment_choice, total, expires_at, created_at, paid_at, public_token, layaway:layaways(id, layaway_number)')
       .eq('tenant_id', tenantId)
       .eq('source', 'live')
       .gte('created_at', since)
@@ -182,14 +248,14 @@ export async function loadLiveHolds(tenantId: string, days = 14): Promise<LiveHo
   const { data: items } = ids.length
     ? await admin
         .from('online_order_items')
-        .select('order_id, sku, description, unit_price, position')
+        .select('order_id, sku, description, unit_price, position, item:inventory_items(layaway_allowed)')
         .in('order_id', ids)
         .order('position')
     : { data: [] }
   const byOrder = new Map<string, LiveHoldRow['items']>()
   for (const i of items ?? []) {
     const list = byOrder.get(i.order_id) ?? []
-    list.push({ sku: i.sku, description: i.description, price: Number(i.unit_price) })
+    list.push({ sku: i.sku, description: i.description, price: Number(i.unit_price), layawayAllowed: i.item?.layaway_allowed === true })
     byOrder.set(i.order_id, list)
   }
   const base = appBaseUrl()
@@ -205,6 +271,9 @@ export async function loadLiveHolds(tenantId: string, days = 14): Promise<LiveHo
     createdAt: o.created_at,
     paidAt: o.paid_at,
     link: t?.public_slug ? `${base}${orderStatusPath(t.public_slug, o.public_token)}` : null,
+    buyerReady: !!o.contact_name && !!o.contact_email && !!o.fulfillment,
+    paymentChoice: o.payment_choice === 'zelle' ? 'zelle' : null,
+    layaway: o.layaway ? { id: o.layaway.id, number: o.layaway.layaway_number ?? '' } : null,
     items: byOrder.get(o.id) ?? [],
   }))
 }

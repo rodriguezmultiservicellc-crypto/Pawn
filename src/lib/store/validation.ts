@@ -38,7 +38,11 @@ export type CheckoutRequest = z.input<typeof checkoutSchema>
 
 /** The live-sale pay page: the pieces are already on the order. */
 export const liveCheckoutSchema = z
-  .object(contactFields)
+  .object({
+    ...contactFields,
+    /** 'zelle' = no card; the shop waits for the transfer (patches/0170). */
+    pay_with: z.enum(['card', 'zelle']).default('card'),
+  })
   .refine(addressWhenShipped, { path: ['address'], message: 'address_required' })
 
 export const cartRefreshSchema = z.object({ itemIds: z.array(z.uuid()).max(10) })

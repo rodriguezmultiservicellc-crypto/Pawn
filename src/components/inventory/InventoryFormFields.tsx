@@ -82,6 +82,7 @@ export type InventoryFieldValues = {
   tiktok_url: string | null
   instagram_url: string | null
   is_hidden_from_catalog: boolean
+  layaway_allowed: boolean
   consignor_id: string | null
   consignment_commission_pct: string | null
   consignment_min_price: string | null
@@ -123,6 +124,7 @@ export function emptyInventoryItem(): InventoryFieldValues {
     tiktok_url: null,
     instagram_url: null,
     is_hidden_from_catalog: false,
+    layaway_allowed: false,
     consignor_id: null,
     consignment_commission_pct: null,
     consignment_min_price: null,
@@ -589,6 +591,19 @@ export function InventoryFormFields({
               appear on the public surface. Use for consigned items under
               negotiation, photo retakes pending, or back-room stock.
             </span>
+          </span>
+        </label>
+        <label className="mt-3 flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            name="layaway_allowed"
+            value="on"
+            defaultChecked={v.layaway_allowed}
+            className="mt-0.5 h-4 w-4 rounded border-border text-gold focus:ring-gold"
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="font-medium text-foreground">{t.inventory.layawayAllowed}</span>
+            <span className="text-xs text-muted">{t.inventory.layawayAllowedHelp}</span>
           </span>
         </label>
         <div className="mt-3">

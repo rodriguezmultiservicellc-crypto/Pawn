@@ -25,6 +25,8 @@ export function CheckoutForm({
   fulfillment,
   onFulfillment,
   className,
+  submitLabel,
+  beforeSubmit,
 }: {
   store: PublicStore
   endpoint: string
@@ -32,6 +34,10 @@ export function CheckoutForm({
   fulfillment: 'pickup' | 'ship'
   onFulfillment: (f: 'pickup' | 'ship') => void
   className?: string
+  /** Replaces "Pay" (live pay page: "Continue with Zelle"). */
+  submitLabel?: string
+  /** Above the button (live pay page: Card / Zelle). */
+  beforeSubmit?: React.ReactNode
 }) {
   const { t, lang } = useI18n()
   const s = t.store
@@ -131,6 +137,8 @@ export function CheckoutForm({
         </fieldset>
       ) : null}
 
+      {beforeSubmit}
+
       {error ? <p className="text-sm text-danger">{error}</p> : null}
 
       <button
@@ -139,14 +147,14 @@ export function CheckoutForm({
         className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 py-3 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg disabled:opacity-50"
       >
         <LockSimple size={16} weight="bold" />
-        {paying ? s.paying : s.pay}
+        {paying ? s.paying : (submitLabel ?? s.pay)}
       </button>
       <p className="text-xs text-muted">{s.payNote}</p>
     </form>
   )
 }
 
-function Choice({ checked, onChange, title, help }: { checked: boolean; onChange: () => void; title: string; help: string }) {
+export function Choice({ checked, onChange, title, help }: { checked: boolean; onChange: () => void; title: string; help: string }) {
   return (
     <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${checked ? 'border-blue bg-blue/5' : 'border-border'}`}>
       <input type="radio" checked={checked} onChange={onChange} className="mt-1" />

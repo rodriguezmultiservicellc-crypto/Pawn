@@ -253,6 +253,10 @@ const inventoryItemBaseSchema = z.object({
   is_hidden_from_catalog: z
     .preprocess((v) => v === 'on' || v === true || v === 'true', z.boolean())
     .default(false),
+  /** May go on layaway from a live sale (patches/0170). */
+  layaway_allowed: z
+    .preprocess((v) => v === 'on' || v === true || v === 'true', z.boolean())
+    .default(false),
 
   // ── Consignment (patches/0054). Only meaningful when source='consigned'.
   consignor_id: optionalUuid,

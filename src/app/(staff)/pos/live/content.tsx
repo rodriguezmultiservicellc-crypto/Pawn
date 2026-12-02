@@ -4,8 +4,10 @@ import { Fragment, useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
+  Bank,
   Barcode,
   Broadcast,
+  CalendarCheck,
   ChatText,
   CheckCircle,
   Copy,
@@ -22,7 +24,21 @@ import { formatMoney } from '@/lib/format/money'
 import { absoluteTimestamp } from '@/lib/format/datetime'
 import { ORDER_STATUS_TONE } from '@/components/store/order-status'
 import type { LiveHoldRow } from '@/lib/store/live-orders'
-import { holdLiveItemAction, lookupLiveItemAction, releaseLiveHoldAction, type LiveItem } from './actions'
+import CustomerPicker from '@/components/customers/CustomerPicker'
+import type { PickerCustomerResult } from '@/lib/customers/picker-search'
+import { LayawayScheduleDialog, type LayawayScheduleSubmit } from '@/components/pos/LayawayScheduleDialog'
+import { Footer, Modal } from '@/components/pos/Modal'
+import { initialLayawayTerm, type LayawayTerm } from '@/lib/pos/layaway-terms'
+import { quoteSaleTax, type TaxRate } from '@/lib/pos/sales-tax'
+import { fractionToPercent } from '@/lib/format/money'
+import {
+  holdLiveItemAction,
+  liveToLayawayAction,
+  lookupLiveItemAction,
+  releaseLiveHoldAction,
+  zelleReceivedAction,
+  type LiveItem,
+} from './actions'
 
 const inputCls =
   'w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue focus:outline-none'
@@ -33,6 +49,11 @@ export default function LiveSaleContent({
   checkoutReady,
   shopName,
   storeUrl,
+  zelleOn,
+  layawayTerms,
+  canEditLayawayTerms,
+  timezone,
+  taxRates,
 }: {
   holds: LiveHoldRow[]
   holdHours: number
@@ -41,6 +62,14 @@ export default function LiveSaleContent({
   shopName: string
   /** The shop's online store (catalog), or null when it is not public. */
   storeUrl: string | null
+  /** The shop takes Zelle (Settings → Online store, patches/0170). */
+  zelleOn: boolean
+  /** Active saved layaway terms (a hold may become a layaway, patches/0170). */
+  layawayTerms: LayawayTerm[]
+  canEditLayawayTerms: boolean
+  timezone: string
+  /** The shop's active tax lines: the layaway total is shown with its tax. */
+  taxRates: TaxRate[]
 }) {
   const { t } = useI18n()
   const l = t.liveSale
@@ -59,6 +88,13 @@ export default function LiveSaleContent({
   // "Send" opens a row under the hold: the buyer's phone + Text / WhatsApp.
   const [sendingId, setSendingId] = useState<string | null>(null)
   const [sendPhone, setSendPhone] = useState('')
+  // "Layaway": pick the customer, then the terms (LayawayScheduleDialog).
+  const [layawayFor, setLayawayFor] = useState<LiveHoldRow | null>(null)
+  const [layawayCustomer, setLayawayCustomer] = useState<PickerCustomerResult | null>(null)
+  const [layawayStep, setLayawayStep] = useState<'customer' | 'terms'>('customer')
+  const finishErrors = l.finishErrors as Record<string, string>
+  const posErrors = t.pos.errors as Record<string, string>
+  const defaultTerm = initialLayawayTerm(layawayTerms)
 
   // Paid holds show up without a reload while the live runs.
   useEffect(() => {
@@ -126,6 +162,59 @@ export default function LiveSaleContent({
       router.refresh()
     })
   }
+
+  const zelleReceived = (row: LiveHoldRow) => {
+    if (!row.buyerReady) {
+      setMsg({ ok: false, text: l.zelleNeedsBuyer })
+      return
+    }
+    const ref = window.prompt(
+      l.zelleReceivedPrompt.replace('{total}', formatMoney(row.total)).replace('{number}', row.orderNumber),
+      '',
+    )
+    if (ref === null) return
+    setMsg(null)
+    start(async () => {
+      const r = await zelleReceivedAction(row.id, ref)
+      setMsg(r.ok ? { ok: true, text: l.zelleDone.replace('{number}', row.orderNumber) } : { ok: false, text: finishErrors[r.error] ?? finishErrors.generic })
+      router.refresh()
+    })
+  }
+
+  const openLayaway = (row: LiveHoldRow) => {
+    setMsg(null)
+    setLayawayFor(row)
+    setLayawayCustomer(null)
+    setLayawayStep('customer')
+  }
+
+  const submitLayaway = async (p: LayawayScheduleSubmit): Promise<{ error?: string; ok?: boolean }> => {
+    if (!layawayFor || !layawayCustomer) return { error: finishErrors.generic }
+    const r = await liveToLayawayAction({
+      orderId: layawayFor.id,
+      customerId: layawayCustomer.id,
+      schedule_kind: p.schedule_kind,
+      down_payment: p.down_payment,
+      down_payment_method: p.down_payment_method as 'cash' | 'card' | 'check' | 'transfer' | 'other',
+      first_payment_due: p.first_payment_due,
+      final_due_date: p.final_due_date,
+      cancellation_fee_pct: p.cancellation_fee_pct,
+      layaway_term_id: p.layaway_term_id,
+    })
+    if (!r.ok) return { error: finishErrors[r.error] ?? posErrors[r.error] ?? finishErrors.generic }
+    setLayawayFor(null)
+    router.push(`/pos/layaways/${r.layawayId}?print=1`)
+    return { ok: true }
+  }
+
+  /** The hold's total as a layaway: the held prices with the shop's tax (sales_tax_quote mirror). */
+  const layawayTotalOf = (row: LiveHoldRow) => {
+    const subtotal = row.items.reduce((a, i) => a + i.price, 0)
+    const tax = quoteSaleTax(row.items.map((i) => ({ quantity: 1, lineTotal: i.price })), 0, taxRates).tax
+    return Math.round((subtotal + tax) * 100) / 100
+  }
+
+  const layawayOk = (row: LiveHoldRow) => row.items.length > 0 && row.items.every((i) => i.layawayAllowed)
 
   const waiting = holds.filter((h) => h.status === 'pending_payment')
   const rest = holds.filter((h) => h.status !== 'pending_payment')
@@ -238,21 +327,67 @@ export default function LiveSaleContent({
 
       {holdTable(l.waiting, waiting, l.emptyWaiting)}
       {holdTable(l.recent, rest, l.emptyRecent)}
+
+      {layawayFor && layawayStep === 'customer' ? (
+        <Modal title={l.layawayCustomerTitle.replace('{handle}', layawayFor.handle)} onClose={() => setLayawayFor(null)}>
+          <p className="mb-3 text-sm text-muted">{l.layawayCustomerHelp}</p>
+          <CustomerPicker name="customer_id" required autoFocus onChange={setLayawayCustomer} />
+          <Footer>
+            <button
+              type="button"
+              onClick={() => setLayawayFor(null)}
+              className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground hover:bg-background"
+            >
+              {l.layawayCancel}
+            </button>
+            <button
+              type="button"
+              disabled={!layawayCustomer}
+              onClick={() => setLayawayStep('terms')}
+              className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-50"
+            >
+              {l.layawayNext}
+            </button>
+          </Footer>
+        </Modal>
+      ) : null}
+
+      {layawayFor && layawayStep === 'terms' && layawayCustomer ? (
+        <LayawayScheduleDialog
+          customerId={layawayCustomer.id}
+          total={layawayTotalOf(layawayFor)}
+          terms={layawayTerms}
+          canEditTerms={canEditLayawayTerms}
+          timezone={timezone}
+          onClose={() => setLayawayFor(null)}
+          onSubmit={submitLayaway}
+        />
+      ) : null}
     </div>
   )
 
   /** Phone + Text / WhatsApp: opens the shop phone's own app, message written (lib/store/live-share). */
   function sendRow(r: LiveHoldRow, link: string) {
     const digits = sharePhoneDigits(sendPhone)
-    const body = liveShareMessage(
-      {
-        en: en.liveSale.shareMessage,
-        es: es.liveSale.shareMessage,
-        storeEn: en.liveSale.shareStoreLine,
-        storeEs: es.liveSale.shareStoreLine,
-      },
-      { shop: shopName, number: r.orderNumber, total: formatMoney(r.total), link, store: storeUrl },
-    )
+    // Pay link; Zelle when the shop takes it; layaway when every piece may
+    // go on layaway (inventory "Layaway OK"); the online store when public.
+    const pick = (k: 'shareMessage' | 'shareZelleLine' | 'shareLayawayLine' | 'shareLayawayLineNoTerms' | 'shareStoreLine') => ({
+      en: en.liveSale[k],
+      es: es.liveSale[k],
+    })
+    const lines = [pick('shareMessage')]
+    if (zelleOn) lines.push(pick('shareZelleLine'))
+    if (layawayOk(r)) lines.push(pick(defaultTerm ? 'shareLayawayLine' : 'shareLayawayLineNoTerms'))
+    if (storeUrl) lines.push(pick('shareStoreLine'))
+    const body = liveShareMessage(lines, {
+      shop: shopName,
+      number: r.orderNumber,
+      total: formatMoney(r.total),
+      link,
+      store: storeUrl ?? '',
+      down: defaultTerm ? fractionToPercent(defaultTerm.down_payment_pct) : '',
+      days: defaultTerm ? String(defaultTerm.term_days) : '',
+    })
     const btn =
       'inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-sm font-semibold'
     const off = 'pointer-events-none border-border text-muted opacity-50'
@@ -351,6 +486,14 @@ export default function LiveSaleContent({
                       <span className={`inline-block rounded-full border px-2 py-0.5 text-xs ${ORDER_STATUS_TONE[r.status] ?? ''}`}>
                         {r.inCheckout ? l.paying : statuses[r.status] ?? r.status}
                       </span>
+                      {r.status === 'pending_payment' && r.paymentChoice === 'zelle' && !r.inCheckout ? (
+                        <span className="mt-1 block text-xs font-semibold text-info">{l.zelleChosen}</span>
+                      ) : null}
+                      {r.layaway ? (
+                        <Link href={`/pos/layaways/${r.layaway.id}`} className="mt-1 block text-xs font-semibold text-blue hover:text-blue-2">
+                          {l.movedToLayaway.replace('{number}', r.layaway.number)}
+                        </Link>
+                      ) : null}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 text-right">
                       {r.status === 'pending_payment' ? (
@@ -374,6 +517,28 @@ export default function LiveSaleContent({
                             className="inline-flex items-center gap-1 rounded-xl border border-border px-2 py-1 text-xs font-semibold text-foreground hover:border-blue disabled:opacity-50"
                           >
                             <PaperPlaneTilt size={14} /> {l.send}
+                          </button>{' '}
+                          {zelleOn ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => zelleReceived(r)}
+                                disabled={pending || r.inCheckout}
+                                title={r.buyerReady ? undefined : l.zelleNeedsBuyer}
+                                className="inline-flex items-center gap-1 rounded-xl border border-border px-2 py-1 text-xs font-semibold text-foreground hover:border-blue disabled:opacity-50"
+                              >
+                                <Bank size={14} /> {l.zelleReceived}
+                              </button>{' '}
+                            </>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() => openLayaway(r)}
+                            disabled={pending || r.inCheckout || !layawayOk(r)}
+                            title={layawayOk(r) ? undefined : l.toLayawayNotAllowed}
+                            className="inline-flex items-center gap-1 rounded-xl border border-border px-2 py-1 text-xs font-semibold text-foreground hover:border-blue disabled:opacity-50"
+                          >
+                            <CalendarCheck size={14} /> {l.toLayaway}
                           </button>{' '}
                           <button
                             type="button"

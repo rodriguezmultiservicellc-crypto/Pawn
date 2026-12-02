@@ -39,6 +39,8 @@ describe('storeSettingsSchema', () => {
     online_order_max: '2500',
     online_reservation_minutes: '30',
     live_hold_hours: '48',
+    zelle_recipient: '  ',
+    zelle_name: '',
     store_return_policy_en: '',
     store_return_policy_es: '',
     store_shipping_policy_en: '',
@@ -56,6 +58,10 @@ describe('storeSettingsSchema', () => {
     expect(patch.store_tagline_en).toBe('Fine jewelry')
     expect(patch.store_accent_color).toBeNull()
     expect('tax_rate_pct' in patch).toBe(false)
+    // A blank Zelle = Zelle not offered (patches/0170).
+    expect(patch.zelle_recipient).toBeNull()
+    expect(storeSettingsSchema.parse({ ...base, zelle_recipient: ' pay@shop.com ' }).zelle_recipient).toBe('pay@shop.com')
+    expect(storeSettingsSchema.safeParse({ ...base, zelle_recipient: 'ab' }).success).toBe(false)
   })
   it('refuses a store with no way to deliver, a short hold and a bad color', () => {
     expect(storeSettingsSchema.safeParse({ ...base, online_pickup_enabled: false }).success).toBe(false)

@@ -3310,6 +3310,7 @@ export type Database = {
           is_hidden_from_catalog: boolean
           jewelry_size: string | null
           karat: string | null
+          layaway_allowed: boolean
           legacy_code: string | null
           list_price: number | null
           location: Database["public"]["Enums"]["inventory_location"]
@@ -3376,6 +3377,7 @@ export type Database = {
           is_hidden_from_catalog?: boolean
           jewelry_size?: string | null
           karat?: string | null
+          layaway_allowed?: boolean
           legacy_code?: string | null
           list_price?: number | null
           location?: Database["public"]["Enums"]["inventory_location"]
@@ -3441,6 +3443,7 @@ export type Database = {
           is_hidden_from_catalog?: boolean
           jewelry_size?: string | null
           karat?: string | null
+          layaway_allowed?: boolean
           legacy_code?: string | null
           list_price?: number | null
           location?: Database["public"]["Enums"]["inventory_location"]
@@ -5807,9 +5810,11 @@ export type Database = {
           fulfillment: string | null
           id: string
           language: string
+          layaway_id: string | null
           live_handle: string | null
           order_number: string
           paid_at: string | null
+          payment_choice: string | null
           picked_up_by_name: string | null
           pickup_id_check: string | null
           pickup_signature_path: string | null
@@ -5856,9 +5861,11 @@ export type Database = {
           fulfillment?: string | null
           id?: string
           language?: string
+          layaway_id?: string | null
           live_handle?: string | null
           order_number: string
           paid_at?: string | null
+          payment_choice?: string | null
           picked_up_by_name?: string | null
           pickup_id_check?: string | null
           pickup_signature_path?: string | null
@@ -5904,9 +5911,11 @@ export type Database = {
           fulfillment?: string | null
           id?: string
           language?: string
+          layaway_id?: string | null
           live_handle?: string | null
           order_number?: string
           paid_at?: string | null
+          payment_choice?: string | null
           picked_up_by_name?: string | null
           pickup_id_check?: string | null
           pickup_signature_path?: string | null
@@ -5945,6 +5954,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "online_orders_layaway_id_fkey"
+            columns: ["layaway_id"]
+            isOneToOne: false
+            referencedRelation: "layaways"
             referencedColumns: ["id"]
           },
           {
@@ -7950,6 +7966,8 @@ export type Database = {
           twilio_whatsapp_from: string | null
           twilio_whatsapp_number: string | null
           updated_at: string
+          zelle_name: string | null
+          zelle_recipient: string | null
         }
         ComputedFields: never
         Insert: {
@@ -8033,6 +8051,8 @@ export type Database = {
           twilio_whatsapp_from?: string | null
           twilio_whatsapp_number?: string | null
           updated_at?: string
+          zelle_name?: string | null
+          zelle_recipient?: string | null
         }
         Update: {
           abandoned_repair_days?: number
@@ -8115,6 +8135,8 @@ export type Database = {
           twilio_whatsapp_from?: string | null
           twilio_whatsapp_number?: string | null
           updated_at?: string
+          zelle_name?: string | null
+          zelle_recipient?: string | null
         }
         Relationships: [
           {
@@ -10605,6 +10627,27 @@ export type Database = {
           o_total: number
         }[]
       }
+      live_order_choose_zelle: {
+        Args: {
+          p_email: string
+          p_fulfillment: string
+          p_language: string
+          p_name: string
+          p_phone: string
+          p_ship_city?: string
+          p_ship_line1?: string
+          p_ship_line2?: string
+          p_ship_postal?: string
+          p_ship_state?: string
+          p_tenant_id: string
+          p_token: string
+        }
+        Returns: {
+          o_order_id: string
+          o_order_number: string
+          o_total: number
+        }[]
+      }
       live_order_detach_session: {
         Args: { p_order_id: string; p_session_id: string; p_tenant_id: string }
         Returns: boolean
@@ -10623,6 +10666,41 @@ export type Database = {
           o_joined: boolean
           o_order_id: string
           o_order_number: string
+        }[]
+      }
+      live_order_to_layaway: {
+        Args: {
+          p_cancellation_fee: number
+          p_customer_id: string
+          p_down_method: Database["public"]["Enums"]["payment_method"]
+          p_down_payment: number
+          p_final_due_date: string
+          p_first_payment_due: string
+          p_order_id: string
+          p_register_session_id: string
+          p_schedule_kind: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: {
+          o_completed: boolean
+          o_layaway_id: string
+          o_layaway_number: string
+          o_sale_id: string
+          o_total: number
+        }[]
+      }
+      live_order_zelle_received: {
+        Args: {
+          p_order_id: string
+          p_reference: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: {
+          o_customer_id: string
+          o_sale_id: string
+          o_total: number
         }[]
       }
       loan_apply_online_payment: {
@@ -10799,6 +10877,20 @@ export type Database = {
           o_order_id: string
           o_order_number: string
           o_total: number
+        }[]
+      }
+      online_order_settle: {
+        Args: {
+          p_extra_note: string
+          p_method: Database["public"]["Enums"]["payment_method"]
+          p_order_id: string
+          p_pi: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: {
+          o_customer_id: string
+          o_sale_id: string
         }[]
       }
       online_order_sweep: { Args: Record<PropertyKey, never>; Returns: number }

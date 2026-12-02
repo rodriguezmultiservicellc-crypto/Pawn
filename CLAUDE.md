@@ -821,6 +821,17 @@ Never kill node processes by image name — always by PID.
     (`src/lib/store/live-share.ts`). The clerk presses Send; Sol Pawn sends
     nothing and stores no phone, so rule 39 (what the SYSTEM sends) is not
     involved. Never route it through Twilio without a recorded yes.
+    **The winner may pay by Zelle or take a layaway** (patches/0170; Eddy,
+    2026-12-01). The message adds a Zelle line when `settings.zelle_recipient`
+    is set and a layaway line when every piece has
+    `inventory_items.layaway_allowed`. On the pay page Zelle runs
+    `live_order_choose_zelle` (= `live_order_checkout`, no Stripe) and shows
+    the total with tax + where to send it; the clerk's "Zelle received" runs
+    `live_order_zelle_received`. Every paid online order — card webhook or
+    Zelle — becomes a sale ONLY through `online_order_settle()` (tender
+    'transfer' noted "Zelle …" for Zelle; not drawer cash). "Layaway" =
+    `live_order_to_layaway`: releases the hold and calls `layaway_create`
+    in the same transaction (held prices, shop tax, open register).
 
 43. **The gun log (FFL A&D book) is written by the database only**
     (patches/0153-0154; Eddy, 2026-11-30, built before the shop holds an

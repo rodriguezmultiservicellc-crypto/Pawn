@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { fetchPublicStore, fetchPublicTenant } from '@/lib/tenant-resolver'
-import { cancelPendingByToken, loadOrderByToken } from '@/lib/store/orders'
+import { cancelPendingByToken, loadOrderByToken, orderStatusPath } from '@/lib/store/orders'
+import { loadShopZelle } from '@/lib/store/live-orders'
 import OrderStatusContent from './content'
-import LivePayContent from './live-pay'
+import LivePayContent, { LiveZelleWaiting } from './live-pay'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } }
  */
 export default async function OrderStatusPage(props: {
   params: Promise<{ slug: string; token: string }>
-  searchParams: Promise<{ paid?: string; cancelled?: string }>
+  searchParams: Promise<{ paid?: string; cancelled?: string; card?: string }>
 }) {
   const [{ slug, token }, sp] = await Promise.all([props.params, props.searchParams])
   const tenant = await fetchPublicTenant(slug)
@@ -29,8 +30,22 @@ export default async function OrderStatusPage(props: {
   // A live-sale hold not paid yet: the buyer's pay page (patches/0152).
   // Back from Stripe with ?paid=1 it shows "confirming" like any order.
   if (order.livePayable && sp.paid !== '1') {
-    const store = await fetchPublicStore(tenant.id)
-    if (store?.checkoutEnabled) return <LivePayContent tenant={tenant} store={store} order={order} token={token} />
+    const [store, zelle] = await Promise.all([fetchPublicStore(tenant.id), loadShopZelle(tenant.id)])
+    // Chose Zelle (patches/0170) and priced: how to send it, unless they
+    // switch to card (?card=1) or a card payment is open.
+    if (zelle && order.paymentChoice === 'zelle' && order.contactName && !order.inCheckout && sp.card !== '1') {
+      return (
+        <LiveZelleWaiting
+          tenant={tenant}
+          order={order}
+          zelle={zelle}
+          cardHref={`${orderStatusPath(slug, token)}?card=1`}
+        />
+      )
+    }
+    if (store?.checkoutEnabled) {
+      return <LivePayContent tenant={tenant} store={store} order={order} token={token} zelle={zelle} />
+    }
   }
 
   return <OrderStatusContent tenant={tenant} order={order} justPaid={sp.paid === '1'} />

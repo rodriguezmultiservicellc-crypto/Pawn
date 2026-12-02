@@ -63,6 +63,20 @@ export default function StoreSettingsContent({
       {help ? <span className="block text-xs text-muted">{help}</span> : null}
     </label>
   )
+  const line = (k: 'zelle_recipient' | 'zelle_name', label: string, help: string, max: number) => (
+    <label className="block space-y-1 text-sm">
+      <span className="font-semibold text-foreground">{label}</span>
+      <input
+        type="text"
+        maxLength={max}
+        disabled={!canEdit}
+        value={String(v[k] ?? '')}
+        onChange={(e) => set(k, e.target.value)}
+        className={inputCls}
+      />
+      <span className="block text-xs text-muted">{help}</span>
+    </label>
+  )
   const area = (k: keyof StoreSettingsInput, label: string) => (
     <label className="block space-y-1 text-sm">
       <span className="font-semibold text-foreground">{label}</span>
@@ -123,6 +137,10 @@ export default function StoreSettingsContent({
           {num('online_order_max', s.orderMax, s.orderMaxHelp)}
           {num('online_reservation_minutes', s.reservation, s.reservationHelp, '1')}
           {num('live_hold_hours', s.liveHold, s.liveHoldHelp, '1')}
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {line('zelle_recipient', s.zelleRecipient, s.zelleRecipientHelp, 120)}
+          {line('zelle_name', s.zelleName, s.zelleNameHelp, 80)}
         </div>
       </section>
 

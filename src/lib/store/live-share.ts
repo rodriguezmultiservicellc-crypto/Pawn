@@ -40,21 +40,15 @@ export function whatsappHref(digits: string, body: string): string {
 
 /**
  * The message, in English AND Spanish (rule 6: the buyer has no language
- * on file). Each template takes {shop} {number} {total} {link}. When the
- * shop's online store is open, each language adds its store line ({store}).
+ * on file): the lines the caller picked (pay link, then Zelle / layaway /
+ * online store when they apply), all English first, a blank line, then all
+ * Spanish. Placeholders {name} are filled from vars.
  */
 export function liveShareMessage(
-  templates: { en: string; es: string; storeEn: string; storeEs: string },
-  vars: { shop: string; number: string; total: string; link: string; store: string | null },
+  lines: ReadonlyArray<{ en: string; es: string }>,
+  vars: Record<string, string>,
 ): string {
-  const fill = (tpl: string) =>
-    tpl
-      .replaceAll('{shop}', vars.shop)
-      .replaceAll('{number}', vars.number)
-      .replaceAll('{total}', vars.total)
-      .replaceAll('{link}', vars.link)
-      .replaceAll('{store}', vars.store ?? '')
-  const part = (main: string, store: string) =>
-    vars.store ? `${fill(main)}\n${fill(store)}` : fill(main)
-  return `${part(templates.en, templates.storeEn)}\n\n${part(templates.es, templates.storeEs)}`
+  const fill = (tpl: string) => tpl.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m)
+  const lang = (k: 'en' | 'es') => lines.map((l) => fill(l[k])).join('\n')
+  return `${lang('en')}\n\n${lang('es')}`
 }

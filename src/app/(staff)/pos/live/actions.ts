@@ -7,10 +7,13 @@ import { requireRoleInTenant } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { resolveScan } from '@/lib/labels/resolve'
-import { SALE_STAFF_ROLES } from '@/app/(staff)/pos/sales/new/sale-core'
+import { SALE_STAFF_ROLES, counterContext } from '@/app/(staff)/pos/sales/new/sale-core'
 import { liveHoldSchema, type LiveHoldError, type LiveHoldInput } from '@/lib/store/live'
 import { holdLiveItem } from '@/lib/store/live-orders'
-import { releaseOrder } from '@/lib/store/orders'
+import { releaseOrder, sendOrderMessage } from '@/lib/store/orders'
+import { z } from 'zod'
+import { afterSaleCompleted, posErrorKey, saleMoneyError } from '@/lib/pos/money'
+import { LAYAWAY_SCHEDULE_KINDS } from '@/lib/pos/layaway-terms'
 
 async function guard() {
   const ctx = await getCtx()
@@ -103,4 +106,130 @@ export async function releaseLiveHoldAction(orderId: string): Promise<{ ok: bool
   }
   revalidatePath('/pos/live')
   return { ok }
+}
+
+// ── Zelle received / turned into a layaway (patches/0170) ─────────────────
+
+export type LiveFinishError =
+  | 'order_not_pending'
+  | 'buyer_info_missing'
+  | 'checkout_in_progress'
+  | 'item_unavailable'
+  | 'layaway_not_allowed'
+  | 'generic'
+
+function liveFinishError(message: string | undefined): LiveFinishError {
+  const m = message ?? ''
+  for (const k of ['order_not_pending', 'buyer_info_missing', 'checkout_in_progress', 'item_unavailable', 'layaway_not_allowed'] as const) {
+    if (m.includes(k)) return k
+  }
+  return 'generic'
+}
+
+/**
+ * The winner's Zelle arrived: live_order_zelle_received writes the sale (the
+ * same writer as a card payment: online_order_settle), tender 'transfer'
+ * noted "Zelle <reference>". Not drawer cash. Then the same follow-up as the
+ * card webhook: completion hooks + the order-confirmed message.
+ */
+export async function zelleReceivedAction(
+  orderId: string,
+  reference: string,
+): Promise<{ ok: true } | { ok: false; error: LiveFinishError }> {
+  const { tenantId, userId } = await guard()
+  const ref = reference.trim().slice(0, 80)
+  const { data, error } = await createAdminClient().rpc('live_order_zelle_received', {
+    p_tenant_id: tenantId,
+    p_user_id: userId,
+    p_order_id: orderId,
+    p_reference: ref,
+  })
+  const row = data?.[0]
+  if (error || !row) return { ok: false, error: liveFinishError(error?.message) }
+
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'online_order_paid',
+    tableName: 'online_orders',
+    recordId: orderId,
+    changes: { via: 'zelle', reference: ref || null, sale_id: row.o_sale_id, total: row.o_total },
+  })
+  await afterSaleCompleted({ tenantId, saleId: row.o_sale_id })
+  await sendOrderMessage({ tenantId, orderId, kind: 'online_order_confirmed' })
+  revalidatePath('/pos/live')
+  return { ok: true }
+}
+
+const toLayawaySchema = z.object({
+  orderId: z.uuid(),
+  customerId: z.uuid(),
+  schedule_kind: z.enum(LAYAWAY_SCHEDULE_KINDS),
+  down_payment: z.coerce.number().min(0).max(1_000_000),
+  down_payment_method: z.enum(['cash', 'card', 'check', 'transfer', 'other']),
+  first_payment_due: z.iso.date(),
+  final_due_date: z.iso.date(),
+  cancellation_fee_pct: z.coerce.number().min(0).max(1),
+  layaway_term_id: z.uuid().nullable(),
+})
+
+/**
+ * The hold becomes a layaway for a customer the clerk picked — one database
+ * transaction (live_order_to_layaway → layaway_create), on the open register
+ * like any layaway, at the prices the pieces were held at, shop tax.
+ */
+export async function liveToLayawayAction(
+  input: z.input<typeof toLayawaySchema>,
+): Promise<{ ok: true; layawayId: string } | { ok: false; error: string }> {
+  const c = await counterContext()
+  if (!c.ok) return { ok: false, error: c.error }
+  const v = toLayawaySchema.safeParse(input)
+  if (!v.success) return { ok: false, error: 'generic' }
+  const d = v.data
+  const { tenantId, userId, registerSessionId } = c.c
+
+  const { data, error } = await createAdminClient().rpc('live_order_to_layaway', {
+    p_tenant_id: tenantId,
+    p_user_id: userId,
+    p_register_session_id: registerSessionId,
+    p_order_id: d.orderId,
+    p_customer_id: d.customerId,
+    p_schedule_kind: d.schedule_kind,
+    p_down_payment: d.down_payment,
+    p_down_method: d.down_payment_method,
+    p_first_payment_due: d.first_payment_due,
+    p_final_due_date: d.final_due_date,
+    p_cancellation_fee: d.cancellation_fee_pct,
+  })
+  const row = data?.[0]
+  if (error || !row) {
+    const live = liveFinishError(error?.message)
+    return { ok: false, error: live !== 'generic' ? live : posErrorKey(saleMoneyError(error?.message)) }
+  }
+
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'layaway_create',
+    tableName: 'layaways',
+    recordId: row.o_layaway_id,
+    changes: {
+      via: 'live_sale',
+      online_order_id: d.orderId,
+      layaway_number: row.o_layaway_number,
+      sale_id: row.o_sale_id,
+      total_due: row.o_total,
+      down_payment: d.down_payment,
+      schedule_kind: d.schedule_kind,
+      first_payment_due: d.first_payment_due,
+      final_due_date: d.final_due_date,
+      cancellation_fee_pct: d.cancellation_fee_pct,
+      layaway_term_id: d.layaway_term_id,
+      completed: row.o_completed,
+    },
+  })
+  if (row.o_completed) await afterSaleCompleted({ tenantId, saleId: row.o_sale_id })
+  revalidatePath('/pos/live')
+  revalidatePath('/pos/layaways')
+  return { ok: true, layawayId: row.o_layaway_id }
 }
