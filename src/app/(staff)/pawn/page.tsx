@@ -10,6 +10,7 @@ import { chargeModelOf, todayInTimezone } from '@/lib/jurisdictions/rules'
 import { loadLoanMoneyEvents } from '@/lib/pawn/load-money-events'
 import { loadTagTemplates } from '@/lib/labels/load'
 import { templateChoices } from '@/lib/labels/templates'
+import { counterReaderView } from '@/lib/pos/reader-server'
 import {
   addDaysIso,
   daysBetween,
@@ -479,6 +480,7 @@ export default async function PawnListPage(props: {
       }}
       stats={stats}
       today={today}
+      counterReader={await counterReaderView(ctx.tenantId)}
       charge={charge}
     />
   )

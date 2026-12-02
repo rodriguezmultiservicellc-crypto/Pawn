@@ -30,7 +30,7 @@ import { LayawayTrackingNumber } from '@/components/pos/LayawayTrackingNumber'
 import { CancelLayawayDialog } from '@/components/pos/CancelLayawayDialog'
 import { SendReminderDialog } from '@/components/comms/SendReminderDialog'
 import { manualSendAction } from '@/app/(staff)/settings/communications/actions'
-import { addLayawayPaymentAction, cancelLayawayAction } from './actions'
+import { addLayawayPaymentAction, cancelLayawayAction, startLayawayPaymentOnReaderAction } from './actions'
 import type {
   LayawayScheduleKind,
   LayawayStatus,
@@ -101,7 +101,10 @@ export default function LayawayDetailContent({
   canVoid,
   customerLink,
   autoPrint = false,
+  counterReader = { reader: null, testMode: false },
 }: {
+  /** The shop's card reader, for Add payment (patches/0184). */
+  counterReader?: { reader: { label: string | null } | null; testMode: boolean }
   layaway: LayawayDetailView
   items: LayawayDetailItem[]
   payments: LayawayDetailPayment[]
@@ -463,6 +466,9 @@ export default function LayawayDetailContent({
           balance={layaway.balance_remaining}
           onClose={() => setShowPay(false)}
           onSubmit={addLayawayPaymentAction}
+          reader={counterReader.reader}
+          testMode={counterReader.testMode}
+          onStartReader={startLayawayPaymentOnReaderAction}
           // A payment is money in hand, same as a sale: offer its receipt
           // (after the change was handed back).
           onPaid={() => setShowPrint(true)}

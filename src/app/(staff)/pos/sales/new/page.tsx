@@ -5,12 +5,11 @@ import NewSaleForm from './form'
 import type { InventoryPickRow } from '@/components/pos/AddInventoryItemDialog'
 import { OUT_OF_STOCK_ADD_ROLES, QUICK_SALE_EDIT_ROLES, quickSaleLayoutOf } from '@/lib/pos/quick-sale'
 import { loadQuickSaleButtons } from '@/lib/pos/quick-sale-server'
-import { loadShopReader } from '@/lib/pos/reader-server'
+import { counterReaderView } from '@/lib/pos/reader-server'
 import { LAYAWAY_TERMS_EDIT_ROLES } from '@/lib/pos/layaway-terms'
 import { loadLayawayTerms } from '@/lib/pos/layaway-terms-server'
 import { loadTaxRates } from '@/lib/pos/sales-tax-server'
 import { fractionToPercent } from '@/lib/format/money'
-import { tenantStripeReady, tenantStripeTestMode } from '@/lib/stripe/terminal'
 
 type SearchParams = Promise<{ customer?: string }>
 
@@ -43,11 +42,7 @@ export default async function NewSalePage(props: {
 
   // The card reader is offered only when Stripe is set up on the platform
   // and the shop paired one (patches/0086); otherwise Card = card machine.
-  const [stripeReady, testMode] = await Promise.all([
-    tenantStripeReady(ctx.tenantId),
-    tenantStripeTestMode(ctx.tenantId),
-  ])
-  const reader = stripeReady ? await loadShopReader(ctx.tenantId) : null
+  const { reader, testMode } = await counterReaderView(ctx.tenantId)
 
   const [{ data: items }, quickSales, layawayTerms, taxRates, { data: taxSetting }] = await Promise.all([
     ctx.supabase
@@ -85,7 +80,7 @@ export default async function NewSalePage(props: {
       quickSaleLayout={quickSaleLayoutOf(taxSetting?.pos_quick_sale_layout)}
       canEditQuickSales={!!ctx.tenantRole && (QUICK_SALE_EDIT_ROLES as readonly string[]).includes(ctx.tenantRole)}
       canAddOutOfStock={!!ctx.tenantRole && (OUT_OF_STOCK_ADD_ROLES as readonly string[]).includes(ctx.tenantRole)}
-      reader={reader ? { label: reader.label } : null}
+      reader={reader}
       stripeTestMode={testMode}
       layawayTerms={layawayTerms}
       shopTax={{

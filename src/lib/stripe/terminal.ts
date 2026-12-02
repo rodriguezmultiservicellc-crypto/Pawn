@@ -102,9 +102,10 @@ export type CardPresentPaymentIntent = {
 export async function createCardPresentPaymentIntent(args: {
   tenantId: string
   amount: number
-  saleId: string
+  /** A sale's charge (New sale). A pawn / layaway payment passes metadata instead. */
+  saleId?: string
   currency?: string
-  description?: string
+  description: string
   metadata?: Record<string, string>
 }): Promise<CardPresentPaymentIntent> {
   const { accountId, apiKey } = await stripeTarget(args.tenantId)
@@ -118,10 +119,10 @@ export async function createCardPresentPaymentIntent(args: {
     // payment must list card_present here instead.
     'allowed_payment_method_types[0]': 'card_present',
     capture_method: 'automatic',
-    description: args.description ?? `Sale ${args.saleId}`,
+    description: args.description,
     'metadata[tenant_id]': args.tenantId,
-    'metadata[sale_id]': args.saleId,
   }
+  if (args.saleId) body['metadata[sale_id]'] = args.saleId
   if (args.metadata) {
     for (const [k, v] of Object.entries(args.metadata)) {
       body[`metadata[${k}]`] = v

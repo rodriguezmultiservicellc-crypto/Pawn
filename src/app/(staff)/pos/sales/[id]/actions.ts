@@ -101,6 +101,7 @@ export async function addPaymentAction(
         tenantId,
         amount: v.amount,
         saleId: sale.id,
+        description: `Sale ${sale.id}`,
       })
       paymentIntentId = pi.id
       cardStatus = 'pending'

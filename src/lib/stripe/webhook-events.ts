@@ -23,6 +23,7 @@ import { deriveConnectStatus } from '@/lib/stripe/connect-status'
 import { authorizeLinkEvent } from '@/lib/stripe/webhook-guard'
 import { recordReaderTip, settleSaleCardPayment } from '@/lib/pos/card-settle'
 import { tipOf } from '@/lib/pos/reader'
+import { handleReaderChargeSucceeded } from '@/lib/pos/reader-charges-server'
 import type {
   StripePaymentLinkRow,
   LoanEventRow,
@@ -94,6 +95,8 @@ type CheckoutSessionLite = {
 
 type PaymentIntentLite = {
   id: string
+  /** Not expanded in an event: the charge id, or absent. */
+  latest_charge?: string | null
   /** Cents charged — includes a reader tip once the charge succeeds. */
   amount?: number | null
   /** Tip added on the reader, cents (patches/0096). */
@@ -343,6 +346,10 @@ async function handlePaymentIntentSucceeded(
   pi: PaymentIntentLite,
   origin: EventOrigin,
 ): Promise<void> {
+  // A pawn / layaway payment on the reader (patches/0184) is booked here when
+  // the counter did not see the approval (dialog closed, browser gone).
+  if (await handleReaderChargeSucceeded(pi, origin)) return
+
   // A POS card tender (PaymentIntent created by the sale's addPaymentAction)
   // settles here: this is what makes it count toward the sale's paid_total.
   if (await settleSaleCardTender(pi, origin)) return

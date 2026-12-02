@@ -23,6 +23,7 @@ import { pawnTrackingUrl } from '@/lib/pawn/public-link'
 import { TransactionMessages } from '@/components/comms/TransactionMessages'
 import { FirearmReleaseCard } from '@/components/ffl/FirearmPanels'
 import { PoliceHoldCard } from '@/components/pawn/PoliceHoldCard'
+import { counterReaderView } from '@/lib/pos/reader-server'
 import { activePoliceHolds } from '@/lib/pawn/police-hold'
 
 type Params = Promise<{ id: string }>
@@ -277,6 +278,7 @@ export default async function PawnLoanDetailPage(props: {
       forfeit={forfeit}
       tagChoices={templateChoices(tagTemplates, 'collateral')}
       envelopeChoices={templateChoices(tagTemplates, 'pawn')}
+      counterReader={await counterReaderView(ctx.tenantId)}
     />
   )
 }

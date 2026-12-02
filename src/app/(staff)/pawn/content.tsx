@@ -23,7 +23,7 @@ import { ReceiptFormatDialog } from '@/components/pos/PrintReceiptDialog'
 import { MAX_PAY_TOGETHER } from '@/lib/validations/loan'
 import { PrintNewTicketPrompt } from '@/components/pawn/PrintNewTicketPrompt'
 import type { TemplateChoice } from '@/lib/labels/templates'
-import { recordPaymentAction, recordPaymentsAction } from './[id]/actions'
+import { recordPaymentAction, recordPaymentsAction, startPaymentOnReaderAction } from './[id]/actions'
 
 export type PawnListRow = {
   id: string
@@ -99,7 +99,10 @@ export default function PawnContent({
   today,
   charge,
   printPrompt,
+  counterReader = { reader: null, testMode: false },
 }: {
+  /** The shop's card reader, for the payment popup (patches/0184). */
+  counterReader?: { reader: { label: string | null } | null; testMode: boolean }
   /** A ticket just issued (/pawn?print=<id>): ask to print it now. */
   printPrompt: { loanId: string; ticketNumber: string; envelopeChoices: TemplateChoice[] } | null
   rows: PawnListRow[]
@@ -128,6 +131,8 @@ export default function PawnContent({
   // refreshes the page (printPrompt becomes null) — the popup must stay
   // open for the envelope label until Done.
   const [askPrint, setAskPrint] = useState(printPrompt)
+  // The ticket + amount sent to the reader, for the receipt once approved.
+  const readerPaid = useRef<{ loanId: string; amount: number; ticket: string } | null>(null)
   function closeAskPrint() {
     setAskPrint(null)
     // Drop ?print= so a reload doesn't ask again; keep the rest.
@@ -660,6 +665,21 @@ export default function PawnContent({
               router.refresh()
             }
             return res
+          }}
+          reader={counterReader.reader}
+          testMode={counterReader.testMode}
+          onStartReader={(fd) => {
+            readerPaid.current = {
+              loanId: payFor.id,
+              amount: parseFloat(String(fd.get('amount') ?? '0')) || 0,
+              ticket: payFor.ticket_number,
+            }
+            return startPaymentOnReaderAction(fd)
+          }}
+          onReaderPaid={(eventId) => {
+            const paid = readerPaid.current
+            if (eventId && paid) setReceiptFor({ ...paid, eventId })
+            router.refresh()
           }}
         />
       ) : null}

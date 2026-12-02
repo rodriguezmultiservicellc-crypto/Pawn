@@ -3707,6 +3707,12 @@ export const es: Dictionary = {
       checkReader: 'Revisar lector',
       readerStillWaiting: 'El lector todavía no terminó. Revise de nuevo cuando el cliente haya pagado.',
       readerSalePageHelp: 'El monto va al lector de tarjetas de la tienda. Cuando el cliente haya pagado, presione Revisar lector en el pago de abajo.',
+      ticketReaderCanceled: 'Se canceló el cobro con tarjeta. No se registró nada.',
+      ticketReaderPaid: 'Tarjeta aprobada — {amount} registrado.',
+      ticketReaderPaidCard: 'Tarjeta aprobada (•••• {last4}) — {amount} registrado.',
+      ticketReaderNotBooked: 'La tarjeta SÍ se cobró {amount}, pero el pago no se pudo registrar ({reason}). Regístrelo a mano o reembólselo en Stripe.',
+      ticketReaderWarning: 'Registrado, pero: {reason}',
+      backToPayment: 'Volver al pago',
     },
     payment: {
       title: 'Agregar pago',
@@ -4081,6 +4087,8 @@ export const es: Dictionary = {
       readerFailed: 'No se pudo conectar con el lector de tarjetas. Intente de nuevo, o use la máquina de tarjetas.',
       readerNothingToCharge: 'El total es $0.00 — no hay nada que cobrar con tarjeta.',
       readerAlreadyApproved: 'La tarjeta ya fue aprobada — terminando la venta.',
+      readerAmountMismatch: 'el monto que cobró Stripe no es el del pago',
+      wrongStatus: 'Este apartado ya no está activo.',
     },
     success: {
       registerOpened: 'Caja abierta.',

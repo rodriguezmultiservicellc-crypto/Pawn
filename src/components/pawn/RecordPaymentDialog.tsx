@@ -1,7 +1,9 @@
 'use client'
 
-import { useMemo, useState, useTransition } from 'react'
-import { CalendarCheck, CashRegister, X } from '@phosphor-icons/react'
+import { useMemo, useRef, useState, useTransition } from 'react'
+import { CalendarCheck, CashRegister, DeviceMobileSpeaker, X } from '@phosphor-icons/react'
+import { TicketReaderPanel } from '@/components/pos/TicketReaderPanel'
+import type { StartTicketReaderResult } from '@/lib/pos/reader-charges-server'
 import { useI18n } from '@/lib/i18n/context'
 import {
   MAX_EXTENSION_PERIODS,
@@ -51,8 +53,19 @@ export function RecordPaymentDialog({
   ticketLabel,
   onClose,
   onSubmit,
+  reader = null,
+  testMode = false,
+  onStartReader,
+  onReaderPaid,
 }: {
   loanId: string
+  /** The shop's paired card reader, or null (patches/0184). */
+  reader?: { label: string | null } | null
+  testMode?: boolean
+  /** Charge this payment on the reader (startPaymentOnReaderAction). */
+  onStartReader?: (formData: FormData) => Promise<StartTicketReaderResult>
+  /** The reader payment is on the ticket (its event, for the receipt). */
+  onReaderPaid?: (eventId: string | null) => void
   /** "15551 · Avila, Berthy" — shown when the dialog opens away from the
    *  ticket page, so the clerk sees whose payment this is. */
   ticketLabel?: string
@@ -91,6 +104,11 @@ export function RecordPaymentDialog({
   )
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [notes, setNotes] = useState<string>('')
+  const canReader = !!reader && !!onStartReader
+  const [cardMode, setCardMode] = useState<'reader' | 'machine'>(canReader ? 'reader' : 'machine')
+  const onReader = method === 'card' && canReader && cardMode === 'reader'
+  const [readerFd, setReaderFd] = useState<FormData | null>(null)
+  const closeAsk = useRef<() => boolean>(() => true)
 
   const amount = parseFloat(amountStr || '0') || 0
   // No fee field (Eddy, 2026-11-24: off until which fees Florida allows is
@@ -147,6 +165,10 @@ export function RecordPaymentDialog({
     fd.set('payment_method', method)
     fd.set('fees_paid', '0')
     if (notes) fd.set('notes', notes)
+    if (onReader) {
+      setReaderFd(fd)
+      return
+    }
     startTransition(async () => {
       const res = await onSubmit(fd)
       if (res.error) setError(translateError(res.error))
@@ -176,6 +198,44 @@ export function RecordPaymentDialog({
 
   const INPUT =
     'block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue'
+
+  if (readerFd && onStartReader && reader) {
+    const fd = readerFd
+    const posErrors = t.pos.errors as Record<string, string>
+    const payErrors = tp.errors as Record<string, string>
+    return (
+      <Modal
+        title={t.pos.card.dialogTitle.replace('{total}', `$${usd(amount)}`)}
+        onClose={() => {
+          if (closeAsk.current()) onClose()
+        }}
+      >
+        {ticketLabel ? (
+          <p className="-mt-2 mb-3 font-mono text-sm font-semibold text-navy">{ticketLabel}</p>
+        ) : null}
+        <TicketReaderPanel
+          amount={amount}
+          readerName={reader.label ?? t.pos.card.modeReader}
+          testMode={testMode}
+          start={() => onStartReader(fd)}
+          translateError={(code) =>
+            payErrors[code.split(':')[0]] ? translateError(code) : (posErrors[code] ?? payErrors.generic)
+          }
+          registerClose={(fn) => {
+            closeAsk.current = fn
+          }}
+          onBack={() => {
+            closeAsk.current = () => true
+            setReaderFd(null)
+          }}
+          onDone={(r) => {
+            onClose()
+            onReaderPaid?.(r.loanEventId)
+          }}
+        />
+      </Modal>
+    )
+  }
 
   return (
     <Modal title={tp.title} onClose={onClose}>
@@ -282,6 +342,25 @@ export function RecordPaymentDialog({
           </label>
         </div>
 
+        {method === 'card' && canReader ? (
+          <div role="radiogroup" aria-label={t.pos.card.modeReader} className="inline-flex overflow-hidden rounded-md border border-foreground">
+            {(['reader', 'machine'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={cardMode === m}
+                onClick={() => setCardMode(m)}
+                className={`h-11 border-l border-foreground px-4 text-sm font-bold first:border-l-0 ${
+                  cardMode === m ? 'bg-foreground text-white' : 'bg-card text-foreground hover:bg-background'
+                }`}
+              >
+                {m === 'reader' ? t.pos.card.modeReader : t.pos.card.modeMachine}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
         <div className="rounded-md border border-border bg-background/40 p-3">
           <div className="mb-1 text-xs font-semibold text-foreground">
             {tp.splitTitle}
@@ -379,8 +458,12 @@ export function RecordPaymentDialog({
           onClick={submit}
           className="inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-sm text-navy font-medium hover:bg-gold-2 disabled:opacity-50"
         >
-          <CashRegister size={14} weight="bold" />
-          {pending ? tp.submitting : tp.submit}
+          {onReader ? <DeviceMobileSpeaker size={14} weight="bold" /> : <CashRegister size={14} weight="bold" />}
+          {pending
+            ? tp.submitting
+            : onReader
+              ? t.pos.card.sendToReader.replace('{total}', `$${usd(amount)}`)
+              : tp.submit}
         </button>
       </Footer>
     </Modal>

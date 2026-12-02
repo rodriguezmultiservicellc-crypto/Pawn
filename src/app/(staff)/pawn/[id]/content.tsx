@@ -1,7 +1,7 @@
 'use client'
 
 import { purityText } from '@/lib/spot-prices/purity'
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -36,6 +36,7 @@ import {
   printTicketAction,
   recordPaymentAction,
   redeemLoanAction,
+  startPaymentOnReaderAction,
   voidLoanAction,
   voidPaymentAction,
   type ActionResult,
@@ -181,7 +182,10 @@ export default function PawnLoanDetail({
   firearms,
   policeHold,
   policeHoldActive = false,
+  counterReader = { reader: null, testMode: false },
 }: {
+  /** The shop's card reader, for Record payment (patches/0184). */
+  counterReader?: { reader: { label: string | null } | null; testMode: boolean }
   loan: LoanView
   collateral: LoanCollateralView[]
   events: LoanEventView[]
@@ -211,6 +215,8 @@ export default function PawnLoanDetail({
 }) {
   const { t } = useI18n()
   const [dialog, setDialog] = useState<DialogKind>(null)
+  // The amount sent to the reader, for the receipt once it is approved.
+  const readerAmount = useRef(0)
   const [printPending, startPrintTransition] = useTransition()
   const [printToast, setPrintToast] = useState<string | null>(null)
   const [showReminder, setShowReminder] = useState(false)
@@ -511,6 +517,15 @@ export default function PawnLoanDetail({
           onSubmit={(fd) =>
             thenReceipt(recordPaymentAction(fd), parseFloat(String(fd.get('amount') ?? '0')) || 0)
           }
+          reader={counterReader.reader}
+          testMode={counterReader.testMode}
+          onStartReader={(fd) => {
+            readerAmount.current = parseFloat(String(fd.get('amount') ?? '0')) || 0
+            return startPaymentOnReaderAction(fd)
+          }}
+          onReaderPaid={(eventId) => {
+            if (eventId) setPaidReceipt({ id: eventId, amount: readerAmount.current })
+          }}
         />
       ) : null}
       {dialog === 'freeTime' && canGiveFreeTime ? (

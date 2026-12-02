@@ -96,6 +96,8 @@ export type AuditAction =
   | 'register_close'
   | 'register_reconcile'
   | 'card_present_succeeded'
+  // A pawn / layaway payment sent to the card reader (patches/0184)
+  | 'reader_charge_start'
   // A tip added on the card reader, credited to an employee (patches/0096)
   | 'card_tip_recorded'
   // Stripe Terminal reader at the counter (patches/0086)

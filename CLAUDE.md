@@ -137,7 +137,14 @@ Never kill node processes by image name — always by PID.
     reader. The test passed (S-000007) and BOTH keys were REMOVED the same
     day (Vercel + .env.local + Vault); the reader was unlinked, not
     deleted. Rule 17 is back in full force: Pawn gets the pawn company's
-    OWN Stripe credentials. The mailbox folder at
+    OWN Stripe credentials.
+    **OPEN EXCEPTION (2026-12-02, Eddy double-confirmed): Luna Azul's Twilio
+    is on Eddy's Jewelers Corp. (9ada0b10)** — account …27fb, sending from
+    …5797, token copied Vault → Vault from the TEST shop (audit row on
+    9ada0b10). TEMPORARY until Eddy's Jewelers' own Twilio + A2P 10DLC
+    campaign is approved; then replace it in Settings > Communications and
+    remove this note. That token is also on the "change the secrets" list.
+    The mailbox folder at
     `C:\ClaudeMemory\Sass Memory Coonection\` is shared across all three
     Claudes — that's the only shared resource. Cross-app data flows
     through documented integrations, not shared infrastructure.
@@ -380,11 +387,11 @@ Never kill node processes by image name — always by PID.
       that day (cash in). One drawer is open at a time.
 
 25. **Every pawn payment goes through `planPayment` → `commitPayment`**
-    (`src/app/(staff)/pawn/[id]/actions.ts`). One ticket (Record payment)
-    and several tickets of one customer (Pay together,
+    (`src/lib/pawn/payment-commit.ts`). One ticket (Record payment),
+    several tickets of one customer (Pay together,
     `recordPaymentsAction`, one `loan_events.payment_group_id`, patches/0112)
-    take the same path — never write a second way to price or book a
-    payment. The fee field is OFF until Eddy confirms which fees § 539.001
+    and the card reader (rule 55) take the same path — never write a second
+    way to price or book a payment. The fee field is OFF until Eddy confirms which fees § 539.001
     allows.
 
 26. **A pawn or a buy needs a complete customer record.**
@@ -1161,6 +1168,37 @@ Never kill node processes by image name — always by PID.
     - Connect (Express under the Sol Pawn platform) stays for shops without
       their own account; it needs `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET`
       on Vercel.
+    - **Every Stripe call sends ONE API version, `STRIPE_API_VERSION`**
+      (`src/lib/stripe/http.ts`, `2026-11-18.endive`), and every webhook
+      endpoint we create carries it (Eddy, 2026-12-02: a new account defaulted
+      to endive and refused `payment_method_types`). On endive a payment
+      lists `allowed_payment_method_types` (reader `card_present`, Checkout
+      `card` — card only). Upgrading = read Stripe's changelog from this
+      version on, change the calls, bump the constant, then "Set up again"
+      each shop's endpoint (Settings > Card reader).
+
+55. **The card reader takes pawn and layaway payments too — booked only once
+    the card is approved** (patches/0184; Eddy, 2026-12-02). Record payment
+    (ticket page + list) and the layaway's Add payment offer Card reader /
+    Card machine. The ticket's own action prices the payment first
+    (`startPaymentOnReaderAction` → `planPayment`;
+    `startLayawayPaymentOnReaderAction` → active + balance) and only then
+    sends it: `startTicketReaderCharge` writes a PENDING `reader_charges` row
+    (the request) — NOTHING is on the ticket yet.
+    - Approved → the counter's status check OR the `payment_intent.succeeded`
+      webhook, whichever is first, CLAIMS the row (pending → booking, one
+      conditional UPDATE) and books it through the normal path — pawn:
+      `planPayment` → `commitPayment` again (rule 25); layaway:
+      `layaway_add_payment` as a succeeded card + `afterLayawayPayment`
+      (rule 46). All in `src/lib/pos/reader-charges-server.ts`.
+    - The card must be charged EXACTLY the payment (`chargeMatchesPayment`, no
+      tip — ticket payments skip the tip screen). Charged but not bookable
+      (ticket changed, layaway paid off, amount mismatch) → `not_booked` +
+      a `stripe_payment_needs_refund` audit row; staff record it or refund it.
+    - `reader_charges`: RLS on, NO policy, service role after the guard
+      (status / cancel guard the role in the ACTIVE shop, then read the row
+      filtered to it). Money and target are frozen by trigger; no delete.
+    - Pay together (several tickets / layaways) does not use the reader yet.
 
 ---
 

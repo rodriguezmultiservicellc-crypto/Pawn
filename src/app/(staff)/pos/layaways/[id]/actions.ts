@@ -11,7 +11,9 @@ import {
 } from '@/lib/validations/pos'
 import { logAudit } from '@/lib/audit'
 import { r2, toMoney } from '@/lib/pos/cart'
-import { afterSaleCompleted, layawayAddPayment, posErrorKey } from '@/lib/pos/money'
+import { layawayAddPayment, posErrorKey } from '@/lib/pos/money'
+import { afterLayawayPayment } from '@/lib/pos/layaway-payment-after'
+import { startTicketReaderCharge, type StartTicketReaderResult } from '@/lib/pos/reader-charges-server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { LAYAWAY_VOID_ROLES } from '@/lib/pos/layaway-payment-void'
 import type {
@@ -80,39 +82,54 @@ export async function addLayawayPaymentAction(
     notes: v.notes ?? null,
   })
   if (!paid.ok) return { error: posErrorKey(paid.error) }
-  const { paidTotal: newPaid, balance: newBalance, completed } = paid.data
-
-  if (completed) {
-    await logAudit({
-      tenantId: lay.tenant_id,
-      userId,
-      action: 'layaway_complete',
-      tableName: 'layaways',
-      recordId: lay.id,
-      changes: { total_due: lay.total_due, paid_total: newPaid },
-    })
-    await afterSaleCompleted({ tenantId: lay.tenant_id, saleId: lay.sale_id })
-  }
-
-  await logAudit({
+  await afterLayawayPayment({
     tenantId: lay.tenant_id,
     userId,
-    action: 'layaway_payment_add',
-    tableName: 'layaway_payments',
-    recordId: lay.id,
-    changes: {
-      amount: v.amount,
-      payment_method: v.payment_method,
-      paid_total: newPaid,
-      balance_remaining: newBalance,
-      completed,
-    },
+    layaway: lay,
+    amount: v.amount,
+    method: v.payment_method,
+    paidTotal: paid.data.paidTotal,
+    balance: paid.data.balance,
+    completed: paid.data.completed,
   })
 
   revalidatePath(`/pos/layaways/${lay.id}`)
   revalidatePath('/pos/layaways')
   revalidatePath('/pos')
   return { ok: true }
+}
+
+/**
+ * The same payment, charged on the shop's card reader (patches/0184).
+ * Checked here first (active, not over the balance); nothing is booked until
+ * the card is approved — then reader-charges-server books it through
+ * layaway_add_payment, like the counter.
+ */
+export async function startLayawayPaymentOnReaderAction(formData: FormData): Promise<StartTicketReaderResult> {
+  const parsed = layawayAddPaymentSchema.safeParse({
+    layaway_id: formData.get('layaway_id'),
+    amount: formData.get('amount'),
+    payment_method: 'card',
+    notes: formData.get('notes'),
+  })
+  if (!parsed.success) return { ok: false, error: 'validationFailed' }
+  const v = parsed.data
+
+  const { lay, ctx } = await resolveLayawayScope(v.layaway_id)
+  if (lay.status !== 'active') return { ok: false, error: 'wrongStatus' }
+  const { userId } = await requireRoleInTenant(lay.tenant_id, STAFF_ROLES)
+  if (r2(v.amount) > r2(Number(lay.balance_remaining))) return { ok: false, error: 'paymentExceedsBalance' }
+
+  const { data: sale } = await ctx.supabase.from('sales').select('sale_number').eq('id', lay.sale_id).maybeSingle()
+  return startTicketReaderCharge({
+    tenantId: lay.tenant_id,
+    userId,
+    kind: 'layaway_payment',
+    layawayId: lay.id,
+    amount: v.amount,
+    request: { notes: v.notes ?? null },
+    description: `Layaway ${sale?.sale_number ?? lay.id} payment`,
+  })
 }
 
 // ── Envelope / tracking number ─────────────────────────────────────────────

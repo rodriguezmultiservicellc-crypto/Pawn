@@ -3714,6 +3714,12 @@ export const en = {
       checkReader: 'Check reader',
       readerStillWaiting: 'The reader has not finished yet. Check again once the customer has paid.',
       readerSalePageHelp: 'The amount goes to the shop’s card reader. Once the customer has paid, press Check reader on the payment below.',
+      ticketReaderCanceled: 'The card charge was cancelled. Nothing was recorded.',
+      ticketReaderPaid: 'Card approved — {amount} recorded.',
+      ticketReaderPaidCard: 'Card approved (•••• {last4}) — {amount} recorded.',
+      ticketReaderNotBooked: 'The card WAS charged {amount}, but the payment could not be recorded ({reason}). Record it by hand, or refund it in Stripe.',
+      ticketReaderWarning: 'Recorded, but: {reason}',
+      backToPayment: 'Back to the payment',
     },
     payment: {
       title: 'Add payment',
@@ -4085,6 +4091,8 @@ export const en = {
       readerFailed: 'The card reader could not be reached. Try again, or use the card machine.',
       readerNothingToCharge: 'The total is $0.00 — there is nothing to charge on a card.',
       readerAlreadyApproved: 'The card was already approved — finishing the sale.',
+      readerAmountMismatch: 'the amount Stripe charged is not the payment',
+      wrongStatus: 'This layaway is no longer active.',
     },
     success: {
       registerOpened: 'Register opened.',

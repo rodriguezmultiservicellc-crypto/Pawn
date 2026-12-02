@@ -13,6 +13,7 @@ import { LAYAWAY_VOID_ROLES, paymentVoidStates } from '@/lib/pos/layaway-payment
 import { createAdminClient } from '@/lib/supabase/admin'
 import { livePublicToken } from '@/lib/pawn/public-link-server'
 import { layawayTrackingUrl } from '@/lib/pos/layaway-public'
+import { counterReaderView } from '@/lib/pos/reader-server'
 import type {
   LayawayScheduleKind,
   LayawayStatus,
@@ -178,7 +179,7 @@ export default async function LayawayDetailPage(props: {
 
   return (
     <div className="space-y-6">
-      <LayawayDetailContent layaway={view} items={items} payments={payments} canVoid={canVoid} customerLink={customerLink} autoPrint={autoPrint} />
+      <LayawayDetailContent layaway={view} items={items} payments={payments} canVoid={canVoid} customerLink={customerLink} autoPrint={autoPrint} counterReader={await counterReaderView(ctx.tenantId)} />
       <TransactionMessages
         tenantId={ctx.tenantId}
         target={{ kind: 'layaway', id: lay.id }}

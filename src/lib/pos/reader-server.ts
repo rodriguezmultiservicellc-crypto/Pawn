@@ -9,6 +9,8 @@ import { mapStripeBrand, readerChargeState, type ReaderChargeState, type ReaderA
 import {
   getTerminalReader,
   retrievePaymentIntent,
+  tenantStripeReady,
+  tenantStripeTestMode,
   type CardPresentIntentStatus,
   type StripeReader,
 } from '@/lib/stripe/terminal'
@@ -40,6 +42,19 @@ export async function loadShopReader(tenantId: string): Promise<ShopReader | nul
     locationId: data.stripe_terminal_location_id,
     tipsEnabled: data.reader_tips_enabled === true,
   }
+}
+
+/**
+ * What a counter screen needs to offer the reader: the paired reader when the
+ * shop's Stripe is set up (else Card = card machine), and whether it runs on a
+ * TEST key. New sale, the pawn ticket, the pawn list and the layaway page.
+ */
+export async function counterReaderView(
+  tenantId: string,
+): Promise<{ reader: { label: string | null } | null; testMode: boolean }> {
+  const [ready, testMode] = await Promise.all([tenantStripeReady(tenantId), tenantStripeTestMode(tenantId)])
+  const r = ready ? await loadShopReader(tenantId) : null
+  return { reader: r ? { label: r.label } : null, testMode }
 }
 
 /** The reader's current action, in the shape readerChargeState reads. */

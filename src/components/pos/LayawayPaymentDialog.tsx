@@ -1,12 +1,14 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { CashRegister } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { PaymentMethod } from '@/types/database-aliases'
 import { cashApplied, cashChange, moneyCents } from '@/lib/pos/cash-change'
 import { Modal, Footer } from './Modal'
 import { CashReceivedBox, cashReceivedOk } from './CashReceivedBox'
+import { TicketReaderPanel } from './TicketReaderPanel'
+import type { StartTicketReaderResult } from '@/lib/pos/reader-charges-server'
 
 const money = (cents: number) =>
   (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
@@ -19,6 +21,8 @@ const inputCls =
  * over; the payment is that, up to the balance (or the amount the clerk
  * sets), and the change shows before the receipt (lib/pos/cash-change).
  * Only the applied amount is booked.
+ * Card: on the shop's reader when one is paired (patches/0184 — booked only
+ * once the card is approved), or recorded from the card machine's slip.
  */
 export function LayawayPaymentDialog({
   layawayId,
@@ -26,6 +30,9 @@ export function LayawayPaymentDialog({
   onClose,
   onSubmit,
   onPaid,
+  reader = null,
+  testMode = false,
+  onStartReader,
 }: {
   layawayId: string
   /** What is still owed on the layaway. */
@@ -34,6 +41,11 @@ export function LayawayPaymentDialog({
   onSubmit: (formData: FormData) => Promise<{ error?: string; ok?: boolean }>
   /** After the payment went through (and the change was handed back). */
   onPaid: () => void
+  /** The shop's paired card reader, or null. */
+  reader?: { label: string | null } | null
+  testMode?: boolean
+  /** Charge this payment on the reader (startLayawayPaymentOnReaderAction). */
+  onStartReader?: (formData: FormData) => Promise<StartTicketReaderResult>
 }) {
   const { t } = useI18n()
   const tl = t.pos.layaway
@@ -45,6 +57,10 @@ export function LayawayPaymentDialog({
   const [amountTyped, setAmountTyped] = useState<string | null>(null)
   const [notes, setNotes] = useState('')
   const [changeGiven, setChangeGiven] = useState<{ change: number; received: number; paid: number } | null>(null)
+  const canReader = !!reader && !!onStartReader
+  const [cardMode, setCardMode] = useState<'reader' | 'machine'>(canReader ? 'reader' : 'machine')
+  const [readerFd, setReaderFd] = useState<FormData | null>(null)
+  const closeAsk = useRef<() => boolean>(() => true)
 
   const balanceCents = Math.round(balance * 100)
   const isCash = method === 'cash'
@@ -63,6 +79,9 @@ export function LayawayPaymentDialog({
   const overBalance = Number.isFinite(amountCents) && amountCents > balanceCents
   const blocked = badAmount || overBalance || (isCash && !cashReceivedOk(received, amountCents))
 
+  const onReader = method === 'card' && canReader && cardMode === 'reader'
+  const errors = t.pos.errors as Record<string, string>
+
   function submit() {
     if (blocked) return
     setError(null)
@@ -71,6 +90,10 @@ export function LayawayPaymentDialog({
     fd.set('amount', (amountCents / 100).toFixed(2))
     fd.set('payment_method', method)
     if (notes) fd.set('notes', notes)
+    if (onReader) {
+      setReaderFd(fd)
+      return
+    }
     startTransition(async () => {
       const res = await onSubmit(fd)
       if (res.error) {
@@ -114,6 +137,37 @@ export function LayawayPaymentDialog({
     )
   }
 
+  if (readerFd && onStartReader && reader) {
+    const fd = readerFd
+    return (
+      <Modal
+        title={t.pos.card.dialogTitle.replace('{total}', money(amountCents))}
+        onClose={() => {
+          if (closeAsk.current()) onClose()
+        }}
+      >
+        <TicketReaderPanel
+          amount={amountCents / 100}
+          readerName={reader.label ?? t.pos.card.modeReader}
+          testMode={testMode}
+          start={() => onStartReader(fd)}
+          translateError={(code) => errors[code] ?? errors.generic}
+          registerClose={(fn) => {
+            closeAsk.current = fn
+          }}
+          onBack={() => {
+            closeAsk.current = () => true
+            setReaderFd(null)
+          }}
+          onDone={() => {
+            onClose()
+            onPaid()
+          }}
+        />
+      </Modal>
+    )
+  }
+
   return (
     <Modal title={tl.addPaymentTitle} onClose={onClose}>
       {error ? (
@@ -149,6 +203,25 @@ export function LayawayPaymentDialog({
             <option value="other">{t.pos.payment.methodOther}</option>
           </select>
         </label>
+
+        {method === 'card' && canReader ? (
+          <div role="radiogroup" aria-label={t.pos.card.modeReader} className="inline-flex overflow-hidden rounded-md border border-foreground">
+            {(['reader', 'machine'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={cardMode === m}
+                onClick={() => setCardMode(m)}
+                className={`h-11 border-l border-foreground px-4 text-sm font-bold first:border-l-0 ${
+                  cardMode === m ? 'bg-foreground text-white' : 'bg-card text-foreground hover:bg-background'
+                }`}
+              >
+                {m === 'reader' ? t.pos.card.modeReader : t.pos.card.modeMachine}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         <label className="block space-y-1">
           <span className="text-sm font-medium text-foreground">{isCash ? tl.applyToLayaway : t.pos.payment.amount}</span>
@@ -201,7 +274,11 @@ export function LayawayPaymentDialog({
             className="inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50"
           >
             <CashRegister size={14} weight="bold" />
-            {pending ? t.pos.payment.submitting : tl.payAmount.replace('{amount}', money(Number.isFinite(amountCents) ? amountCents : 0))}
+            {pending
+              ? t.pos.payment.submitting
+              : onReader
+                ? t.pos.card.sendToReader.replace('{total}', money(Number.isFinite(amountCents) ? amountCents : 0))
+                : tl.payAmount.replace('{amount}', money(Number.isFinite(amountCents) ? amountCents : 0))}
           </button>
         </Footer>
       </form>

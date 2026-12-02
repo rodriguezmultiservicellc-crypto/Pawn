@@ -6684,6 +6684,116 @@ export type Database = {
           },
         ]
       }
+      reader_charges: {
+        Row: {
+          amount: number
+          booked_layaway_payment_id: string | null
+          booked_loan_event_id: string | null
+          booked_via: string | null
+          card_brand: string | null
+          card_last4: string | null
+          created_at: string
+          created_by: string
+          error: string | null
+          id: string
+          kind: string
+          layaway_id: string | null
+          loan_id: string | null
+          reader_id: string | null
+          request: NonNullable<Json>
+          status: string
+          stripe_payment_intent_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          booked_layaway_payment_id?: string | null
+          booked_loan_event_id?: string | null
+          booked_via?: string | null
+          card_brand?: string | null
+          card_last4?: string | null
+          created_at?: string
+          created_by: string
+          error?: string | null
+          id?: string
+          kind: string
+          layaway_id?: string | null
+          loan_id?: string | null
+          reader_id?: string | null
+          request?: NonNullable<Json>
+          status?: string
+          stripe_payment_intent_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          booked_layaway_payment_id?: string | null
+          booked_loan_event_id?: string | null
+          booked_via?: string | null
+          card_brand?: string | null
+          card_last4?: string | null
+          created_at?: string
+          created_by?: string
+          error?: string | null
+          id?: string
+          kind?: string
+          layaway_id?: string | null
+          loan_id?: string | null
+          reader_id?: string | null
+          request?: NonNullable<Json>
+          status?: string
+          stripe_payment_intent_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reader_charges_booked_layaway_payment_id_fkey"
+            columns: ["booked_layaway_payment_id"]
+            isOneToOne: false
+            referencedRelation: "layaway_payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reader_charges_booked_loan_event_id_fkey"
+            columns: ["booked_loan_event_id"]
+            isOneToOne: false
+            referencedRelation: "loan_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reader_charges_layaway_id_fkey"
+            columns: ["layaway_id"]
+            isOneToOne: false
+            referencedRelation: "layaways"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reader_charges_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reader_charges_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reader_charges_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       register_sessions: {
         Row: {
           card_batch_total: number | null

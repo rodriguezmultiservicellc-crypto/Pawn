@@ -1,0 +1,85 @@
+'use server'
+
+/**
+ * The counter's side of a pawn / layaway payment on the card reader
+ * (patches/0184): the dialog polls the status, and may retry, cancel or (test
+ * mode) simulate a tap. The charge is started by the ticket's own action
+ * (startPaymentOnReaderAction / startLayawayPaymentOnReaderAction).
+ *
+ * Guard: the counter roles in the ACTIVE shop first, then the charge is read
+ * with the service role filtered to that shop.
+ */
+
+import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
+import { getCtx } from '@/lib/supabase/ctx'
+import { requireRoleInTenant } from '@/lib/supabase/guards'
+import type { TicketReaderPoll } from '@/lib/pos/reader-charge'
+import {
+  cancelTicketReaderCharge,
+  loadReaderCharge,
+  pollTicketReaderCharge,
+  retryTicketReaderCharge,
+  simulateTicketReaderTap,
+  type ReaderChargeRow,
+} from '@/lib/pos/reader-charges-server'
+
+const COUNTER_ROLES = ['owner', 'manager', 'pawn_clerk', 'chain_admin'] as const
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+async function guardedCharge(chargeId: string): Promise<{ row: ReaderChargeRow; userId: string } | null> {
+  if (!UUID.test(chargeId)) return null
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  if (!ctx.tenantId) return null
+  const { userId } = await requireRoleInTenant(ctx.tenantId, COUNTER_ROLES)
+  const row = await loadReaderCharge(ctx.tenantId, chargeId)
+  return row ? { row, userId } : null
+}
+
+function refresh(row: ReaderChargeRow) {
+  if (row.loan_id) {
+    revalidatePath(`/pawn/${row.loan_id}`)
+    revalidatePath('/pawn')
+  }
+  if (row.layaway_id) {
+    revalidatePath(`/pos/layaways/${row.layaway_id}`)
+    revalidatePath('/pos/layaways')
+  }
+  revalidatePath('/pos')
+}
+
+export type TicketReaderStatus = TicketReaderPoll | { state: 'error'; error: string }
+
+export async function ticketReaderStatusAction(chargeId: string): Promise<TicketReaderStatus> {
+  const g = await guardedCharge(chargeId)
+  if (!g) return { state: 'error', error: 'generic' }
+  try {
+    const r = await pollTicketReaderCharge(g.row)
+    if (r.state === 'approved') refresh(g.row)
+    return r
+  } catch (e) {
+    console.error('[reader-charge] status failed', e)
+    return { state: 'error', error: 'readerFailed' }
+  }
+}
+
+export async function retryTicketReaderAction(chargeId: string): Promise<{ ok: boolean; error?: string }> {
+  const g = await guardedCharge(chargeId)
+  if (!g) return { ok: false, error: 'generic' }
+  return retryTicketReaderCharge(g.row)
+}
+
+export async function cancelTicketReaderAction(chargeId: string): Promise<TicketReaderStatus> {
+  const g = await guardedCharge(chargeId)
+  if (!g) return { state: 'error', error: 'generic' }
+  const r = await cancelTicketReaderCharge(g.row, g.userId)
+  if (r.state === 'approved') refresh(g.row)
+  return r
+}
+
+export async function simulateTicketReaderTapAction(chargeId: string): Promise<{ ok: boolean }> {
+  const g = await guardedCharge(chargeId)
+  if (!g) return { ok: false }
+  return simulateTicketReaderTap(g.row)
+}
