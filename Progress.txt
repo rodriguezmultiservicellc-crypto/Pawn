@@ -2012,6 +2012,12 @@ PENDING — NEXT UP
       call about what the shop means, so it was left alone.
 
   BACKLOG (in priority order):
+    0. FUTURE PLAN (Eddy, 2026-12-02): ONE CART: pawn + sale + repair +
+       layaway, any mix and any number, paid together in one visit
+       (one total, split tenders, one card-reader charge, one receipt, one
+       visit void). Plan + open questions:
+       docs/plans/2026-12-02-one-cart-checkout.md. Not started; ask Eddy
+       the open questions before building.
     1. Port Luna Azul's privesc REGRESSION GUARD to Pawn. 0056 closed
        the hole but NOTHING detects it reopening, and a re-GRANT is
        exactly how it would come back. Luna Azul has the pattern already
