@@ -8709,6 +8709,7 @@ export const es: Dictionary = {
     onlineReady: 'Listo. Los enlaces de pago de empeños y apartados, la tienda en línea y la venta en vivo cobran en esta cuenta de Stripe, y Sol Pawn registra cada pago.',
     onlineOff: 'Todavía no está listo: los clientes no pueden pagar en línea. Sol Pawn necesita su webhook en esta cuenta de Stripe para registrar los pagos.',
     onlineSetup: 'Activar pagos en línea',
+    onlineSetupAgain: 'Configurar de nuevo',
     onlineSetupDone: 'Los pagos en línea están activados en esta cuenta.',
     onlineSavedButFailed: 'Guardado. El lector de tarjetas puede usar esta cuenta, pero no se pudieron activar los pagos en línea: {reason}',
     onlineErrors: {

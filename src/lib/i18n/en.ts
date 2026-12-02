@@ -8711,6 +8711,7 @@ export const en = {
     onlineReady: 'Ready. Pawn payoff and layaway links, the website store and live sale charge this Stripe account, and Sol Pawn records each payment.',
     onlineOff: 'Not set up yet: customers cannot pay online. Sol Pawn needs its webhook on this Stripe account to record the payments.',
     onlineSetup: 'Set up online payments',
+    onlineSetupAgain: 'Set up again',
     onlineSetupDone: 'Online payments are set up on this account.',
     onlineSavedButFailed: 'Saved. The card reader can use this account, but online payments could not be set up: {reason}',
     onlineErrors: {

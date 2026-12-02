@@ -185,7 +185,10 @@ export default function CardReaderContent({ view }: { view: CardReaderView }) {
             <p className={`mt-1 text-sm ${view.onlineReady ? 'text-success' : 'text-warning'}`}>
               {view.onlineReady ? c.onlineReady : c.onlineOff}
             </p>
-            {view.canEdit && !view.onlineReady ? (
+            {/* Also when ready: replaces the endpoint, e.g. after
+                STRIPE_API_VERSION changes (the endpoint keeps the version it
+                was created with). */}
+            {view.canEdit ? (
               <button
                 type="button"
                 disabled={pending}
@@ -193,9 +196,11 @@ export default function CardReaderContent({ view }: { view: CardReaderView }) {
                   setMsg(null)
                   start(async () => show(await setupOnlinePaymentsAction()))
                 }}
-                className={`${GOLD} mt-3`}
+                className={view.onlineReady
+                  ? 'mt-3 inline-flex h-11 items-center rounded-md border border-border px-4 text-sm font-semibold text-foreground hover:bg-background disabled:opacity-45'
+                  : `${GOLD} mt-3`}
               >
-                {c.onlineSetup}
+                {view.onlineReady ? c.onlineSetupAgain : c.onlineSetup}
               </button>
             ) : null}
           </div>
