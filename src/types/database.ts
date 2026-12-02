@@ -1562,6 +1562,231 @@ export type Database = {
           },
         ]
       }
+      crm_activities: {
+        Row: {
+          amount: number | null
+          body: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          direction: string | null
+          duration_min: number | null
+          from_stage: string | null
+          id: string
+          kind: string
+          lead_id: string
+          occurred_at: string
+          outcome: string | null
+          subject: string | null
+          to_stage: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          body?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          direction?: string | null
+          duration_min?: number | null
+          from_stage?: string | null
+          id?: string
+          kind: string
+          lead_id: string
+          occurred_at?: string
+          outcome?: string | null
+          subject?: string | null
+          to_stage?: string | null
+        }
+        Update: {
+          amount?: number | null
+          body?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          direction?: string | null
+          duration_min?: number | null
+          from_stage?: string | null
+          id?: string
+          kind?: string
+          lead_id?: string
+          occurred_at?: string
+          outcome?: string | null
+          subject?: string | null
+          to_stage?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_activities_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "crm_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_leads: {
+        Row: {
+          address: string | null
+          city: string | null
+          company_name: string
+          contact_name: string | null
+          contact_title: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          do_not_contact: boolean
+          email: string | null
+          estimated_value: number | null
+          expected_close_date: string | null
+          id: string
+          lost_reason: string | null
+          next_follow_up_at: string | null
+          notes: string | null
+          owner_id: string | null
+          phone: string | null
+          priority: string
+          source: string
+          stage: string
+          stage_changed_at: string
+          state: string | null
+          sunbiz_lead_id: string | null
+          tags: string[]
+          updated_at: string
+          updated_by: string | null
+          website: string | null
+          won_amount: number | null
+          won_at: string | null
+          zip: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          city?: string | null
+          company_name: string
+          contact_name?: string | null
+          contact_title?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          do_not_contact?: boolean
+          email?: string | null
+          estimated_value?: number | null
+          expected_close_date?: string | null
+          id?: string
+          lost_reason?: string | null
+          next_follow_up_at?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          priority?: string
+          source?: string
+          stage?: string
+          stage_changed_at?: string
+          state?: string | null
+          sunbiz_lead_id?: string | null
+          tags?: string[]
+          updated_at?: string
+          updated_by?: string | null
+          website?: string | null
+          won_amount?: number | null
+          won_at?: string | null
+          zip?: string | null
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          company_name?: string
+          contact_name?: string | null
+          contact_title?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          do_not_contact?: boolean
+          email?: string | null
+          estimated_value?: number | null
+          expected_close_date?: string | null
+          id?: string
+          lost_reason?: string | null
+          next_follow_up_at?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          phone?: string | null
+          priority?: string
+          source?: string
+          stage?: string
+          stage_changed_at?: string
+          state?: string | null
+          sunbiz_lead_id?: string | null
+          tags?: string[]
+          updated_at?: string
+          updated_by?: string | null
+          website?: string | null
+          won_amount?: number | null
+          won_at?: string | null
+          zip?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_leads_sunbiz_lead_id_fkey"
+            columns: ["sunbiz_lead_id"]
+            isOneToOne: true
+            referencedRelation: "sunbiz_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_tasks: {
+        Row: {
+          assigned_to: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          done_at: string | null
+          done_by: string | null
+          due_at: string
+          id: string
+          lead_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          due_at: string
+          id?: string
+          lead_id: string
+          title: string
+        }
+        Update: {
+          assigned_to?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          due_at?: string
+          id?: string
+          lead_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_tasks_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "crm_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       custom_quote_lines: {
         Row: {
           cost_total: number

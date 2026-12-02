@@ -18,7 +18,7 @@ export default async function AdminLeadsPage() {
   if (ctx.globalRole !== 'superadmin') redirect('/no-tenant')
 
   const admin = createAdminClient()
-  const [{ data: leads }, { data: files }, config] = await Promise.all([
+  const [{ data: leads }, { data: files }, config, { data: inCrm }] = await Promise.all([
     admin
       .from('sunbiz_leads')
       .select(
@@ -33,13 +33,18 @@ export default async function AdminLeadsPage() {
       .order('filename', { ascending: false })
       .limit(12),
     readSunbizConfig(admin),
+    // Which leads are already in the CRM (patches/0171).
+    admin.from('crm_leads').select('id, sunbiz_lead_id').not('sunbiz_lead_id', 'is', null).is('deleted_at', null).limit(5000),
   ])
+  const crmBySunbiz: Record<string, string> = {}
+  for (const r of inCrm ?? []) if (r.sunbiz_lead_id) crmBySunbiz[r.sunbiz_lead_id] = r.id
 
   return (
     <LeadsContent
       leads={(leads ?? []) as LeadRow[]}
       files={(files ?? []) as ProcessedFileRow[]}
       config={config}
+      crmBySunbiz={crmBySunbiz}
       catalog={SUNBIZ_KEYWORD_CATALOG.map((k) => ({ label: k.label, core: k.core }))}
     />
   )

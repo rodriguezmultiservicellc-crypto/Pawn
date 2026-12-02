@@ -74,6 +74,12 @@ export default async function AdminLayout({
                 Market data
               </Link>
               <Link
+                href="/admin/crm"
+                className="text-text-secondary transition-colors hover:text-blue"
+              >
+                {getDictionary(initialLang).crm.navLabel}
+              </Link>
+              <Link
                 href="/admin/leads"
                 className="text-text-secondary transition-colors hover:text-blue"
               >

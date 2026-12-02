@@ -940,6 +940,17 @@ Never kill node processes by image name — always by PID.
     files before the start date (the server keeps ~4.5 years). Open a
     company on Sunbiz by NAME (`sunbizSearchUrl`); a doc-number link is 403.
     `ssh2` stays in `serverExternalPackages`.
+
+49. **The sales CRM is platform data, superadmin only** (patches/0171; Eddy,
+    2026-12-01). `/admin/crm` + `/admin/crm/[id]`: `crm_leads` (stage, owner,
+    value, next follow-up, won date + amount, lost reason; one per Sunbiz lead
+    via "Add to CRM" on `/admin/leads`), `crm_activities` (the timeline —
+    never edited, removed with `deleted_at`; stage moves are written by the
+    app), `crm_tasks`. RLS on with NO policy — admin client after
+    `requireSuperAdmin()`. The stage / kind / outcome / source lists are
+    `src/lib/crm/model.ts` AND CHECKs in 0171 — change both. A first contact
+    moves New → Contacted; a logged Sale moves the lead to Won with its date
+    and amount; a follow-up time sets `next_follow_up_at` and adds a task.
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

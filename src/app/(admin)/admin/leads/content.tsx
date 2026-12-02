@@ -1,9 +1,11 @@
 'use client'
 
 import { Fragment, useMemo, useState, useTransition } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   ArrowSquareOut,
+  AddressBook,
   ArrowsClockwise,
   Buildings,
   DownloadSimple,
@@ -22,6 +24,7 @@ import {
   updateLeadNotesAction,
   updateLeadStatusAction,
 } from './actions'
+import { addSunbizLeadToCrmAction } from '../crm/actions'
 
 export type LeadRow = {
   id: string
@@ -60,7 +63,10 @@ export default function LeadsContent({
   files,
   config,
   catalog,
+  crmBySunbiz,
 }: {
+  /** Sunbiz lead id → CRM lead id, for leads already in the CRM. */
+  crmBySunbiz: Record<string, string>
   leads: LeadRow[]
   files: ProcessedFileRow[]
   config: SunbizConfig
@@ -297,7 +303,31 @@ export default function LeadsContent({
                       ))}
                     </select>
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="whitespace-nowrap px-3 py-2 text-right">
+                    {crmBySunbiz[r.id] ? (
+                      <Link
+                        href={`/admin/crm/${crmBySunbiz[r.id]}`}
+                        className="mr-3 inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-1 text-xs font-semibold text-foreground hover:underline"
+                      >
+                        <AddressBook size={14} weight="bold" /> {t.crm.inCrm}
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => {
+                          setError(null)
+                          startTransition(async () => {
+                            const res = await addSunbizLeadToCrmAction(r.id)
+                            if (res.ok) router.push(`/admin/crm/${res.id}`)
+                            else setError(l.saveFailed)
+                          })
+                        }}
+                        className="mr-3 inline-flex items-center gap-1 rounded-xl border border-border px-2 py-1 text-xs font-semibold text-foreground hover:border-blue disabled:opacity-50"
+                      >
+                        <AddressBook size={14} weight="bold" /> {t.crm.addToCrm}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="text-muted hover:text-danger"
