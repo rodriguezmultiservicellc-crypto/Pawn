@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { fractionToPercent } from '@/lib/format/money'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { isTenantStripeConnected } from '@/lib/stripe/payment-link'
+import { onlineStripeReady } from '@/lib/stripe/online'
 import { storeBaseUrl } from '@/lib/tenant-resolver'
 import { feedEligible } from '@/lib/store/feed'
 import { loadFeedItems } from '@/lib/store/feed-data'
@@ -35,7 +35,7 @@ export default async function StoreSettingsPage() {
       .select('public_landing_enabled, public_catalog_enabled, public_slug, has_retail, custom_domain, custom_domain_token, custom_domain_verified_at, name, dba')
       .eq('id', ctx.tenantId)
       .maybeSingle(),
-    isTenantStripeConnected(ctx.tenantId),
+    onlineStripeReady(ctx.tenantId),
   ])
 
   const initial: StoreSettingsInput = {

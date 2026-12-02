@@ -7509,7 +7509,7 @@ export const en = {
     otherAccountPlatform:
       'Card payments for this shop run on the RMS Stripe account (set by the platform). Connect is not used — manage it in Settings → Card reader.',
     otherAccountOwnKey:
-      'Card payments for this shop run on the shop’s own Stripe key. Connect is not used — manage it in Settings → Card reader.',
+      'Card and online payments for this shop run on the shop’s own Stripe account (its own key). Connect is not used — manage it in Settings → Card reader.',
     action: {
       manageCardPayments: 'Manage card payments',
       connect: 'Connect with Stripe',
@@ -8707,6 +8707,18 @@ export const en = {
     ownKey: 'Secret key',
     ownKeyPlaceholder: 'sk_live_… or sk_test_…',
     ownKeyStored: 'A key is saved. Leave blank to keep it.',
+    onlineTitle: 'Online payments on this account',
+    onlineReady: 'Ready. Pawn payoff and layaway links, the website store and live sale charge this Stripe account, and Sol Pawn records each payment.',
+    onlineOff: 'Not set up yet: customers cannot pay online. Sol Pawn needs its webhook on this Stripe account to record the payments.',
+    onlineSetup: 'Set up online payments',
+    onlineSetupDone: 'Online payments are set up on this account.',
+    onlineSavedButFailed: 'Saved. The card reader can use this account, but online payments could not be set up: {reason}',
+    onlineErrors: {
+      no_key: 'no secret key is saved.',
+      app_url_not_public: 'this Sol Pawn address is not public (https), so Stripe cannot reach it.',
+      stripe_refused: 'Stripe refused to create the webhook ({detail}). A restricted key needs the “Webhook Endpoints: write” permission.',
+      save_failed: 'the webhook secret could not be saved. Try again.',
+    },
     saveAccount: 'Save Stripe account',
     accountChangeNote: 'Changing the account removes the paired reader — pair it again on the new account.',
     accountChangeConfirm: 'Switch the Stripe account? {label} will be unlinked from Pawn (the reader itself is not deleted). You can link it again under Readers on this Stripe account.',

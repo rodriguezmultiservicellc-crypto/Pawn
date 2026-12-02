@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { resolvePortalCustomer } from '@/lib/portal/customer'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getStripeLinkStatusBySessionId } from '@/lib/portal/stripe-payment-links'
-import { isTenantStripeConnected } from '@/lib/stripe/payment-link'
+import { onlineStripeReady } from '@/lib/stripe/online'
 import { daysBetween, liveEvents, payoffFromLoan } from '@/lib/pawn/math'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { chargeModelOf, todayInTimezone } from '@/lib/jurisdictions/rules'
@@ -171,7 +171,7 @@ export default async function PortalLoanDetailPage(props: {
   // due date, and payoff balance regardless of whether the shop has
   // onboarded Stripe Connect. The "Pay online" button is hidden when
   // Stripe isn't ready; the customer can still pay in store.
-  const onlinePaymentsAvailable = await isTenantStripeConnected(tenantId)
+  const onlinePaymentsAvailable = await onlineStripeReady(tenantId)
 
   return (
     <LoanDetail

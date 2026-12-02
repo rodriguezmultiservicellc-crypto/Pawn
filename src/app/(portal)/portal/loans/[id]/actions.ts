@@ -141,7 +141,7 @@ export async function createLoanPayoffSession(args: {
     customer_id: portal.customerId,
     stripe_session_id: session.id,
     checkout_url: session.url,
-    stripe_account_id: session.metadata?.stripe_account_id ?? null,
+    stripe_account_id: session.chargeAccountId,
     amount: payoff.payoff,
     status: 'pending',
   }

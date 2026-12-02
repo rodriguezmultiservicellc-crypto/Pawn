@@ -11,6 +11,7 @@ import {
   tenantStripeTestMode,
   type StripeChargeMode,
 } from '@/lib/stripe/terminal'
+import { onlineStripeReady } from '@/lib/stripe/online'
 import CardReaderContent, { type CardReaderView } from './content'
 
 export const dynamic = 'force-dynamic'
@@ -36,12 +37,14 @@ export default async function CardReaderSettingsPage() {
     .maybeSingle()
   const mode = (s?.stripe_charge_mode ?? 'connect') as StripeChargeMode
 
-  const [ready, testMode, account, reader, ownKeySaved] = await Promise.all([
+  const [ready, testMode, account, reader, ownKeySaved, onlineReady] = await Promise.all([
     tenantStripeReady(tenantId),
     tenantStripeTestMode(tenantId),
     stripeAccountInfo(tenantId),
     loadShopReader(tenantId),
     getTenantSecret(tenantId, 'stripe_own_secret_key').then((k) => !!k),
+    // Online payments on the shop's own account (patches/0183).
+    onlineStripeReady(tenantId),
   ])
 
   // Live reader status from Stripe — advisory; the page renders without it.
@@ -73,6 +76,7 @@ export default async function CardReaderSettingsPage() {
     platformKeySet: !!process.env.STRIPE_SECRET_KEY,
     mode,
     ownKeySaved,
+    onlineReady,
     ready,
     testMode,
     account,

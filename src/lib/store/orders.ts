@@ -16,9 +16,9 @@ import 'server-only'
 import { randomBytes } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { stripeFetch } from '@/lib/stripe/http'
+import { onlineStripe, type OnlineStripe } from '@/lib/stripe/online'
 import {
   expireCheckoutSession,
-  getStripeAccountIdForTenant,
   retrieveCheckoutSession,
   type CheckoutSession,
 } from '@/lib/stripe/payment-link'
@@ -61,9 +61,9 @@ export async function startCheckout(input: CheckoutInput): Promise<{ ok: true; u
   const token = randomBytes(32).toString('base64url')
 
   // Fail before reserving if the shop cannot take cards.
-  let accountId: string
+  let stripe: OnlineStripe
   try {
-    accountId = await getStripeAccountIdForTenant(input.tenantId)
+    stripe = await onlineStripe(input.tenantId)
   } catch {
     return { ok: false, error: 'stripe_not_connected' }
   }
@@ -98,7 +98,7 @@ export async function startCheckout(input: CheckoutInput): Promise<{ ok: true; u
       orderId: order.o_order_id,
       orderTotal: Number(order.o_total),
       orderExpiresAt: order.o_expires_at,
-      accountId,
+      stripe,
       idempotencyKey: `online-order-${order.o_order_id}`,
     })
     return { ok: true, url }
@@ -158,7 +158,8 @@ export async function openCheckoutSession(args: {
   orderId: string
   orderTotal: number
   orderExpiresAt: string
-  accountId: string
+  /** Where the shop's online payments run (onlineStripe, patches/0183). */
+  stripe: OnlineStripe
   idempotencyKey: string
 }): Promise<string> {
   const admin = createAdminClient()
@@ -209,7 +210,8 @@ export async function openCheckoutSession(args: {
   const session = await stripeFetch<CheckoutSession>('/checkout/sessions', {
     method: 'POST',
     body,
-    accountId: args.accountId,
+    accountId: args.stripe.accountId,
+    apiKey: args.stripe.apiKey,
     idempotencyKey: args.idempotencyKey,
   })
   if (!session.url) throw new Error('stripe_no_url')
@@ -223,7 +225,7 @@ export async function openCheckoutSession(args: {
     p_tenant_id: args.tenantId,
     p_order_id: args.orderId,
     p_session_id: session.id,
-    p_account_id: args.accountId,
+    p_account_id: args.stripe.chargeAccountId,
   } as unknown as Fns['online_order_attach_session']['Args']
   const { error: attachErr } = await admin.rpc('online_order_attach_session', attachArgs)
   if (attachErr) {

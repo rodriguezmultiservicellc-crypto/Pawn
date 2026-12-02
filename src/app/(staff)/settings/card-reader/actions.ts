@@ -27,9 +27,14 @@ import {
   type StripeChargeMode,
 } from '@/lib/stripe/terminal'
 import { pairReaderSchema, readerTipsSchema, type PairReaderInput, type ReaderTipsInput } from '@/lib/pos/reader'
+import { setupOwnWebhook, type OwnWebhookResult } from '@/lib/stripe/online'
 
 export type ReaderActionResult =
-  | { ok: true }
+  | {
+      ok: true
+      /** own_key: whether online payments were set up on the shop's account (patches/0183). */
+      online?: { ok: true } | { ok: false; error: Extract<OwnWebhookResult, { ok: false }>['error']; detail?: string }
+    }
   | {
       ok: false
       error:
@@ -221,6 +226,9 @@ export async function setChargeModeAction(input: { mode: StripeChargeMode; key?:
     .from('settings')
     .update({
       stripe_charge_mode: mode,
+      // The account the own key belongs to (patches/0183): online sessions and
+      // the shop webhook check it.
+      ...(newAccount ? { stripe_own_account_id: newAccount } : {}),
       ...(changed
         ? { stripe_terminal_reader_id: null, stripe_terminal_reader_label: null, stripe_terminal_location_id: null }
         : {}),
@@ -239,9 +247,67 @@ export async function setChargeModeAction(input: { mode: StripeChargeMode; key?:
     recordId: tenantId,
     changes: { from: before?.mode ?? null, to: mode, key_replaced: mode === 'own_key' && !!(input.key ?? '').trim(), reader_cleared: changed },
   })
+  // A new own key: create Sol Pawn's webhook on that account so online
+  // payments are recorded (patches/0183). The reader works either way.
+  let online: Extract<ReaderActionResult, { ok: true }>['online']
+  if (mode === 'own_key' && newAccount) {
+    const w = await setupOwnWebhook(tenantId)
+    online = w.ok ? { ok: true } : { ok: false, error: w.error, detail: w.detail }
+    await logAudit({
+      tenantId,
+      userId,
+      action: 'update',
+      tableName: 'settings',
+      recordId: tenantId,
+      changes: { stripe_own_webhook: w.ok ? { endpoint_id: w.endpointId } : { failed: w.error } },
+    })
+  }
+
   revalidatePath('/settings/card-reader')
+  revalidatePath('/settings/integrations')
   revalidatePath('/pos/sales/new')
-  return { ok: true }
+  return { ok: true, online }
+}
+
+/**
+ * Set up (again) Sol Pawn's webhook on the shop's OWN Stripe account, so
+ * online payments are taken and recorded there (patches/0183). Owners /
+ * chain admins, own_key mode with a key saved.
+ */
+export async function setupOnlinePaymentsAction(): Promise<ReaderActionResult> {
+  const { userId, tenantId } = await owner()
+  const { data: s } = await createAdminClient()
+    .from('settings')
+    .select('stripe_charge_mode, stripe_own_account_id')
+    .eq('tenant_id', tenantId)
+    .maybeSingle()
+  if (s?.stripe_charge_mode !== 'own_key') return { ok: false, error: 'notConnected' }
+
+  // A key saved before 0183 has no account id yet: read it from Stripe.
+  if (!s.stripe_own_account_id) {
+    const key = await getTenantSecret(tenantId, 'stripe_own_secret_key')
+    if (!key) return { ok: false, error: 'keyInvalid' }
+    const v = await verifyStripeKey(key)
+    if (!v.ok) return { ok: false, error: 'keyRejected', detail: v.error }
+    const { error } = await createAdminClient()
+      .from('settings')
+      .update({ stripe_own_account_id: v.id })
+      .eq('tenant_id', tenantId)
+    if (error) return { ok: false, error: 'generic' }
+  }
+
+  const w = await setupOwnWebhook(tenantId)
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'settings',
+    recordId: tenantId,
+    changes: { stripe_own_webhook: w.ok ? { endpoint_id: w.endpointId } : { failed: w.error } },
+  })
+  revalidatePath('/settings/card-reader')
+  revalidatePath('/settings/integrations')
+  return { ok: true, online: w.ok ? { ok: true } : { ok: false, error: w.error, detail: w.detail } }
 }
 
 /**

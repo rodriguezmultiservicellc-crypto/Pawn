@@ -101,6 +101,7 @@ export async function createLayawayPaymentSession(args: {
     customer_id: portal.customerId,
     stripe_session_id: session.id,
     checkout_url: session.url,
+    stripe_account_id: session.chargeAccountId,
     amount: capped,
     status: 'pending',
   }

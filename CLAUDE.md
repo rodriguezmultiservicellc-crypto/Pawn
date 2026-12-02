@@ -1136,6 +1136,32 @@ Never kill node processes by image name — always by PID.
     - Next.js is pinned to an exact version: upgrade it by name
       (`npm install --save-exact next@x eslint-config-next@x`); `npm audit
       fix` alone leaves it.
+54. **A shop on its OWN Stripe account takes card AND online payments there**
+    (patches/0183; Eddy, 2026-12-02: "Eddy's Jewelers has its own Stripe
+    account"). `settings.stripe_charge_mode = 'own_key'` (Settings → Card
+    reader, owner): the key is checked with Stripe and kept in Vault, its
+    account id goes in `settings.stripe_own_account_id`, and saving it
+    CREATES Sol Pawn's webhook endpoint on that account
+    (`setupOwnWebhook`, `src/lib/stripe/online.ts`) → URL
+    `/api/stripe/webhook/shop/<tenant_id>`, signing secret = the tenant's
+    Vault `stripe_webhook_secret`, id in `settings.stripe_own_webhook_endpoint_id`.
+    - Every online Checkout (payoff / layaway links, website store, live sale)
+      gets its account from ONE resolver, `onlineStripe()` — never look up
+      `tenant_billing_settings.stripe_account_id` for a payment again. No
+      endpoint = online payments OFF (`onlineStripeReady`): a payment nobody
+      would record is never offered. Link rows and online orders record
+      `chargeAccountId`.
+    - Two receivers, ONE set of handlers (`src/lib/stripe/webhook-events.ts`,
+      `processStripeEvent(event, origin)`): the platform's Connect route takes
+      the origin from `event.account`; the shop route from its URL + the saved
+      account id (and ignores events for a connected account). Every trust
+      rule — our row, same account, exact amount — is the same for both.
+    - Switching a shop to another mode keeps its endpoint: a payment already
+      open on its account is still recorded.
+    - Connect (Express under the Sol Pawn platform) stays for shops without
+      their own account; it needs `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET`
+      on Vercel.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

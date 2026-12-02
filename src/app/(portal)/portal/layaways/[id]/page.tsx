@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { resolvePortalCustomer } from '@/lib/portal/customer'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getStripeLinkStatusBySessionId } from '@/lib/portal/stripe-payment-links'
-import { isTenantStripeConnected } from '@/lib/stripe/payment-link'
+import { onlineStripeReady } from '@/lib/stripe/online'
 import LayawayDetail, {
   type PortalLayawayDetailView,
   type PortalLayawayPaymentView,
@@ -102,7 +102,7 @@ export default async function PortalLayawayDetailPage(props: {
   // layaway, balance, and schedule regardless. The "Pay online" panel
   // is hidden when Stripe isn't ready; the customer can still pay in
   // store.
-  const onlinePaymentsAvailable = await isTenantStripeConnected(tenantId)
+  const onlinePaymentsAvailable = await onlineStripeReady(tenantId)
 
   return (
     <LayawayDetail

@@ -7507,7 +7507,7 @@ export const es: Dictionary = {
     otherAccountPlatform:
       'Los pagos con tarjeta de esta tienda se hacen en la cuenta de Stripe de RMS (configurado por la plataforma). Connect no se usa — adminístrelo en Configuración → Lector de tarjetas.',
     otherAccountOwnKey:
-      'Los pagos con tarjeta de esta tienda se hacen con la clave de Stripe propia de la tienda. Connect no se usa — adminístrelo en Configuración → Lector de tarjetas.',
+      'Los pagos con tarjeta y en línea de esta tienda se hacen en la cuenta de Stripe propia de la tienda (su propia clave). Connect no se usa — adminístrelo en Configuración → Lector de tarjetas.',
     action: {
       manageCardPayments: 'Administrar pagos con tarjeta',
       connect: 'Conectar con Stripe',
@@ -8705,6 +8705,18 @@ export const es: Dictionary = {
     ownKey: 'Clave secreta',
     ownKeyPlaceholder: 'sk_live_… o sk_test_…',
     ownKeyStored: 'Hay una clave guardada. Déjelo vacío para mantenerla.',
+    onlineTitle: 'Pagos en línea en esta cuenta',
+    onlineReady: 'Listo. Los enlaces de pago de empeños y apartados, la tienda en línea y la venta en vivo cobran en esta cuenta de Stripe, y Sol Pawn registra cada pago.',
+    onlineOff: 'Todavía no está listo: los clientes no pueden pagar en línea. Sol Pawn necesita su webhook en esta cuenta de Stripe para registrar los pagos.',
+    onlineSetup: 'Activar pagos en línea',
+    onlineSetupDone: 'Los pagos en línea están activados en esta cuenta.',
+    onlineSavedButFailed: 'Guardado. El lector de tarjetas puede usar esta cuenta, pero no se pudieron activar los pagos en línea: {reason}',
+    onlineErrors: {
+      no_key: 'no hay una clave secreta guardada.',
+      app_url_not_public: 'esta dirección de Sol Pawn no es pública (https), así que Stripe no puede llegar a ella.',
+      stripe_refused: 'Stripe no quiso crear el webhook ({detail}). Una clave restringida necesita el permiso “Webhook Endpoints: write”.',
+      save_failed: 'no se pudo guardar el secreto del webhook. Inténtelo de nuevo.',
+    },
     saveAccount: 'Guardar cuenta de Stripe',
     accountChangeNote: 'Cambiar la cuenta quita el lector vinculado — vincúlelo de nuevo en la cuenta nueva.',
     accountChangeConfirm: '¿Cambiar la cuenta de Stripe? {label} se desvinculará de Pawn (el lector no se borra). Puede vincularlo de nuevo en Lectores en esta cuenta de Stripe.',

@@ -17,9 +17,9 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   expireCheckoutSession,
-  getStripeAccountIdForTenant,
   retrieveCheckoutSession,
 } from '@/lib/stripe/payment-link'
+import { onlineStripe, type OnlineStripe } from '@/lib/stripe/online'
 import type { Database } from '@/types/database'
 import { appBaseUrl, openCheckoutSession, orderError, orderStatusPath, type OrderError } from './orders'
 import { liveHoldError, type LiveHoldError } from './live'
@@ -72,9 +72,9 @@ export type LiveCheckoutError = OrderError | 'order_not_pending' | 'payment_proc
  */
 export async function liveCheckout(input: LiveCheckoutInput): Promise<{ ok: true; url: string } | { ok: false; error: LiveCheckoutError }> {
   const admin = createAdminClient()
-  let accountId: string
+  let stripe: OnlineStripe
   try {
-    accountId = await getStripeAccountIdForTenant(input.tenantId)
+    stripe = await onlineStripe(input.tenantId)
   } catch {
     return { ok: false, error: 'stripe_not_connected' }
   }
@@ -97,7 +97,7 @@ export async function liveCheckout(input: LiveCheckoutInput): Promise<{ ok: true
       orderId: priced.o_order_id,
       orderTotal: Number(priced.o_total),
       orderExpiresAt: priced.o_expires_at,
-      accountId,
+      stripe,
       // A buyer may open the pay page more than once: one key per attempt.
       idempotencyKey: `live-order-${priced.o_order_id}-${randomUUID()}`,
     })

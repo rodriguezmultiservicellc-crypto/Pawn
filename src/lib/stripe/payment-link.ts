@@ -2,9 +2,9 @@
  * Stripe Payment Links (online, customer portal) — server-side helpers.
  *
  * SCOPE FOR THIS PHASE:
- *   - Create a hosted Stripe Checkout Session on the per-tenant Connect
- *     account (Stripe-Account header = tenant_billing_settings
- *     .stripe_account_id) for two payment kinds:
+ *   - Create a hosted Stripe Checkout Session on the account the shop's
+ *     online payments run on (onlineStripe(): its own account in own_key
+ *     mode, else its Connect account) for two payment kinds:
  *       loan_payoff      — pay the current payoff balance on a pawn loan
  *       layaway_payment  — make a payment toward a layaway balance
  *   - Cancel an unused session (let it expire on Stripe — we just mark our
@@ -23,8 +23,8 @@
  */
 
 import 'server-only'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { stripeFetch } from './http'
+import { onlineStripe } from './online'
 
 export type PaymentLinkKind = 'loan_payoff' | 'layaway_payment'
 
@@ -35,47 +35,6 @@ function appBaseUrl(): string {
   }
   // Strip trailing slash so we can concatenate paths predictably.
   return u.replace(/\/$/, '')
-}
-
-/**
- * Look up the connected account ID for a tenant. Throws
- * 'tenant_stripe_not_connected' when the tenant hasn't completed Connect
- * onboarding yet — the action layer surfaces it as a friendly error.
- */
-export async function getStripeAccountIdForTenant(
-  tenantId: string,
-): Promise<string> {
-  const admin = createAdminClient()
-  const { data, error } = await admin
-    .from('tenant_billing_settings')
-    .select('stripe_account_id')
-    .eq('tenant_id', tenantId)
-    .maybeSingle()
-  if (error) {
-    throw new Error(`tenant_billing_lookup_failed: ${error.message}`)
-  }
-  if (!data?.stripe_account_id) {
-    throw new Error('tenant_stripe_not_connected')
-  }
-  return data.stripe_account_id
-}
-
-/**
- * Non-throwing variant. Used by portal pages that should still RENDER
- * loan / layaway detail (with due dates + balances) even when the
- * tenant hasn't onboarded Stripe Connect yet — they just hide the
- * "Pay online" button and show a "pay in store" notice instead.
- */
-export async function isTenantStripeConnected(
-  tenantId: string,
-): Promise<boolean> {
-  const admin = createAdminClient()
-  const { data } = await admin
-    .from('tenant_billing_settings')
-    .select('stripe_account_id, billing_enabled')
-    .eq('tenant_id', tenantId)
-    .maybeSingle()
-  return !!(data?.stripe_account_id && data.billing_enabled !== false)
 }
 
 export type CheckoutSession = {
@@ -111,8 +70,8 @@ export async function createCheckoutSession(args: {
   returnPath: string
   customerEmail?: string | null
   metadata?: Record<string, string>
-}): Promise<CheckoutSession> {
-  const accountId = await getStripeAccountIdForTenant(args.tenantId)
+}): Promise<CheckoutSession & { chargeAccountId: string }> {
+  const target = await onlineStripe(args.tenantId)
   const cents = Math.max(1, Math.round(args.amount * 100))
   const currency = (args.currency ?? 'usd').toLowerCase()
   const base = appBaseUrl()
@@ -143,11 +102,15 @@ export async function createCheckoutSession(args: {
     }
   }
 
-  return stripeFetch<CheckoutSession>('/checkout/sessions', {
+  const session = await stripeFetch<CheckoutSession>('/checkout/sessions', {
     method: 'POST',
     body,
-    accountId,
+    accountId: target.accountId,
+    apiKey: target.apiKey,
   })
+  // The account the money lands in: the link row records it and the webhook
+  // refuses an event from any other (patches/0183).
+  return { ...session, chargeAccountId: target.chargeAccountId }
 }
 
 /**
@@ -160,12 +123,13 @@ export async function retrieveCheckoutSession(args: {
   tenantId: string
   sessionId: string
 }): Promise<CheckoutSession> {
-  const accountId = await getStripeAccountIdForTenant(args.tenantId)
+  const { accountId, apiKey } = await onlineStripe(args.tenantId)
   return stripeFetch<CheckoutSession>(
     `/checkout/sessions/${encodeURIComponent(args.sessionId)}`,
     {
       method: 'GET',
       accountId,
+      apiKey,
     },
   )
 }
@@ -179,12 +143,13 @@ export async function expireCheckoutSession(args: {
   tenantId: string
   sessionId: string
 }): Promise<{ id: string; status: string }> {
-  const accountId = await getStripeAccountIdForTenant(args.tenantId)
+  const { accountId, apiKey } = await onlineStripe(args.tenantId)
   return stripeFetch<{ id: string; status: string }>(
     `/checkout/sessions/${encodeURIComponent(args.sessionId)}/expire`,
     {
       method: 'POST',
       accountId,
+      apiKey,
     },
   )
 }

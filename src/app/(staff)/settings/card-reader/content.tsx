@@ -8,6 +8,7 @@ import {
   pairReaderAction,
   removeReaderAction,
   setChargeModeAction,
+  setupOnlinePaymentsAction,
   adoptReaderAction,
   type ReaderActionResult,
 } from './actions'
@@ -22,6 +23,8 @@ export type CardReaderView = {
   /** settings.stripe_charge_mode (patches/0087). */
   mode: StripeChargeMode
   ownKeySaved: boolean
+  /** Online payments can be taken on the chosen account (patches/0183). */
+  onlineReady: boolean
   /** The chosen account is set up — card charges can run. */
   ready: boolean
   testMode: boolean
@@ -56,7 +59,11 @@ export default function CardReaderContent({ view }: { view: CardReaderView }) {
 
   const show = (r: ReaderActionResult) => {
     if (r.ok) {
-      setMsg({ ok: true, text: c.saved })
+      setMsg(
+        r.online && !r.online.ok
+          ? { ok: false, text: c.onlineSavedButFailed.replace('{reason}', c.onlineErrors[r.online.error].replace('{detail}', r.online.detail ?? '')) }
+          : { ok: true, text: r.online?.ok ? c.onlineSetupDone : c.saved },
+      )
       setCode('')
       setLabel('')
       setKey('')
@@ -170,6 +177,27 @@ export default function CardReaderContent({ view }: { view: CardReaderView }) {
               {c.saveAccount}
             </button>
             {view.reader ? <span className="text-xs text-muted">{c.accountChangeNote}</span> : null}
+          </div>
+        ) : null}
+        {view.mode === 'own_key' && view.ownKeySaved ? (
+          <div className="rounded-xl border border-border bg-background px-4 py-3">
+            <div className="text-sm font-semibold text-foreground">{c.onlineTitle}</div>
+            <p className={`mt-1 text-sm ${view.onlineReady ? 'text-success' : 'text-warning'}`}>
+              {view.onlineReady ? c.onlineReady : c.onlineOff}
+            </p>
+            {view.canEdit && !view.onlineReady ? (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setMsg(null)
+                  start(async () => show(await setupOnlinePaymentsAction()))
+                }}
+                className={`${GOLD} mt-3`}
+              >
+                {c.onlineSetup}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </section>
