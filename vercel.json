@@ -70,6 +70,10 @@
       "schedule": "*/15 * * * *"
     },
     {
+      "path": "/api/cron/sunbiz-sync",
+      "schedule": "15 12 * * *"
+    },
+    {
       "path": "/api/cron/sync-laser-orders",
       "schedule": "*/5 * * * *"
     }

@@ -74,6 +74,12 @@ export default async function AdminLayout({
                 Market data
               </Link>
               <Link
+                href="/admin/leads"
+                className="text-text-secondary transition-colors hover:text-blue"
+              >
+                {getDictionary(initialLang).sunbizLeads.navLabel}
+              </Link>
+              <Link
                 href="/admin/settings"
                 className="text-text-secondary transition-colors hover:text-blue"
               >

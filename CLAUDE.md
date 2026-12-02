@@ -916,6 +916,19 @@ Never kill node processes by image name — always by PID.
     `LAYAWAY_VOID_ROLES`, `paymentVoidStates` in
     `src/lib/pos/layaway-payment-void.ts`). Moves no card money. A reprinted
     combined receipt stamps a voided layaway VOIDED.
+48. **Sunbiz leads are platform data, superadmin only** (patches/0169; Eddy,
+    2026-12-01, ported from Luna Azul). `/admin/leads` lists new Florida
+    companies whose name matches the keywords, read daily from the Florida
+    DOS public SFTP (`/Public/doc/cor`, `yyyymmddc.txt`, fixed-width 1440) by
+    `/api/cron/sunbiz-sync` or Sync now — all in `src/lib/sunbiz/`
+    (`runSunbizSync`, parser + keywords tested). `sunbiz_leads` (one per
+    `doc_number`, inserts ON CONFLICT DO NOTHING), `sunbiz_processed_files`
+    (the ledger that makes missed days catch up), `sunbiz_lead_settings` (one
+    row: catalog labels on, custom terms, start date): no tenant_id, RLS on
+    with NO policy — admin client after `requireSuperAdmin()`. Never read
+    files before the start date (the server keeps ~4.5 years). Open a
+    company on Sunbiz by NAME (`sunbizSearchUrl`); a doc-number link is 403.
+    `ssh2` stays in `serverExternalPackages`.
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

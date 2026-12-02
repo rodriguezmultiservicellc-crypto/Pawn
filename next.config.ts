@@ -27,6 +27,9 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
   },
+  // Sunbiz leads (lib/sunbiz/sftp.ts): ssh2 has optional native requires the
+  // bundler breaks — load these from node_modules at runtime instead.
+  serverExternalPackages: ['ssh2', 'ssh2-sftp-client'],
   // Photos reach the server through server actions, whose body is capped at
   // 1 MB by default: one phone photo on a pawn ticket was enough to fail the
   // save. The browser now shrinks every photo first (lib/uploads/fit-photo,

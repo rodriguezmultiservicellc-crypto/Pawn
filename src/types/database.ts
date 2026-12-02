@@ -8492,6 +8492,126 @@ export type Database = {
         }
         Relationships: []
       }
+      sunbiz_lead_settings: {
+        Row: {
+          custom_terms: string[]
+          enabled_labels: string[]
+          id: boolean
+          sync_start_date: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          custom_terms?: string[]
+          enabled_labels?: string[]
+          id?: boolean
+          sync_start_date?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          custom_terms?: string[]
+          enabled_labels?: string[]
+          id?: boolean
+          sync_start_date?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      sunbiz_leads: {
+        Row: {
+          created_at: string
+          doc_number: string
+          file_date: string | null
+          filing_type: string | null
+          id: string
+          lead_status: string
+          mailing_address: string | null
+          mailing_city: string | null
+          matched_keywords: string[]
+          name: string
+          notes: string | null
+          principal_address: string | null
+          principal_city: string | null
+          principal_state: string | null
+          principal_zip: string | null
+          source_file: string
+          status_code: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          doc_number: string
+          file_date?: string | null
+          filing_type?: string | null
+          id?: string
+          lead_status?: string
+          mailing_address?: string | null
+          mailing_city?: string | null
+          matched_keywords?: string[]
+          name: string
+          notes?: string | null
+          principal_address?: string | null
+          principal_city?: string | null
+          principal_state?: string | null
+          principal_zip?: string | null
+          source_file: string
+          status_code?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          doc_number?: string
+          file_date?: string | null
+          filing_type?: string | null
+          id?: string
+          lead_status?: string
+          mailing_address?: string | null
+          mailing_city?: string | null
+          matched_keywords?: string[]
+          name?: string
+          notes?: string | null
+          principal_address?: string | null
+          principal_city?: string | null
+          principal_state?: string | null
+          principal_zip?: string | null
+          source_file?: string
+          status_code?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      sunbiz_processed_files: {
+        Row: {
+          filename: string
+          inserted_count: number
+          matched_count: number
+          processed_at: string
+          records_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          filename: string
+          inserted_count?: number
+          matched_count?: number
+          processed_at?: string
+          records_count?: number
+        }
+        Update: {
+          filename?: string
+          inserted_count?: number
+          matched_count?: number
+          processed_at?: string
+          records_count?: number
+        }
+        Relationships: []
+      }
       tax_rates: {
         Row: {
           created_at: string
