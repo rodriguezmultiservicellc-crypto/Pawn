@@ -77,6 +77,8 @@ OPERATION IN FLIGHT: none
                   checkbox (the action read override_plan_gate, the form never
                   sent it) — so NO branch could be added; and plan errors
                   showed as raw codes. Both fixed (form + planErrorText).
+                  SHARING ON (Eddy asked) in the TEST shop + TEST Branch 2
+                  (audit rows); the real shop stays OFF.
                   LATEST (796): multi-store STEP 4 — "Make a chain" on Admin >
                   Tenants (patches/0175 APPLIED; the dry run converted the
                   TEST shop and rolled back). NO store has been converted.
