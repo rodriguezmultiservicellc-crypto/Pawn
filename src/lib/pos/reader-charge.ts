@@ -27,12 +27,10 @@ export const loanReaderRequestSchema = z.object({
   /** Owner / manager override, role checked when the charge started. */
   principal_first: z.boolean().default(false),
 })
-export type LoanReaderRequest = z.infer<typeof loanReaderRequestSchema>
 
 export const layawayReaderRequestSchema = z.object({
   notes: z.string().max(2000).nullable(),
 })
-export type LayawayReaderRequest = z.infer<typeof layawayReaderRequestSchema>
 
 /** Pawn Pay together (patches/0186): one customer's tickets, one card charge. */
 export const loanGroupReaderRequestSchema = z.object({

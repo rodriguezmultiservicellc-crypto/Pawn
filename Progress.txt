@@ -60,75 +60,78 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 95 (2026-12-02, saved ~13:30 ET), items 807-814.
-                  Context budget at save: high (start fresh).
-  Last worked on: Stripe for Eddy's Jewelers — its OWN existing account now
-                  takes card AND online payments (patches/0183); waiting for
-                  Eddy to paste the shop's secret key.
+  Last session:   Session 96 (2026-12-02, saved ~16:45 ET), items 815-826.
+  Context budget: high (start fresh).
+  Last worked on: card reader for pawn + layaway payments (single and Pay
+                  together), Principal first override, free-time void.
 
-  WHAT SESSION 95 SHIPPED (details: history log items 807-814):
-    - Sister stores = active branches of the SAME chain only (807, rule 51).
-    - Admin > Tenants > Menu is a WYSIWYG editor: drag / arrows / Move to,
-      dividers, rename EN + ES, next to the REAL sidebar previewed by role +
-      language (808, patches/0179, rule 52).
-    - Admin > Store types: named profiles (e.g. TikToker) with their own
-      menu; a store with a type follows it LIVE (809, patches/0180).
-    - Layaways: envelope / tracking # (own column on the list, searchable)
-      and cash change at the counter (810-811, patches/0181).
-    - Decision #4: automatic messages on imported xPawn tickets HELD until
-      cutover (812, patches/0182; Settings > Communications).
-    - Stripe own_key mode now covers online payments: per-shop webhook
-      created on the shop's account, shared handlers (813, patches/0183,
-      rule 54).
-    Migrations 0179-0183 APPLIED; no RLS policy touched. CLAUDE.md rules 39,
-    47, 51, 52, 54. main == feature/sol-pawn-brief. Nothing is half-built.
+  WHAT SESSION 96 SHIPPED (details: history log items 815-826):
+    - Stripe CLI profile "eddys-jewelers" (live, acct_1UiGYC1jQge8QsEM);
+      CLI upgraded to 1.55.17 (old Downloads copy taken off the user PATH).
+    - Eddy's Jewelers' own Stripe key saved; webhook endpoint created; reader
+      tmr_Gw0mQgD701INy0 (from the RMS account) paired to the shop.
+    - Every Stripe call pinned to 2026-11-18.endive (the new account refused
+      payment_method_types) — 815, rule 54.
+    - Card reader takes pawn payments, layaway payments, and BOTH Pay
+      togethers (patches/0184-0186, rule 55). Tested live by Eddy: sale
+      S-000004 $1.08, layaway $1.00 (twice), all booked.
+    - Principal first override (owner / manager, rule 18) — 821.
+    - Thermal receipts print the balance owed at double size — 822.
+    - Free time voided like a payment (patches/0187, rule 23) — 826.
+    - TEMPORARY: Luna Azul's Twilio copied onto Eddy's Jewelers (Eddy
+      double-confirmed, rule 17 OPEN EXCEPTION). A2P draft written.
+    Migrations 0184-0187 APPLIED (each dry-run first). No RLS policy touched.
+    main == feature/sol-pawn-brief. Nothing is half-built.
 
-  HOW IT WAS VERIFIED: tsc clean, eslint clean, 1,709 tests pass, next build
-    exit 0 (after each piece). Real-browser runs: menu editor + store types
-    on TEST Branch 2 (17 checks, branch put back); layaway envelope # / cash
-    change / import hold on the TEST shop (14 checks, no payment written);
-    shop webhook route on localhost (8 checks: fail-closed, signatures,
-    other-shop secret, connected-account event, account mismatch; no money
-    moved, TEST shop restored).
-    NOT verified: any real Stripe call for own_key (no key here) — creating
-    the webhook on Eddy's Jewelers' account and a real paid Checkout.
+  HOW IT WAS VERIFIED: tsc clean, eslint clean, 1,722 tests pass, next build
+    exit 0 after every piece. Live by Eddy: reader sale + two layaway reader
+    payments booked. Stripe bodies checked live (test intent cancelled,
+    sessions expired). NOT tried live yet: a PAWN payment on the reader (the
+    one try was cancelled at the counter, $0 charged), Principal first,
+    either Pay together on the reader, the free-time void on 15455, the
+    bigger balance on paper, "Set up again" on Settings > Card reader.
 
   ACTIVE FILE(S):
-    - src/lib/stripe/online.ts, src/lib/stripe/webhook-events.ts,
-      src/app/api/stripe/webhook/route.ts,
-      src/app/api/stripe/webhook/shop/[tenantId]/route.ts,
-      src/app/(staff)/settings/card-reader/{actions,content,page}.tsx
-    - src/lib/nav/menu-layout.ts (+ test), src/components/admin/MenuEditor.tsx,
-      src/components/layout/Sidebar.tsx, src/lib/nav/store-menu-server.ts
-    - src/components/pos/{LayawayPaymentDialog,CashReceivedBox,
-      LayawayTrackingNumber}.tsx, src/lib/pos/cash-change.ts
+    - src/lib/pos/reader-charges-server.ts, src/lib/pos/reader-charge.ts,
+      src/components/pos/TicketReaderPanel.tsx,
+      src/app/(staff)/pos/reader-ticket-actions.ts
+    - src/lib/pawn/payment-commit.ts (planPayment / commitPayment /
+      payLoansTogether), src/app/(staff)/pawn/[id]/actions.ts
+    - src/lib/pawn/payment-void.ts (planFreeTimeVoid, voidableEvent),
+      src/components/pawn/VoidPaymentDialog.tsx
+    - src/lib/stripe/http.ts (STRIPE_API_VERSION)
 
   RESUME POINT:
-    Eddy pastes Eddy's Jewelers' Stripe secret key in Settings > Card reader
-    ("Own Stripe key" > Save account). Then CHECK: settings.stripe_own_account_id
-    and stripe_own_webhook_endpoint_id are set for 9ada0b10, the Vault secret
-    'stripe_webhook_secret' exists, and the card-reader page says "Online
-    payments ... Ready". Offer the Stripe CLI as a second profile
-    (`stripe login --project-name eddys-jewelers`, Eddy approves in the
-    browser) to confirm the endpoint on Stripe's side — Eddy has not answered
-    that yet. Then the reader move (delete Main Terminal from the RMS account —
-    Luna Azul's lane, handoff below — pair with a new code) and a first small
-    real online payment.
+    Ask Eddy how the live tries went, in this order: (1) a pawn payment on
+    the reader (Record payment → Card → Card reader; Principal first ticked
+    once by an owner); (2) Pay together on the reader — two pawn tickets and
+    two layaways, $1 each; (3) Void free time on ticket 15455 (due date back
+    to 11/15/2026, $10.14 owed again); (4) a thermal layaway receipt (big
+    balance). Check each in reader_charges / loan_events / audit_log. Then
+    press "Set up again" in Settings > Card reader so the shop's webhook
+    endpoint carries the pinned API version (today it follows the account
+    default, also endive).
 
   OPEN / WAITING FOR EDDY:
-    1. Stripe key + reader move (above). Handoff for Luna Azul's session:
-       C:\Users\rodri\AppData\Local\Temp\claude\a9873ce27cb9a987\c75bb519-b685-429a-9679-7484b93a0e72\scratchpad\HANDOFF-luna-azul-reader-move.md
-       (scratchpad — copy it out if it must survive a reboot: Luna Azul
-       loses the reader when it is deleted from acct_1Q0xJ9Hwkn4Ub4Te).
-    2. CHANGE THE SECRETS THAT WERE READABLE until 0177 (from Session 94):
-       Twilio token (Luna Azul's, TEST shop), LeadsOnline Sandbox password
-       (2 shops), OroCut order token + webhook secret.
-    3. Code-check decisions still open: #3 staff roles + RLS write policies
+    1. L-000010 + L-000029: two $1.00 "card machine" payments (3:06 PM,
+       one Pay together visit) were recorded but NO card was charged. Ask:
+       void the visit (owner / manager, layaway page → payment → Void)?
+    2. Twilio: Luna Azul's account is on the real shop TEMPORARILY. Eddy opens
+       Eddy's Jewelers' own Twilio + submits A2P 10DLC with the draft at
+       C:\Users\rodri\AppData\Local\Temp\claude\a9873ce27cb9a987\b0b3fce8-77b4-4e47-bd96-28706475b952\scratchpad\A2P-10DLC-Eddys-Jewelers.md
+       (scratchpad — copy it somewhere durable). Gaps before submitting:
+       EIN, website, consent-form wording, an SMS section in /privacy, an
+       opt-in confirmation text (Sol Pawn sends none).
+    3. The Lightspeed reader (WSC513128037790) stays on Lightspeed; the
+       RMS "Main Terminal" moved to Eddy's Jewelers. Luna Azul's own setting
+       must drop that reader (its lane — the Session 95 handoff).
+    4. Change the secrets readable until 0177 (Session 94 list) + the Twilio
+       token now also on the real shop.
+    5. Code-check decisions still open: #3 roles + RLS write policies
        (rule 1), #5 online-store hold cap, #6 team invites, #7 voice intake
-       creates the customer early, #8 tag cost-code word. (#2 sister stores
-       and #4 import hold were DONE this session.)
-    4. Receipts do not print "cash received / change"; New sale has no change
-       calculator either — offered, not asked for yet.
+       creates the customer early, #8 tag cost-code word.
+    6. Layaway 9701: Eddy took $100 cash in Sol Pawn (real) — record it in
+       Lightspeed too; the next import flags it, as expected.
     The rest is in PENDING.
 
 
@@ -1460,19 +1463,102 @@ sessions are there.)
        Azul's) — moving it is Luna Azul's lane (handoff written, item 1 of
        OPEN in the resume block).
 
+--- Session 96 (2026-12-02) — Stripe live for Eddy's Jewelers; card reader on pawn + layaway payments; Principal first; free-time void ---
+
+  815. STRIPE: ONE PINNED API VERSION (b. 12e286f)
+       [BUG] The first reader sale on the shop's own account failed: "The
+       payment_method_types parameter is no longer supported". Root cause:
+       Sol Pawn sent no Stripe-Version, so each account answered in its own
+       default; the brand-new account defaulted to 2026-11-18.endive, which
+       removed payment_method_types (older RMS / platform accounts still
+       took it). Fix: STRIPE_API_VERSION in src/lib/stripe/http.ts sent on
+       every call; reader → allowed_payment_method_types[0]=card_present;
+       Checkout (payoff / layaway links, store) → allowed_payment_method_types
+       [0]=card (card only, so a delayed method can never complete unpaid);
+       shop webhook endpoint created with api_version; subscription Checkout
+       keeps billing_mode classic. Bodies checked LIVE on the shop's account
+       (old body reproduced the error; new PI accepted then cancelled;
+       sessions expired). Research agent read Stripe's changelog
+       acacia → endive for every field we use.
+  816. "SET UP AGAIN" FOR ONLINE PAYMENTS (1815935)
+       Settings > Card reader shows the button even when online payments are
+       Ready, so the shop's endpoint can be recreated with the pinned version
+       without pasting the key. Not pressed yet.
+  817. STRIPE CLI + SHOP SETUP (no code)
+       CLI 1.40.5 → 1.55.17 (npm, --allow-scripts); the old Downloads folder
+       removed from the USER Path (backup C:\Users\rodri\AppData\Local\Temp\
+       claude\user-path-backup-2026-12-02.txt). Profile "eddys-jewelers"
+       (live). Checked: own key + webhook secret in Vault, endpoint
+       we_1UiHo31jQge8QsEM (url /api/stripe/webhook/shop/9ada0b10…), reader
+       tmr_Gw0mQgD701INy0 online, location tml_Gw0mQQezCnH0L8. The Lightspeed
+       reader WSC513128037790 stays on Lightspeed (Eddy chose the RMS one).
+  818. CARD READER ON PAWN + LAYAWAY PAYMENTS (patches/0184, 2bebc62)
+       reader_charges holds the request while the card is on the reader;
+       NOTHING is booked until Stripe approves; then the counter's status
+       check or the webhook claims the row once (pending → booking) and books
+       it through the normal path. planPayment / commitPayment moved
+       UNCHANGED to src/lib/pawn/payment-commit.ts; the layaway tail is
+       afterLayawayPayment (shared with the counter). counterReaderView is
+       the one place a screen decides to offer the reader (New sale too).
+       Dry run of the guards rolled back, then applied.
+  819. REAL TESTS BY EDDY
+       S-000004 $1.08 approved (card 0379); layaway $1.00 booked by the
+       webhook, another $1.00 by the counter. A pawn $1 principal-first try
+       was cancelled at the counter after 6 s ($0 at Stripe).
+  820. TWILIO + A2P (no code)
+       Text failed on 15593: no Twilio on the real shop. After Eddy's double
+       confirmation, Luna Azul's Twilio (…27fb, from …5797) copied Vault →
+       Vault from the TEST shop + audit row; rule 17 OPEN EXCEPTION written.
+       A2P 10DLC registration drafted (scratchpad, path in OPEN 2).
+  821. PRINCIPAL FIRST OVERRIDE (3b20360)
+       Eddy: "override as manager or owner" — a payment may go on principal
+       before the interest owed. planLoanPayment({ principalFirst }): never
+       moves the date, refuses paying off all principal while interest is
+       owed (that is the payoff); interest owed stays owed. PRINCIPAL_FIRST_
+       ROLES; the server narrows the role check when the flag is set; reader
+       too; audit principal_first. 4 tests. Rule 18. (Eddy asked: interest is
+       figured on the CURRENT principal — rule 18, § 539.001(11)(e).)
+  822. BIGGER BALANCE ON THE 40-COLUMN RECEIPT (d29218f)
+       BIG_LINE marker → thermalReceiptPage draws it at 2× in 20 columns;
+       bigBalance on the sale / layaway receipt and the combined layaway
+       receipt. Test pins it.
+  823. LAYAWAY PAY TOGETHER ON THE READER (patches/0185, 3a6741c)
+       [BUG] Pay selected with Card only recorded a card-machine payment
+       (L-000010 / L-000029, $1 each, nothing charged — OPEN 1). Now one
+       reader charge for the visit (kind layaway_group_payment);
+       layaway_add_payments takes p_stripe_pi; afterLayawayGroupPayment
+       shared with the counter.
+  824. PAWN PAY TOGETHER ON THE READER (patches/0186, 784466b)
+       Kind loan_group_payment; payLoansTogether (plan all, then commit with
+       one group id) shared by recordPaymentsAction and the reader. Stripe's
+       description of a pawn charge = just the ticket number(s) (Eddy).
+  825. LAYAWAY 9701 CHECK (no code)
+       A $100 cash payment completed it; Eddy confirmed it was real. Moved
+       from Lightspeed → record it there too.
+  826. VOID FREE TIME (patches/0187, f60bf0a)
+       Eddy: free time on 15455 must be voidable like a payment. ONE reversal
+       row ('extension', interest_waived negated — allowed only on a
+       reversal — due date moving back); guard trigger accepts an exact
+       free-time reversal. planFreeTimeVoid + voidableEvent (the Void button
+       points at the last standing payment OR free time); restoreAfterVoid
+       shared with the payment void; the payment void's "free time after"
+       now says "void the free time first". 4 tests; 0187 dry-run on 15455's
+       real event (exact once OK; wrong amount / twice / imported refused).
+       voidablePaymentId removed (only tests used it).
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    SESSION 95 FIRST — Stripe for Eddy's Jewelers (resume block RESUME
-    POINT): Eddy saves the shop's own secret key in Settings > Card reader;
-    verify account id + webhook endpoint id + Vault secret on 9ada0b10 and
-    "Online payments … Ready"; reader moved (RMS account → delete, Luna
-    Azul's lane; pair with a new code); first small real online payment.
-    Also try on the live site: Admin > Tenants > Menu editor + Admin > Store
-    types on a real store; layaway Add payment with cash received; envelope
-    # on New sale's layaway dialog.
+    SESSION 96 FIRST — the live tries in the resume block's RESUME POINT
+    (pawn payment on the reader, both Pay togethers on the reader, Void free
+    time on 15455, the thermal balance), then "Set up again" in Settings >
+    Card reader, then OPEN 1 (L-000010 / L-000029 never charged).
+    Session 95's Stripe steps are DONE (key, endpoint, reader paired).
+    Still to try from Session 95: Admin > Tenants > Menu editor + Store types
+    on a real store; layaway cash received; envelope # on New sale's
+    layaway dialog.
     SESSION 94 FIRST — the code check's DECISIONS (the resume block has the
     short list). Detail and the rest:
     - CHANGE THE READABLE SECRETS (0177): Twilio token in the TEST shop
@@ -1607,10 +1693,10 @@ PENDING — NEXT UP
     on New repair / New layaway; fixes Gleybis's portal (her own email, new
     invite). Offered, not built: sort the Pawns list in the database (today
     only the 200 loaded rows sort).
-    Session 84 — TWILIO: Luna Azul's Twilio credentials are still live in
-    Eddy's Jewelers (test, rule 17). When Eddy says the test is done: remove
-    SID / token (Vault, set_tenant_secret to empty) / number, add a rule 17
-    history line. Until every customer is asked, nobody gets texts, but
+    Session 84 — TWILIO: superseded Session 96 — Luna Azul's Twilio is now on
+    BOTH shops on purpose until Eddy's own A2P is approved (rule 17 OPEN
+    EXCEPTION). Then replace it in Settings > Communications on 9ada0b10 and
+    remove it from the TEST shop. Until every customer is asked, nobody gets texts, but
     reminder EMAILS still go out to customers with an email.
     Eddy tries on the live site: Messages panel on a pawn / repair / layaway
     (record a yes, stop / resume, open a row); the customer page consent
