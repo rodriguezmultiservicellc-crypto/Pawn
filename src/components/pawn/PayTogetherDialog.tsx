@@ -1,7 +1,8 @@
 'use client'
 
-import { useMemo, useState, useTransition } from 'react'
-import { CashRegister } from '@phosphor-icons/react'
+import { useMemo, useRef, useState, useTransition } from 'react'
+import { CashRegister, DeviceMobileSpeaker } from '@phosphor-icons/react'
+import { TicketReaderPanel } from '@/components/pos/TicketReaderPanel'
 import { useI18n } from '@/lib/i18n/context'
 import {
   MAX_EXTENSION_PERIODS,
@@ -20,6 +21,18 @@ import { Footer, Modal } from './RecordPaymentDialog'
 const usd = (n: number): string =>
   n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const num = (s: string): number => parseFloat(s || '0') || 0
+
+export type PayTogetherInput = {
+  payments: Array<{
+    loan_id: string
+    amount: string
+    fees_paid: string
+    periods: number
+    new_due_date?: string
+  }>
+  payment_method: PaymentMethod
+  notes: string
+}
 
 export type PayTogetherTicket = {
   id: string
@@ -59,7 +72,9 @@ type Row = {
  * settled); the server still takes fees_paid, which is sent as 0.
  * The split and the new date shown are a preview of planLoanPayment — the
  * server plans every ticket again before it writes any
- * (recordPaymentsAction).
+ * (recordPaymentsAction). Card: on the shop's reader as ONE charge for the
+ * visit (patches/0186 — written only once the card is approved), or recorded
+ * from the card machine.
  */
 export function PayTogetherDialog({
   tickets,
@@ -68,22 +83,22 @@ export function PayTogetherDialog({
   onClose,
   onSubmit,
   onDone,
+  reader = null,
+  testMode = false,
+  onStartReader,
 }: {
+  /** The shop's paired card reader, or null. */
+  reader?: { label: string | null } | null
+  testMode?: boolean
+  /** Charge the visit on the reader (startPayTogetherOnReaderAction). */
+  onStartReader?: (
+    input: PayTogetherInput,
+  ) => Promise<{ ok: true; chargeId: string } | { ok: false; error: string; refused?: { loanId: string; error: string } }>
   tickets: PayTogetherTicket[]
   customerName: string
   today: string
   onClose: () => void
-  onSubmit: (input: {
-    payments: Array<{
-      loan_id: string
-      amount: string
-      fees_paid: string
-      periods: number
-      new_due_date?: string
-    }>
-    payment_method: PaymentMethod
-    notes: string
-  }) => Promise<PayTogetherResult>
+  onSubmit: (input: PayTogetherInput) => Promise<PayTogetherResult>
   /** Every ticket was paid: the receipt is offered for this group. */
   onDone: (groupId: string, total: number) => void
 }) {
@@ -94,6 +109,10 @@ export function PayTogetherDialog({
   const [error, setError] = useState<string | null>(null)
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [notes, setNotes] = useState('')
+  const canReader = !!reader && !!onStartReader
+  const [cardMode, setCardMode] = useState<'reader' | 'machine'>(canReader ? 'reader' : 'machine')
+  const [readerInput, setReaderInput] = useState<PayTogetherInput | null>(null)
+  const closeAsk = useRef<() => boolean>(() => true)
 
   const menus = useMemo(
     () => tickets.map((tk) => moveChoices(tk.loan, today, tk.payoff)),
@@ -190,32 +209,45 @@ export function PayTogetherDialog({
       .replace('{needed}', arg ?? '')
   }
 
+  const onReader = method === 'card' && canReader && cardMode === 'reader'
+
+  function input(): PayTogetherInput {
+    return {
+      payments: rows.map((r, i) => ({
+        loan_id: tickets[i].id,
+        amount: r.amountStr,
+        fees_paid: '0',
+        periods: periodsOf(r.choice),
+        ...(r.choice === 'date' && r.date ? { new_due_date: r.date } : {}),
+      })),
+      payment_method: method,
+      notes,
+    }
+  }
+
+  /** A refusal of one ticket, in words. */
+  function refusedText(loanId: string, error: string): string {
+    const i = tickets.findIndex((tk) => tk.id === loanId)
+    return tt.refused
+      .replace('{ticket}', i >= 0 ? tickets[i].ticket_number : '?')
+      .replace('{reason}', reason(error, Math.max(0, i)))
+  }
+
   function submit() {
     setError(null)
+    if (onReader) {
+      setReaderInput(input())
+      return
+    }
     startTransition(async () => {
-      const res = await onSubmit({
-        payments: rows.map((r, i) => ({
-          loan_id: tickets[i].id,
-          amount: r.amountStr,
-          fees_paid: '0',
-          periods: periodsOf(r.choice),
-          ...(r.choice === 'date' && r.date ? { new_due_date: r.date } : {}),
-        })),
-        payment_method: method,
-        notes,
-      })
+      const res = await onSubmit(input())
       if (res.ok && res.groupId) {
         onDone(res.groupId, total)
         return
       }
       const te = tt.errors as Record<string, string>
       if (res.refused) {
-        const i = tickets.findIndex((tk) => tk.id === res.refused!.loanId)
-        setError(
-          tt.refused
-            .replace('{ticket}', i >= 0 ? tickets[i].ticket_number : '?')
-            .replace('{reason}', reason(res.refused.error, Math.max(0, i))),
-        )
+        setError(refusedText(res.refused.loanId, res.refused.error))
       } else if (res.error === 'partly_saved') {
         const paid = tickets
           .filter((tk) => res.savedLoanIds?.includes(tk.id))
@@ -231,6 +263,50 @@ export function PayTogetherDialog({
   const INPUT =
     'block w-full rounded-xl border-2 border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-blue'
   const LABEL = 'text-xs font-medium text-foreground'
+
+  if (readerInput && onStartReader && reader) {
+    const visit = readerInput
+    const te = tt.errors as Record<string, string>
+    const posErrors = t.pos.errors as Record<string, string>
+    const payErrors = tp.errors as Record<string, string>
+    return (
+      <Modal
+        title={t.pos.card.dialogTitle.replace('{total}', `${usd(total)}`)}
+        onClose={() => {
+          if (closeAsk.current()) onClose()
+        }}
+      >
+        <TicketReaderPanel
+          amount={total}
+          readerName={reader.label ?? t.pos.card.modeReader}
+          testMode={testMode}
+          start={async () => {
+            const r = await onStartReader(visit)
+            if (r.ok) return r
+            return { ok: false, error: r.refused ? `refused|${r.refused.loanId}|${r.refused.error}` : r.error }
+          }}
+          translateError={(code) => {
+            if (code.startsWith('refused|')) {
+              const [, loanId, err] = code.split('|')
+              return refusedText(loanId, err)
+            }
+            return te[code] ?? payErrors[code.split(':')[0]] ?? posErrors[code] ?? te.generic
+          }}
+          registerClose={(fn) => {
+            closeAsk.current = fn
+          }}
+          onBack={() => {
+            closeAsk.current = () => true
+            setReaderInput(null)
+          }}
+          onDone={(r) => {
+            if (r.groupId) onDone(r.groupId, total)
+            else onClose()
+          }}
+        />
+      </Modal>
+    )
+  }
 
   return (
     <Modal title={tt.title} onClose={onClose} wide>
@@ -374,6 +450,25 @@ export function PayTogetherDialog({
           </div>
         </div>
 
+        {method === 'card' && canReader ? (
+          <div role="radiogroup" aria-label={t.pos.card.modeReader} className="inline-flex overflow-hidden rounded-md border border-foreground">
+            {(['reader', 'machine'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={cardMode === m}
+                onClick={() => setCardMode(m)}
+                className={`h-11 border-l border-foreground px-4 text-sm font-bold first:border-l-0 ${
+                  cardMode === m ? 'bg-foreground text-white' : 'bg-card text-foreground hover:bg-background'
+                }`}
+              >
+                {m === 'reader' ? t.pos.card.modeReader : t.pos.card.modeMachine}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
         <label className="block space-y-1">
           <span className="text-sm font-medium text-foreground">{t.pawn.new_.notes}</span>
           <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className={INPUT} />
@@ -394,8 +489,12 @@ export function PayTogetherDialog({
           onClick={submit}
           className="inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50"
         >
-          <CashRegister size={14} weight="bold" />
-          {pending ? tt.submitting : tt.submit.replace('{amount}', `$${usd(total)}`)}
+          {onReader ? <DeviceMobileSpeaker size={14} weight="bold" /> : <CashRegister size={14} weight="bold" />}
+          {pending
+            ? tt.submitting
+            : onReader
+              ? t.pos.card.sendToReader.replace('{total}', `${usd(total)}`)
+              : tt.submit.replace('{amount}', `${usd(total)}`)}
         </button>
       </Footer>
     </Modal>

@@ -1212,7 +1212,14 @@ Never kill node processes by image name — always by PID.
       PaymentIntent is on every payment of the visit — + `afterLayawayGroupPayment`
       (shared with the counter). `startPayTogetherOnReaderAction` checks every
       layaway first (this customer's, active, not over its balance).
-    - Pawn Pay together (several tickets) does not use the reader yet.
+    - **Pawn Pay together uses the reader too** (patches/0186): kind
+      `loan_group_payment` (customer_id + lines); `startPayTogetherOnReaderAction`
+      prices every ticket first; booked by `payLoansTogether`
+      (`src/lib/pawn/payment-commit.ts`, the same function the counter's
+      `recordPaymentsAction` uses — plan all, then commit with one group id).
+    - Stripe's description of a pawn charge is JUST the ticket number(s)
+      ("15657", "15657, 15660") — Eddy, 2026-12-02. Sales / layaways keep
+      their words.
 
 ---
 

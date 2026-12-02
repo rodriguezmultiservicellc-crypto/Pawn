@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { chargeModelOf, todayInTimezone } from '@/lib/jurisdictions/rules'
-import { commitPayment, PAYMENT_LOAN_COLUMNS, planPayment, type ScopedLoan } from '@/lib/pawn/payment-commit'
+import { commitPayment, PAYMENT_LOAN_COLUMNS, payLoansTogether, planPayment, type ScopedLoan } from '@/lib/pawn/payment-commit'
 import { layawayAddPayment, layawayAddPayments, posErrorKey } from './money'
 import { afterLayawayGroupPayment, afterLayawayPayment } from './layaway-payment-after'
 import { loadShopReader, readerActionView } from './reader-server'
@@ -12,6 +12,7 @@ import { mapStripeBrand, readerChargeState } from './reader'
 import {
   chargeMatchesPayment,
   layawayGroupReaderRequestSchema,
+  loanGroupReaderRequestSchema,
   layawayReaderRequestSchema,
   loanReaderRequestSchema,
   pollFromRow,
@@ -221,9 +222,11 @@ export async function bookReaderCharge(
       outcome =
         row.kind === 'loan_payment'
           ? await bookLoanPayment(row)
-          : row.kind === 'layaway_group_payment'
-            ? await bookLayawayGroupPayment(row)
-            : await bookLayawayPayment(row)
+          : row.kind === 'loan_group_payment'
+            ? await bookLoanGroupPayment(row)
+            : row.kind === 'layaway_group_payment'
+              ? await bookLayawayGroupPayment(row)
+              : await bookLayawayPayment(row)
     } catch (e) {
       console.error('[reader-charge] booking threw', row.id, e)
       outcome = { ok: false, error: 'generic' }
@@ -366,6 +369,51 @@ async function bookLayawayPayment(row: ReaderChargeRow) {
     extra: { card_entry: 'reader', payment_intent: row.stripe_payment_intent_id },
   })
   return { ok: true as const, loanEventId: null, layawayPaymentId: paid.data.paymentId, groupId: null, warning: null }
+}
+
+/**
+ * Pawn Pay together: every ticket priced AGAIN now, then written as one group
+ * — payLoansTogether (rule 25, patches/0186). One refusal writes nothing.
+ */
+async function bookLoanGroupPayment(row: ReaderChargeRow): Promise<BookOutcome> {
+  const admin = createAdminClient()
+  const req = loanGroupReaderRequestSchema.safeParse(row.request)
+  if (!req.success || !row.customer_id) return { ok: false, error: 'generic' }
+  const ids = req.data.lines.map((l) => l.loan_id)
+  const { data: rows, error } = await admin
+    .from('loans')
+    .select(PAYMENT_LOAN_COLUMNS)
+    .eq('tenant_id', row.tenant_id)
+    .is('deleted_at', null)
+    .in('id', ids)
+  if (error) return { ok: false, error: 'generic' }
+  const loans = ids.map((id) => (rows as unknown as ScopedLoan[] | null)?.find((l) => l.id === id))
+  if (loans.some((l) => !l || l.customer_id !== row.customer_id)) return { ok: false, error: 'mixed_customers' }
+  const rules = await loadTenantRules(admin, row.tenant_id)
+  const out = await payLoansTogether({
+    supabase: admin,
+    userId: row.created_by,
+    tenantId: row.tenant_id,
+    loans: loans as ScopedLoan[],
+    requests: req.data.lines.map((l) => ({
+      amount: l.amount,
+      payment_method: 'card' as const,
+      fees_paid: 0,
+      periods: l.periods,
+      new_due_date: l.new_due_date ?? undefined,
+      notes: req.data.notes,
+    })),
+    today: todayInTimezone(rules.timezone),
+    charge: chargeModelOf(rules),
+  })
+  if ('refused' in out) return { ok: false, error: out.refused.error }
+  // Some tickets were paid before it stopped: the money IS on them.
+  if ('error' in out) {
+    return out.groupId
+      ? { ok: true, loanEventId: null, layawayPaymentId: null, groupId: out.groupId, warning: 'partly_saved' }
+      : { ok: false, error: 'partly_saved' }
+  }
+  return { ok: true, loanEventId: null, layawayPaymentId: null, groupId: out.groupId, warning: null }
 }
 
 /** Pay together: layaway_add_payments with the one approved card (rule 46, patches/0185). */

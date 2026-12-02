@@ -311,3 +311,49 @@ export async function commitPayment(args: {
   revalidatePath('/pawn')
   return { ok: true, eventId: paymentEvent.id }
 }
+
+export type PayTogetherOutcome =
+  | { ok: true; groupId: string }
+  /** A ticket the server would not take: nothing was written. */
+  | { refused: { loanId: string; error: string } }
+  /** Stopped part way: these tickets were paid (one group). */
+  | { error: 'partly_saved'; savedLoanIds: string[]; groupId?: string }
+
+/**
+ * Several tickets of one customer in one visit (Pay together, patches/0112):
+ * EVERY ticket is planned first — one refusal writes nothing — then each is
+ * committed with one `payment_group_id`. Pay together at the counter
+ * (recordPaymentsAction) and on the card reader both go through here.
+ * The caller has checked the role, and that the loans are one customer's.
+ */
+export async function payLoansTogether(args: {
+  supabase: Db
+  userId: string
+  tenantId: string
+  loans: ScopedLoan[]
+  requests: PaymentRequest[]
+  today: string
+  charge: ReturnType<typeof chargeModelOf>
+}): Promise<PayTogetherOutcome> {
+  const { supabase, userId, tenantId, today, charge } = args
+  const plans: Array<{ loan: ScopedLoan; req: PaymentRequest; plan: OkPlan }> = []
+  for (let i = 0; i < args.loans.length; i++) {
+    const planned = await planPayment({ supabase, loan: args.loans[i], today, charge, input: args.requests[i] })
+    if ('error' in planned) return { refused: { loanId: args.loans[i].id, error: planned.error } }
+    plans.push({ loan: args.loans[i], req: args.requests[i], plan: planned.plan })
+  }
+
+  const groupId = crypto.randomUUID()
+  const saved: string[] = []
+  for (const { loan, req, plan } of plans) {
+    const res = await commitPayment({ supabase, userId, tenantId, loan, today, charge, input: req, plan, groupId })
+    // The payment event is written first: a later step failing still means
+    // this ticket was paid.
+    if (res.eventId) saved.push(loan.id)
+    if (res.error) {
+      console.error('[pawn.payTogether] stopped part way', loan.id, res.error)
+      return { error: 'partly_saved', savedLoanIds: saved, groupId: saved.length ? groupId : undefined }
+    }
+  }
+  return { ok: true, groupId }
+}

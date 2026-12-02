@@ -23,7 +23,12 @@ import { ReceiptFormatDialog } from '@/components/pos/PrintReceiptDialog'
 import { MAX_PAY_TOGETHER } from '@/lib/validations/loan'
 import { PrintNewTicketPrompt } from '@/components/pawn/PrintNewTicketPrompt'
 import type { TemplateChoice } from '@/lib/labels/templates'
-import { recordPaymentAction, recordPaymentsAction, startPaymentOnReaderAction } from './[id]/actions'
+import {
+  recordPaymentAction,
+  recordPaymentsAction,
+  startPayTogetherOnReaderAction,
+  startPaymentOnReaderAction,
+} from './[id]/actions'
 
 export type PawnListRow = {
   id: string
@@ -702,6 +707,9 @@ export default function PawnContent({
             router.refresh()
           }}
           onSubmit={(input) => recordPaymentsAction(input)}
+          reader={counterReader.reader}
+          testMode={counterReader.testMode}
+          onStartReader={(input) => startPayTogetherOnReaderAction(input)}
           onDone={(groupId, total) => {
             setGroupReceipt({ groupId, total, count: pickedRows.length })
             setPayTogetherOpen(false)

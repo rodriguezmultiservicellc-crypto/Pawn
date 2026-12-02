@@ -16,7 +16,7 @@
 import { z } from 'zod'
 import { MAX_EXTENSION_PERIODS } from '@/lib/pawn/math'
 
-export type ReaderChargeKind = 'loan_payment' | 'layaway_payment' | 'layaway_group_payment'
+export type ReaderChargeKind = 'loan_payment' | 'layaway_payment' | 'layaway_group_payment' | 'loan_group_payment'
 export type ReaderChargeStatus = 'pending' | 'booking' | 'booked' | 'not_booked' | 'canceled'
 
 /** What the clerk asked for on a pawn ticket — priced again when booked. */
@@ -33,6 +33,21 @@ export const layawayReaderRequestSchema = z.object({
   notes: z.string().max(2000).nullable(),
 })
 export type LayawayReaderRequest = z.infer<typeof layawayReaderRequestSchema>
+
+/** Pawn Pay together (patches/0186): one customer's tickets, one card charge. */
+export const loanGroupReaderRequestSchema = z.object({
+  lines: z
+    .array(
+      z.object({
+        loan_id: z.string().uuid(),
+        amount: z.number().positive(),
+        periods: z.number().int().min(0).max(MAX_EXTENSION_PERIODS),
+        new_due_date: z.string().regex(/^d{4}-d{2}-d{2}$/).nullable(),
+      }),
+    )
+    .min(2),
+  notes: z.string().max(2000).nullable(),
+})
 
 /** Pay together (patches/0185): one customer's layaways, one card charge. */
 export const layawayGroupReaderRequestSchema = z.object({

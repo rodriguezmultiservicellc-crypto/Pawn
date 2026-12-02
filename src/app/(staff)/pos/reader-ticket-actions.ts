@@ -38,12 +38,10 @@ async function guardedCharge(chargeId: string): Promise<{ row: ReaderChargeRow; 
 }
 
 function refresh(row: ReaderChargeRow) {
-  if (row.loan_id) {
-    revalidatePath(`/pawn/${row.loan_id}`)
-    revalidatePath('/pawn')
-  }
+  if (row.loan_id) revalidatePath(`/pawn/${row.loan_id}`)
+  if (row.loan_id || row.kind === 'loan_group_payment') revalidatePath('/pawn')
   if (row.layaway_id) revalidatePath(`/pos/layaways/${row.layaway_id}`)
-  if (row.layaway_id || row.customer_id) revalidatePath('/pos/layaways')
+  if (row.layaway_id || row.kind === 'layaway_group_payment') revalidatePath('/pos/layaways')
   revalidatePath('/pos')
 }
 

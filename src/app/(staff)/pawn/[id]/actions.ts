@@ -36,8 +36,8 @@ import { planPaymentVoid } from '@/lib/pawn/payment-void'
 import {
   commitPayment,
   isTerminalStatus,
+  payLoansTogether,
   planPayment,
-  type OkPlan,
   type PaymentRequest,
 } from '@/lib/pawn/payment-commit'
 import { startTicketReaderCharge, type StartTicketReaderResult } from '@/lib/pos/reader-charges-server'
@@ -181,7 +181,8 @@ export async function startPaymentOnReaderAction(formData: FormData): Promise<St
     loanId: loan.id,
     amount: v.amount,
     request: { periods: v.periods, new_due_date: v.new_due_date ?? null, notes: v.notes ?? null, principal_first: v.principal_first },
-    description: `Pawn ticket ${t?.ticket_number ?? loan.id} payment`,
+    // Stripe shows just the ticket number (Eddy, 2026-12-02).
+    description: t?.ticket_number ?? loan.id,
   })
 }
 
@@ -233,47 +234,88 @@ export async function recordPaymentsAction(input: unknown): Promise<PayTogetherR
   const today = todayInTimezone(rules.timezone)
   const charge = chargeModelOf(rules)
 
-  const plans: Array<{ scope: LoanScope; req: PaymentRequest; plan: OkPlan }> = []
-  for (let i = 0; i < scopes.length; i++) {
-    const p = v.payments[i]
-    const req: PaymentRequest = {
-      amount: p.amount,
-      payment_method: v.payment_method,
-      fees_paid: p.fees_paid,
-      periods: p.periods,
-      new_due_date: p.new_due_date,
-      notes: v.notes,
-    }
-    const planned = await planPayment({ supabase, loan: scopes[i].loan, today, charge, input: req })
-    if ('error' in planned) return { refused: { loanId: p.loan_id, error: planned.error } }
-    plans.push({ scope: scopes[i], req, plan: planned.plan })
-  }
-
-  const groupId = crypto.randomUUID()
-  const saved: string[] = []
-  for (const { scope, req, plan } of plans) {
-    const res = await commitPayment({
-      supabase,
-      userId,
-      tenantId,
-      loan: scope.loan,
-      today,
-      charge,
-      input: req,
-      plan,
-      groupId,
-    })
-    // The payment event is written first: a later step failing still means
-    // this ticket was paid.
-    if (res.eventId) saved.push(scope.loan.id)
-    if (res.error) {
-      console.error('[pawn.payTogether] stopped part way', scope.loan.id, res.error)
-      return { error: 'partly_saved', savedLoanIds: saved, groupId: saved.length ? groupId : undefined }
-    }
-  }
+  const requests: PaymentRequest[] = v.payments.map((p) => ({
+    amount: p.amount,
+    payment_method: v.payment_method,
+    fees_paid: p.fees_paid,
+    periods: p.periods,
+    new_due_date: p.new_due_date,
+    notes: v.notes,
+  }))
+  const out = await payLoansTogether({
+    supabase,
+    userId,
+    tenantId,
+    loans: scopes.map((sc) => sc.loan),
+    requests,
+    today,
+    charge,
+  })
+  if ('refused' in out) return { refused: out.refused }
+  if ('error' in out) return out
 
   revalidatePath('/pawn')
-  return { ok: true, groupId }
+  return { ok: true, groupId: out.groupId }
+}
+
+/**
+ * The same visit on the shop's card reader as ONE card charge (patches/0186).
+ * Every ticket is priced here first — a visit Pay together would refuse is
+ * refused before the card is touched — then sent. Nothing is on any ticket
+ * until the card is approved; then reader-charges-server books the visit
+ * through payLoansTogether, like the counter.
+ */
+export async function startPayTogetherOnReaderAction(input: unknown): Promise<StartTicketReaderResult | { ok: false; error: string; refused?: { loanId: string; error: string } }> {
+  const parsed = loanPaymentsSchema.safeParse({ ...(input as object), payment_method: 'card' })
+  if (!parsed.success) return { ok: false, error: 'validation_failed' }
+  const v = parsed.data
+  const ids = v.payments.map((p) => p.loan_id)
+  if (new Set(ids).size !== ids.length) return { ok: false, error: 'validation_failed' }
+
+  const scopes: LoanScope[] = []
+  for (const id of ids) scopes.push(await resolveLoanScope(id))
+  const { supabase, userId, tenantId } = scopes[0]
+  const customerId = scopes[0].loan.customer_id
+  if (!customerId || scopes.some((sc) => sc.tenantId !== tenantId || sc.loan.customer_id !== customerId)) {
+    return { ok: false, error: 'mixed_customers' }
+  }
+
+  const rules = await loadTenantRules(supabase, tenantId)
+  const today = todayInTimezone(rules.timezone)
+  const charge = chargeModelOf(rules)
+  for (let i = 0; i < scopes.length; i++) {
+    const p = v.payments[i]
+    const planned = await planPayment({
+      supabase,
+      loan: scopes[i].loan,
+      today,
+      charge,
+      input: { amount: p.amount, payment_method: 'card', fees_paid: p.fees_paid, periods: p.periods, new_due_date: p.new_due_date, notes: v.notes },
+    })
+    if ('error' in planned) return { ok: false, error: 'refused', refused: { loanId: p.loan_id, error: planned.error } }
+  }
+
+  const { data: nums } = await supabase.from('loans').select('id, ticket_number').in('id', ids)
+  const numberOf = (id: string) => nums?.find((n) => n.id === id)?.ticket_number ?? id
+  const total = Math.round(v.payments.reduce((sum, p) => sum + p.amount, 0) * 100) / 100
+  return startTicketReaderCharge({
+    tenantId,
+    userId,
+    kind: 'loan_group_payment',
+    customerId,
+    amount: total,
+    request: {
+      lines: v.payments.map((p) => ({
+        loan_id: p.loan_id,
+        amount: p.amount,
+        periods: p.periods,
+        new_due_date: p.new_due_date ?? null,
+      })),
+      notes: v.notes ?? null,
+    },
+    // Stripe shows just the ticket numbers (Eddy, 2026-12-02).
+    description: ids.map(numberOf).join(', '),
+  })
 }
 
 // ── Free time (managers only)───────────────────────────────────────────────
