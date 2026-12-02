@@ -19,6 +19,17 @@
 import 'server-only'
 
 export const STRIPE_API_BASE = 'https://api.stripe.com/v1'
+
+/**
+ * The ONE Stripe API version every call is written for — sent as
+ * Stripe-Version on every request and set on every webhook endpoint we
+ * create. Without it each account answers in its OWN default version: a new
+ * account (Eddy's Jewelers, 2026-12-02) defaulted to endive and refused the
+ * reader's `payment_method_types`, while older accounts still took it.
+ * Upgrading = read Stripe's changelog from this version on, change the calls,
+ * then bump this value AND set up the webhook endpoints again.
+ */
+export const STRIPE_API_VERSION = '2026-11-18.endive'
 /** A Stripe call that has not answered by then throws (a TimeoutError), like
  *  any other failed call — it never holds a request open until the host
  *  kills it. */
@@ -58,6 +69,7 @@ export async function stripeFetch<T>(
   const headers: Record<string, string> = {
     Authorization: `Bearer ${init.apiKey ?? stripeSecretKey()}`,
     'Content-Type': 'application/x-www-form-urlencoded',
+    'Stripe-Version': STRIPE_API_VERSION,
   }
   if (init.accountId) headers['Stripe-Account'] = init.accountId
   if (init.idempotencyKey) headers['Idempotency-Key'] = init.idempotencyKey

@@ -264,6 +264,9 @@ export async function createSubscriptionCheckoutSession(args: {
     'subscription_data[metadata][tenant_id]': args.tenantId,
     'subscription_data[metadata][plan_code]': args.planCode,
     'subscription_data[metadata][cycle]': args.cycle,
+    // Since clover, new subscriptions default to "flexible" billing; keep the
+    // classic billing every existing subscription has.
+    'subscription_data[billing_mode][type]': 'classic',
   }
   if (args.trialDays && args.trialDays > 0) {
     body['subscription_data[trial_period_days]'] = args.trialDays

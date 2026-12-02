@@ -80,7 +80,10 @@ export async function createCheckoutSession(args: {
 
   const body: Record<string, string | number> = {
     mode: 'payment',
-    'payment_method_types[0]': 'card',
+    // Card only (endive refuses payment_method_types). Without it the shop's
+    // Dashboard choices apply and a delayed method (ACH) would complete the
+    // session unpaid — the webhook books only paid sessions.
+    'allowed_payment_method_types[0]': 'card',
     'line_items[0][price_data][currency]': currency,
     'line_items[0][price_data][unit_amount]': cents,
     'line_items[0][price_data][product_data][name]': args.description,

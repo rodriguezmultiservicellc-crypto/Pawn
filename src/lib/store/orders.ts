@@ -183,7 +183,8 @@ export async function openCheckoutSession(args: {
 
   const body: Record<string, string | number> = {
     mode: 'payment',
-    'payment_method_types[0]': 'card',
+    // Card only — see createCheckoutSession in lib/stripe/payment-link.ts.
+    'allowed_payment_method_types[0]': 'card',
     success_url: `${base}${statusPath}?paid=1`,
     cancel_url: `${base}${statusPath}?cancelled=1`,
     client_reference_id: args.orderId,

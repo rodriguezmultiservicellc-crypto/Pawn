@@ -5,7 +5,7 @@
  * SCOPE FOR THIS PHASE:
  *   - Create a PaymentIntent on the per-tenant Connect account
  *     (`tenant_billing_settings.stripe_account_id`) with
- *     `payment_method_types: ['card_present']` and
+ *     `allowed_payment_method_types: ['card_present']` and
  *     `capture_method: 'automatic'`.
  *   - Cancel a PaymentIntent (reader timeout / clerk back-out).
  *   - Refund a card payment (return flow).
@@ -114,7 +114,9 @@ export async function createCardPresentPaymentIntent(args: {
   const body: Record<string, string | number> = {
     amount: cents,
     currency,
-    'payment_method_types[0]': 'card_present',
+    // endive (STRIPE_API_VERSION) refuses payment_method_types; a Terminal
+    // payment must list card_present here instead.
+    'allowed_payment_method_types[0]': 'card_present',
     capture_method: 'automatic',
     description: args.description ?? `Sale ${args.saleId}`,
     'metadata[tenant_id]': args.tenantId,

@@ -18,7 +18,7 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getTenantSecret, setTenantSecret } from '@/lib/secrets/vault'
-import { stripeFetch } from './http'
+import { STRIPE_API_VERSION, stripeFetch } from './http'
 
 export type OnlineStripe = {
   /** Connect: the Stripe-Account header. */
@@ -114,6 +114,9 @@ export async function setupOwnWebhook(tenantId: string): Promise<OwnWebhookResul
       url,
       description: 'Sol Pawn — online payments',
       'metadata[tenant_id]': tenantId,
+      // Events in the version the handlers are written for, never the
+      // account's default.
+      api_version: STRIPE_API_VERSION,
     }
     OWN_WEBHOOK_EVENTS.forEach((e, i) => {
       body[`enabled_events[${i}]`] = e
