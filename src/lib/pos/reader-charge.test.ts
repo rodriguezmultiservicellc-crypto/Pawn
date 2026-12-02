@@ -19,16 +19,16 @@ describe('chargeMatchesPayment', () => {
 })
 
 describe('pollFromRow', () => {
-  const base = { booked_loan_event_id: null, error: null, card_last4: null }
+  const base = { booked_loan_event_id: null, booked_payment_group_id: null, error: null, card_last4: null }
   it('maps finished rows and leaves pending to Stripe', () => {
     expect(pollFromRow({ ...base, status: 'pending' })).toBeNull()
     expect(pollFromRow({ ...base, status: 'booking' })).toEqual({ state: 'waiting' })
     expect(pollFromRow({ ...base, status: 'canceled' })).toEqual({ state: 'canceled' })
     expect(pollFromRow({ ...base, status: 'booked', booked_loan_event_id: 'e1', card_last4: '4242' })).toEqual({
-      state: 'approved', booked: true, loanEventId: 'e1', error: null, cardLast4: '4242',
+      state: 'approved', booked: true, loanEventId: 'e1', groupId: null, error: null, cardLast4: '4242',
     })
     expect(pollFromRow({ ...base, status: 'not_booked', error: 'payoff_exceeded' })).toEqual({
-      state: 'approved', booked: false, loanEventId: null, error: 'payoff_exceeded', cardLast4: null,
+      state: 'approved', booked: false, loanEventId: null, groupId: null, error: 'payoff_exceeded', cardLast4: null,
     })
   })
 })

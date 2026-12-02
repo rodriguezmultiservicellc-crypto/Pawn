@@ -1,11 +1,16 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { CashRegister, CheckCircle, Printer } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { PaymentMethod } from '@/types/database-aliases'
-import { payLayawaysTogetherAction, type PayTogetherResult } from '@/app/(staff)/pos/layaways/actions'
+import {
+  payLayawaysTogetherAction,
+  startPayTogetherOnReaderAction,
+  type PayTogetherResult,
+} from '@/app/(staff)/pos/layaways/actions'
+import { TicketReaderPanel } from './TicketReaderPanel'
 import { Modal, Footer } from './Modal'
 import { ReceiptFormatDialog } from './PrintReceiptDialog'
 import { CashReceivedBox, cashReceivedOk } from './CashReceivedBox'
@@ -28,7 +33,9 @@ function cents(s: string): number {
 /**
  * Layaways → select several of one customer → Pay selected. One tender, an
  * amount per layaway (blank = not paid this time), recorded in one
- * transaction by payLayawaysTogetherAction (patches/0163).
+ * transaction by payLayawaysTogetherAction (patches/0163). Card: on the shop's
+ * reader as ONE charge for the visit (patches/0185 — booked only once the
+ * card is approved), or recorded from the card machine.
  */
 export function LayawayPayTogetherDialog({
   customerId,
@@ -36,7 +43,12 @@ export function LayawayPayTogetherDialog({
   layaways,
   onClose,
   onPaid,
+  reader = null,
+  testMode = false,
 }: {
+  /** The shop's paired card reader, or null. */
+  reader?: { label: string | null } | null
+  testMode?: boolean
   customerId: string
   customerName: string
   layaways: PayTogetherLayaway[]
@@ -56,6 +68,10 @@ export function LayawayPayTogetherDialog({
   const [result, setResult] = useState<Extract<PayTogetherResult, { ok: true }> | null>(null)
   // The combined receipt (one for the whole visit), offered the moment it is paid.
   const [printing, setPrinting] = useState(false)
+  const [cardMode, setCardMode] = useState<'reader' | 'machine'>(reader ? 'reader' : 'machine')
+  const [onReaderNow, setOnReaderNow] = useState(false)
+  const [readerPaid, setReaderPaid] = useState<{ groupId: string; n: number; total: number } | null>(null)
+  const closeAsk = useRef<() => boolean>(() => true)
 
   const lines = layaways.map((l) => {
     const raw = amounts[l.id] ?? ''
@@ -67,9 +83,21 @@ export function LayawayPayTogetherDialog({
   const anyBad = lines.some((x) => x.bad)
   const toPay = lines.filter((x) => !x.bad && x.c > 0)
   const cashBad = method === 'cash' && !cashReceivedOk(received, totalCents)
+  const useReader = method === 'card' && !!reader && cardMode === 'reader'
+  const errs = t.pos.errors as Record<string, string>
+  const readerInput = () => ({
+    customer_id: customerId,
+    payment_method: 'card' as const,
+    notes: notes.trim() || null,
+    lines: toPay.map((x) => ({ layaway_id: x.l.id, amount: x.c / 100 })),
+  })
 
   function submit() {
     setError(null)
+    if (useReader) {
+      setOnReaderNow(true)
+      return
+    }
     startTransition(async () => {
       const res = await payLayawaysTogetherAction({
         customer_id: customerId,
@@ -89,6 +117,50 @@ export function LayawayPayTogetherDialog({
       setPrinting(change === 0)
       onPaid()
     })
+  }
+
+  // The combined receipt of a visit paid on the reader.
+  if (readerPaid) {
+    return (
+      <ReceiptFormatDialog
+        body={tl.combinedReceiptBody.replace('{n}', String(readerPaid.n)).replace('{total}', money(readerPaid.total))}
+        urlFor={(format) => `/api/print/layaway-payments/${readerPaid.groupId}?format=${format}`}
+        onClose={onClose}
+      />
+    )
+  }
+
+  if (onReaderNow && reader) {
+    const input = readerInput()
+    return (
+      <Modal
+        title={t.pos.card.dialogTitle.replace('{total}', money(totalCents / 100))}
+        onClose={() => {
+          if (closeAsk.current()) onClose()
+        }}
+        size="lg"
+      >
+        <TicketReaderPanel
+          amount={totalCents / 100}
+          readerName={reader.label ?? t.pos.card.modeReader}
+          testMode={testMode}
+          start={() => startPayTogetherOnReaderAction(input)}
+          translateError={(code) => errs[code] ?? errs.generic}
+          registerClose={(fn) => {
+            closeAsk.current = fn
+          }}
+          onBack={() => {
+            closeAsk.current = () => true
+            setOnReaderNow(false)
+          }}
+          onDone={(r) => {
+            onPaid()
+            if (r.groupId) setReaderPaid({ groupId: r.groupId, n: input.lines.length, total: totalCents / 100 })
+            else onClose()
+          }}
+        />
+      </Modal>
+    )
   }
 
   if (result) {
@@ -216,6 +288,24 @@ export function LayawayPayTogetherDialog({
           <div className="font-mono text-xl font-bold text-foreground">{money(totalCents / 100)}</div>
         </div>
       </div>
+      {method === 'card' && reader ? (
+        <div role="radiogroup" aria-label={t.pos.card.modeReader} className="mt-3 inline-flex overflow-hidden rounded-md border border-foreground">
+          {(['reader', 'machine'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={cardMode === m}
+              onClick={() => setCardMode(m)}
+              className={`h-11 border-l border-foreground px-4 text-sm font-bold first:border-l-0 ${
+                cardMode === m ? 'bg-foreground text-white' : 'bg-card text-foreground hover:bg-background'
+              }`}
+            >
+              {m === 'reader' ? t.pos.card.modeReader : t.pos.card.modeMachine}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {method === 'cash' ? (
         <div className="mt-3">
           <CashReceivedBox received={received} onChange={setReceived} paymentCents={totalCents} />
@@ -246,7 +336,11 @@ export function LayawayPayTogetherDialog({
           className="inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50"
         >
           <CashRegister size={14} weight="bold" />
-          {pending ? t.pos.payment.submitting : tl.payTogetherSubmit.replace('{amount}', money(totalCents / 100))}
+          {pending
+            ? t.pos.payment.submitting
+            : useReader
+              ? t.pos.card.sendToReader.replace('{total}', money(totalCents / 100))
+              : tl.payTogetherSubmit.replace('{amount}', money(totalCents / 100))}
         </button>
       </Footer>
     </Modal>

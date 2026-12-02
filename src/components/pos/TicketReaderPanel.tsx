@@ -21,7 +21,7 @@ type Phase =
   | { k: 'declined'; message: string | null }
   | { k: 'canceling' }
   | { k: 'canceled' }
-  | { k: 'paid'; last4: string | null; warning: string | null; loanEventId: string | null }
+  | { k: 'paid'; last4: string | null; warning: string | null; loanEventId: string | null; groupId: string | null }
   | { k: 'not_booked'; reason: string }
   | { k: 'failed'; error: string }
 
@@ -53,8 +53,8 @@ export function TicketReaderPanel({
   start: () => Promise<StartTicketReaderResult>
   /** The payment dialog's error words (its own keys, then the POS ones). */
   translateError: (code: string) => string
-  /** The payment is on the ticket (loan: its event, for the receipt). */
-  onDone: (r: { loanEventId: string | null }) => void
+  /** The payment is on the ticket (loan: its event; Pay together: the visit — for the receipt). */
+  onDone: (r: { loanEventId: string | null; groupId: string | null }) => void
   /** Back to the payment form (nothing was charged). */
   onBack: () => void
   /**
@@ -74,7 +74,7 @@ export function TicketReaderPanel({
     if (r.state === 'approved') {
       setPhase(
         r.booked
-          ? { k: 'paid', last4: r.cardLast4, warning: r.error, loanEventId: r.loanEventId }
+          ? { k: 'paid', last4: r.cardLast4, warning: r.error, loanEventId: r.loanEventId, groupId: r.groupId }
           : { k: 'not_booked', reason: r.error ?? 'generic' },
       )
     } else if (r.state === 'declined') setPhase({ k: 'declined', message: r.message })
@@ -138,7 +138,7 @@ export function TicketReaderPanel({
         return false
       }
       if (phase.k === 'paid' || phase.k === 'not_booked') {
-        onDone({ loanEventId: phase.k === 'paid' ? phase.loanEventId : null })
+        onDone(phase.k === 'paid' ? { loanEventId: phase.loanEventId, groupId: phase.groupId } : { loanEventId: null, groupId: null })
         return false
       }
       return phase.k === 'canceled' || phase.k === 'failed'
@@ -228,7 +228,7 @@ export function TicketReaderPanel({
           <button
             type="button"
             autoFocus
-            onClick={() => onDone({ loanEventId: phase.k === 'paid' ? phase.loanEventId : null })}
+            onClick={() => onDone(phase.k === 'paid' ? { loanEventId: phase.loanEventId, groupId: phase.groupId } : { loanEventId: null, groupId: null })}
             className={GOLD_BTN}
           >
             {t.pos.layaway.done}

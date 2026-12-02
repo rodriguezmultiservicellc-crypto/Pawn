@@ -39,7 +39,10 @@ export default function LayawayListContent({
   dueWindow,
   customerFilter,
   search,
+  counterReader = { reader: null, testMode: false },
 }: {
+  /** The shop's card reader, for Pay selected (patches/0185). */
+  counterReader?: { reader: { label: string | null } | null; testMode: boolean }
   rows: LayawayListRow[]
   statusFilter: string
   dueWindow: string
@@ -344,6 +347,8 @@ export default function LayawayListContent({
           layaways={paying.layaways}
           onClose={() => setPaying(null)}
           onPaid={() => { setSelected([]); router.refresh() }}
+          reader={counterReader.reader}
+          testMode={counterReader.testMode}
         />
       ) : null}
     </div>

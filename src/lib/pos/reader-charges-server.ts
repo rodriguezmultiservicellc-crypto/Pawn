@@ -5,12 +5,13 @@ import { logAudit } from '@/lib/audit'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { chargeModelOf, todayInTimezone } from '@/lib/jurisdictions/rules'
 import { commitPayment, PAYMENT_LOAN_COLUMNS, planPayment, type ScopedLoan } from '@/lib/pawn/payment-commit'
-import { layawayAddPayment, posErrorKey } from './money'
-import { afterLayawayPayment } from './layaway-payment-after'
+import { layawayAddPayment, layawayAddPayments, posErrorKey } from './money'
+import { afterLayawayGroupPayment, afterLayawayPayment } from './layaway-payment-after'
 import { loadShopReader, readerActionView } from './reader-server'
 import { mapStripeBrand, readerChargeState } from './reader'
 import {
   chargeMatchesPayment,
+  layawayGroupReaderRequestSchema,
   layawayReaderRequestSchema,
   loanReaderRequestSchema,
   pollFromRow,
@@ -46,6 +47,7 @@ export type ReaderChargeRow = {
   kind: ReaderChargeKind
   loan_id: string | null
   layaway_id: string | null
+  customer_id: string | null
   amount: number | string
   request: unknown
   stripe_payment_intent_id: string
@@ -53,13 +55,14 @@ export type ReaderChargeRow = {
   status: ReaderChargeStatus
   booked_loan_event_id: string | null
   booked_layaway_payment_id: string | null
+  booked_payment_group_id: string | null
   error: string | null
   card_last4: string | null
   created_by: string
 }
 
 const ROW_COLUMNS =
-  'id, tenant_id, kind, loan_id, layaway_id, amount, request, stripe_payment_intent_id, reader_id, status, booked_loan_event_id, booked_layaway_payment_id, error, card_last4, created_by'
+  'id, tenant_id, kind, loan_id, layaway_id, customer_id, amount, request, stripe_payment_intent_id, reader_id, status, booked_loan_event_id, booked_layaway_payment_id, booked_payment_group_id, error, card_last4, created_by'
 
 /** A charge of THIS shop (the caller's active, already-guarded tenant). */
 export async function loadReaderCharge(tenantId: string, chargeId: string): Promise<ReaderChargeRow | null> {
@@ -87,6 +90,8 @@ export async function startTicketReaderCharge(args: {
   kind: ReaderChargeKind
   loanId?: string
   layawayId?: string
+  /** Pay together: the customer whose layaways these are. */
+  customerId?: string
   amount: number
   request: Record<string, unknown>
   description: string
@@ -105,6 +110,7 @@ export async function startTicketReaderCharge(args: {
         kind: args.kind,
         ...(args.loanId ? { loan_id: args.loanId } : {}),
         ...(args.layawayId ? { layaway_id: args.layawayId } : {}),
+        ...(args.customerId ? { customer_id: args.customerId } : {}),
       },
     })
     piId = pi.id
@@ -120,6 +126,7 @@ export async function startTicketReaderCharge(args: {
       kind: args.kind,
       loan_id: args.loanId ?? null,
       layaway_id: args.layawayId ?? null,
+      customer_id: args.customerId ?? null,
       amount: args.amount,
       request: args.request as never,
       stripe_payment_intent_id: piId,
@@ -140,7 +147,7 @@ export async function startTicketReaderCharge(args: {
     action: 'reader_charge_start',
     tableName: 'reader_charges',
     recordId: row.id,
-    changes: { kind: args.kind, loan_id: args.loanId ?? null, layaway_id: args.layawayId ?? null, amount: args.amount, payment_intent: piId },
+    changes: { kind: args.kind, loan_id: args.loanId ?? null, layaway_id: args.layawayId ?? null, customer_id: args.customerId ?? null, amount: args.amount, payment_intent: piId },
   })
 
   try {
@@ -206,12 +213,17 @@ export async function bookReaderCharge(
   const cardBrand = mapStripeBrand(card?.brand)
   const cardLast4 = card?.last4 && /^\d{4}$/.test(card.last4) ? card.last4 : null
 
-  let outcome: { ok: true; loanEventId: string | null; layawayPaymentId: string | null; warning: string | null } | { ok: false; error: string }
+  let outcome: BookOutcome
   if (!chargeMatchesPayment(row.amount, pi)) {
     outcome = { ok: false, error: 'readerAmountMismatch' }
   } else {
     try {
-      outcome = row.kind === 'loan_payment' ? await bookLoanPayment(row) : await bookLayawayPayment(row)
+      outcome =
+        row.kind === 'loan_payment'
+          ? await bookLoanPayment(row)
+          : row.kind === 'layaway_group_payment'
+            ? await bookLayawayGroupPayment(row)
+            : await bookLayawayPayment(row)
     } catch (e) {
       console.error('[reader-charge] booking threw', row.id, e)
       outcome = { ok: false, error: 'generic' }
@@ -228,11 +240,11 @@ export async function bookReaderCharge(
       tenantId: row.tenant_id,
       userId: via === 'counter' ? row.created_by : SYSTEM_USER,
       action: 'stripe_payment_needs_refund',
-      tableName: row.kind === 'loan_payment' ? 'loans' : 'layaways',
-      recordId: (row.loan_id ?? row.layaway_id)!,
+      tableName: row.kind === 'loan_payment' ? 'loans' : row.kind === 'layaway_payment' ? 'layaways' : 'reader_charges',
+      recordId: row.loan_id ?? row.layaway_id ?? row.id,
       changes: { reason: outcome.error, amount: Number(row.amount), payment_intent_id: row.stripe_payment_intent_id, reader_charge_id: row.id, via },
     })
-    return { state: 'approved', booked: false, loanEventId: null, error: outcome.error, cardLast4 }
+    return { state: 'approved', booked: false, loanEventId: null, groupId: null, error: outcome.error, cardLast4 }
   }
 
   const { error: markErr } = await admin
@@ -241,6 +253,7 @@ export async function bookReaderCharge(
       status: 'booked',
       booked_loan_event_id: outcome.loanEventId,
       booked_layaway_payment_id: outcome.layawayPaymentId,
+      booked_payment_group_id: outcome.groupId,
       booked_via: via,
       card_brand: cardBrand,
       card_last4: cardLast4,
@@ -261,12 +274,17 @@ export async function bookReaderCharge(
       payment_intent: row.stripe_payment_intent_id,
       loan_event_id: outcome.loanEventId,
       layaway_payment_id: outcome.layawayPaymentId,
+      payment_group_id: outcome.groupId,
       card_last4: cardLast4,
       ...(outcome.warning ? { warning: outcome.warning } : {}),
     },
   })
-  return { state: 'approved', booked: true, loanEventId: outcome.loanEventId, error: outcome.warning, cardLast4 }
+  return { state: 'approved', booked: true, loanEventId: outcome.loanEventId, groupId: outcome.groupId, error: outcome.warning, cardLast4 }
 }
+
+type BookOutcome =
+  | { ok: true; loanEventId: string | null; layawayPaymentId: string | null; groupId: string | null; warning: string | null }
+  | { ok: false; error: string }
 
 /** Pawn: priced AGAIN now, then written — planPayment → commitPayment (rule 25). */
 async function bookLoanPayment(row: ReaderChargeRow) {
@@ -309,7 +327,7 @@ async function bookLoanPayment(row: ReaderChargeRow) {
   })
   if (!res.eventId) return { ok: false as const, error: res.error ?? 'generic' }
   // The money is on the ticket; a status / due-date step that failed is a warning.
-  return { ok: true as const, loanEventId: res.eventId, layawayPaymentId: null, warning: res.error ?? null }
+  return { ok: true as const, loanEventId: res.eventId, layawayPaymentId: null, groupId: null, warning: res.error ?? null }
 }
 
 /** Layaway: layaway_add_payment, as a card already approved (rule 46). */
@@ -347,7 +365,34 @@ async function bookLayawayPayment(row: ReaderChargeRow) {
     completed: paid.data.completed,
     extra: { card_entry: 'reader', payment_intent: row.stripe_payment_intent_id },
   })
-  return { ok: true as const, loanEventId: null, layawayPaymentId: paid.data.paymentId, warning: null }
+  return { ok: true as const, loanEventId: null, layawayPaymentId: paid.data.paymentId, groupId: null, warning: null }
+}
+
+/** Pay together: layaway_add_payments with the one approved card (rule 46, patches/0185). */
+async function bookLayawayGroupPayment(row: ReaderChargeRow): Promise<BookOutcome> {
+  const req = layawayGroupReaderRequestSchema.safeParse(row.request)
+  if (!req.success || !row.customer_id) return { ok: false, error: 'generic' }
+  const paid = await layawayAddPayments({
+    tenantId: row.tenant_id,
+    userId: row.created_by,
+    customerId: row.customer_id,
+    method: 'card',
+    cardStatus: 'succeeded',
+    paymentIntentId: row.stripe_payment_intent_id,
+    lines: req.data.lines.map((l) => ({ layawayId: l.layaway_id, amount: l.amount })),
+    notes: req.data.notes,
+  })
+  if (!paid.ok) return { ok: false, error: posErrorKey(paid.error) }
+  await afterLayawayGroupPayment({
+    tenantId: row.tenant_id,
+    userId: row.created_by,
+    customerId: row.customer_id,
+    method: 'card',
+    groupId: paid.data.groupId,
+    payments: paid.data.payments,
+    extra: { card_entry: 'reader', payment_intent: row.stripe_payment_intent_id },
+  })
+  return { ok: true, loanEventId: null, layawayPaymentId: null, groupId: paid.data.groupId, warning: null }
 }
 
 // ── Retry / cancel / simulate ───────────────────────────────────────────────

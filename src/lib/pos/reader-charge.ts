@@ -16,7 +16,7 @@
 import { z } from 'zod'
 import { MAX_EXTENSION_PERIODS } from '@/lib/pawn/math'
 
-export type ReaderChargeKind = 'loan_payment' | 'layaway_payment'
+export type ReaderChargeKind = 'loan_payment' | 'layaway_payment' | 'layaway_group_payment'
 export type ReaderChargeStatus = 'pending' | 'booking' | 'booked' | 'not_booked' | 'canceled'
 
 /** What the clerk asked for on a pawn ticket — priced again when booked. */
@@ -33,6 +33,12 @@ export const layawayReaderRequestSchema = z.object({
   notes: z.string().max(2000).nullable(),
 })
 export type LayawayReaderRequest = z.infer<typeof layawayReaderRequestSchema>
+
+/** Pay together (patches/0185): one customer's layaways, one card charge. */
+export const layawayGroupReaderRequestSchema = z.object({
+  lines: z.array(z.object({ layaway_id: z.string().uuid(), amount: z.number().positive() })).min(1),
+  notes: z.string().max(2000).nullable(),
+})
 
 /**
  * The card was charged exactly this payment. A ticket payment never asks
@@ -59,6 +65,8 @@ export type TicketReaderPoll =
       booked: boolean
       /** Pawn payment booked: its event (the receipt prints from it). */
       loanEventId: string | null
+      /** Pay together booked: the visit (its combined receipt). */
+      groupId: string | null
       /** Why it was not booked (an error key), when booked is false. */
       error: string | null
       cardLast4: string | null
@@ -68,14 +76,22 @@ export type TicketReaderPoll =
 export function pollFromRow(row: {
   status: ReaderChargeStatus
   booked_loan_event_id: string | null
+  booked_payment_group_id: string | null
   error: string | null
   card_last4: string | null
 }): TicketReaderPoll | null {
   switch (row.status) {
     case 'booked':
-      return { state: 'approved', booked: true, loanEventId: row.booked_loan_event_id, error: null, cardLast4: row.card_last4 }
+      return {
+        state: 'approved',
+        booked: true,
+        loanEventId: row.booked_loan_event_id,
+        groupId: row.booked_payment_group_id,
+        error: null,
+        cardLast4: row.card_last4,
+      }
     case 'not_booked':
-      return { state: 'approved', booked: false, loanEventId: null, error: row.error ?? 'generic', cardLast4: row.card_last4 }
+      return { state: 'approved', booked: false, loanEventId: null, groupId: null, error: row.error ?? 'generic', cardLast4: row.card_last4 }
     case 'canceled':
       return { state: 'canceled' }
     case 'booking':

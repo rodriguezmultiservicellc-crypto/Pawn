@@ -1206,7 +1206,13 @@ Never kill node processes by image name — always by PID.
     - `reader_charges`: RLS on, NO policy, service role after the guard
       (status / cancel guard the role in the ACTIVE shop, then read the row
       filtered to it). Money and target are frozen by trigger; no delete.
-    - Pay together (several tickets / layaways) does not use the reader yet.
+    - **Layaway Pay together uses the reader too** (patches/0185): ONE card
+      charge for the visit, kind `layaway_group_payment` (customer_id +
+      request lines), booked by `layaway_add_payments(… p_stripe_pi)` — the
+      PaymentIntent is on every payment of the visit — + `afterLayawayGroupPayment`
+      (shared with the counter). `startPayTogetherOnReaderAction` checks every
+      layaway first (this customer's, active, not over its balance).
+    - Pawn Pay together (several tickets) does not use the reader yet.
 
 ---
 

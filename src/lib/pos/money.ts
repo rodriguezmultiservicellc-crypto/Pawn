@@ -316,15 +316,19 @@ export async function layawayAddPayments(args: {
   method: PaymentMethod
   lines: Array<{ layawayId: string; amount: number }>
   notes: string | null
+  /** The card reader (patches/0185): an approved card, one PaymentIntent for the visit. */
+  cardStatus?: Database['public']['Enums']['card_present_status']
+  paymentIntentId?: string | null
 }): Promise<Result<{ groupId: string; payments: LayawayGroupPayment[] }>> {
   const { data, error } = await createAdminClient().rpc('layaway_add_payments', {
     p_tenant_id: args.tenantId,
     p_user_id: args.userId,
     p_customer_id: args.customerId,
     p_method: args.method,
-    p_card_status: 'not_used',
+    p_card_status: args.cardStatus ?? 'not_used',
     p_lines: args.lines.map((l) => ({ layaway_id: l.layawayId, amount: l.amount })),
     p_notes: args.notes ?? undefined,
+    p_stripe_pi: args.paymentIntentId ?? undefined,
   })
   if (error || !data) return fail('layaway_add_payments', error?.message)
   const out = data as unknown as {

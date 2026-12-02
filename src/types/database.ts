@@ -6689,11 +6689,13 @@ export type Database = {
           amount: number
           booked_layaway_payment_id: string | null
           booked_loan_event_id: string | null
+          booked_payment_group_id: string | null
           booked_via: string | null
           card_brand: string | null
           card_last4: string | null
           created_at: string
           created_by: string
+          customer_id: string | null
           error: string | null
           id: string
           kind: string
@@ -6711,11 +6713,13 @@ export type Database = {
           amount: number
           booked_layaway_payment_id?: string | null
           booked_loan_event_id?: string | null
+          booked_payment_group_id?: string | null
           booked_via?: string | null
           card_brand?: string | null
           card_last4?: string | null
           created_at?: string
           created_by: string
+          customer_id?: string | null
           error?: string | null
           id?: string
           kind: string
@@ -6732,11 +6736,13 @@ export type Database = {
           amount?: number
           booked_layaway_payment_id?: string | null
           booked_loan_event_id?: string | null
+          booked_payment_group_id?: string | null
           booked_via?: string | null
           card_brand?: string | null
           card_last4?: string | null
           created_at?: string
           created_by?: string
+          customer_id?: string | null
           error?: string | null
           id?: string
           kind?: string
@@ -6762,6 +6768,13 @@ export type Database = {
             columns: ["booked_loan_event_id"]
             isOneToOne: false
             referencedRelation: "loan_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reader_charges_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
           {
@@ -11199,6 +11212,7 @@ export type Database = {
           p_lines: Json
           p_method: Database["public"]["Enums"]["payment_method"]
           p_notes?: string
+          p_stripe_pi?: string
           p_tenant_id: string
           p_user_id: string
         }

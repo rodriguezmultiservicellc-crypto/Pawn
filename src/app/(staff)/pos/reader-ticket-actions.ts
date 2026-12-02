@@ -42,10 +42,8 @@ function refresh(row: ReaderChargeRow) {
     revalidatePath(`/pawn/${row.loan_id}`)
     revalidatePath('/pawn')
   }
-  if (row.layaway_id) {
-    revalidatePath(`/pos/layaways/${row.layaway_id}`)
-    revalidatePath('/pos/layaways')
-  }
+  if (row.layaway_id) revalidatePath(`/pos/layaways/${row.layaway_id}`)
+  if (row.layaway_id || row.customer_id) revalidatePath('/pos/layaways')
   revalidatePath('/pos')
 }
 

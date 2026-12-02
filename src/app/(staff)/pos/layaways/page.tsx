@@ -8,6 +8,7 @@ import { addDaysIso, todayDateString } from '@/lib/pawn/math'
 import { toMoney } from '@/lib/pos/cart'
 import { customerSearchFilters } from '@/lib/customers/search'
 import { containsPattern } from '@/lib/search/merge'
+import { counterReaderView } from '@/lib/pos/reader-server'
 import type { LayawayStatus } from '@/types/database-aliases'
 
 type SearchParams = Promise<{
@@ -171,6 +172,7 @@ export default async function LayawayListPage(props: {
       dueWindow={dueWindow}
       customerFilter={customerFilter}
       search={search}
+      counterReader={await counterReaderView(ctx.tenantId)}
     />
   )
 }
