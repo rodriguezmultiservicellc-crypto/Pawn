@@ -60,8 +60,10 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 92 (2026-12-01, saved ~18:20 ET), items 773-777.
-                  Context budget at save: ~45%.
+  Last session:   Session 92 (2026-12-01, saved ~19:00 ET), items 773-778.
+                  Context budget at save: ~50%.
+                  LATEST: item page "Online store" badge (778) — opens the
+                  piece's store page; shown only when the store shows it.
                   ONE MIGRATION, APPLIED TO THE LIVE DB after a rolled-back
                   dry run, no RLS policy touched: 0167 (inventory_items
                   tiktok_url / instagram_url) + 0168 (store page view). CLAUDE.md rule 42 note (live
@@ -2090,6 +2092,12 @@ sessions are there.)
        (PUBLIC_CATALOG_SOCIAL_COLUMNS in fetchPublicCatalogItem, re-checked
        with socialLinkHost); "See it on video" → Watch on TikTok / See on
        Instagram buttons under the stones. Page revalidates every 60 s.
+  778. INVENTORY ITEM: "ONLINE STORE" BADGE (e5df4af). inventory/[id]/page.tsx
+       reads the item from public_catalog_items (the store's own allowlist) +
+       tenants.public_slug → storeUrl /s/<slug>/catalog/<sku>; content.tsx
+       shows a Storefront badge before the TikTok one, new tab. No row in the
+       view (sold, hidden, held, unpriced, firearm, store off) = no badge.
+       i18n inventory.onlineStoreLink (EN + ES).
 
 ================================================================================
 PENDING — NEXT UP
@@ -2104,7 +2112,8 @@ PENDING — NEXT UP
     SESSION 92: Eddy pastes a TikTok / Instagram link on an item (badges on
     the item page) and tries Send on a live hold from the shop's phone
     (Text + WhatsApp). Open question for later: show the social links on
-    the public store page? DONE (0168).
+    the public store page? DONE (0168). Item page now has an "Online store"
+    badge (778) — Eddy clicks it on an item that is on the store.
     SESSION 91 (2026-12-01): Eddy tries on the live site — a real "Pay
     selected" on two layaways and its combined receipt (never printed from a
     real group yet), Void on a layaway payment, the layaway Customer link
