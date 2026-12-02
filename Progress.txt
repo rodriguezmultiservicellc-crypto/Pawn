@@ -124,6 +124,32 @@ OPERATION IN FLIGHT: none
        for the new session; the old one already lives in the history log.
        Never stack "Session N-1" entries here again (that is how this
        block reached 1,480 lines).
+    !! BEFORE AN OLD RESUME ENTRY GOES TO THE ARCHIVE, MOVE ITS OPEN ITEMS
+       INTO PENDING (try-on-live lists, "not verified", open gaps, tooling
+       notes). The archive is never read on resume. The 2026-12-01 trim
+       skipped this and PENDING was left pointing at lists that were no
+       longer here; they were put back on 2026-12-02 (PENDING > RESTORED).
+
+  TOOLING NOTES (restored 2026-12-02 from the archived resume entries):
+    - vitest: run it from POWERSHELL (C:\Users\...). From the Bash tool it
+      fails on every file ("Cannot read properties of undefined (reading
+      'config')") because Bash starts in lowercase c:\ and vitest loads twice.
+    - LOCAL BUILD TRAP: stopping the dev server leaves broken generated
+      files in .next/dev/types (validator.ts, routes.d.ts). Delete those two
+      before tsc / build. NEVER chain a commit or push after the build with
+      ";" — check the build's exit code first.
+    - MONEY CODE WITHOUT TOUCHING LIVE DATA: migration SQL + a DO block of
+      test rows + a final RAISE EXCEPTION carrying the results as JSON, sent
+      as ONE request to the Management API. Everything rolls back and the
+      numbers come back in the error message (tenant_counters is a table, so
+      ticket / sale numbers roll back too). The API itself cannot run a
+      rolled-back call ("Prefer: tx=rollback" is ignored), and it loads
+      safeupdate (0084): every UPDATE needs a WHERE.
+    - "Describe from photo" cost (measured 2026-11-25, Sonnet 5.5, effort
+      low): 1 photo ~$0.0095 with the system prompt cached (~$0.018 cold),
+      each extra photo ~+$0.0055.
+    - A "photo could not be read" right after a deploy is usually a STALE
+      TAB (old client sends `photo`, the route wants `photo_paths`): reload.
 
   HOW TO RUN THE BROWSER SMOKE (added Session 63):
     npm run dev                       # server must be up on :3060
@@ -1327,7 +1353,7 @@ PENDING — NEXT UP
     customer FRANK FURTER / 66778855 / 1971-01-01); Send by text of a pawn
     link. Not built: automatic sending of each ticket when written (today
     staff press Send); online payment on the pawn customer page.
-    Session 75 — have Eddy try on the live site (RESUME block list 1-4):
+    Session 75 — have Eddy try on the live site (full list: RESTORED > S75):
     New repair ticket (items, photos, prices -> quoted, QR), scan -> Add
     customer, phone-digit search, the history cards + Show popup.
     Also try: Pawned before -> add, remove, add again; Scan ID inside the
@@ -1339,17 +1365,17 @@ PENDING — NEXT UP
     Session 74 — have Eddy try: a voice item opens its popup and blocks
     Issue until Done; a resumed draft brings back brand / model / stones.
     Draft 64f555ba's Rolex was saved before the flag: check it by hand.
-    Session 73 — have Eddy try on the live site (RESUME block list 1-4):
+    Session 73 — have Eddy try on the live site (full list: RESTORED > S73):
     the QR handoff on two devices (signed in and signed out), the item
     popup steps, the ID-expiry block, Describe from photo on a watch.
     Not built: the handoff is for pawn tickets only (a purchase cannot be
     a draft); a signature file attached on the computer does not travel.
-    Session 72 — have Eddy try on the live site (RESUME block list 1-5):
+    Session 72 — have Eddy try on the live site (full list: RESTORED > S72):
     new ticket -> /pawn print popup, Buys list + buy print popup, the
     Complete customer record popup, the renewed-license scan, purity on
     the calculator / appraisal. LeadsOnline: waiting on Eddy's info form,
     then the NDA, then API info -> build the sender.
-    Session 71 — have Eddy try on the live site (RESUME block list 1-5):
+    Session 71 — have Eddy try on the live site (full list: RESTORED > S71):
     the Karat / Purity field on the pawn popup, Buy outright and an
     inventory item; Describe from photo with a piece on a scale; one
     Florida test purchase (BT-021668) printed and then voided (ask him);
@@ -1359,7 +1385,7 @@ PENDING — NEXT UP
     Calculator + new appraisal got the PurityField too (631, 0116 live).
     Not done: repair line items and custom quotes still take a typed
     karat — offer the same PurityField if Eddy wants it.
-    Session 70 — have Eddy try on the live site (RESUME block list): a
+    Session 70 — have Eddy try on the live site (full list: RESTORED > S70): a
     pawn ticket with 3 photos + Describe from photo, ISSUED; a draft with
     photos resumed; a buy with 2 photos; ANTHROPIC_API_KEY in Vercel; the
     phone login (Luna Azul?). (Session 70 rules are CLAUDE.md 28-29.)
@@ -1415,7 +1441,7 @@ PENDING — NEXT UP
     Also for him: one forfeit of a piece with a brand or stones (does it
     reach inventory right?), a photo inside the popup, voice intake, a
     resumed draft, the screen in Spanish, a phone.
-    Suggest /convention for the four rules in the RESUME block.
+    (The item-popup rules became CLAUDE.md rule 27 in Session 69 — done.)
     Then ask how the pawn screens went at the counter, and confirm two
     things I decided from his words:
     1. Eddy's Jewelers charges the FIRST MONTH FLAT, then by the day
@@ -1423,8 +1449,8 @@ PENDING — NEXT UP
        most the state allows" puts 9 tickets back ($247.79).
     2. After day 60 the charge runs by the day (the statute); his old
        system charged whole months there.
-    Then have him try, once each, what has not run for real (RESUME block
-    above lists them) — first a payment from the list popup with its
+    Then have him try, once each, what has not run for real (full list:
+    RESTORED > S65) — first a payment from the list popup with its
     receipt, and the payment history printed on paper.
     Also ask him to look at a printed ticket (Customer copy / reverse /
     Store copy) on his real printers: it now carries the "no refund of
@@ -1448,6 +1474,119 @@ PENDING — NEXT UP
     metal-counter consignment (finding 15), /audit hydration, and the
     production hydration mismatches (spot-prices, repair ticket
     Timeline / Timer / Opened) — verify those in PRODUCTION.
+
+  RESTORED 2026-12-02 — OPEN ITEMS THAT LIVED ONLY IN THE OLD RESUME ENTRIES
+  (moved to Progress_archive.txt by the 2026-12-01 trim; nothing here was
+  done since. Newest first. Strike a line when Eddy has tried it.)
+
+    S89 — OPEN GAPS, firearms / police hold / live sale (not built):
+      - The Florida firearm waiting period is not enforced.
+      - /buy/new (the non-Florida buy screen) has no firearm capture.
+      - A RETURNED firearm sale is not re-booked on the gun log.
+      - The LeadsOnline file has no hold field (police holds = their own CSV).
+      - "Paid on TikTok" waits for the TikTok Shop API.
+    S88 — the from-zero Lightspeed import in the TEST shop should give about
+      9,827 sales, 77 layaways moved, 62 customers created.
+    S84 — Messages panel on the live site: record a yes for "Eddy1
+      Rodriguez1", stop / resume on RT-000002, open a message row.
+    S83 — not tried: clicking "See all" itself from the header search (its
+      target pages were checked directly); Sale history search past page 20
+      (it is capped at 1,000 rows).
+    S82 — not tried: the Gem Chase phone pad / swipe on a real phone; a full
+      game to level 2 in a browser (engine tests only).
+    S80 — known: "eddy" in the header search also lists inventory, because
+      those items' brand is "Eddy's Jewelers" (same as the Inventory search).
+    S79 — not run end to end by us: mark a material -> Stop weigh dialog ->
+      Finish with materials open on My jobs (Eddy did one use on RT-000012,
+      so the weigh path works live).
+    S75 — try LIVE (only tsc / lint / tests / build ran):
+      1. New repair ticket: two items with photos + prices -> opens Quoted;
+         QR to the phone.
+      2. Scan a license nobody has -> popup -> Add customer filled from it.
+      3. Type 8136475237 in a customer search (digits find a formatted phone).
+      4. Pick a customer on New pawn / repair / sale -> history card beside /
+         under -> Show tickets popup.
+    S74 — try LIVE: speak an item -> its popup opens with the red note; Issue
+      stays off until Done; save a draft with an unchecked voice item and
+      resume it (still red; brand / model / stones all back).
+    S73 — try LIVE (only tsc / lint / tests / build ran):
+      1. QR handoff: New pawn with a customer -> Continue on another device ->
+         scan with the iPad (signed in, and once signed OUT to test the
+         sign-in return) -> the ticket opens there, the computer shows
+         "moved". Also "Keep it here" and an expired code.
+      2. Item popup: the steps keep one size; the Item step scrolls inside;
+         photos whole; Add item with an empty description jumps to the field.
+      3. A customer with no ID expiry -> banner + popup asks for it. 5,095
+         customers had none on 2026-11-25.
+      4. Describe from photo on a watch ("Green dial, fluted bezel"); a chain
+         + a watch photo -> red warning.
+    S72 — try LIVE:
+      1. New pawn ticket: save -> lands on /pawn with the "Ticket saved"
+         popup; Print opens the PDF and locks the ticket.
+      2. Side menu Pawns > Buys lists buys; a FL purchase opens the "Purchase
+         saved" popup right away.
+      3. Pick a customer missing fields -> Complete customer record popup ->
+         Save clears the banner.
+      4. Scan his renewed license -> found by name + DOB -> "Put the new
+         license on file". His 2 records: merge at /customers/merge.
+      5. Calculator / new appraisal: Silver -> 925, 28K refused.
+    S71 — try LIVE (no ticket, buy or inventory item was saved):
+      1. Pawn popup: Silver -> Purity 925 Sterling; Gold -> 10-24K; 28 under
+         Other -> red message, Add item refuses; description "925 silver chain".
+      2. Buy outright (non-FL screen) and an inventory item: the same field;
+         an old item with "14K" opens with 14K picked; saving keeps "14K" /
+         "925".
+      3. Describe from photo with the piece ON a scale -> Weight filled (and a
+         925 stamp -> Purity).
+      4. Florida: /buy/new opens New pawn ticket in Purchase mode; one test
+         purchase -> BT-021668, print the form (Purchase checked), then VOID
+         it (ask Eddy first).
+      5. The photo popups: ticket, inventory, repair, customer, buy, layaway,
+         sale, repair pickup signature.
+    S70 — try LIVE (no ticket / buy was issued):
+      1. New pawn ticket: an item with 3 photos (one HEIC from his phone),
+         make another the main one, Describe from photo, ISSUE it; the ticket
+         page shows all photos, tap opens full size. A draft with photos
+         resumed (photos come back).
+      2. Buy outright with 2 photos on an item; its inventory page shows both.
+      3. Confirm ANTHROPIC_API_KEY is set in Vercel (else the button says
+         "not set up yet").
+      4. Phone login "not attached to any agency" is NOT a Pawn message (Pawn
+         says "No shop assigned") — likely the phone opened Luna Azul. If so:
+         handoff to the Luna Azul session (lane), not fixed here.
+    S68 — the drawer math assumes: pawn loans are paid out in CASH; voiding a
+      Pawn-made loan = the customer handed the principal back that day.
+    S66 — NOT VERIFIED on the item popup: a real ticket saved with the new
+      fields; a real FORFEIT (brand / serial / coating / stones into inventory
+      — unit-tested mapping only); the screen in Spanish; the photo upload
+      inside the popup; voice intake and a resumed draft with the popup; the
+      continuation sheet on his real printers (duplex order); a police export
+      file that includes a pawned item's serial; a phone beyond "nothing runs
+      off the screen". Of 539.001(8) only the item list (8)(b)2 and (8)(a)
+      were read, NOT the whole form.
+    S65 — NOT YET RUN FOR REAL on a pawn ticket (ask him): a payment from the
+      list popup; the receipt offered after a payment; a move to a picked
+      date; free time; a payoff that gives interest back; the printed payment
+      history on paper; the "Pawned before" list on a customer with many
+      pieces; an online payoff since 0103; anything as a clerk; anything in
+      Spanish. (Ran for real, ticket 15551, 2026-11-23: a payment that moved
+      the date, a payoff, and both voided — all four booked right.)
+    S65 — STILL ON UTC "TODAY" (found in item 546, not fixed): the
+      dashboard's date, layaways, the repair list and board, the buy-hold and
+      layaway reminder jobs, "printed on" on four PDFs.
+    S63 — NOT YET RUN FOR REAL:
+      a. (done by Eddy: S-000016 / S-000017 rang 'shop' tax + Tax exempt.) A
+         sale with the per-item CAP on is still the first one down that path;
+         if Charge answers "Something went wrong", read the Vercel log line
+         "[pos.money] sale_create" FIRST.
+      b. Opening a layaway from saved terms end to end.
+      c. Anything Stripe: tips, the tip Configuration call, the webhook with a
+         tipped charge (KNOWN ISSUES "CARD READER TIPS").
+    S60 / S61 — still to ask Eddy: has he got the pawn company's own Stripe
+      key (Settings > Card reader > "The shop's own Stripe key", then pair or
+      link its reader); void S-000005 ($10, open) and S-000006 ($5
+      card-machine test); the rest of the Ledger spec + the "From inventory"
+      quick sale test.
 
   AWAITING A DECISION FROM EDDY (not blocking anything):
     - Tips: who is "the proper user"? Built as whoever is logged in when
