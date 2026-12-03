@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { MagnifyingGlass, Plus, Image as ImageIcon, Tag, Trash, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { inventorySourceLabel } from '@/lib/inventory/source-label'
 import { categoryLabel, inventoryStatusLabel } from '@/lib/inventory/labels'
 import { COATINGS, isSolidMetal, type Coating } from '@/lib/spot-prices/purity'
 import {
@@ -498,7 +499,7 @@ export default function InventoryContent({
                       {categoryLabel(it.category, t)}
                     </td>
                     <td className="px-4 py-3 text-foreground">
-                      {labelForSource(it.source, t)}
+                      {inventorySourceLabel(it.source, t)}
                     </td>
                     <td className="px-4 py-3">
                       <span
@@ -575,17 +576,4 @@ function formatMoney(v: number | string): string {
   })
 }
 
-function labelForSource(
-  s: InventorySource,
-  t: ReturnType<typeof useI18n>['t'],
-): string {
-  switch (s) {
-    case 'pawn_forfeit': return t.inventory.sourcePawnForfeit
-    case 'bought': return t.inventory.sourceBought
-    case 'consigned': return t.inventory.sourceConsigned
-    case 'new_stock': return t.inventory.sourceNewStock
-    case 'repair_excess': return t.inventory.sourceRepairExcess
-    case 'abandoned_repair': return t.inventory.sourceAbandonedRepair
-  }
-}
 

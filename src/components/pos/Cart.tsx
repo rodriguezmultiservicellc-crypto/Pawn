@@ -28,6 +28,7 @@ import {
   type InventoryPickRow,
 } from './AddInventoryItemDialog'
 import { parseScan } from '@/lib/labels/scan'
+import { CartItemInfoDialog } from './CartItemInfoDialog'
 import { resolveScanAction } from '@/app/(staff)/scan-actions'
 
 export type CartLineState = {
@@ -146,6 +147,8 @@ export function Cart({
   const [scanQ, setScanQ] = useState<string>('')
   const [scanMsg, setScanMsg] = useState<string | null>(null)
   const [showPicker, setShowPicker] = useState(false)
+  // The magnifier on an inventory line: that piece's details.
+  const [infoItemId, setInfoItemId] = useState<string | null>(null)
   const [pickerSeed, setPickerSeed] = useState<string>('')
   // "Already in the cart — add another one?" popup.
   //   onYes       another unit of the same product is in stock
@@ -567,7 +570,7 @@ export function Cart({
               <th className={`${LABEL} px-4 py-3 text-right`}>{t.pos.cart.qty}</th>
               <th className={`${LABEL} px-4 py-3 text-right`}>{ts.colUnit}</th>
               <th className={`${LABEL} px-4 py-3 text-right`}>{ts.colAmount}</th>
-              <th className="w-16 px-4 py-3">
+              <th className="w-28 px-4 py-3">
                 <span className="sr-only">{ts.removeItem}</span>
               </th>
             </tr>
@@ -655,12 +658,23 @@ export function Cart({
                     <td className="px-4 py-4 text-right font-mono font-semibold text-foreground">
                       {fmtMoney(lineTotal)}
                     </td>
-                    <td className="px-4 py-4 text-right">
+                    <td className="whitespace-nowrap px-4 py-4 text-right">
+                      {l.inventory_item_id ? (
+                        <button
+                          type="button"
+                          onClick={() => setInfoItemId(l.inventory_item_id)}
+                          aria-label={t.pos.itemInfo.details}
+                          title={t.pos.itemInfo.details}
+                          className={`inline-grid h-11 w-11 place-items-center rounded-md text-muted hover:bg-blue/10 hover:text-blue ${FOCUS}`}
+                        >
+                          <MagnifyingGlass size={16} weight="bold" />
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => removeLine(i)}
                         aria-label={ts.removeItem}
-                        className={`grid h-11 w-11 place-items-center rounded-md text-muted hover:bg-danger/10 hover:text-danger ${FOCUS}`}
+                        className={`inline-grid h-11 w-11 place-items-center rounded-md text-muted hover:bg-danger/10 hover:text-danger ${FOCUS}`}
                       >
                         <Trash size={16} weight="bold" />
                       </button>
@@ -982,6 +996,8 @@ export function Cart({
           </Footer>
         </Modal>
       ) : null}
+
+      {infoItemId ? <CartItemInfoDialog itemId={infoItemId} onClose={() => setInfoItemId(null)} /> : null}
 
       {showPicker ? (
         <AddInventoryItemDialog
