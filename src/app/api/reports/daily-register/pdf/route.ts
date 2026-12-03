@@ -15,11 +15,12 @@ const money = (n: number | null | undefined): string =>
     : n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
 
 const COLUMNS: ReadonlyArray<ReportPdfColumn<DailyRegisterRow>> = [
-  // Cash by kind (loadDrawerCash), folded to fit the page: PAWN+ is pawn
+  // One row per register session (patches/0189). Cash by kind (its register's sources), folded to fit the page: PAWN+ is pawn
   // payments and voided loans handed back; OTHER is repair payments less
   // buys, consignor payouts and vendors paid from the drawer. The CSV has every line on its own.
-  { header: 'OPENED', width: '10%', cell: (r) => r.opened_at.slice(0, 16).replace('T', ' ') },
-  { header: 'CLOSED', width: '10%', cell: (r) => (r.closed_at ?? '').slice(0, 16).replace('T', ' ') },
+  { header: 'REGISTER', width: '8%', cell: (r) => (r.closure_number != null ? `${r.register_name} #${r.closure_number}` : r.register_name) },
+  { header: 'OPENED', width: '8%', cell: (r) => r.opened_at.slice(0, 16).replace('T', ' ') },
+  { header: 'CLOSED', width: '8%', cell: (r) => (r.closed_at ?? '').slice(0, 16).replace('T', ' ') },
   { header: 'OPEN $', width: '7%', align: 'right', mono: true, cell: (r) => money(r.opening_cash) },
   { header: 'SALES+', width: '7%', align: 'right', mono: true, cell: (r) => money(r.cash_sales) },
   { header: 'REFUND−', width: '7%', align: 'right', mono: true, cell: (r) => money(r.cash_refunds) },

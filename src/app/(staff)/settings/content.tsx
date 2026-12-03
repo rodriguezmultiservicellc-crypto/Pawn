@@ -219,6 +219,17 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
           />
         ) : null}
 
+        {canImport ? (
+          <Card
+            href="/settings/registers"
+            icon={<CashRegister size={20} weight="regular" />}
+            title={t.registers.settingsTitle}
+            description={t.registers.settingsDescription}
+            status="configured"
+            statusDetail={t.registers.title}
+          />
+        ) : null}
+
         {view.modules.pawn && canSetTicketNumbers ? (
           <Card
             href="/settings/ticket-numbers"

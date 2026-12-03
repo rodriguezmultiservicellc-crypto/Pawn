@@ -1,12 +1,14 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import PosHomeContent, {
-  type PosHomeOpenSession,
+  type PosRecentClose,
+  type PosRegisterCard,
   type PosHomeRecentSale,
 } from './content'
 import type { SaleKind, SaleStatus } from '@/types/database-aliases'
-import { r4, toMoney } from '@/lib/pos/cart'
-import { expectedDrawerCash, loadDrawerCash } from '@/lib/pos/drawer-cash'
+import { toMoney } from '@/lib/pos/cart'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { loadOpenSessions, loadRegisters, loadSessionMoney } from '@/lib/pos/registers-server'
 import { layawayIdOf } from '@/lib/pos/sale-href'
 
 export default async function PosHomePage() {
@@ -17,21 +19,67 @@ export default async function PosHomePage() {
   // Module gate.
   const { data: tenant } = await ctx.supabase
     .from('tenants')
-    .select('has_retail')
+    .select('has_retail, timezone')
     .eq('id', ctx.tenantId)
     .maybeSingle()
   if (!tenant?.has_retail) redirect('/dashboard')
+  // Registers are read with the service role below: staff only, first.
+  if (!ctx.tenantRole || ctx.tenantRole === 'client') redirect('/dashboard')
 
-  // Find the open register session for the active tenant (if any).
-  const { data: session } = await ctx.supabase
+  // The shop's registers, each with its open drawer's money (patches/0189):
+  // only the register's own sources, the same numbers its close will use.
+  const tenantId: string = ctx.tenantId
+  const [registers, openSessions] = await Promise.all([loadRegisters(tenantId), loadOpenSessions(tenantId)])
+  const admin = createAdminClient()
+  const { data: closedRows } = await admin
     .from('register_sessions')
-    .select(
-      'id, status, opened_at, opened_by, opening_cash, notes, closed_at',
-    )
-    .eq('tenant_id', ctx.tenantId)
-    .eq('status', 'open')
+    .select('id, register_id, closure_number, closed_at, closing_float, cash_variance')
+    .eq('tenant_id', tenantId)
+    .eq('status', 'closed')
     .is('deleted_at', null)
-    .maybeSingle()
+    .order('closed_at', { ascending: false })
+    .limit(30)
+
+  const registerCards: PosRegisterCard[] = await Promise.all(
+    registers
+      .filter((r) => r.is_active)
+      .map(async (r) => {
+        const s = openSessions.get(r.id) ?? null
+        const last = (closedRows ?? []).find((c) => c.register_id === r.id) ?? null
+        let open: PosRegisterCard['open'] = null
+        if (s) {
+          const money = await loadSessionMoney({
+            tenantId,
+            sources: r.cash_sources,
+            openedAt: s.opened_at,
+            closedAt: null,
+            openingCash: s.opening_cash,
+          })
+          open = {
+            session_id: s.id,
+            opened_at: s.opened_at,
+            opening_cash: s.opening_cash,
+            cash: money.tenders.cash,
+            expected: money.expected,
+          }
+        }
+        return {
+          id: r.id,
+          name: r.name,
+          sources: r.cash_sources,
+          open,
+          last_float: last?.closing_float == null ? 0 : toMoney(last.closing_float),
+        }
+      }),
+  )
+  const registerNames = new Map(registers.map((r) => [r.id, r.name]))
+  const recentCloses: PosRecentClose[] = (closedRows ?? []).slice(0, 10).map((c) => ({
+    session_id: c.id,
+    register_name: registerNames.get(c.register_id) ?? '',
+    closure_number: c.closure_number,
+    closed_at: c.closed_at,
+    variance: c.cash_variance == null ? null : toMoney(c.cash_variance),
+  }))
 
   // Today's sales — last 25.
   const { data: salesRows } = await ctx.supabase
@@ -45,38 +93,6 @@ export default async function PosHomePage() {
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .limit(25)
-
-  // The open drawer: every cash movement of the shop since it opened (the
-  // same loadDrawerCash the close uses), and card sales beside it.
-  let openSessionView: PosHomeOpenSession | null = null
-  if (session) {
-    const openedAt = session.opened_at
-    const [cash, { data: cardPays }] = await Promise.all([
-      loadDrawerCash({ supabase: ctx.supabase, tenantId: ctx.tenantId, from: openedAt, to: null }),
-      ctx.supabase
-        .from('sale_payments')
-        .select('amount')
-        .eq('tenant_id', ctx.tenantId)
-        .eq('payment_method', 'card')
-        .gte('occurred_at', openedAt)
-        .is('deleted_at', null)
-        // An imported (Lightspeed) card payment was not taken on this drawer.
-        .is('legacy_ref', null),
-    ])
-    let cardSales = 0
-    for (const p of cardPays ?? []) cardSales = r4(cardSales + toMoney(p.amount))
-
-    openSessionView = {
-      id: session.id,
-      opened_at: session.opened_at,
-      opened_by: session.opened_by,
-      opening_cash: toMoney(session.opening_cash),
-      card_sales: cardSales,
-      cash,
-      expected_cash: expectedDrawerCash(session.opening_cash, cash),
-      notes: session.notes,
-    }
-  }
 
   const recent: PosHomeRecentSale[] = (salesRows ?? []).map((s) => {
     const c = (s as unknown as {
@@ -99,8 +115,10 @@ export default async function PosHomePage() {
 
   return (
     <PosHomeContent
-      openSession={openSessionView}
+      registers={registerCards}
+      recentCloses={recentCloses}
       recentSales={recent}
+      timezone={tenant.timezone}
     />
   )
 }

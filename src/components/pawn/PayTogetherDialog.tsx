@@ -17,6 +17,7 @@ import { amountForPrincipal, moveChoices } from '@/lib/pawn/payment-choices'
 import type { PaymentMethod } from '@/types/database-aliases'
 import type { PayTogetherResult } from '@/app/(staff)/pawn/[id]/actions'
 import { Footer, Modal } from './RecordPaymentDialog'
+import { registerErrorOrNull } from '@/lib/pos/register-errors'
 
 const usd = (n: number): string =>
   n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -255,7 +256,7 @@ export function PayTogetherDialog({
           .join(', ')
         setError(te.partly_saved.replace('{tickets}', paid || '—'))
       } else {
-        setError(te[res.error ?? ''] ?? te.generic)
+        setError(registerErrorOrNull(res.error ?? '', t) ?? te[res.error ?? ''] ?? te.generic)
       }
     })
   }
@@ -290,7 +291,7 @@ export function PayTogetherDialog({
               const [, loanId, err] = code.split('|')
               return refusedText(loanId, err)
             }
-            return te[code] ?? payErrors[code.split(':')[0]] ?? posErrors[code] ?? te.generic
+            return registerErrorOrNull(code, t) ?? te[code] ?? payErrors[code.split(':')[0]] ?? posErrors[code] ?? te.generic
           }}
           registerClose={(fn) => {
             closeAsk.current = fn

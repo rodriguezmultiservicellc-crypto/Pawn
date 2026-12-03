@@ -11,6 +11,7 @@ import { loadRateMaps } from '@/lib/metal-counter/rates'
 import { splitTenders, sumDollars, sumGrams } from '@/lib/metal-counter/math'
 import { r4 } from '@/lib/pos/cart'
 import { persistMetalSale } from './persist'
+import { registerForSource } from '@/lib/pos/registers-server'
 
 export type CreateMetalSaleState = {
   error?: string
@@ -151,14 +152,9 @@ export async function createMetalSaleAction(
     }
   }
 
-  const [{ data: openSession }, rates] = await Promise.all([
-    supabase
-      .from('register_sessions')
-      .select('id')
-      .eq('tenant_id', tenantId)
-      .eq('status', 'open')
-      .is('deleted_at', null)
-      .maybeSingle(),
+  const [{ session: openSession }, rates] = await Promise.all([
+    // A metal sale is POS money: the register that takes it (patches/0189).
+    registerForSource(tenantId, 'pos'),
     loadRateMaps(tenantId),
   ])
 

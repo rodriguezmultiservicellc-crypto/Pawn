@@ -23,6 +23,12 @@ export default function DailyRegisterContent({
   const tt = t.reports.dailyRegister.totals
 
   const columns: ReportColumn<DailyRegisterRow>[] = [
+    // Which drawer, and its close number (patches/0189).
+    {
+      key: 'register',
+      header: t.registers.register,
+      render: (r) => (r.closure_number != null ? `${r.register_name} #${r.closure_number}` : r.register_name),
+    },
     {
       key: 'opened',
       header: c.opened,

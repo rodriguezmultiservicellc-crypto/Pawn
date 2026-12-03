@@ -21,6 +21,8 @@ import { checkStaleSpotGate } from '@/lib/spot-prices/stale-gate'
 import { meltMetalFromItem } from '@/lib/spot-prices/melt'
 import { splitTenders } from '@/lib/metal-counter/math'
 import { isSolidMetal } from '@/lib/spot-prices/purity'
+import { requireOpenRegister } from '@/lib/pos/registers-server'
+import { registerClosedCode } from '@/lib/pos/register-errors'
 
 export type CreateBuyState = {
   error?: string
@@ -102,6 +104,11 @@ export async function createBuyOutrightAction(
   ])
 
   const tenantId = ctx.tenantId
+
+  // A buy is paid out of the drawer that takes buys: it must be open
+  // (patches/0189; Eddy, 2026-12-02).
+  const drawer = await requireOpenRegister(tenantId, 'buys')
+  if (!drawer.ok) return { error: registerClosedCode(drawer.registerName) }
 
   // Echo back submission scalars (item rows are reconstructed client-
   // side via item_count).

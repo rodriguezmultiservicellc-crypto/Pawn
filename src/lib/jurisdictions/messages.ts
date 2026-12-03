@@ -1,6 +1,7 @@
 import type { Dictionary } from '@/lib/i18n/en'
 import { parseJurisdictionError } from './rules'
 import { parsePledgorIncomplete } from '@/lib/customers/pledgor-record'
+import { registerErrorOrNull } from '@/lib/pos/register-errors'
 
 const INTAKE_BLOCK_CODES = [
   'customer_banned',
@@ -33,6 +34,10 @@ export function ruleErrorText(t: Dictionary, raw: string): string {
 
   // An item filled by voice the clerk has not checked (lib/pawn/intake-form).
   if (raw === 'items_unconfirmed') return t.pawn.new_.itemUnconfirmedError
+
+  // The drawer that takes this money is closed (patches/0189).
+  const register = registerErrorOrNull(raw, t)
+  if (register) return register
 
   const block = INTAKE_BLOCK_CODES.find((c) => raw === c)
   if (block) return t.ofac.intakeErrors[block]

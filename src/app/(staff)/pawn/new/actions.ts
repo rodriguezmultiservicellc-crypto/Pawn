@@ -47,6 +47,8 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import type { MetalType } from '@/types/database-aliases'
+import { requireOpenRegister } from '@/lib/pos/registers-server'
+import { registerClosedCode } from '@/lib/pos/register-errors'
 
 export type CreateLoanState = {
   error?: string
@@ -183,6 +185,11 @@ export async function createLoanAction(
   ])
 
   const tenantId = ctx.tenantId
+
+  // The loan is handed out in cash from the drawer that takes pawn money:
+  // it must be open (patches/0189; Eddy, 2026-12-02).
+  const drawer = await requireOpenRegister(tenantId, 'pawn')
+  if (!drawer.ok) return { error: registerClosedCode(drawer.registerName) }
 
   // Plan-tier gate: enforce max_active_loans BEFORE validation so the
   // operator sees an upgrade prompt instead of a generic field error.

@@ -7,6 +7,7 @@ import {
   Plus,
   ShoppingBag,
   ArrowsClockwise,
+  Receipt,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import {
@@ -14,23 +15,37 @@ import {
   SaleStatusBadge,
 } from '@/components/pos/Badges'
 import { OpenRegisterDialog } from '@/components/pos/OpenRegisterDialog'
-import { CloseRegisterDialog } from '@/components/pos/CloseRegisterDialog'
 import { DrawerCashBreakdown } from '@/components/pos/DrawerCashBreakdown'
-import type { DrawerCashLines } from '@/lib/pos/drawer-cash'
-import { closeRegisterAction, openRegisterAction } from './actions'
+import type { DrawerCashLines, DrawerTender } from '@/lib/pos/drawer-cash-lines'
+import type { CashSource } from '@/lib/pos/registers'
+import { openRegisterAction } from './actions'
 import type { SaleKind, SaleStatus } from '@/types/database-aliases'
 import { saleHref } from '@/lib/pos/sale-href'
+import { shopDateTime } from '@/lib/pos/receipt-thermal'
 
-export type PosHomeOpenSession = {
+/** One register on the POS page (patches/0189). */
+export type PosRegisterCard = {
   id: string
-  opened_at: string
-  opened_by: string | null
-  opening_cash: number
-  card_sales: number
-  /** Every cash movement since the drawer opened (loadDrawerCash). */
-  cash: DrawerCashLines
-  expected_cash: number
-  notes: string | null
+  name: string
+  sources: CashSource[]
+  open: {
+    session_id: string
+    opened_at: string
+    opening_cash: number
+    /** Its cash lines since it opened (its sources only). */
+    cash: DrawerCashLines
+    expected: Record<DrawerTender, number>
+  } | null
+  /** The float its last close left in the drawer: tomorrow's opening. */
+  last_float: number
+}
+
+export type PosRecentClose = {
+  session_id: string
+  register_name: string
+  closure_number: number | null
+  closed_at: string | null
+  variance: number | null
 }
 
 export type PosHomeRecentSale = {
@@ -48,15 +63,20 @@ export type PosHomeRecentSale = {
 }
 
 export default function PosHomeContent({
-  openSession,
+  registers,
+  recentCloses,
   recentSales,
+  timezone,
 }: {
-  openSession: PosHomeOpenSession | null
+  registers: PosRegisterCard[]
+  recentCloses: PosRecentClose[]
   recentSales: PosHomeRecentSale[]
+  timezone: string
 }) {
   const { t } = useI18n()
-  const [showOpen, setShowOpen] = useState(false)
-  const [showClose, setShowClose] = useState(false)
+  const [opening, setOpening] = useState<PosRegisterCard | null>(null)
+  // A sale needs the drawer that takes POS money.
+  const posOpen = registers.some((r) => r.sources.includes('pos') && r.open)
 
   return (
     <div className="space-y-6">
@@ -66,34 +86,15 @@ export default function PosHomeContent({
           <p className="text-sm text-muted">{t.pos.subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
-          {openSession ? (
-            <>
-              <Link
-                href="/pos/sales/new"
-                className="inline-flex items-center gap-1 rounded-md bg-gold px-3 py-2 text-sm font-medium text-navy hover:bg-gold-2"
-              >
-                <Plus size={14} weight="bold" />
-                {t.pos.register.newSale}
-              </Link>
-              <button
-                type="button"
-                onClick={() => setShowClose(true)}
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-background hover:text-foreground"
-              >
-                <CashRegister size={14} weight="bold" />
-                {t.pos.register.closeSession}
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowOpen(true)}
+          {posOpen ? (
+            <Link
+              href="/pos/sales/new"
               className="inline-flex items-center gap-1 rounded-md bg-gold px-3 py-2 text-sm font-medium text-navy hover:bg-gold-2"
             >
-              <CashRegister size={14} weight="bold" />
-              {t.pos.register.open}
-            </button>
-          )}
+              <Plus size={14} weight="bold" />
+              {t.pos.register.newSale}
+            </Link>
+          ) : null}
           <Link
             href="/pos/layaways"
             className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-background hover:text-foreground"
@@ -104,89 +105,125 @@ export default function PosHomeContent({
         </div>
       </header>
 
-      {openSession ? (
-        <SessionPanel session={openSession} />
-      ) : (
-        <NoSessionPanel onOpen={() => setShowOpen(true)} />
-      )}
+      <div className={`grid grid-cols-1 gap-4 ${registers.length > 1 ? 'xl:grid-cols-2' : ''}`}>
+        {registers.map((r) => (
+          <RegisterPanel key={r.id} register={r} timezone={timezone} onOpen={() => setOpening(r)} />
+        ))}
+      </div>
+
+      {recentCloses.length > 0 ? <RecentClosesPanel rows={recentCloses} timezone={timezone} /> : null}
 
       <RecentSalesPanel rows={recentSales} />
 
-      {showOpen ? (
+      {opening ? (
         <OpenRegisterDialog
-          onClose={() => setShowOpen(false)}
+          registerId={opening.id}
+          registerName={opening.name}
+          defaultOpeningCash={opening.last_float}
+          onClose={() => setOpening(null)}
           onSubmit={openRegisterAction}
-        />
-      ) : null}
-      {showClose && openSession ? (
-        <CloseRegisterDialog
-          sessionId={openSession.id}
-          expectedCash={openSession.expected_cash}
-          onClose={() => setShowClose(false)}
-          onSubmit={closeRegisterAction}
         />
       ) : null}
     </div>
   )
 }
 
-function SessionPanel({ session }: { session: PosHomeOpenSession }) {
+function RegisterPanel({
+  register,
+  timezone,
+  onOpen,
+}: {
+  register: PosRegisterCard
+  timezone: string
+  onOpen: () => void
+}) {
   const { t } = useI18n()
+  const tr = t.registers
+  const o = register.open
   return (
-    <section className="rounded-xl border border-border bg-card p-4">
-      <header className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <CashRegister size={16} weight="regular" />
-          {t.pos.register.title}
+    <section
+      className={`rounded-xl border p-4 ${o ? 'border-border bg-card' : 'border-warning/30 bg-warning/5'}`}
+    >
+      <header className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+          <CashRegister size={18} weight="regular" />
+          {register.name}
         </h2>
-        <RegisterStatusBadge status="open" />
+        <RegisterStatusBadge status={o ? 'open' : 'closed'} />
       </header>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat
-          label={t.pos.register.openedAt}
-          value={new Date(session.opened_at).toLocaleString()}
-        />
-        <Stat
-          label={t.pos.register.openingCash}
-          value={fmtMoney(session.opening_cash)}
-        />
-        <Stat
-          label={t.pos.register.todayCard}
-          value={fmtMoney(session.card_sales)}
-        />
-        <Stat
-          label={t.pos.register.expected}
-          value={fmtMoney(session.expected_cash)}
-        />
-      </div>
-      <div className="mt-4 max-w-xl">
-        <DrawerCashBreakdown cash={session.cash} />
-      </div>
+      <p className="mb-3 text-xs text-muted">
+        {tr.takes}: {register.sources.map((s) => tr.sources[s]).join(' · ')}
+      </p>
+      {o ? (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Stat label={t.pos.register.openedAt} value={shopDateTime(o.opened_at, timezone)} />
+            <Stat label={t.pos.register.openingCash} value={fmtMoney(o.opening_cash)} />
+            <Stat label={tr.tenders.card} value={fmtMoney(o.expected.card)} />
+            <Stat label={tr.expectedCash} value={fmtMoney(o.expected.cash)} />
+          </div>
+          <div className="mt-4 max-w-xl">
+            <DrawerCashBreakdown cash={o.cash} />
+          </div>
+          <div className="mt-4">
+            <Link
+              href={`/pos/registers/${o.session_id}`}
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-3 py-2 text-sm font-medium text-foreground hover:bg-background"
+            >
+              <CashRegister size={14} weight="bold" />
+              {tr.closeRegister}
+            </Link>
+          </div>
+        </>
+      ) : (
+        <div className="text-center">
+          <p className="text-sm text-muted">{t.pos.register.notOpenBody}</p>
+          <button
+            type="button"
+            onClick={onOpen}
+            className="mt-3 inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-sm font-medium text-navy hover:bg-gold-2"
+          >
+            <CashRegister size={14} weight="bold" />
+            {tr.openRegister}
+          </button>
+        </div>
+      )}
     </section>
   )
 }
 
-function NoSessionPanel({ onOpen }: { onOpen: () => void }) {
+function RecentClosesPanel({ rows, timezone }: { rows: PosRecentClose[]; timezone: string }) {
   const { t } = useI18n()
+  const tr = t.registers
   return (
-    <section className="rounded-lg border border-warning/30 bg-warning/5 p-6 text-center">
-      <CashRegister
-        size={28}
-        weight="regular"
-        className="mx-auto text-warning"
-      />
-      <h2 className="mt-2 text-base font-semibold text-foreground">
-        {t.pos.register.notOpen}
-      </h2>
-      <p className="mt-1 text-sm text-muted">{t.pos.register.notOpenBody}</p>
-      <button
-        type="button"
-        onClick={onOpen}
-        className="mt-4 inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-sm font-medium text-navy hover:bg-gold-2"
-      >
-        <CashRegister size={14} weight="bold" />
-        {t.pos.register.openSession}
-      </button>
+    <section className="overflow-hidden rounded-xl border border-border bg-card">
+      <header className="flex items-center gap-2 border-b border-border px-3 py-2 text-sm font-semibold text-foreground">
+        <Receipt size={14} weight="regular" />
+        {tr.recentCloses}
+      </header>
+      <ul className="divide-y divide-border">
+        {rows.map((r) => (
+          <li key={r.session_id}>
+            <Link
+              href={`/pos/registers/${r.session_id}`}
+              className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-background"
+            >
+              <span className="font-mono text-xs text-foreground">#{r.closure_number ?? '—'}</span>
+              <span className="font-medium text-foreground">{r.register_name}</span>
+              <span className="min-w-0 flex-1 truncate text-xs text-muted">
+                {r.closed_at ? shopDateTime(r.closed_at, timezone) : ''}
+              </span>
+              {r.variance != null ? (
+                <span
+                  className={`font-mono text-xs ${Math.abs(r.variance) < 0.005 ? 'text-success' : 'text-danger'}`}
+                >
+                  {fmtMoney(r.variance)}
+                </span>
+              ) : null}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }

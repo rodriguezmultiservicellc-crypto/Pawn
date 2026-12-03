@@ -6,6 +6,7 @@ import { canConfirmStaleSpot } from '@/lib/spot-prices/stale-gate'
 import { loadRateMaps } from '@/lib/metal-counter/rates'
 import { PRECIOUS_METALS } from '@/lib/spot-prices/purity'
 import SellMetalForm, { type MetalPickRow } from './form'
+import { registerForSource } from '@/lib/pos/registers-server'
 
 /**
  * Sell metal — the SELL side of the metal counter (brief Phase 3).
@@ -43,13 +44,8 @@ export default async function SellMetalPage() {
   const [rates, spotFreshness, openSessionRes, itemsRes] = await Promise.all([
     loadRateMaps(ctx.tenantId),
     getSpotFreshness(),
-    ctx.supabase
-      .from('register_sessions')
-      .select('id')
-      .eq('tenant_id', ctx.tenantId)
-      .eq('status', 'open')
-      .is('deleted_at', null)
-      .maybeSingle(),
+    // A metal sale is POS money: the register that takes it (patches/0189).
+    registerForSource(ctx.tenantId, 'pos'),
     // Available precious-metal stock the operator can pull onto a line —
     // the lot going to the refiner is usually forfeits + buys already in
     // the safe. Status flips to 'sold' when the sale posts.
@@ -84,7 +80,7 @@ export default async function SellMetalPage() {
     <SellMetalForm
       rates={rates}
       inventory={inventory}
-      registerOpen={!!openSessionRes.data}
+      registerOpen={!!openSessionRes.session}
       showBuyTab={!!tenant.has_pawn}
       spotFreshness={spotFreshness}
       canConfirmStale={canConfirmStaleSpot(ctx.tenantRole)}

@@ -4,11 +4,20 @@ import { useState, useTransition } from 'react'
 import { CashRegister } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { Modal, Footer } from './Modal'
+import { registerErrorText } from '@/lib/pos/register-errors'
 
+/** Opens one register's drawer (patches/0189). */
 export function OpenRegisterDialog({
+  registerId,
+  registerName,
+  defaultOpeningCash,
   onClose,
   onSubmit,
 }: {
+  registerId: string
+  registerName: string
+  /** The float the last close left in this drawer. */
+  defaultOpeningCash: number
   onClose: () => void
   onSubmit: (
     formData: FormData,
@@ -17,23 +26,24 @@ export function OpenRegisterDialog({
   const { t } = useI18n()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const [openingCash, setOpeningCash] = useState<string>('0.00')
+  const [openingCash, setOpeningCash] = useState<string>(defaultOpeningCash.toFixed(2))
   const [notes, setNotes] = useState<string>('')
 
   function submit() {
     setError(null)
     const fd = new FormData()
+    fd.set('register_id', registerId)
     fd.set('opening_cash', openingCash)
     if (notes) fd.set('notes', notes)
     startTransition(async () => {
       const res = await onSubmit(fd)
-      if (res.error) setError(res.error)
+      if (res.error) setError(registerErrorText(res.error, t))
       else onClose()
     })
   }
 
   return (
-    <Modal title={t.pos.register.open} onClose={onClose}>
+    <Modal title={t.registers.openTitle.replace('{name}', registerName)} onClose={onClose}>
       {error ? (
         <div className="mb-3 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {error}
@@ -51,7 +61,7 @@ export function OpenRegisterDialog({
             min={0}
             value={openingCash}
             onChange={(e) => setOpeningCash(e.target.value)}
-            className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue"
+            className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 font-mono text-sm text-foreground outline-none transition-colors focus:border-blue"
           />
           <span className="block text-xs text-muted">
             {t.pos.register.openingCashHelp}

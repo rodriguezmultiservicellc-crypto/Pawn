@@ -8,6 +8,7 @@ import { requireRoleInTenant } from '@/lib/supabase/guards'
 import { saleCreateSchema, taxExemptionOf, type SaleCreateInput, type SaleItemInput } from '@/lib/validations/pos'
 import { logAudit } from '@/lib/audit'
 import { posErrorKey, saleCreate, type SaleLineInput } from '@/lib/pos/money'
+import { requireOpenRegister } from '@/lib/pos/registers-server'
 
 /**
  * The New sale counter's shared steps, used by Charge (actions.ts — cash and
@@ -62,17 +63,12 @@ export async function counterContext(): Promise<{ ok: true; c: CounterContext } 
 
   const { supabase, userId } = await requireRoleInTenant(tenantId, SALE_STAFF_ROLES)
 
-  // Sales must be tied to an open register session.
-  const { data: openSession } = await supabase
-    .from('register_sessions')
-    .select('id')
-    .eq('tenant_id', tenantId)
-    .eq('status', 'open')
-    .is('deleted_at', null)
-    .maybeSingle()
-  if (!openSession) return { ok: false, error: 'noOpenSession' }
+  // Sales must be tied to the open session of the register that takes POS
+  // money (patches/0189).
+  const open = await requireOpenRegister(tenantId, 'pos')
+  if (!open.ok) return { ok: false, error: 'noOpenSession' }
 
-  return { ok: true, c: { supabase, userId, tenantId, registerSessionId: openSession.id } }
+  return { ok: true, c: { supabase, userId, tenantId, registerSessionId: open.sessionId } }
 }
 
 /** The retail cart from the form, validated. */

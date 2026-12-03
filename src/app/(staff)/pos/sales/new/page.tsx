@@ -10,6 +10,7 @@ import { LAYAWAY_TERMS_EDIT_ROLES } from '@/lib/pos/layaway-terms'
 import { loadLayawayTerms } from '@/lib/pos/layaway-terms-server'
 import { loadTaxRates } from '@/lib/pos/sales-tax-server'
 import { fractionToPercent } from '@/lib/format/money'
+import { requireOpenRegister } from '@/lib/pos/registers-server'
 
 type SearchParams = Promise<{ customer?: string }>
 
@@ -27,15 +28,11 @@ export default async function NewSalePage(props: {
     .maybeSingle()
   if (!tenant?.has_retail) redirect('/dashboard')
 
-  // Block: must have an open register session.
-  const { data: openSession } = await ctx.supabase
-    .from('register_sessions')
-    .select('id')
-    .eq('tenant_id', ctx.tenantId)
-    .eq('status', 'open')
-    .is('deleted_at', null)
-    .maybeSingle()
-  if (!openSession) redirect('/pos')
+  // Block: the register that takes POS money must be open (patches/0189).
+  // Read with the service role: staff only, first.
+  if (!ctx.tenantRole || ctx.tenantRole === 'client') redirect('/dashboard')
+  const posRegister = await requireOpenRegister(ctx.tenantId, 'pos')
+  if (!posRegister.ok) redirect('/pos')
 
   const params = await props.searchParams
   const initialCustomerId = params.customer ?? null

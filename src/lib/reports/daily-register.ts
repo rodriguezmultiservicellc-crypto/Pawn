@@ -1,30 +1,28 @@
 /**
  * Daily register report — one row per register session in the date range.
  *
- * Cash: every cash movement while the drawer was open, from loadDrawerCash —
- * the SAME function the register close uses for "expected cash", so the
- * report and the close always agree (POS, pawn payments and loans, repair
- * payments, buys, consignor payouts). One drawer is open at a time, so a
- * drawer's cash is the shop's cash between its open and its close.
- * Card: sale_payments of the sales rung on that session — only the card
- * tenders that took money (CARD_TOOK_MONEY).
+ * Each session is one register's drawer (patches/0189). Its money is the
+ * shop's movements while it was open KEEPING ONLY its register's sources
+ * (loadDrawerTenders + maskTenders) — the same numbers its close used, so
+ * the report and the close always agree. Card: the counter card tenders of
+ * those sources.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { reportBounds } from './range'
 import type { Database } from '@/types/database'
 import type { ReportRange, ReportResult } from './types'
-import { drawerCashNet, loadDrawerCash } from '@/lib/pos/drawer-cash'
-import { allRows, chunks } from './all-rows'
-
-/** sale_payments.card_present_status of a card tender that took money:
- *  charged on the reader, entered by hand (no reader), or charged and later
- *  refunded. 'pending' and 'failed' never did. */
-const CARD_TOOK_MONEY = new Set(['succeeded', 'not_used', 'refunded'])
+import { DRAWER_LINES_IN, DRAWER_LINES_OUT, drawerCashNet, loadDrawerTenders } from '@/lib/pos/drawer-cash'
+import { maskTenders } from '@/lib/pos/registers'
+import { loadRegisters, type RegisterRow } from '@/lib/pos/registers-server'
+import { allRows } from './all-rows'
 
 export type DailyRegisterRow = {
   session_id: string
   tenant_id: string
+  /** Which drawer (patches/0189). */
+  register_name: string
+  closure_number: number | null
   status: string
   opened_at: string
   closed_at: string | null
@@ -66,7 +64,7 @@ export async function getDailyRegister(args: {
   const { data: sessions, error } = await supabase
     .from('register_sessions')
     .select(
-      'id, tenant_id, status, opened_at, closed_at, opening_cash, expected_cash, closing_cash_counted, cash_variance, card_batch_total, notes',
+      'id, tenant_id, register_id, closure_number, status, opened_at, closed_at, opening_cash, expected_cash, closing_cash_counted, cash_variance, card_batch_total, notes',
     )
     .in('tenant_id', tenantIds as string[])
     .is('deleted_at', null)
@@ -76,70 +74,32 @@ export async function getDailyRegister(args: {
 
   if (error) throw new Error(`daily_register_query_failed: ${error.message}`)
 
-  const sessionIds = (sessions ?? []).map((s) => s.id)
-
-  // Card per session: the sale_payments of the sales rung on it. PostgREST
-  // has no group-by, so it is added up here. Paged, and the sessions in
-  // groups: a busy range is past the API's 1,000-row answer.
-  type SessionSale = {
-    register_session_id: string | null
-    sale_payments: Array<{
-      amount: number | string
-      payment_method: string
-      card_present_status: string
-      deleted_at: string | null
-      legacy_ref: string | null
-    }> | null
+  // Each session counts only its register's money (patches/0189): the
+  // shop's movements in its window, its register's sources kept — the same
+  // numbers as its close. Card = the counter card tenders of those sources
+  // (reader / card machine, never a declined try, never online).
+  const registersByTenant = new Map<string, RegisterRow[]>()
+  for (const tid of new Set((sessions ?? []).map((s) => s.tenant_id))) {
+    registersByTenant.set(tid, await loadRegisters(tid))
   }
-  const sessionSales: SessionSale[] = []
-  for (const part of chunks(sessionIds)) {
-    sessionSales.push(
-      ...(await allRows<SessionSale>('daily_register_card', (from, to) =>
-        supabase
-          .from('sales')
-          .select(
-            'id, register_session_id, sale_payments(amount, payment_method, card_present_status, deleted_at, legacy_ref)',
-          )
-          .in('register_session_id', part)
-          .is('deleted_at', null)
-          .order('id', { ascending: true })
-          .range(from, to),
-      )),
-    )
-  }
+  const registerOf = (s: { tenant_id: string; register_id: string }) =>
+    registersByTenant.get(s.tenant_id)?.find((r) => r.id === s.register_id) ?? null
 
-  const cardBySession = new Map<string, { cardSales: number; cardRefunds: number }>()
-  for (const s of sessionSales) {
-    const sid = s.register_session_id
-    if (!sid) continue
-    const acc = cardBySession.get(sid) ?? { cardSales: 0, cardRefunds: 0 }
-    for (const p of s.sale_payments ?? []) {
-      const amt = Number(p.amount)
-      if (!isFinite(amt) || p.payment_method !== 'card') continue
-      // Only a tender that took money: a declined card followed by an
-      // approval is two rows, and 'pending' / 'failed' never charged anyone.
-      // Never a removed row or an imported one (legacy_ref, patches/0145).
-      if (p.deleted_at != null || p.legacy_ref != null) continue
-      if (!CARD_TOOK_MONEY.has(p.card_present_status)) continue
-      if (amt >= 0) acc.cardSales += amt
-      else acc.cardRefunds += -amt
-    }
-    cardBySession.set(sid, acc)
-  }
-
-  // Cash per session: the drawer's own window, by the close's function.
-  const cashBySession = await Promise.all(
-    (sessions ?? []).map((s) =>
-      loadDrawerCash({ supabase, tenantId: s.tenant_id, from: s.opened_at, to: s.closed_at }),
-    ),
+  const moneyBySession = await Promise.all(
+    (sessions ?? []).map(async (s) => {
+      const all = await loadDrawerTenders({ supabase, tenantId: s.tenant_id, from: s.opened_at, to: s.closed_at })
+      return maskTenders(all, registerOf(s)?.cash_sources ?? [])
+    }),
   )
 
   const rows: DailyRegisterRow[] = (sessions ?? []).map((s, i) => {
-    const a = cardBySession.get(s.id) ?? { cardSales: 0, cardRefunds: 0 }
-    const cash = cashBySession[i]
+    const cash = moneyBySession[i].cash
+    const card = moneyBySession[i].card
     return {
       session_id: s.id,
       tenant_id: s.tenant_id,
+      register_name: registerOf(s)?.name ?? '',
+      closure_number: s.closure_number,
       status: s.status,
       opened_at: s.opened_at,
       closed_at: s.closed_at,
@@ -154,8 +114,8 @@ export async function getDailyRegister(args: {
       consignment_payouts: cash.consignment,
       vendor_payments: cash.vendorPayments,
       cash_net: drawerCashNet(cash),
-      card_sales: a.cardSales,
-      card_refunds: a.cardRefunds,
+      card_sales: DRAWER_LINES_IN.reduce((a, k) => a + card[k], 0),
+      card_refunds: DRAWER_LINES_OUT.reduce((a, k) => a + card[k], 0),
       expected_cash: s.expected_cash == null ? null : Number(s.expected_cash),
       closing_cash_counted:
         s.closing_cash_counted == null ? null : Number(s.closing_cash_counted),

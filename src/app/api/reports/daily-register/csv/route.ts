@@ -10,6 +10,8 @@ export const runtime = 'nodejs'
 const COLUMNS: ReadonlyArray<CsvColumn<DailyRegisterRow>> = [
   { header: 'session_id', value: 'session_id' },
   { header: 'tenant_id', value: 'tenant_id' },
+  { header: 'register', value: 'register_name' },
+  { header: 'closure_number', value: 'closure_number' },
   { header: 'status', value: 'status' },
   { header: 'opened_at', value: 'opened_at' },
   { header: 'closed_at', value: 'closed_at' },

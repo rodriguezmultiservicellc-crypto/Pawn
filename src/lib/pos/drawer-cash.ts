@@ -4,8 +4,10 @@
  * report shows line by line. ONE place: the close, the open-drawer card on
  * POS and the report all call loadDrawerCash, so they cannot disagree.
  *
- * One drawer is open at a time (Eddy, 2026-11-24), so a drawer's cash is
- * every cash movement of the shop between its opening and its close.
+ * Several registers may be open at once (patches/0189): a register keeps
+ * only its own sources' lines (maskTenders, registers.ts), so the shop's
+ * movements in a window are never counted in two drawers. loadDrawerTenders
+ * reads every payment type; loadDrawerCash is its cash.
  *
  * Where each line comes from (all cash only; card, check, transfer and store
  * credit never touch the drawer):
@@ -45,12 +47,12 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { allRows } from '@/lib/reports/all-rows'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { drawerCashNet, type DrawerCashLines } from './drawer-cash-lines'
+import { DRAWER_TENDERS, drawerCashNet, type DrawerCashLines, type DrawerTender, type DrawerTenders } from './drawer-cash-lines'
 
 // The lines and their net live in drawer-cash-lines.ts (no database import),
 // so the browser's DrawerCashBreakdown can take them without this file's
 // service-role client. Server code imports them from here as before.
-export { DRAWER_LINES_IN, DRAWER_LINES_OUT, drawerCashNet, type DrawerCashLines } from './drawer-cash-lines'
+export { DRAWER_LINES_IN, DRAWER_LINES_OUT, DRAWER_TENDERS, drawerCashNet, type DrawerCashLines, type DrawerTender, type DrawerTenders } from './drawer-cash-lines'
 
 const r4 = (x: number): number => Math.round(x * 10000) / 10000
 const n = (v: number | string | null | undefined): number => {
@@ -89,17 +91,23 @@ export type DrawerCashInput = {
   vendorPaymentsVoided: Array<{ amount: number | string }>
 }
 
-export function summarizeDrawerCash(i: DrawerCashInput): DrawerCashLines {
+/**
+ * The lines of ONE payment type. `input` holds only that type's rows (see
+ * splitDrawerRows); the voided sales carry all their payments, so `tender`
+ * picks which of them count.
+ */
+export function summarizeDrawerCash(i: DrawerCashInput, tender: DrawerTender = 'cash'): DrawerCashLines {
   const sum = <T>(rows: ReadonlyArray<T>, f: (r: T) => number) => r4(rows.reduce((s, r) => s + f(r), 0))
 
-  // A voided sale gives back the cash it took, less cash a return already
-  // gave back for it (that return is counted on its own line).
+  // A voided sale gives back what it took in this tender, less what a
+  // return already gave back for it in the same tender (counted on its own
+  // line).
   const voidedOut = sum(i.voidedSales, (s) => {
     const took = (s.sale_payments ?? [])
-      .filter((p) => p.payment_method === 'cash' && p.deleted_at == null)
+      .filter((p) => p.payment_method === tender && p.deleted_at == null)
       .reduce((a, p) => a + n(p.amount), 0)
     const returned = (s.returns ?? [])
-      .filter((r) => r.refund_method === 'cash' && r.deleted_at == null)
+      .filter((r) => r.refund_method === tender && r.deleted_at == null)
       .reduce((a, r) => a + n(r.total), 0)
     return Math.max(0, took - returned)
   })
@@ -119,6 +127,72 @@ export function summarizeDrawerCash(i: DrawerCashInput): DrawerCashLines {
   }
 }
 
+/** A card tender that took money (a declined try is its own row). */
+const CARD_TOOK_MONEY = new Set(['succeeded', 'not_used', 'refunded'])
+
+const isTender = (m: string | null | undefined): m is DrawerTender =>
+  (DRAWER_TENDERS as ReadonlyArray<string>).includes(m ?? '')
+
+/** The rows as the loader reads them: every payment type, with its type. */
+export type DrawerRawRows = {
+  salePayments: Array<{ amount: number | string; payment_method: string; card_present_status: string; card_entry: string | null }>
+  returns: Array<{ total: number | string; refund_method: string }>
+  layawayRefunds: Array<{ amount: number | string; payment_method: string }>
+  voidedSales: DrawerCashInput['voidedSales']
+  loanPayments: Array<{ amount: number | string | null; payment_method: string | null; stripe_session_id: string | null }>
+  loansWritten: DrawerCashInput['loansWritten']
+  loansVoided: DrawerCashInput['loansVoided']
+  repairPayments: Array<{ amount: number | string | null; payment_method: string | null }>
+  buyPayouts: Array<{ amount: number | string; payout_method: string }>
+  consignmentPayouts: Array<{ amount: number | string; payout_method: string }>
+  vendorPaymentsPaid: DrawerCashInput['vendorPaymentsPaid']
+  vendorPaymentsVoided: DrawerCashInput['vendorPaymentsVoided']
+}
+
+/**
+ * Splits the rows by payment type (patches/0189). Cash keeps exactly the
+ * rows it always had. Card counts only what was taken AT THE COUNTER — on
+ * the reader or the card machine (card_entry), never a declined try, never
+ * an online Checkout (a pawn payment with a stripe_session_id). Loans out,
+ * voided loans and vendor payments from the drawer are cash only. Store
+ * credit is no tender.
+ */
+export function splitDrawerRows(raw: DrawerRawRows): Record<DrawerTender, DrawerCashInput> {
+  const empty = (): DrawerCashInput => ({
+    salePayments: [], cashReturns: [], layawayRefunds: [], voidedSales: raw.voidedSales,
+    loanPayments: [], loansWritten: [], loansVoided: [], repairPayments: [], buyPayouts: [],
+    consignmentPayouts: [], vendorPaymentsPaid: [], vendorPaymentsVoided: [],
+  })
+  const out = Object.fromEntries(DRAWER_TENDERS.map((t) => [t, empty()])) as Record<DrawerTender, DrawerCashInput>
+
+  for (const p of raw.salePayments) {
+    if (!isTender(p.payment_method)) continue
+    if (p.payment_method === 'card' && (p.card_entry == null || !CARD_TOOK_MONEY.has(p.card_present_status))) continue
+    out[p.payment_method].salePayments.push({ amount: p.amount })
+  }
+  for (const r of raw.returns) if (isTender(r.refund_method)) out[r.refund_method].cashReturns.push({ total: r.total })
+  for (const p of raw.layawayRefunds) if (isTender(p.payment_method)) out[p.payment_method].layawayRefunds.push({ amount: p.amount })
+  for (const e of raw.loanPayments) {
+    if (!isTender(e.payment_method)) continue
+    if (e.payment_method !== 'cash' && e.stripe_session_id != null) continue
+    out[e.payment_method].loanPayments.push({ amount: e.amount })
+  }
+  for (const e of raw.repairPayments) if (isTender(e.payment_method)) out[e.payment_method].repairPayments.push({ amount: e.amount })
+  for (const p of raw.buyPayouts) if (isTender(p.payout_method)) out[p.payout_method].buyPayouts.push({ amount: p.amount })
+  for (const p of raw.consignmentPayouts) if (isTender(p.payout_method)) out[p.payout_method].consignmentPayouts.push({ amount: p.amount })
+  out.cash.loansWritten = raw.loansWritten
+  out.cash.loansVoided = raw.loansVoided
+  out.cash.vendorPaymentsPaid = raw.vendorPaymentsPaid
+  out.cash.vendorPaymentsVoided = raw.vendorPaymentsVoided
+  return out
+}
+
+/** Every payment type's lines, from the raw rows. Pure. */
+export function summarizeDrawerTenders(raw: DrawerRawRows): DrawerTenders {
+  const split = splitDrawerRows(raw)
+  return Object.fromEntries(DRAWER_TENDERS.map((t) => [t, summarizeDrawerCash(split[t], t)])) as DrawerTenders
+}
+
 /**
  * Every cash movement of the shop in [from, to). `to` null = up to now (an
  * open drawer). Caller MUST have gated the tenant (requireRoleInTenant /
@@ -130,6 +204,19 @@ export async function loadDrawerCash(args: {
   from: string
   to: string | null
 }): Promise<DrawerCashLines> {
+  return (await loadDrawerTenders(args)).cash
+}
+
+/**
+ * Every money movement of the shop in [from, to), by payment type. A
+ * register keeps only its own sources' lines (maskTenders, registers.ts).
+ */
+export async function loadDrawerTenders(args: {
+  supabase: SupabaseClient<Database>
+  tenantId: string
+  from: string
+  to: string | null
+}): Promise<DrawerTenders> {
   const { supabase, tenantId, from } = args
   const to = args.to ?? new Date(Date.now() + 60_000).toISOString()
   // vendor_payments has RLS on with no policy (patches/0141); the caller
@@ -138,7 +225,7 @@ export async function loadDrawerCash(args: {
 
   const [
     salePayments,
-    cashReturns,
+    returns,
     layawayRefunds,
     voidedSales,
     loanPayments,
@@ -150,19 +237,23 @@ export async function loadDrawerCash(args: {
     vendorPaymentsPaid,
     vendorPaymentsVoided,
   ] = await Promise.all([
-    allRows<{ amount: number }>('drawer_sale_payments', (a, b) =>
-      supabase.from('sale_payments').select('amount, id').eq('tenant_id', tenantId)
-        .eq('payment_method', 'cash').is('deleted_at', null).is('legacy_ref', null)
+    // Every payment type; never an online order's (its money is not at the
+    // counter) nor an IMPORTED payment (legacy_ref, patches/0145).
+    allRows<DrawerRawRows['salePayments'][number]>('drawer_sale_payments', (a, b) =>
+      supabase.from('sale_payments')
+        .select('amount, payment_method, card_present_status, card_entry, id, sales!inner(channel)')
+        .eq('tenant_id', tenantId).neq('sales.channel', 'online')
+        .is('deleted_at', null).is('legacy_ref', null)
         .gte('occurred_at', from).lt('occurred_at', to).order('id').range(a, b),
     ),
-    allRows<{ total: number }>('drawer_returns', (a, b) =>
-      supabase.from('returns').select('total, id').eq('tenant_id', tenantId)
-        .eq('refund_method', 'cash').is('deleted_at', null)
+    allRows<DrawerRawRows['returns'][number]>('drawer_returns', (a, b) =>
+      supabase.from('returns').select('total, refund_method, id').eq('tenant_id', tenantId)
+        .is('deleted_at', null)
         .gte('created_at', from).lt('created_at', to).order('id').range(a, b),
     ),
-    allRows<{ amount: number }>('drawer_layaway_refunds', (a, b) =>
-      supabase.from('layaway_payments').select('amount, id').eq('tenant_id', tenantId)
-        .eq('payment_method', 'cash').lt('amount', 0).is('deleted_at', null).is('legacy_ref', null)
+    allRows<DrawerRawRows['layawayRefunds'][number]>('drawer_layaway_refunds', (a, b) =>
+      supabase.from('layaway_payments').select('amount, payment_method, id').eq('tenant_id', tenantId)
+        .lt('amount', 0).is('deleted_at', null).is('legacy_ref', null)
         .gte('occurred_at', from).lt('occurred_at', to).order('id').range(a, b),
     ),
     allRows<DrawerCashInput['voidedSales'][number]>('drawer_voided_sales', (a, b) =>
@@ -171,9 +262,9 @@ export async function loadDrawerCash(args: {
         .eq('tenant_id', tenantId).eq('status', 'voided').neq('channel', 'online').is('legacy_ref', null)
         .gte('voided_at', from).lt('voided_at', to).order('id').range(a, b),
     ),
-    allRows<{ amount: number | null }>('drawer_loan_payments', (a, b) =>
-      supabase.from('loan_events').select('amount, id').eq('tenant_id', tenantId)
-        .eq('event_type', 'payment').eq('payment_method', 'cash').is('legacy_ref', null)
+    allRows<DrawerRawRows['loanPayments'][number]>('drawer_loan_payments', (a, b) =>
+      supabase.from('loan_events').select('amount, payment_method, stripe_session_id, id').eq('tenant_id', tenantId)
+        .eq('event_type', 'payment').is('legacy_ref', null)
         .gte('occurred_at', from).lt('occurred_at', to).order('id').range(a, b),
     ),
     allRows<{ principal: number }>('drawer_loans_written', (a, b) =>
@@ -186,19 +277,17 @@ export async function loadDrawerCash(args: {
         .eq('event_type', 'void')
         .gte('occurred_at', from).lt('occurred_at', to).order('id').range(a, b),
     ),
-    allRows<{ amount: number | null }>('drawer_repair_payments', (a, b) =>
-      supabase.from('repair_ticket_events').select('amount, id').eq('tenant_id', tenantId)
-        .eq('payment_method', 'cash')
+    allRows<DrawerRawRows['repairPayments'][number]>('drawer_repair_payments', (a, b) =>
+      supabase.from('repair_ticket_events').select('amount, payment_method, id').eq('tenant_id', tenantId)
+        .not('payment_method', 'is', null)
         .gte('occurred_at', from).lt('occurred_at', to).order('id').range(a, b),
     ),
-    allRows<{ amount: number }>('drawer_buy_payouts', (a, b) =>
-      supabase.from('buy_payouts').select('amount, id').eq('tenant_id', tenantId)
-        .eq('payout_method', 'cash')
+    allRows<DrawerRawRows['buyPayouts'][number]>('drawer_buy_payouts', (a, b) =>
+      supabase.from('buy_payouts').select('amount, payout_method, id').eq('tenant_id', tenantId)
         .gte('paid_at', from).lt('paid_at', to).order('id').range(a, b),
     ),
-    allRows<{ amount: number }>('drawer_consignment_payouts', (a, b) =>
-      supabase.from('consignment_payouts').select('amount, id').eq('tenant_id', tenantId)
-        .eq('payout_method', 'cash')
+    allRows<DrawerRawRows['consignmentPayouts'][number]>('drawer_consignment_payouts', (a, b) =>
+      supabase.from('consignment_payouts').select('amount, payout_method, id').eq('tenant_id', tenantId)
         .gte('paid_at', from).lt('paid_at', to).order('id').range(a, b),
     ),
     allRows<{ amount: number }>('drawer_vendor_payments', (a, b) =>
@@ -213,9 +302,9 @@ export async function loadDrawerCash(args: {
     ),
   ])
 
-  return summarizeDrawerCash({
+  return summarizeDrawerTenders({
     salePayments,
-    cashReturns,
+    returns,
     layawayRefunds,
     voidedSales,
     loanPayments,

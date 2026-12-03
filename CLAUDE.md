@@ -401,7 +401,35 @@ Never kill node processes by image name — always by PID.
     - Assumptions (Eddy, 2026-11-24 — change the code if he says otherwise):
       a Pawn loan is handed out in CASH (imported loans never count);
       voiding a Pawn-made loan = the customer handed the principal back
-      that day (cash in). One drawer is open at a time.
+      that day (cash in).
+    - **Several registers, one drawer each** (patches/0189; Eddy, 2026-12-02:
+      "1 register for what is pos and another for pawns like Eddy's
+      Jewelers"). `registers` = a shop's drawers; each takes CASH SOURCES
+      (pos, repair, consignment, pawn, buys, vendor — `SOURCE_LINES` in
+      `src/lib/pos/registers.ts` maps them to the drawer lines), every
+      source on exactly ONE active register. Written ONLY by
+      `registers_save()` (Settings → Registers; refused while any drawer is
+      open). RLS on, NO policy: read through `registers-server.ts`. One open
+      session per REGISTER. A register's money = `loadDrawerTenders` (every
+      payment type; `loadDrawerCash` is its cash) masked to its sources
+      (`maskTenders`) over its window — the POS card, the close and the
+      Daily register all go through `loadSessionMoney` / that pair, never
+      their own sum. Card counts only counter card (card_entry set, took
+      money), never online Checkout. Eddy's Jewelers: POS = pos + repair +
+      consignment, Pawn = pawn + buys + vendor.
+    - **Money waits for its drawer**: a sale / metal sale needs the register
+      that takes `pos` (`counterContext`), a pawn ticket / pawn payment (all
+      four payment actions) the one that takes `pawn`, a buy (FL purchase and
+      /buy/new) the one that takes `buys` — `requireOpenRegister()`, error
+      `register_closed:<name>`. Never look up "the open session" with
+      `.maybeSingle()` on the shop: there may be several.
+    - **The close** (`/pos/registers/[id]`, owner / manager / chain_admin):
+      cash as a total or by denomination (the server adds it again), the
+      other payment types counted, Expected / Counted / Difference per type
+      (Balanced / Over / Short), closing float + cash to bank, a closure
+      number given by trigger. `register_sessions.tenders` keeps expected +
+      counted per type. Printed (thermal + Letter, bilingual) by
+      `/api/print/register-close/[id]` from what the close stored.
 
 25. **Every pawn payment goes through `planPayment` → `commitPayment`**
     (`src/lib/pawn/payment-commit.ts`). One ticket (Record payment),

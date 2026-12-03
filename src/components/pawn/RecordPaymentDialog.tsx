@@ -16,6 +16,7 @@ import {
 } from '@/lib/pawn/math'
 import { moveChoices } from '@/lib/pawn/payment-choices'
 import type { PaymentMethod } from '@/types/database-aliases'
+import { registerErrorOrNull } from '@/lib/pos/register-errors'
 
 /** "1,086.00" — the dictionary string carries the "$". */
 const usd = (n: number): string =>
@@ -152,6 +153,9 @@ export function RecordPaymentDialog({
   )
 
   function translateError(code: string, needed?: number): string {
+    // The Pawn register is closed (patches/0189).
+    const drawer = registerErrorOrNull(code, t)
+    if (drawer) return drawer
     const known = tp.errors as Record<string, string>
     // The server sends "extension_underpaid:250.00".
     const [key, arg] = code.split(':')

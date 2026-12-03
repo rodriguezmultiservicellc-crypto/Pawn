@@ -92,15 +92,30 @@ export const refundMethodSchema = z.enum([
 // ── Register session ────────────────────────────────────────────────────────
 
 export const openRegisterSchema = z.object({
+  // Which drawer (patches/0189).
+  register_id: z.string().uuid(),
   opening_cash: requiredDecimalNonNeg.default(0),
   notes: optionalTrimmedString,
 })
 export type OpenRegisterInput = z.infer<typeof openRegisterSchema>
 
+/**
+ * The register close (patches/0189). The cash is the total typed, or the
+ * denomination count (the server adds it up again); the other payment types
+ * are what the clerk counted / the reader's batch says. Expected amounts are
+ * never taken from the browser.
+ */
 export const closeRegisterSchema = z.object({
   session_id: z.string().uuid(),
   closing_cash_counted: requiredDecimalNonNeg.default(0),
-  card_batch_total: requiredDecimalNonNeg.default(0),
+  /** JSON {"0.01": qty, …}; empty = the cash was typed as a total. */
+  denominations: z.string().max(2000).optional().nullable(),
+  counted_card: requiredDecimalNonNeg.default(0),
+  counted_check: requiredDecimalNonNeg.default(0),
+  counted_transfer: requiredDecimalNonNeg.default(0),
+  counted_other: requiredDecimalNonNeg.default(0),
+  /** Cash left in the drawer for tomorrow; the rest goes to the bank. */
+  closing_float: requiredDecimalNonNeg.default(0),
   notes: optionalTrimmedString,
 })
 export type CloseRegisterInput = z.infer<typeof closeRegisterSchema>

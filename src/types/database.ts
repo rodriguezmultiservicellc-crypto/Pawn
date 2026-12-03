@@ -6810,60 +6810,85 @@ export type Database = {
       register_sessions: {
         Row: {
           card_batch_total: number | null
+          cash_to_bank: number | null
           cash_variance: number | null
           closed_at: string | null
           closed_by: string | null
           closing_cash_counted: number | null
+          closing_float: number | null
+          closure_number: number | null
           created_at: string
           deleted_at: string | null
+          denominations: Json | null
           expected_cash: number | null
           id: string
           notes: string | null
           opened_at: string
           opened_by: string | null
           opening_cash: number
+          register_id: string
           status: Database["public"]["Enums"]["register_session_status"]
           tenant_id: string
+          tenders: Json | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           card_batch_total?: number | null
+          cash_to_bank?: number | null
           cash_variance?: number | null
           closed_at?: string | null
           closed_by?: string | null
           closing_cash_counted?: number | null
+          closing_float?: number | null
+          closure_number?: number | null
           created_at?: string
           deleted_at?: string | null
+          denominations?: Json | null
           expected_cash?: number | null
           id?: string
           notes?: string | null
           opened_at?: string
           opened_by?: string | null
           opening_cash?: number
+          register_id: string
           status?: Database["public"]["Enums"]["register_session_status"]
           tenant_id: string
+          tenders?: Json | null
           updated_at?: string
         }
         Update: {
           card_batch_total?: number | null
+          cash_to_bank?: number | null
           cash_variance?: number | null
           closed_at?: string | null
           closed_by?: string | null
           closing_cash_counted?: number | null
+          closing_float?: number | null
+          closure_number?: number | null
           created_at?: string
           deleted_at?: string | null
+          denominations?: Json | null
           expected_cash?: number | null
           id?: string
           notes?: string | null
           opened_at?: string
           opened_by?: string | null
           opening_cash?: number
+          register_id?: string
           status?: Database["public"]["Enums"]["register_session_status"]
           tenant_id?: string
+          tenders?: Json | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "register_sessions_register_id_fkey"
+            columns: ["register_id"]
+            isOneToOne: false
+            referencedRelation: "registers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "register_sessions_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -6873,6 +6898,64 @@ export type Database = {
           },
           {
             foreignKeyName: "register_sessions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      registers: {
+        Row: {
+          cash_sources: string[]
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          id: string
+          is_active: boolean
+          name: string
+          sort_order: number
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cash_sources?: string[]
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          sort_order?: number
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          cash_sources?: string[]
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          sort_order?: number
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "registers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registers_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -11640,6 +11723,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      registers_save: {
+        Args: { p_rows: Json; p_tenant_id: string; p_user_id: string }
+        Returns: undefined
       }
       remove_market_data_point: {
         Args: { p_source_row_id: string; p_source_table: string }

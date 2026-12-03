@@ -30,6 +30,8 @@ import { splitTenders } from '@/lib/metal-counter/math'
 import { isStoreCreditEnabled } from '@/lib/store-credit/events'
 import { confirmIntakePhotos } from '@/lib/uploads/intake-photos-server'
 import { intakePhotoMime } from '@/lib/uploads/intake-photos'
+import { requireOpenRegister } from '@/lib/pos/registers-server'
+import { registerClosedCode } from '@/lib/pos/register-errors'
 
 export type CreatePurchaseState = {
   error?: string
@@ -73,6 +75,11 @@ export async function createPurchaseAction(
     'chain_admin',
   ])
   const tenantId = ctx.tenantId
+
+  // A buy is paid out of the drawer that takes buys: it must be open
+  // (patches/0189; Eddy, 2026-12-02).
+  const drawer = await requireOpenRegister(tenantId, 'buys')
+  if (!drawer.ok) return { error: registerClosedCode(drawer.registerName) }
 
   const collateralRaw = readCollateralRows(formData)
   // An item filled by voice must be checked by the clerk first.

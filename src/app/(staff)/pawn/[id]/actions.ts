@@ -43,6 +43,8 @@ import {
 import { startTicketReaderCharge, type StartTicketReaderResult } from '@/lib/pos/reader-charges-server'
 import type { LoanStatus, PaymentMethod } from '@/types/database-aliases'
 import { allPhotoPaths } from '@/lib/uploads/intake-photos'
+import { requireOpenRegister } from '@/lib/pos/registers-server'
+import { registerClosedCode } from '@/lib/pos/register-errors'
 
 export type ActionResult = {
   error?: string
@@ -90,6 +92,15 @@ async function resolveLoanScope(
 }
 
 
+
+/**
+ * A pawn payment is money into the drawer that takes pawn money: refused
+ * while it is closed (patches/0189; Eddy, 2026-12-02). Null = open.
+ */
+async function pawnDrawerClosed(tenantId: string): Promise<string | null> {
+  const drawer = await requireOpenRegister(tenantId, 'pawn')
+  return drawer.ok ? null : registerClosedCode(drawer.registerName)
+}
 // ── Payment (which may move the due date) ───────────────────────────────────
 
 /**
@@ -129,6 +140,8 @@ export async function recordPaymentAction(
     v.loan_id,
     v.principal_first ? PRINCIPAL_FIRST_ROLES : undefined,
   )
+  const closedDrawer = await pawnDrawerClosed(tenantId)
+  if (closedDrawer) return { error: closedDrawer }
   // The shop's day and the jurisdiction's way of charging — never UTC,
   // never a constant.
   const rules = await loadTenantRules(supabase, tenantId)
@@ -167,6 +180,8 @@ export async function startPaymentOnReaderAction(formData: FormData): Promise<St
     v.loan_id,
     v.principal_first ? PRINCIPAL_FIRST_ROLES : undefined,
   )
+  const closedDrawer = await pawnDrawerClosed(tenantId)
+  if (closedDrawer) return { ok: false, error: closedDrawer }
   const rules = await loadTenantRules(supabase, tenantId)
   const today = todayInTimezone(rules.timezone)
   const charge = chargeModelOf(rules)
@@ -229,6 +244,8 @@ export async function recordPaymentsAction(input: unknown): Promise<PayTogetherR
   if (scopes.some((s) => s.tenantId !== tenantId || s.loan.customer_id !== scopes[0].loan.customer_id)) {
     return { error: 'mixed_customers' }
   }
+  const closedDrawer = await pawnDrawerClosed(tenantId)
+  if (closedDrawer) return { error: closedDrawer }
 
   const rules = await loadTenantRules(supabase, tenantId)
   const today = todayInTimezone(rules.timezone)
@@ -279,6 +296,8 @@ export async function startPayTogetherOnReaderAction(input: unknown): Promise<St
   if (!customerId || scopes.some((sc) => sc.tenantId !== tenantId || sc.loan.customer_id !== customerId)) {
     return { ok: false, error: 'mixed_customers' }
   }
+  const closedDrawer = await pawnDrawerClosed(tenantId)
+  if (closedDrawer) return { ok: false, error: closedDrawer }
 
   const rules = await loadTenantRules(supabase, tenantId)
   const today = todayInTimezone(rules.timezone)

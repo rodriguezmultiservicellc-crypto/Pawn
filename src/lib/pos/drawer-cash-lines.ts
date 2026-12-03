@@ -23,7 +23,16 @@ export type DrawerCashLines = {
   vendorPayments: number
 }
 
-export const DRAWER_LINES_IN = ['posSales', 'pawnPayments', 'pawnLoanVoids', 'repairPayments'] as const
+/**
+ * The payment types a register close counts (patches/0189). Store credit is
+ * not one: no money changes hands.
+ */
+export const DRAWER_TENDERS = ['cash', 'card', 'check', 'transfer', 'other'] as const
+export type DrawerTender = (typeof DRAWER_TENDERS)[number]
+/** The drawer's lines for each payment type. */
+export type DrawerTenders = Record<DrawerTender, DrawerCashLines>
+
+export const DRAWER_LINES_IN =['posSales', 'pawnPayments', 'pawnLoanVoids', 'repairPayments'] as const
 export const DRAWER_LINES_OUT = ['posRefunds', 'pawnLoans', 'buys', 'consignment', 'vendorPayments'] as const
 
 const r4 = (x: number): number => Math.round(x * 10000) / 10000
