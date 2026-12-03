@@ -10,7 +10,7 @@ import { shopDateTime } from '@/lib/pos/receipt-thermal'
 import {
   centsToDollars,
   type BalanceSummary,
-  type DepositRow,
+  type DepositDayRow,
   type Page,
   type SolPawnLink,
   type TxnFilter,
@@ -31,7 +31,7 @@ export type StripeFinancialsState =
       to: string
       after: string | null
       balance: BalanceSummary
-      deposits: Page<DepositRow> | null
+      deposits: Page<DepositDayRow> | null
       txns: Page<TxnRow> | null
       links: Record<string, SolPawnLink>
     }
@@ -84,32 +84,47 @@ function Ready({ state }: { state: Extract<StripeFinancialsState, { kind: 'ready
     return `/reports/stripe?${sp.toString()}`
   }
 
-  const depositColumns: ReportColumn<DepositRow>[] = [
-    { key: 'arrival', header: r.columns.arrival, render: (d) => shortDate(d.arrivalDate) },
+  const tot = (d: DepositDayRow, f: (x: NonNullable<DepositDayRow['totals']>) => number) =>
+    d.totals ? money(f(d.totals)) : '—'
+  // One row per deposit day, like Lightspeed Payments: what was sold, given
+  // back, charged by Stripe, and what reached the bank.
+  const depositColumns: ReportColumn<DepositDayRow>[] = [
+    {
+      key: 'arrival',
+      header: r.columns.arrival,
+      render: (d) => (
+        <Link href={`/reports/stripe/deposits/${d.id}`} className="font-semibold text-blue hover:text-blue-2 hover:underline">
+          {shortDate(d.arrivalDate)}
+        </Link>
+      ),
+    },
     { key: 'status', header: r.columns.status, render: (d) => <StatusPill status={d.status} /> },
+    { key: 'count', header: r.columns.sales, align: 'right', mono: true, render: (d) => (d.totals ? String(d.totals.chargeCount) : '—') },
+    { key: 'gross', header: r.columns.grossSales, align: 'right', mono: true, render: (d) => tot(d, (x) => x.charges) },
+    { key: 'refunds', header: r.columns.refunds, align: 'right', mono: true, render: (d) => tot(d, (x) => x.refunds) },
+    { key: 'fees', header: r.columns.fees, align: 'right', mono: true, render: (d) => tot(d, (x) => x.fees) },
+    { key: 'other', header: r.columns.other, align: 'right', mono: true, render: (d) => tot(d, (x) => x.disputes + x.other) },
+    {
+      key: 'amount',
+      header: r.columns.netDeposit,
+      align: 'right',
+      mono: true,
+      render: (d) => <span className="font-semibold">{money(d.amount)}</span>,
+    },
     {
       key: 'bank',
       header: r.columns.bank,
       render: (d) => (
-        <span>
-          {d.bank ?? '—'}
-          {d.method === 'instant' ? <span className="ml-2 text-xs text-muted">{r.instant}</span> : null}
+        <span className="text-xs text-muted">
+          {d.totals ? (d.bank ?? '—') : r.manualShort}
+          {d.method === 'instant' ? <span className="ml-2">{r.instant}</span> : null}
         </span>
       ),
     },
-    { key: 'amount', header: r.columns.amount, align: 'right', mono: true, render: (d) => money(d.amount) },
-    {
-      key: 'view',
-      header: '',
-      align: 'right',
-      render: (d) => (
-        <Link href={`/reports/stripe/deposits/${d.id}`} className="inline-flex items-center gap-1 text-blue hover:text-blue-2 hover:underline">
-          {r.view}
-          <CaretRight size={12} weight="bold" />
-        </Link>
-      ),
-    },
   ]
+  const shown = state.deposits?.rows ?? []
+  const sum = (f: (x: NonNullable<DepositDayRow['totals']>) => number) =>
+    shown.reduce((a, d) => a + (d.totals ? f(d.totals) : 0), 0)
 
   const txnColumns: ReportColumn<TxnRow>[] = [
     { key: 'when', header: r.columns.when, render: (x) => shopDateTime(x.created, state.timezone) },
@@ -180,7 +195,18 @@ function Ready({ state }: { state: Extract<StripeFinancialsState, { kind: 'ready
       <p className="text-xs text-muted">{state.tab === 'deposits' ? r.depositsHelp : r.transactionsHelp}</p>
 
       {state.tab === 'deposits' ? (
-        <ReportTable rows={state.deposits?.rows ?? []} columns={depositColumns} empty={r.emptyDeposits} />
+        <>
+          <ReportTable rows={shown} columns={depositColumns} empty={r.emptyDeposits} />
+          {shown.length > 1 ? (
+            <div className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-card p-4 text-sm sm:grid-cols-5">
+              <Total label={r.totals.deposits.replace('{count}', String(shown.length))} value={money(shown.reduce((a, d) => a + d.amount, 0))} strong />
+              <Total label={r.columns.grossSales} value={money(sum((x) => x.charges))} />
+              <Total label={r.columns.refunds} value={money(sum((x) => x.refunds))} />
+              <Total label={r.columns.fees} value={money(sum((x) => x.fees))} />
+              <Total label={r.columns.other} value={money(sum((x) => x.disputes + x.other))} />
+            </div>
+          ) : null}
+        </>
       ) : (
         <ReportTable rows={state.txns?.rows ?? []} columns={txnColumns} empty={r.emptyTransactions} />
       )}
@@ -204,6 +230,15 @@ function Ready({ state }: { state: Extract<StripeFinancialsState, { kind: 'ready
         ) : null}
       </div>
     </>
+  )
+}
+
+function Total({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div>
+      <div className="text-xs text-muted">{label}</div>
+      <div className={`font-mono text-foreground ${strong ? 'text-lg font-semibold' : ''}`}>{value}</div>
+    </div>
   )
 }
 

@@ -17,11 +17,12 @@ import { stripeTarget, type StripeTarget } from './terminal'
 import { encodeForm, stripeFetch, type StripeFormBody } from './http'
 import {
   depositRow,
+  depositTotals,
+  type DepositDayRow,
   txnRow,
   usdOf,
   type BalanceSummary,
   type DepositDetail,
-  type DepositRow,
   type Page,
   type TxnFilter,
   type SolPawnLink,
@@ -90,18 +91,64 @@ function rangeQuery(field: string, fromIso: string, toExclusiveIso: string): Str
   }
 }
 
-/** Deposits that reach the bank in the range, newest first. */
+/** A month of daily deposits per page: each one also reads its transactions. */
+export const DEPOSITS_PAGE_SIZE = 31
+/** How many deposits read their transactions at the same time. */
+const DEPOSIT_TOTALS_PARALLEL = 6
+
+/**
+ * Deposits that reach the bank in the range, newest first, ONE ROW PER
+ * DEPOSIT (Stripe pays out once a day) with what it is made of — sales,
+ * refunds, fees, net — like Lightspeed Payments' payouts list.
+ */
 export async function listDeposits(
   target: StripeTarget,
   args: { fromIso: string; toExclusiveIso: string; after?: string | null },
-): Promise<Page<DepositRow>> {
+): Promise<Page<DepositDayRow>> {
   const res = await get<List<StripePayout>>(target, '/payouts', {
-    limit: FINANCIALS_PAGE_SIZE,
+    limit: DEPOSITS_PAGE_SIZE,
     ...rangeQuery('arrival_date', args.fromIso, args.toExclusiveIso),
     starting_after: args.after || undefined,
     'expand[0]': 'data.destination',
   })
-  return { rows: res.data.map(depositRow), hasMore: res.has_more, lastId: res.data.at(-1)?.id ?? null }
+  const rows: DepositDayRow[] = new Array(res.data.length)
+  let next = 0
+  async function worker() {
+    while (next < res.data.length) {
+      const i = next++
+      const p = res.data[i]
+      if (p.automatic === false) {
+        rows[i] = { ...depositRow(p), totals: null, truncated: false }
+        continue
+      }
+      const { rows: txns, truncated } = await payoutTxns(target, p.id, false)
+      rows[i] = { ...depositRow(p), totals: depositTotals(txns), truncated }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(DEPOSIT_TOTALS_PARALLEL, res.data.length) }, worker))
+  return { rows, hasMore: res.has_more, lastId: res.data.at(-1)?.id ?? null }
+}
+
+/** Every transaction a payout carried (automatic payouts only). */
+async function payoutTxns(
+  target: StripeTarget,
+  payoutId: string,
+  withSource: boolean,
+): Promise<{ rows: TxnRow[]; truncated: boolean }> {
+  const rows: TxnRow[] = []
+  let after: string | undefined
+  for (let page = 0; page < DEPOSIT_MAX_PAGES; page++) {
+    const res = await get<List<StripeBalanceTxn>>(target, '/balance_transactions', {
+      payout: payoutId,
+      limit: 100,
+      starting_after: after,
+      ...(withSource ? EXPAND_SOURCE : {}),
+    })
+    rows.push(...res.data.map(txnRow))
+    if (!res.has_more || res.data.length === 0) return { rows, truncated: false }
+    after = res.data[res.data.length - 1].id
+  }
+  return { rows, truncated: true }
 }
 
 /** Money that moved in the range, newest first. */
@@ -126,20 +173,8 @@ export async function loadDeposit(target: StripeTarget, payoutId: string): Promi
   const deposit = depositRow(payout)
   if (payout.automatic === false) return { deposit, rows: [], manual: true, truncated: false }
 
-  const rows: TxnRow[] = []
-  let after: string | undefined
-  for (let page = 0; page < DEPOSIT_MAX_PAGES; page++) {
-    const res = await get<List<StripeBalanceTxn>>(target, '/balance_transactions', {
-      payout: payoutId,
-      limit: 100,
-      starting_after: after,
-      ...EXPAND_SOURCE,
-    })
-    rows.push(...res.data.map(txnRow))
-    if (!res.has_more || res.data.length === 0) return { deposit, rows, manual: false, truncated: false }
-    after = res.data[res.data.length - 1].id
-  }
-  return { deposit, rows, manual: false, truncated: true }
+  const { rows, truncated } = await payoutTxns(target, payoutId, true)
+  return { deposit, rows, manual: false, truncated }
 }
 
 /**
@@ -162,7 +197,7 @@ export async function linkPaymentIntents(tenantId: string, piIds: ReadonlyArray<
       .in('stripe_payment_intent_id', ids),
     admin
       .from('layaway_payments')
-      .select('stripe_payment_intent_id, layaway_id, layaway:layaways(layaway_number)')
+      .select('stripe_payment_intent_id, layaway_id, layaway:layaways!layaway_id(layaway_number)')
       .eq('tenant_id', tenantId)
       .in('stripe_payment_intent_id', ids),
     admin

@@ -228,6 +228,9 @@ export function depositTotals(rows: ReadonlyArray<TxnRow>): DepositTotals {
   return out
 }
 
+/** A deposit with what it is made of (null totals = a manual payout). */
+export type DepositDayRow = DepositRow & { totals: DepositTotals | null; truncated: boolean }
+
 /** Sum the USD lines of Stripe's balance (cents). */
 export function usdOf(lines: ReadonlyArray<{ amount: number; currency: string }> | null | undefined): number {
   return (lines ?? []).filter((l) => l.currency === 'usd').reduce((s, l) => s + l.amount, 0)

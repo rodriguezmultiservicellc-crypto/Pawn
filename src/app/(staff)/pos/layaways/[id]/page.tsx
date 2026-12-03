@@ -112,7 +112,7 @@ export default async function LayawayDetailPage(props: {
   const { data: siblings } = groupIds.length
     ? await ctx.supabase
         .from('layaway_payments')
-        .select('payment_group_id, layaway:layaways(layaway_number)')
+        .select('payment_group_id, layaway:layaways!layaway_id(layaway_number)')
         .eq('tenant_id', lay.tenant_id)
         .in('payment_group_id', groupIds)
         .neq('layaway_id', lay.id)

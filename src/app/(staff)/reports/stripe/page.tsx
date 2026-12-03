@@ -10,7 +10,7 @@ import {
   listTransactions,
   loadBalance,
 } from '@/lib/stripe/financials-server'
-import type { BalanceSummary, DepositRow, Page, SolPawnLink, TxnFilter, TxnRow } from '@/lib/stripe/financials'
+import type { BalanceSummary, DepositDayRow, Page, SolPawnLink, TxnFilter, TxnRow } from '@/lib/stripe/financials'
 import StripeFinancialsContent from './content'
 
 export const dynamic = 'force-dynamic'
@@ -50,7 +50,7 @@ export default async function StripeFinancialsPage(props: { searchParams: Search
 
   const { fromIso, toExclusiveIso } = reportBounds(range)
   let balance: BalanceSummary
-  let deposits: Page<DepositRow> | null = null
+  let deposits: Page<DepositDayRow> | null = null
   let txns: Page<TxnRow> | null = null
   let links: Record<string, SolPawnLink> = {}
   try {

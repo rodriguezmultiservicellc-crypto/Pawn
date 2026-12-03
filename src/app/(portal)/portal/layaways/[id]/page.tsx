@@ -38,7 +38,7 @@ export default async function PortalLayawayDetailPage(props: {
       `id, tenant_id, customer_id, layaway_number, status, total_due,
        paid_total, balance_remaining, schedule_kind, down_payment,
        first_payment_due, final_due_date, created_at, deleted_at,
-       payments:layaway_payments(id, amount, payment_method, occurred_at,
+       payments:layaway_payments!layaway_id(id, amount, payment_method, occurred_at,
          deleted_at)`,
     )
     .eq('id', id)
