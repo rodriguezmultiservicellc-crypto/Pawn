@@ -7616,6 +7616,9 @@ export const es: Dictionary = {
       dnb_need_two: 'Escribe el número de identificación, o al menos dos de: nombre, número de identificación y fecha de nacimiento.',
       too_many: 'Envía como máximo 25 boletos a la vez.',
       no_tickets: 'No hay boletos para enviar.',
+      late_none: 'Escribe al menos un número de boleto.',
+      late_too_many: 'Máximo 25 boletos a la vez.',
+      late_nothing_ready: 'Ninguno de estos boletos se puede reportar (mira la lista).',
     },
     fieldErrors: {
       invalid_store_id: 'Solo números.',
@@ -7629,6 +7632,32 @@ export const es: Dictionary = {
       notEnough: 'No se pudo revisar la lista Do Not Buy: el cliente necesita un número de identificación, o nombre y fecha de nacimiento.',
       matchTitle: 'Está en la lista Do Not Buy de LeadsOnline',
       matchBody: 'Una agencia policial pidió a las tiendas no comprarle a esta persona. No recibas el artículo; llama a la agencia. El boleto será rechazado.',
+    },
+    // Reportar tarde los boletos que el programa anterior nunca subió (2026-12-03).
+    late: {
+      title: 'Reportar boletos que el sistema anterior no subió',
+      help: 'Para boletos de empeño traídos del programa anterior que nunca los subió. Escribe los números, revísalos y reporta los que estén listos. Cada uno va a LeadsOnline con la fecha en que se escribió. Busca los números en el sitio de LeadsOnline primero: un boleto que LeadsOnline ya tiene no se debe enviar otra vez.',
+      tickets: 'Números de boleto',
+      ticketsHelp: 'Hasta 25, separados por comas, espacios o líneas.',
+      check: 'Revisar',
+      checking: 'Revisando…',
+      report: 'Reportar {n} a LeadsOnline',
+      reporting: 'Reportando…',
+      confirm: '¿Reportar {n} boletos a LeadsOnline {env}? Un boleto que LeadsOnline ya tiene quedará reportado dos veces.',
+      colTicket: 'Boleto',
+      colWritten: 'Escrito',
+      colCustomer: 'Cliente',
+      colStatus: 'Estado',
+      colAmount: 'Monto',
+      colCheck: '¿Se puede reportar?',
+      states: {
+        ready: 'Listo',
+        not_found: 'No existe ese boleto',
+        not_imported: 'Escrito en Sol Pawn (ya se envió con el boleto)',
+        already_reported: 'Ya tiene registro policial',
+        voided: 'Anulado — no se reporta',
+      },
+      sentTitle: 'Respuesta de LeadsOnline',
     },
     // "No Transactions Day" (patches/0124).
     noTx: {

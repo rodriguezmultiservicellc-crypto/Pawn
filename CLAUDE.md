@@ -347,7 +347,19 @@ Never kill node processes by image name — always by PID.
     - It writes NO `compliance_log` rows (rule 15): those transactions
       were reported by the old system when they happened, and rows there
       would queue them for the next police export. Old forfeits create no
-      inventory. Old BUYS (xPawn ticket type 0) are NOT imported — a buy
+      inventory.
+      **Exception — a ticket xPawn never uploaded** (Eddy, 2026-12-03:
+      xPawn stopped uploading after 11/17 and missed some): Settings >
+      LeadsOnline > "Report tickets the old system missed" writes that
+      ticket's `pawn_intake` row AFTER the fact (`writeLateReports`,
+      `src/lib/leadsonline/late-report.ts`): `occurred_at` = the loan's
+      `created_at` (the day xPawn wrote it), the customer as on file NOW,
+      the items as imported, clerk from the import note. Then it is sent like
+      any ticket. Only imported, never voided, no intake row yet
+      (`lateReportState`); owner / chain_admin; at most one intake row per
+      ticket (unique index, patches/0190). Look the number up on the
+      LeadsOnline website first — a ticket LeadsOnline already has would be
+      reported twice. Old BUYS (xPawn ticket type 0) are NOT imported — a buy
       in Pawn is inventory + a compliance row, and there is no place for
       a 2009 buy that is neither.
     - A closed imported loan keeps its real closing time in

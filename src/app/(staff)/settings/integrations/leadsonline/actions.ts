@@ -11,6 +11,10 @@ import { logAudit } from '@/lib/audit'
 import { checkDoNotBuy, checkLogin, loadLeadsOnlineConfig } from '@/lib/leadsonline/client'
 import { sendNoTransactionDay } from '@/lib/leadsonline/no-transaction-days'
 import type { DoNotBuyInfo } from '@/lib/leadsonline/soap'
+import { loadTenantRules } from '@/lib/jurisdictions/load'
+import { sendTicketsToLeadsOnline } from '@/lib/leadsonline/submit'
+import { checkLateReport, writeLateReports, type LateReportRow } from '@/lib/leadsonline/late-report'
+import { LATE_REPORT_MAX, parseTicketNumbers } from '@/lib/leadsonline/late-report-plan'
 
 /**
  * LeadsOnline web service login (patches/0123). Owner / chain admin only.
@@ -174,4 +178,62 @@ export async function checkDoNotBuyAction(_prev: DoNotBuyState, formData: FormDa
   const r = await checkDoNotBuy(cfg.config, { id, name: name.toUpperCase(), birthDate })
   if (r.kind === 'fault') return { error: 'remote', detail: r.message }
   return { hits: r.hits }
+}
+
+export type LateReportActionState = {
+  /** The typed numbers, kept so the box keeps them. */
+  text?: string
+  rows?: LateReportRow[]
+  /** After Report: LeadsOnline's answer per ticket. */
+  sent?: Array<{ ticketNumber: string; ok: boolean; code: number | null; response: string }>
+  env?: 'sandbox' | 'production'
+  error?: string
+  detail?: string
+}
+
+/**
+ * "Report tickets the old system missed" (Eddy, 2026-12-03). intent=check
+ * shows what each typed number is; intent=report writes the police intake
+ * row of each ready one (late-report.ts) and sends them at once.
+ */
+export async function lateReportAction(_prev: LateReportActionState, formData: FormData): Promise<LateReportActionState> {
+  const { tenantId, userId } = await ownerScope()
+  const text = String(formData.get('tickets') ?? '')
+  const numbers = parseTicketNumbers(text)
+  if (numbers.length === 0) return { text, error: 'late_none' }
+  if (numbers.length > LATE_REPORT_MAX) return { text, error: 'late_too_many' }
+
+  const { timezone } = await loadTenantRules(createAdminClient(), tenantId)
+  if (formData.get('intent') !== 'report') {
+    return { text, rows: await checkLateReport(tenantId, numbers, timezone) }
+  }
+
+  const cfg = await loadLeadsOnlineConfig(tenantId)
+  if (!cfg.ok) return { text, error: 'not_configured' }
+
+  const written = await writeLateReports(tenantId, numbers)
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'leadsonline_late_report',
+    tableName: 'compliance_log',
+    recordId: tenantId,
+    changes: {
+      environment: cfg.config.env,
+      tickets: [...written].map(([ticket, id]) => ({ ticket, compliance_log_id: id })),
+    },
+  })
+  const rows = await checkLateReport(tenantId, numbers, timezone)
+  if (written.size === 0) return { text, rows, error: 'late_nothing_ready' }
+
+  const r = await sendTicketsToLeadsOnline({ tenantId, userId, complianceLogIds: [...written.values()] })
+  revalidatePath('/settings/integrations/leadsonline')
+  revalidatePath('/reports/police-report')
+  if (!r.ok) return { text, rows, error: r.error }
+  return {
+    text,
+    rows,
+    env: r.env,
+    sent: r.results.map((x) => ({ ticketNumber: x.ticketNumber, ok: x.ok, code: x.errorCode, response: x.errorResponse })),
+  }
 }

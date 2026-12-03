@@ -11,8 +11,13 @@ import {
   saveLeadsOnlineAction,
   testLeadsOnlineAction,
   type DoNotBuyState,
+  lateReportAction,
+  type LateReportActionState,
   type LeadsOnlineState,
 } from './actions'
+import { loanStatusLabel } from '@/lib/pawn/loan-status-label'
+import { formatMoney } from '@/lib/format/money'
+import type { LoanStatus } from '@/types/database-aliases'
 
 export type LeadsOnlineSubmissionView = {
   id: string
@@ -301,6 +306,8 @@ export default function LeadsOnlineSettingsContent({ view }: { view: LeadsOnline
         )}
       </section>
 
+      <LateReportCard configured={configured} env={view.env} />
+
       <section className={CARD}>
         <div>
           <h2 className="text-base font-bold text-foreground">{tl.recentTitle}</h2>
@@ -353,3 +360,125 @@ export default function LeadsOnlineSettingsContent({ view }: { view: LeadsOnline
   )
 }
 
+
+/**
+ * Report late the imported tickets the old program never uploaded
+ * (src/lib/leadsonline/late-report.ts). Check first; Report sends only the
+ * ones that are ready, after a confirm naming the environment.
+ */
+function LateReportCard({ configured, env }: { configured: boolean; env: 'sandbox' | 'production' }) {
+  const { t } = useI18n()
+  const tl = t.leadsonline
+  const tlate = tl.late
+  const [state, action, pending] = useActionState<LateReportActionState, FormData>(lateReportAction, {})
+  const [intent, setIntent] = useState<'check' | 'report'>('check')
+  const ready = (state.rows ?? []).filter((r) => r.state === 'ready')
+  const envName = env === 'sandbox' ? tl.envSandbox : tl.envProduction
+  const errorText = state.error
+    ? ((tl.errors as Record<string, string>)[state.error] ?? state.error).replace('{detail}', state.detail ?? '')
+    : null
+
+  return (
+    <form
+      action={action}
+      onSubmit={(e) => {
+        const which = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === 'report' ? 'report' : 'check'
+        setIntent(which)
+        if (which === 'report' && !window.confirm(tlate.confirm.replace('{n}', String(ready.length)).replace('{env}', envName))) {
+          e.preventDefault()
+        }
+      }}
+      className={CARD}
+    >
+      <div>
+        <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
+          {tlate.title}
+          <EnvBadge env={env} />
+        </h2>
+        <p className={HELP}>{tlate.help}</p>
+      </div>
+      <label className="block space-y-1">
+        <span className={LABEL}>{tlate.tickets}</span>
+        <textarea
+          key={state.text ?? ''}
+          name="tickets"
+          rows={2}
+          defaultValue={state.text ?? ''}
+          placeholder="15665, 15666"
+          className={`${INPUT} font-mono`}
+        />
+        <span className={HELP}>{tlate.ticketsHelp}</span>
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" name="intent" value="check" disabled={pending || !configured} className={OUTLINE}>
+          {pending && intent === 'check' ? tlate.checking : tlate.check}
+        </button>
+        {ready.length > 0 && !state.sent ? (
+          <button
+            type="submit"
+            name="intent"
+            value="report"
+            disabled={pending}
+            className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg disabled:opacity-50"
+          >
+            {pending && intent === 'report' ? tlate.reporting : tlate.report.replace('{n}', String(ready.length))}
+          </button>
+        ) : null}
+        {errorText ? <span className="text-sm text-danger">{errorText}</span> : null}
+      </div>
+
+      {state.rows && state.rows.length > 0 ? (
+        <div className="relative overflow-x-auto">
+          <table className="w-full min-w-[600px] text-left text-sm">
+            <thead className="text-xs uppercase tracking-wide text-text-secondary">
+              <tr>
+                <th className="py-2 pr-3 font-semibold">{tlate.colTicket}</th>
+                <th className="py-2 pr-3 font-semibold">{tlate.colWritten}</th>
+                <th className="py-2 pr-3 font-semibold">{tlate.colCustomer}</th>
+                <th className="py-2 pr-3 font-semibold">{tlate.colStatus}</th>
+                <th className="py-2 pr-3 text-right font-semibold">{tlate.colAmount}</th>
+                <th className="py-2 font-semibold">{tlate.colCheck}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {state.rows.map((r) => (
+                <tr key={r.ticketNumber} className="border-t border-border align-top">
+                  <td className="py-2 pr-3 font-mono">
+                    {r.loanId ? (
+                      <Link href={`/pawn/${r.loanId}`} className="text-blue hover:underline">
+                        {r.ticketNumber}
+                      </Link>
+                    ) : (
+                      r.ticketNumber
+                    )}
+                  </td>
+                  <td className="py-2 pr-3 font-mono text-xs">{r.writtenAt ?? '—'}</td>
+                  <td className="py-2 pr-3">{r.customerName ?? '—'}</td>
+                  <td className="py-2 pr-3">{r.status ? loanStatusLabel(r.status as LoanStatus, t) : '—'}</td>
+                  <td className="py-2 pr-3 text-right font-mono">{r.principal != null ? formatMoney(r.principal) : '—'}</td>
+                  <td className={`py-2 ${r.state === 'ready' ? 'font-semibold text-success' : 'text-text-secondary'}`}>
+                    {tlate.states[r.state]}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
+      {state.sent ? (
+        <div role="status" className="space-y-1 rounded-md border border-border bg-background p-3 text-sm">
+          <p className="font-bold text-foreground">{tlate.sentTitle}</p>
+          <ul className="space-y-0.5">
+            {state.sent.map((s) => (
+              <li key={s.ticketNumber} className={s.ok ? 'text-success' : 'text-danger'}>
+                <span className="font-mono">{s.ticketNumber}</span> —{' '}
+                {s.ok ? tl.resultOk : `${s.code != null ? `${s.code}: ` : ''}${s.response || tl.resultNoAnswer}`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </form>
+  )
+}

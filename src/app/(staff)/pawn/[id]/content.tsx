@@ -18,6 +18,7 @@ import {
   Warning,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { loanStatusLabel } from '@/lib/pawn/loan-status-label'
 import { PayoffCalculator } from '@/components/pawn/PayoffCalculator'
 import { RecordPaymentDialog } from '@/components/pawn/RecordPaymentDialog'
 import { FreeTimeDialog } from '@/components/pawn/FreeTimeDialog'
@@ -299,7 +300,7 @@ export default function PawnLoanDetail({
           <span
             className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${badge.bg} ${badge.text}`}
           >
-            {labelForStatus(loan.status, t)}
+            {loanStatusLabel(loan.status, t)}
           </span>
         </div>
       </div>
@@ -1134,22 +1135,3 @@ function fmtMoney(v: number | string): string {
   })
 }
 
-function labelForStatus(
-  s: LoanStatus,
-  t: ReturnType<typeof useI18n>['t'],
-): string {
-  switch (s) {
-    case 'active':
-      return t.pawn.statusActive
-    case 'extended':
-      return t.pawn.statusExtended
-    case 'partial_paid':
-      return t.pawn.statusPartialPaid
-    case 'redeemed':
-      return t.pawn.statusRedeemed
-    case 'forfeited':
-      return t.pawn.statusForfeited
-    case 'voided':
-      return t.pawn.statusVoided
-  }
-}

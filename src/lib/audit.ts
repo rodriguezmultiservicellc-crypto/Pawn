@@ -216,6 +216,7 @@ export type AuditAction =
   | 'leadsonline_settings'
   // Tickets sent to the LeadsOnline web service
   | 'leadsonline_send'
+  | 'leadsonline_late_report'
   // LeadsOnline Do Not Buy check at a pawn / buy: a refused match, or the
   // list not answering (the ticket went through unchecked)
   | 'do_not_buy_match'

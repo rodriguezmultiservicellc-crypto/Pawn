@@ -7618,6 +7618,9 @@ export const en = {
       dnb_need_two: 'Enter the ID number, or at least two of name, ID number and birth date.',
       too_many: 'Send at most 25 tickets at a time.',
       no_tickets: 'No tickets to send.',
+      late_none: 'Type at least one ticket number.',
+      late_too_many: 'At most 25 tickets at a time.',
+      late_nothing_ready: 'None of these tickets can be reported (see the list).',
     },
     fieldErrors: {
       invalid_store_id: 'Numbers only.',
@@ -7631,6 +7634,32 @@ export const en = {
       notEnough: 'Could not check the Do Not Buy list: the customer needs an ID number, or a name and birth date.',
       matchTitle: 'On the LeadsOnline Do Not Buy list',
       matchBody: 'A police agency asked stores not to buy from this person. Do not take the item; call the agency. The ticket will be refused.',
+    },
+    // Report late the tickets the old program never uploaded (2026-12-03).
+    late: {
+      title: 'Report tickets the old system missed',
+      help: 'For pawn tickets brought over from the old program that it never uploaded. Type the ticket numbers, check them, then report the ones that are ready. Each goes to LeadsOnline dated the day it was written. Look the numbers up on the LeadsOnline website first: a ticket LeadsOnline already has must not be sent again.',
+      tickets: 'Ticket numbers',
+      ticketsHelp: 'Up to 25, separated by commas, spaces or lines.',
+      check: 'Check',
+      checking: 'Checking…',
+      report: 'Report {n} to LeadsOnline',
+      reporting: 'Reporting…',
+      confirm: 'Report {n} tickets to LeadsOnline {env}? A ticket LeadsOnline already has will be reported twice.',
+      colTicket: 'Ticket',
+      colWritten: 'Written',
+      colCustomer: 'Customer',
+      colStatus: 'Status',
+      colAmount: 'Amount',
+      colCheck: 'Can report?',
+      states: {
+        ready: 'Ready',
+        not_found: 'No such ticket',
+        not_imported: 'Written in Sol Pawn (already sent with the ticket)',
+        already_reported: 'Already has a police record',
+        voided: 'Voided — not reported',
+      },
+      sentTitle: 'LeadsOnline answered',
     },
     // "No Transactions Day" (patches/0124).
     noTx: {
