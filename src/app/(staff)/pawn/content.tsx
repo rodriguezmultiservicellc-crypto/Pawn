@@ -19,12 +19,14 @@ import { daysBetween, type ChargeModel, type LoanMoneyEvent } from '@/lib/pawn/m
 import type { LoanStatus } from '@/types/database-aliases'
 import { RecordPaymentDialog } from '@/components/pawn/RecordPaymentDialog'
 import { PayTogetherDialog } from '@/components/pawn/PayTogetherDialog'
+import { FreeTimeDialog } from '@/components/pawn/FreeTimeDialog'
 import { ReceiptFormatDialog } from '@/components/pos/PrintReceiptDialog'
 import { MAX_PAY_TOGETHER } from '@/lib/validations/loan'
 import { PrintNewTicketPrompt } from '@/components/pawn/PrintNewTicketPrompt'
 import type { TemplateChoice } from '@/lib/labels/templates'
 import {
   recordPaymentAction,
+  giveFreeTimeTogetherAction,
   recordPaymentsAction,
   startPayTogetherOnReaderAction,
   startPaymentOnReaderAction,
@@ -106,7 +108,10 @@ export default function PawnContent({
   printPrompt,
   counterReader = { reader: null, testMode: false },
   canPrincipalFirst = false,
+  canGiveFreeTime = false,
 }: {
+  /** Owner / manager: free time on the selected tickets (permission pawn.free_time). */
+  canGiveFreeTime?: boolean
   /** Owner / manager: Principal first on a payment (permission pawn.principal_first). */
   canPrincipalFirst?: boolean
   /** The shop's card reader, for the payment popup (patches/0184). */
@@ -159,6 +164,7 @@ export default function PawnContent({
   // Pay together: open tickets of ONE customer, ticked on the list.
   const [picked, setPicked] = useState<string[]>([])
   const [payTogetherOpen, setPayTogetherOpen] = useState(false)
+  const [freeTimeOpen, setFreeTimeOpen] = useState(false)
   const [groupReceipt, setGroupReceipt] = useState<{
     groupId: string
     total: number
@@ -429,6 +435,16 @@ export default function PawnContent({
             >
               {t.pawn.payTogether.clear}
             </button>
+            {canGiveFreeTime ? (
+              <button
+                type="button"
+                disabled={pickedRows.some((r) => !r.pay)}
+                onClick={() => setFreeTimeOpen(true)}
+                className="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:border-blue disabled:opacity-50"
+              >
+                {t.pawn.freeTime.together.button.replace('{n}', String(pickedRows.length))}
+              </button>
+            ) : null}
             <button
               type="button"
               disabled={pickedRows.length < 2}
@@ -689,6 +705,26 @@ export default function PawnContent({
             const paid = readerPaid.current
             if (eventId && paid) setReceiptFor({ ...paid, eventId })
             router.refresh()
+          }}
+        />
+      ) : null}
+      {freeTimeOpen && canGiveFreeTime && pickedRows.length > 0 && pickedRows.every((r) => r.pay) ? (
+        <FreeTimeDialog
+          tickets={pickedRows.map((r) => ({
+            id: r.id,
+            ticketNumber: r.ticket_number,
+            loan: { ...r.pay!, dueDate: r.due_date, charge },
+          }))}
+          onClose={() => setFreeTimeOpen(false)}
+          onSubmit={async (input) => {
+            const res = await giveFreeTimeTogetherAction(input)
+            if ('ok' in res) {
+              setPicked([])
+              router.refresh()
+              return { ok: true }
+            }
+            router.refresh()
+            return { error: res.error, ticket: res.ticket }
           }}
         />
       ) : null}

@@ -20,13 +20,10 @@ import { Modal, Footer } from './RecordPaymentDialog'
  * action checks the role itself. The figures here are a preview of
  * `planFreeTime`, the same function the server runs.
  */
-export function FreeTimeDialog({
-  loanId,
-  loan,
-  onClose,
-  onSubmit,
-}: {
-  loanId: string
+export type FreeTimeTicket = {
+  id: string
+  /** Shown when several tickets get the same free time. */
+  ticketNumber: string
   loan: {
     principal: number
     monthlyRate: number
@@ -36,10 +33,22 @@ export function FreeTimeDialog({
     events: ReadonlyArray<LoanMoneyEvent>
     charge: ChargeModel
   }
+}
+
+export type FreeTimeRequest = { loan_ids: string[]; quantity: number; unit: 'periods' | 'days'; notes: string }
+
+/**
+ * One ticket (ticket page) or several of one customer (list → select →
+ * Free time, Eddy 2026-12-03): the same length on each.
+ */
+export function FreeTimeDialog({
+  tickets,
+  onClose,
+  onSubmit,
+}: {
+  tickets: ReadonlyArray<FreeTimeTicket>
   onClose: () => void
-  onSubmit: (
-    formData: FormData,
-  ) => Promise<{ error?: string; ok?: boolean }>
+  onSubmit: (input: FreeTimeRequest) => Promise<{ error?: string; ticket?: string; ok?: boolean }>
 }) {
   const { t } = useI18n()
   const tf = t.pawn.freeTime
@@ -49,11 +58,16 @@ export function FreeTimeDialog({
   const [unit, setUnit] = useState<'periods' | 'days'>('periods')
   const [notes, setNotes] = useState<string>('')
 
-  const periodDays = loan.charge.periodDays
+  const many = tickets.length > 1
+  const periodDays = tickets[0].loan.charge.periodDays
   const quantity = parseInt(quantityStr || '0', 10) || 0
   const days = unit === 'periods' ? quantity * periodDays : quantity
-  const plan = useMemo(() => planFreeTime(loan, days), [loan, days])
+  const plans = useMemo(() => tickets.map((tk) => planFreeTime(tk.loan, days)), [tickets, days])
+  const allPlanned = plans.every((p) => p !== null)
+  const totalWaived = Math.round(plans.reduce((s, p) => s + (p?.interest_waived ?? 0), 0) * 100) / 100
   const tooLong = days > MAX_FREE_DAYS
+  const loan = tickets[0].loan
+  const plan = plans[0]
 
   function translateError(code: string): string {
     const known = tf.errors as Record<string, string>
@@ -62,15 +76,12 @@ export function FreeTimeDialog({
 
   function submit() {
     setError(null)
-    const fd = new FormData()
-    fd.set('loan_id', loanId)
-    fd.set('quantity', String(quantity))
-    fd.set('unit', unit)
-    if (notes) fd.set('notes', notes)
     startTransition(async () => {
-      const res = await onSubmit(fd)
-      if (res.error) setError(translateError(res.error))
-      else onClose()
+      const res = await onSubmit({ loan_ids: tickets.map((tk) => tk.id), quantity, unit, notes })
+      if (res.error) {
+        const msg = translateError(res.error)
+        setError(res.ticket ? tf.together.onTicket.replace('{ticket}', res.ticket).replace('{error}', msg) : msg)
+      } else onClose()
     })
   }
 
@@ -80,7 +91,7 @@ export function FreeTimeDialog({
     n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
 
   return (
-    <Modal title={tf.title} onClose={onClose}>
+    <Modal title={many ? tf.together.title.replace('{n}', String(tickets.length)) : tf.title} onClose={onClose}>
       {error ? (
         <div className="mb-3 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {error}
@@ -117,7 +128,35 @@ export function FreeTimeDialog({
           </label>
         </div>
 
-        {plan ? (
+        {many && days > 0 && !tooLong ? (
+          <div className="rounded-md border border-border bg-background/40 p-3 text-sm">
+            <table className="w-full">
+              <thead>
+                <tr className="text-left text-xs text-muted">
+                  <th className="pb-1 font-medium">{tf.together.ticket}</th>
+                  <th className="pb-1 font-medium">{tf.newDueDate}</th>
+                  <th className="pb-1 text-right font-medium">{tf.waived}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tickets.map((tk, i) => (
+                  <tr key={tk.id} className="border-t border-border">
+                    <td className="py-1 font-mono">{tk.ticketNumber}</td>
+                    <td className="py-1 font-mono">
+                      {plans[i]?.new_due_date ?? '—'}{' '}
+                      <span className="text-xs text-muted">{tf.dueWas.replace('{date}', tk.loan.dueDate)}</span>
+                    </td>
+                    <td className="py-1 text-right font-mono">{plans[i] ? usd(plans[i]!.interest_waived) : '—'}</td>
+                  </tr>
+                ))}
+                <tr className="border-t-2 border-border font-semibold">
+                  <td className="py-1" colSpan={2}>{tf.together.total}</td>
+                  <td className="py-1 text-right font-mono">{usd(totalWaived)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        ) : !many && plan ? (
           <div className="space-y-1 rounded-md border border-border bg-background/40 p-3 text-sm">
             <div className="flex flex-wrap items-center gap-2 text-foreground">
               <CalendarCheck size={14} weight="bold" />
@@ -158,7 +197,7 @@ export function FreeTimeDialog({
         </button>
         <button
           type="button"
-          disabled={pending || !plan}
+          disabled={pending || !allPlanned || days < 1}
           onClick={submit}
           className="inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50"
         >

@@ -13,6 +13,7 @@ import {
   loanPaymentsSchema,
   loanPaymentVoidSchema,
   loanVoidSchema,
+  loanFreeTimeTogetherSchema,
 } from '@/lib/validations/loan'
 import { logAudit } from '@/lib/audit'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
@@ -33,6 +34,7 @@ import {
   maybeCreditReferral,
 } from '@/lib/loyalty/events'
 import { planFreeTimeVoid, planPaymentVoid } from '@/lib/pawn/payment-void'
+import { commitTicketFreeTime, planTicketFreeTime, type TicketFreeTimePlan } from '@/lib/pawn/free-time-server'
 import {
   commitPayment,
   isTerminalStatus,
@@ -369,88 +371,77 @@ export async function giveFreeTimeAction(
   const rules = await loadTenantRules(supabase, tenantId)
   const charge = chargeModelOf(rules)
   const days = v.unit === 'periods' ? v.quantity * charge.periodDays : v.quantity
-  // What was paid toward the loan: the charge forgiven is the one on the
-  // balance still owed.
-  const { data: paidEvents, error: paidErr } = await supabase
-    .from('loan_events')
-    .select('id, reverses_event_id, principal_paid, interest_paid, fees_paid, interest_waived, occurred_at')
-    .eq('loan_id', loan.id)
-    .eq('tenant_id', tenantId)
-  if (paidErr) {
-    console.error('[pawn.freeTime] events read failed', loan.id, paidErr.message)
-    return { error: 'generic' }
-  }
-  const plan = planFreeTime(
-    {
-      principal: toMoney(loan.principal),
-      monthlyRate: toMoney(loan.interest_rate_monthly),
-      minMonthlyCharge: loan.min_monthly_charge,
-      dueDate: loan.due_date,
-      events: paidEvents ?? [],
-      charge,
-    },
-    days,
-  )
-  if (!plan) return { error: 'too_long' }
-
-  // The gift first, then the date: if the second step failed, the customer
-  // would still not be charged for time a manager gave them.
-  const { error: evErr } = await supabase.from('loan_events').insert({
-    loan_id: loan.id,
-    tenant_id: tenantId,
-    event_type: 'extension',
-    amount: null,
-    principal_paid: 0,
-    interest_paid: 0,
-    fees_paid: 0,
-    interest_waived: plan.interest_waived,
-    payment_method: null,
-    new_due_date: plan.new_due_date,
-    previous_due_date: loan.due_date,
-    notes: v.notes,
-    performed_by: userId,
-  })
-  if (evErr) {
-    console.error('[pawn.freeTime] waiver event insert failed', loan.id, evErr.message)
-    return { error: 'generic' }
-  }
-
-  // The print-immutability trigger lets due_date change only while the
-  // status is 'extended'.
-  const { error: upErr } = await supabase
-    .from('loans')
-    .update({
-      due_date: plan.new_due_date,
-      status: 'extended' as LoanStatus,
-      updated_by: userId,
-    })
-    .eq('id', loan.id)
-    .eq('tenant_id', tenantId)
-  if (upErr) {
-    console.error('[pawn.freeTime] loan update failed after the waiver', loan.id, upErr.message)
+  const planned = await planTicketFreeTime({ supabase, tenantId, loan, charge, days })
+  if ('error' in planned) return { error: planned.error }
+  const done = await commitTicketFreeTime({ supabase, tenantId, userId, loan, plan: planned.plan, notes: v.notes })
+  if ('error' in done) {
     revalidatePath(`/pawn/${loan.id}`)
-    return { error: 'due_date_not_moved' }
+    return { error: done.error }
   }
-
-  await logAudit({
-    tenantId,
-    userId,
-    action: 'update',
-    tableName: 'loans',
-    recordId: loan.id,
-    changes: {
-      kind: 'free_time',
-      days: plan.days,
-      interest_waived: plan.interest_waived,
-      old_due_date: loan.due_date,
-      new_due_date: plan.new_due_date,
-      notes: v.notes ?? null,
-    },
-  })
 
   revalidatePath(`/pawn/${loan.id}`)
   revalidatePath('/pawn')
   return { ok: true }
+}
+
+/**
+ * Free time on SEVERAL tickets of one customer at once (list → select →
+ * "Free time"; Eddy, 2026-12-03). Same gift as one ticket, the same length on
+ * each. Every ticket is priced first; nothing is written unless all can take
+ * it. Permission pawn.free_time.
+ */
+export type FreeTimeTogetherResult =
+  | { ok: true; count: number }
+  | { error: string; ticket?: string; done?: string[] }
+
+export async function giveFreeTimeTogetherAction(input: unknown): Promise<FreeTimeTogetherResult> {
+  const parsed = loanFreeTimeTogetherSchema.safeParse(input)
+  if (!parsed.success) return { error: 'validation_failed' }
+  const v = parsed.data
+  if (new Set(v.loan_ids).size !== v.loan_ids.length) return { error: 'validation_failed' }
+
+  const scopes: LoanScope[] = []
+  for (const id of v.loan_ids) scopes.push(await resolveLoanScope(id, 'pawn.free_time'))
+  const { supabase, userId, tenantId } = scopes[0]
+  if (scopes.some((s) => s.tenantId !== tenantId || s.loan.customer_id !== scopes[0].loan.customer_id)) {
+    return { error: 'mixed_customers' }
+  }
+  const { data: nums } = await supabase.from('loans').select('id, ticket_number').in('id', v.loan_ids)
+  const numberOf = (id: string) => nums?.find((n) => n.id === id)?.ticket_number ?? id
+
+  const rules = await loadTenantRules(supabase, tenantId)
+  const charge = chargeModelOf(rules)
+  const days = v.unit === 'periods' ? v.quantity * charge.periodDays : v.quantity
+
+  const plans: TicketFreeTimePlan[] = []
+  for (const sc of scopes) {
+    if (isTerminalStatus(sc.loan.status as LoanStatus)) return { error: 'terminal_status', ticket: numberOf(sc.loan.id) }
+    const planned = await planTicketFreeTime({ supabase, tenantId, loan: sc.loan, charge, days })
+    if ('error' in planned) return { error: planned.error, ticket: numberOf(sc.loan.id) }
+    plans.push(planned.plan)
+  }
+
+  const done: string[] = []
+  for (let i = 0; i < scopes.length; i++) {
+    const loan = scopes[i].loan
+    const res = await commitTicketFreeTime({
+      supabase,
+      tenantId,
+      userId,
+      loan,
+      plan: plans[i],
+      notes: v.notes,
+      together: v.loan_ids.filter((id) => id !== loan.id).map(numberOf),
+    })
+    if ('error' in res) {
+      revalidatePath('/pawn')
+      return { error: res.error, ticket: numberOf(loan.id), done }
+    }
+    done.push(numberOf(loan.id))
+    revalidatePath(`/pawn/${loan.id}`)
+  }
+  revalidatePath('/pawn')
+  return { ok: true, count: done.length }
 }
 
 // ── Void ONE payment ────────────────────────────────────────────────────────

@@ -368,6 +368,14 @@ export const loanFreeTimeSchema = z.object({
 
 export type LoanFreeTimeInput = z.infer<typeof loanFreeTimeSchema>
 
+/** The same free time on several tickets of one customer (giveFreeTimeTogetherAction). */
+export const loanFreeTimeTogetherSchema = z.object({
+  loan_ids: z.array(z.string().uuid()).min(1).max(MAX_PAY_TOGETHER),
+  quantity: z.coerce.number().int().min(1).max(MAX_FREE_DAYS),
+  unit: z.enum(['days', 'periods']),
+  notes: optionalTrimmedString,
+})
+
 // ── Forfeiture ──────────────────────────────────────────────────────────────
 
 export const loanForfeitSchema = z.object({

@@ -537,17 +537,29 @@ export default function PawnLoanDetail({
       ) : null}
       {dialog === 'freeTime' && canGiveFreeTime ? (
         <FreeTimeDialog
-          loanId={loan.id}
-          loan={{
-            principal: loan.principal,
-            monthlyRate: loan.interest_rate_monthly,
-            minMonthlyCharge: loan.min_monthly_charge,
-            dueDate: loan.due_date,
-            events,
-            charge,
-          }}
+          tickets={[
+            {
+              id: loan.id,
+              ticketNumber: loan.ticket_number,
+              loan: {
+                principal: loan.principal,
+                monthlyRate: loan.interest_rate_monthly,
+                minMonthlyCharge: loan.min_monthly_charge,
+                dueDate: loan.due_date,
+                events,
+                charge,
+              },
+            },
+          ]}
           onClose={() => setDialog(null)}
-          onSubmit={(fd) => actionWithToast(giveFreeTimeAction(fd))}
+          onSubmit={(input) => {
+            const fd = new FormData()
+            fd.set('loan_id', loan.id)
+            fd.set('quantity', String(input.quantity))
+            fd.set('unit', input.unit)
+            if (input.notes) fd.set('notes', input.notes)
+            return actionWithToast(giveFreeTimeAction(fd))
+          }}
         />
       ) : null}
       {dialog === 'redeem' ? (

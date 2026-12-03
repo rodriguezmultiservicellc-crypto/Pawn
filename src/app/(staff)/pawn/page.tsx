@@ -482,6 +482,7 @@ export default async function PawnListPage(props: {
       today={today}
       counterReader={await counterReaderView(ctx.tenantId)}
       canPrincipalFirst={ctx.can('pawn.principal_first')}
+      canGiveFreeTime={ctx.can('pawn.free_time')}
       charge={charge}
     />
   )
