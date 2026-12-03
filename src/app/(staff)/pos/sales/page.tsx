@@ -9,6 +9,7 @@ import { mergeNewest } from '@/lib/search/merge'
 import type { SaleKind, SaleStatus } from '@/types/database-aliases'
 import SaleHistoryContent, { type SaleHistoryRow } from './content'
 import { layawayIdOf } from '@/lib/pos/sale-href'
+import { CARD_TOOK_MONEY } from '@/lib/pos/drawer-cash'
 
 /**
  * Sale history — every sale for the shop, newest first, with filters.
@@ -146,6 +147,24 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
     customerName = c ? `${c.last_name}, ${c.first_name}` : null
   }
 
+  // How each listed sale was paid: every tender that took money, by type
+  // (a declined card try is its own row and is left out).
+  const tendersBySale = new Map<string, Map<string, number>>()
+  if (sales.length > 0) {
+    const { data: pays } = await ctx.supabase
+      .from('sale_payments')
+      .select('sale_id, amount, payment_method, card_present_status')
+      .eq('tenant_id', tenantId)
+      .in('sale_id', sales.map((s) => s.id))
+      .is('deleted_at', null)
+    for (const p of pays ?? []) {
+      if (p.payment_method === 'card' && !CARD_TOOK_MONEY.has(p.card_present_status)) continue
+      const m = tendersBySale.get(p.sale_id) ?? new Map<string, number>()
+      m.set(p.payment_method, (m.get(p.payment_method) ?? 0) + toMoney(p.amount))
+      tendersBySale.set(p.sale_id, m)
+    }
+  }
+
   const rows: SaleHistoryRow[] = sales.map((s) => {
     const c = s.customer
     return {
@@ -159,6 +178,9 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
       at: s.completed_at ?? s.created_at,
       customer_id: s.customer_id,
       customer_name: c ? `${c.last_name}, ${c.first_name}` : (s.counterparty_name ?? null),
+      tenders: [...(tendersBySale.get(s.id) ?? new Map<string, number>())]
+        .map(([method, amount]) => ({ method, amount }))
+        .sort((a, b) => b.amount - a.amount),
     }
   })
 

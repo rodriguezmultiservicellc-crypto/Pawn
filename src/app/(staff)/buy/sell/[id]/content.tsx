@@ -10,6 +10,7 @@ import {
   Printer,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { paymentMethodLabel } from '@/lib/pos/payment-method-label'
 import { formatMoney, shortDateTime } from '@/lib/format/money'
 import MetalTotalsTable from '@/components/buy/MetalTotalsTable'
 import { pctLabel } from '@/components/buy/EntryModeToggle'
@@ -66,22 +67,7 @@ export default function MetalSaleReceiptContent({ view }: { view: MetalSaleView 
   const buyer =
     [view.customerName, view.counterpartyName].filter(Boolean).join(' · ') || r.walkIn
 
-  const methodLabel = (m: PaymentMethod): string => {
-    switch (m) {
-      case 'cash':
-        return t.pos.payment.methodCash
-      case 'transfer':
-        return t.pos.payment.methodTransfer
-      case 'check':
-        return t.pos.payment.methodCheck
-      case 'card':
-        return t.pos.payment.methodCard
-      case 'store_credit':
-        return t.storeCredit.title
-      default:
-        return t.pos.payment.methodOther
-    }
-  }
+  const methodLabel = (m: PaymentMethod): string => paymentMethodLabel(m, t)
 
   return (
     <div className="space-y-6">

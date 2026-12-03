@@ -3542,6 +3542,7 @@ export const en = {
       status: 'Status',
       kind: 'Type',
       paid: 'Paid',
+      paidWith: 'Payment',
       from: 'From',
       to: 'To',
       all: 'All',

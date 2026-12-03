@@ -3535,6 +3535,7 @@ export const es: Dictionary = {
       status: 'Estado',
       kind: 'Tipo',
       paid: 'Pagado',
+      paidWith: 'Forma de pago',
       from: 'Desde',
       to: 'Hasta',
       all: 'Todas',

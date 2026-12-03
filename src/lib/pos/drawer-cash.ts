@@ -128,7 +128,7 @@ export function summarizeDrawerCash(i: DrawerCashInput, tender: DrawerTender = '
 }
 
 /** A card tender that took money (a declined try is its own row). */
-const CARD_TOOK_MONEY = new Set(['succeeded', 'not_used', 'refunded'])
+export const CARD_TOOK_MONEY = new Set(['succeeded', 'not_used', 'refunded'])
 
 const isTender = (m: string | null | undefined): m is DrawerTender =>
   (DRAWER_TENDERS as ReadonlyArray<string>).includes(m ?? '')

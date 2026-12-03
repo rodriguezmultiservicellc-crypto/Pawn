@@ -7,6 +7,7 @@ import { SaleStatusBadge } from '@/components/pos/Badges'
 import { formatMoney, formatNumber, shortDateTime } from '@/lib/format/money'
 import type { SaleKind, SaleStatus } from '@/types/database-aliases'
 import { saleHref } from '@/lib/pos/sale-href'
+import { paymentMethodLabel } from '@/lib/pos/payment-method-label'
 
 export type SaleHistoryRow = {
   id: string
@@ -20,6 +21,8 @@ export type SaleHistoryRow = {
   at: string
   customer_id: string | null
   customer_name: string | null
+  /** How it was paid: each payment type that took money, largest first. */
+  tenders: Array<{ method: string; amount: number }>
 }
 
 type Filters = {
@@ -171,6 +174,7 @@ export default function SaleHistoryContent({
                 <th className="px-3 py-2">{th.kind}</th>
                 <th className="px-3 py-2 text-right">{t.pos.sale.total}</th>
                 <th className="px-3 py-2 text-right">{th.paid}</th>
+                <th className="px-3 py-2">{th.paidWith}</th>
                 <th className="px-3 py-2">{th.status}</th>
               </tr>
             </thead>
@@ -197,6 +201,18 @@ export default function SaleHistoryContent({
                   <td className="px-3 py-2 text-xs text-text-secondary">{kindLabel[r.sale_kind]}</td>
                   <td className="px-3 py-2 text-right font-mono">{formatMoney(r.total)}</td>
                   <td className="px-3 py-2 text-right font-mono">{formatMoney(r.paid_total)}</td>
+                  <td
+                    className="px-3 py-2 text-xs text-text-secondary"
+                    title={
+                      r.tenders.length > 1
+                        ? r.tenders.map((p) => `${paymentMethodLabel(p.method, t)} ${formatMoney(p.amount)}`).join(' · ')
+                        : undefined
+                    }
+                  >
+                    {r.tenders.length > 0
+                      ? r.tenders.map((p) => paymentMethodLabel(p.method, t)).join(' + ')
+                      : <span className="text-muted">—</span>}
+                  </td>
                   <td className="px-3 py-2">
                     <SaleStatusBadge status={r.status} />
                   </td>

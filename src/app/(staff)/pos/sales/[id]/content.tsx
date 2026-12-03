@@ -20,6 +20,7 @@ import {
 } from '@/components/pos/Badges'
 import { AddPaymentDialog } from '@/components/pos/AddPaymentDialog'
 import { cardSummary, type CardBrand } from '@/lib/pos/card'
+import { paymentMethodLabel } from '@/lib/pos/payment-method-label'
 import { ClientTime } from '@/components/ClientTime'
 import { cancelReaderChargeAction, readerChargeStatusAction } from '../new/reader-actions'
 import { isTaxExemptReason, type SaleTaxLine } from '@/lib/pos/sales-tax'
@@ -118,28 +119,6 @@ export type SaleDetailLoyalty = {
   customerBalance: number
   redemptionRate: number
   redemptionsOnThisSale: RedemptionEventView[]
-}
-
-/** Tender label for the payments list. 'store_credit' would otherwise
- *  render as a raw enum with an underscore in it. */
-function paymentMethodLabel(
-  method: PaymentMethod,
-  t: ReturnType<typeof useI18n>['t'],
-): string {
-  switch (method) {
-    case 'cash':
-      return t.pos.payment.methodCash
-    case 'card':
-      return t.pos.payment.methodCard
-    case 'check':
-      return t.pos.payment.methodCheck
-    case 'transfer':
-      return t.pos.payment.methodTransfer
-    case 'store_credit':
-      return t.storeCredit.title
-    default:
-      return t.pos.payment.methodOther
-  }
 }
 
 export type SaleDetailStoreCredit = {
