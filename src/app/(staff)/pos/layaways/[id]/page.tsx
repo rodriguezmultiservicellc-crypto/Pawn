@@ -70,7 +70,7 @@ export default async function LayawayDetailPage(props: {
     ctx.supabase
       .from('layaway_payments')
       .select(
-        'id, amount, payment_method, card_present_status, notes, occurred_at, payment_group_id, reverses_payment_id, legacy_ref, stripe_session_id, stripe_payment_intent_id',
+        'id, amount, payment_method, card_present_status, notes, occurred_at, payment_group_id, reverses_payment_id, legacy_ref, stripe_session_id, stripe_payment_intent_id, moved_layaway_id',
       )
       .eq('layaway_id', lay.id)
       .is('deleted_at', null)
@@ -104,6 +104,7 @@ export default async function LayawayDetailPage(props: {
       reverses_payment_id: p.reverses_payment_id,
       legacy_ref: p.legacy_ref,
       online: !!(p.stripe_session_id || p.stripe_payment_intent_id),
+      moved: p.payment_method === 'layaway_credit',
     })),
     lay.status === 'active',
   )
@@ -126,6 +127,7 @@ export default async function LayawayDetailPage(props: {
     notes: p.notes,
     occurred_at: p.occurred_at,
     payment_group_id: p.payment_group_id,
+    moved_layaway_id: p.moved_layaway_id,
     voided: voidStates.get(p.id)?.voided ?? false,
     voidable: voidStates.get(p.id)?.voidable ?? false,
     reverses_occurred_at: p.reverses_payment_id ? occurredById.get(p.reverses_payment_id) ?? null : null,
@@ -139,6 +141,26 @@ export default async function LayawayDetailPage(props: {
   const customerLink = layawayTrackingUrl(await livePublicToken(createAdminClient(), 'layaway', lay.tenant_id, lay.id))
 
   const canVoid = ctx.can('pos.layaway_void_payment')
+
+  // The customer's OTHER active layaways: where this one's payments can be
+  // moved if they cancel it (patches/0193).
+  const { data: otherRows } =
+    lay.status === 'active' && lay.customer_id
+      ? await ctx.supabase
+          .from('layaways')
+          .select('id, layaway_number, total_due, paid_total')
+          .eq('tenant_id', lay.tenant_id)
+          .eq('customer_id', lay.customer_id)
+          .eq('status', 'active')
+          .is('deleted_at', null)
+          .neq('id', lay.id)
+          .order('created_at', { ascending: false })
+      : { data: [] }
+  const otherLayaways = (otherRows ?? []).map((o) => ({
+    id: o.id,
+    number: o.layaway_number ?? '',
+    balance: Math.max(0, Math.round((Number(o.total_due) - Number(o.paid_total)) * 100) / 100),
+  }))
 
   const c = (lay as unknown as {
     customer: {
@@ -179,7 +201,7 @@ export default async function LayawayDetailPage(props: {
 
   return (
     <div className="space-y-6">
-      <LayawayDetailContent layaway={view} items={items} payments={payments} canVoid={canVoid} customerLink={customerLink} autoPrint={autoPrint} counterReader={await counterReaderView(ctx.tenantId)} />
+      <LayawayDetailContent layaway={view} items={items} payments={payments} canVoid={canVoid} customerLink={customerLink} autoPrint={autoPrint} counterReader={await counterReaderView(ctx.tenantId)} otherLayaways={otherLayaways} />
       <TransactionMessages
         tenantId={ctx.tenantId}
         target={{ kind: 'layaway', id: lay.id }}

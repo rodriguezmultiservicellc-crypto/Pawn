@@ -6,7 +6,8 @@
  * A payment is voided by a NEGATIVE row that carries reverses_payment_id.
  * Not voidable: a reversal (or a cancellation refund — any negative row), a
  * payment already voided, an imported (Lightspeed) payment, an online
- * payment (refund it in Stripe), or anything on a layaway that is no longer
+ * payment (refund it in Stripe), money MOVED from another layaway
+ * (patches/0193: never voided — the move cancelled that layaway), or anything on a layaway that is no longer
  * active. Needs 'pos.layaway_void_payment' (patches/0191).
  */
 
@@ -16,6 +17,8 @@ export type VoidablePaymentInput = {
   reverses_payment_id: string | null
   legacy_ref: string | null
   online: boolean
+  /** payment_method 'layaway_credit' (patches/0193). */
+  moved?: boolean
 }
 
 export type PaymentVoidState = {
@@ -36,7 +39,7 @@ export function paymentVoidStates(
     out.set(p.id, {
       voided,
       voidable:
-        layawayActive && !voided && p.amount > 0 && p.reverses_payment_id == null && p.legacy_ref == null && !p.online,
+        layawayActive && !voided && p.amount > 0 && p.reverses_payment_id == null && p.legacy_ref == null && !p.online && !p.moved,
     })
   }
   return out

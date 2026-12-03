@@ -191,9 +191,12 @@ export type PaymentMethod =
   // payout + metal sale tenders); the POS add-payment dialog does not list
   // it yet.
   | 'transfer'
+  // patches/0192-0193. A layaway's payments MOVED to another layaway of the
+  // same customer (layaway_cancel_move only). No drawer tender, never offered.
+  | 'layaway_credit'
 
 /** Methods the POS add-payment dialog and layaway payments accept. */
-export type DirectPaymentMethod = Exclude<PaymentMethod, 'store_credit' | 'transfer'>
+export type DirectPaymentMethod = Exclude<PaymentMethod, 'store_credit' | 'transfer' | 'layaway_credit'>
 
 // ── Phase 2 — Row / Insert / Update shortcuts.
 //

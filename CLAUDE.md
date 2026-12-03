@@ -1033,6 +1033,21 @@ Never kill node processes by image name — always by PID.
       `EnvelopeNumberEditor` (audited); shown and searched on the Repair and
       Layaways lists; the repair draft keeps it. The schema is
       `envelopeNumberSchema` (`src/lib/validations/envelope.ts`).
+    - **Cancel a layaway and MOVE its payments to another one of the same
+      customer** (patches/0192-0193; Eddy, 2026-12-03). ONLY
+      `layaway_cancel_move()` (Cancel → "Move it to another layaway",
+      `moveLayawayPaymentsAction`, 'pos.layaway_cancel'): fee 0 … paid (pre-
+      filled from the layaway's cancellation_fee_pct, the clerk may change
+      it), moved = paid − fee up to what the other layaway owes, the rest
+      refunded in CASH like a plain cancellation. Payment type
+      `'layaway_credit'`: a −moved row on the cancelled layaway and a +moved
+      payment on the other booked by `layaway_add_payment` (rule 46),
+      `layaway_payments.moved_layaway_id` pointing at each other. It is NO
+      drawer tender (not in DRAWER_TENDERS), never offered on a payment
+      screen, written only under the flag `app.layaway_move` (guard trigger
+      on layaway_payments AND sale_payments), and never voided
+      (`payment_moved_not_voidable`). Preview math: `planLayawayMove`
+      (`src/lib/pos/layaway-move.ts`, tested).
     - **Thermal receipts print each payment's date** (shop's day,
       `shopDate`) and are sized for 42.5 columns
       (`THERMAL_FONT_COLUMNS_EM`) so column 40 is never cut on the printer.

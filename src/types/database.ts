@@ -4669,6 +4669,7 @@ export type Database = {
           id: string
           layaway_id: string
           legacy_ref: string | null
+          moved_layaway_id: string | null
           notes: string | null
           occurred_at: string
           payment_group_id: string | null
@@ -4690,6 +4691,7 @@ export type Database = {
           id?: string
           layaway_id: string
           legacy_ref?: string | null
+          moved_layaway_id?: string | null
           notes?: string | null
           occurred_at?: string
           payment_group_id?: string | null
@@ -4710,6 +4712,7 @@ export type Database = {
           id?: string
           layaway_id?: string
           legacy_ref?: string | null
+          moved_layaway_id?: string | null
           notes?: string | null
           occurred_at?: string
           payment_group_id?: string | null
@@ -4726,6 +4729,13 @@ export type Database = {
           {
             foreignKeyName: "layaway_payments_layaway_id_fkey"
             columns: ["layaway_id"]
+            isOneToOne: false
+            referencedRelation: "layaways"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "layaway_payments_moved_layaway_id_fkey"
+            columns: ["moved_layaway_id"]
             isOneToOne: false
             referencedRelation: "layaways"
             referencedColumns: ["id"]
@@ -11389,6 +11399,18 @@ export type Database = {
         }
         Returns: Json
       }
+      layaway_cancel_move: {
+        Args: {
+          p_fee: number
+          p_from_id: string
+          p_reason: string
+          p_restock: boolean
+          p_tenant_id: string
+          p_to_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       layaway_create: {
         Args: {
           p_cancellation_fee: number
@@ -12423,6 +12445,7 @@ export type Database = {
         | "other"
         | "store_credit"
         | "transfer"
+        | "layaway_credit"
       police_report_format: "fl_leadsonline"
       register_session_status: "open" | "closed" | "reconciled"
       repair_event_type:
@@ -12864,6 +12887,7 @@ export const Constants = {
         "other",
         "store_credit",
         "transfer",
+        "layaway_credit",
       ],
       police_report_format: ["fl_leadsonline"],
       register_session_status: ["open", "closed", "reconciled"],

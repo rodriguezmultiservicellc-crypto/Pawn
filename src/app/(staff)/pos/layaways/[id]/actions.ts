@@ -343,3 +343,55 @@ export async function cancelLayawayAction(
   revalidatePath('/pos')
   return { ok: true }
 }
+
+// ── Cancel and move the payments to another layaway (patches/0193) ─────────
+
+export type MoveLayawayResult =
+  | { ok: true; toLayawayId: string; fee: number; moved: number; refund: number; toCompleted: boolean }
+  | { ok: false; error: string }
+
+/**
+ * The customer does not want this layaway: cancel it and put what they paid,
+ * less a fee, on another of THEIR active layaways — all in one transaction
+ * (layaway_cancel_move). Whatever the other layaway does not owe is
+ * refunded in cash like a plain cancellation. 'pos.layaway_cancel'.
+ */
+export async function moveLayawayPaymentsAction(formData: FormData): Promise<MoveLayawayResult> {
+  const parsed = layawayCancelSchema.safeParse({
+    layaway_id: formData.get('layaway_id'),
+    reason: formData.get('reason'),
+    restock_items: formData.get('restock_items'),
+  })
+  const toId = String(formData.get('to_layaway_id') ?? '')
+  const feeText = String(formData.get('fee') ?? '').trim()
+  const fee = feeText === '' ? NaN : Number(feeText)
+  if (!parsed.success || !/^[0-9a-f-]{36}$/i.test(toId) || !Number.isFinite(fee)) return { ok: false, error: 'validation_failed' }
+  const v = parsed.data
+
+  const { lay } = await resolveLayawayScope(v.layaway_id)
+  if (lay.status !== 'active') return { ok: false, error: 'wrong_status' }
+  const { userId } = await requirePermission(lay.tenant_id, 'pos.layaway_cancel')
+
+  // Guard first, service role second (rule 10). The function checks again:
+  // same shop, same customer, both active, fee 0 … paid.
+  const { data, error } = await createAdminClient().rpc('layaway_cancel_move', {
+    p_tenant_id: lay.tenant_id,
+    p_user_id: userId,
+    p_from_id: lay.id,
+    p_to_id: toId,
+    p_fee: r2(fee),
+    p_reason: v.reason,
+    p_restock: v.restock_items,
+  })
+  if (error) {
+    const m = /(move_same_layaway|move_other_customer|move_bad_fee|layaway_not_active|layaway_not_found)/.exec(error.message)
+    return { ok: false, error: m ? m[1] : 'move_failed' }
+  }
+  const r = data as { fee: number; moved: number; refund: number; to_completed: boolean }
+
+  revalidatePath(`/pos/layaways/${lay.id}`)
+  revalidatePath(`/pos/layaways/${toId}`)
+  revalidatePath('/pos/layaways')
+  revalidatePath('/pos')
+  return { ok: true, toLayawayId: toId, fee: toMoney(r.fee), moved: toMoney(r.moved), refund: toMoney(r.refund), toCompleted: !!r.to_completed }
+}

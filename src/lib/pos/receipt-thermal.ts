@@ -161,6 +161,7 @@ export function paymentLabel(method: string, en: PrintDict, es: PrintDict): stri
     other: 'other',
     transfer: 'transfer',
     store_credit: 'storeCredit',
+    layaway_credit: 'layawayCredit',
   }
   const k = key[method]
   return k ? bi(en.payment[k], es.payment[k]) : method

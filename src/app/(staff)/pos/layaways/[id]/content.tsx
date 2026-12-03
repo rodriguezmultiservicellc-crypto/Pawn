@@ -30,7 +30,8 @@ import { EnvelopeNumberEditor } from '@/components/envelope/EnvelopeNumberEditor
 import { CancelLayawayDialog } from '@/components/pos/CancelLayawayDialog'
 import { SendReminderDialog } from '@/components/comms/SendReminderDialog'
 import { manualSendAction } from '@/app/(staff)/settings/communications/actions'
-import { addLayawayPaymentAction, cancelLayawayAction, startLayawayPaymentOnReaderAction } from './actions'
+import { addLayawayPaymentAction, cancelLayawayAction, moveLayawayPaymentsAction, startLayawayPaymentOnReaderAction } from './actions'
+import { paymentMethodLabel } from '@/lib/pos/payment-method-label'
 import type {
   LayawayScheduleKind,
   LayawayStatus,
@@ -84,6 +85,8 @@ export type LayawayDetailPayment = {
   occurred_at: string
   /** Paid together with other layaways of the customer (patches/0163). */
   payment_group_id: string | null
+  /** Money moved to / from this other layaway (patches/0193). */
+  moved_layaway_id: string | null
   /** A later row reverses this payment (patches/0164). */
   voided: boolean
   /** The Void button may show (layaway active, counter payment, not voided). */
@@ -102,7 +105,10 @@ export default function LayawayDetailContent({
   customerLink,
   autoPrint = false,
   counterReader = { reader: null, testMode: false },
+  otherLayaways = [],
 }: {
+  /** The customer's other active layaways (patches/0193: move payments on cancel). */
+  otherLayaways?: Array<{ id: string; number: string; balance: number }>
   /** The shop's card reader, for Add payment (patches/0184). */
   counterReader?: { reader: { label: string | null } | null; testMode: boolean }
   layaway: LayawayDetailView
@@ -452,8 +458,13 @@ export default function LayawayDetailContent({
                   </button>
                 ) : null}
                 <span className="rounded-full border border-border bg-background px-2 py-0.5 text-xs text-foreground">
-                  {p.payment_method}
+                  {paymentMethodLabel(p.payment_method, t)}
                 </span>
+                {p.moved_layaway_id ? (
+                  <Link href={`/pos/layaways/${p.moved_layaway_id}`} className="text-xs text-blue hover:underline">
+                    {t.pos.layaway.move.openOther}
+                  </Link>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -491,6 +502,12 @@ export default function LayawayDetailContent({
           cancellationFeePct={layaway.cancellation_fee_pct}
           onClose={() => setShowCancel(false)}
           onSubmit={cancelLayawayAction}
+          otherLayaways={otherLayaways}
+          onMove={async (fd) => {
+            const r = await moveLayawayPaymentsAction(fd)
+            if (r.ok) router.push(`/pos/layaways/${r.toLayawayId}`)
+            return r.ok ? { ok: true } : { error: r.error }
+          }}
         />
       ) : null}
       <PhotoViewer

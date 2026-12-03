@@ -16,6 +16,8 @@ export function paymentMethodLabel(method: string, t: Dictionary): string {
       return t.pos.payment.methodTransfer
     case 'store_credit':
       return t.storeCredit.title
+    case 'layaway_credit':
+      return t.pos.payment.methodLayawayCredit
     default:
       return t.pos.payment.methodOther
   }
