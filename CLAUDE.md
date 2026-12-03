@@ -607,7 +607,10 @@ Never kill node processes by image name — always by PID.
       with the same helpers as the XML file — never from loans / sales.
     - The login is per shop: `settings.leadsonline_api_*` + the Vault
       secret `leadsonline_api_password`; Sandbox | Production. Production
-      stays OFF while the shop also reports from xPawn (double reporting).
+      is ON only for a shop that no longer reports from another system
+      (double reporting). Eddy's Jewelers (9ada0b10) went to Production on
+      2026-12-03 (store 83403; Eddy: "we're switching today" from xPawn);
+      its TEST shop stays on Sandbox (57434).
     - Every call that carries a ticket is a `leadsonline_submissions` row,
       every no-transactions day a `leadsonline_no_transaction_days` row:
       append-only, RLS on with NO policy (service role after the role

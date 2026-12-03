@@ -137,10 +137,16 @@ OPERATION IN FLIGHT: none
 
   STANDING FACTS (carried forward; the old stacked resume entries for
   Sessions 62-92 were moved to Progress_archive.txt on 2026-12-01):
-    !! THE SHOP STILL RUNS ON xPAWN. Production LeadsOnline stays OFF;
-       never upload Pawn's police file while xPawn reports.
+    !! CUTOVER 2026-12-03: Eddy's Jewelers switched from xPawn to Sol Pawn.
+       The real shop is on LeadsOnline PRODUCTION (store 83403, Test login
+       passed). Every pawn / buy written there now reaches the police.
+       Never write test tickets in the real shop. Open follow-ups:
+       - final xPawn re-import;
+       - buy counter (next BT-021668) above xPawn's last buy;
+       - xPawn's own LeadsOnline upload off;
+       - hold_imported_loan_messages off when ready.
     !! THE REAL SHOP is 9ada0b10 "Eddy's Jewelers Corp."; 1abc8070 is the
-       TEST shop (keeps all history). Both have the Sandbox LeadsOnline login.
+       TEST shop (keeps all history, stays on Sandbox 57434).
     !! TWILIO: Luna Azul's Twilio creds are still in the TEST shop only
        (rule 17 test; Eddy: "keep, I'll handle it").
     !! TESTING MODE: Lightspeed is still the book for moved layaways (rule 40).
