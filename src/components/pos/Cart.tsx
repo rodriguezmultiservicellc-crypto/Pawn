@@ -798,25 +798,26 @@ export function Cart({
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono font-semibold text-foreground">{fmtMoney(totals.tax)}</span>
           </div>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-foreground">
-            <input
-              type="checkbox"
-              checked={exempt}
-              onChange={(e) => setExempt(e.target.checked)}
-              className={`h-5 w-5 rounded border-border ${FOCUS}`}
-            />
-            {tx.label}
-          </label>
-          {/* Why no tax is charged: kept on the sale and printed on the receipt. */}
-          {exempt ? (
-            <div className="grid grid-cols-1 gap-2">
+          {/* Tax exempt, and beside it why no tax is charged (kept on the
+              sale and printed on the receipt). */}
+          <div className="flex min-h-11 items-center gap-3">
+            <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm font-semibold text-foreground">
+              <input
+                type="checkbox"
+                checked={exempt}
+                onChange={(e) => setExempt(e.target.checked)}
+                className={`h-5 w-5 rounded border-border ${FOCUS}`}
+              />
+              {tx.label}
+            </label>
+            {exempt ? (
               <select
                 value={exemptReason}
                 onChange={(e) => {
                   if (isTaxExemptReason(e.target.value)) setExemptReason(e.target.value)
                 }}
                 aria-label={tx.reason}
-                className={`h-11 min-w-0 rounded-md border border-border bg-card px-2.5 text-sm text-foreground outline-none focus:border-blue ${FOCUS}`}
+                className={`h-11 min-w-0 flex-1 rounded-md border border-border bg-card px-2.5 text-sm text-foreground outline-none focus:border-blue ${FOCUS}`}
               >
                 {TAX_EXEMPT_REASONS.map((r) => (
                   <option key={r} value={r}>
@@ -824,6 +825,10 @@ export function Cart({
                   </option>
                 ))}
               </select>
+            ) : null}
+          </div>
+          {exempt ? (
+            <div className="grid grid-cols-1 gap-2">
               <input
                 type="text"
                 value={exemptCert}
