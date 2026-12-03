@@ -60,78 +60,77 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 96 (2026-12-02, saved ~16:45 ET), items 815-826.
+  Last session:   Session 97 (2026-12-02 evening -> 2026-12-03 ~14:30 ET),
+                  items 827-840.
   Context budget: high (start fresh).
-  Last worked on: card reader for pawn + layaway payments (single and Pay
-                  together), Principal first override, free-time void.
+  Last worked on: CUTOVER DAY at Eddy's Jewelers (xPawn -> Sol Pawn,
+                  LeadsOnline Production) + roles & permissions + layaway
+                  cancel-and-move.
 
-  WHAT SESSION 96 SHIPPED (details: history log items 815-826):
-    - Stripe CLI profile "eddys-jewelers" (live, acct_1UiGYC1jQge8QsEM);
-      CLI upgraded to 1.55.17 (old Downloads copy taken off the user PATH).
-    - Eddy's Jewelers' own Stripe key saved; webhook endpoint created; reader
-      tmr_Gw0mQgD701INy0 (from the RMS account) paired to the shop.
-    - Every Stripe call pinned to 2026-11-18.endive (the new account refused
-      payment_method_types) — 815, rule 54.
-    - Card reader takes pawn payments, layaway payments, and BOTH Pay
-      togethers (patches/0184-0186, rule 55). Tested live by Eddy: sale
-      S-000004 $1.08, layaway $1.00 (twice), all booked.
-    - Principal first override (owner / manager, rule 18) — 821.
-    - Thermal receipts print the balance owed at double size — 822.
-    - Free time voided like a payment (patches/0187, rule 23) — 826.
-    - TEMPORARY: Luna Azul's Twilio copied onto Eddy's Jewelers (Eddy
-      double-confirmed, rule 17 OPEN EXCEPTION). A2P draft written.
-    Migrations 0184-0187 APPLIED (each dry-run first). No RLS policy touched.
+  WHAT SESSION 97 SHIPPED (details: history log items 827-840):
+    - Registers: one drawer per register (POS + Pawn), Lightspeed-style
+      close, printed close (patches/0189, rule 24).
+    - Envelope number on repairs + required on layaways (patches/0188).
+    - LeadsOnline PRODUCTION for the real shop (store 83403); xPawn's missed
+      tickets 15665 + 15666 reported late and ACCEPTED (patches/0190,
+      Settings > LeadsOnline > "Report tickets the old system missed");
+      8 No Transactions days sent.
+    - Sale history Payment column; New sale magnifier (item details popup);
+      tax-exempt reason beside its checkbox.
+    - ROLES & PERMISSIONS (patches/0191, rule 56): Settings > Roles (role
+      tree), Team > "What they can do" (per-person extras); ~150 role checks
+      now permission keys.
+    - Team: add a member by hand with a first password.
+    - Layaway: cancel one and MOVE its payments to another of the customer's
+      layaways, with a fee (patches/0192-0193, rule 47).
+    - RULE: every new feature names its permission (CLAUDE.md rule 56 +
+      STANDING FACTS below).
+    Migrations 0188-0193 APPLIED (dry-run first). No RLS policy touched.
     main == feature/sol-pawn-brief. Nothing is half-built.
 
-  HOW IT WAS VERIFIED: tsc clean, eslint clean, 1,722 tests pass, next build
-    exit 0 after every piece. Live by Eddy: reader sale + two layaway reader
-    payments booked. Stripe bodies checked live (test intent cancelled,
-    sessions expired). NOT tried live yet: a PAWN payment on the reader (the
-    one try was cancelled at the counter, $0 charged), Principal first,
-    either Pay together on the reader, the free-time void on 15455, the
-    bigger balance on paper, "Set up again" on Settings > Card reader.
+  HOW IT WAS VERIFIED: tsc clean, eslint clean, vitest green, next build
+    exit 0 before each push. Live: LeadsOnline accepted 15665 + 15666 in
+    Production (Eddy saw both). NOT tried live yet: Settings > Roles, Team >
+    "What they can do", add member by hand, layaway cancel-and-move, the
+    item magnifier, the register close with two registers.
 
   ACTIVE FILE(S):
-    - src/lib/pos/reader-charges-server.ts, src/lib/pos/reader-charge.ts,
-      src/components/pos/TicketReaderPanel.tsx,
-      src/app/(staff)/pos/reader-ticket-actions.ts
-    - src/lib/pawn/payment-commit.ts (planPayment / commitPayment /
-      payLoansTogether), src/app/(staff)/pawn/[id]/actions.ts
-    - src/lib/pawn/payment-void.ts (planFreeTimeVoid, voidableEvent),
-      src/components/pawn/VoidPaymentDialog.tsx
-    - src/lib/stripe/http.ts (STRIPE_API_VERSION)
+    - src/lib/permissions/catalog.ts, effective.ts, server.ts, context.tsx,
+      roles-server.ts; src/lib/supabase/guards.ts (requirePermission)
+    - src/app/(staff)/settings/roles/*, src/app/(staff)/team/*
+    - src/components/pos/CancelLayawayDialog.tsx, src/lib/pos/layaway-move.ts,
+      src/app/(staff)/pos/layaways/[id]/{actions.ts,page.tsx,content.tsx}
+    - src/lib/leadsonline/late-report.ts, late-report-plan.ts
 
   RESUME POINT:
-    Ask Eddy how the live tries went, in this order: (1) a pawn payment on
-    the reader (Record payment → Card → Card reader; Principal first ticked
-    once by an owner); (2) Pay together on the reader — two pawn tickets and
-    two layaways, $1 each; (3) Void free time on ticket 15455 (due date back
-    to 11/15/2026, $10.14 owed again); (4) a thermal layaway receipt (big
-    balance). Check each in reader_charges / loan_events / audit_log. Then
-    press "Set up again" in Settings > Card reader so the shop's webhook
-    endpoint carries the pinned API version (today it follows the account
-    default, also endive).
+    Ask Eddy for the cutover follow-ups first: (1) the FINAL xPawn import
+    with today's files (Settings > Import > xPawn) — any pawn written in
+    xPawn 12/2-12/3 must be reported (Settings > LeadsOnline > late report,
+    after checking the LeadsOnline site); (2) if 12/2 had no pawns, mark it
+    No Transactions; (3) xPawn buys since 11/17 (Sol Pawn cannot report old
+    buys); (4) set the buy counter above xPawn's last buy (Settings > Ticket
+    numbers, now BT-021668). Then the live tries: Settings > Roles (make a
+    role, assign it), Team extras, add member by hand, cancel-and-move on a
+    TEST-shop layaway.
 
   OPEN / WAITING FOR EDDY:
-    1. L-000010 + L-000029: two $1.00 "card machine" payments (3:06 PM,
-       one Pay together visit) were recorded but NO card was charged. Ask:
-       void the visit (owner / manager, layaway page → payment → Void)?
-    2. Twilio: Luna Azul's account is on the real shop TEMPORARILY. Eddy opens
-       Eddy's Jewelers' own Twilio + submits A2P 10DLC with the draft at
-       C:\Users\rodri\AppData\Local\Temp\claude\a9873ce27cb9a987\b0b3fce8-77b4-4e47-bd96-28706475b952\scratchpad\A2P-10DLC-Eddys-Jewelers.md
-       (scratchpad — copy it somewhere durable). Gaps before submitting:
-       EIN, website, consent-form wording, an SMS section in /privacy, an
-       opt-in confirmation text (Sol Pawn sends none).
-    3. The Lightspeed reader (WSC513128037790) stays on Lightspeed; the
-       RMS "Main Terminal" moved to Eddy's Jewelers. Luna Azul's own setting
-       must drop that reader (its lane — the Session 95 handoff).
-    4. Change the secrets readable until 0177 (Session 94 list) + the Twilio
-       token now also on the real shop.
-    5. Code-check decisions still open: #3 roles + RLS write policies
-       (rule 1), #5 online-store hold cap, #6 team invites, #7 voice intake
-       creates the customer early, #8 tag cost-code word.
-    6. Layaway 9701: Eddy took $100 cash in Sol Pawn (real) — record it in
-       Lightspeed too; the next import flags it, as expected.
+    1. Cutover follow-ups above + xPawn's own LeadsOnline upload OFF +
+       hold_imported_loan_messages off when ready.
+    2. May-June 2026: 19 candidate tickets to look up on the LeadsOnline
+       site (were they ever uploaded?) before any late report.
+    3. L-000010 + L-000029: two $1.00 "card machine" payments recorded with
+       NO card charged (Session 96) — void the visit?
+    4. Twilio: Luna Azul's account still on the real shop TEMPORARILY (rule
+       17 OPEN EXCEPTION); A2P draft from Session 96 (scratchpad path in
+       the history log item 820 / old OPEN 2 — copy it somewhere durable).
+    5. The Lightspeed reader stays on Lightspeed; Luna Azul must drop the
+       RMS reader (its lane).
+    6. Change the secrets readable until 0177 + the Twilio token.
+    7. RLS write policies on loans / loan_events / inventory_items (rule 1,
+       needs Eddy) — permissions now gate the APP, not the API.
+    8. Layaway 9701: record Eddy's $100 cash in Lightspeed too.
+    9. scripts/tmp-late/ (untracked, the late-report scratch scripts) — can
+       be deleted.
     The rest is in PENDING.
 
 
@@ -1561,12 +1560,92 @@ sessions are there.)
        real event (exact once OK; wrong amount / twice / imported refused).
        voidablePaymentId removed (only tests used it).
 
+--- Session 97 (2026-12-02 -> 2026-12-03) — Cutover day: LeadsOnline Production + late reports; registers; roles & permissions; layaway move ---
+
+  827. PLAN: ONE-CART CHECKOUT (ae49b93, doc only)
+       Written plan for paying pawn + sale + repair + layaway in one visit.
+       Not built.
+  828. ENVELOPE NUMBER ON REPAIRS, REQUIRED ON LAYAWAYS (patches/0188, e031aba)
+       repair_tickets.tracking_number; one counter 'envelope' for both
+       (envelope_number_next, 0001-9999, skips open ones); EnvelopeNumberAsk
+       on submit. Thermal receipts print each payment's date and are sized
+       so column 40 is never cut (THERMAL_FONT_COLUMNS_EM). Rule 47.
+  829. REGISTERS: A DRAWER PER REGISTER (patches/0189, c8013b3)
+       Eddy: one register for POS, one for pawns. registers + cash sources
+       (registers_save, SOURCE_LINES), one open session per register,
+       requireOpenRegister on sale / pawn / buy actions, Lightspeed-style
+       close (by denomination, every tender, Over / Short, closure #),
+       printed close (thermal + Letter). Eddy's Jewelers: POS = pos + repair
+       + consignment, Pawn = pawn + buys + vendor. Rule 24.
+  830. SALE HISTORY: PAYMENT COLUMN (f5426e9)
+       /pos/sales shows "Cash + Card" per sale (tooltip with amounts).
+       paymentMethodLabel (src/lib/pos/payment-method-label.ts) is the ONE
+       payment-type label; CARD_TOOK_MONEY exported from drawer-cash.ts.
+  831. CUTOVER: LEADSONLINE PRODUCTION (9007dc7, no code)
+       Eddy entered the production store 83403 login; Test login passed;
+       "we're switching today". Reply to Steve McCunn drafted. Rule 34.
+  832. [CRITICAL] XPAWN NEVER UPLOADED SOME TICKETS (patches/0190, 98c1341)
+       xPawn stopped uploading after 11/17. Imported tickets carry no
+       compliance row (rule 22), so the nightly job could not send them.
+       Built Settings > LeadsOnline > "Report tickets the old system missed":
+       lateReportState / parseTicketNumbers / importedClerk (tested),
+       writeLateReports writes the pawn_intake row after the fact
+       (occurred_at = loan.created_at), then sends. Unique index: one
+       intake row per ticket. 15665 + 15666 sent to Production and ACCEPTED.
+       8 days with no pawns sent as No Transactions. 12/2 left for the final
+       xPawn import; 12/3 left to the nightly job.
+  833. NEW SALE: ITEM MAGNIFIER (265d351)
+       Magnifier on an inventory line → CartItemInfoDialog: description,
+       cost (only with pos.see_cost), date added, vendor / source, sold
+       before, qty available (cartItemInfoAction). inventorySourceLabel
+       shared.
+  834. NEW SALE: TAX-EXEMPT REASON BESIDE THE CHECKBOX (ea86a8e)
+  835. ROLES & PERMISSIONS (patches/0191, add91cd)
+       Modeled on Luna Azul's role tree + per-person extras. PERMISSIONS
+       catalog in code (~65 keys, groups, defaults = who could before,
+       grant any | manager), shop_roles built on a base role (RLS still
+       reads user_tenants.role), user_tenants.extra_permissions,
+       catalog_version so new keys reach old roles. requirePermission /
+       hasPermission / ctx.can / useCan. Settings > Roles (PermissionTree),
+       Team > "What they can do". ~150 role checks converted (agents,
+       reviewed); owner-only powers stay owner checks. Test: standard
+       defaults == the old role lists. Rule 56.
+  836. TEAM: ADD A MEMBER BY HAND (631e099)
+       Invite takes "how": link | password. A new account is created with
+       email_confirm + the typed first password (8-72); an EXISTING account
+       is never given a new password.
+  837. LAYAWAY: CANCEL AND MOVE PAYMENTS (patches/0192-0193, 1b86ca7)
+       Eddy's case: a customer with 2 layaways drops one; its payments move
+       to the other, sometimes less a fee. layaway_cancel_move(): fee
+       (pre-filled from cancellation_fee_pct, editable), moved = paid − fee
+       up to what the other owes, the rest refunded in cash. Payment type
+       'layaway_credit' (not a drawer tender, only under app.layaway_move,
+       never voidable); moved_layaway_id links both rows. planLayawayMove
+       (tested). Permission: pos.layaway_cancel. Rule 47.
+  838. RULE: EVERY NEW FEATURE NAMES ITS PERMISSION (72c98c0)
+       Eddy: "everything now needs a role". CLAUDE.md rule 56 bullet +
+       STANDING FACTS block.
+  839. [BUG] SED / PERL EDITS GARBLED FILES (fixed before commit)
+       perl s|..\|..| treats \| as alternation → team/actions.ts and
+       team/page.tsx garbled; a sed i18n rename hit other 'open' keys. Both
+       restored. Lesson: no | delimiter, prefer the Edit tool.
+  840. SQL LESSONS (0191-0193)
+       A CHECK cannot hold a subquery (IMMUTABLE helper instead); a trigger
+       shared by two tables cannot read a column only one has (nest the IF);
+       compliance_log has event_type; tenant_counters = counter_name /
+       last_value.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    SESSION 96 FIRST — the live tries in the resume block's RESUME POINT
+    SESSION 97 FIRST — the cutover follow-ups in the resume block's
+    RESUME POINT (final xPawn import, 12/2 No Transactions, xPawn buys,
+    buy counter), then live tries: Settings > Roles, Team extras, add
+    member by hand, layaway cancel-and-move (TEST shop), item magnifier,
+    two-register close.
+    SESSION 96 NEXT — the live tries in the resume block's RESUME POINT
     (pawn payment on the reader, both Pay togethers on the reader, Void free
     time on 15455, the thermal balance), then "Set up again" in Settings >
     Card reader, then OPEN 1 (L-000010 / L-000029 never charged).
