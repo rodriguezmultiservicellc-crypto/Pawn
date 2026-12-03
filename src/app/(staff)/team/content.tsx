@@ -136,6 +136,10 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
     {},
   )
   const [copied, setCopied] = useState(false)
+  // Send an invite link, or set the first password now (no link).
+  const [how, setHow] = useState<'link' | 'password'>('link')
+  const [showPw, setShowPw] = useState(false)
+  const tt = t.team
   useEffect(() => {
     if (!copied) return
     const id = setTimeout(() => setCopied(false), 2000)
@@ -158,6 +162,22 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
       </legend>
 
       <form action={formAction} className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-12">
+        <fieldset className="md:col-span-12 flex flex-wrap items-center gap-2">
+          <legend className="sr-only">{tt.howLabel}</legend>
+          <span className="mr-1 text-sm font-medium text-foreground">{tt.howLabel}</span>
+          {([['link', tt.howLink], ['password', tt.howPassword]] as const).map(([v, label]) => (
+            <label
+              key={v}
+              className={`inline-flex h-9 cursor-pointer items-center rounded-full border px-3 text-sm font-semibold ${
+                how === v ? 'border-navy bg-navy text-white' : 'border-border bg-card text-foreground hover:border-blue'
+              }`}
+            >
+              <input type="radio" name="how" value={v} checked={how === v} onChange={() => setHow(v)} className="sr-only" />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+
         <label className="md:col-span-4 block space-y-1">
           <span className="text-sm font-medium text-foreground">Email *</span>
           <input
@@ -202,6 +222,38 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
           ) : null}
         </label>
 
+        {how === 'password' ? (
+          <label className="md:col-span-10 block space-y-1">
+            <span className="text-sm font-medium text-foreground">{tt.password} *</span>
+            <span className="flex gap-2">
+              <input
+                type={showPw ? 'text' : 'password'}
+                name="password"
+                required
+                minLength={8}
+                maxLength={72}
+                autoComplete="new-password"
+                className="block w-full rounded-md border border-border bg-card px-3 py-2 font-mono text-sm text-foreground focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPw((x) => !x)}
+                aria-pressed={showPw}
+                className="shrink-0 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground hover:bg-background"
+              >
+                {tt.showPassword}
+              </button>
+            </span>
+            {state.fieldErrors?.password ? (
+              <span className="block text-xs text-danger">
+                {(tt.errors as Record<string, string>)[state.fieldErrors.password] ?? state.fieldErrors.password}
+              </span>
+            ) : (
+              <span className="block text-xs text-muted">{tt.passwordHelp}</span>
+            )}
+          </label>
+        ) : null}
+
         <div className="md:col-span-2 flex items-end">
           <button
             type="submit"
@@ -209,7 +261,7 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
             className="inline-flex w-full items-center justify-center gap-1 rounded-md bg-gold px-3 py-2 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50"
           >
             <PaperPlaneTilt size={14} weight="bold" />
-            {pending ? 'Inviting…' : 'Send invite'}
+            {how === 'password' ? (pending ? tt.adding : tt.addNow) : pending ? 'Inviting…' : 'Send invite'}
           </button>
         </div>
       </form>
@@ -217,7 +269,7 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
       {state.error ? (
         <div className="mt-3 flex items-start gap-2 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           <Warning size={14} weight="bold" />
-          <span>{translateInviteError(state.error)}</span>
+          <span>{(tt.errors as Record<string, string>)[state.error] ?? translateInviteError(state.error)}</span>
         </div>
       ) : null}
 
@@ -248,6 +300,16 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
         </div>
       ) : null}
 
+      {state.ok && state.delivered === 'password' ? (
+        <div className="mt-3 rounded-md border border-success/30 bg-success/5 p-3" role="status">
+          <div className="flex items-start gap-2 text-sm font-medium text-success">
+            <CheckCircle size={14} weight="bold" />
+            <span>{tt.passwordAddedTitle}</span>
+          </div>
+          <p className="mt-1 text-xs text-foreground">{tt.passwordAddedBody}</p>
+        </div>
+      ) : null}
+
       {state.ok && state.delivered === 'existing' ? (
         <div
           className="mt-3 rounded-md border border-success/30 bg-success/5 p-3"
@@ -260,6 +322,7 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
           <p className="mt-1 text-xs text-foreground">
             {t.team.inviteExistingBody}
           </p>
+          {how === 'password' ? <p className="mt-1 text-xs font-semibold text-foreground">{tt.passwordExistingNote}</p> : null}
         </div>
       ) : null}
 

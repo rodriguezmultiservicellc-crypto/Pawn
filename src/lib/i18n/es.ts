@@ -7573,6 +7573,22 @@ export const es: Dictionary = {
       'Ese correo ya tiene una cuenta, así que no se creó un enlace de invitación. La persona inicia sesión como siempre y verá esta tienda en su selector de tiendas.',
     inviteNewHelp:
       'La persona abre el enlace, crea su contraseña y llega al panel. El enlace funciona una sola vez.',
+    // Agregar a mano: el dueño pone la primera contraseña (2026-12-03).
+    howLabel: 'Cómo entra',
+    howLink: 'Enviar un enlace de invitación',
+    howPassword: 'Poner una contraseña ahora',
+    password: 'Contraseña',
+    passwordHelp: 'Al menos 8 caracteres. Dásela en persona; la puede cambiar en su cuenta.',
+    showPassword: 'Mostrar',
+    addNow: 'Agregar',
+    adding: 'Agregando…',
+    passwordAddedTitle: 'Cuenta creada.',
+    passwordAddedBody: 'Ya puede iniciar sesión con este correo y la contraseña que pusiste.',
+    passwordExistingNote: 'Ese correo ya tenía una cuenta: se agregó a esta tienda y su contraseña NO se cambió.',
+    errors: {
+      password_short: 'La contraseña necesita al menos 8 caracteres.',
+      auth_create_failed: 'No se pudo crear la cuenta. Intenta de nuevo.',
+    },
   },
   // Servicio web de LeadsOnline (patches/0123): acceso de la API, prueba,
   // lista Do Not Buy y envío de boletos del informe policial.

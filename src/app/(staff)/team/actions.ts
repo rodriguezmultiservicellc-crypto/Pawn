@@ -47,7 +47,7 @@ export type InviteState = {
   manualLink?: string | null
   /** 'existing' = the email already had an account: it was added to this
    *  shop and no link exists. */
-  delivered?: 'email' | 'manual' | 'existing'
+  delivered?: 'email' | 'manual' | 'existing' | 'password'
 }
 
 export async function inviteTeamMemberAction(
@@ -78,6 +78,15 @@ export async function inviteTeamMemberAction(
   }
   const v = parsed.data
   const email = v.email.toLowerCase()
+  // "Set a password now" (2026-12-03): the owner types the first password and
+  // the account is ready at once — no link. Only for a NEW account: an email
+  // that already has one is added to the shop and its password is never
+  // touched (setting it would be taking over someone else's login).
+  const how = formData.get('how') === 'password' ? 'password' : 'link'
+  const password = String(formData.get('password') ?? '')
+  if (how === 'password' && (password.length < 8 || password.length > 72)) {
+    return { fieldErrors: { password: 'password_short' } }
+  }
   const choice = await resolveRoleChoice(ctx.tenantId, v.role)
   if (!choice.ok) return { fieldErrors: { role: choice.error } }
 
@@ -101,7 +110,19 @@ export async function inviteTeamMemberAction(
   let actionLink: string | null = null
   const isExistingAccount = existing.userId !== null
 
-  if (!isExistingAccount) {
+  if (!isExistingAccount && how === 'password') {
+    const { data, error } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: v.full_name ? { full_name: v.full_name } : undefined,
+    })
+    if (error || !data.user) {
+      console.error('[team.invite] createUser error', error?.message)
+      return { error: 'auth_create_failed' }
+    }
+    userIdNew = data.user.id
+  } else if (!isExistingAccount) {
     type GenLinkResp = {
       data?: { properties?: { action_link?: string }; user?: { id?: string } }
       error?: { message?: string } | null
@@ -177,6 +198,8 @@ export async function inviteTeamMemberAction(
       role: choice.role,
       shop_role_id: choice.shopRoleId,
       existing_account: isExistingAccount,
+      // How a NEW account got in; the password itself is never logged.
+      method: isExistingAccount ? 'existing' : how,
     },
   })
 
@@ -185,6 +208,7 @@ export async function inviteTeamMemberAction(
     // Added to the shop; they sign in the way they already do. No link.
     return { ok: true, delivered: 'existing', manualLink: null }
   }
+  if (how === 'password') return { ok: true, delivered: 'password', manualLink: null }
   return {
     ok: true,
     delivered: 'manual', // platform-side staff invites email is out of scope for v1

@@ -7575,6 +7575,22 @@ export const en = {
       'That email already has an account, so no invite link was created. They sign in the way they already do and will see this shop in their shop switcher.',
     inviteNewHelp:
       'They click the link, set a password, and land on the dashboard. The link works once.',
+    // Add a member by hand: the owner sets the first password (2026-12-03).
+    howLabel: 'How they get in',
+    howLink: 'Send an invite link',
+    howPassword: 'Set a password now',
+    password: 'Password',
+    passwordHelp: 'At least 8 characters. Give it to them in person; they can change it under their account.',
+    showPassword: 'Show',
+    addNow: 'Add member',
+    adding: 'Adding…',
+    passwordAddedTitle: 'Account created.',
+    passwordAddedBody: 'They can sign in now with this email and the password you set.',
+    passwordExistingNote: 'That email already had an account: it was added to this shop and its password was NOT changed.',
+    errors: {
+      password_short: 'The password needs at least 8 characters.',
+      auth_create_failed: 'Could not create the account. Try again.',
+    },
   },
   // LeadsOnline web service (patches/0123): the API login, a login test,
   // the Do Not Buy check, and sending police-report tickets.
