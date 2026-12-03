@@ -12,13 +12,13 @@
  *   1. getCtx() — must be authenticated.
  *   2. Resolve the inventory item to discover its tenant (via admin —
  *      keeps tenant lookup uniform with the receipt page itself).
- *   3. requireRoleInTenant() — staff role at the resolved tenant.
+ *   3. requirePermission('buys.write') at the resolved tenant.
  *   4. Render the PDF.
  *   5. Audit-log the render.
  */
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { renderBuyReceiptPdf } from '@/lib/pdf/render-buy-receipt'
@@ -28,12 +28,6 @@ import { loadTenantRules } from '@/lib/jurisdictions/load'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-const STAFF_BUY_ROLES = [
-  'owner',
-  'manager',
-  'pawn_clerk',
-  'chain_admin',
-] as const
 
 export async function GET(
   req: Request,
@@ -65,7 +59,7 @@ export async function GET(
   }
 
   // Role gate at the resolved tenant.
-  const { userId } = await requireRoleInTenant(item.tenant_id, STAFF_BUY_ROLES)
+  const { userId } = await requirePermission(item.tenant_id, 'buys.write')
 
   const onForm = (await loadTenantRules(admin, item.tenant_id)).jurisdiction?.purchase_on_form === true
   let pdf: { buffer: Buffer; receiptNumber: string }

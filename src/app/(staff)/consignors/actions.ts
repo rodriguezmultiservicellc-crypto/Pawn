@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import {
@@ -18,13 +18,10 @@ import {
 } from '@/lib/consignment/payables'
 import type { PaymentMethod } from '@/types/database-aliases'
 
-/**
- * Consignor records carry financial terms — the commission split the shop
- * will hold back from someone else's property. That is a manager decision,
- * not a clerk one, so writing them needs manager+.
- */
-const MANAGE_ROLES = ['owner', 'manager', 'chain_admin'] as const
-const STAFF_ROLES = ['owner', 'manager', 'pawn_clerk', 'chain_admin'] as const
+// Consignor records carry financial terms — the commission split the shop
+// will hold back from someone else's property. That is a manager decision,
+// not a clerk one, so writing them needs 'inventory.consignors_manage'
+// (manager by default); returning a consigned item, 'inventory.consignment'.
 
 export type ConsignorFormState = {
   error?: string
@@ -82,9 +79,9 @@ export async function createConsignorAction(
   }
   const v = parsed.data
 
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     ctx.tenantId,
-    MANAGE_ROLES,
+    'inventory.consignors_manage',
   )
   if (!(await isConsignmentEnabled(createAdminClient(), ctx.tenantId))) {
     return { error: 'consignment_disabled', values: echo }
@@ -167,9 +164,9 @@ export async function updateConsignorAction(
   }
   const v = parsed.data
 
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     ctx.tenantId,
-    MANAGE_ROLES,
+    'inventory.consignors_manage',
   )
 
   const { data: updated, error } = await supabase
@@ -238,7 +235,7 @@ export async function payOutConsignorAction(
   if (!parsed.success) return { error: 'validation_failed' }
   const v = parsed.data
 
-  const { userId } = await requireRoleInTenant(ctx.tenantId, MANAGE_ROLES)
+  const { userId } = await requirePermission(ctx.tenantId, 'inventory.consignors_manage')
 
   const result = await payOutConsignor({
     admin: createAdminClient(),
@@ -295,9 +292,9 @@ export async function returnConsignedItemAction(
   if (!parsed.success) return { error: 'validation_failed' }
   const v = parsed.data
 
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     ctx.tenantId,
-    STAFF_ROLES,
+    'inventory.consignment',
   )
 
   const { data: item } = await supabase

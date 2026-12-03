@@ -4,17 +4,10 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { rejectTransferSchema } from '@/lib/validations/transfer'
 import { logAudit } from '@/lib/audit'
 import type { TransferStatus } from '@/types/database-aliases'
-
-const STAFF_ROLES = [
-  'owner',
-  'chain_admin',
-  'manager',
-  'pawn_clerk',
-] as const
 
 type LoadedTransfer = {
   id: string
@@ -85,7 +78,7 @@ export async function acceptTransferAction(
   // The acting staff must be at the active shop — checked BEFORE the
   // service-role read below. The transfer must name that shop as its
   // destination (to_tenant_id), tested right after.
-  const { userId } = await requireRoleInTenant(ctx.tenantId, STAFF_ROLES)
+  const { userId } = await requirePermission(ctx.tenantId, 'inventory.transfer')
 
   const loaded = await loadTransfer(transferId)
   if (!loaded) return { error: 'not_found' }
@@ -214,7 +207,7 @@ export async function rejectTransferAction(
 
   // Role check at the active shop BEFORE the service-role read; the
   // transfer must name that shop as its destination, tested right after.
-  const { userId } = await requireRoleInTenant(ctx.tenantId, STAFF_ROLES)
+  const { userId } = await requirePermission(ctx.tenantId, 'inventory.transfer')
 
   const loaded = await loadTransfer(transferId)
   if (!loaded) return { error: 'not_found' }
@@ -311,7 +304,7 @@ export async function cancelTransferAction(
 
   // Role check at the active shop BEFORE the service-role read; the
   // transfer must name that shop as its origin, tested right after.
-  const { userId } = await requireRoleInTenant(ctx.tenantId, STAFF_ROLES)
+  const { userId } = await requirePermission(ctx.tenantId, 'inventory.transfer')
 
   const loaded = await loadTransfer(transferId)
   if (!loaded) return { error: 'not_found' }

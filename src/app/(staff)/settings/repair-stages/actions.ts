@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import type { RepairStatus } from '@/types/database-aliases'
@@ -13,13 +13,11 @@ import type { RepairStatus } from '@/types/database-aliases'
  * /settings/repair-stages — per-service-type customer-facing stages
  * (patches/0061) and the "text when ready" switch.
  *
- * Owner / chain_admin / manager only. Writes go through the admin client
+ * Permission 'settings.repair_stages' (managers by default). Writes go through the admin client
  * so the reorder can run as a controlled two-pass update (the UNIQUE
  * (tenant, service_type, sort_order) index would otherwise bounce a swap
  * mid-way); RLS on repair_stages carries the same role set.
  */
-
-const ROLES = ['owner', 'chain_admin', 'manager'] as const
 
 // The service-type / status lists themselves live in lib/repair/stages.ts
 // (a 'use server' module may only export async functions).
@@ -75,7 +73,7 @@ export async function saveRepairStagesAction(
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [...ROLES])
+  const { userId } = await requirePermission(ctx.tenantId, 'settings.repair_stages')
   const tenantId = ctx.tenantId
 
   const typeParsed = serviceTypeSchema.safeParse(formData.get('service_type'))
@@ -230,7 +228,7 @@ export async function resetRepairStagesAction(
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [...ROLES])
+  const { userId } = await requirePermission(ctx.tenantId, 'settings.repair_stages')
 
   const typeParsed = serviceTypeSchema.safeParse(formData.get('service_type'))
   if (!typeParsed.success) return { error: 'invalid' }
@@ -271,7 +269,7 @@ export async function saveLaborRateAction(
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [...ROLES])
+  const { userId } = await requirePermission(ctx.tenantId, 'settings.repair_stages')
 
   const raw = String(formData.get('repair_labor_rate') ?? '').trim()
   let rate: number | null = null
@@ -311,7 +309,7 @@ export async function saveRepairNotifyAction(
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [...ROLES])
+  const { userId } = await requirePermission(ctx.tenantId, 'settings.repair_stages')
 
   const enabled = formData.get('repair_ready_auto_notify') === 'on'
   const admin = createAdminClient()

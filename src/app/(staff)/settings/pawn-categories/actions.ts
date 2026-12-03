@@ -4,12 +4,10 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission, requireRoleInTenant } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { SUPPORTED_ICONS } from '@/components/pawn/CategoryPicker'
-
-const ROLES = ['owner', 'chain_admin', 'manager'] as const
 
 const slugSchema = z
   .string()
@@ -74,7 +72,7 @@ export async function saveCategoryAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [...ROLES])
+  const { userId } = await requirePermission(ctx.tenantId, 'settings.pawn_categories')
 
   const id = String(formData.get('id') ?? '').trim()
   const parsed = categorySchema.safeParse({
@@ -181,7 +179,7 @@ export async function deactivateCategoryAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [...ROLES])
+  const { userId } = await requirePermission(ctx.tenantId, 'settings.pawn_categories')
 
   const id = String(formData.get('id') ?? '').trim()
   if (!id) return { error: 'invalid' }

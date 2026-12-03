@@ -9,26 +9,20 @@
  * Gate stack:
  *   1. getCtx() — must be authenticated.
  *   2. Look up the loan (RLS scopes by tenant; no row = 404).
- *   3. requireRoleInTenant() — staff role at the loan's tenant.
+ *   3. requirePermission('pawn.tickets') at the loan's tenant.
  *   4. Build the PDF via render-loan-ticket.
  *   5. Audit-log a 'print' event.
  *   6. Return application/pdf with Content-Disposition: inline.
  */
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { renderLoanTicketPdf } from '@/lib/pdf/render-loan-ticket'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-const STAFF_LOAN_ROLES = [
-  'owner',
-  'manager',
-  'pawn_clerk',
-  'chain_admin',
-] as const
 
 export async function GET(
   req: Request,
@@ -59,10 +53,7 @@ export async function GET(
   }
 
   // Role gate at the resolved tenant.
-  const { supabase, userId } = await requireRoleInTenant(
-    loan.tenant_id,
-    STAFF_LOAN_ROLES,
-  )
+  const { supabase, userId } = await requirePermission(loan.tenant_id, 'pawn.tickets')
 
   let pdf: { buffer: Buffer; ticketNumber: string }
   try {

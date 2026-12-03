@@ -14,6 +14,7 @@ import { I18nProvider, useI18n } from '@/lib/i18n/context'
 import { getDictionary, type Language } from '@/lib/i18n/config'
 import { Sidebar } from '@/components/layout/Sidebar'
 import type { TenantRole, TenantType } from '@/types/database-aliases'
+import { effectivePermissions } from '@/lib/permissions/effective'
 import {
   MENU_LINKS,
   menuLinkModuleOn,
@@ -94,6 +95,12 @@ export function MenuEditor({
   const [pending, start] = useTransition()
   const [previewRole, setPreviewRole] = useState<TenantRole>('owner')
   const [previewLang, setPreviewLang] = useState<Language>(lang)
+  // The menu "as" a role shows what that STANDARD role may do (patches/0191):
+  // its default permissions; owner / chain_admin = everything.
+  const previewPermissions = useMemo(
+    () => [...effectivePermissions({ role: previewRole, stored: null, extras: [] })],
+    [previewRole],
+  )
 
   const layout: MenuLayout = useMemo(() => ({ v: 1, blocks, labels }), [blocks, labels])
   const dirty = snapshot(hidden, blocks, labels) !== saved
@@ -479,6 +486,7 @@ export function MenuEditor({
             preview
             modules={modules}
             tenantRole={previewRole}
+            permissions={previewPermissions}
             tenant={previewTenant}
             consignmentEnabled={consignmentEnabled}
             hiddenLinks={[...hidden]}

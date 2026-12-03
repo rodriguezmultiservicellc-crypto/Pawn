@@ -4,8 +4,6 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import RepairStagesContent, { type StageEditRow, type StagesByTypeView } from './content'
 import type { RepairStatus, ServiceType } from '@/types/database-aliases'
 
-const SETTINGS_ROLES = new Set(['owner', 'chain_admin', 'manager'])
-
 /**
  * /settings/repair-stages — the customer-facing stages per service type
  * (patches/0061) and the "text the customer when ready" switch.
@@ -14,7 +12,7 @@ export default async function RepairStagesPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !SETTINGS_ROLES.has(ctx.tenantRole)) {
+  if (!ctx.can('settings.repair_stages')) {
     redirect('/dashboard')
   }
 

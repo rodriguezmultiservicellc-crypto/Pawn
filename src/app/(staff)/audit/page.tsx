@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import AuditContent, { type AuditEvent, type FacetUser } from './content'
 
 const PAGE_SIZE = 50
@@ -23,7 +23,7 @@ export default async function AuditPage(props: { searchParams: SearchParams }) {
 
   // Owners + managers + chain_admins (for HQ users browsing a child shop).
   // pawn_clerk / repair_tech / appraiser don't see this page.
-  await requireRoleInTenant(ctx.tenantId, ['owner', 'manager', 'chain_admin'])
+  await requirePermission(ctx.tenantId, 'reports.audit')
 
   const params = await props.searchParams
   const q = (params.q ?? '').trim()

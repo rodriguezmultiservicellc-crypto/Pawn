@@ -3,18 +3,15 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import TeamContent, { type TeamMemberRow } from './content'
 import type { TenantRole } from '@/types/database-aliases'
+import { loadShopRoles } from '@/lib/permissions/roles-server'
+import { isBaseRole, isPermissionKey } from '@/lib/permissions/catalog'
 
-const TEAM_VIEW_ROLES = new Set<TenantRole>([
-  'owner',
-  'chain_admin',
-  'manager',
-])
 const TEAM_MANAGE_ROLES = new Set<TenantRole>(['owner', 'chain_admin'])
 
 /**
  * /team — list staff at the active tenant + invite/remove flow.
  *
- * Read access: owner / chain_admin / manager.
+ * Read access: the 'team.view' permission (manager by default; patches/0191).
  * Write access (invite, role change, deactivate): owner / chain_admin
  * only — managers can SEE who's on the team but can't change roles
  * or revoke. The page passes a `canManage` prop so the UI hides the
@@ -24,7 +21,7 @@ export default async function TeamPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !TEAM_VIEW_ROLES.has(ctx.tenantRole)) {
+  if (!ctx.tenantRole || !ctx.can('team.view')) {
     redirect('/dashboard')
   }
   const canManage = TEAM_MANAGE_ROLES.has(ctx.tenantRole)
@@ -36,7 +33,7 @@ export default async function TeamPage() {
   const { data: members } = await admin
     .from('user_tenants')
     .select(
-      'id, user_id, role, is_active, created_at',
+      'id, user_id, role, is_active, created_at, shop_role_id, extra_permissions',
     )
     .eq('tenant_id', ctx.tenantId)
     .order('created_at', { ascending: true })
@@ -91,6 +88,8 @@ export default async function TeamPage() {
       email: auth?.email ?? null,
       fullName: profile?.full_name ?? null,
       role: m.role as TenantRole,
+      roleChoice: m.shop_role_id ? `shop:${m.shop_role_id}` : isBaseRole(m.role) ? `base:${m.role}` : m.role,
+      extras: (m.extra_permissions ?? []).filter(isPermissionKey),
       isActive: m.is_active,
       lastSignInAt: auth?.lastSignInAt ?? null,
       memberSince: m.created_at,
@@ -98,8 +97,12 @@ export default async function TeamPage() {
     }
   })
 
+  // Its roles, for the Role picker and "What they can do" (patches/0191).
+  const roles = await loadShopRoles(ctx.tenantId)
+
   return (
     <TeamContent
+      roles={roles}
       tenantId={ctx.tenantId}
       members={rows}
       canManage={canManage}

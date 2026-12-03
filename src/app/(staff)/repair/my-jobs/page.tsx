@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { REPAIR_PHOTOS_BUCKET, getSignedUrls } from '@/lib/supabase/storage'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { daysBetween } from '@/lib/pawn/math'
@@ -9,13 +9,9 @@ import { loadTechnicianOptions } from '@/lib/repair/technicians'
 import { loadPartPickerOptions } from '@/lib/repair/part-options'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loadHoldings, loadMaterialUses } from '@/lib/repair/bench-materials-server'
-import type { RepairStatus, TenantRole } from '@/types/database-aliases'
+import type { RepairStatus } from '@/types/database-aliases'
 import MyJobsContent, { type MyJobView } from './content'
 
-/** Who works the bench. */
-const TECH_ROLES = new Set<TenantRole>(['owner', 'manager', 'repair_tech', 'chain_admin'])
-/** Who may look at another technician's jobs (read only). */
-const LEAD_ROLES = new Set<TenantRole>(['owner', 'manager', 'chain_admin'])
 /** A job on the bench: assigned to the tech and being worked. */
 const BENCH_STATUSES: RepairStatus[] = ['assigned', 'in_progress', 'needs_parts', 'tech_qa']
 const CLOSED: ReadonlySet<string> = new Set(['picked_up', 'abandoned', 'voided'])
@@ -34,10 +30,10 @@ export default async function MyJobsPage(props: {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId || !ctx.userId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !TECH_ROLES.has(ctx.tenantRole)) redirect('/repair')
+  if (!ctx.can('repair.bench')) redirect('/repair')
   const tenantId = ctx.tenantId
   // Guard before the service-role reads of bench materials (rule 10).
-  await requireRoleInTenant(tenantId, [...TECH_ROLES])
+  await requirePermission(tenantId, 'repair.bench')
 
   const { data: tenant } = await ctx.supabase
     .from('tenants')
@@ -47,7 +43,8 @@ export default async function MyJobsPage(props: {
   if (!tenant?.has_repair) redirect('/dashboard')
   const shopToday = todayInTimezone(tenant.timezone)
 
-  const canSeeOthers = LEAD_ROLES.has(ctx.tenantRole)
+  // Who may look at another technician's jobs (read only).
+  const canSeeOthers = ctx.can('repair.manage')
   const technicians = canSeeOthers ? await loadTechnicianOptions(ctx.supabase, tenantId) : []
   const { tech } = await props.searchParams
   const techId =

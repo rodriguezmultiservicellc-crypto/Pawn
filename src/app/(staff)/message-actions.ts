@@ -10,12 +10,12 @@
 
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant, requireStaff } from '@/lib/supabase/guards'
+import { requirePermission, requireStaff } from '@/lib/supabase/guards'
 import { loadTextConsent, type TextConsentView } from '@/lib/comms/messages-panel'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { HOLD_KINDS } from '@/lib/comms/holds-kind'
-import { CONSENT_SOURCES, HOLD_ROLES, TEXT_CONSENT_ROLES } from '@/lib/comms/message-roles'
+import { CONSENT_SOURCES, HOLD_PERMISSION, TEXT_CONSENT_PERMISSION } from '@/lib/comms/message-roles'
 
 /** t.messages.errors[code] */
 export type MessageActionResult = { ok: true } | { ok: false; error: 'invalid' | 'not_found' | 'no_phone' | 'failed' }
@@ -37,7 +37,7 @@ export async function setAutoMessagesAction(input: unknown): Promise<MessageActi
     const { data: tenant } = await ctx.supabase.from('tenants').select('has_pawn').eq('id', ctx.tenantId).maybeSingle()
     if (!tenant?.has_pawn) return { ok: false, error: 'not_found' }
   }
-  const { userId } = await requireRoleInTenant(ctx.tenantId, HOLD_ROLES[v.kind])
+  const { userId } = await requirePermission(ctx.tenantId, HOLD_PERMISSION[v.kind])
 
   const admin = createAdminClient()
   const { data, error } = await admin.rpc('auto_message_hold_set', {
@@ -87,7 +87,7 @@ export async function setTextConsentAction(input: unknown): Promise<MessageActio
   const v = parsed.data
   const ctx = await getCtx()
   if (!ctx?.tenantId) return { ok: false, error: 'not_found' }
-  const { userId } = await requireRoleInTenant(ctx.tenantId, TEXT_CONSENT_ROLES)
+  const { userId } = await requirePermission(ctx.tenantId, TEXT_CONSENT_PERMISSION)
 
   const admin = createAdminClient()
   const { data, error } = await admin.rpc('customer_text_consent_set', {

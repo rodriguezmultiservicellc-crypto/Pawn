@@ -1,24 +1,19 @@
-import type { TenantRole } from '@/types/database-aliases'
+import type { PermissionKey } from '@/lib/permissions/catalog'
 import type { HoldKind } from './holds-kind'
 
 /**
  * Who may stop / resume automatic messages on a transaction, and who may
- * record a customer's answer about texts (patches/0142). Appraisers and
- * portal clients only read.
+ * record a customer's answer about texts (patches/0142): the permission of
+ * the transaction's own module (patches/0191). Appraisers and portal clients
+ * only read.
  */
-export const HOLD_ROLES: Record<HoldKind, ReadonlyArray<TenantRole>> = {
-  loan: ['owner', 'chain_admin', 'manager', 'pawn_clerk'],
-  repair: ['owner', 'chain_admin', 'manager', 'pawn_clerk', 'repair_tech'],
-  layaway: ['owner', 'chain_admin', 'manager', 'pawn_clerk'],
+export const HOLD_PERMISSION: Record<HoldKind, PermissionKey> = {
+  loan: 'pawn.tickets',
+  repair: 'repair.tickets',
+  layaway: 'pos.sell',
 }
 
-export const TEXT_CONSENT_ROLES: ReadonlyArray<TenantRole> = [
-  'owner',
-  'chain_admin',
-  'manager',
-  'pawn_clerk',
-  'repair_tech',
-]
+export const TEXT_CONSENT_PERMISSION: PermissionKey = 'customers.text_consent'
 
 /** How the clerk got the answer. stop_reply / phone_changed are system-only. */
 export const CONSENT_SOURCES = ['signed', 'verbal', 'online'] as const

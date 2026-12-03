@@ -7,10 +7,8 @@
  * Not voidable: a reversal (or a cancellation refund — any negative row), a
  * payment already voided, an imported (Lightspeed) payment, an online
  * payment (refund it in Stripe), or anything on a layaway that is no longer
- * active. Owner / chain_admin / manager only (LAYAWAY_VOID_ROLES).
+ * active. Needs 'pos.layaway_void_payment' (patches/0191).
  */
-
-export const LAYAWAY_VOID_ROLES = ['owner', 'chain_admin', 'manager'] as const
 
 export type VoidablePaymentInput = {
   id: string

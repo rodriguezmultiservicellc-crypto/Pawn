@@ -68,12 +68,9 @@ export default async function RepairListPage(props: {
   if (isTech && !assignedToFilter && !showAll) {
     assignedToFilter = ctx.userId
   }
-  // Manager+ roles see the "Open board" button. Same membership the
+  // Who manages repairs sees the "Open board" button. Same permission the
   // /repair/board page enforces — keep the gate consistent.
-  const isManager =
-    ctx.tenantRole === 'owner' ||
-    ctx.tenantRole === 'manager' ||
-    ctx.tenantRole === 'chain_admin'
+  const isManager = ctx.can('repair.manage')
 
   // "Overdue" / "Due soon" count by the SHOP's calendar (rule 18), as the
   // ticket page does — the UTC date is already tomorrow after 7 PM Eastern.

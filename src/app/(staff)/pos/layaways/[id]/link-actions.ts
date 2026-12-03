@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { dispatchMessage } from '@/lib/comms/dispatch'
@@ -14,13 +14,11 @@ import type { CustomerLinkResult } from '@/components/comms/CustomerLinkPanel'
 
 /**
  * The customer page link of a layaway (/l/<token>, patches/0166) — the
- * layaway twin of the pawn ticket's link-actions. The roles that take layaway
- * payments; the link table has no staff policy, so it is written with the
+ * layaway twin of the pawn ticket's link-actions. Whoever takes layaway
+ * payments ('pos.sell'); the link table has no staff policy, so it is written with the
  * service role AFTER the role check (rule 10). Made the first time it is
  * copied, opened or sent.
  */
-
-const LAYAWAY_ROLES = ['owner', 'chain_admin', 'manager', 'pawn_clerk'] as const
 
 async function resolveLayaway(idRaw: unknown) {
   const parsed = z.string().uuid().safeParse(idRaw)
@@ -30,7 +28,7 @@ async function resolveLayaway(idRaw: unknown) {
   if (!ctx.tenantId) redirect('/no-tenant')
   const { data: tenant } = await ctx.supabase.from('tenants').select('has_retail').eq('id', ctx.tenantId).maybeSingle()
   if (!tenant?.has_retail) return null
-  const { userId } = await requireRoleInTenant(ctx.tenantId, LAYAWAY_ROLES)
+  const { userId } = await requirePermission(ctx.tenantId, 'pos.sell')
   const { data: lay } = await ctx.supabase
     .from('layaways')
     .select('id, tenant_id, customer_id, layaway_number')

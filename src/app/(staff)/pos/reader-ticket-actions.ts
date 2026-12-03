@@ -6,14 +6,15 @@
  * mode) simulate a tap. The charge is started by the ticket's own action
  * (startPaymentOnReaderAction / startLayawayPaymentOnReaderAction).
  *
- * Guard: the counter roles in the ACTIVE shop first, then the charge is read
- * with the service role filtered to that shop.
+ * Guard: a counter permission in the ACTIVE shop first ('pawn.tickets' or
+ * 'pos.sell'), then the charge is read with the service role filtered to that
+ * shop, then the permission of the charge's own kind: a pawn charge needs
+ * 'pawn.tickets', a layaway charge 'pos.sell' (patches/0191).
  */
 
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
 import type { TicketReaderPoll } from '@/lib/pos/reader-charge'
 import {
   cancelTicketReaderCharge,
@@ -24,7 +25,6 @@ import {
   type ReaderChargeRow,
 } from '@/lib/pos/reader-charges-server'
 
-const COUNTER_ROLES = ['owner', 'manager', 'pawn_clerk', 'chain_admin'] as const
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 async function guardedCharge(chargeId: string): Promise<{ row: ReaderChargeRow; userId: string } | null> {
@@ -32,9 +32,12 @@ async function guardedCharge(chargeId: string): Promise<{ row: ReaderChargeRow; 
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) return null
-  const { userId } = await requireRoleInTenant(ctx.tenantId, COUNTER_ROLES)
+  if (!ctx.can('pawn.tickets') && !ctx.can('pos.sell')) redirect('/no-tenant')
   const row = await loadReaderCharge(ctx.tenantId, chargeId)
-  return row ? { row, userId } : null
+  if (!row) return null
+  const isPawn = row.kind === 'loan_payment' || row.kind === 'loan_group_payment'
+  if (!ctx.can(isPawn ? 'pawn.tickets' : 'pos.sell')) return null
+  return { row, userId: ctx.userId }
 }
 
 function refresh(row: ReaderChargeRow) {

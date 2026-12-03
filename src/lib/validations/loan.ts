@@ -301,7 +301,7 @@ export const loanPaymentSchema = z
         .optional(),
     ),
     notes: optionalTrimmedString,
-    /** Owner / manager override: principal before interest (PRINCIPAL_FIRST_ROLES). */
+    /** Owner / manager override: principal before interest (permission 'pawn.principal_first'). */
     principal_first: z.preprocess((v) => v === true || v === '1' || v === 'true' || v === 'on', z.boolean()).default(false),
   })
   .superRefine((v, ctx) => {
@@ -317,12 +317,6 @@ export const loanPaymentSchema = z
 export type LoanPaymentInput = z.infer<typeof loanPaymentSchema>
 
 /** Most tickets one "Pay together" takes. */
-/**
- * Who may put a pawn payment on the principal before the interest owed
- * (Eddy, 2026-12-02: "override as manager or owner").
- */
-export const PRINCIPAL_FIRST_ROLES = ['owner', 'chain_admin', 'manager'] as const
-
 export const MAX_PAY_TOGETHER = 20
 
 // Several tickets of one customer paid in one visit (recordPaymentsAction).

@@ -21,7 +21,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import {
   allReceived,
@@ -35,12 +35,9 @@ import { sendToQaAction, stopTimerAction } from '../[id]/actions'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { materialErrorToken, parseScaleGrams } from '@/lib/repair/bench-materials'
 import { weighUse } from '@/lib/repair/bench-materials-server'
-import type { TenantRole } from '@/types/database-aliases'
 
 type Result = { ok?: boolean; error?: string }
 
-const TECH_ROLES: TenantRole[] = ['owner', 'manager', 'repair_tech', 'chain_admin']
-const LEAD_ROLES = new Set<TenantRole>(['owner', 'manager', 'chain_admin'])
 const CLOSED = new Set(['picked_up', 'abandoned', 'voided'])
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -51,7 +48,7 @@ async function loadJob(ticketId: string) {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, TECH_ROLES)
+  const { supabase, userId, permissions } = await requirePermission(ctx.tenantId, 'repair.bench')
   const tenantId = ctx.tenantId
   const { data: ticket } = await supabase
     .from('repair_tickets')
@@ -63,7 +60,7 @@ async function loadJob(ticketId: string) {
   if (!ticket) return { error: 'not_found' as const }
   if (ticket.is_locked || CLOSED.has(ticket.status)) return { error: 'ticket_closed' as const }
   // The technician on the job, or a lead.
-  const isLead = !!ctx.tenantRole && LEAD_ROLES.has(ctx.tenantRole)
+  const isLead = permissions.has('repair.manage')
   if (ticket.assigned_to !== userId && !isLead) {
     return { error: 'notAuthorized' as const }
   }
@@ -267,8 +264,8 @@ async function benchCaller() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { userId } = await requireRoleInTenant(ctx.tenantId, TECH_ROLES)
-  const isLead = !!ctx.tenantRole && LEAD_ROLES.has(ctx.tenantRole)
+  const { userId, permissions } = await requirePermission(ctx.tenantId, 'repair.bench')
+  const isLead = permissions.has('repair.manage')
   return { tenantId: ctx.tenantId, userId, isLead, admin: createAdminClient() }
 }
 

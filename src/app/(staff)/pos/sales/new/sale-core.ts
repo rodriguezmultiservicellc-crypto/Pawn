@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { saleCreateSchema, taxExemptionOf, type SaleCreateInput, type SaleItemInput } from '@/lib/validations/pos'
 import { logAudit } from '@/lib/audit'
 import { posErrorKey, saleCreate, type SaleLineInput } from '@/lib/pos/money'
@@ -15,8 +15,6 @@ import { requireOpenRegister } from '@/lib/pos/registers-server'
  * card machine) and Charge on the card reader (reader-actions.ts). NOT a
  * 'use server' module: these are helpers, not callable actions.
  */
-
-export const SALE_STAFF_ROLES = ['owner', 'manager', 'pawn_clerk', 'chain_admin'] as const
 
 export type IncomingItem = {
   inventory_item_id: string | null
@@ -51,7 +49,7 @@ export type CounterContext = {
   registerSessionId: string
 }
 
-/** Signed in, retail on, a counter role, and an open register — or the reason not. */
+/** Signed in, retail on, 'pos.sell', and an open register — or the reason not. */
 export async function counterContext(): Promise<{ ok: true; c: CounterContext } | { ok: false; error: string }> {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
@@ -61,7 +59,7 @@ export async function counterContext(): Promise<{ ok: true; c: CounterContext } 
   const { data: tenant } = await ctx.supabase.from('tenants').select('has_retail').eq('id', tenantId).maybeSingle()
   if (!tenant?.has_retail) return { ok: false, error: 'notAuthorized' }
 
-  const { supabase, userId } = await requireRoleInTenant(tenantId, SALE_STAFF_ROLES)
+  const { supabase, userId } = await requirePermission(tenantId, 'pos.sell')
 
   // Sales must be tied to the open session of the register that takes POS
   // money (patches/0189).

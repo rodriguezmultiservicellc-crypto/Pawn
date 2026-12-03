@@ -4,11 +4,9 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { upsertLoanDraft } from '@/lib/pawn/draft-handoff'
-
-const DRAFT_ROLES = ['owner', 'manager', 'pawn_clerk', 'chain_admin'] as const
 
 /**
  * Save (or update) a pawn-intake draft. The ONLY hard requirement is a
@@ -32,9 +30,7 @@ export async function saveLoanDraft(formData: FormData): Promise<void> {
     .maybeSingle()
   if (!tenant?.has_pawn) redirect('/dashboard')
 
-  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, [
-    ...DRAFT_ROLES,
-  ])
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'pawn.tickets')
   const tenantId = ctx.tenantId
 
   // One way to save a draft (lib/pawn/draft-handoff), shared with the QR
@@ -52,9 +48,7 @@ export async function deleteLoanDraft(formData: FormData): Promise<void> {
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
-  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, [
-    ...DRAFT_ROLES,
-  ])
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'pawn.tickets')
   const tenantId = ctx.tenantId
 
   const draftId = String(formData.get('draft_id') ?? '').trim()

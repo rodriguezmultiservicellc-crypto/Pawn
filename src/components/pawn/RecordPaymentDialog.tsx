@@ -61,7 +61,7 @@ export function RecordPaymentDialog({
   canPrincipalFirst = false,
 }: {
   loanId: string
-  /** Owner / manager (PRINCIPAL_FIRST_ROLES): may put the payment on the
+  /** Owner / manager (permission pawn.principal_first): may put the payment on the
    *  principal before the interest owed. The server checks again. */
   canPrincipalFirst?: boolean
   /** The shop's paired card reader, or null (patches/0184). */

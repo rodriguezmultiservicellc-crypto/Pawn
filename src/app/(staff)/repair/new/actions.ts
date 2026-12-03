@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { repairTicketCreateSchema } from '@/lib/validations/repair'
 import {
   deriveItemDescription,
@@ -19,14 +19,6 @@ export type CreateRepairTicketState = {
   error?: string
   fieldErrors?: Record<string, string>
 }
-
-const STAFF_REPAIR_ROLES = [
-  'owner',
-  'manager',
-  'pawn_clerk',
-  'repair_tech',
-  'chain_admin',
-] as const
 
 /** Pull `stones[<n>][<field>]` style entries out of FormData. */
 function readStoneRows(fd: FormData) {
@@ -101,9 +93,9 @@ export async function createRepairTicketAction(
     .maybeSingle()
   if (!tenant?.has_repair) redirect('/dashboard')
 
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     ctx.tenantId,
-    STAFF_REPAIR_ROLES,
+    'repair.tickets',
   )
   const tenantId = ctx.tenantId
 

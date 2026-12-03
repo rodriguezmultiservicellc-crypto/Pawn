@@ -1,6 +1,8 @@
 import { cookies } from 'next/headers'
 import { createClient } from './server'
 import { resolveTenantRole } from './tenant-role'
+import { permissionsFor } from '@/lib/permissions/server'
+import type { PermissionKey } from '@/lib/permissions/catalog'
 import type { GlobalRole, TenantRole } from '@/types/database-aliases'
 
 export const ACTIVE_TENANT_COOKIE = 'pawn-active-tenant'
@@ -15,6 +17,10 @@ export type UserCtx = {
   tenantId: string | null
   /** The user-scoped Supabase client for direct queries. RLS applies. */
   supabase: Awaited<ReturnType<typeof createClient>>
+  /** What they can do at the active shop (patches/0191). Empty without one. */
+  permissions: ReadonlySet<PermissionKey>
+  /** ctx.can('pos.see_cost') — one permission at the active shop. */
+  can: (key: PermissionKey) => boolean
 }
 
 /**
@@ -53,6 +59,9 @@ export async function getCtx(): Promise<UserCtx | null> {
   const tenantRole: TenantRole | null = tenantId
     ? await resolveTenantRole(supabase, user.id, tenantId)
     : null
+  const permissions = tenantId && tenantRole
+    ? await permissionsFor(user.id, tenantId, tenantRole)
+    : new Set<PermissionKey>()
 
   return {
     userId: user.id,
@@ -61,5 +70,7 @@ export async function getCtx(): Promise<UserCtx | null> {
     tenantRole,
     tenantId,
     supabase,
+    permissions,
+    can: (key) => permissions.has(key),
   }
 }

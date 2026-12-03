@@ -71,13 +71,9 @@ export async function GET(req: NextRequest) {
     return fail('tenant_mismatch')
   }
 
-  // The same roles /start asks for: being signed in is not enough to wire
-  // up (or replace) the shop's eBay account.
-  if (
-    ctx.tenantRole !== 'owner' &&
-    ctx.tenantRole !== 'chain_admin' &&
-    ctx.tenantRole !== 'manager'
-  ) {
+  // The same permission /start asks for: being signed in is not enough to
+  // wire up (or replace) the shop's eBay account.
+  if (!ctx.can('settings.ebay')) {
     return fail('forbidden')
   }
 

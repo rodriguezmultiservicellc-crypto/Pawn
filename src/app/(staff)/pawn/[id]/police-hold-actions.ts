@@ -4,10 +4,9 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
-import { POLICE_HOLD_ROLES, POLICE_RELEASE_ROLES } from '@/lib/pawn/police-hold'
 
 type Result = { ok: true } | { ok: false; error: 'invalid' | 'loan_not_open' | 'item_not_on_ticket' | 'hold_not_active' | 'generic' }
 
@@ -36,7 +35,7 @@ export async function placePoliceHoldAction(input: z.input<typeof placeSchema>):
   // Module gate (rule 16): no police hold in a shop whose pawn module is off.
   const { data: tenant } = await ctx.supabase.from('tenants').select('has_pawn').eq('id', ctx.tenantId).maybeSingle()
   if (!tenant?.has_pawn) redirect('/dashboard')
-  const { userId } = await requireRoleInTenant(ctx.tenantId, POLICE_HOLD_ROLES)
+  const { userId } = await requirePermission(ctx.tenantId, 'pawn.police_hold')
   const p = placeSchema.safeParse(input)
   if (!p.success) return { ok: false, error: 'invalid' }
   const v = p.data
@@ -70,7 +69,7 @@ export async function releasePoliceHoldAction(input: z.input<typeof releaseSchem
   // Module gate (rule 16).
   const { data: tenant } = await ctx.supabase.from('tenants').select('has_pawn').eq('id', ctx.tenantId).maybeSingle()
   if (!tenant?.has_pawn) redirect('/dashboard')
-  const { userId } = await requireRoleInTenant(ctx.tenantId, POLICE_RELEASE_ROLES)
+  const { userId } = await requirePermission(ctx.tenantId, 'pawn.police_release')
   const p = releaseSchema.safeParse(input)
   if (!p.success) return { ok: false, error: 'invalid' }
   const { data: loanId, error } = await createAdminClient().rpc('police_hold_release', {

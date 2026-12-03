@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { chargeModelOf, todayInTimezone } from '@/lib/jurisdictions/rules'
@@ -19,12 +19,7 @@ export default async function CollectionsPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { supabase } = await requireRoleInTenant(ctx.tenantId, [
-    'owner',
-    'manager',
-    'pawn_clerk',
-    'chain_admin',
-  ])
+  const { supabase } = await requirePermission(ctx.tenantId, 'pawn.collections')
 
   const rules = await loadTenantRules(createAdminClient(), ctx.tenantId)
   const today = todayInTimezone(rules.timezone)

@@ -1,7 +1,7 @@
 'use server'
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import {
   buildCustomerRepairHistory,
   type CustomerRepairHistory,
@@ -23,13 +23,7 @@ export async function loadCustomerRepairHistoryAction(
   const ctx = await getCtx()
   if (!ctx?.tenantId) return { ok: false }
   const tenantId = ctx.tenantId
-  const { supabase } = await requireRoleInTenant(tenantId, [
-    'owner',
-    'manager',
-    'pawn_clerk',
-    'repair_tech',
-    'chain_admin',
-  ])
+  const { supabase } = await requirePermission(tenantId, 'repair.tickets')
 
   const { data, error } = await supabase
     .from('repair_tickets')

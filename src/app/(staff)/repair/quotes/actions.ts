@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { REPAIR_PHOTOS_BUCKET, uploadToBucket } from '@/lib/supabase/storage'
 import {
@@ -35,7 +35,7 @@ import { loadCustomQuoteSettings } from '@/lib/custom-quotes/settings'
 import { resolveMetalSpot } from '@/lib/custom-quotes/spot'
 import { loadQuoteDetail, type QuoteDetailView } from '@/lib/custom-quotes/load'
 import { quoteUrl } from '@/lib/custom-quotes/links'
-import type { CustomQuoteStatus, TenantRole } from '@/types/database-aliases'
+import type { CustomQuoteStatus } from '@/types/database-aliases'
 import type { JsonValue } from '@/types/database'
 
 /**
@@ -58,14 +58,6 @@ export type QuoteActionState = {
   link?: string | null
 }
 
-const STAFF_REPAIR_ROLES: ReadonlyArray<TenantRole> = [
-  'owner',
-  'manager',
-  'chain_admin',
-  'pawn_clerk',
-  'repair_tech',
-]
-
 async function scope() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
@@ -76,7 +68,7 @@ async function scope() {
     .eq('id', ctx.tenantId)
     .maybeSingle()
   if (!tenant?.has_repair) redirect('/dashboard')
-  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, STAFF_REPAIR_ROLES)
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'repair.tickets')
   return { ctx, supabase, userId, tenantId: ctx.tenantId }
 }
 

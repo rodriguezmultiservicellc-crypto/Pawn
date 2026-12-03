@@ -10,18 +10,17 @@ import { reportBounds } from '@/lib/reports/range'
 import { csvResponse, rowsToCsv, type CsvColumn } from '@/lib/reports/http'
 import { loadPoliceHoldsReport, type PoliceHoldReportRow } from '@/lib/pawn/police-hold'
 import { logAudit } from '@/lib/audit'
+import { hasPermission } from '@/lib/supabase/guards'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
-
-const POLICE_REPORT_ROLES = new Set<string>(['owner', 'chain_admin', 'manager'])
 
 export async function GET(req: Request) {
   const guarded = await guardReportRequest(req)
   if (guarded instanceof Response) return guarded
   // Customer names beside police cases: the same people who may see and send
   // the Police report (sendToLeadsOnlineAction), not every staff role.
-  if (!POLICE_REPORT_ROLES.has(guarded.tenantRole)) {
+  if (!(await hasPermission(guarded.tenantId, 'reports.police'))) {
     return new Response('forbidden', { status: 403 })
   }
   const tz = guarded.range.timezone

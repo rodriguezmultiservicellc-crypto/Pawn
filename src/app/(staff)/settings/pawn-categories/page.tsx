@@ -3,8 +3,6 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import PawnCategoriesContent, { type CategoryRow } from './content'
 
-const MANAGE_ROLES = new Set(['owner', 'chain_admin', 'manager'])
-
 export default async function PawnCategoriesPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
@@ -18,7 +16,7 @@ export default async function PawnCategoriesPage() {
     .maybeSingle()
   if (!tenant?.has_pawn) redirect('/dashboard')
 
-  const canManage = !!ctx.tenantRole && MANAGE_ROLES.has(ctx.tenantRole)
+  const canManage = ctx.can('settings.pawn_categories')
   const canFlipFirearms =
     ctx.tenantRole === 'owner' || ctx.tenantRole === 'chain_admin'
 

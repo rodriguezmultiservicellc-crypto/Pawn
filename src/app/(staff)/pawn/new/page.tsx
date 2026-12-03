@@ -12,7 +12,6 @@ import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { parseDraftPayload } from '@/lib/pawn/intake-form'
 import { getSpotFreshness } from '@/lib/spot-prices/lookup'
-import { canConfirmStaleSpot } from '@/lib/spot-prices/stale-gate'
 import { loadRateMaps } from '@/lib/metal-counter/rates'
 import { loadPawnIntakeCategories } from '@/lib/pawn/intake-categories'
 import { signIntakePhotos } from '@/lib/uploads/intake-photos-server'
@@ -178,7 +177,7 @@ export default async function NewPawnLoanPage(props: {
       initialDraft={initialDraft}
       spotFreshness={spotFreshness}
       metalRates={metalRates}
-      canConfirmStale={canConfirmStaleSpot(ctx.tenantRole)}
+      canConfirmStale={ctx.can('pawn.old_spot_prices')}
       tenantId={ctx.tenantId}
       handoff={handoff}
     />

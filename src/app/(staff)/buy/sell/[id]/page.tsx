@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { toMoney } from '@/lib/pos/cart'
 import MetalSaleReceiptContent, { type MetalSaleView } from './content'
 import type { MetalPurity, MetalType, PaymentMethod } from '@/types/database-aliases'
@@ -23,7 +23,7 @@ export default async function MetalSaleReceiptPage(props: { params: Promise<{ id
     .maybeSingle()
   if (!tenant || (!tenant.has_pawn && !tenant.has_retail)) redirect('/dashboard')
 
-  await requireRoleInTenant(ctx.tenantId, ['owner', 'manager', 'pawn_clerk', 'chain_admin'])
+  await requirePermission(ctx.tenantId, 'buys.write')
 
   const { data: sale } = await ctx.supabase
     .from('sales')

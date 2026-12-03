@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createPortalInvite } from '@/lib/portal/invite'
 import { renderPortalInviteEmail } from '@/lib/portal/invite-email'
 import { sendEmail } from '@/lib/email/send'
@@ -40,11 +40,7 @@ export async function sendPortalInviteAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) return { error: 'no_tenant' }
 
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [
-    'owner',
-    'chain_admin',
-    'manager',
-  ])
+  const { userId } = await requirePermission(ctx.tenantId, 'customers.portal')
 
   const appUrl = await resolveAppUrl()
   if (!appUrl) {
@@ -102,11 +98,7 @@ export async function revokePortalInvitesAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) return { error: 'no_tenant' }
 
-  const { userId, supabase } = await requireRoleInTenant(ctx.tenantId, [
-    'owner',
-    'chain_admin',
-    'manager',
-  ])
+  const { userId, supabase } = await requirePermission(ctx.tenantId, 'customers.portal')
 
   const { createAdminClient } = await import('@/lib/supabase/admin')
   const admin = createAdminClient()
@@ -172,11 +164,7 @@ export async function generatePortalSignInLinkAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) return { error: 'no_tenant' }
 
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [
-    'owner',
-    'chain_admin',
-    'manager',
-  ])
+  const { userId } = await requirePermission(ctx.tenantId, 'customers.portal')
 
   const admin = createAdminClient()
 

@@ -9,9 +9,8 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 
-/** Who may place a hold, and who may release one. */
-export const POLICE_HOLD_ROLES = ['owner', 'chain_admin', 'manager', 'pawn_clerk'] as const
-export const POLICE_RELEASE_ROLES = ['owner', 'chain_admin', 'manager'] as const
+// Who may place a hold / release one: permissions 'pawn.police_hold' /
+// 'pawn.police_release' (patches/0191).
 
 export type PoliceHold = {
   id: string

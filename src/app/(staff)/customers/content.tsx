@@ -34,7 +34,7 @@ export default function CustomersContent({
   query: string
   onlyBanned: boolean
   canMerge?: boolean
-  /** Owner / chain_admin / manager (DELETE_ROLES, patches/0159). */
+  /** 'customers.delete' (patches/0159, 0191). */
   canSeeDeleted?: boolean
 }) {
   const { t } = useI18n()

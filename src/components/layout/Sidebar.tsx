@@ -49,6 +49,7 @@ import {
 import type { Icon } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { TenantRole, TenantType } from '@/types/database-aliases'
+import { canOpenSettings, type PermissionKey } from '@/lib/permissions/catalog'
 import { isMenuLinkHidden } from '@/lib/nav/menu-links'
 import { menuLabel, menuRows, resolveMenuLayout } from '@/lib/nav/menu-layout'
 
@@ -94,19 +95,8 @@ type Tenant = {
   parent_tenant_id: string | null
 }
 
-const AUDIT_ROLES = new Set<TenantRole>(['owner', 'manager', 'chain_admin'])
-// Collections (brief Phase 4.3): whoever can take a payment can see who owes.
-const COLLECTIONS_ROLES = new Set<TenantRole>(['owner', 'manager', 'chain_admin', 'pawn_clerk'])
-// Stock counts and vault audits (patches/0075).
-const COUNT_ROLES = new Set<TenantRole>(['owner', 'manager', 'chain_admin', 'pawn_clerk'])
-const SETTINGS_ROLES = new Set<TenantRole>(['owner', 'manager', 'chain_admin'])
+// Billing is an owner power, not a permission (catalog.ts): it stays on the role.
 const BILLING_ROLES = new Set<TenantRole>(['owner', 'chain_admin'])
-/** Who works the bench (repair timer roles). */
-const MY_JOBS_ROLES = new Set<TenantRole>(['owner', 'manager', 'repair_tech', 'chain_admin'])
-/** Who issues bench materials to the technicians (patches/0136). */
-const BENCH_STOCK_ROLES = new Set<TenantRole>(['owner', 'manager', 'chain_admin'])
-/** Who receives stock from vendors (RECEIVING_ROLES, patches/0140). */
-const RECEIVING_ROLES = new Set<TenantRole>(['owner', 'manager', 'chain_admin'])
 
 const MOBILE_QUERY = '(max-width: 800px)'
 const STORAGE_KEY = 'pawn.sidebar.collapsed'
@@ -178,6 +168,7 @@ function subscribeUserPreference(onChange: () => void): () => void {
 export function Sidebar({
   modules,
   tenantRole,
+  permissions,
   tenant,
   consignmentEnabled = false,
   allStores = false,
@@ -186,7 +177,11 @@ export function Sidebar({
   preview = false,
 }: {
   modules: Modules
+  /** Only for owner powers that are not permissions (Billing). */
   tenantRole: TenantRole | null
+  /** What the person can do at this shop (patches/0191): which links show.
+   *  Admin > Menu's preview passes a role's defaults. */
+  permissions: ReadonlyArray<PermissionKey>
   tenant?: Tenant
   /** settings.consignment_enabled — hides the Consignors entry when off. */
   consignmentEnabled?: boolean
@@ -262,14 +257,20 @@ export function Sidebar({
     window.dispatchEvent(new Event(GROUPS_EVENT))
   }
 
-  const canSeeAudit = !!tenantRole && AUDIT_ROLES.has(tenantRole)
-  const canSeeCollections = !!tenantRole && COLLECTIONS_ROLES.has(tenantRole)
-  const canSeeSettings = !!tenantRole && SETTINGS_ROLES.has(tenantRole)
+  const can = (key: PermissionKey) => permissions.includes(key)
+  const canSeeAudit = can('reports.audit')
+  // Collections (brief Phase 4.3): whoever can take a payment can see who owes.
+  const canSeeCollections = can('pawn.collections')
+  const canSeeSettings = canOpenSettings(can)
   const canSeeBilling = !!tenantRole && BILLING_ROLES.has(tenantRole)
-  const canSeeCounts = !!tenantRole && COUNT_ROLES.has(tenantRole)
-  const canSeeMyJobs = !!tenantRole && MY_JOBS_ROLES.has(tenantRole)
-  const canSeeBenchStock = !!tenantRole && BENCH_STOCK_ROLES.has(tenantRole)
-  const canSeeReceiving = !!tenantRole && RECEIVING_ROLES.has(tenantRole)
+  // Stock counts and vault audits (patches/0075).
+  const canSeeCounts = can('inventory.count')
+  // Who works the bench (repair timer).
+  const canSeeMyJobs = can('repair.bench')
+  // Who issues bench materials to the technicians (patches/0136).
+  const canSeeBenchStock = can('repair.manage')
+  // Who receives stock from vendors (patches/0140).
+  const canSeeReceiving = can('inventory.receiving')
   const canSeeTransfers =
     tenant?.tenant_type === 'shop' && !!tenant.parent_tenant_id
 
@@ -326,9 +327,9 @@ export function Sidebar({
     { href: '/pos/layaways', label: t.nav.layawayList, icon: Wallet, visible: modules.has_retail },
     { href: '/pos/sales', label: t.nav.saleHistory, icon: Receipt, visible: modules.has_retail },
     // Orders paid on the shop's website (patches/0078).
-    { href: '/pos/online-orders', label: t.nav.onlineOrders, icon: Globe, visible: modules.has_retail && canSeeCounts },
+    { href: '/pos/online-orders', label: t.nav.onlineOrders, icon: Globe, visible: modules.has_retail && can('pos.sell') },
     // Live sale (TikTok live, patches/0152): hold by username, pay by link.
-    { href: '/pos/live', label: t.nav.liveSale, icon: Broadcast, visible: modules.has_retail && canSeeCounts },
+    { href: '/pos/live', label: t.nav.liveSale, icon: Broadcast, visible: modules.has_retail && can('pos.sell') },
     // Pawns — a heading (not a link) over the pawn counter's pages.
     { href: '#pawns', label: t.nav.pawns, icon: Coins, visible: modules.has_pawn, heading: true },
     { href: '/pawn/new', label: t.nav.newPawn, icon: Plus, visible: modules.has_pawn },
@@ -348,10 +349,10 @@ export function Sidebar({
     { href: '/repair/bench-stock', label: t.nav.benchStock, icon: Stack, visible: modules.has_repair && canSeeBenchStock },
     { href: '/repair/quotes', label: t.nav.quotes, icon: Sparkle, visible: modules.has_repair },
     // FFL (patches/0153): the gun log and transfers between licensees.
-    { href: '#ffl', label: t.nav.ffl, icon: ShieldCheck, visible: modules.has_firearms && canSeeCounts, heading: true },
-    { href: '/ffl', label: t.nav.gunLog, icon: BookOpen, visible: modules.has_firearms && canSeeCounts },
-    { href: '/ffl/transfers/in', label: t.nav.transferIn, icon: ArrowSquareIn, visible: modules.has_firearms && canSeeCounts },
-    { href: '/ffl/transfers/out', label: t.nav.transferOut, icon: ArrowSquareOut, visible: modules.has_firearms && canSeeCounts },
+    { href: '#ffl', label: t.nav.ffl, icon: ShieldCheck, visible: modules.has_firearms && can('pawn.firearms'), heading: true },
+    { href: '/ffl', label: t.nav.gunLog, icon: BookOpen, visible: modules.has_firearms && can('pawn.firearms') },
+    { href: '/ffl/transfers/in', label: t.nav.transferIn, icon: ArrowSquareIn, visible: modules.has_firearms && can('pawn.firearms') },
+    { href: '/ffl/transfers/out', label: t.nav.transferOut, icon: ArrowSquareOut, visible: modules.has_firearms && can('pawn.firearms') },
     // System tools — a heading. Appraisals and Bench tools are open to
     // every staff role, so it always has something under it by default.
     { href: '#system-tools', label: t.nav.systemTools, icon: Toolbox, heading: true },
@@ -362,15 +363,15 @@ export function Sidebar({
     { href: '/tools', label: t.nav.tools, icon: Calculator },
     { href: '/tools/game', label: t.nav.game, icon: GameController },
     { href: '/collections', label: t.nav.collections, icon: CurrencyDollar, visible: canSeeCollections },
-    // Year-end totals: owner / manager / chain_admin only.
-    { href: '/reports/1099', label: t.nav.form1099, icon: Receipt, visible: canSeeAudit },
+    // Year-end totals (managers by default).
+    { href: '/reports/1099', label: t.nav.form1099, icon: Receipt, visible: can('reports.tax_1099') },
     { href: '/audit', label: t.nav.audit, icon: ClockCounterClockwise, visible: canSeeAudit },
     { href: '/inventory/listings/ebay', label: t.nav.ebayListings, icon: Storefront, visible: modules.has_retail },
     { href: '/reports', label: t.nav.reports, icon: ChartBar },
     // Agency forms from the business profile (patches/0110): owner only,
     // the profile holds the EIN and bank.
     { href: '/government-forms', label: t.nav.governmentForms, icon: Bank, visible: canSeeBilling },
-    { href: '/team', label: t.nav.team, icon: UsersThree, visible: canSeeAudit },
+    { href: '/team', label: t.nav.team, icon: UsersThree, visible: can('team.view') },
     { href: '/billing', label: t.nav.billing, icon: CreditCard, visible: canSeeBilling },
     { href: '/settings', label: t.nav.settings, icon: Gear, visible: canSeeSettings },
   ]

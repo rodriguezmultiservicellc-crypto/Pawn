@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { I18nProvider } from '@/lib/i18n/context'
+import { PermissionsProvider } from '@/lib/permissions/context'
 import { isLanguage } from '@/lib/i18n/config'
 import {
   TenantSwitcher,
@@ -119,10 +120,12 @@ export default async function StaffLayout({
   return (
     <I18nProvider initialLang={initialLang}>
       <AnnouncementsProvider list={announcements.list} readIds={announcements.readIds}>
+      <PermissionsProvider keys={[...ctx.permissions]}>
       <div className="flex min-h-screen bg-background">
         <Sidebar
           modules={modules}
           tenantRole={ctx.tenantRole}
+          permissions={[...ctx.permissions]}
           tenant={sidebarTenant}
           consignmentEnabled={tenantSettings?.consignment_enabled === true}
           allStores={portfolio.length >= PORTFOLIO_MIN_STORES}
@@ -173,6 +176,7 @@ export default async function StaffLayout({
           </main>
         </div>
       </div>
+      </PermissionsProvider>
       </AnnouncementsProvider>
     </I18nProvider>
   )

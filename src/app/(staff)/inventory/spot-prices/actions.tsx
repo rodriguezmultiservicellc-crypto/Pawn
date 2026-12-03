@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireOwner, requireStaff, requireRoleInTenant } from '@/lib/supabase/guards'
+import { requireOwner, requireStaff, requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import {
   refreshSpotPrices,
@@ -241,7 +241,7 @@ export type RefreshNowState = {
 }
 
 /**
- * Manual "Refresh now" — owner / manager / chain_admin only.
+ * Manual "Refresh now" — 'inventory.spot_refresh' only.
  */
 export async function refreshSpotPricesAction(
   _prev: RefreshNowState,
@@ -251,7 +251,7 @@ export async function refreshSpotPricesAction(
   if (!ctx) return { error: 'Not signed in.' }
   if (!ctx.tenantId) return { error: 'No active tenant.' }
 
-  await requireRoleInTenant(ctx.tenantId, ['owner', 'manager', 'chain_admin'])
+  await requirePermission(ctx.tenantId, 'inventory.spot_refresh')
 
   const summary = await refreshSpotPrices({
     trigger: 'manual',

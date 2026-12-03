@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission, requireRoleInTenant } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { setTenantSecret } from '@/lib/secrets/vault'
 import { logAudit } from '@/lib/audit'
@@ -163,7 +163,7 @@ export async function checkDoNotBuyAction(_prev: DoNotBuyState, formData: FormDa
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  await requireRoleInTenant(ctx.tenantId, ['owner', 'chain_admin', 'manager', 'pawn_clerk'])
+  await requirePermission(ctx.tenantId, 'buys.write')
 
   const id = String(formData.get('id') ?? '').trim()
   const name = String(formData.get('name') ?? '').trim()

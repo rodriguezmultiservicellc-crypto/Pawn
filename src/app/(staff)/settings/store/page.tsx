@@ -11,15 +11,18 @@ import type { StoreSettingsInput } from '@/lib/store/settings'
 
 export const dynamic = 'force-dynamic'
 
-const VIEW = new Set(['owner', 'chain_admin', 'manager'])
 const EDIT = new Set(['owner', 'chain_admin'])
 
-/** /settings/store — online checkout, delivery, tax, card limit, policies, branding. */
+/**
+ * /settings/store — online checkout, delivery, tax, card limit, policies, branding.
+ * View: 'settings.view' (managers by default, read-only). Edit: owner / chain_admin.
+ */
 export default async function StoreSettingsPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !VIEW.has(ctx.tenantRole)) redirect('/dashboard')
+  if (!ctx.can('settings.view')) redirect('/dashboard')
+  const canEdit = !!ctx.tenantRole && EDIT.has(ctx.tenantRole)
 
   const [{ data: s }, { data: t }, stripe] = await Promise.all([
     // settings is owner-only under RLS (rule 53): service role after the role check above.
@@ -71,14 +74,14 @@ export default async function StoreSettingsPage() {
     <StoreSettingsContent
       initial={initial}
       taxPercent={fractionToPercent(Number(s?.default_tax_rate ?? 0))}
-      canEdit={EDIT.has(ctx.tenantRole)}
+      canEdit={canEdit}
       catalogLive={catalogLive}
       stripeConnected={stripe}
       storeUrl={t?.public_slug ? `/s/${t.public_slug}/catalog` : null}
       domain={{
         domain: t?.custom_domain ?? null,
         // The token is only for the owner to paste into DNS.
-        token: EDIT.has(ctx.tenantRole) ? (t?.custom_domain_token ?? null) : null,
+        token: canEdit ?(t?.custom_domain_token ?? null) : null,
         verified: !!t?.custom_domain_verified_at,
         shopName: t?.dba?.trim() || t?.name || '',
       }}

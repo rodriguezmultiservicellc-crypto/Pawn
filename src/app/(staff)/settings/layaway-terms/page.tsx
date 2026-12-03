@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { LAYAWAY_TERMS_EDIT_ROLES } from '@/lib/pos/layaway-terms'
 import { loadLayawayTerms } from '@/lib/pos/layaway-terms-server'
 import LayawayTermsContent from './content'
 
@@ -11,7 +10,7 @@ export default async function LayawayTermsPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !(LAYAWAY_TERMS_EDIT_ROLES as readonly string[]).includes(ctx.tenantRole)) {
+  if (!ctx.can('settings.layaway_terms')) {
     redirect('/settings')
   }
 

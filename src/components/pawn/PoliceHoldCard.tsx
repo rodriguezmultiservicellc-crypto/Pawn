@@ -6,7 +6,7 @@
 
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { loadPoliceHolds, POLICE_HOLD_ROLES, POLICE_RELEASE_ROLES } from '@/lib/pawn/police-hold'
+import { loadPoliceHolds } from '@/lib/pawn/police-hold'
 import { PoliceHoldPanel } from './PoliceHoldPanel'
 
 const OPEN = new Set(['active', 'extended', 'partial_paid'])
@@ -15,12 +15,15 @@ export async function PoliceHoldCard({
   tenantId,
   loanId,
   loanStatus,
-  role,
+  canHold,
+  canRelease,
 }: {
   tenantId: string
   loanId: string
   loanStatus: string
-  role: string | null
+  /** 'pawn.police_hold' / 'pawn.police_release' (patches/0191). */
+  canHold: boolean
+  canRelease: boolean
 }) {
   const [holds, { data: items }] = await Promise.all([
     loadPoliceHolds(tenantId, loanId),
@@ -32,7 +35,7 @@ export async function PoliceHoldCard({
       .is('deleted_at', null)
       .order('position'),
   ])
-  const canPlace = OPEN.has(loanStatus) && (POLICE_HOLD_ROLES as readonly string[]).includes(role ?? '')
+  const canPlace = OPEN.has(loanStatus) && canHold
   // Nothing to show on a closed ticket that never had a hold.
   if (holds.length === 0 && !canPlace) return null
   return (
@@ -41,7 +44,7 @@ export async function PoliceHoldCard({
       holds={holds}
       items={(items ?? []).map((i) => ({ id: i.id, label: `${i.position + 1}. ${i.description}` }))}
       canPlace={canPlace}
-      canRelease={(POLICE_RELEASE_ROLES as readonly string[]).includes(role ?? '')}
+      canRelease={canRelease}
     />
   )
 }

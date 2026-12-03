@@ -2,19 +2,17 @@
  * GET /api/print/repair/[id] — bilingual repair ticket PDF.
  *
  * Gate stack mirrors /api/print/buy: getCtx() → resolve the ticket's tenant
- * via admin → requireRoleInTenant() → render → audit.
+ * via admin → requirePermission() → render → audit.
  */
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { renderRepairTicketPdf } from '@/lib/pdf/render-repair-ticket'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
-
-const STAFF_REPAIR_ROLES = ['owner', 'manager', 'pawn_clerk', 'repair_tech', 'chain_admin'] as const
 
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
   const { id } = await ctx.params
@@ -32,7 +30,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     .maybeSingle()
   if (!ticket) return new Response('not_found', { status: 404 })
 
-  const { userId } = await requireRoleInTenant(ticket.tenant_id, STAFF_REPAIR_ROLES)
+  const { userId } = await requirePermission(ticket.tenant_id, 'repair.tickets')
 
   let pdf: { buffer: Buffer; ticketNumber: string }
   try {

@@ -3,11 +3,9 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import {
-  COUNT_RESOLVE_ROLES,
-  COUNT_ROLES,
   resolveExceptionSchema,
   startCountSchema,
   type CountError,
@@ -33,7 +31,7 @@ async function activeTenant(): Promise<string> {
 /** Start a count; on success navigates to it. */
 export async function startCountAction(input: StartCountInput): Promise<Result> {
   const tenantId = await activeTenant()
-  const { userId } = await requireRoleInTenant(tenantId, COUNT_ROLES)
+  const { userId } = await requirePermission(tenantId, 'inventory.count')
 
   const parsed = startCountSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: 'count_bad_kind' }
@@ -68,7 +66,7 @@ export async function startCountAction(input: StartCountInput): Promise<Result> 
 /** Close a count. `notes` maps collateral/inventory item id to a note; pledges require one. */
 export async function closeCountAction(sessionId: string, notes: Record<string, string>): Promise<Result> {
   const tenantId = await activeTenant()
-  const { supabase, userId } = await requireRoleInTenant(tenantId, COUNT_ROLES)
+  const { supabase, userId } = await requirePermission(tenantId, 'inventory.count')
 
   const session = await loadCountSession(supabase, tenantId, sessionId)
   if (!session) return { ok: false, error: 'count_not_found' }
@@ -100,7 +98,7 @@ export async function closeCountAction(sessionId: string, notes: Record<string, 
 
 export async function cancelCountAction(sessionId: string): Promise<Result> {
   const tenantId = await activeTenant()
-  const { supabase, userId } = await requireRoleInTenant(tenantId, COUNT_ROLES)
+  const { supabase, userId } = await requirePermission(tenantId, 'inventory.count')
 
   const session = await loadCountSession(supabase, tenantId, sessionId)
   if (!session) return { ok: false, error: 'count_not_found' }
@@ -129,7 +127,7 @@ export async function resolveExceptionAction(input: {
   note?: string
 }): Promise<Result> {
   const tenantId = await activeTenant()
-  const { userId } = await requireRoleInTenant(tenantId, COUNT_RESOLVE_ROLES)
+  const { userId } = await requirePermission(tenantId, 'inventory.count_resolve')
 
   const parsed = resolveExceptionSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: 'count_bad_resolution' }

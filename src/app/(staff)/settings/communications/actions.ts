@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireOwner, requireRoleInTenant, requireStaff } from '@/lib/supabase/guards'
+import { requireOwner, requirePermission, requireRoleInTenant, requireStaff } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { setTenantSecret } from '@/lib/secrets/vault'
 import { logAudit } from '@/lib/audit'
@@ -551,7 +551,7 @@ function formatUsd(n: number): string {
 
 /**
  * Upsert one comm_automations override: enable/disable + day offset.
- * Owner / chain_admin / manager (same audience as the rate menu).
+ * Permission 'settings.automations' (managers by default).
  */
 export async function saveAutomationAction(
   _prev: ActionResult | null,
@@ -560,11 +560,7 @@ export async function saveAutomationAction(
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [
-    'owner',
-    'chain_admin',
-    'manager',
-  ])
+  const { userId } = await requirePermission(ctx.tenantId, 'settings.automations')
 
   const def = getAutomationDef(String(formData.get('kind') ?? ''))
   if (!def) return { error: 'invalid_input' }

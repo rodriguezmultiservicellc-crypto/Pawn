@@ -28,11 +28,10 @@ import {
 } from '@/lib/compliance/retention'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { recordManualAdjust, resetReferralCode } from '@/lib/loyalty/events'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
-import type { TenantRole } from '@/types/database-aliases'
+import { requirePermission } from '@/lib/supabase/guards'
+import type { PermissionKey } from '@/lib/permissions/catalog'
 import {
   CUSTOMER_DELETE_REASONS,
-  DELETE_ROLES,
   customerRestoreBlock,
   parseDeleteReason,
 } from '@/lib/deletes/rules'
@@ -51,13 +50,13 @@ export type UpdateCustomerState = {
 
 /**
  * Look up a customer's tenant via the user-scoped client (RLS gates the
- * read), then verify staff role at that tenant. Returns the resolved
- * tenantId or redirects.
+ * read), then verify staff role (or one permission) at that tenant.
+ * Returns the resolved tenantId or redirects.
  */
 async function resolveCustomerTenant(
   customerId: string,
-  /** Narrow the gate to these roles. Omit for any staff role. */
-  roles?: ReadonlyArray<TenantRole>,
+  /** Narrow the gate to this permission (patches/0191). Omit for any staff role. */
+  permission?: PermissionKey,
 ) {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
@@ -72,8 +71,8 @@ async function resolveCustomerTenant(
   if (!customer) redirect('/customers')
 
   // Both check direct membership + chain-admin parent.
-  const { supabase, userId } = roles
-    ? await requireRoleInTenant(customer.tenant_id, roles)
+  const { supabase, userId } = permission
+    ? await requirePermission(customer.tenant_id, permission)
     : await requireStaff(customer.tenant_id)
   return { tenantId: customer.tenant_id, supabase, userId }
 }
@@ -319,7 +318,7 @@ export async function deleteCustomerAction(
   const id = (formData.get('id') as string | null)?.trim()
   if (!id) return { error: 'missing_id' }
 
-  const { tenantId, supabase, userId } = await resolveCustomerTenant(id, DELETE_ROLES)
+  const { tenantId, supabase, userId } = await resolveCustomerTenant(id, 'customers.delete')
 
   const parsed = parseDeleteReason(
     CUSTOMER_DELETE_REASONS,
@@ -388,7 +387,7 @@ export async function restoreCustomerAction(
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, DELETE_ROLES)
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'customers.delete')
 
   const { data: c } = await supabase
     .from('customers')
@@ -614,14 +613,11 @@ export async function removeCustomerPhotoAction(
   return {}
 }
 
-/** Who may take an ID scan or signature out of a customer's file. */
-const DOCUMENT_DELETE_ROLES = ['owner', 'manager', 'chain_admin'] as const
-
 /**
  * Remove an ID scan / signature from a customer's file.
  *
  * CLAUDE.md Rule 13 — these are regulated records:
- *   - owner / manager / chain_admin only (not every staff role);
+ *   - permission 'customers.documents_delete' (owner / manager by default);
  *   - while a loan is open or a pawn / buy is inside the jurisdiction's
  *     retention window, the LAST document of its kind stays (a replaced
  *     scan can still be removed) — decideDocumentDelete;
@@ -637,7 +633,7 @@ export async function deleteCustomerDocumentAction(
 
   const { tenantId, supabase, userId } = await resolveCustomerTenant(
     customerId,
-    DOCUMENT_DELETE_ROLES,
+    'customers.documents_delete',
   )
 
   // RLS already gates this read to the tenant; the customer_id filter makes
@@ -709,7 +705,6 @@ export async function deleteCustomerDocumentAction(
   return {}
 }
 
-const ADJUST_ROLES = ['owner', 'chain_admin', 'manager'] as const
 
 export type AdjustLoyaltyPointsState = {
   error?: 'validation_failed' | 'reason_too_short' | 'would_go_negative' | 'insert_failed' | string
@@ -732,7 +727,7 @@ export async function adjustLoyaltyPointsAction(
   if (reason.length < 3) return { error: 'reason_too_short' }
 
   const { tenantId, userId } = await resolveCustomerTenant(customerIdRaw)
-  await requireRoleInTenant(tenantId, ADJUST_ROLES)
+  await requirePermission(tenantId, 'customers.loyalty')
 
   const admin = createAdminClient()
   const result = await recordManualAdjust({
@@ -770,7 +765,7 @@ export async function resetReferralCodeAction(
   }
 
   const { tenantId, userId } = await resolveCustomerTenant(customerIdRaw)
-  await requireRoleInTenant(tenantId, ADJUST_ROLES)
+  await requirePermission(tenantId, 'customers.loyalty')
 
   const admin = createAdminClient()
   const code = await resetReferralCode(admin, customerIdRaw)

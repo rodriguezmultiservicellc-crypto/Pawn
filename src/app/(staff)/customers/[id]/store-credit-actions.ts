@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { storeCreditAdjustSchema } from '@/lib/validations/store-credit'
@@ -13,11 +13,10 @@ import { r4 } from '@/lib/store-credit/math'
 /**
  * Manual store-credit moves from the customer detail panel.
  *
- * Owner / manager / chain_admin only. Handing out or taking back money is
+ * Permission 'customers.store_credit' (owner / manager by default). Handing out or taking back money is
  * not a clerk-level action, and a pawn_clerk who could credit an account
  * could credit their own.
  */
-const ADJUST_ROLES = ['owner', 'manager', 'chain_admin'] as const
 
 export type AdjustStoreCreditState = {
   error?: string
@@ -51,9 +50,9 @@ export async function adjustStoreCreditAction(
   const v = parsed.data
 
   // Guard FIRST, admin client SECOND (Rule 10).
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     ctx.tenantId,
-    ADJUST_ROLES,
+    'customers.store_credit',
   )
 
   // The customer must be in THIS tenant — read through the user-scoped

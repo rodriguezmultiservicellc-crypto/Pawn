@@ -4,11 +4,10 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { dispatchMessage } from '@/lib/comms/dispatch'
 import { nextStage, trackingUrl, type RepairStageLite } from '@/lib/repair/stages'
-import type { TenantRole } from '@/types/database-aliases'
 
 /**
  * Customer tracking link + customer-facing stage — server actions shared
@@ -26,14 +25,6 @@ export type StageActionResult = {
   /** New absolute link after regenerate. */
   link?: string | null
 }
-
-const STAFF_REPAIR_ROLES: ReadonlyArray<TenantRole> = [
-  'owner',
-  'manager',
-  'chain_admin',
-  'pawn_clerk',
-  'repair_tech',
-]
 
 const ticketIdSchema = z.string().uuid()
 
@@ -55,9 +46,9 @@ async function resolveTicket(ticketIdRaw: unknown) {
     .maybeSingle()
   if (!ticket) return null
 
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     ticket.tenant_id,
-    STAFF_REPAIR_ROLES,
+    'repair.tickets',
   )
   return { ticket, supabase, userId, tenantId: ticket.tenant_id }
 }

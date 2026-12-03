@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import BuyListContent, { type BuyListRow } from './content'
 
@@ -31,12 +31,7 @@ export default async function BuyListPage(props: {
     .maybeSingle()
   if (!tenant?.has_pawn) redirect('/dashboard')
 
-  await requireRoleInTenant(ctx.tenantId, [
-    'owner',
-    'manager',
-    'pawn_clerk',
-    'chain_admin',
-  ])
+  await requirePermission(ctx.tenantId, 'buys.write')
 
   const params = await props.searchParams
   // Characters that would break the PostgREST or() filter are dropped.

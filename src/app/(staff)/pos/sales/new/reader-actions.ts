@@ -15,7 +15,7 @@
  *             it on the sale page — voiding keeps its own role gate)
  *   simulate→ TEST MODE only: a simulated reader "taps" a test card
  *
- * Guards: the counter roles (sale-core SALE_STAFF_ROLES) for the payment's
+ * Guards: 'pos.sell' (patches/0191) for the payment's
  * own tenant, read through the user's client (RLS) before any service-role
  * call.
  */
@@ -23,7 +23,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { posErrorKey, saleAddPayment } from '@/lib/pos/money'
@@ -37,7 +37,7 @@ import {
   tenantStripeReady,
   tenantStripeTestMode,
 } from '@/lib/stripe/terminal'
-import { SALE_STAFF_ROLES, counterContext, createRetailSale, parseRetail } from './sale-core'
+import { counterContext, createRetailSale, parseRetail } from './sale-core'
 
 export type StartReaderResult =
   | { ok: true; paymentId: string; saleId: string; saleNumber: string | null; total: number }
@@ -137,7 +137,7 @@ async function readerPayment(paymentId: string) {
     .is('deleted_at', null)
     .maybeSingle()
   if (!p || p.card_entry !== 'reader' || !p.stripe_payment_intent_id) return null
-  const { userId } = await requireRoleInTenant(p.tenant_id, SALE_STAFF_ROLES)
+  const { userId } = await requirePermission(p.tenant_id, 'pos.sell')
   return { ...p, stripe_payment_intent_id: p.stripe_payment_intent_id, userId }
 }
 

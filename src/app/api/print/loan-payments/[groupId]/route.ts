@@ -9,13 +9,13 @@
  * Gate stack mirrors the single receipt:
  *   1. getCtx() — must be authenticated.
  *   2. Find the group's payments (RLS scopes by tenant; none = 404).
- *   3. requireRoleInTenant() — staff role at that tenant.
+ *   3. requirePermission('pawn.tickets') at that tenant.
  *   4. Build the page.
  *   5. Audit-log the print against each ticket.
  */
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { loadPaymentGroupReceipt } from '@/lib/pawn/payment-receipt-data'
 import { paymentGroupReceiptHtml } from '@/lib/pawn/payment-receipt'
@@ -24,7 +24,6 @@ import { isReceiptFormat } from '@/lib/pos/receipt-format'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-const STAFF_LOAN_ROLES = ['owner', 'manager', 'pawn_clerk', 'chain_admin'] as const
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function GET(
@@ -49,7 +48,7 @@ export async function GET(
   if (firstErr || !first) return new Response('not_found', { status: 404 })
 
   const tenantId = first.tenant_id
-  const { supabase, userId } = await requireRoleInTenant(tenantId, STAFF_LOAN_ROLES)
+  const { supabase, userId } = await requirePermission(tenantId, 'pawn.tickets')
 
   let html: string
   let loanIds: string[]

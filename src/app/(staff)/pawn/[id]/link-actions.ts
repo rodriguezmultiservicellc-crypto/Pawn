@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { dispatchMessage } from '@/lib/comms/dispatch'
@@ -21,8 +21,6 @@ import type { CustomerLinkResult } from '@/components/comms/CustomerLinkPanel'
 
 export type PawnLinkResult = CustomerLinkResult
 
-const PAWN_ROLES = ['owner', 'chain_admin', 'manager', 'pawn_clerk'] as const
-
 async function resolveLoan(loanIdRaw: unknown) {
   const parsed = z.string().uuid().safeParse(loanIdRaw)
   if (!parsed.success) return null
@@ -31,7 +29,7 @@ async function resolveLoan(loanIdRaw: unknown) {
   if (!ctx.tenantId) redirect('/no-tenant')
   const { data: tenant } = await ctx.supabase.from('tenants').select('has_pawn').eq('id', ctx.tenantId).maybeSingle()
   if (!tenant?.has_pawn) return null
-  const { userId } = await requireRoleInTenant(ctx.tenantId, PAWN_ROLES)
+  const { userId } = await requirePermission(ctx.tenantId, 'pawn.tickets')
   const { data: loan } = await ctx.supabase
     .from('loans')
     .select('id, tenant_id, customer_id, ticket_number, status')

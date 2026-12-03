@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { metalSaleSchema } from '@/lib/validations/metal-sale'
 import { checkStaleSpotGate } from '@/lib/spot-prices/stale-gate'
@@ -19,7 +19,6 @@ export type CreateMetalSaleState = {
   values?: Record<string, string>
 }
 
-const STAFF_ROLES = ['owner', 'manager', 'pawn_clerk', 'chain_admin'] as const
 const ECHO_KEYS = [
   'customer_id',
   'counterparty_name',
@@ -65,7 +64,7 @@ export async function createMetalSaleAction(
     .maybeSingle()
   if (!tenant || (!tenant.has_pawn && !tenant.has_retail)) redirect('/dashboard')
 
-  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, STAFF_ROLES)
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'buys.write')
   const tenantId = ctx.tenantId
 
   const echo: Record<string, string> = {}
@@ -108,7 +107,7 @@ export async function createMetalSaleAction(
 
   const staleGate = await checkStaleSpotGate({
     formData,
-    tenantRole: ctx.tenantRole,
+    canConfirm: ctx.can('pawn.old_spot_prices'),
     involvesMetal: true,
   })
   if (!staleGate.ok) return { error: staleGate.error, values: echo }

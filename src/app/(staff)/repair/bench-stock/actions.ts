@@ -19,7 +19,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import {
@@ -29,18 +29,16 @@ import {
   parseScaleGrams,
 } from '@/lib/repair/bench-materials'
 import { r4 } from '@/lib/repair/billing'
-import type { TenantRole } from '@/types/database-aliases'
 
 type Result = { ok?: boolean; error?: string }
 
-const LEAD_ROLES: TenantRole[] = ['owner', 'manager', 'chain_admin']
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 async function lead() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { userId } = await requireRoleInTenant(ctx.tenantId, LEAD_ROLES)
+  const { userId } = await requirePermission(ctx.tenantId, 'repair.manage')
   return { tenantId: ctx.tenantId, userId, admin: createAdminClient() }
 }
 

@@ -1,17 +1,13 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { SALE_STAFF_ROLES } from '@/app/(staff)/pos/sales/new/sale-core'
 import { loadLiveHolds, loadShopZelle } from '@/lib/store/live-orders'
 import { appBaseUrl } from '@/lib/store/orders'
-import { LAYAWAY_TERMS_EDIT_ROLES } from '@/lib/pos/layaway-terms'
 import { loadLayawayTerms } from '@/lib/pos/layaway-terms-server'
 import { loadTaxRates } from '@/lib/pos/sales-tax-server'
 import LiveSaleContent from './content'
 
 export const dynamic = 'force-dynamic'
-
-const STAFF = new Set<string>(SALE_STAFF_ROLES)
 
 /**
  * /pos/live — Live Sale (TikTok live, patches/0152). Scan the piece, type the
@@ -24,7 +20,7 @@ export default async function LiveSalePage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !STAFF.has(ctx.tenantRole)) redirect('/dashboard')
+  if (!ctx.can('pos.sell')) redirect('/dashboard')
 
   const [{ data: tenant }, { data: settings }, { data: store }, zelle, layawayTerms, taxRates] = await Promise.all([
     ctx.supabase
@@ -55,7 +51,7 @@ export default async function LiveSalePage() {
       }
       zelleOn={zelle !== null}
       layawayTerms={layawayTerms}
-      canEditLayawayTerms={!!ctx.tenantRole && (LAYAWAY_TERMS_EDIT_ROLES as readonly string[]).includes(ctx.tenantRole)}
+      canEditLayawayTerms={ctx.can('settings.layaway_terms')}
       timezone={tenant.timezone}
       taxRates={taxRates}
     />

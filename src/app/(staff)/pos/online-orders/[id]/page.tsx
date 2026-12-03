@@ -6,7 +6,6 @@ import OnlineOrderDetail, { type OrderDetail } from './content'
 
 export const dynamic = 'force-dynamic'
 
-const STAFF = new Set(['owner', 'chain_admin', 'manager', 'pawn_clerk'])
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export default async function OnlineOrderPage(props: { params: Promise<{ id: string }> }) {
@@ -14,7 +13,7 @@ export default async function OnlineOrderPage(props: { params: Promise<{ id: str
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !STAFF.has(ctx.tenantRole)) redirect('/dashboard')
+  if (!ctx.can('pos.sell')) redirect('/dashboard')
   if (!UUID.test(id)) notFound()
 
   const [{ data: o }, { data: items }] = await Promise.all([

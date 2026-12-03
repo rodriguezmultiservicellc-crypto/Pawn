@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { COUNT_RESOLVE_ROLES, COUNT_ROLES, sortFindings } from '@/lib/counts/types'
+import { sortFindings } from '@/lib/counts/types'
 import {
   loadCountProgress,
   loadCountSession,
@@ -26,7 +26,7 @@ export default async function CountDetailPage(props: { params: Promise<{ id: str
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !COUNT_ROLES.includes(ctx.tenantRole)) redirect('/dashboard')
+  if (!ctx.can('inventory.count')) redirect('/dashboard')
   if (!UUID.test(id)) notFound()
   const tenantId = ctx.tenantId
 
@@ -50,7 +50,7 @@ export default async function CountDetailPage(props: { params: Promise<{ id: str
       recent={recent}
       findings={sortFindings(findings)}
       exceptions={sortFindings(exceptions)}
-      canResolve={COUNT_RESOLVE_ROLES.includes(ctx.tenantRole)}
+      canResolve={ctx.can('inventory.count_resolve')}
     />
   )
 }

@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { getSpotFreshness } from '@/lib/spot-prices/lookup'
-import { canConfirmStaleSpot } from '@/lib/spot-prices/stale-gate'
 import { loadRateMaps } from '@/lib/metal-counter/rates'
 import { PRECIOUS_METALS } from '@/lib/spot-prices/purity'
 import SellMetalForm, { type MetalPickRow } from './form'
@@ -34,12 +33,7 @@ export default async function SellMetalPage() {
     .maybeSingle()
   if (!tenant || (!tenant.has_pawn && !tenant.has_retail)) redirect('/dashboard')
 
-  await requireRoleInTenant(ctx.tenantId, [
-    'owner',
-    'manager',
-    'pawn_clerk',
-    'chain_admin',
-  ])
+  await requirePermission(ctx.tenantId, 'buys.write')
 
   const [rates, spotFreshness, openSessionRes, itemsRes] = await Promise.all([
     loadRateMaps(ctx.tenantId),
@@ -83,7 +77,7 @@ export default async function SellMetalPage() {
       registerOpen={!!openSessionRes.session}
       showBuyTab={!!tenant.has_pawn}
       spotFreshness={spotFreshness}
-      canConfirmStale={canConfirmStaleSpot(ctx.tenantRole)}
+      canConfirmStale={ctx.can('pawn.old_spot_prices')}
     />
   )
 }

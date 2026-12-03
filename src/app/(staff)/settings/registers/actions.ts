@@ -3,10 +3,10 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
-import { checkRegisterSetup, isCashSource, REGISTER_SETUP_ROLES, type RegisterDraft, type RegisterSetupError } from '@/lib/pos/registers'
+import { checkRegisterSetup, isCashSource, type RegisterDraft, type RegisterSetupError } from '@/lib/pos/registers'
 import { loadRegisters } from '@/lib/pos/registers-server'
 
 export type SaveRegistersResult =
@@ -25,7 +25,7 @@ export async function saveRegistersAction(input: unknown): Promise<SaveRegisters
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
   const tenantId = ctx.tenantId
-  const { userId } = await requireRoleInTenant(tenantId, [...REGISTER_SETUP_ROLES])
+  const { userId } = await requirePermission(tenantId, 'settings.registers')
 
   if (!Array.isArray(input) || input.length === 0 || input.length > 10) return { ok: false, error: 'failed' }
   const rows: RegisterDraft[] = []

@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
 import { logAudit } from '@/lib/audit'
 import { parseCsv } from '@/lib/imports/csv'
-import { resolveImportRole } from '@/lib/imports/access'
+import { canImport } from '@/lib/imports/access'
 import {
   LIGHTSPEED_SOURCE,
   checkLightspeedHeaders,
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
   const ctx = await getCtx()
   if (!ctx) return fail(401, 'not_signed_in')
   if (!ctx.tenantId) return fail(403, 'no_tenant')
-  if (!(await resolveImportRole(ctx))) return fail(403, 'not_authorized')
+  if (!canImport(ctx)) return fail(403, 'not_authorized')
   const tenantId = ctx.tenantId
 
   let form: FormData

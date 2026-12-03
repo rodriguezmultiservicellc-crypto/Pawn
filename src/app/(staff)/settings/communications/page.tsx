@@ -18,11 +18,9 @@ export default async function CommunicationsSettingsPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (
-    ctx.tenantRole !== 'owner' &&
-    ctx.tenantRole !== 'chain_admin' &&
-    ctx.tenantRole !== 'manager'
-  ) {
+  // Managers reach this page for the automatic messages; the provider
+  // settings on it stay owner-only in their actions.
+  if (!ctx.can('settings.automations')) {
     redirect('/dashboard')
   }
 

@@ -9,6 +9,9 @@ import { requireRoleInTenant } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { findAccountIdByEmail } from '@/lib/auth/account-access'
 import { logAudit } from '@/lib/audit'
+import { resolveRoleChoice } from '@/lib/permissions/roles-server'
+import { cleanPermissionList } from '@/lib/permissions/effective'
+import { isBaseRole } from '@/lib/permissions/catalog'
 import type { TenantRole } from '@/types/database-aliases'
 
 /**
@@ -21,20 +24,12 @@ import type { TenantRole } from '@/types/database-aliases'
  * portal invite flow at /customers/[id], not here.
  */
 
-const STAFF_ROLE_VALUES = [
-  'owner',
-  'chain_admin',
-  'manager',
-  'pawn_clerk',
-  'repair_tech',
-  'appraiser',
-] as const satisfies readonly TenantRole[]
-
-export type StaffRole = (typeof STAFF_ROLE_VALUES)[number]
+export type StaffRole = Exclude<TenantRole, 'client'>
 
 const inviteSchema = z.object({
   email: z.string().trim().email().max(254),
-  role: z.enum(STAFF_ROLE_VALUES),
+  // A role choice: owner / chain_admin, base:<role> or shop:<uuid> (patches/0191).
+  role: z.string().min(1).max(80),
   full_name: z
     .preprocess(
       (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
@@ -83,6 +78,8 @@ export async function inviteTeamMemberAction(
   }
   const v = parsed.data
   const email = v.email.toLowerCase()
+  const choice = await resolveRoleChoice(ctx.tenantId, v.role)
+  if (!choice.ok) return { fieldErrors: { role: choice.error } }
 
   const admin = createAdminClient()
 
@@ -147,7 +144,8 @@ export async function inviteTeamMemberAction(
     {
       user_id: userIdNew,
       tenant_id: ctx.tenantId,
-      role: v.role,
+      role: choice.role,
+      shop_role_id: choice.shopRoleId,
       is_active: true,
     },
     { onConflict: 'user_id,tenant_id' },
@@ -176,7 +174,8 @@ export async function inviteTeamMemberAction(
     recordId: userIdNew,
     changes: {
       invited_email: email,
-      role: v.role,
+      role: choice.role,
+      shop_role_id: choice.shopRoleId,
       existing_account: isExistingAccount,
     },
   })
@@ -192,8 +191,6 @@ export async function inviteTeamMemberAction(
     manualLink: actionLink,
   }
 }
-
-const roleSchema = z.enum(STAFF_ROLE_VALUES)
 
 export type ChangeRoleState = { ok?: boolean; error?: string }
 
@@ -211,8 +208,10 @@ export async function changeMemberRoleAction(
   ])
 
   const userIdTarget = String(formData.get('user_id') ?? '')
-  const newRole = roleSchema.safeParse(formData.get('role'))
-  if (!userIdTarget || !newRole.success) return { error: 'invalid' }
+  // owner / chain_admin, base:<role> (standard) or shop:<uuid> (patches/0191).
+  const choice = await resolveRoleChoice(ctx.tenantId, String(formData.get('role') ?? ''))
+  if (!userIdTarget || !choice.ok) return { error: 'invalid' }
+  const newRole = { data: choice.role }
 
   // Prevent self-demotion from owner — there has to be at least one
   // owner left. Refuse if the actor is the only owner trying to step
@@ -231,7 +230,7 @@ export async function changeMemberRoleAction(
   const admin = createAdminClient()
   const { error } = await admin
     .from('user_tenants')
-    .update({ role: newRole.data })
+    .update({ role: newRole.data, shop_role_id: choice.shopRoleId })
     .eq('user_id', userIdTarget)
     .eq('tenant_id', ctx.tenantId)
   if (error) return { error: error.message }
@@ -242,7 +241,7 @@ export async function changeMemberRoleAction(
     action: 'update',
     tableName: 'user_tenants',
     recordId: userIdTarget,
-    changes: { new_role: newRole.data },
+    changes: { new_role: newRole.data, shop_role_id: choice.shopRoleId },
   })
 
   revalidatePath('/team')
@@ -321,4 +320,43 @@ async function resolveAppUrl(): Promise<string> {
   const vercelUrl = process.env.VERCEL_URL
   if (vercelUrl) return `https://${vercelUrl}`.replace(/\/$/, '')
   return fromEnv
+}
+
+export type ExtrasState = { ok?: boolean; error?: string }
+
+/**
+ * Per-person extras (patches/0191): powers given to ONE person on top of
+ * their role. Only keys their base role may hold are kept (cleanPermissionList);
+ * an owner / chain admin has everything and takes none.
+ */
+export async function setMemberExtrasAction(userIdTarget: string, keys: string[]): Promise<ExtrasState> {
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
+  const { userId: actorId } = await requireRoleInTenant(ctx.tenantId, ['owner', 'chain_admin'])
+
+  const admin = createAdminClient()
+  const { data: target, error: tErr } = await admin
+    .from('user_tenants')
+    .select('id, role, extra_permissions')
+    .eq('user_id', String(userIdTarget))
+    .eq('tenant_id', ctx.tenantId)
+    .maybeSingle()
+  if (tErr) return { error: 'generic' }
+  if (!target || !isBaseRole(target.role)) return { error: 'invalid' }
+
+  const extras = cleanPermissionList(Array.isArray(keys) ? keys.map(String) : [], target.role)
+  const { error } = await admin.from('user_tenants').update({ extra_permissions: extras }).eq('id', target.id)
+  if (error) return { error: 'generic' }
+
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: actorId,
+    action: 'member_extras',
+    tableName: 'user_tenants',
+    recordId: String(userIdTarget),
+    changes: { before: target.extra_permissions, after: extras },
+  })
+  revalidatePath('/team')
+  return { ok: true }
 }

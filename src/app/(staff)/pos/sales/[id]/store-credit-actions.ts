@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import {
@@ -27,7 +27,6 @@ import { toMoney, validateRedemption } from '@/lib/store-credit/math'
  * payment dialog would record a payment against credit nobody was charged
  * for.
  */
-const STAFF_ROLES = ['owner', 'manager', 'pawn_clerk', 'chain_admin'] as const
 
 export type StoreCreditSaleState = {
   error?: string
@@ -45,7 +44,7 @@ async function resolveSale(saleId: string) {
     .is('deleted_at', null)
     .maybeSingle()
   if (!sale) redirect('/pos')
-  const { userId } = await requireRoleInTenant(sale.tenant_id, STAFF_ROLES)
+  const { userId } = await requirePermission(sale.tenant_id, 'pos.sell')
   return { sale, userId, tenantId: sale.tenant_id }
 }
 

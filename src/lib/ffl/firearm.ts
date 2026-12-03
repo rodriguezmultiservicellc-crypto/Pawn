@@ -89,7 +89,3 @@ export const FFL_CORRECTABLE = [
   'nics_transaction_number',
 ] as const
 export type FflCorrectable = (typeof FFL_CORRECTABLE)[number]
-
-/** Who can see / use the FFL pages, and who can correct the book. */
-export const FFL_ROLES = ['owner', 'chain_admin', 'manager', 'pawn_clerk'] as const
-export const FFL_CORRECT_ROLES = ['owner', 'chain_admin', 'manager'] as const

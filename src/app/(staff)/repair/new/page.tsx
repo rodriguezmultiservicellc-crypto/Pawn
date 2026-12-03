@@ -3,6 +3,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { claimHandoff, type ClaimResult } from '@/lib/pawn/draft-handoff'
 import { parseRepairDraftPayload } from '@/lib/repair/draft-payload'
 import { signIntakePhotos } from '@/lib/uploads/intake-photos-server'
+import { loadTechnicianOptions } from '@/lib/repair/technicians'
 import NewRepairTicketForm, { type RepairDraftInitial, type TechnicianOption } from './form'
 
 type SearchParams = Promise<{ draft?: string; handoff?: string }>
@@ -19,33 +20,11 @@ export default async function NewRepairTicketPage(props: { searchParams: SearchP
     .maybeSingle()
   if (!tenant?.has_repair) redirect('/dashboard')
 
-  // Staff users at this tenant for the technician picker. Two-step:
-  // user_tenants → join to profiles by user_id (no FK across schemas).
-  const { data: utRows } = await ctx.supabase
-    .from('user_tenants')
-    .select('user_id, role')
-    .eq('tenant_id', ctx.tenantId)
-    .eq('is_active', true)
-
-  const userIds = (utRows ?? [])
-    .filter((u) =>
-      ['owner', 'manager', 'pawn_clerk', 'repair_tech', 'chain_admin'].includes(
-        u.role,
-      ),
-    )
-    .map((u) => u.user_id)
-
-  let technicianOptions: TechnicianOption[] = []
-  if (userIds.length > 0) {
-    const { data: profiles } = await ctx.supabase
-      .from('profiles')
-      .select('id, full_name, email')
-      .in('id', userIds)
-    technicianOptions = (profiles ?? []).map((p) => ({
-      id: p.id,
-      label: p.full_name?.trim() || p.email || p.id.slice(0, 8),
-    }))
-  }
+  // The technician picker: the members who may be assigned repair work
+  // ('repair.tickets'). Read with the service role inside — so the caller's
+  // own permission is checked first (rule 10).
+  if (!ctx.can('repair.tickets')) redirect('/repair')
+  const technicianOptions: TechnicianOption[] = await loadTechnicianOptions(ctx.supabase, ctx.tenantId)
 
   // Opened from another device's QR code (patches/0118): take the draft
   // (once; the device that showed the code closes its copy), then load it.

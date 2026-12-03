@@ -4,7 +4,7 @@ import { missingPledgorFields, pledgorIncompleteError } from '@/lib/customers/pl
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { buyOutrightSchema } from '@/lib/validations/buy-outright'
 import { intakePhotoMime } from '@/lib/uploads/intake-photos'
@@ -96,12 +96,7 @@ export async function createBuyOutrightAction(
     .maybeSingle()
   if (!tenant?.has_pawn) redirect('/dashboard')
 
-  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, [
-    'owner',
-    'manager',
-    'pawn_clerk',
-    'chain_admin',
-  ])
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'buys.write')
 
   const tenantId = ctx.tenantId
 
@@ -183,7 +178,7 @@ export async function createBuyOutrightAction(
   // write so a refused buy leaves nothing behind.
   const staleGate = await checkStaleSpotGate({
     formData,
-    tenantRole: ctx.tenantRole,
+    canConfirm: ctx.can('pawn.old_spot_prices'),
     involvesMetal: v.items.some(
       (it) => meltMetalFromItem(it.metal) != null && isSolidMetal(it.coating),
     ),

@@ -8867,6 +8867,73 @@ export type Database = {
           },
         ]
       }
+      shop_roles: {
+        Row: {
+          base_role: Database["public"]["Enums"]["tenant_role"]
+          catalog_version: number
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          description: string | null
+          id: string
+          name: string
+          permissions: string[]
+          sort_order: number
+          standard_base: Database["public"]["Enums"]["tenant_role"] | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          base_role: Database["public"]["Enums"]["tenant_role"]
+          catalog_version?: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          permissions?: string[]
+          sort_order?: number
+          standard_base?: Database["public"]["Enums"]["tenant_role"] | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          base_role?: Database["public"]["Enums"]["tenant_role"]
+          catalog_version?: number
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          permissions?: string[]
+          sort_order?: number
+          standard_base?: Database["public"]["Enums"]["tenant_role"] | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_roles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_roles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       spot_price_fetches: {
         Row: {
           attempted: number
@@ -10204,33 +10271,46 @@ export type Database = {
       user_tenants: {
         Row: {
           created_at: string
+          extra_permissions: string[]
           id: string
           is_active: boolean
           permissions: Json | null
           role: Database["public"]["Enums"]["tenant_role"]
+          shop_role_id: string | null
           tenant_id: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          extra_permissions?: string[]
           id?: string
           is_active?: boolean
           permissions?: Json | null
           role?: Database["public"]["Enums"]["tenant_role"]
+          shop_role_id?: string | null
           tenant_id: string
           user_id: string
         }
         Update: {
           created_at?: string
+          extra_permissions?: string[]
           id?: string
           is_active?: boolean
           permissions?: Json | null
           role?: Database["public"]["Enums"]["tenant_role"]
+          shop_role_id?: string | null
           tenant_id?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "user_tenants_shop_role_id_fkey"
+            columns: ["shop_role_id"]
+            isOneToOne: false
+            referencedRelation: "shop_roles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "user_tenants_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -11701,6 +11781,7 @@ export type Database = {
           o_total: number
         }[]
       }
+      permission_keys_valid: { Args: { p_keys: string[] }; Returns: boolean }
       police_hold_place: {
         Args: {
           p_agency: string

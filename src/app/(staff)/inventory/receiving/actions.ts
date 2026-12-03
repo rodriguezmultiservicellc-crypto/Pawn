@@ -1,8 +1,8 @@
 'use server'
 
 /**
- * Receiving inventory from a vendor (patches/0140). Owner / chain_admin /
- * manager (RECEIVING_ROLES) — guard first, admin client second (rule 10).
+ * Receiving inventory from a vendor (patches/0140). 'inventory.receiving'
+ * (receivingContext) — guard first, admin client second (rule 10).
  *
  * The browser sends what was typed; the server prices every group again
  * with costGroup() and sends THOSE costs, and inventory_receipt_create()

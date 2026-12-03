@@ -259,6 +259,10 @@ export type AuditAction =
   // Police hold on a pawn ticket (patches/0157).
   | 'police_hold_place'
   | 'police_hold_release'
+  // Shop roles and per-person extras (patches/0191).
+  | 'shop_role_save'
+  | 'shop_role_delete'
+  | 'member_extras'
 
 export async function logAudit(args: {
   tenantId: string

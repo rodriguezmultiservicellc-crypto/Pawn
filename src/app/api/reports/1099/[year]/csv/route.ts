@@ -13,7 +13,7 @@
  */
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import {
   buildForm1099Report,
   FORM_1099_DEFAULT_THRESHOLD,
@@ -54,7 +54,7 @@ export async function GET(
   if (!ctx.tenantId) return new Response('no_tenant', { status: 403 })
 
   // Role gate (matches /staff/reports/1099 page).
-  await requireRoleInTenant(ctx.tenantId, ['owner', 'manager', 'chain_admin'])
+  await requirePermission(ctx.tenantId, 'reports.tax_1099')
 
   const { year: yearRaw } = await params
   const taxYear = parseInt(yearRaw, 10)

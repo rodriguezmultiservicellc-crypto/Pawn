@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { canManageDeletes } from '@/lib/deletes/rules'
 import {
   INVENTORY_PHOTOS_BUCKET,
   getSignedUrls,
@@ -152,7 +151,7 @@ export default async function InventoryPage(props: {
       coatingFilter={coatingFilter}
       needsTag={needsTag}
       tagChoices={templateChoices(tagTemplates, 'inventory')}
-      canSeeDeleted={canManageDeletes(ctx.tenantRole)}
+      canSeeDeleted={ctx.can('inventory.delete')}
     />
   )
 }

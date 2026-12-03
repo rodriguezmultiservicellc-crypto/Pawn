@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createTransferSchema } from '@/lib/validations/transfer'
 import { logAudit } from '@/lib/audit'
 
@@ -12,8 +12,6 @@ export type CreateTransferState = {
   error?: string
   fieldErrors?: Record<string, string>
 }
-
-const TRANSFER_ROLES = ['owner', 'chain_admin', 'manager', 'pawn_clerk'] as const
 
 /**
  * Create an inventory transfer request from the active tenant (origin) to
@@ -33,7 +31,7 @@ export async function createTransferAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
-  const { userId } = await requireRoleInTenant(ctx.tenantId, TRANSFER_ROLES)
+  const { userId } = await requirePermission(ctx.tenantId, 'inventory.transfer')
 
   const itemIds = formData.getAll('item_ids').filter((v): v is string =>
     typeof v === 'string',

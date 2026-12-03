@@ -9,7 +9,7 @@ import { buildRepairDraftPayload } from '@/lib/repair/draft-payload'
  * way a repair draft is written. Used by "Continue on another device"; the
  * handoff itself is lib/pawn/draft-handoff with table 'repair_drafts'.
  * Null when the customer is missing or not this shop's. Guard first: the
- * caller passes the client requireRoleInTenant returned.
+ * caller passes the client requirePermission returned.
  */
 export async function upsertRepairDraft(args: {
   supabase: unknown

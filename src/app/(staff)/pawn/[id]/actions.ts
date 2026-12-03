@@ -4,7 +4,8 @@ import { purityForInventory } from '@/lib/spot-prices/purity'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
+import type { PermissionKey } from '@/lib/permissions/catalog'
 import {
   loanForfeitSchema,
   loanFreeTimeSchema,
@@ -12,7 +13,6 @@ import {
   loanPaymentsSchema,
   loanPaymentVoidSchema,
   loanVoidSchema,
-  PRINCIPAL_FIRST_ROLES,
 } from '@/lib/validations/loan'
 import { logAudit } from '@/lib/audit'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
@@ -53,20 +53,15 @@ export type ActionResult = {
   eventId?: string
 }
 
-const STAFF_LOAN_ROLES = [
-  'owner',
-  'manager',
-  'pawn_clerk',
-  'chain_admin',
-] as const
-
 /**
- * Look up a loan and the tenant scope, then verify staff role at that tenant.
- * Mirrors the customer/inventory pattern in Phase 1.
+ * Look up a loan and the tenant scope, then verify the permission at that
+ * tenant (patches/0191). `principalFirst` also requires
+ * 'pawn.principal_first' — the owner / manager override.
  */
 async function resolveLoanScope(
   loanId: string,
-  roles: ReadonlyArray<(typeof STAFF_LOAN_ROLES)[number]> = STAFF_LOAN_ROLES,
+  key: PermissionKey = 'pawn.tickets',
+  principalFirst = false,
 ) {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
@@ -87,7 +82,8 @@ async function resolveLoanScope(
     .eq('id', loan.tenant_id)
     .maybeSingle()
   if (!tenant?.has_pawn) redirect('/dashboard')
-  const { supabase, userId } = await requireRoleInTenant(loan.tenant_id, roles)
+  const { supabase, userId, permissions } = await requirePermission(loan.tenant_id, key)
+  if (principalFirst && !permissions.has('pawn.principal_first')) redirect('/no-tenant')
   return { loan, supabase, userId, tenantId: loan.tenant_id }
 }
 
@@ -138,7 +134,8 @@ export async function recordPaymentAction(
   // Principal before interest is an owner / manager override.
   const { loan, supabase, userId, tenantId } = await resolveLoanScope(
     v.loan_id,
-    v.principal_first ? PRINCIPAL_FIRST_ROLES : undefined,
+    'pawn.tickets',
+    v.principal_first,
   )
   const closedDrawer = await pawnDrawerClosed(tenantId)
   if (closedDrawer) return { error: closedDrawer }
@@ -178,7 +175,8 @@ export async function startPaymentOnReaderAction(formData: FormData): Promise<St
 
   const { loan, supabase, userId, tenantId } = await resolveLoanScope(
     v.loan_id,
-    v.principal_first ? PRINCIPAL_FIRST_ROLES : undefined,
+    'pawn.tickets',
+    v.principal_first,
   )
   const closedDrawer = await pawnDrawerClosed(tenantId)
   if (closedDrawer) return { ok: false, error: closedDrawer }
@@ -339,9 +337,6 @@ export async function startPayTogetherOnReaderAction(input: unknown): Promise<St
 
 // ── Free time (managers only)───────────────────────────────────────────────
 
-/** Who may give a customer free time: the people who answer for the money. */
-const FREE_TIME_ROLES = ['owner', 'manager', 'chain_admin'] as const
-
 /**
  * A manager gives a customer free time on a ticket: the due date moves, from
  * the loan's CURRENT due date, and the interest for those days is forgiven
@@ -365,7 +360,7 @@ export async function giveFreeTimeAction(
 
   const { loan, supabase, userId, tenantId } = await resolveLoanScope(
     v.loan_id,
-    FREE_TIME_ROLES,
+    'pawn.free_time',
   )
   if (isTerminalStatus(loan.status as LoanStatus)) {
     return { error: 'terminal_status' }
@@ -496,7 +491,7 @@ export async function voidPaymentAction(
 
   const { loan, supabase, userId, tenantId } = await resolveLoanScope(
     v.loan_id,
-    FREE_TIME_ROLES,
+    'pawn.void_payment',
   )
 
   const { data: events, error: evErr } = await supabase
@@ -687,7 +682,7 @@ export async function voidFreeTimeAction(formData: FormData): Promise<ActionResu
   if (!parsed.success) return { error: 'validation_failed' }
   const v = parsed.data
 
-  const { loan, supabase, userId, tenantId } = await resolveLoanScope(v.loan_id, FREE_TIME_ROLES)
+  const { loan, supabase, userId, tenantId } = await resolveLoanScope(v.loan_id, 'pawn.free_time')
   const { data: events, error: evErr } = await supabase
     .from('loan_events')
     .select(
@@ -937,7 +932,7 @@ export async function forfeitLoanAction(
   if (!parsed.success) return { error: 'validation_failed' }
   const v = parsed.data
 
-  const { loan, supabase, userId, tenantId } = await resolveLoanScope(v.loan_id)
+  const { loan, supabase, userId, tenantId } = await resolveLoanScope(v.loan_id, 'pawn.forfeit')
   if (isTerminalStatus(loan.status as LoanStatus)) {
     return { error: 'terminal_status' }
   }
@@ -1119,7 +1114,7 @@ export async function voidLoanAction(formData: FormData): Promise<ActionResult> 
   if (!parsed.success) return { error: 'validation_failed' }
   const v = parsed.data
 
-  const { loan, supabase, userId, tenantId } = await resolveLoanScope(v.loan_id)
+  const { loan, supabase, userId, tenantId } = await resolveLoanScope(v.loan_id, 'pawn.void_ticket')
   if (isTerminalStatus(loan.status as LoanStatus)) {
     return { error: 'terminal_status' }
   }

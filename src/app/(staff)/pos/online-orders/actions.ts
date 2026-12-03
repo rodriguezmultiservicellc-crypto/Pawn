@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { CUSTOMER_DOCUMENTS_BUCKET, uploadToBucket } from '@/lib/supabase/storage'
@@ -16,14 +16,13 @@ import type { Database } from '@/types/database'
 
 type Result = { ok: true } | { ok: false; error: string }
 
-const ROLES = ['owner', 'chain_admin', 'manager', 'pawn_clerk'] as const
 const ERRORS = ['bad_transition', 'tracking_required', 'pickup_check_required', 'order_not_found'] as const
 
 async function guard() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { userId } = await requireRoleInTenant(ctx.tenantId, ROLES)
+  const { userId } = await requirePermission(ctx.tenantId, 'pos.sell')
   return { tenantId: ctx.tenantId, userId }
 }
 

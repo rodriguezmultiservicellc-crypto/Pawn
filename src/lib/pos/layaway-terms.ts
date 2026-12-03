@@ -14,7 +14,6 @@ import { r2 } from '@/lib/money'
 import { addDaysIso } from '@/lib/pawn/math'
 import type { LayawayScheduleKind } from '@/types/database-aliases'
 
-export const LAYAWAY_TERMS_EDIT_ROLES = ['owner', 'chain_admin', 'manager'] as const
 export const LAYAWAY_TERMS_MAX = 12
 
 export const LAYAWAY_SCHEDULE_KINDS = ['weekly', 'biweekly', 'monthly', 'custom'] as const

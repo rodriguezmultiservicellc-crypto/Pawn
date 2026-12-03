@@ -4,7 +4,7 @@ import { isLightspeedOwned } from '@/lib/imports/lightspeed-owned'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { returnCreateSchema } from '@/lib/validations/pos'
 import { logAudit } from '@/lib/audit'
 import { r4, toMoney } from '@/lib/pos/cart'
@@ -24,13 +24,6 @@ import {
 import type { PaymentMethod, SaleStatus } from '@/types/database-aliases'
 
 export type ReturnActionResult = { error?: string; ok?: boolean; redirectTo?: string; detail?: string }
-
-const STAFF_ROLES = [
-  'owner',
-  'manager',
-  'pawn_clerk',
-  'chain_admin',
-] as const
 
 type IncomingLine = { sale_item_id: string; quantity: string; restock: boolean }
 
@@ -79,9 +72,9 @@ export async function createReturnAction(
   // unless it is a layaway that moved here (patches/0148).
   if (await isLightspeedOwned(ctx.supabase, sale)) return { error: 'importedSale' }
 
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     sale.tenant_id,
-    STAFF_ROLES,
+    'pos.sell',
   )
   const tenantId = sale.tenant_id
 

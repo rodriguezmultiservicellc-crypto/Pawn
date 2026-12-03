@@ -3,11 +3,11 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { resolveScan } from '@/lib/labels/resolve'
-import { SALE_STAFF_ROLES, counterContext } from '@/app/(staff)/pos/sales/new/sale-core'
+import { counterContext } from '@/app/(staff)/pos/sales/new/sale-core'
 import { liveHoldSchema, type LiveHoldError, type LiveHoldInput } from '@/lib/store/live'
 import { holdLiveItem } from '@/lib/store/live-orders'
 import { closeOrderCheckoutSession, releaseOrder } from '@/lib/store/orders'
@@ -22,7 +22,7 @@ async function guard() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, SALE_STAFF_ROLES)
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'pos.sell')
   return { tenantId: ctx.tenantId, userId, supabase }
 }
 

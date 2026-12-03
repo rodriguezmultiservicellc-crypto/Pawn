@@ -9,11 +9,10 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
-  QUICK_SALE_EDIT_ROLES,
   QUICK_SALE_LAYOUTS,
   QUICK_SALE_MAX,
   matchKey,
@@ -30,7 +29,7 @@ async function editor() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, QUICK_SALE_EDIT_ROLES)
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'settings.quick_sale')
   return { supabase, userId, tenantId: ctx.tenantId }
 }
 

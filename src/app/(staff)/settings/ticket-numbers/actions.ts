@@ -3,9 +3,9 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { TICKET_NUMBER_MAX, TICKET_NUMBER_ROLES, type TicketCounter } from '@/lib/pawn/ticket-number'
+import { TICKET_NUMBER_MAX, type TicketCounter } from '@/lib/pawn/ticket-number'
 
 export type SetNextResult =
   | { ok: true; next: number }
@@ -22,7 +22,7 @@ export async function setNextTicketNumberAction(counter: TicketCounter, next: nu
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
   const tenantId = ctx.tenantId
-  const { userId } = await requireRoleInTenant(tenantId, [...TICKET_NUMBER_ROLES])
+  const { userId } = await requirePermission(tenantId, 'settings.ticket_numbers')
 
   if (counter !== 'loan_ticket' && counter !== 'buy_ticket') return { ok: false, error: 'failed' }
   if (!Number.isInteger(next) || next < 1 || next > TICKET_NUMBER_MAX) return { ok: false, error: 'bad_number' }

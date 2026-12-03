@@ -11,7 +11,6 @@ import { loadLoanMoneyEvents } from '@/lib/pawn/load-money-events'
 import { loadTagTemplates } from '@/lib/labels/load'
 import { templateChoices } from '@/lib/labels/templates'
 import { counterReaderView } from '@/lib/pos/reader-server'
-import { PRINCIPAL_FIRST_ROLES } from '@/lib/validations/loan'
 import {
   addDaysIso,
   daysBetween,
@@ -482,7 +481,7 @@ export default async function PawnListPage(props: {
       stats={stats}
       today={today}
       counterReader={await counterReaderView(ctx.tenantId)}
-      canPrincipalFirst={!!ctx.tenantRole && (PRINCIPAL_FIRST_ROLES as readonly string[]).includes(ctx.tenantRole)}
+      canPrincipalFirst={ctx.can('pawn.principal_first')}
       charge={charge}
     />
   )

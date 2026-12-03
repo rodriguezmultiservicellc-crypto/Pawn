@@ -11,7 +11,7 @@
  * Gate stack:
  *   1. getCtx() — must be authenticated.
  *   2. Look up the appraisal (RLS scopes by tenant; no row = 404).
- *   3. requireRoleInTenant() — staff role at the appraisal's tenant.
+ *   3. requirePermission('appraisals.use') at the appraisal's tenant.
  *   4. Build the PDF via renderAppraisalPdf.
  *   5. If the appraisal is finalized AND !is_printed: flip + audit
  *      'appraisal_print'.
@@ -20,22 +20,12 @@
  */
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { renderAppraisalPdf } from '@/lib/pdf/render-appraisal'
-import type { TenantRole } from '@/types/database-aliases'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
-
-const STAFF_APPRAISAL_ROLES: ReadonlyArray<TenantRole> = [
-  'owner',
-  'manager',
-  'pawn_clerk',
-  'repair_tech',
-  'appraiser',
-  'chain_admin',
-]
 
 export async function GET(
   _req: Request,
@@ -62,9 +52,9 @@ export async function GET(
     return new Response('not_found', { status: 404 })
   }
 
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     appraisal.tenant_id,
-    STAFF_APPRAISAL_ROLES,
+    'appraisals.use',
   )
 
   let pdf: { buffer: Buffer; appraisalNumber: string }

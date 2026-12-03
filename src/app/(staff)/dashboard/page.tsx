@@ -7,7 +7,6 @@ import DashboardContent, {
 import { daysBetween, payoffBalance } from '@/lib/pawn/math'
 import { loadDisplayPct, loadMetalsStrip } from '@/lib/spot-prices/strip'
 import { loadPayAndSellRates } from '@/lib/metal-counter/rates'
-import { COUNT_RESOLVE_ROLES } from '@/lib/counts/types'
 import { loadPledgeAlert } from '@/lib/counts/server'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { chargeModelOf, dayStartInTimezone, todayInTimezone } from '@/lib/jurisdictions/rules'
@@ -75,7 +74,7 @@ export default async function DashboardPage() {
   // pledged items until someone resolves them. Not gated on has_pawn —
   // turning the module off never hides an existing obligation.
   const pledgeAlert =
-    ctx.tenantRole && COUNT_RESOLVE_ROLES.includes(ctx.tenantRole)
+    ctx.can('inventory.count_resolve')
       ? await loadPledgeAlert(ctx.supabase, [ctx.tenantId])
       : null
 

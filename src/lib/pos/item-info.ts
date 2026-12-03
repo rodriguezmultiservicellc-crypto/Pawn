@@ -1,15 +1,12 @@
 /**
- * The New sale line's item popup (the magnifier). Pure types + the role
- * list, so the browser may import it.
+ * The New sale line's item popup (the magnifier). Pure types, so the
+ * browser may import it. Cost shows only with 'pos.see_cost' (patches/0191).
  */
-
-/** Who sees what the shop paid for a piece; everyone else sees no cost. */
-export const ITEM_COST_ROLES = ['owner', 'chain_admin', 'manager'] as const
 
 export type CartItemInfo = {
   sku: string
   description: string
-  /** What the shop paid (acquired cost, else cost basis); null = not shown to this role. */
+  /** What the shop paid (acquired cost, else cost basis); null = not shown (no 'pos.see_cost'). */
   cost: number | null
   listPrice: number | null
   /** When it was put in the system. */

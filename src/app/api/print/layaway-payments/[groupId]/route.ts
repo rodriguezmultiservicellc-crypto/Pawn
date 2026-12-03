@@ -8,13 +8,13 @@
  *
  *   1. getCtx() — must be authenticated.
  *   2. Find the group's payments (RLS scopes by tenant; none = 404).
- *   3. requireRoleInTenant() — the roles that take layaway payments.
+ *   3. requirePermission('pos.sell') — whoever takes layaway payments.
  *   4. Build the page.
  *   5. Audit-log the print against each layaway.
  */
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { loadLayawayGroupReceipt } from '@/lib/pos/layaway-group-receipt-data'
 import { layawayGroupReceiptHtml } from '@/lib/pos/layaway-group-receipt'
@@ -23,7 +23,6 @@ import { isReceiptFormat } from '@/lib/pos/receipt-format'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-const STAFF_ROLES = ['owner', 'manager', 'pawn_clerk', 'chain_admin'] as const
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function GET(
@@ -48,7 +47,7 @@ export async function GET(
   if (firstErr || !first) return new Response('not_found', { status: 404 })
 
   const tenantId = first.tenant_id
-  const { supabase, userId } = await requireRoleInTenant(tenantId, STAFF_ROLES)
+  const { supabase, userId } = await requirePermission(tenantId, 'pos.sell')
 
   let html: string
   let layawayIds: string[]

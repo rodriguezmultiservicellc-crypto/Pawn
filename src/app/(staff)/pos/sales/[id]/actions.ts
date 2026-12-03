@@ -4,7 +4,7 @@ import { isLightspeedOwned } from '@/lib/imports/lightspeed-owned'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import {
   saleAddPaymentSchema,
   saleVoidSchema,
@@ -33,15 +33,6 @@ import type { PaymentMethod, SaleStatus } from '@/types/database-aliases'
 
 export type SaleActionResult = { error?: string; ok?: boolean; /** Extra text for the error (e.g. Stripe's refund message). */ detail?: string }
 
-const STAFF_ROLES = [
-  'owner',
-  'manager',
-  'pawn_clerk',
-  'chain_admin',
-] as const
-
-const VOID_ROLES = ['owner', 'manager', 'chain_admin'] as const
-
 async function resolveSaleScope(saleId: string) {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
@@ -54,9 +45,9 @@ async function resolveSaleScope(saleId: string) {
     .is('deleted_at', null)
     .maybeSingle()
   if (!sale) redirect('/pos')
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     sale.tenant_id,
-    STAFF_ROLES,
+    'pos.sell',
   )
   return { sale, supabase, userId, tenantId: sale.tenant_id }
 }
@@ -297,9 +288,9 @@ export async function voidSaleAction(
     (sale.status === 'completed' && toMoney(sale.returned_total) === 0)
   if (!voidable) return { error: 'voidHasReturns' }
 
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     sale.tenant_id,
-    VOID_ROLES,
+    'pos.void_sale',
   )
 
   // The sale of an ACTIVE layaway is not voided here: the layaway would stay
@@ -504,7 +495,7 @@ export async function voidSaleAction(
 // The normal path is the Stripe webhook (payment_intent.succeeded) settling
 // the tender on its own. This is the manual path for when the reader shows
 // "approved" but the webhook has not written back: an owner / manager /
-// chain_admin vouches for it. It is what makes the tender count toward
+// chain_admin vouches for it ('pos.void_sale'). It is what makes the tender count toward
 // paid_total, so it is NOT open to clerks — a clerk could otherwise add a
 // card tender, never present a card, confirm it themselves and complete the
 // sale. Every use is audited with the confirming user.
@@ -525,7 +516,7 @@ export async function confirmCardPaymentAction(
   if (pay.payment_method !== 'card') return { error: 'wrong_method' }
 
   // Guard first, admin client second.
-  const { userId } = await requireRoleInTenant(pay.tenant_id, VOID_ROLES)
+  const { userId } = await requirePermission(pay.tenant_id, 'pos.confirm_card')
 
   const settled = await settleSaleCardPayment(createAdminClient(), pay.id)
   if (!settled.ok) return { error: 'generic' }

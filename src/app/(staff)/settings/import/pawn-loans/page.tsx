@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { resolveImportRole } from '@/lib/imports/access'
+import { canImport } from '@/lib/imports/access'
 import XpawnLoansImportContent from './content'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +18,7 @@ export default async function XpawnLoansImportPage() {
 
   const { data: tenant } = await ctx.supabase.from('tenants').select('has_pawn').eq('id', ctx.tenantId).maybeSingle()
   if (!tenant?.has_pawn) redirect('/settings/import')
-  if (!(await resolveImportRole(ctx))) redirect('/settings')
+  if (!canImport(ctx)) redirect('/settings')
 
   // The last finished import, so its report can be printed again (role checked above).
   const { data: last } = await createAdminClient()

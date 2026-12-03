@@ -7,13 +7,11 @@ import {
 } from '@/lib/consignment/payables'
 import NewConsignorForm from './form'
 
-const MANAGE_ROLES = new Set(['owner', 'manager', 'chain_admin'])
-
 export default async function NewConsignorPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !MANAGE_ROLES.has(ctx.tenantRole)) {
+  if (!ctx.can('inventory.consignors_manage')) {
     redirect('/consignors')
   }
 

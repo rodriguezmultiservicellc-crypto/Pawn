@@ -6,7 +6,6 @@ import type { RepairStageLite } from '@/lib/repair/stages'
 import type {
   RepairStatus,
   ServiceType,
-  TenantRole,
 } from '@/types/database-aliases'
 
 const SERVICE_TYPE_VALUES: ReadonlyArray<ServiceType> = [
@@ -24,12 +23,6 @@ type SearchParams = Promise<{
   tech?: string
   serviceType?: string
 }>
-
-const MANAGER_ROLES: ReadonlyArray<TenantRole> = [
-  'owner',
-  'manager',
-  'chain_admin',
-]
 
 /**
  * Status columns shown on the board. Order mirrors the workflow lane:
@@ -63,7 +56,7 @@ export default async function RepairBoardPage(props: {
 
   // Manager-only — bounce techs / pawn_clerks back to the regular list,
   // not /no-tenant. They keep their normal access; just no board view.
-  if (!ctx.tenantRole || !MANAGER_ROLES.includes(ctx.tenantRole)) {
+  if (!ctx.can('repair.manage')) {
     redirect('/repair')
   }
 

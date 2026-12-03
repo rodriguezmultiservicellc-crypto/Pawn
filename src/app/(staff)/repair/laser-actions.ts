@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getTenantSecret, isSecretConfigured } from '@/lib/secrets/vault'
 import { logAudit } from '@/lib/audit'
@@ -23,7 +23,6 @@ import {
 } from '@/lib/orocut/sync'
 import { laserOrderIdSchema, laserOrderSendSchema } from '@/lib/validations/laser-order'
 import type { JsonValue } from '@/types/database'
-import type { TenantRole } from '@/types/database-aliases'
 
 /**
  * Laser nameplate orders — server actions (patches/0070). Async functions
@@ -44,14 +43,6 @@ export type LaserActionResult = {
   status?: LaserOrderStatus
 }
 
-const STAFF_REPAIR_ROLES: ReadonlyArray<TenantRole> = [
-  'owner',
-  'manager',
-  'pawn_clerk',
-  'repair_tech',
-  'chain_admin',
-]
-
 async function ticketScope(ticketId: string) {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
@@ -65,7 +56,7 @@ async function ticketScope(ticketId: string) {
     .is('deleted_at', null)
     .maybeSingle()
   if (!ticket) redirect('/repair')
-  const { supabase, userId } = await requireRoleInTenant(ticket.tenant_id, STAFF_REPAIR_ROLES)
+  const { supabase, userId } = await requirePermission(ticket.tenant_id, 'repair.tickets')
   const c = (ticket as unknown as { customer: { first_name: string; last_name: string } | null }).customer
   return {
     ticket: {
@@ -280,7 +271,7 @@ async function orderScope(formData: FormData) {
     .is('deleted_at', null)
     .maybeSingle()
   if (!row) return { error: 'not_found' as const }
-  const { userId } = await requireRoleInTenant(row.tenant_id, STAFF_REPAIR_ROLES)
+  const { userId } = await requirePermission(row.tenant_id, 'repair.tickets')
   return { row: row as LaserOrderSyncRow, userId }
 }
 

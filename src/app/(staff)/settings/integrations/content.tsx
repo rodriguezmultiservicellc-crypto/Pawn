@@ -19,6 +19,7 @@ import {
   ShieldCheck,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { useCan } from '@/lib/permissions/context'
 import {
   CONNECT_PATHS,
   type ConnectRedirectFlag,
@@ -89,6 +90,7 @@ export default function IntegrationsContent({
   view: IntegrationsView
 }) {
   const { t } = useI18n()
+  const can = useCan()
   const isOwner = !!view.role && OWNER_ROLES.has(view.role)
 
   const sc = view.stripeConnect
@@ -313,7 +315,7 @@ export default function IntegrationsContent({
             }
             actionHref="/settings/integrations/ebay"
             actionLabel={view.ebay.connected ? 'Manage' : 'Connect eBay'}
-            actionDisabled={!isOwner && !view.ebay.connected}
+            actionDisabled={(!isOwner && !view.ebay.connected) || !can('settings.ebay')}
             actionDisabledReason="Owner-only"
           >
             {view.ebay.connected ? (

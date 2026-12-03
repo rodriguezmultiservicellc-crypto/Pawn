@@ -3,23 +3,19 @@ import 'server-only'
 /**
  * Receiving (patches/0140): reads for the pages. vendors / inventory_receipts
  * / inventory_receipt_lines have RLS on with NO policy, so they are read with
- * the admin client — ONLY after requireRoleInTenant(RECEIVING_ROLES), and
+ * the admin client — ONLY after requirePermission('inventory.receiving'), and
  * always filtered by tenant_id (rule 8).
  */
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
-import type { TenantRole } from '@/types/database-aliases'
 import type { Vendor } from './receiving'
 import type { InvoiceView, PaymentView, ReceiptTerms, VendorPaymentMethod } from './payables'
 import { allRows, chunks } from '@/lib/reports/all-rows'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { redirect } from 'next/navigation'
-
-/** Who receives stock and sees what it cost (Eddy, 2026-11-29). */
-export const RECEIVING_ROLES: TenantRole[] = ['owner', 'chain_admin', 'manager']
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -173,12 +169,13 @@ export async function loadPayments(
     }))
 }
 
-/** The caller's tenant + user + admin client, after the role check. */
+/** The caller's tenant + user + admin client, after the permission check
+ * ('inventory.receiving': who receives stock and sees what it cost). */
 export async function receivingContext() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { userId } = await requireRoleInTenant(ctx.tenantId, RECEIVING_ROLES)
+  const { userId } = await requirePermission(ctx.tenantId, 'inventory.receiving')
   return { ctx, tenantId: ctx.tenantId, userId, admin: createAdminClient() }
 }
 

@@ -7,26 +7,19 @@
  * Gate stack mirrors /api/print/loan/[id]:
  *   1. getCtx() — must be authenticated.
  *   2. Look up the sale (RLS scopes by tenant; no row = 404).
- *   3. requireRoleInTenant() — staff role at the sale's tenant.
+ *   3. requirePermission('pos.sell') at the sale's tenant.
  *   4. Build the PDF via render-sale-receipt.
  *   5. Audit-log the render.
  *   6. Return application/pdf with Content-Disposition: inline.
  */
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { renderSaleReceiptPdf } from '@/lib/pdf/render-sale-receipt'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
-
-const STAFF_SALE_ROLES = [
-  'owner',
-  'manager',
-  'pawn_clerk',
-  'chain_admin',
-] as const
 
 export async function GET(
   _req: Request,
@@ -54,10 +47,10 @@ export async function GET(
     return new Response('not_found', { status: 404 })
   }
 
-  // Role gate at the resolved tenant.
-  const { supabase, userId } = await requireRoleInTenant(
+  // Permission gate at the resolved tenant.
+  const { supabase, userId } = await requirePermission(
     sale.tenant_id,
-    STAFF_SALE_ROLES,
+    'pos.sell',
   )
 
   let pdf: { buffer: Buffer; saleNumber: string }

@@ -4,15 +4,13 @@
  */
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { renderCustomQuotePdf } from '@/lib/pdf/render-custom-quote'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
-
-const STAFF_REPAIR_ROLES = ['owner', 'manager', 'pawn_clerk', 'repair_tech', 'chain_admin'] as const
 
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
   const { id } = await ctx.params
@@ -30,7 +28,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     .maybeSingle()
   if (!quote) return new Response('not_found', { status: 404 })
 
-  const { userId } = await requireRoleInTenant(quote.tenant_id, STAFF_REPAIR_ROLES)
+  const { userId } = await requirePermission(quote.tenant_id, 'repair.tickets')
 
   let pdf: { buffer: Buffer; quoteNumber: string }
   try {

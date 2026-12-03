@@ -3,7 +3,7 @@
 import QRCode from 'qrcode'
 import { siteOrigin } from '@/lib/http/site-origin'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import {
   cancelHandoff,
   HANDOFF_MINUTES,
@@ -13,7 +13,6 @@ import {
   type HandoffStatus,
 } from '@/lib/pawn/draft-handoff'
 
-const DRAFT_ROLES = ['owner', 'manager', 'pawn_clerk', 'chain_admin'] as const
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 async function draftScope() {
@@ -25,7 +24,7 @@ async function draftScope() {
     .eq('id', ctx.tenantId)
     .maybeSingle()
   if (!tenant?.has_pawn) return null
-  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, [...DRAFT_ROLES])
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'pawn.tickets')
   return { supabase, userId, tenantId: ctx.tenantId }
 }
 

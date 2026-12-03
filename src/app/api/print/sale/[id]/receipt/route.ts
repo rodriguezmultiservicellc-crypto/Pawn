@@ -8,13 +8,13 @@
  * Gate stack mirrors /api/print/sale/[id]:
  *   1. getCtx() — must be authenticated.
  *   2. Look up the sale (RLS scopes by tenant; no row = 404).
- *   3. requireRoleInTenant() — staff role at the sale's tenant.
+ *   3. requirePermission('pos.sell') at the sale's tenant.
  *   4. Build the page from loadSaleReceiptData.
  *   5. Audit-log the print with its format.
  */
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { loadSaleReceiptData } from '@/lib/pos/receipt-data'
 import { saleReceiptHtml } from '@/lib/pos/receipt-html'
@@ -22,8 +22,6 @@ import { isReceiptFormat } from '@/lib/pos/receipt-format'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
-
-const STAFF_SALE_ROLES = ['owner', 'manager', 'pawn_clerk', 'chain_admin'] as const
 
 export async function GET(
   req: Request,
@@ -46,7 +44,7 @@ export async function GET(
     .maybeSingle()
   if (saleErr || !sale) return new Response('not_found', { status: 404 })
 
-  const { supabase, userId } = await requireRoleInTenant(sale.tenant_id, STAFF_SALE_ROLES)
+  const { supabase, userId } = await requirePermission(sale.tenant_id, 'pos.sell')
 
   let html: string
   try {

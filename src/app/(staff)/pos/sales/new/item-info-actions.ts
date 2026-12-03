@@ -10,7 +10,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { requireStaff } from '@/lib/supabase/guards'
 import { matchKey } from '@/lib/pos/quick-sale'
 import { toMoney } from '@/lib/pos/cart'
-import { ITEM_COST_ROLES, type CartItemInfo } from '@/lib/pos/item-info'
+import type { CartItemInfo } from '@/lib/pos/item-info'
 
 export async function cartItemInfoAction(itemId: string): Promise<CartItemInfo | { error: 'not_found' }> {
   const id = String(itemId ?? '')
@@ -51,7 +51,7 @@ export async function cartItemInfoAction(itemId: string): Promise<CartItemInfo |
   ])
 
   const key = matchKey(item.description)
-  const showCost = ctx.tenantRole != null && (ITEM_COST_ROLES as ReadonlyArray<string>).includes(ctx.tenantRole)
+  const showCost = ctx.can('pos.see_cost')
   type SoldRow = {
     unit_price: number | string
     returned_qty: number | string | null

@@ -24,7 +24,6 @@ import { TransactionMessages } from '@/components/comms/TransactionMessages'
 import { FirearmReleaseCard } from '@/components/ffl/FirearmPanels'
 import { PoliceHoldCard } from '@/components/pawn/PoliceHoldCard'
 import { counterReaderView } from '@/lib/pos/reader-server'
-import { PRINCIPAL_FIRST_ROLES } from '@/lib/validations/loan'
 import { activePoliceHolds } from '@/lib/pawn/police-hold'
 
 type Params = Promise<{ id: string }>
@@ -222,19 +221,23 @@ export default async function PawnLoanDetailPage(props: {
     created_at: loan.created_at,
   }
 
-  // Owner / manager: free time, and voiding the last payment.
-  const isManager =
-    ctx.tenantRole === 'owner' ||
-    ctx.tenantRole === 'manager' ||
-    ctx.tenantRole === 'chain_admin'
+  // Free time, and voiding the last payment / free time (patches/0191).
+  const canGiveFreeTime = ctx.can('pawn.free_time')
+  const canVoidPayment = ctx.can('pawn.void_payment')
   const voidLoan = {
     status: loan.status as LoanStatus,
     due_date: loan.due_date,
     issue_date: loan.issue_date,
     term_days: loan.term_days,
   }
-  // The last payment or free time a manager may void (patches/0104 / 0187).
-  const voidable = isManager ? voidableEvent({ loan: voidLoan, events: eventRows ?? [] }) : null
+  // The last payment or free time this person may void (patches/0104 / 0187).
+  const lastVoidable =
+    canGiveFreeTime || canVoidPayment ? voidableEvent({ loan: voidLoan, events: eventRows ?? [] }) : null
+  const voidable =
+    lastVoidable &&
+    ((lastVoidable.kind === 'payment' && canVoidPayment) || (lastVoidable.kind === 'free_time' && canGiveFreeTime))
+      ? lastVoidable
+      : null
   const voidPlan =
     voidable?.kind === 'payment'
       ? planPaymentVoid({ loan: voidLoan, events: eventRows ?? [], eventId: voidable.id })
@@ -264,11 +267,11 @@ export default async function PawnLoanDetailPage(props: {
           tenantId={ctx.tenantId}
           target={{ kind: 'loan', id: loan.id }}
           customerId={loan.customer_id}
-          role={ctx.tenantRole}
+          can={ctx.can}
         />
       }
       firearms={<FirearmReleaseCard tenantId={ctx.tenantId} loanId={loan.id} loanStatus={loan.status} />}
-      policeHold={<PoliceHoldCard tenantId={ctx.tenantId} loanId={loan.id} loanStatus={loan.status} role={ctx.tenantRole} />}
+      policeHold={<PoliceHoldCard tenantId={ctx.tenantId} loanId={loan.id} loanStatus={loan.status} canHold={ctx.can('pawn.police_hold')} canRelease={ctx.can('pawn.police_release')} />}
       policeHoldActive={(await activePoliceHolds(ctx.tenantId, loan.id)).length > 0}
       loan={view}
       collateral={collateral}
@@ -276,7 +279,7 @@ export default async function PawnLoanDetailPage(props: {
       payoff={payoff}
       today={today}
       charge={chargeModelOf(rules)}
-      canGiveFreeTime={isManager}
+      canGiveFreeTime={canGiveFreeTime}
       voidablePayment={
         voidable && voidPlan?.ok
           ? { eventId: voidable.id, kind: 'payment', restoreDueDate: voidPlan.restoreDueDate, reopens: voidPlan.reopens }
@@ -288,7 +291,7 @@ export default async function PawnLoanDetailPage(props: {
       tagChoices={templateChoices(tagTemplates, 'collateral')}
       envelopeChoices={templateChoices(tagTemplates, 'pawn')}
       counterReader={await counterReaderView(ctx.tenantId)}
-      canPrincipalFirst={!!ctx.tenantRole && (PRINCIPAL_FIRST_ROLES as readonly string[]).includes(ctx.tenantRole)}
+      canPrincipalFirst={ctx.can('pawn.principal_first')}
     />
   )
 }

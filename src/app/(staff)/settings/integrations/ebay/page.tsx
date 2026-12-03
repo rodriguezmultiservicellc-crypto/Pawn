@@ -3,8 +3,6 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { loadCredentialsRow } from '@/lib/ebay/auth'
 import EbaySettingsContent, { type EbayCredentialsView } from './content'
 
-const OWNER_ROLES = new Set(['owner', 'chain_admin', 'manager'])
-
 type SearchParams = Promise<{ success?: string; error?: string }>
 
 export default async function EbayIntegrationsPage(props: {
@@ -13,7 +11,7 @@ export default async function EbayIntegrationsPage(props: {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !OWNER_ROLES.has(ctx.tenantRole)) {
+  if (!ctx.can('settings.ebay')) {
     redirect('/dashboard')
   }
 

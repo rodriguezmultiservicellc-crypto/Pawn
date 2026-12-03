@@ -5,7 +5,7 @@ import { missingPledgorFields, pledgorIncompleteError } from '@/lib/customers/pl
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import {
   collateralItemSchema,
   loanCreateSchema,
@@ -98,13 +98,7 @@ export async function suggestLoanFromCollateralAction(
     .maybeSingle()
   if (!tenant?.has_pawn) redirect('/dashboard')
 
-  await requireRoleInTenant(ctx.tenantId, [
-    'owner',
-    'manager',
-    'pawn_clerk',
-    'chain_admin',
-    'appraiser',
-  ])
+  await requirePermission(ctx.tenantId, 'pawn.suggest_loan')
 
   const countRaw = formData.get('collateral_count')
   const count = Math.max(
@@ -177,12 +171,7 @@ export async function createLoanAction(
     .maybeSingle()
   if (!tenant?.has_pawn) redirect('/dashboard')
 
-  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, [
-    'owner',
-    'manager',
-    'pawn_clerk',
-    'chain_admin',
-  ])
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'pawn.tickets')
 
   const tenantId = ctx.tenantId
 
@@ -260,7 +249,7 @@ export async function createLoanAction(
   // never touches spot, so it passes untouched.
   const staleGate = await checkStaleSpotGate({
     formData,
-    tenantRole: ctx.tenantRole,
+    canConfirm: ctx.can('pawn.old_spot_prices'),
     involvesMetal: v.collateral.some(
       (c) => meltMetalFromItem(c.metal_type) != null && isSolidMetal(c.coating),
     ),

@@ -24,7 +24,6 @@ import { z } from 'zod'
 import { formatMoney, fractionToPercent } from '@/lib/format/money'
 import { computeLineTotal, computeTotal, r2, type CartLine, type CartTotals } from './cart'
 
-export const SALES_TAX_EDIT_ROLES = ['owner', 'chain_admin', 'manager'] as const
 export const SALES_TAX_MAX = 8
 
 /** Who levies the tax. Order here is the order rates are listed in. */

@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import {
   ALLOWED_APPRAISAL_PHOTO_MIME_TYPES,
   MAX_APPRAISAL_PHOTO_BYTES,
@@ -21,18 +21,9 @@ import { extensionForUpload as pickExt, resolveUploadMime } from '@/lib/uploads/
 import { prepareUpload } from '@/lib/uploads/convert'
 import { logAudit } from '@/lib/audit'
 import { canTransition, checkFinalizeReadiness } from '@/lib/appraisals/workflow'
-import type { AppraisalStatus, TenantRole } from '@/types/database-aliases'
+import type { AppraisalStatus } from '@/types/database-aliases'
 
 export type ActionResult = { error?: string; ok?: boolean }
-
-const STAFF_APPRAISAL_ROLES: ReadonlyArray<TenantRole> = [
-  'owner',
-  'manager',
-  'pawn_clerk',
-  'repair_tech',
-  'appraiser',
-  'chain_admin',
-]
 
 function newUuid(): string {
   return crypto.randomUUID()
@@ -50,9 +41,9 @@ async function resolveAppraisalScope(appraisalId: string) {
     .is('deleted_at', null)
     .maybeSingle()
   if (!appraisal) redirect('/appraisals')
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     appraisal.tenant_id,
-    STAFF_APPRAISAL_ROLES,
+    'appraisals.use',
   )
   return {
     appraisal,
@@ -285,9 +276,9 @@ export async function removeStoneAction(
     .is('deleted_at', null)
     .maybeSingle()
   if (!stone) return { error: 'not_found' }
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     stone.tenant_id,
-    STAFF_APPRAISAL_ROLES,
+    'appraisals.use',
   )
 
   // Block if parent is locked.
@@ -406,9 +397,9 @@ export async function removePhotoAction(
     .is('deleted_at', null)
     .maybeSingle()
   if (!photo) return { error: 'not_found' }
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     photo.tenant_id,
-    STAFF_APPRAISAL_ROLES,
+    'appraisals.use',
   )
 
   // Block if parent is locked.

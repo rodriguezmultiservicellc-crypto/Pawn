@@ -3,8 +3,6 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { loadRegisterSessionView } from '@/lib/pos/registers-server'
 import RegisterCloseContent from './content'
 
-const CLOSE_ROLES = new Set(['owner', 'manager', 'chain_admin'])
-
 /**
  * One register session (patches/0189): open = the close screen (count the
  * drawer, Lightspeed-style); closed = what the close recorded, with Print.
@@ -26,7 +24,7 @@ export default async function RegisterSessionPage(props: { params: Promise<{ id:
     <RegisterCloseContent
       view={view}
       timezone={tenant?.timezone ?? 'America/New_York'}
-      canClose={CLOSE_ROLES.has(ctx.tenantRole)}
+      canClose={ctx.can('pos.registers')}
     />
   )
 }

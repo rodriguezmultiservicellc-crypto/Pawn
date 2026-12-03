@@ -1,21 +1,19 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { TICKET_NUMBER_ROLES, type TicketCounter } from '@/lib/pawn/ticket-number'
+import type { TicketCounter } from '@/lib/pawn/ticket-number'
 import TicketNumbersContent, { type CounterView } from './content'
-
-const ROLES = new Set<string>(TICKET_NUMBER_ROLES)
 
 /**
  * /settings/ticket-numbers — where the shop's pawn (PT-) and buy (BT-)
- * numbers continue (patches/0162). Owner / chain_admin / manager of a shop
- * with pawn on.
+ * numbers continue (patches/0162). Permission 'settings.ticket_numbers', at a
+ * shop with pawn on.
  */
 export default async function TicketNumbersPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !ROLES.has(ctx.tenantRole)) redirect('/settings')
+  if (!ctx.can('settings.ticket_numbers')) redirect('/settings')
 
   const admin = createAdminClient()
   const { data: tenant } = await admin.from('tenants').select('has_pawn').eq('id', ctx.tenantId).maybeSingle()

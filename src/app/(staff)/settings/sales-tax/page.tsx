@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { SALES_TAX_EDIT_ROLES } from '@/lib/pos/sales-tax'
 import { loadTaxRates } from '@/lib/pos/sales-tax-server'
 import SalesTaxContent from './content'
 
@@ -11,7 +10,7 @@ export default async function SalesTaxPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !(SALES_TAX_EDIT_ROLES as readonly string[]).includes(ctx.tenantRole)) {
+  if (!ctx.can('settings.sales_tax')) {
     redirect('/settings')
   }
 

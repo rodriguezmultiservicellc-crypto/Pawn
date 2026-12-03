@@ -107,7 +107,7 @@ export default function PawnContent({
   counterReader = { reader: null, testMode: false },
   canPrincipalFirst = false,
 }: {
-  /** Owner / manager: Principal first on a payment (PRINCIPAL_FIRST_ROLES). */
+  /** Owner / manager: Principal first on a payment (permission pawn.principal_first). */
   canPrincipalFirst?: boolean
   /** The shop's card reader, for the payment popup (patches/0184). */
   counterReader?: { reader: { label: string | null } | null; testMode: boolean }

@@ -3,7 +3,8 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
+import type { PermissionKey } from '@/lib/permissions/catalog'
 import {
   ALLOWED_REPAIR_PHOTO_MIME_TYPES,
   ALLOWED_REPAIR_SIGNATURE_MIME_TYPES,
@@ -52,25 +53,9 @@ import type {
   RepairStatus,
   RepairTicketUpdate,
   RepairTimeLogUpdate,
-  TenantRole,
 } from '@/types/database-aliases'
 
 export type ActionResult = { error?: string; ok?: boolean }
-
-const STAFF_REPAIR_ROLES: ReadonlyArray<TenantRole> = [
-  'owner',
-  'manager',
-  'pawn_clerk',
-  'repair_tech',
-  'chain_admin',
-]
-
-const TECH_ROLES: ReadonlyArray<TenantRole> = [
-  'owner',
-  'manager',
-  'repair_tech',
-  'chain_admin',
-]
 
 /**
  * Every item on the ticket was weighed in by the technician (patches/0132):
@@ -96,7 +81,7 @@ function newUuid(): string {
 
 async function resolveTicketScope(
   ticketId: string,
-  allowed: ReadonlyArray<TenantRole> = STAFF_REPAIR_ROLES,
+  permission: PermissionKey = 'repair.tickets',
 ) {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
@@ -111,11 +96,11 @@ async function resolveTicketScope(
     .is('deleted_at', null)
     .maybeSingle()
   if (!ticket) redirect('/repair')
-  const { supabase, userId, role } = await requireRoleInTenant(
+  const { supabase, userId, permissions } = await requirePermission(
     ticket.tenant_id,
-    allowed,
+    permission,
   )
-  return { ticket, supabase, userId, role, tenantId: ticket.tenant_id }
+  return { ticket, supabase, userId, permissions, tenantId: ticket.tenant_id }
 }
 
 // ── Auto-timer helpers (used by claim / QA-return / parts-received and
@@ -123,7 +108,7 @@ async function resolveTicketScope(
 // no-op if a timer is already running for this tech on this ticket;
 // stopRunningTimers is a no-op if no timers are running. ──────────────
 
-type AdminLikeClient = Awaited<ReturnType<typeof requireRoleInTenant>>['supabase']
+type AdminLikeClient = Awaited<ReturnType<typeof requirePermission>>['supabase']
 
 async function openTimerForTech(args: {
   supabase: AdminLikeClient
@@ -170,12 +155,6 @@ async function stopRunningTimers(args: {
     .eq('tenant_id', args.tenantId)
     .is('stopped_at', null)
 }
-
-const MANAGER_ROLES: ReadonlyArray<TenantRole> = [
-  'owner',
-  'manager',
-  'chain_admin',
-]
 
 // ── Update basic fields (title / promised / description / notes) ─────────────
 
@@ -1008,7 +987,7 @@ export async function assignTechnicianAction(
   // jewelers from this surface.
   const { ticket, supabase, userId, tenantId } = await resolveTicketScope(
     v.ticket_id,
-    MANAGER_ROLES,
+    'repair.manage',
   )
   const cur = ticket.status as RepairStatus
 
@@ -1093,9 +1072,9 @@ export async function claimTicketAction(
   if (typeof ticketIdRaw !== 'string' || !ticketIdRaw)
     return { error: 'validation_failed' }
 
-  const { ticket, supabase, userId, tenantId, role } = await resolveTicketScope(
+  const { ticket, supabase, userId, tenantId, permissions } = await resolveTicketScope(
     ticketIdRaw,
-    TECH_ROLES,
+    'repair.bench',
   )
 
   if (ticket.status !== 'assigned') return { error: 'illegalTransition' }
@@ -1104,10 +1083,9 @@ export async function claimTicketAction(
   // Authorization: must be the assigned tech, or a manager-level role.
   // Manager override lets owners reassign-and-claim in one step if a
   // jeweler is out and the ticket needs to move.
-  // The role the guard resolved — a chain_admin working in a branch has no
-  // membership row of their own there, so re-reading it would refuse them.
-  const isManager =
-    role === 'owner' || role === 'manager' || role === 'chain_admin'
+  // The permissions the guard resolved — a chain_admin working in a branch
+  // has no membership row of their own there, so re-reading would refuse them.
+  const isManager = permissions.has('repair.manage')
   if (!isManager && ticket.assigned_to !== userId) {
     return { error: 'notAuthorized' }
   }
@@ -1178,7 +1156,7 @@ export async function sendToQaAction(
 
   const { ticket, supabase, userId, tenantId } = await resolveTicketScope(
     ticketIdRaw,
-    TECH_ROLES,
+    'repair.bench',
   )
 
   if (!canTransition(ticket.status as RepairStatus, 'tech_qa'))
@@ -1239,7 +1217,7 @@ export async function approveQaAction(
 
   const { ticket, supabase, userId, tenantId } = await resolveTicketScope(
     ticketIdRaw,
-    TECH_ROLES,
+    'repair.bench',
   )
 
   if (ticket.status !== 'tech_qa') return { error: 'illegalTransition' }
@@ -1295,7 +1273,7 @@ export async function returnFromQaAction(
 
   const { ticket, supabase, userId, tenantId } = await resolveTicketScope(
     ticketIdRaw,
-    TECH_ROLES,
+    'repair.bench',
   )
 
   if (ticket.status !== 'tech_qa') return { error: 'illegalTransition' }
@@ -1464,9 +1442,9 @@ export async function removeStoneAction(
     .is('deleted_at', null)
     .maybeSingle()
   if (!stone) return { error: 'not_found' }
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     stone.tenant_id,
-    STAFF_REPAIR_ROLES,
+    'repair.tickets',
   )
 
   // A locked ticket (picked up / abandoned / voided) keeps its stones, as
@@ -1522,7 +1500,7 @@ export async function addPartAction(
   const { ticket, supabase, userId, tenantId } = await resolveTicketScope(v.ticket_id)
   if (ticket.is_locked) {
     if (why.length < 3) return { error: 'reason_required' }
-    await requireRoleInTenant(tenantId, CLOSED_PARTS_ROLES)
+    await requirePermission(tenantId, 'repair.closed_parts')
   }
 
   const total = lineTotalCost({ quantity: v.quantity, unit_cost: v.unit_cost })
@@ -1573,9 +1551,6 @@ export async function addPartAction(
   return { ok: true }
 }
 
-/** Who may correct the parts of a closed (picked-up) ticket. */
-const CLOSED_PARTS_ROLES: ReadonlyArray<TenantRole> = ['owner', 'chain_admin', 'manager']
-
 /**
  * Soft-deletes a part. On an open ticket any repair staff may; on a closed
  * one (locked at pickup) only owner / manager, and only with a reason — the
@@ -1599,9 +1574,9 @@ export async function removePartAction(
   const closed = part.ticket?.is_locked === true
   const why = (reason ?? '').trim().slice(0, 500)
   if (closed && why.length < 3) return { error: 'reason_required' }
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     part.tenant_id,
-    closed ? CLOSED_PARTS_ROLES : STAFF_REPAIR_ROLES,
+    closed ? 'repair.closed_parts' : 'repair.tickets',
   )
 
   const { error } = await supabase
@@ -1890,9 +1865,9 @@ export async function setPhotoCaptionAction(
     .is('deleted_at', null)
     .maybeSingle()
   if (!photo) return { error: 'not_found' }
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     photo.tenant_id,
-    STAFF_REPAIR_ROLES,
+    'repair.tickets',
   )
 
   const { error } = await supabase
@@ -1930,7 +1905,7 @@ export async function startTimerAction(
 
   const { ticket, supabase, userId, tenantId } = await resolveTicketScope(
     v.ticket_id,
-    TECH_ROLES,
+    'repair.bench',
   )
   // No time on a closed ticket (picked up, abandoned, voided).
   if (ticket.is_locked || TIMER_CLOSED_STATUSES.has(ticket.status as RepairStatus)) {
@@ -2020,7 +1995,7 @@ export async function stopTimerAction(
   if (!log) return { error: 'timerNotFound' }
   if (log.stopped_at != null) return { error: 'timerNotFound' }
   if (log.technician_id !== ctx.userId) return { error: 'notAuthorized' }
-  const { supabase, userId } = await requireRoleInTenant(log.tenant_id, TECH_ROLES)
+  const { supabase, userId } = await requirePermission(log.tenant_id, 'repair.bench')
 
   const patch: RepairTimeLogUpdate = {
     stopped_at: new Date().toISOString(),

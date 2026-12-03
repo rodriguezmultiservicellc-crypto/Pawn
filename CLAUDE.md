@@ -1288,6 +1288,33 @@ Never kill node processes by image name — always by PID.
       ("15657", "15657, 15660") — Eddy, 2026-12-02. Sales / layaways keep
       their words.
 
+56. **What a person can do is a PERMISSION, never a role list** (patches/0191;
+    Eddy, 2026-12-03, modeled on Luna Azul's role tree + per-person extras).
+    - The list of permissions is `PERMISSIONS` in
+      `src/lib/permissions/catalog.ts` (code, not the DB): key `group.action`,
+      its group (the tree's parent row), `defaults` (base roles that start
+      with it = who could do it before 0191) and `grant`: 'any' (every staff
+      base role may be given it) or 'manager' (setup tables whose RLS lets only
+      owner + manager write — settings.*). Owner / chain_admin have every key.
+      Owner-only powers (general settings, logo, integrations, billing, the
+      team, roles) are NOT keys and stay owner checks.
+    - Check with `requirePermission(tenantId, key)` / `hasPermission()`
+      (`src/lib/supabase/guards.ts`), `ctx.can(key)` on a page, `useCan()` in
+      the browser (display only). Never add a new `X_ROLES = [...]` list for a
+      power: add a key (`since: CATALOG_VERSION + 1`, bump `CATALOG_VERSION`,
+      label in en.ts AND es.ts `t.permissions.keys` — the test fails without).
+    - A shop's roles: `shop_roles` (RLS on, NO policy; written by Settings >
+      Roles, owner / chain_admin). The four standard roles are the catalog
+      defaults until edited (`standard_base` row). A role is BUILT ON a base
+      role — the person's `user_tenants.role`, which every RLS policy still
+      reads; a trigger keeps `shop_role_id` on the same shop and base.
+      `user_tenants.extra_permissions` = keys given to ONE person (Team >
+      "What they can do"). Every read cleans keys the base role may not hold
+      (`effectivePermissions`); every change is audited (`shop_role_save`,
+      `shop_role_delete`, `member_extras`).
+    - A role saved under an older catalog gets each newer key at its default
+      (`roleKeys`), so a new feature reaches every shop without re-saving.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

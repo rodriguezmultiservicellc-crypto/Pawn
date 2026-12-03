@@ -163,8 +163,7 @@ export default async function RepairTicketDetailPage(props: {
   // Bench materials marked on the job (patches/0136; no RLS policy — admin).
   const materialUses = await loadMaterialUses(admin, ticket.tenant_id, [id])
   // Owner / manager may correct the parts of a closed ticket (with a reason).
-  const canFixClosedParts =
-    ctx.tenantRole === 'owner' || ctx.tenantRole === 'chain_admin' || ctx.tenantRole === 'manager'
+  const canFixClosedParts = ctx.can('repair.closed_parts')
   const laserOrders: LaserOrderView[] = (laserRows ?? []).map((o) => ({
     id: o.id,
     external_id: o.external_id,
@@ -394,7 +393,7 @@ export default async function RepairTicketDetailPage(props: {
       tenantId={ctx.tenantId}
       target={{ kind: 'repair', id: ticket.id }}
       customerId={ticket.customer_id}
-      role={ctx.tenantRole}
+      can={ctx.can}
     />
     </div>
   )

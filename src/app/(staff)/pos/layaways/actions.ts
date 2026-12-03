@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { layawayPayTogetherSchema, type LayawayPayTogetherInput } from '@/lib/validations/pos'
 import { layawayAddPayments, posErrorKey } from '@/lib/pos/money'
 import { afterLayawayGroupPayment } from '@/lib/pos/layaway-payment-after'
@@ -15,8 +15,6 @@ export type PayTogetherResult =
   | { ok: true; groupId: string; payments: Array<{ layawayId: string; amount: number; balance: number; completed: boolean }> }
   | { ok: false; error: string }
 
-const STAFF_ROLES = ['owner', 'manager', 'pawn_clerk', 'chain_admin'] as const
-
 /**
  * Layaways → select several of one customer → "Pay selected": one tender,
  * an amount per layaway, all in one transaction (layaway_add_payments,
@@ -28,7 +26,7 @@ export async function payLayawaysTogetherAction(input: LayawayPayTogetherInput):
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
   const tenantId = ctx.tenantId
-  const { userId } = await requireRoleInTenant(tenantId, STAFF_ROLES)
+  const { userId } = await requirePermission(tenantId, 'pos.sell')
 
   const parsed = layawayPayTogetherSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: 'validationFailed' }
@@ -72,7 +70,7 @@ export async function startPayTogetherOnReaderAction(input: LayawayPayTogetherIn
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
   const tenantId = ctx.tenantId
-  const { userId } = await requireRoleInTenant(tenantId, STAFF_ROLES)
+  const { userId } = await requirePermission(tenantId, 'pos.sell')
 
   const parsed = layawayPayTogetherSchema.safeParse({ ...input, payment_method: 'card' })
   if (!parsed.success) return { ok: false, error: 'validationFailed' }

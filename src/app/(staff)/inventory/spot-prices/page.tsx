@@ -98,12 +98,9 @@ export default async function SpotPricesPage() {
     }),
   )
 
-  // Owner / manager / chain_admin can hit "Refresh now". Anyone else sees
-  // the read-only page.
-  const canRefresh =
-    ctx.tenantRole === 'owner' ||
-    ctx.tenantRole === 'manager' ||
-    ctx.tenantRole === 'chain_admin'
+  // 'inventory.spot_refresh' can hit "Refresh now". Anyone else sees the
+  // read-only page.
+  const canRefresh = ctx.can('inventory.spot_refresh')
 
   // Dashboard strip display percent (0083) — owners / chain admins edit it.
   const canEditDisplay = ctx.tenantRole === 'owner' || ctx.tenantRole === 'chain_admin'

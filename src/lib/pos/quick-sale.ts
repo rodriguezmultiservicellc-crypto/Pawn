@@ -13,7 +13,6 @@
 
 import { z } from 'zod'
 
-export const QUICK_SALE_EDIT_ROLES = ['owner', 'chain_admin', 'manager'] as const
 export const QUICK_SALE_MAX = 24
 
 /**
@@ -28,15 +27,6 @@ export type QuickSaleLayout = (typeof QUICK_SALE_LAYOUTS)[number]
 export function quickSaleLayoutOf(v: unknown): QuickSaleLayout {
   return v === 'tiles' ? 'tiles' : 'row'
 }
-
-/**
- * Roles that may add an item with nothing left in stock. The line goes in
- * as a custom line (not linked to an inventory unit) — every inventory row
- * is one physical piece and the database refuses to sell one twice. Any
- * clerk can already type a custom line; this only puts it one tap away for
- * the people who decide to sell past stock.
- */
-export const OUT_OF_STOCK_ADD_ROLES = ['owner', 'chain_admin', 'manager'] as const
 
 /** One sellable inventory unit (same shape as the POS inventory picker row). */
 export type QuickUnit = {
@@ -122,9 +112,12 @@ export function addQuickSale(lines: QuickLine[], b: { id: string; name: string; 
 }
 
 /**
- * Out of stock, added anyway (OUT_OF_STOCK_ADD_ROLES): a custom line with the
- * item's name and price, not linked to any inventory unit, so it never marks
- * a piece sold. Always a new line — it never merges into another.
+ * Out of stock, added anyway ('pos.out_of_stock', patches/0191): a custom line
+ * with the item's name and price, not linked to any inventory unit (every
+ * inventory row is one physical piece and the database refuses to sell one
+ * twice), so it never marks a piece sold. Any clerk can already type a custom
+ * line; this only puts it one tap away. Always a new line — it never merges
+ * into another.
  */
 export function unlinkedLine(name: string, price: number | null): QuickLine {
   return {

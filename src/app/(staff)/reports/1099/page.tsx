@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { buildForm1099Report, FORM_1099_DEFAULT_THRESHOLD } from '@/lib/reports/form-1099'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
@@ -40,8 +40,8 @@ export default async function Form1099Page(props: { searchParams: SearchParams }
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
-  // Role gate: pawn_clerks and repair_techs are excluded from 1099 totals.
-  await requireRoleInTenant(ctx.tenantId, ['owner', 'manager', 'chain_admin'])
+  // Permission gate: by default pawn_clerks and repair_techs are excluded from 1099 totals.
+  await requirePermission(ctx.tenantId, 'reports.tax_1099')
 
   const params = await props.searchParams
   // The shop's year, not UTC's: on the evening of Dec 31 in Florida UTC is

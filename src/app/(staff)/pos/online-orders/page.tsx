@@ -5,7 +5,6 @@ import OnlineOrdersContent, { type OrderRow, type OrderTab } from './content'
 
 export const dynamic = 'force-dynamic'
 
-const STAFF = new Set(['owner', 'chain_admin', 'manager', 'pawn_clerk'])
 const TAB_STATUSES: Record<OrderTab, string[] | null> = {
   action: ['paid', 'picking', 'ready', 'shipped'],
   // Chose Zelle and not paid yet (patches/0172); filtered on payment_choice below.
@@ -20,7 +19,7 @@ export default async function OnlineOrdersPage(props: { searchParams: Promise<{ 
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !STAFF.has(ctx.tenantRole)) redirect('/dashboard')
+  if (!ctx.can('pos.sell')) redirect('/dashboard')
 
   const sp = await props.searchParams
   const tab: OrderTab =

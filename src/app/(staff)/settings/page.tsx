@@ -5,8 +5,7 @@ import { loadConfiguredSecretKinds } from '@/lib/secrets/vault'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { deriveConnectStatus } from '@/lib/stripe/connect-status'
 import SettingsContent, { type SettingsHubView } from './content'
-
-const SETTINGS_ROLES = new Set(['owner', 'chain_admin', 'manager'])
+import { canOpenSettings } from '@/lib/permissions/catalog'
 
 /**
  * Settings landing page. Hub of links to each settings subsection,
@@ -14,15 +13,15 @@ const SETTINGS_ROLES = new Set(['owner', 'chain_admin', 'manager'])
  * the live tenant rows so a new operator can see at a glance what's
  * left to wire up.
  *
- * Role gate: owner / chain_admin / manager. Tenant-side billing UI
- * lives at /billing (owner / chain_admin only) — exposed here as a
- * separate card.
+ * Gate: any settings permission (canOpenSettings); each card shows when the
+ * person has that card's permission. Tenant-side billing UI lives at
+ * /billing (owner / chain_admin only) — exposed here as a separate card.
  */
 export default async function SettingsPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !SETTINGS_ROLES.has(ctx.tenantRole)) {
+  if (!canOpenSettings(ctx.can)) {
     redirect('/dashboard')
   }
 

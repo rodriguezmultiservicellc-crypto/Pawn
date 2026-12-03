@@ -4,7 +4,7 @@ import { logAudit } from '@/lib/audit'
 import { parseCsv } from '@/lib/imports/csv'
 import { autoGuessMapping, mapRows } from '@/lib/imports/engine'
 import { getPreset } from '@/lib/imports/presets'
-import { resolveImportRole } from '@/lib/imports/access'
+import { canImport } from '@/lib/imports/access'
 import type { ImportSourceId, Mapping } from '@/lib/imports/catalog'
 
 /**
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   if (!ctx) return bad(401, 'Not signed in.')
   if (!ctx.tenantId) return bad(403, 'No active tenant.')
 
-  if (!(await resolveImportRole(ctx))) return bad(403, 'Insufficient role to import.')
+  if (!canImport(ctx)) return bad(403, 'Insufficient role to import.')
 
   let form: FormData
   try {

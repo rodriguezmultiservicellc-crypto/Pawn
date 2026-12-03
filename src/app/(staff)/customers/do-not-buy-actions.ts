@@ -2,7 +2,6 @@
 
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
 import { checkCustomerDoNotBuy, type DoNotBuyResult } from '@/lib/leadsonline/do-not-buy'
 
 /** The Do Not Buy banner on New pawn / Purchase / Buy outright: is the
@@ -11,7 +10,8 @@ export async function checkCustomerDoNotBuyAction(customerId: string): Promise<D
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  await requireRoleInTenant(ctx.tenantId, ['owner', 'chain_admin', 'manager', 'pawn_clerk'])
+  // Whoever writes a pawn OR a buy sees the banner (patches/0191).
+  if (!ctx.can('pawn.tickets') && !ctx.can('buys.write')) redirect('/no-tenant')
   if (typeof customerId !== 'string' || customerId === '') return { status: 'off' }
   return checkCustomerDoNotBuy(ctx.tenantId, customerId)
 }

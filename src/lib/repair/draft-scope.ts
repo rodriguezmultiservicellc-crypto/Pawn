@@ -1,20 +1,12 @@
 import 'server-only'
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
-
-/** Who may open a repair ticket (same list as createRepairTicketAction). */
-export const REPAIR_DRAFT_ROLES = [
-  'owner',
-  'manager',
-  'pawn_clerk',
-  'repair_tech',
-  'chain_admin',
-] as const
+import { requirePermission } from '@/lib/supabase/guards'
 
 /**
  * The guard every repair-draft action starts with: a shop with the repair
- * module and a role that may open a repair ticket. Null = not allowed.
+ * module and the permission to open a repair ticket ('repair.tickets', same
+ * as createRepairTicketAction). Null = not allowed.
  * Guard first; the client it returns is the one to write with.
  */
 export async function repairDraftScope() {
@@ -26,6 +18,6 @@ export async function repairDraftScope() {
     .eq('id', ctx.tenantId)
     .maybeSingle()
   if (!tenant?.has_repair) return null
-  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, [...REPAIR_DRAFT_ROLES])
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'repair.tickets')
   return { supabase, userId, tenantId: ctx.tenantId }
 }

@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import {
   layawayAddPaymentSchema,
   layawayCancelSchema,
@@ -15,7 +15,6 @@ import { layawayAddPayment, posErrorKey } from '@/lib/pos/money'
 import { afterLayawayPayment } from '@/lib/pos/layaway-payment-after'
 import { startTicketReaderCharge, type StartTicketReaderResult } from '@/lib/pos/reader-charges-server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { LAYAWAY_VOID_ROLES } from '@/lib/pos/layaway-payment-void'
 import type {
   LayawayStatus,
   PaymentMethod,
@@ -23,14 +22,6 @@ import type {
 } from '@/types/database-aliases'
 
 export type LayawayActionResult = { error?: string; ok?: boolean }
-
-const STAFF_ROLES = [
-  'owner',
-  'manager',
-  'pawn_clerk',
-  'chain_admin',
-] as const
-const CANCEL_ROLES = ['owner', 'manager', 'chain_admin'] as const
 
 async function resolveLayawayScope(layawayId: string) {
   const ctx = await getCtx()
@@ -65,7 +56,7 @@ export async function addLayawayPaymentAction(
   const { lay } = await resolveLayawayScope(v.layaway_id)
   if (lay.status !== 'active') return { error: 'wrong_status' }
 
-  const { userId } = await requireRoleInTenant(lay.tenant_id, STAFF_ROLES)
+  const { userId } = await requirePermission(lay.tenant_id, 'pos.sell')
 
   // One database transaction (patches/0076): the layaway payment, its
   // mirror on the sale, both paid totals — and, when this clears the
@@ -117,7 +108,7 @@ export async function startLayawayPaymentOnReaderAction(formData: FormData): Pro
 
   const { lay, ctx } = await resolveLayawayScope(v.layaway_id)
   if (lay.status !== 'active') return { ok: false, error: 'wrongStatus' }
-  const { userId } = await requireRoleInTenant(lay.tenant_id, STAFF_ROLES)
+  const { userId } = await requirePermission(lay.tenant_id, 'pos.sell')
   if (r2(v.amount) > r2(Number(lay.balance_remaining))) return { ok: false, error: 'paymentExceedsBalance' }
 
   const { data: sale } = await ctx.supabase.from('sales').select('sale_number').eq('id', lay.sale_id).maybeSingle()
@@ -152,7 +143,7 @@ export async function setLayawayTrackingAction(input: {
   const next = parsed.data
 
   const { lay, ctx } = await resolveLayawayScope(id)
-  const { userId } = await requireRoleInTenant(lay.tenant_id, STAFF_ROLES)
+  const { userId } = await requirePermission(lay.tenant_id, 'pos.sell')
 
   const { data: before } = await ctx.supabase
     .from('layaways')
@@ -214,7 +205,7 @@ export async function voidLayawayPaymentAction(input: {
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
   const tenantId = ctx.tenantId
-  const { userId } = await requireRoleInTenant(tenantId, LAYAWAY_VOID_ROLES)
+  const { userId } = await requirePermission(tenantId, 'pos.layaway_void_payment')
 
   const reason = String(input.reason ?? '').trim().slice(0, 500)
   if (!/^[0-9a-f-]{36}$/i.test(String(input.payment_id)) || reason.length < 3) {
@@ -269,9 +260,9 @@ export async function cancelLayawayAction(
   const { lay } = await resolveLayawayScope(v.layaway_id)
   if (lay.status !== 'active') return { error: 'wrong_status' }
 
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     lay.tenant_id,
-    CANCEL_ROLES,
+    'pos.layaway_cancel',
   )
 
   // Mark layaway cancelled.

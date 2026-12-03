@@ -10,8 +10,6 @@ import {
 } from '@/lib/stripe/connect-status'
 import IntegrationsContent, { type IntegrationsView } from './content'
 
-const SETTINGS_ROLES = new Set(['owner', 'chain_admin', 'manager'])
-
 const STRIPE_FLAGS: ReadonlySet<string> = new Set<ConnectRedirectFlag>([
   'connected',
   'incomplete',
@@ -48,7 +46,7 @@ export default async function IntegrationsPage(props: {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !SETTINGS_ROLES.has(ctx.tenantRole)) {
+  if (!ctx.can('settings.view')) {
     redirect('/dashboard')
   }
 

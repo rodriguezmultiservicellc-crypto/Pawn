@@ -17,9 +17,6 @@ import {
   type DrawerTenders,
 } from './drawer-cash-lines'
 
-/** Who sets up the shop's registers (Settings → Registers). */
-export const REGISTER_SETUP_ROLES = ['owner', 'chain_admin', 'manager'] as const
-
 export const CASH_SOURCES =['pos', 'repair', 'consignment', 'pawn', 'buys', 'vendor'] as const
 export type CashSource = (typeof CASH_SOURCES)[number]
 

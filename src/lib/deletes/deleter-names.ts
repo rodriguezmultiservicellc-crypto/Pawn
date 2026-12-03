@@ -1,6 +1,6 @@
 // Names for the "By" column of the Deleted lists. Staff RLS on profiles
 // shows only one's own row, so this reads with the admin client — callers
-// check canManageDeletes() first.
+// check 'inventory.delete' / 'customers.delete' first.
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'

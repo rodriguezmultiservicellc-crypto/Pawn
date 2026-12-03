@@ -4,11 +4,9 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
-
-const SETTINGS_ROLES = ['owner', 'chain_admin', 'manager'] as const
 
 export type UpdateCustomQuoteSettingsState = {
   ok?: boolean
@@ -35,7 +33,7 @@ export async function updateCustomQuoteSettingsAction(
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  await requireRoleInTenant(ctx.tenantId, SETTINGS_ROLES)
+  await requirePermission(ctx.tenantId, 'settings.custom_quotes')
 
   const parsed = schema.safeParse({
     default_margin: formData.get('default_margin'),

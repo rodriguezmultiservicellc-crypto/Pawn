@@ -6,19 +6,18 @@ import { toJurisdiction } from '@/lib/jurisdictions/rules'
 import ComplianceSettingsContent from './content'
 import { planFilePurge } from '@/lib/compliance/file-purge-server'
 
-const VIEW_ROLES = new Set(['owner', 'chain_admin', 'manager'])
 const EDIT_ROLES = new Set(['owner', 'chain_admin'])
 
 /**
  * /settings/compliance — jurisdiction, timezone, and the tenant's own
  * grace / buy-hold / repair-abandon periods (floored by statute).
- * View: owner / chain_admin / manager. Edit: owner / chain_admin.
+ * View: 'settings.compliance' (managers by default). Edit: owner / chain_admin.
  */
 export default async function ComplianceSettingsPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !VIEW_ROLES.has(ctx.tenantRole)) redirect('/dashboard')
+  if (!ctx.can('settings.compliance')) redirect('/dashboard')
 
   const admin = createAdminClient()
   const [jurRes, tenantRes, settingsRes, rules, listRes] = await Promise.all([
@@ -54,7 +53,7 @@ export default async function ComplianceSettingsPage() {
   return (
     <ComplianceSettingsContent
       purgePlan={purgePlan.rows}
-      canEdit={EDIT_ROLES.has(ctx.tenantRole)}
+      canEdit={!!ctx.tenantRole && EDIT_ROLES.has(ctx.tenantRole)}
       jurisdictions={(jurRes.data ?? []).map(toJurisdiction)}
       current={{
         jurisdictionCode: tenantRes.data?.jurisdiction_code ?? null,

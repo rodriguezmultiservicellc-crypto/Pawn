@@ -4,14 +4,12 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant, requireStaff } from '@/lib/supabase/guards'
+import { requirePermission, requireStaff } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { screenCustomer } from '@/lib/compliance/ofac/screen'
 
 export type OfacActionResult = { ok?: boolean; error?: string }
-
-const REVIEW_ROLES = ['owner', 'chain_admin', 'manager'] as const
 
 /** Staff: re-run OFAC screening for one customer against the current list. */
 export async function screenCustomerNowAction(
@@ -80,7 +78,7 @@ export async function reviewOfacScreeningAction(
 
   // Guard FIRST (the active shop), admin client SECOND (rule 10): the
   // screening is then read as this shop's only.
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [...REVIEW_ROLES])
+  const { userId } = await requirePermission(ctx.tenantId, 'customers.ofac_review')
 
   const admin = createAdminClient()
   const { data: screening } = await admin

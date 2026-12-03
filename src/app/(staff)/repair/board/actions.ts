@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import {
   canTransition,
@@ -17,16 +17,9 @@ import type {
   RepairEventType,
   RepairStatus,
   RepairTicketUpdate,
-  TenantRole,
 } from '@/types/database-aliases'
 
 export type MoveResult = { ok?: boolean; error?: string }
-
-const MANAGER_ROLES: ReadonlyArray<TenantRole> = [
-  'owner',
-  'manager',
-  'chain_admin',
-]
 
 const moveSchema = z.object({
   ticket_id: z.string().uuid(),
@@ -105,9 +98,9 @@ export async function moveTicketStatusAction(
     .maybeSingle()
   if (!ticket) return { error: 'not_found' }
 
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     ticket.tenant_id,
-    MANAGER_ROLES,
+    'repair.manage',
   )
 
   const fromStatus = ticket.status as RepairStatus

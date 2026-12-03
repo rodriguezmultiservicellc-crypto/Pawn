@@ -2,17 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
-import type { TenantRole } from '@/types/database-aliases'
-
-/** Everyone who opens a repair ticket or a layaway at the counter. */
-const ENVELOPE_ROLES: ReadonlyArray<TenantRole> = [
-  'owner',
-  'chain_admin',
-  'manager',
-  'pawn_clerk',
-  'repair_tech',
-]
+import { requirePermission } from '@/lib/supabase/guards'
 
 /**
  * The next envelope number of the ACTIVE shop (patches/0188): four digits,
@@ -26,7 +16,7 @@ export async function nextEnvelopeNumberAction(): Promise<
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { supabase } = await requireRoleInTenant(ctx.tenantId, ENVELOPE_ROLES)
+  const { supabase } = await requirePermission(ctx.tenantId, 'repair.tickets')
 
   const { data, error } = await supabase.rpc('envelope_number_next', { p_tenant_id: ctx.tenantId })
   if (error || typeof data !== 'string') {

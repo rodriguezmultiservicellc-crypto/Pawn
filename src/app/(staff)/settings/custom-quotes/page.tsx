@@ -4,14 +4,12 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { loadCustomQuoteSettings } from '@/lib/custom-quotes/settings'
 import CustomQuoteSettingsContent from './content'
 
-const SETTINGS_ROLES = new Set(['owner', 'chain_admin', 'manager'])
-
 /** /settings/custom-quotes — margin / deposit / validity / labor / breakdown policy. */
 export default async function CustomQuoteSettingsPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !SETTINGS_ROLES.has(ctx.tenantRole)) redirect('/dashboard')
+  if (!ctx.can('settings.custom_quotes')) redirect('/dashboard')
 
   const { data: tenant } = await ctx.supabase
     .from('tenants')

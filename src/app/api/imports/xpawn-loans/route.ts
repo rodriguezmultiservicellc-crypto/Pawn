@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { resolveImportRole } from '@/lib/imports/access'
+import { canImport } from '@/lib/imports/access'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { missingXpawnColumns, type XpawnFileKind, type XpawnSheet } from '@/lib/imports/xpawn-files'
 import { mapXpawnChunk, type XpawnChunk } from '@/lib/imports/xpawn-loans'
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
   const ctx = await getCtx()
   if (!ctx) return fail(401, 'not_signed_in')
   if (!ctx.tenantId) return fail(403, 'no_tenant')
-  if (!(await resolveImportRole(ctx))) return fail(403, 'not_authorized')
+  if (!canImport(ctx)) return fail(403, 'not_authorized')
   const tenantId = ctx.tenantId
 
   const { data: tenant } = await ctx.supabase.from('tenants').select('has_pawn').eq('id', tenantId).maybeSingle()
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
 
   // The page shows WHICH step or batch stopped and the database's reason
   // under the translated error: the wizard is for the shop's owner / manager
-  // (resolveImportRole above), and "ticket 18749: rate over the cap" is what
+  // (canImport above), and "ticket 18749: rate over the cap" is what
   // they need to fix the file. The full message is in the server log too.
   const dbFail = (where: string, message: string) => {
     console.error(`[imports.xpawn-loans] ${where}`, message)

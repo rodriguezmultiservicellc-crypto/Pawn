@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { resolveImportRole } from '@/lib/imports/access'
+import { canImport } from '@/lib/imports/access'
 import SalesImportContent from './content'
 
 export default async function SalesImportPage() {
@@ -14,7 +14,7 @@ export default async function SalesImportPage() {
     .eq('id', ctx.tenantId)
     .maybeSingle()
   if (!tenant?.has_retail) redirect('/dashboard')
-  if (!(await resolveImportRole(ctx))) redirect('/settings')
+  if (!canImport(ctx)) redirect('/settings')
 
   return <SalesImportContent />
 }

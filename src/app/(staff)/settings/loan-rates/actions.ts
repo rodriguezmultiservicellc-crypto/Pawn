@@ -4,13 +4,11 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { exceedsCap, maxMonthlyRate } from '@/lib/jurisdictions/rules'
-
-const ROLES = ['owner', 'chain_admin', 'manager'] as const
 
 // Empty string from a blank optional money input must become null BEFORE
 // the inner schema runs — same pattern as the loan validators.
@@ -53,7 +51,7 @@ export async function saveLoanRateAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [...ROLES])
+  const { userId } = await requirePermission(ctx.tenantId, 'settings.loan_rates')
 
   const id = String(formData.get('id') ?? '').trim()
 
@@ -211,7 +209,7 @@ export async function saveTenantLoanPolicyAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [...ROLES])
+  const { userId } = await requirePermission(ctx.tenantId, 'settings.loan_rates')
 
   const parsed = policySchema.safeParse({
     min_loan_amount: formData.get('min_loan_amount'),
@@ -285,7 +283,7 @@ export async function saveTicketBackpageAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [...ROLES])
+  const { userId } = await requirePermission(ctx.tenantId, 'settings.loan_rates')
 
   const parsed = backpageSchema.safeParse({
     pawn_ticket_backpage: formData.get('pawn_ticket_backpage'),
@@ -342,7 +340,7 @@ export async function purgeLoanRateAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [...ROLES])
+  const { userId } = await requirePermission(ctx.tenantId, 'settings.loan_rates')
 
   const id = String(formData.get('id') ?? '').trim()
   if (!id) return { error: 'invalid' }
@@ -386,7 +384,7 @@ export async function deleteLoanRateAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
-  const { userId } = await requireRoleInTenant(ctx.tenantId, [...ROLES])
+  const { userId } = await requirePermission(ctx.tenantId, 'settings.loan_rates')
 
   const id = String(formData.get('id') ?? '').trim()
   if (!id) return { error: 'invalid' }

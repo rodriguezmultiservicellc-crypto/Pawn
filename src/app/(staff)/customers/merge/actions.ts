@@ -4,9 +4,8 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { CUSTOMER_MERGE_ROLES } from '@/lib/customers/merge'
 
 /**
  * Customer merge — collapse a duplicate record into the one that stays.
@@ -92,7 +91,7 @@ async function guard() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { userId } = await requireRoleInTenant(ctx.tenantId, CUSTOMER_MERGE_ROLES)
+  const { userId } = await requirePermission(ctx.tenantId, 'customers.merge')
   return { tenantId: ctx.tenantId, userId }
 }
 

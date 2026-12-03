@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation'
 import { createAdminClient } from './admin'
 import { getCtx } from './ctx'
 import type { TenantRole } from '@/types/database-aliases'
+import type { PermissionKey } from '@/lib/permissions/catalog'
+import { permissionsAt } from '@/lib/permissions/server'
 
 /**
  * Server-action / route-handler gates. Always call BEFORE any
@@ -93,6 +95,34 @@ export async function requireRoleInTenant(
   }
 
   redirect('/no-tenant')
+}
+
+/**
+ * Require the current user to have a PERMISSION at the given tenant
+ * (patches/0191, src/lib/permissions/catalog.ts). Owner / chain_admin always
+ * pass; staff pass when their role or their own extras grant it. Same
+ * failures as requireRoleInTenant: /login, else /no-tenant.
+ *
+ * Returns the user-scoped Supabase client + userId + role + the user's whole
+ * permission set (for a second check without another query).
+ */
+export async function requirePermission(tenantId: string, key: PermissionKey) {
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  const { role, permissions } = await permissionsAt(ctx.supabase, ctx.userId, tenantId)
+  if (!role || !permissions.has(key)) redirect('/no-tenant')
+  return { supabase: ctx.supabase, userId: ctx.userId, role: role as TenantRole, permissions }
+}
+
+/**
+ * The same check without redirecting: for an action that answers an error
+ * instead (or a second, optional power such as "Principal first").
+ */
+export async function hasPermission(tenantId: string, key: PermissionKey): Promise<boolean> {
+  const ctx = await getCtx()
+  if (!ctx) return false
+  const { permissions } = await permissionsAt(ctx.supabase, ctx.userId, tenantId)
+  return permissions.has(key)
 }
 
 /**

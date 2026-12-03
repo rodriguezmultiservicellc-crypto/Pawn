@@ -1,7 +1,7 @@
 'use server'
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import {
   buildCustomerSalesHistory,
   SALES_HISTORY_RECENT_MAX,
@@ -11,7 +11,6 @@ import {
   type SaleHistoryInput,
   type SaleLineInput,
 } from '@/lib/pos/customer-history'
-import { SALE_STAFF_ROLES } from './sale-core'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -27,7 +26,7 @@ export async function loadCustomerSalesHistoryAction(
   const ctx = await getCtx()
   if (!ctx?.tenantId) return { ok: false }
   const tenantId = ctx.tenantId
-  const { supabase } = await requireRoleInTenant(tenantId, SALE_STAFF_ROLES)
+  const { supabase } = await requirePermission(tenantId, 'pos.sell')
 
   const [salesRes, layRes] = await Promise.all([
     supabase

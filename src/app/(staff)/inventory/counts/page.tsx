@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { COUNT_RESOLVE_ROLES, COUNT_ROLES } from '@/lib/counts/types'
 import { listCountSessions, loadPledgeAlert } from '@/lib/counts/server'
 import CountsContent from './content'
 
@@ -14,7 +13,7 @@ export default async function CountsPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !COUNT_ROLES.includes(ctx.tenantRole)) redirect('/dashboard')
+  if (!ctx.can('inventory.count')) redirect('/dashboard')
   const tenantId = ctx.tenantId
 
   const [{ data: tenant }, sessions, pledgeAlert] = await Promise.all([
@@ -27,7 +26,7 @@ export default async function CountsPage() {
     <CountsContent
       sessions={sessions}
       hasPawn={tenant?.has_pawn === true}
-      pledgeAlert={COUNT_RESOLVE_ROLES.includes(ctx.tenantRole) ? pledgeAlert : null}
+      pledgeAlert={ctx.can('inventory.count_resolve') ? pledgeAlert : null}
     />
   )
 }

@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   closeRegisterSchema,
@@ -19,12 +19,10 @@ import { loadRegisters, loadSessionMoney } from '@/lib/pos/registers-server'
  * Register-session actions (open / close), one drawer per register
  * (patches/0189). Sale + return + layaway actions live next to their pages.
  *
- * Roles: opening / closing requires owner / manager / chain_admin.
+ * Opening / closing needs 'pos.registers' (patches/0191).
  */
 
 export type RegisterActionResult = { error?: string; ok?: boolean; sessionId?: string }
-
-const OPEN_CLOSE_ROLES = ['owner', 'manager', 'chain_admin'] as const
 
 // ── Open register ──────────────────────────────────────────────────────────
 
@@ -36,7 +34,7 @@ export async function openRegisterAction(
   if (!ctx.tenantId) redirect('/no-tenant')
   const tenantId = ctx.tenantId
 
-  const { userId } = await requireRoleInTenant(tenantId, OPEN_CLOSE_ROLES)
+  const { userId } = await requirePermission(tenantId, 'pos.registers')
 
   const parsed = openRegisterSchema.safeParse({
     register_id: formData.get('register_id'),
@@ -93,7 +91,7 @@ export async function closeRegisterAction(
   if (!ctx.tenantId) redirect('/no-tenant')
   const tenantId = ctx.tenantId
 
-  const { userId } = await requireRoleInTenant(tenantId, OPEN_CLOSE_ROLES)
+  const { userId } = await requirePermission(tenantId, 'pos.registers')
 
   const parsed = closeRegisterSchema.safeParse({
     session_id: formData.get('session_id'),

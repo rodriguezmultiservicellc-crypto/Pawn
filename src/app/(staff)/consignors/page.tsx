@@ -7,8 +7,6 @@ import {
 } from '@/lib/consignment/payables'
 import ConsignorsContent, { type ConsignorListRow } from './content'
 
-const MANAGE_ROLES = new Set(['owner', 'manager', 'chain_admin'])
-
 export default async function ConsignorsPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
@@ -78,7 +76,7 @@ export default async function ConsignorsPage() {
     <ConsignorsContent
       consignors={list}
       enabled={enabled}
-      canManage={!!ctx.tenantRole && MANAGE_ROLES.has(ctx.tenantRole)}
+      canManage={ctx.can('inventory.consignors_manage')}
     />
   )
 }

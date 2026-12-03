@@ -7,12 +7,11 @@ import {
   getSignedUrl,
 } from '@/lib/supabase/storage'
 import CustomerDetail, { type CustomerDocumentItem } from './content'
-import { canMergeCustomers } from '@/lib/customers/merge'
 import { layawayIdOf } from '@/lib/pos/sale-href'
 import type { OfacScreeningView } from '@/components/customers/OfacPanel'
 import type { OfacMatch } from '@/lib/compliance/ofac/match'
 import { loadConsentHistory, loadTextConsent } from '@/lib/comms/messages-panel'
-import { TEXT_CONSENT_ROLES } from '@/lib/comms/message-roles'
+import { TEXT_CONSENT_PERMISSION } from '@/lib/comms/message-roles'
 import type {
   LayawayStatus,
   Language,
@@ -23,8 +22,6 @@ import type {
   ServiceType,
   StoreCreditEventKind,
 } from '@/types/database-aliases'
-
-const PORTAL_MANAGE_ROLES = new Set(['owner', 'chain_admin', 'manager'])
 
 type Params = Promise<{ id: string }>
 type SearchParams = Promise<{ merged?: string }>
@@ -99,8 +96,7 @@ export default async function CustomerDetailPage(props: {
     hasPortalAccess = !!membership
   }
 
-  const canManagePortal =
-    !!ctx.tenantRole && PORTAL_MANAGE_ROLES.has(ctx.tenantRole)
+  const canManagePortal = ctx.can('customers.portal')
 
   // Portal-login URL: prefer NEXT_PUBLIC_APP_URL when it doesn't point at
   // localhost, otherwise derive from the request headers (Vercel auto-
@@ -272,9 +268,8 @@ export default async function CustomerDetailPage(props: {
     referralCode = await ensureReferralCode(admin, id)
   }
 
-  const canAdjust =
-    !!ctx.tenantRole &&
-    ['owner', 'chain_admin', 'manager'].includes(ctx.tenantRole)
+  // Loyalty points (patches/0191: customers.loyalty).
+  const canAdjustLoyalty = ctx.can('customers.loyalty')
 
   // OFAC screening status (patches/0051) — latest screening + tenant toggle.
   const [{ data: ofacRows }, { data: ofacSettings }] = await Promise.all([
@@ -318,12 +313,13 @@ export default async function CustomerDetailPage(props: {
       textConsent={{
         consent: consentView,
         history: consentHistory,
-        canRecord: !!ctx.tenantRole && TEXT_CONSENT_ROLES.includes(ctx.tenantRole),
+        canRecord: ctx.can(TEXT_CONSENT_PERMISSION),
       }}
       customer={customerNarrowed}
       documents={documents}
-      canDeleteDocuments={canAdjust}
-      canMerge={canMergeCustomers(ctx.tenantRole)}
+      canDeleteDocuments={ctx.can('customers.documents_delete')}
+      canDelete={ctx.can('customers.delete')}
+      canMerge={ctx.can('customers.merge')}
       justMerged={justMerged}
       hasPawn={hasPawn}
       hasRepair={hasRepair}
@@ -344,7 +340,7 @@ export default async function CustomerDetailPage(props: {
       ofac={{
         enabled: ofacSettings?.ofac_screening_enabled !== false,
         latest: ofacLatest,
-        canReview: canAdjust,
+        canReview: ctx.can('customers.ofac_review'),
       }}
       loyalty={{
         enabled: loyaltyEnabled,
@@ -358,7 +354,7 @@ export default async function CustomerDetailPage(props: {
           created_at: e.created_at,
         })),
         redemptionRate,
-        canAdjust,
+        canAdjust: canAdjustLoyalty,
       }}
       storeCredit={{
         enabled: storeCreditSettings?.store_credit_enabled === true,
@@ -370,7 +366,7 @@ export default async function CustomerDetailPage(props: {
           reason: e.reason,
           created_at: e.created_at,
         })),
-        canAdjust,
+        canAdjust: ctx.can('customers.store_credit'),
       }}
       loans={(loanRows ?? []).map((l) => ({
         id: l.id,

@@ -739,7 +739,7 @@ export type LoanPaymentPlan =
  *   same payment: they start after today, so they are figured on the
  *   balance this payment leaves (§ 539.001(11)(e)). The customer is never
  *   charged in advance on money they are handing over right now.
- * - `principalFirst` (an owner / manager override, PRINCIPAL_FIRST_ROLES;
+ * - `principalFirst` (an owner / manager override, permission pawn.principal_first;
  *   Eddy, 2026-12-02): the payment goes to the loan FIRST and only what is
  *   left to interest. The interest still owed stays owed. It never moves
  *   the due date, and never pays off all the principal while interest is

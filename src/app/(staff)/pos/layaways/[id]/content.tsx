@@ -108,7 +108,7 @@ export default function LayawayDetailContent({
   layaway: LayawayDetailView
   items: LayawayDetailItem[]
   payments: LayawayDetailPayment[]
-  /** Owner / chain_admin / manager (LAYAWAY_VOID_ROLES). */
+  /** 'pos.layaway_void_payment' (patches/0191). */
   canVoid: boolean
   /** The customer page (/l/<token>, patches/0166), when one is live. */
   customerLink: string | null

@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import {
   ALLOWED_APPRAISAL_PHOTO_MIME_TYPES,
   MAX_APPRAISAL_PHOTO_BYTES,
@@ -17,21 +17,11 @@ import {
 import { extensionForUpload as pickExt, resolveUploadMime } from '@/lib/uploads/mime'
 import { prepareUpload } from '@/lib/uploads/convert'
 import { logAudit } from '@/lib/audit'
-import type { TenantRole } from '@/types/database-aliases'
 
 export type CreateAppraisalState = {
   error?: string
   fieldErrors?: Record<string, string>
 }
-
-const STAFF_APPRAISAL_ROLES: ReadonlyArray<TenantRole> = [
-  'owner',
-  'manager',
-  'pawn_clerk',
-  'repair_tech',
-  'appraiser',
-  'chain_admin',
-]
 
 function newUuid(): string {
   return crypto.randomUUID()
@@ -76,9 +66,9 @@ export async function createAppraisalAction(
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
-  const { supabase, userId } = await requireRoleInTenant(
+  const { supabase, userId } = await requirePermission(
     ctx.tenantId,
-    STAFF_APPRAISAL_ROLES,
+    'appraisals.use',
   )
   const tenantId = ctx.tenantId
 

@@ -3,10 +3,9 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import NewSaleForm from './form'
 import type { InventoryPickRow } from '@/components/pos/AddInventoryItemDialog'
-import { OUT_OF_STOCK_ADD_ROLES, QUICK_SALE_EDIT_ROLES, quickSaleLayoutOf } from '@/lib/pos/quick-sale'
+import { quickSaleLayoutOf } from '@/lib/pos/quick-sale'
 import { loadQuickSaleButtons } from '@/lib/pos/quick-sale-server'
 import { counterReaderView } from '@/lib/pos/reader-server'
-import { LAYAWAY_TERMS_EDIT_ROLES } from '@/lib/pos/layaway-terms'
 import { loadLayawayTerms } from '@/lib/pos/layaway-terms-server'
 import { loadTaxRates } from '@/lib/pos/sales-tax-server'
 import { fractionToPercent } from '@/lib/format/money'
@@ -75,8 +74,8 @@ export default async function NewSalePage(props: {
       initialCustomerId={initialCustomerId}
       quickSales={quickSales}
       quickSaleLayout={quickSaleLayoutOf(taxSetting?.pos_quick_sale_layout)}
-      canEditQuickSales={!!ctx.tenantRole && (QUICK_SALE_EDIT_ROLES as readonly string[]).includes(ctx.tenantRole)}
-      canAddOutOfStock={!!ctx.tenantRole && (OUT_OF_STOCK_ADD_ROLES as readonly string[]).includes(ctx.tenantRole)}
+      canEditQuickSales={ctx.can('settings.quick_sale')}
+      canAddOutOfStock={ctx.can('pos.out_of_stock')}
       reader={reader}
       stripeTestMode={testMode}
       layawayTerms={layawayTerms}
@@ -84,7 +83,7 @@ export default async function NewSalePage(props: {
         percent: fractionToPercent(Number(taxSetting?.default_tax_rate ?? 0)),
         rates: taxRates,
       }}
-      canEditLayawayTerms={!!ctx.tenantRole && (LAYAWAY_TERMS_EDIT_ROLES as readonly string[]).includes(ctx.tenantRole)}
+      canEditLayawayTerms={ctx.can('settings.layaway_terms')}
       timezone={tenant.timezone}
     />
   )

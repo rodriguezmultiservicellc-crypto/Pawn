@@ -3,9 +3,8 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant, requireStaff } from '@/lib/supabase/guards'
+import { requirePermission, requireStaff } from '@/lib/supabase/guards'
 import {
-  DELETE_ROLES,
   INVENTORY_DELETE_REASONS,
   inventoryDeleteBlock,
   inventoryDeleteDbError,
@@ -292,7 +291,7 @@ export async function deleteInventoryItemAction(
     .maybeSingle()
   if (!owner) return { error: 'not_found' }
   const tenantId = owner.tenant_id
-  const { supabase, userId } = await requireRoleInTenant(tenantId, DELETE_ROLES)
+  const { supabase, userId } = await requirePermission(tenantId, 'inventory.delete')
 
   const parsed = parseDeleteReason(
     INVENTORY_DELETE_REASONS,
@@ -369,7 +368,7 @@ export async function restoreInventoryItemAction(
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, DELETE_ROLES)
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'inventory.delete')
 
   const { data: item } = await supabase
     .from('inventory_items')

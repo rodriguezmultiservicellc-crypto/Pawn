@@ -11,6 +11,3 @@ export const TICKET_NUMBER_MAX = 999999
 export function formatTicketNumber(counter: TicketCounter, n: number): string {
   return `${TICKET_PREFIX[counter]}-${String(n).padStart(6, '0')}`
 }
-
-/** Who sets where the numbers continue: the same people who set the loan rates. */
-export const TICKET_NUMBER_ROLES = ['owner', 'chain_admin', 'manager'] as const

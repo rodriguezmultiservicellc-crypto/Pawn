@@ -2,7 +2,6 @@ import 'server-only'
 
 import { getSpotFreshness } from './lookup'
 import type { SpotFreshness } from './staleness'
-import type { TenantRole } from '@/types/database-aliases'
 
 /**
  * Server-side half of the stale-price guard shared by Buy Outright and
@@ -20,13 +19,6 @@ import type { TenantRole } from '@/types/database-aliases'
 
 export const STALE_SPOT_ACK_FIELD = 'stale_spot_ack'
 
-/** Roles that may issue against a stale price. Mirrors who can press "Refresh now". */
-export const STALE_SPOT_CONFIRM_ROLES: ReadonlyArray<TenantRole> = [
-  'owner',
-  'manager',
-  'chain_admin',
-]
-
 export type StaleGateResult =
   | { ok: true; freshness: SpotFreshness; acknowledged: boolean }
   | {
@@ -37,7 +29,9 @@ export type StaleGateResult =
 
 export async function checkStaleSpotGate(args: {
   formData: FormData
-  tenantRole: TenantRole | null
+  /** May this person issue against a stale price? Permission
+   *  'pawn.old_spot_prices' at the shop (patches/0191): ctx.can(...). */
+  canConfirm: boolean
   /** Does this submission actually price metal? A loan on a laptop doesn't. */
   involvesMetal: boolean
 }): Promise<StaleGateResult> {
@@ -45,9 +39,7 @@ export async function checkStaleSpotGate(args: {
   if (!freshness.stale || !args.involvesMetal) {
     return { ok: true, freshness, acknowledged: false }
   }
-  const canConfirm =
-    args.tenantRole != null && STALE_SPOT_CONFIRM_ROLES.includes(args.tenantRole)
-  if (!canConfirm) {
+  if (!args.canConfirm) {
     return { ok: false, freshness, error: 'stale_spot_price_manager_required' }
   }
   const ack = String(args.formData.get(STALE_SPOT_ACK_FIELD) ?? '')
@@ -55,8 +47,4 @@ export async function checkStaleSpotGate(args: {
     return { ok: false, freshness, error: 'stale_spot_price_confirm_required' }
   }
   return { ok: true, freshness, acknowledged: true }
-}
-
-export function canConfirmStaleSpot(role: TenantRole | null | undefined): boolean {
-  return role != null && STALE_SPOT_CONFIRM_ROLES.includes(role)
 }

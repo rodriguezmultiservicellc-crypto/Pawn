@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { resolveImportRole } from '@/lib/imports/access'
+import { canImport } from '@/lib/imports/access'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { buildXpawnReport, type XpawnRunRow } from '@/lib/imports/xpawn-report'
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   const ctx = await getCtx()
   if (!ctx) return NextResponse.json({ error: 'not_signed_in' }, { status: 401 })
   if (!ctx.tenantId) return NextResponse.json({ error: 'no_tenant' }, { status: 403 })
-  if (!(await resolveImportRole(ctx))) return NextResponse.json({ error: 'not_authorized' }, { status: 403 })
+  if (!canImport(ctx)) return NextResponse.json({ error: 'not_authorized' }, { status: 403 })
   const tenantId = ctx.tenantId
 
   const { data: tenant } = await ctx.supabase.from('tenants').select('name, has_pawn').eq('id', tenantId).maybeSingle()

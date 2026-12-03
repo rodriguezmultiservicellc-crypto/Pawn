@@ -13,8 +13,8 @@
  */
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
-import { COUNT_ROLES, readBatchSchema } from '@/lib/counts/types'
+import { requirePermission } from '@/lib/supabase/guards'
+import { readBatchSchema } from '@/lib/counts/types'
 import { loadCountProgress, loadCountSession, rpcAddReads } from '@/lib/counts/server'
 
 export const dynamic = 'force-dynamic'
@@ -30,7 +30,7 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   if (!ctx) return Response.json({ error: 'unauthorized' }, { status: 401 })
   if (!ctx.tenantId) return Response.json({ error: 'no_tenant' }, { status: 403 })
   const tenantId = ctx.tenantId
-  const { supabase, userId } = await requireRoleInTenant(tenantId, COUNT_ROLES)
+  const { supabase, userId } = await requirePermission(tenantId, 'inventory.count')
 
   let body: unknown
   try {

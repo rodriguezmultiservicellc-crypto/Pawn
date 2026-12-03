@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { canMergeCustomers } from '@/lib/customers/merge'
 import {
   findDuplicateGroups,
   type DuplicateCandidate,
@@ -16,7 +15,7 @@ export default async function CustomerMergePage(props: { searchParams: SearchPar
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!canMergeCustomers(ctx.tenantRole)) redirect('/customers')
+  if (!ctx.can('customers.merge')) redirect('/customers')
 
   const params = await props.searchParams
 

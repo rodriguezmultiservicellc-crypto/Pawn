@@ -51,7 +51,7 @@ export type PaymentRequest = {
   notes?: string | null
   /**
    * Owner / manager override: principal before interest (planLoanPayment's
-   * principalFirst). The CALLER checks PRINCIPAL_FIRST_ROLES before setting it.
+   * principalFirst). The CALLER checks permission pawn.principal_first before setting it.
    */
   principal_first?: boolean
 }

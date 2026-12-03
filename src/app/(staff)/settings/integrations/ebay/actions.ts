@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { markDisconnected } from '@/lib/ebay/auth'
@@ -11,8 +11,6 @@ import { syncListing } from '@/lib/ebay/listings'
 import type { EbayListingRow } from '@/types/database-aliases'
 
 export type ActionResult = { ok: true } | { ok: false; error: string }
-
-const OWNER_ROLES = ['owner', 'chain_admin', 'manager'] as const
 
 /**
  * Disconnect eBay — wipes tokens but keeps the row. The row's
@@ -22,7 +20,7 @@ export async function disconnectEbayAction(): Promise<ActionResult> {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  await requireRoleInTenant(ctx.tenantId, OWNER_ROLES)
+  await requirePermission(ctx.tenantId, 'settings.ebay')
 
   await markDisconnected(ctx.tenantId)
 
@@ -50,7 +48,7 @@ export async function updateEbayConfigAction(
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  await requireRoleInTenant(ctx.tenantId, OWNER_ROLES)
+  await requirePermission(ctx.tenantId, 'settings.ebay')
 
   const merchantLocationKey =
     (formData.get('merchant_location_key') as string | null)?.trim() || null
@@ -108,7 +106,7 @@ export async function runSyncNowAction(): Promise<
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  await requireRoleInTenant(ctx.tenantId, OWNER_ROLES)
+  await requirePermission(ctx.tenantId, 'settings.ebay')
 
   const admin = createAdminClient()
   const supa = admin

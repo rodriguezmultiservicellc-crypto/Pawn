@@ -10,15 +10,9 @@
 // block the database does not hold is the buy hold (the buy rollbacks
 // delete their own held items), so the screen is its only gate.
 
-import type { TenantRole } from '@/types/database-aliases'
-
-/** Who may delete or restore stock and customers. */
-export const DELETE_ROLES = ['owner', 'chain_admin', 'manager'] as const satisfies readonly TenantRole[]
-
-/** May this per-tenant role delete, restore and see the Deleted lists? */
-export function canManageDeletes(role: TenantRole | null | undefined): boolean {
-  return !!role && (DELETE_ROLES as readonly TenantRole[]).includes(role)
-}
+// Who may delete, restore and see the Deleted lists is a permission
+// (patches/0191): 'inventory.delete' for stock, 'customers.delete' for
+// customers.
 
 export const INVENTORY_DELETE_REASONS = [
   'entered_in_error',

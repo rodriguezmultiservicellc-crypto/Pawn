@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { signItemPhotos } from '@/lib/inventory/photos-server'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
@@ -24,12 +24,7 @@ export default async function BuyReceiptPage(props: {
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
-  await requireRoleInTenant(ctx.tenantId, [
-    'owner',
-    'manager',
-    'pawn_clerk',
-    'chain_admin',
-  ])
+  await requirePermission(ctx.tenantId, 'buys.write')
 
   const { id } = await props.params
   // ?print=1 — just bought at the counter: ask to print right away.

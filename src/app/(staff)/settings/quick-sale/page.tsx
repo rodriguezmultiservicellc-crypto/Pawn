@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { QUICK_SALE_EDIT_ROLES, quickSaleLayoutOf } from '@/lib/pos/quick-sale'
+import { quickSaleLayoutOf } from '@/lib/pos/quick-sale'
 import { loadQuickSaleButtons } from '@/lib/pos/quick-sale-server'
 import type { InventoryPickRow } from '@/components/pos/AddInventoryItemDialog'
 import QuickSaleSettingsContent, { type QuickSaleRow } from './content'
@@ -13,7 +13,7 @@ export default async function QuickSaleSettingsPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !(QUICK_SALE_EDIT_ROLES as readonly string[]).includes(ctx.tenantRole)) redirect('/settings')
+  if (!ctx.can('settings.quick_sale')) redirect('/settings')
 
   const [buttons, { data: items }, { data: layoutRow }] = await Promise.all([
     loadQuickSaleButtons(ctx.supabase, ctx.tenantId, { activeOnly: false }),

@@ -1,8 +1,7 @@
-// Deleted stock (patches/0159) — owner / chain_admin / manager. Restore here.
+// Deleted stock (patches/0159) — 'inventory.delete'. Restore here.
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { canManageDeletes } from '@/lib/deletes/rules'
 import { DeletedList, type DeletedRow } from '@/components/deletes/DeletedList'
 import { restoreInventoryItemAction } from '../[id]/actions'
 import { deleterNames } from '@/lib/deletes/deleter-names'
@@ -13,7 +12,7 @@ export default async function DeletedInventoryPage(props: {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!canManageDeletes(ctx.tenantRole)) redirect('/inventory')
+  if (!ctx.can('inventory.delete')) redirect('/inventory')
 
   const q = ((await props.searchParams).q ?? '').trim()
   let query = ctx.supabase

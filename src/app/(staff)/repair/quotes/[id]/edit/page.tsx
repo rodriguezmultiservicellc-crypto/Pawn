@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loadCustomQuoteSettings } from '@/lib/custom-quotes/settings'
 import { loadQuoteSpotMap } from '@/lib/custom-quotes/spot'
@@ -17,7 +17,7 @@ export default async function EditQuotePage(props: { params: Promise<{ id: strin
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  await requireRoleInTenant(ctx.tenantId, ['owner', 'manager', 'chain_admin', 'pawn_clerk', 'repair_tech'])
+  await requirePermission(ctx.tenantId, 'repair.tickets')
 
   const admin = createAdminClient()
   const rules = await loadTenantRules(admin, ctx.tenantId)

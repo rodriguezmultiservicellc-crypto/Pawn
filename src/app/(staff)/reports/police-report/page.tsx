@@ -28,8 +28,6 @@ type SearchParams = Promise<{
 
 const PREVIEW_MAX_FLATTENED_ROWS = 50
 
-const VIEW_ROLES = new Set(['owner', 'chain_admin', 'manager'])
-
 export default async function PoliceReportPage(props: {
   searchParams: SearchParams
 }) {
@@ -38,7 +36,7 @@ export default async function PoliceReportPage(props: {
   if (!ctx.tenantId) redirect('/no-tenant')
   // Pledgor names, ID numbers and addresses: the same people who may send
   // the report (sendToLeadsOnlineAction), not every staff role.
-  if (!ctx.tenantRole || !VIEW_ROLES.has(ctx.tenantRole)) redirect('/reports')
+  if (!ctx.can('reports.police')) redirect('/reports')
 
   const params = await props.searchParams
   // Dates in the shop's timezone (REVIEW-2026-11-11 finding 10).
@@ -148,7 +146,7 @@ export default async function PoliceReportPage(props: {
         : null,
     }
   })
-  const canSend = ctx.tenantRole === 'owner' || ctx.tenantRole === 'chain_admin' || ctx.tenantRole === 'manager'
+  const canSend = ctx.can('reports.police')
 
   // The nightly job (lib/leadsonline/nightly-send.ts) sends with no clerk:
   // its rows are the submissions without submitted_by. Its last run = the

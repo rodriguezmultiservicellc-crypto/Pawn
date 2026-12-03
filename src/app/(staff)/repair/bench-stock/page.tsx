@@ -1,16 +1,14 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loadTechnicianOptions } from '@/lib/repair/technicians'
 import { loadHoldings, loadMaterials } from '@/lib/repair/bench-materials-server'
 import { writeOffTotals } from '@/lib/repair/bench-materials'
 import { allRows } from '@/lib/reports/all-rows'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
-import type { TenantRole } from '@/types/database-aliases'
 import BenchStockContent, { type BenchEventView, type UnaccountedView } from './content'
 
-const LEAD_ROLES: TenantRole[] = ['owner', 'manager', 'chain_admin']
 const DISCREPANCY_COLS =
   'id, material_id, technician_id, grams, total_cost, status, notes, opened_at, resolved_at, resolution_notes'
 
@@ -23,9 +21,9 @@ export default async function BenchStockPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !LEAD_ROLES.includes(ctx.tenantRole)) redirect('/repair')
+  if (!ctx.can('repair.manage')) redirect('/repair')
   const tenantId = ctx.tenantId
-  await requireRoleInTenant(tenantId, LEAD_ROLES)
+  await requirePermission(tenantId, 'repair.manage')
 
   const { data: tenant } = await ctx.supabase
     .from('tenants')

@@ -4,7 +4,7 @@ import { purityForInventory } from '@/lib/spot-prices/purity'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { missingPledgorFields, pledgorIncompleteError } from '@/lib/customers/pledgor-record'
 import { PLEDGOR_SNAPSHOT_COLUMNS } from '@/lib/compliance/pledgor-snapshot'
@@ -68,12 +68,7 @@ export async function createPurchaseAction(
     .maybeSingle()
   if (!tenant?.has_pawn) redirect('/dashboard')
 
-  const { supabase, userId } = await requireRoleInTenant(ctx.tenantId, [
-    'owner',
-    'manager',
-    'pawn_clerk',
-    'chain_admin',
-  ])
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'buys.write')
   const tenantId = ctx.tenantId
 
   // A buy is paid out of the drawer that takes buys: it must be open
@@ -122,7 +117,7 @@ export async function createPurchaseAction(
 
   const staleGate = await checkStaleSpotGate({
     formData,
-    tenantRole: ctx.tenantRole,
+    canConfirm: ctx.can('pawn.old_spot_prices'),
     involvesMetal: v.collateral.some(
       (c) => meltMetalFromItem(c.metal_type) != null && isSolidMetal(c.coating),
     ),

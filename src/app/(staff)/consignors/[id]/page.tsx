@@ -17,8 +17,6 @@ import ConsignorDetail, {
 } from './content'
 import type { ConsignmentPayableKind } from '@/types/database-aliases'
 
-const MANAGE_ROLES = new Set(['owner', 'manager', 'chain_admin'])
-
 type Params = Promise<{ id: string }>
 
 export default async function ConsignorDetailPage(props: { params: Params }) {
@@ -168,7 +166,7 @@ export default async function ConsignorDetailPage(props: { params: Params }) {
         notes: c.notes,
       }}
       enabled={enabled}
-      canManage={!!ctx.tenantRole && MANAGE_ROLES.has(ctx.tenantRole)}
+      canManage={ctx.can('inventory.consignors_manage')}
       balance={openBalance(payables)}
       lifetimeGross={lifetimeGross(payables)}
       lifetimeCommission={lifetimeCommission(payables)}

@@ -4,7 +4,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { canManageDeletes } from '@/lib/deletes/rules'
 import { customerSearchFilters } from '@/lib/customers/search'
 import { DeletedList, type DeletedRow } from '@/components/deletes/DeletedList'
 import { restoreCustomerAction } from '../[id]/actions'
@@ -16,7 +15,7 @@ export default async function DeletedCustomersPage(props: {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!canManageDeletes(ctx.tenantRole)) redirect('/customers')
+  if (!ctx.can('customers.delete')) redirect('/customers')
 
   const q = ((await props.searchParams).q ?? '').trim()
   let query = ctx.supabase

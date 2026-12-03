@@ -8,7 +8,6 @@
  */
 
 import { z } from 'zod'
-import type { TenantRole } from '@/types/database-aliases'
 import { inventoryCategorySchema, inventoryLocationSchema } from '@/lib/validations/inventory'
 
 export const COUNT_KINDS = ['case', 'vault', 'transfer'] as const
@@ -47,11 +46,6 @@ export type Resolution = (typeof RESOLUTIONS)[number]
 
 export const READ_SOURCES = ['scanner', 'rfid', 'manual'] as const
 export type ReadSource = (typeof READ_SOURCES)[number]
-
-/** Who can start, scan, close and cancel a count. */
-export const COUNT_ROLES: readonly TenantRole[] = ['owner', 'chain_admin', 'manager', 'pawn_clerk']
-/** Who can resolve exceptions (write off, mark found). */
-export const COUNT_RESOLVE_ROLES: readonly TenantRole[] = ['owner', 'chain_admin', 'manager']
 
 /** Same cap as the database function. */
 export const MAX_READ_BATCH = 500

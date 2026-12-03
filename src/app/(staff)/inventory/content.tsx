@@ -94,7 +94,7 @@ export default function InventoryContent({
   coatingFilter: InventoryCoatingFilter
   needsTag: boolean
   tagChoices: TemplateChoice[]
-  /** Owner / chain_admin / manager (DELETE_ROLES, patches/0159). */
+  /** 'inventory.delete' (patches/0159, 0191). */
   canSeeDeleted?: boolean
 }) {
   const { t } = useI18n()

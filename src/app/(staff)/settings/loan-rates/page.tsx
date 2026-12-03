@@ -5,8 +5,6 @@ import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { maxMonthlyRate } from '@/lib/jurisdictions/rules'
 import LoanRatesContent, { type LoanRateRow } from './content'
 
-const SETTINGS_ROLES = new Set(['owner', 'chain_admin', 'manager'])
-
 /**
  * /settings/loan-rates — per-tenant interest-rate menu.
  *
@@ -18,7 +16,7 @@ export default async function LoanRatesPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !SETTINGS_ROLES.has(ctx.tenantRole)) {
+  if (!ctx.can('settings.loan_rates')) {
     redirect('/dashboard')
   }
 

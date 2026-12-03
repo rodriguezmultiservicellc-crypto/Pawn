@@ -248,14 +248,17 @@ export default function CustomerDetail({
   ofac,
   textConsent,
   canDeleteDocuments,
+  canDelete = false,
   canMerge = false,
   justMerged = false,
 }: {
   customer: CustomerRecord
   documents: CustomerDocumentItem[]
-  /** owner / manager / chain_admin may remove an ID scan or signature. */
+  /** 'customers.documents_delete': may remove an ID scan or signature. */
   canDeleteDocuments: boolean
-  /** owner / manager / chain_admin may merge a duplicate into this record. */
+  /** 'customers.delete': may delete this customer (patches/0159 / 0191). */
+  canDelete?: boolean
+  /** 'customers.merge': may merge a duplicate into this record. */
   canMerge?: boolean
   /** Arrived here right after a merge (?merged=1). */
   justMerged?: boolean
@@ -456,8 +459,8 @@ export default function CustomerDetail({
       </form>
 
       {/* Outside the edit form: the delete dialog has a form of its own.
-          Same roles as deleting an ID document (DELETE_ROLES). */}
-      {canDeleteDocuments ? (
+          Permission 'customers.delete'. */}
+      {canDelete ? (
         <div className="flex justify-end">
           <DeleteCustomerButton customerId={customer.id} />
         </div>

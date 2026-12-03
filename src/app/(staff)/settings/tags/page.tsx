@@ -3,19 +3,20 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { loadTagShopContext, loadTagTemplates } from '@/lib/labels/load'
 import TagsSettingsContent, { type TagSamples } from './content'
 
-const VIEW_ROLES = new Set(['owner', 'chain_admin', 'manager'])
 const EDIT_ROLES = new Set(['owner', 'chain_admin'])
 
 /**
  * /settings/tags — tag templates and the cost code (patches/0074).
- * Managers can view and test print; owners edit (RLS: owner write).
+ * 'settings.tags' (managers by default) can view and test print; owners
+ * edit (RLS: owner write).
  */
 export default async function TagsSettingsPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !VIEW_ROLES.has(ctx.tenantRole)) redirect('/dashboard')
+  if (!ctx.can('settings.tags')) redirect('/dashboard')
   const tenantId = ctx.tenantId
+  const canEdit = !!ctx.tenantRole && EDIT_ROLES.has(ctx.tenantRole)
 
   const [templates, shop] = await Promise.all([
     loadTagTemplates(ctx.supabase, tenantId),
@@ -47,8 +48,8 @@ export default async function TagsSettingsPage() {
       templates={templates}
       // The word is a (weak) secret: only those who may edit it get it in the
       // browser. A manager saw none before the rule-53 read fix; kept so.
-      costCodeWord={EDIT_ROLES.has(ctx.tenantRole) ? shop.costCodeWord : null}
-      canEdit={EDIT_ROLES.has(ctx.tenantRole)}
+      costCodeWord={canEdit ? shop.costCodeWord : null}
+      canEdit={canEdit}
       kinds={{ inventory: true, collateral: shop.hasPawn, pawn: shop.hasPawn, repair: shop.hasRepair }}
       samples={samples}
     />

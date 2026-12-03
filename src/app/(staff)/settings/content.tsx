@@ -28,12 +28,10 @@ import {
   CalendarCheck,
   Bank,
   Hash,
+  UserGear,
 } from '@phosphor-icons/react'
-import { TICKET_NUMBER_ROLES } from '@/lib/pawn/ticket-number'
 import { useI18n } from '@/lib/i18n/context'
-import { QUICK_SALE_EDIT_ROLES } from '@/lib/pos/quick-sale'
-import { LAYAWAY_TERMS_EDIT_ROLES } from '@/lib/pos/layaway-terms'
-import { SALES_TAX_EDIT_ROLES } from '@/lib/pos/sales-tax'
+import { useCan } from '@/lib/permissions/context'
 import { fractionToPercent } from '@/lib/format/money'
 
 export type SettingsHubView = {
@@ -114,16 +112,12 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
   const [configureBefore, configureAfter = ''] = h.configure.split('{name}')
 
   const isOwner = !!view.role && OWNER_ROLES.has(view.role)
-  const canEditQuickSale =
-    !!view.role && (QUICK_SALE_EDIT_ROLES as readonly string[]).includes(view.role)
-  const canEditLayawayTerms =
-    !!view.role && (LAYAWAY_TERMS_EDIT_ROLES as readonly string[]).includes(view.role)
-  const canEditSalesTax =
-    !!view.role && (SALES_TAX_EDIT_ROLES as readonly string[]).includes(view.role)
-  const canImport =
-    !!view.role && ['owner', 'manager', 'chain_admin'].includes(view.role)
-  const canSetTicketNumbers =
-    !!view.role && (TICKET_NUMBER_ROLES as readonly string[]).includes(view.role)
+  const can = useCan()
+  const canEditQuickSale = can('settings.quick_sale')
+  const canEditLayawayTerms = can('settings.layaway_terms')
+  const canEditSalesTax = can('settings.sales_tax')
+  const canImport = can('inventory.import')
+  const canSetTicketNumbers = can('settings.ticket_numbers')
 
   return (
     <div className="space-y-6">
@@ -142,35 +136,39 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
       </header>
 
       <section className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-        <Card
-          href="/settings/communications"
-          icon={<ChatCircleText size={20} weight="regular" />}
-          title={h.communications.title}
-          description={h.communications.description}
-          status={
-            view.integrations.twilio.connected || view.integrations.resend.connected
-              ? 'configured'
-              : 'needs_setup'
-          }
-          statusDetail={(() => {
-            const s = view.integrations
-            const labels: string[] = []
-            if (s.twilio.connected) labels.push('Twilio')
-            if (s.resend.connected) labels.push('Resend')
-            return labels.length ? labels.join(' · ') : h.communications.noProviders
-          })()}
-        />
+        {can('settings.automations') ? (
+          <Card
+            href="/settings/communications"
+            icon={<ChatCircleText size={20} weight="regular" />}
+            title={h.communications.title}
+            description={h.communications.description}
+            status={
+              view.integrations.twilio.connected || view.integrations.resend.connected
+                ? 'configured'
+                : 'needs_setup'
+            }
+            statusDetail={(() => {
+              const s = view.integrations
+              const labels: string[] = []
+              if (s.twilio.connected) labels.push('Twilio')
+              if (s.resend.connected) labels.push('Resend')
+              return labels.length ? labels.join(' · ') : h.communications.noProviders
+            })()}
+          />
+        ) : null}
 
-        <Card
-          href="/settings/integrations"
-          icon={<Plug size={20} weight="regular" />}
-          title={h.integrations.title}
-          description={h.integrations.description}
-          status={integrationsConfigured > 0 ? 'configured' : 'needs_setup'}
-          statusDetail={h.integrations.connectedCount
-            .replace('{n}', String(integrationsConfigured))
-            .replace('{total}', '4')}
-        />
+        {can('settings.view') ? (
+          <Card
+            href="/settings/integrations"
+            icon={<Plug size={20} weight="regular" />}
+            title={h.integrations.title}
+            description={h.integrations.description}
+            status={integrationsConfigured > 0 ? 'configured' : 'needs_setup'}
+            statusDetail={h.integrations.connectedCount
+              .replace('{n}', String(integrationsConfigured))
+              .replace('{total}', '4')}
+          />
+        ) : null}
 
         {canImport ? (
           <Card
@@ -180,6 +178,17 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
             description={h.dataImport.description}
             status="configured"
             statusDetail={h.dataImport.detail}
+          />
+        ) : null}
+
+        {isOwner ? (
+          <Card
+            href="/settings/roles"
+            icon={<UserGear size={20} weight="regular" />}
+            title={t.permissions.title}
+            description={t.permissions.description}
+            status="configured"
+            statusDetail=""
           />
         ) : null}
 
@@ -208,7 +217,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
           statusDetail={h.spotPrices.detail}
         />
 
-        {view.modules.pawn ? (
+        {view.modules.pawn && can('settings.loan_rates') ? (
           <Card
             href="/settings/loan-rates"
             icon={<Percent size={20} weight="regular" />}
@@ -219,7 +228,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
           />
         ) : null}
 
-        {canImport ? (
+        {can('settings.registers') ? (
           <Card
             href="/settings/registers"
             icon={<CashRegister size={20} weight="regular" />}
@@ -241,7 +250,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
           />
         ) : null}
 
-        {view.modules.pawn ? (
+        {view.modules.pawn && can('settings.pawn_categories') ? (
           <Card
             href="/settings/pawn-categories"
             icon={<Tag size={20} weight="regular" />}
@@ -252,7 +261,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
           />
         ) : null}
 
-        {view.modules.repair ? (
+        {view.modules.repair && can('settings.repair_stages') ? (
           <Card
             href="/settings/repair-stages"
             icon={<ListChecks size={20} weight="regular" />}
@@ -263,7 +272,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
           />
         ) : null}
 
-        {view.modules.repair ? (
+        {view.modules.repair && can('settings.custom_quotes') ? (
           <Card
             href="/settings/custom-quotes"
             icon={<Sparkle size={20} weight="regular" />}
@@ -274,7 +283,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
           />
         ) : null}
 
-        {view.modules.retail ? (
+        {view.modules.retail && can('settings.view') ? (
           <Card
             href="/settings/store"
             icon={<ShoppingBag size={20} weight="regular" />}
@@ -322,7 +331,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
           />
         ) : null}
 
-        {view.modules.retail && canEditQuickSale ? (
+        {view.modules.retail && can('settings.card_reader') ? (
           <Card
             href="/settings/card-reader"
             icon={<CreditCard size={20} weight="regular" />}
@@ -337,14 +346,16 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
           />
         ) : null}
 
-        <Card
-          href="/settings/tags"
-          icon={<Barcode size={20} weight="regular" />}
-          title={t.tags.settings.hubTitle}
-          description={t.tags.settings.hubDescription}
-          status="configured"
-          statusDetail={t.tags.settings.hubDetail}
-        />
+        {can('settings.tags') ? (
+          <Card
+            href="/settings/tags"
+            icon={<Barcode size={20} weight="regular" />}
+            title={t.tags.settings.hubTitle}
+            description={t.tags.settings.hubDescription}
+            status="configured"
+            statusDetail={t.tags.settings.hubDetail}
+          />
+        ) : null}
 
         {isOwner ? (
           <Card
@@ -374,21 +385,23 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
           </SectionCard>
         )}
 
-        <Card
-          href="/settings/compliance"
-          icon={<Scales size={20} weight="regular" />}
-          title={t.jurisdiction.settings.title}
-          description={t.jurisdiction.settings.cardDescription}
-          status={view.legalRules.jurisdictionName ? 'configured' : 'needs_setup'}
-          statusDetail={
-            view.legalRules.jurisdictionName
-              ? t.jurisdiction.settings.cardStatus
-                  .replace('{name}', view.legalRules.jurisdictionName)
-                  .replace('{grace}', String(view.legalRules.graceDays))
-                  .replace('{hold}', String(view.legalRules.buyHoldDays))
-              : t.jurisdiction.settings.jurisdictionNone
-          }
-        />
+        {can('settings.compliance') ? (
+          <Card
+            href="/settings/compliance"
+            icon={<Scales size={20} weight="regular" />}
+            title={t.jurisdiction.settings.title}
+            description={t.jurisdiction.settings.cardDescription}
+            status={view.legalRules.jurisdictionName ? 'configured' : 'needs_setup'}
+            statusDetail={
+              view.legalRules.jurisdictionName
+                ? t.jurisdiction.settings.cardStatus
+                    .replace('{name}', view.legalRules.jurisdictionName)
+                    .replace('{grace}', String(view.legalRules.graceDays))
+                    .replace('{hold}', String(view.legalRules.buyHoldDays))
+                : t.jurisdiction.settings.jurisdictionNone
+            }
+          />
+        ) : null}
 
         {isOwner && (
           <Card

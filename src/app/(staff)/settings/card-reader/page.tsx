@@ -16,7 +16,6 @@ import CardReaderContent, { type CardReaderView } from './content'
 
 export const dynamic = 'force-dynamic'
 
-const VIEW_ROLES = ['owner', 'chain_admin', 'manager'] as const
 const EDIT_ROLES = ['owner', 'chain_admin'] as const
 
 /** /settings/card-reader — the shop's Stripe account + Terminal reader (0086, 0087). */
@@ -25,7 +24,7 @@ export default async function CardReaderSettingsPage() {
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
   const isSuperadmin = ctx.globalRole === 'superadmin'
-  if (!isSuperadmin && (!ctx.tenantRole || !(VIEW_ROLES as readonly string[]).includes(ctx.tenantRole))) {
+  if (!isSuperadmin && !ctx.can('settings.card_reader')) {
     redirect('/settings')
   }
   const tenantId = ctx.tenantId

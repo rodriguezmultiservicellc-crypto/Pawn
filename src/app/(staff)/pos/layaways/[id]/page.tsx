@@ -9,7 +9,7 @@ import LayawayDetailContent, {
 import { toMoney } from '@/lib/pos/cart'
 import { signItemPhotos } from '@/lib/inventory/photos-server'
 import { TransactionMessages } from '@/components/comms/TransactionMessages'
-import { LAYAWAY_VOID_ROLES, paymentVoidStates } from '@/lib/pos/layaway-payment-void'
+import { paymentVoidStates } from '@/lib/pos/layaway-payment-void'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { livePublicToken } from '@/lib/pawn/public-link-server'
 import { layawayTrackingUrl } from '@/lib/pos/layaway-public'
@@ -138,7 +138,7 @@ export default async function LayawayDetailPage(props: {
   // read with the service role for this shop's own layaway only.
   const customerLink = layawayTrackingUrl(await livePublicToken(createAdminClient(), 'layaway', lay.tenant_id, lay.id))
 
-  const canVoid = !!ctx.tenantRole && (LAYAWAY_VOID_ROLES as readonly string[]).includes(ctx.tenantRole)
+  const canVoid = ctx.can('pos.layaway_void_payment')
 
   const c = (lay as unknown as {
     customer: {
@@ -184,7 +184,7 @@ export default async function LayawayDetailPage(props: {
         tenantId={ctx.tenantId}
         target={{ kind: 'layaway', id: lay.id }}
         customerId={lay.customer_id}
-        role={ctx.tenantRole}
+        can={ctx.can}
       />
     </div>
   )

@@ -1,6 +1,7 @@
 'use client'
 
-import { useActionState, useEffect, useState } from 'react'
+import { useActionState, useEffect, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   CheckCircle,
   Link as LinkIcon,
@@ -12,12 +13,17 @@ import {
   inviteTeamMemberAction,
   changeMemberRoleAction,
   setMemberActiveAction,
+  setMemberExtrasAction,
   type InviteState,
   type ChangeRoleState,
   type StaffRole,
 } from './actions'
 import { useI18n } from '@/lib/i18n/context'
 import type { TenantRole } from '@/types/database-aliases'
+import type { PermissionKey } from '@/lib/permissions/catalog'
+import type { ShopRoleView } from '@/lib/permissions/roles-server'
+import { PermissionTree } from '@/components/permissions/PermissionTree'
+import { Footer, Modal } from '@/components/pos/Modal'
 
 export type TeamMemberRow = {
   id: string
@@ -25,6 +31,10 @@ export type TeamMemberRow = {
   email: string | null
   fullName: string | null
   role: TenantRole
+  /** owner / chain_admin, base:<role> or shop:<uuid> (patches/0191). */
+  roleChoice: string
+  /** Powers given to this person on top of their role. */
+  extras: PermissionKey[]
   isActive: boolean
   lastSignInAt: string | null
   memberSince: string
@@ -60,11 +70,13 @@ const ROLE_HELP: Record<StaffRole, string> = {
 }
 
 export default function TeamContent({
+  roles,
   tenantId,
   members,
   canManage,
   currentUserId,
 }: {
+  roles: ShopRoleView[]
   tenantId: string
   members: TeamMemberRow[]
   canManage: boolean
@@ -96,11 +108,12 @@ export default function TeamContent({
         </p>
       </header>
 
-      {canManage ? <InvitePanel /> : null}
+      {canManage ? <InvitePanel roles={roles} /> : null}
 
       <MemberTable
         title="Active"
         members={active}
+        roles={roles}
         canManage={canManage}
       />
 
@@ -108,6 +121,7 @@ export default function TeamContent({
         <MemberTable
           title="Deactivated"
           members={inactive}
+          roles={roles}
           canManage={canManage}
         />
       ) : null}
@@ -115,7 +129,7 @@ export default function TeamContent({
   )
 }
 
-function InvitePanel() {
+function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
   const { t } = useI18n()
   const [state, formAction, pending] = useActionState<InviteState, FormData>(
     inviteTeamMemberAction,
@@ -176,14 +190,10 @@ function InvitePanel() {
           <select
             name="role"
             required
-            defaultValue="pawn_clerk"
+            defaultValue="base:pawn_clerk"
             className="block w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/10"
           >
-            {STAFF_ROLES.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABELS[r]}
-              </option>
-            ))}
+            <RoleOptions roles={roles} />
           </select>
           {state.fieldErrors?.role ? (
             <span className="block text-xs text-danger">
@@ -275,10 +285,12 @@ function InvitePanel() {
 function MemberTable({
   title,
   members,
+  roles,
   canManage,
 }: {
   title: string
   members: TeamMemberRow[]
+  roles: ShopRoleView[]
   canManage: boolean
 }) {
   return (
@@ -299,7 +311,7 @@ function MemberTable({
           </thead>
           <tbody className="divide-y divide-border">
             {members.map((m) => (
-              <MemberRow key={m.id} member={m} canManage={canManage} />
+              <MemberRow key={m.id} member={m} roles={roles} canManage={canManage} />
             ))}
             {members.length === 0 ? (
               <tr>
@@ -320,11 +332,18 @@ function MemberTable({
 
 function MemberRow({
   member,
+  roles,
   canManage,
 }: {
   member: TeamMemberRow
+  roles: ShopRoleView[]
   canManage: boolean
 }) {
+  const { t } = useI18n()
+  const tp = t.permissions
+  const [accessOpen, setAccessOpen] = useState(false)
+  const shopRole = roles.find((r) => r.choice === member.roleChoice) ?? null
+  const roleLabel = shopRole ? (shopRole.name ?? tp.baseRoles[shopRole.base]) : ROLE_LABELS[member.role]
   return (
     <tr className={member.isActive ? '' : 'bg-background/30 text-muted'}>
       <td className="px-3 py-2">
@@ -343,13 +362,32 @@ function MemberRow({
         </div>
       </td>
       <td className="px-3 py-2">
-        {canManage && member.isActive ? (
-          <RoleSelector member={member} />
-        ) : (
-          <span className="inline-flex items-center rounded-full bg-background px-2 py-0.5 text-xs font-medium text-foreground">
-            {ROLE_LABELS[member.role]}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {canManage && member.isActive ? (
+            <RoleSelector member={member} roles={roles} />
+          ) : (
+            <span className="inline-flex items-center rounded-full bg-background px-2 py-0.5 text-xs font-medium text-foreground">
+              {roleLabel}
+            </span>
+          )}
+          {member.extras.length > 0 ? (
+            <span className="rounded-full bg-info/10 px-2 py-0.5 text-[11px] font-semibold text-info">
+              {tp.extrasCount.replace("{n}", String(member.extras.length))}
+            </span>
+          ) : null}
+          {canManage && member.isActive && shopRole ? (
+            <button
+              type="button"
+              onClick={() => setAccessOpen(true)}
+              className="text-xs font-semibold text-blue hover:underline"
+            >
+              {tp.editAccess}
+            </button>
+          ) : null}
+        </div>
+        {accessOpen && shopRole ? (
+          <MemberAccessDialog member={member} role={shopRole} onClose={() => setAccessOpen(false)} />
+        ) : null}
       </td>
       <td className="px-3 py-2 text-xs text-muted">
         {member.lastSignInAt
@@ -368,7 +406,7 @@ function MemberRow({
   )
 }
 
-function RoleSelector({ member }: { member: TeamMemberRow }) {
+function RoleSelector({ member, roles }: { member: TeamMemberRow; roles: ShopRoleView[] }) {
   const [state, formAction, pending] = useActionState<
     ChangeRoleState,
     FormData
@@ -379,7 +417,7 @@ function RoleSelector({ member }: { member: TeamMemberRow }) {
       <input type="hidden" name="user_id" value={member.userId} />
       <select
         name="role"
-        defaultValue={member.role}
+        defaultValue={member.roleChoice}
         disabled={pending}
         className="rounded-md border border-border bg-card px-2 py-1 text-xs text-foreground focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/10 disabled:opacity-50"
         onChange={(e) => {
@@ -387,11 +425,7 @@ function RoleSelector({ member }: { member: TeamMemberRow }) {
           ;(e.currentTarget.form as HTMLFormElement | null)?.requestSubmit()
         }}
       >
-        {STAFF_ROLES.map((r) => (
-          <option key={r} value={r}>
-            {ROLE_LABELS[r]}
-          </option>
-        ))}
+        <RoleOptions roles={roles} />
       </select>
       {state.error ? (
         <span className="text-[10px] text-danger">
@@ -452,4 +486,88 @@ function translateInviteError(reason: string): string {
       'The platform is misconfigured (NEXT_PUBLIC_APP_URL missing).',
   }
   return map[reason] ?? reason
+}
+
+/**
+ * The role choices (patches/0191): owner and chain admin, the four standard
+ * roles, then the roles the shop made (each says what it is built on).
+ */
+function RoleOptions({ roles }: { roles: ShopRoleView[] }) {
+  const { t } = useI18n()
+  const tp = t.permissions
+  const custom = roles.filter((r) => !r.standard)
+  return (
+    <>
+      <option value="owner">{ROLE_LABELS.owner}</option>
+      <option value="chain_admin">{ROLE_LABELS.chain_admin}</option>
+      {roles
+        .filter((r) => r.standard)
+        .map((r) => (
+          <option key={r.choice} value={r.choice}>
+            {tp.baseRoles[r.base]}
+          </option>
+        ))}
+      {custom.length > 0 ? (
+        <optgroup label={tp.custom}>
+          {custom.map((r) => (
+            <option key={r.choice} value={r.choice}>
+              {r.name} ({tp.builtOn.replace('{base}', tp.baseRoles[r.base])})
+            </option>
+          ))}
+        </optgroup>
+      ) : null}
+    </>
+  )
+}
+
+/**
+ * "What they can do": their role's powers (ticked, greyed) and the extras
+ * given to this one person (patches/0191).
+ */
+function MemberAccessDialog({ member, role, onClose }: { member: TeamMemberRow; role: ShopRoleView; onClose: () => void }) {
+  const { t } = useI18n()
+  const tp = t.permissions
+  const router = useRouter()
+  const [extras, setExtras] = useState<Set<PermissionKey>>(new Set(member.extras))
+  const [error, setError] = useState<string | null>(null)
+  const [pending, start] = useTransition()
+  const fromRole = new Set(role.permissions)
+
+  function save() {
+    setError(null)
+    start(async () => {
+      const r = await setMemberExtrasAction(member.userId, [...extras].filter((k) => !fromRole.has(k)))
+      if (r.ok) {
+        router.refresh()
+        onClose()
+      } else setError(tp.errors.generic)
+    })
+  }
+
+  return (
+    <Modal title={tp.accessTitle.replace('{name}', member.fullName ?? member.email ?? '')} onClose={onClose} size="xl">
+      <p className="mb-3 text-sm text-muted">
+        {tp.role}: <span className="font-semibold text-foreground">{role.name ?? tp.baseRoles[role.base]}</span>
+        {' · '}
+        {tp.extrasHelp}
+      </p>
+      <div className="max-h-[60vh] overflow-y-auto pr-1">
+        <PermissionTree base={role.base} value={extras} onChange={setExtras} locked={fromRole} disabled={pending} />
+      </div>
+      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+      <Footer>
+        <button type="button" onClick={onClose} className="h-10 rounded-md border border-border px-4 text-sm font-semibold hover:bg-background">
+          {t.common.cancel}
+        </button>
+        <button
+          type="button"
+          onClick={save}
+          disabled={pending}
+          className="h-10 rounded-md bg-gold px-5 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-50"
+        >
+          {t.common.save}
+        </button>
+      </Footer>
+    </Modal>
+  )
 }

@@ -8,9 +8,6 @@ import TipsReportContent from './content'
 
 export const dynamic = 'force-dynamic'
 
-/** Who may see what each employee was tipped: the people who run payroll. */
-const VIEW_ROLES = new Set(['owner', 'chain_admin', 'manager'])
-
 type SearchParams = Promise<{ from?: string; to?: string }>
 
 /** /reports/tips — card reader tips, per employee (patches/0096). */
@@ -18,7 +15,8 @@ export default async function TipsReportPage(props: { searchParams: SearchParams
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.tenantRole || !VIEW_ROLES.has(ctx.tenantRole)) redirect('/reports')
+  // Who may see what each employee was tipped: the people who run payroll.
+  if (!ctx.can('reports.tips')) redirect('/reports')
 
   const params = await props.searchParams
   const range = await shopReportRange({

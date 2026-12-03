@@ -2,11 +2,11 @@
  * GET /api/print/register-close/[id]?format=letter|thermal
  *
  * A register close (patches/0189) as a printable page, from what the close
- * stored. Printing again is the reprint. Staff of the active shop; audited.
+ * stored. Printing again is the reprint. 'pos.sell' at the active shop; audited.
  */
 
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { loadShopLogo } from '@/lib/branding/logo-server'
@@ -19,7 +19,6 @@ import { registerCloseHtml } from '@/lib/pos/register-close-receipt'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-const STAFF_ROLES = ['owner', 'manager', 'pawn_clerk', 'chain_admin'] as const
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
@@ -32,7 +31,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!session) return new Response('unauthorized', { status: 401 })
   if (!session.tenantId) return new Response('no_tenant', { status: 403 })
   const tenantId = session.tenantId
-  const { userId } = await requireRoleInTenant(tenantId, STAFF_ROLES)
+  const { userId } = await requirePermission(tenantId, 'pos.sell')
 
   let html: string
   let closureNumber: number | null = null

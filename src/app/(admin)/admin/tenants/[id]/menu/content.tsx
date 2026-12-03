@@ -7,6 +7,7 @@ import { useI18n } from '@/lib/i18n/context'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { MenuEditor } from '@/components/admin/MenuEditor'
 import type { MenuLayout } from '@/lib/nav/menu-layout'
+import { PERMISSION_KEYS } from '@/lib/permissions/catalog'
 import type { TenantType } from '@/types/database-aliases'
 import { saveTenantMenuAction, setTenantStoreTypeAction } from './actions'
 
@@ -115,6 +116,7 @@ export default function TenantMenuContent({
             preview
             modules={modules}
             tenantRole="owner"
+            permissions={PERMISSION_KEYS}
             tenant={previewTenant}
             consignmentEnabled={consignmentEnabled}
             hiddenLinks={hidden}

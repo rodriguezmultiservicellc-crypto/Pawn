@@ -103,7 +103,7 @@ export function Cart({
   /** Settings → Quick sale (0139): a row above the cart, or tiles left of it. */
   quickSaleLayout?: QuickSaleLayout
   canEditQuickSales?: boolean
-  /** OUT_OF_STOCK_ADD_ROLES: may add an item with nothing left in stock. */
+  /** 'pos.out_of_stock': may add an item with nothing left in stock. */
   canAddOutOfStock?: boolean
   /** The shop's paired Stripe reader (patches/0086), or null. */
   reader?: { label: string | null } | null
@@ -153,7 +153,7 @@ export function Cart({
   // "Already in the cart — add another one?" popup.
   //   onYes       another unit of the same product is in stock
   //   onOverride  nothing left in stock, but this user may add it anyway
-  //               (a line not linked to inventory — OUT_OF_STOCK_ADD_ROLES)
+  //               (a line not linked to inventory — 'pos.out_of_stock')
   //   neither     nothing to add: OK only
   // inCart false = a product button tapped with zero stock (not a duplicate).
   const [dupAsk, setDupAsk] = useState<{

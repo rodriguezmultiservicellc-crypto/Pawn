@@ -1,9 +1,8 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getSpotFreshness } from '@/lib/spot-prices/lookup'
-import { canConfirmStaleSpot } from '@/lib/spot-prices/stale-gate'
 import { loadRateMaps } from '@/lib/metal-counter/rates'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import BuyForm from './form'
@@ -35,12 +34,7 @@ export default async function NewBuyPage() {
     .maybeSingle()
   if (!tenant?.has_pawn) redirect('/dashboard')
 
-  await requireRoleInTenant(ctx.tenantId, [
-    'owner',
-    'manager',
-    'pawn_clerk',
-    'chain_admin',
-  ])
+  await requirePermission(ctx.tenantId, 'buys.write')
 
   const admin = createAdminClient()
 
@@ -67,7 +61,7 @@ export default async function NewBuyPage() {
       buyHoldDays={rules.buyHoldDays}
       storeCreditEnabled={scSettings?.data?.store_credit_enabled === true}
       spotFreshness={spotFreshness}
-      canConfirmStale={canConfirmStaleSpot(ctx.tenantRole)}
+      canConfirmStale={ctx.can('pawn.old_spot_prices')}
       tenantId={ctx.tenantId}
     />
   )

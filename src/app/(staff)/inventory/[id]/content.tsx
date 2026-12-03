@@ -264,7 +264,7 @@ export default function InventoryDetail({
 }: {
   /** The piece's online store page; null when the store does not show it. */
   storeUrl?: string | null
-  /** Owner / chain_admin / manager (DELETE_ROLES, patches/0159). */
+  /** 'inventory.delete' (patches/0159, 0191). */
   canDelete?: boolean
   /** A firearm: its gun-log line + the buyer's 4473 before sale (FirearmSaleCard, patches/0153). */
   firearm?: React.ReactNode

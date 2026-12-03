@@ -1,15 +1,14 @@
 /**
  * FFL gun log (patches/0153-0154) — server reads. The four ffl_* tables have
  * RLS on with NO policy: they are read here with the admin client, only
- * after fflContext() checked the role and the shop's switch.
+ * after fflContext() checked the permission and the shop's switch.
  */
 
 import 'server-only'
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { FFL_CORRECT_ROLES, FFL_ROLES } from './firearm'
 
 export const FFL_DOCUMENTS_BUCKET = 'ffl-documents'
 
@@ -19,7 +18,7 @@ export async function fflContext() {
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
   const tenantId = ctx.tenantId
-  const { userId } = await requireRoleInTenant(tenantId, FFL_ROLES)
+  const { userId, permissions } = await requirePermission(tenantId, 'pawn.firearms')
   const { data: t } = await createAdminClient()
     .from('tenants')
     .select('has_firearms, ffl_number, ffl_license_type, ffl_expires_on')
@@ -31,7 +30,7 @@ export async function fflContext() {
     tenantId,
     userId,
     role,
-    canCorrect: (FFL_CORRECT_ROLES as readonly string[]).includes(role),
+    canCorrect: permissions.has('pawn.firearms_correct'),
     isOwner: role === 'owner' || role === 'chain_admin',
     license: { number: t.ffl_number, type: t.ffl_license_type, expiresOn: t.ffl_expires_on },
   }

@@ -11,14 +11,14 @@
  * consent URL still renders but eBay will refuse it. The operator
  * populates these env vars after onboarding the developer account.
  *
- * Gated to staff (owner / chain_admin / manager) — pawn_clerk and
- * repair_tech don't get to wire up the integration.
+ * Gated on 'settings.ebay' (owner / chain_admin / manager by default) —
+ * pawn_clerk and repair_tech don't get to wire up the integration.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireRoleInTenant } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { startOAuth } from '@/lib/ebay/auth'
 import type { EbayEnvironment } from '@/types/database-aliases'
 
@@ -36,11 +36,7 @@ export async function GET(req: NextRequest) {
   if (!ctx.tenantId) {
     return NextResponse.redirect(new URL('/no-tenant', req.url))
   }
-  await requireRoleInTenant(ctx.tenantId, [
-    'owner',
-    'chain_admin',
-    'manager',
-  ])
+  await requirePermission(ctx.tenantId, 'settings.ebay')
 
   const url = new URL(req.url)
   const env: EbayEnvironment =
