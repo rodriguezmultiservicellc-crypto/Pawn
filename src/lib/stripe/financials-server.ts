@@ -301,3 +301,41 @@ export async function linkPaymentIntents(tenantId: string, piIds: ReadonlyArray<
   }
   return out
 }
+
+/** At most this many pages of 100 for a range total. */
+const RANGE_MAX_PAGES = 30
+
+/**
+ * EVERY transaction in [fromIso, toExclusiveIso) — for totals and the
+ * pending-by-day list, never shown row by row. `truncated` = more than
+ * RANGE_MAX_PAGES pages (the totals then say so).
+ */
+export async function allTransactions(
+  target: StripeTarget,
+  args: { fromIso: string; toExclusiveIso: string },
+): Promise<{ rows: TxnRow[]; truncated: boolean }> {
+  const rows: TxnRow[] = []
+  let after: string | undefined
+  for (let page = 0; page < RANGE_MAX_PAGES; page++) {
+    const res = await get<List<StripeBalanceTxn>>(target, '/balance_transactions', {
+      limit: 100,
+      ...rangeQuery('created', args.fromIso, args.toExclusiveIso),
+      starting_after: after,
+    })
+    rows.push(...res.data.map(txnRow))
+    if (!res.has_more || res.data.length === 0) return { rows, truncated: false }
+    after = res.data[res.data.length - 1].id
+  }
+  return { rows, truncated: true }
+}
+
+/** Stripe holds a card payment a few days (longer on a new account): look this far back for pending money. */
+const PENDING_LOOKBACK_DAYS = 35
+
+/** The transactions of the last PENDING_LOOKBACK_DAYS days (for "Not deposited yet"). */
+export function recentTransactions(target: StripeTarget, now: Date = new Date()) {
+  return allTransactions(target, {
+    fromIso: new Date(now.getTime() - PENDING_LOOKBACK_DAYS * 86_400_000).toISOString(),
+    toExclusiveIso: new Date(now.getTime() + 86_400_000).toISOString(),
+  })
+}

@@ -2540,11 +2540,20 @@ export const es: Dictionary = {
       waived: 'Interés no cobrado',
       reason: 'Motivo (opcional)',
       eventLabel: 'Tiempo gratis',
+      // Varios boletos de un cliente a la vez (lista → seleccionar → Tiempo gratis).
+      together: {
+        button: 'Tiempo gratis ({n})',
+        title: 'Dar tiempo gratis en {n} boletos',
+        ticket: 'Boleto',
+        total: 'Interés no cobrado, todos los boletos',
+        onTicket: 'Boleto {ticket}: {error}',
+      },
       submit: 'Dar tiempo gratis',
       submitting: 'Guardando…',
       errors: {
         validation_failed: 'Escribe un número entero de días o meses.',
         too_long: 'Eso es más de {max} días. Dalo en partes más pequeñas.',
+        mixed_customers: 'Todos los boletos deben ser del mismo cliente.',
         terminal_status: 'Este empeño ya está cerrado.',
         due_date_not_moved:
           'El interés se perdonó, pero la fecha de vencimiento no se movió. Recarga el boleto y revísalo.',
@@ -4993,9 +5002,22 @@ export const es: Dictionary = {
         fees: 'Comisiones',
         other: 'Disputas / ajustes',
         netDeposit: 'Depósito',
+        feePct: '% comisión',
         available: 'Disponible el',
       },
-      totals: { deposits: 'Total de {count} depósitos' },
+      totals: {
+        deposits: 'Total de {count} depósitos',
+        transactions: 'Transacciones',
+        feePct: '% de comisión sobre lo cobrado',
+        help: 'Todas las transacciones de estas fechas (no solo esta página). % de comisión = comisiones de Stripe ÷ cobros con tarjeta.',
+        truncated: 'Estas fechas tienen más transacciones de las que se pueden sumar aquí: elija menos días.',
+      },
+      pending: {
+        title: 'Aún sin depositar',
+        help: 'Pagos con tarjeta que Stripe todavía retiene, por el día en que se cobraron. Van al banco en el siguiente depósito después de la fecha en que quedan disponibles.',
+        day: 'Cobrado el',
+        total: 'Total retenido ({count})',
+      },
       manualShort: 'Enviado a mano',
       view: 'Ver',
       deposit: {

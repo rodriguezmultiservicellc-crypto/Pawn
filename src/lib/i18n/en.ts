@@ -2552,11 +2552,20 @@ export const en = {
       waived: 'Interest not charged',
       reason: 'Reason (optional)',
       eventLabel: 'Free time',
+      // Several tickets of one customer at once (list → select → Free time).
+      together: {
+        button: 'Free time ({n})',
+        title: 'Give free time on {n} tickets',
+        ticket: 'Ticket',
+        total: 'Interest not charged, all tickets',
+        onTicket: 'Ticket {ticket}: {error}',
+      },
       submit: 'Give free time',
       submitting: 'Saving…',
       errors: {
         validation_failed: 'Enter a whole number of days or months.',
         too_long: 'That is more than {max} days. Give it in smaller pieces.',
+        mixed_customers: 'The tickets must all belong to the same customer.',
         terminal_status: 'This loan is already closed.',
         due_date_not_moved:
           'The interest was forgiven, but the due date did not move. Reload the ticket and check it.',
@@ -4994,9 +5003,22 @@ export const en = {
         fees: 'Fees',
         other: 'Disputes / adjustments',
         netDeposit: 'Deposit',
+        feePct: 'Fee %',
         available: 'Available on',
       },
-      totals: { deposits: 'Total of {count} deposits' },
+      totals: {
+        deposits: 'Total of {count} deposits',
+        transactions: 'Transactions',
+        feePct: 'Fee % of what was charged',
+        help: 'Every transaction in these dates (not only this page). Fee % = Stripe fees ÷ the card charges.',
+        truncated: 'These dates have more transactions than can be added up here: pick fewer days.',
+      },
+      pending: {
+        title: 'Not deposited yet',
+        help: 'Card payments Stripe is still holding, by the day they were taken. They go to the bank on the next deposit after the date they become available.',
+        day: 'Taken on',
+        total: 'Total held ({count})',
+      },
       manualShort: 'Sent by hand',
       view: 'View',
       deposit: {

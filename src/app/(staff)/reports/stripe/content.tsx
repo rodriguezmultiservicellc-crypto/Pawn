@@ -15,6 +15,9 @@ import {
   type SolPawnLink,
   type TxnFilter,
   type TxnRow,
+  type MoneyTotals,
+  type PendingDay,
+  feePercent,
 } from '@/lib/stripe/financials'
 import { SolPawnCell, StatusPill, TxnKindLabel, cardText } from './parts'
 
@@ -34,6 +37,10 @@ export type StripeFinancialsState =
       deposits: Page<DepositDayRow> | null
       txns: Page<TxnRow> | null
       links: Record<string, SolPawnLink>
+      /** Deposits tab: money not deposited yet, by day. */
+      pending: PendingDay[]
+      /** Transactions tab: the whole range's totals. */
+      totals: (MoneyTotals & { truncated: boolean }) | null
     }
 
 const money = (cents: number) => formatMoney(centsToDollars(cents))
@@ -104,6 +111,13 @@ function Ready({ state }: { state: Extract<StripeFinancialsState, { kind: 'ready
     { key: 'refunds', header: r.columns.refunds, align: 'right', mono: true, render: (d) => tot(d, (x) => x.refunds) },
     { key: 'fees', header: r.columns.fees, align: 'right', mono: true, render: (d) => tot(d, (x) => x.fees) },
     { key: 'other', header: r.columns.other, align: 'right', mono: true, render: (d) => tot(d, (x) => x.disputes + x.other) },
+    {
+      key: 'feePct',
+      header: r.columns.feePct,
+      align: 'right',
+      mono: true,
+      render: (d) => pct(d.totals ? feePercent(-d.totals.fees, d.totals.charges) : null),
+    },
     {
       key: 'amount',
       header: r.columns.netDeposit,
@@ -192,6 +206,9 @@ function Ready({ state }: { state: Extract<StripeFinancialsState, { kind: 'ready
         ) : null}
       </div>
 
+      {state.tab === 'deposits' ? <PendingByDay days={state.pending} /> : null}
+      {state.tab === 'transactions' && state.totals ? <RangeTotals totals={state.totals} /> : null}
+
       <p className="text-xs text-muted">{state.tab === 'deposits' ? r.depositsHelp : r.transactionsHelp}</p>
 
       {state.tab === 'deposits' ? (
@@ -230,6 +247,61 @@ function Ready({ state }: { state: Extract<StripeFinancialsState, { kind: 'ready
         ) : null}
       </div>
     </>
+  )
+}
+
+function pct(v: number | null): string {
+  return v === null ? '—' : `${v.toFixed(2)}%`
+}
+
+/** Money customers paid that is not in a deposit yet, one row per day. */
+function PendingByDay({ days }: { days: PendingDay[] }) {
+  const { t } = useI18n()
+  const r = t.reports.stripe
+  if (days.length === 0) return null
+  const all = days.reduce(
+    (a, d) => ({ count: a.count + d.count, gross: a.gross + d.gross, fee: a.fee + d.fee, net: a.net + d.net, charged: a.charged + d.charged }),
+    { count: 0, gross: 0, fee: 0, net: 0, charged: 0 },
+  )
+  const columns: ReportColumn<PendingDay>[] = [
+    { key: 'day', header: r.pending.day, render: (d) => shortDate(d.day) },
+    { key: 'count', header: r.columns.sales, align: 'right', mono: true, render: (d) => String(d.count) },
+    { key: 'gross', header: r.columns.gross, align: 'right', mono: true, render: (d) => money(d.gross) },
+    { key: 'fee', header: r.columns.fee, align: 'right', mono: true, render: (d) => money(-d.fee) },
+    { key: 'net', header: r.columns.net, align: 'right', mono: true, render: (d) => <span className="font-semibold">{money(d.net)}</span> },
+    { key: 'pct', header: r.columns.feePct, align: 'right', mono: true, render: (d) => pct(d.feePct) },
+    { key: 'avail', header: r.columns.available, render: (d) => shortDate(d.availableOn) },
+  ]
+  return (
+    <section className="space-y-2">
+      <h2 className="text-sm font-semibold text-foreground">{r.pending.title}</h2>
+      <p className="text-xs text-muted">{r.pending.help}</p>
+      <ReportTable rows={days} columns={columns} empty="" />
+      <div className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-card p-4 text-sm sm:grid-cols-5">
+        <Total label={r.pending.total.replace('{count}', String(all.count))} value={money(all.gross)} />
+        <Total label={r.columns.fee} value={money(-all.fee)} />
+        <Total label={r.columns.net} value={money(all.net)} strong />
+        <Total label={r.columns.feePct} value={pct(feePercent(all.fee, all.charged))} />
+      </div>
+    </section>
+  )
+}
+
+/** Amount / fee / net of EVERY transaction in the dates, and the fee as a percent of what was charged. */
+function RangeTotals({ totals }: { totals: MoneyTotals & { truncated: boolean } }) {
+  const { t } = useI18n()
+  const r = t.reports.stripe
+  return (
+    <div className="space-y-2 rounded-xl border border-border bg-card p-4">
+      <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-5">
+        <Total label={r.totals.transactions} value={String(totals.count)} />
+        <Total label={r.columns.gross} value={money(totals.gross)} />
+        <Total label={r.columns.fee} value={money(-totals.fee)} />
+        <Total label={r.columns.net} value={money(totals.net)} strong />
+        <Total label={r.totals.feePct} value={pct(totals.feePct)} strong />
+      </div>
+      <p className="text-xs text-muted">{totals.truncated ? r.totals.truncated : r.totals.help}</p>
+    </div>
   )
 }
 

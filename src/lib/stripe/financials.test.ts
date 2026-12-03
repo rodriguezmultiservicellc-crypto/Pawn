@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { depositRow, depositTotals, txnKind, txnRow, usdOf, type StripeBalanceTxn } from './financials'
+import { depositRow, depositTotals, moneyTotals, pendingByDay, txnKind, txnRow, usdOf, type StripeBalanceTxn } from './financials'
 
 const base: StripeBalanceTxn = {
   id: 'txn_1',
@@ -119,5 +119,33 @@ describe('usdOf', () => {
   it('sums only dollars', () => {
     expect(usdOf([{ amount: 100, currency: 'usd' }, { amount: 5, currency: 'cad' }, { amount: -20, currency: 'usd' }])).toBe(80)
     expect(usdOf(null)).toBe(0)
+  })
+})
+
+describe('moneyTotals / pendingByDay', () => {
+  const tz = 'America/New_York'
+  const c = (id: string, iso: string, gross: number, fee: number, status = 'pending') =>
+    txnRow({ ...base, id, amount: gross, fee, net: gross - fee, status, created: Date.parse(iso) / 1000, available_on: Date.parse('2026-12-10T00:00:00Z') / 1000 })
+  const rows = [
+    c('a', '2026-12-03T20:46:00Z', 2150, 63),
+    c('b', '2026-12-03T14:43:00Z', 3225, 92),
+    // 9:30 PM in Tampa on 12/2 = 02:30 UTC on 12/3: counts on 12/2.
+    c('d', '2026-12-03T02:30:00Z', 10000, 275),
+    c('e', '2026-11-30T15:00:00Z', 500, 19, 'available'),
+  ]
+  it('totals amount, fee, net and the fee percent of what was charged', () => {
+    expect(moneyTotals(rows)).toEqual({ count: 4, gross: 15875, fee: 449, net: 15426, charged: 15875, feePct: 2.83 })
+  })
+  it('a refund lowers the amount but not the percent base', () => {
+    const t = moneyTotals([c('a', '2026-12-03T20:46:00Z', 10000, 300), txnRow({ ...base, id: 'r', type: 'refund', reporting_category: 'refund', amount: -1000, fee: 0, net: -1000 })])
+    expect(t).toMatchObject({ gross: 9000, fee: 300, net: 8700, feePct: 3 })
+  })
+  it('groups what is still pending by the shop day it was taken', () => {
+    const days = pendingByDay(rows, tz)
+    expect(days.map((d) => [d.day, d.count, d.gross, d.fee, d.net])).toEqual([
+      ['2026-12-03', 2, 5375, 155, 5220],
+      ['2026-12-02', 1, 10000, 275, 9725],
+    ])
+    expect(days[0].availableOn).toBe('2026-12-10')
   })
 })

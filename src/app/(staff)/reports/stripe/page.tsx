@@ -4,13 +4,26 @@ import { requirePermission } from '@/lib/supabase/guards'
 import { shopReportRange } from '@/lib/reports/shop-range'
 import { reportBounds } from '@/lib/reports/range'
 import {
+  recentTransactions,
+  allTransactions,
   financialsAccount,
   linkPaymentIntents,
   listDeposits,
   listTransactions,
   loadBalance,
 } from '@/lib/stripe/financials-server'
-import type { BalanceSummary, DepositDayRow, Page, SolPawnLink, TxnFilter, TxnRow } from '@/lib/stripe/financials'
+import {
+  moneyTotals,
+  pendingByDay,
+  type BalanceSummary,
+  type DepositDayRow,
+  type MoneyTotals,
+  type Page,
+  type PendingDay,
+  type SolPawnLink,
+  type TxnFilter,
+  type TxnRow,
+} from '@/lib/stripe/financials'
 import StripeFinancialsContent from './content'
 
 export const dynamic = 'force-dynamic'
@@ -53,14 +66,26 @@ export default async function StripeFinancialsPage(props: { searchParams: Search
   let deposits: Page<DepositDayRow> | null = null
   let txns: Page<TxnRow> | null = null
   let links: Record<string, SolPawnLink> = {}
+  let pending: PendingDay[] = []
+  let totals: (MoneyTotals & { truncated: boolean }) | null = null
   try {
-    ;[balance, deposits, txns] = await Promise.all([
+    let all: Awaited<ReturnType<typeof allTransactions>>
+    ;[balance, deposits, txns, all] = await Promise.all([
       loadBalance(account.target),
       tab === 'deposits' ? listDeposits(account.target, { fromIso, toExclusiveIso, after }) : Promise.resolve(null),
       tab === 'transactions'
         ? listTransactions(account.target, { fromIso, toExclusiveIso, after, filter })
         : Promise.resolve(null),
+      // Deposits: what is not deposited yet, by day. Transactions: the range's totals.
+      tab === 'deposits'
+        ? recentTransactions(account.target)
+        : allTransactions(account.target, { fromIso, toExclusiveIso }),
     ])
+    if (tab === 'deposits') pending = pendingByDay(all.rows, range.timezone)
+    else {
+      const kept = filter === 'all' ? all.rows : all.rows.filter((x) => x.kind === filter)
+      totals = { ...moneyTotals(kept), truncated: all.truncated }
+    }
     if (txns) links = await linkPaymentIntents(ctx.tenantId, txns.rows.map((r) => r.paymentIntentId ?? ''))
   } catch (e) {
     console.error('[reports/stripe]', e)
@@ -86,6 +111,8 @@ export default async function StripeFinancialsPage(props: { searchParams: Search
         deposits,
         txns,
         links,
+        pending,
+        totals,
       }}
     />
   )

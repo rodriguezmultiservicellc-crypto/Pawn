@@ -269,3 +269,72 @@ export type DepositDetail = {
   /** Too many to read in one page view: the list was cut. */
   truncated: boolean
 }
+
+/** The shop's calendar day ('YYYY-MM-DD') of a moment. */
+export function dayInZone(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
+}
+
+export type MoneyTotals = {
+  count: number
+  /** Cents: what customers were charged less what was refunded. */
+  gross: number
+  /** Cents, positive: Stripe's fees. */
+  fee: number
+  net: number
+  /** Cents: the charges alone (the base of the fee percent). */
+  charged: number
+  /** Stripe's fee as a percent of what was charged (charges only), e.g. 2.9. Null with no charges. */
+  feePct: number | null
+}
+
+/** Amount / fee / net of transactions (the payout rows left out). */
+export function moneyTotals(rows: ReadonlyArray<TxnRow>): MoneyTotals {
+  let count = 0
+  let gross = 0
+  let fee = 0
+  let net = 0
+  let charged = 0
+  for (const r of rows) {
+    if (r.kind === 'payout') continue
+    count += 1
+    gross += r.gross
+    net += r.net
+    // A Stripe fee on its own line (reader fee…) is a fee too.
+    fee += r.kind === 'fee' ? -r.gross : r.fee
+    if (r.kind === 'charge') charged += r.gross
+  }
+  return { count, gross, fee, net, charged, feePct: feePercent(fee, charged) }
+}
+
+/** Fee as a percent of charged, 2 decimals. */
+export function feePercent(fee: number, charged: number): number | null {
+  if (charged <= 0) return null
+  return Math.round((fee / charged) * 10000) / 100
+}
+
+export type PendingDay = MoneyTotals & {
+  /** The shop's day the money was taken. */
+  day: string
+  /** Latest 'YYYY-MM-DD' any of it becomes available. */
+  availableOn: string
+}
+
+/** Money not yet available in Stripe, one row per day it was taken, newest first. */
+export function pendingByDay(rows: ReadonlyArray<TxnRow>, timeZone: string): PendingDay[] {
+  const byDay = new Map<string, TxnRow[]>()
+  for (const r of rows) {
+    if (r.status !== 'pending' || r.kind === 'payout') continue
+    const d = dayInZone(r.created, timeZone)
+    const list = byDay.get(d) ?? []
+    list.push(r)
+    byDay.set(d, list)
+  }
+  return [...byDay.entries()]
+    .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+    .map(([day, list]) => ({
+      day,
+      availableOn: list.reduce((m, r) => (r.availableOn > m ? r.availableOn : m), ''),
+      ...moneyTotals(list),
+    }))
+}
