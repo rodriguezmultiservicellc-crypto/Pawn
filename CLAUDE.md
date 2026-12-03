@@ -1329,6 +1329,14 @@ Never kill node processes by image name — always by PID.
       `shop_role_delete`, `member_extras`).
     - A role saved under an older catalog gets each newer key at its default
       (`roleKeys`), so a new feature reaches every shop without re-saving.
+    - **EVERY new feature says WHO can do it** (Eddy, 2026-12-03: "everything
+      now needs a role, like … who can cancel a layaway"). Before building an
+      action, decide its permission: reuse the key that already covers it
+      (e.g. moving layaway payments = 'pos.layaway_cancel') or add a new one
+      with sensible defaults (who could do it if roles were fixed). The server
+      action checks it with `requirePermission`, the screen hides the button
+      with `ctx.can` / `useCan`, and the report back to Eddy names the
+      permission and who has it by default. No new action ships without one.
 
 ---
 

@@ -145,6 +145,15 @@ OPERATION IN FLIGHT: none
        - buy counter (next BT-021668) above xPawn's last buy;
        - xPawn's own LeadsOnline upload off;
        - hold_imported_loan_messages off when ready.
+    !! EVERY NEW FEATURE NEEDS A PERMISSION (Eddy, 2026-12-03). Since
+       patches/0191 what a person can do is a permission key, not a role
+       (Settings > Roles, Team > "What they can do"; CLAUDE.md rule 56).
+       Before building any action: pick the key that covers it (moving
+       layaway payments reused 'pos.layaway_cancel' — whoever may cancel a
+       layaway) or add a new key in src/lib/permissions/catalog.ts with
+       sensible defaults + EN/ES labels. Check it with requirePermission on
+       the server, hide the button with ctx.can / useCan, and tell Eddy
+       which permission it is and who has it by default.
     !! THE REAL SHOP is 9ada0b10 "Eddy's Jewelers Corp."; 1abc8070 is the
        TEST shop (keeps all history, stays on Sandbox 57434).
     !! TWILIO: Luna Azul's Twilio creds are still in the TEST shop only
