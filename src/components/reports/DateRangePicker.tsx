@@ -49,6 +49,8 @@ export function DateRangePicker({
     const sp = new URLSearchParams(params.toString())
     sp.set('from', nextFrom)
     sp.set('to', nextTo)
+    // A page cursor (Stripe report) belongs to the old range.
+    sp.delete('after')
     startTransition(() => router.push(`?${sp.toString()}`))
   }
 

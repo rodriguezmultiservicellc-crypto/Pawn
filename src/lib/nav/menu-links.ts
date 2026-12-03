@@ -95,6 +95,7 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '/tools/game', label: 'game', group: 'tools' },
   { key: '/collections', label: 'collections', group: 'tools' },
   { key: '/reports/1099', label: 'form1099', group: 'tools' },
+  { key: '/reports/stripe', label: 'stripeMoney', group: 'tools' },
   { key: '/audit', label: 'audit', group: 'tools' },
 
   { key: '/inventory/listings/ebay', label: 'ebayListings', module: 'retail' },

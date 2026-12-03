@@ -51,7 +51,13 @@ describe('effectivePermissions', () => {
     const appraiser = effectivePermissions({ role: 'appraiser', stored: null, extras: [] })
     expect([...appraiser].sort()).toEqual(['appraisals.use', 'pawn.suggest_loan'])
     const manager = effectivePermissions({ role: 'manager', stored: null, extras: [] })
-    expect(manager.size).toBe(PERMISSION_KEYS.length)
+    // A manager could do everything that existed at 0191 (since 1).
+    expect([...manager].filter((k) => PERMISSIONS[k].since === 1).length).toBe(PERMISSION_KEYS.filter((k) => PERMISSIONS[k].since === 1).length)
+  })
+
+  it('Stripe deposits start with the owner only (catalog 2)', () => {
+    for (const base of BASE_ROLES) expect(effectivePermissions({ role: base, stored: null, extras: [] }).has('reports.stripe')).toBe(false)
+    expect(grantable('reports.stripe', 'pawn_clerk')).toBe(true)
   })
 
   it('a per-person extra adds a power; one the base role may not hold is dropped', () => {

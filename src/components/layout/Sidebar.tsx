@@ -365,6 +365,8 @@ export function Sidebar({
     { href: '/collections', label: t.nav.collections, icon: CurrencyDollar, visible: canSeeCollections },
     // Year-end totals (managers by default).
     { href: '/reports/1099', label: t.nav.form1099, icon: Receipt, visible: can('reports.tax_1099') },
+    // The shop's Stripe deposits + transactions (owner by default).
+    { href: '/reports/stripe', label: t.nav.stripeMoney, icon: CreditCard, visible: can('reports.stripe') },
     { href: '/audit', label: t.nav.audit, icon: ClockCounterClockwise, visible: canSeeAudit },
     { href: '/inventory/listings/ebay', label: t.nav.ebayListings, icon: Storefront, visible: modules.has_retail },
     { href: '/reports', label: t.nav.reports, icon: ChartBar },

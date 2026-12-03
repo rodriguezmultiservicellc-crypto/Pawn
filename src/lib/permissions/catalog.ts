@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 1
+export const CATALOG_VERSION = 2
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -129,6 +129,8 @@ export const PERMISSIONS = {
   'reports.tips': any('reports', M), // tips report
   'reports.audit': any('reports', M), // AUDIT_ROLES
   'reports.tax_1099': any('reports', M), // 1099 report
+  // Stripe deposits + transactions (the shop's bank money): owner only until given.
+  'reports.stripe': { group: 'reports', defaults: [], grant: 'any', since: 2 },
   // ── Settings (setup tables: managers only) ──
   'settings.view': setup(), // SETTINGS_ROLES (hub, menu)
   'settings.loan_rates': setup(),
