@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { signItemPhotos } from '@/lib/inventory/photos-server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { withoutVoidedLayawaySalePayments } from '@/lib/pos/layaway-sale-payments-server'
 import SaleDetailContent, {
   type SaleDetailItem,
   type SaleDetailPayment,
@@ -51,7 +52,7 @@ export default async function SaleDetailPage(props: { params: Params }) {
     .maybeSingle()
   if (!tenant?.has_retail) redirect('/dashboard')
 
-  const [{ data: itemRows }, { data: payRows }] = await Promise.all([
+  const [{ data: itemRows }, { data: allPayRows }] = await Promise.all([
     ctx.supabase
       .from('sale_items')
       .select(
@@ -69,6 +70,17 @@ export default async function SaleDetailPage(props: { params: Params }) {
       .is('deleted_at', null)
       .order('occurred_at', { ascending: false }),
   ])
+
+  // A voided layaway payment keeps its sale_payments twin (patches/0164):
+  // it is not money on this sale.
+  const payRows =
+    sale.sale_kind === 'layaway'
+      ? await withoutVoidedLayawaySalePayments(
+          ctx.supabase,
+          sale.tenant_id,
+          (allPayRows ?? []).map((p) => ({ ...p, sale_id: sale.id, method: p.payment_method as string })),
+        )
+      : allPayRows
 
   // The pieces' photos, as they are on their inventory records (view only
   // here). A free-text line has none.

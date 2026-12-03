@@ -15,6 +15,7 @@ import { en } from '@/lib/i18n/en'
 import { es } from '@/lib/i18n/es'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
+import { withoutVoidedLayawaySalePayments } from './layaway-sale-payments-server'
 import type {
   SaleReceiptCustomer,
   SaleReceiptData,
@@ -133,7 +134,7 @@ export async function loadSaleReceiptData(args: {
     }
   })
 
-  const payments: SaleReceiptPayment[] = (paymentsRes.data ?? []).map((p) => ({
+  const salePayments: SaleReceiptPayment[] = (paymentsRes.data ?? []).map((p) => ({
     amount: Number(p.amount ?? 0),
     method: p.payment_method ?? 'other',
     occurred_at: p.occurred_at,
@@ -142,6 +143,13 @@ export async function loadSaleReceiptData(args: {
     card_auth_code: p.card_auth_code,
     tip: Number(p.tip_amount ?? 0),
   }))
+  // A voided layaway payment keeps its sale_payments twin (patches/0164).
+  const payments: SaleReceiptPayment[] =
+    sale.sale_kind === 'layaway'
+      ? (await withoutVoidedLayawaySalePayments(supabase, tenantId, salePayments.map((p) => ({ ...p, sale_id: saleId })))).map(
+          ({ sale_id: _s, ...p }) => p,
+        )
+      : salePayments
 
   const c = (
     sale as unknown as {

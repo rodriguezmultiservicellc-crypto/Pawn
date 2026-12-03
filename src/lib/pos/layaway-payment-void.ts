@@ -44,3 +44,40 @@ export function paymentVoidStates(
   }
   return out
 }
+
+/**
+ * A layaway payment is written TWICE in the same moment: on the layaway
+ * (layaway_payments) and on its sale (sale_payments, patches/0076). A void
+ * reverses only the layaway's copy (patches/0164), so anything that lists the
+ * SALE's payments (the receipt) must leave out the sale row of a voided
+ * payment. Its twin is the sale row with the same moment, amount and type;
+ * each voided payment takes away ONE such row.
+ */
+export function withoutVoidedLayawayPayments<T extends { amount: number; method: string; occurred_at: string }>(
+  salePayments: ReadonlyArray<T>,
+  layawayPayments: ReadonlyArray<{
+    id: string
+    amount: number
+    payment_method: string
+    occurred_at: string
+    reverses_payment_id: string | null
+  }>,
+): T[] {
+  const reversed = new Set(layawayPayments.map((p) => p.reverses_payment_id).filter((x): x is string => !!x))
+  const key = (at: string, amount: number, method: string) =>
+    `${Number.isFinite(Date.parse(at)) ? Date.parse(at) : at}|${Math.round(amount * 100)}|${method}`
+  const toDrop = new Map<string, number>()
+  for (const p of layawayPayments) {
+    if (!reversed.has(p.id)) continue
+    const k = key(p.occurred_at, p.amount, p.payment_method)
+    toDrop.set(k, (toDrop.get(k) ?? 0) + 1)
+  }
+  if (toDrop.size === 0) return [...salePayments]
+  return salePayments.filter((s) => {
+    const k = key(s.occurred_at, s.amount, s.method)
+    const n = toDrop.get(k) ?? 0
+    if (n === 0) return true
+    toDrop.set(k, n - 1)
+    return false
+  })
+}

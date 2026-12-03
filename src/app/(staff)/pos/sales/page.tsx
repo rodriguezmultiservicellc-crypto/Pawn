@@ -10,6 +10,7 @@ import type { SaleKind, SaleStatus } from '@/types/database-aliases'
 import SaleHistoryContent, { type SaleHistoryRow } from './content'
 import { layawayIdOf } from '@/lib/pos/sale-href'
 import { CARD_TOOK_MONEY } from '@/lib/pos/drawer-cash'
+import { withoutVoidedLayawaySalePayments } from '@/lib/pos/layaway-sale-payments-server'
 
 /**
  * Sale history — every sale for the shop, newest first, with filters.
@@ -151,13 +152,19 @@ export default async function SaleHistoryPage(props: { searchParams: SearchParam
   // (a declined card try is its own row and is left out).
   const tendersBySale = new Map<string, Map<string, number>>()
   if (sales.length > 0) {
-    const { data: pays } = await ctx.supabase
+    const { data: allPays } = await ctx.supabase
       .from('sale_payments')
-      .select('sale_id, amount, payment_method, card_present_status')
+      .select('sale_id, amount, payment_method, card_present_status, occurred_at')
       .eq('tenant_id', tenantId)
       .in('sale_id', sales.map((s) => s.id))
       .is('deleted_at', null)
-    for (const p of pays ?? []) {
+    // A voided layaway payment keeps its sale_payments twin (patches/0164).
+    const pays = await withoutVoidedLayawaySalePayments(
+      ctx.supabase,
+      tenantId,
+      (allPays ?? []).map((p) => ({ ...p, amount: toMoney(p.amount), method: p.payment_method as string })),
+    )
+    for (const p of pays) {
       if (p.payment_method === 'card' && !CARD_TOOK_MONEY.has(p.card_present_status)) continue
       const m = tendersBySale.get(p.sale_id) ?? new Map<string, number>()
       m.set(p.payment_method, (m.get(p.payment_method) ?? 0) + toMoney(p.amount))
