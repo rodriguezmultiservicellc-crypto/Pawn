@@ -12,7 +12,7 @@ export default async function AdminStoreTypesPage() {
   const { admin } = await requireSuperAdmin()
   const [{ data: types }, { data: stores }] = await Promise.all([
     admin.from('store_types').select('id, name, description').is('deleted_at', null).order('name'),
-    admin.from('tenants').select('id, name, dba, store_type_id').not('store_type_id', 'is', null).order('name'),
+    admin.from('tenants').select('id, name, dba, store_type_id').not('store_type_id', 'is', null).is('deleted_at', null).order('name'),
   ])
 
   const byType = new Map<string, string[]>()

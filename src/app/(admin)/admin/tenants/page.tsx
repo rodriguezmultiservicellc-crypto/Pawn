@@ -4,6 +4,8 @@ import TenantsContent from './content'
 
 type SearchParams = Promise<{
   type?: string
+  /** ?view=deleted: the soft-deleted stores (patches/0200). */
+  view?: string
   created?: string
   license?: string
   name?: string
@@ -18,7 +20,7 @@ type SearchParams = Promise<{
 export default async function AdminTenantsPage(props: { searchParams: SearchParams }) {
   await requireSuperAdmin()
   const params = await props.searchParams
-  const { rows, storeTypes } = await loadAdminTenantList()
+  const { rows, storeTypes, deleted } = await loadAdminTenantList()
 
   const tab = params.type === 'none' || storeTypes.some((s) => s.id === params.type) ? (params.type as string) : 'all'
   const flash =
@@ -26,5 +28,14 @@ export default async function AdminTenantsPage(props: { searchParams: SearchPara
       ? { tenantId: params.created, licenseKey: params.license, tenantName: params.name }
       : null
 
-  return <TenantsContent rows={rows} storeTypes={storeTypes} tab={tab} flash={flash} />
+  return (
+    <TenantsContent
+      rows={rows}
+      storeTypes={storeTypes}
+      tab={tab}
+      flash={flash}
+      deleted={deleted}
+      showDeleted={params.view === 'deleted'}
+    />
+  )
 }

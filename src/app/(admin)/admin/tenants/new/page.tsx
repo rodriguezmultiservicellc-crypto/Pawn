@@ -10,6 +10,8 @@ export default async function NewTenantPage(props: { searchParams: Promise<{ par
     .from('tenants')
     .select('id, name, dba')
     .eq('tenant_type', 'chain_hq')
+    .eq('is_active', true)
+    .is('deleted_at', null)
     .order('name')
 
   const parentOptions: ChainParentOption[] = (parents ?? []).map((p) => ({

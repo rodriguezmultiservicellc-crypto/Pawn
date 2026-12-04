@@ -35,6 +35,7 @@ export async function listTenantBilling(): Promise<TenantBillingRow[]> {
   const { data: tenants, error } = await admin
     .from('tenants')
     .select('id, name, tenant_type')
+    .is('deleted_at', null)
     .order('name', { ascending: true })
   if (error) throw new Error(`failed to load tenants: ${error.message}`)
 

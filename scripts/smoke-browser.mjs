@@ -90,8 +90,14 @@ if (!target) throw new Error('superadmin profile has no matching auth user')
 const { data: memberships } = await admin
   .from('user_tenants').select('tenant_id, role')
   .eq('user_id', target.id).eq('is_active', true)
+// Only a store that is active and not deleted (patches/0200).
+const { data: liveStores } = await admin
+  .from('tenants').select('id')
+  .in('id', (memberships ?? []).map((m) => m.tenant_id))
+  .eq('is_active', true).is('deleted_at', null)
+const live = new Set((liveStores ?? []).map((s) => s.id))
 const tenantId =
-  memberships?.find((m) => m.role === 'owner')?.tenant_id ?? profs[0].tenant_id
+  memberships?.find((m) => m.role === 'owner' && live.has(m.tenant_id))?.tenant_id ?? profs[0].tenant_id
 if (!tenantId) throw new Error('no tenant to act in')
 
 const { data: link, error: linkErr } = await admin.auth.admin.generateLink({
@@ -162,6 +168,7 @@ const ROUTES = [
   ['POS layaway detail', ids.layaway && `/pos/layaways/${ids.layaway}`],
   ['POS live sale', '/pos/live'],
   ['admin tenants', '/admin/tenants'],
+  ['admin tenants deleted', '/admin/tenants?view=deleted'],
   ['admin tenant store', `/admin/tenants/${tenantId}`],
   ['admin tenant modules', `/admin/tenants/${tenantId}?tab=modules`],
   ['admin tenant chain', `/admin/tenants/${tenantId}?tab=chain`],

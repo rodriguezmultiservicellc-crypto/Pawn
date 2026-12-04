@@ -26,7 +26,8 @@ import {
   type ActiveFilter,
   type AdminTenantRow,
 } from '@/lib/admin/tenant-list'
-import type { StoreTypeOption } from '@/lib/admin/tenants-server'
+import type { DeletedTenant, StoreTypeOption } from '@/lib/admin/tenants-server'
+import { DeletedStores } from './deleted-stores'
 
 type FlashCreated = { tenantId: string; licenseKey: string; tenantName: string }
 
@@ -35,12 +36,17 @@ export default function TenantsContent({
   storeTypes,
   tab,
   flash,
+  deleted,
+  showDeleted,
 }: {
   rows: AdminTenantRow[]
   storeTypes: StoreTypeOption[]
   /** 'all' | 'none' | a store type id (from ?type=). */
   tab: string
   flash: FlashCreated | null
+  /** Soft-deleted stores (patches/0200), shown on ?view=deleted with Restore. */
+  deleted: DeletedTenant[]
+  showDeleted: boolean
 }) {
   const { t } = useI18n()
   const tt = t.admin.tenants
@@ -241,7 +247,7 @@ export default function TenantsContent({
       {/* Store-type tabs: links, so the view survives a refresh and the back button. */}
       <nav className="-mb-px flex items-center gap-1 overflow-x-auto border-b border-border">
         {tabs.map((tb) => {
-          const on = tb.value === tab
+          const on = !showDeleted && tb.value === tab
           return (
             <Link
               key={tb.value}
@@ -259,8 +265,21 @@ export default function TenantsContent({
             </Link>
           )
         })}
+        <Link
+          href="/admin/tenants?view=deleted"
+          className={`-mb-px ml-auto whitespace-nowrap border-b-2 px-4 py-2.5 text-sm transition-colors ${
+            showDeleted ? 'border-gold font-bold text-navy' : 'border-transparent font-semibold text-text-secondary hover:text-navy'
+          }`}
+        >
+          {tl.deletedTab}
+          <span className="ml-2 inline-flex rounded-full bg-background px-1.5 py-0.5 text-[11px] font-semibold text-muted">{deleted.length}</span>
+        </Link>
       </nav>
 
+      {showDeleted ? (
+        <DeletedStores stores={deleted} />
+      ) : (
+      <>
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative max-w-sm flex-1">
           <MagnifyingGlass size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -341,6 +360,8 @@ export default function TenantsContent({
           </table>
         </div>
       </div>
+      </>
+      )}
     </div>
   )
 }

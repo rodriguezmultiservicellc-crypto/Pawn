@@ -1110,6 +1110,14 @@ Never kill node processes by image name — always by PID.
       module is turned OFF only with no open business in it
       (`moduleOffBlockers`); disabling a store asks its name typed back, and
       an HQ only after its branches.
+      **A store is SOFT-deleted** (patches/0200; Eddy, 2026-12-04):
+      `tenants.deleted_at` / `deleted_by` / `deleted_reason`, only once it is
+      disabled, with a reason (CHECKs: deleted ⇒ inactive, reason ⇔ deleted);
+      nothing of it is removed. `deleteTenantAction` / `restoreTenantAction`
+      (a restored store comes back disabled); Tenants → Deleted lists them.
+      Every ADMIN list of stores filters `deleted_at IS NULL` (staff screens
+      already require `is_active`). Never hard-delete a tenant —
+      `delete_tenant_cascade` is a bare DELETE the guards would refuse.
     - Dashboard revenue counts ONLY `active` subscriptions; trials are shown
       apart, never as revenue (`revenueSummary`, `src/lib/admin/dashboard.ts`).
     - Landing pages list platform / one shop's public links; a shop's own

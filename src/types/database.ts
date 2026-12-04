@@ -10333,6 +10333,9 @@ export type Database = {
           custom_domain_verified_at: string | null
           dba: string | null
           default_currency: string
+          deleted_at: string | null
+          deleted_by: string | null
+          deleted_reason: string | null
           email: string | null
           ffl_expires_on: string | null
           ffl_license_type: string | null
@@ -10378,6 +10381,9 @@ export type Database = {
           custom_domain_verified_at?: string | null
           dba?: string | null
           default_currency?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deleted_reason?: string | null
           email?: string | null
           ffl_expires_on?: string | null
           ffl_license_type?: string | null
@@ -10422,6 +10428,9 @@ export type Database = {
           custom_domain_verified_at?: string | null
           dba?: string | null
           default_currency?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deleted_reason?: string | null
           email?: string | null
           ffl_expires_on?: string | null
           ffl_license_type?: string | null

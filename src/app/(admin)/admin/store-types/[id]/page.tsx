@@ -22,7 +22,7 @@ export default async function AdminStoreTypeMenuPage(props: { params: Promise<{ 
       .eq('id', id)
       .is('deleted_at', null)
       .maybeSingle(),
-    admin.from('tenants').select('name, dba').eq('store_type_id', id).order('name'),
+    admin.from('tenants').select('name, dba').eq('store_type_id', id).is('deleted_at', null).order('name'),
   ])
   if (!type) notFound()
 

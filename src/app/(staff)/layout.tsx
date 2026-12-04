@@ -59,6 +59,8 @@ export default async function StaffLayout({
     .select(
       'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, menu_hidden_links, menu_layout, store_type_id, timezone',
     )
+    // A deleted store (patches/0200) never shows in the switcher.
+    .is('deleted_at', null)
     .order('name')
 
   const tenantsList = accessibleTenants ?? []

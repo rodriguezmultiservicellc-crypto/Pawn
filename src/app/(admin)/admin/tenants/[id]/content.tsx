@@ -11,7 +11,7 @@ import { switchTenantAction } from '@/lib/tenant-switch-action'
 import { Footer, Modal } from '@/components/pos/Modal'
 import type { AdminTenantDetail, ModuleKey } from '@/lib/admin/tenants-server'
 import { TENANT_CONTACT_FIELDS } from '@/lib/validations/tenant-profile'
-import { saveTenantModulesAction, saveTenantProfileAction, setTenantActiveAction } from './actions'
+import { deleteTenantAction, restoreTenantAction, saveTenantModulesAction, saveTenantProfileAction, setTenantActiveAction } from './actions'
 import { setTenantStoreTypeAction } from './menu/actions'
 import { convertToChainAction, copySetupAction } from '../convert-actions'
 
@@ -35,6 +35,7 @@ export default function TenantDetailContent({
   const tt = t.admin.tenants
   const tp = tt.page
   const router = useRouter()
+  const timeZone = useShopTimeZone()
   const d = detail
   const tn = d.tenant
   const name = tn.dba?.trim() || tn.name
@@ -52,6 +53,32 @@ export default function TenantDetailContent({
   const [disabling, setDisabling] = useState(false)
   const [typed, setTyped] = useState('')
   const [disableErr, setDisableErr] = useState<string | null>(null)
+  // Soft delete (patches/0200): only a disabled store, with a reason.
+  const [deleting, setDeleting] = useState(false)
+  const [reason, setReason] = useState('')
+  const [deleteErr, setDeleteErr] = useState<string | null>(null)
+
+  function softDelete() {
+    setDeleteErr(null)
+    start(async () => {
+      const res = await deleteTenantAction(tn.id, reason)
+      if (!res.ok) {
+        setDeleteErr(errors[res.error])
+        return
+      }
+      setDeleting(false)
+      router.push('/admin/tenants?view=deleted')
+    })
+  }
+
+  function restore() {
+    setTopMsg(null)
+    start(async () => {
+      const res = await restoreTenantAction(tn.id)
+      if (!res.ok) setTopMsg(errors[res.error])
+      else router.refresh()
+    })
+  }
 
   async function openStore() {
     setOpening(true)
@@ -121,7 +148,28 @@ export default function TenantDetailContent({
           >
             {tp.disable}
           </button>
+        ) : tn.deleted_at ? (
+          <button
+            type="button"
+            onClick={restore}
+            disabled={busy}
+            className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-background disabled:opacity-50"
+          >
+            {tt.list.restore}
+          </button>
         ) : (
+          <>
+          <button
+            type="button"
+            onClick={() => {
+              setReason('')
+              setDeleteErr(null)
+              setDeleting(true)
+            }}
+            className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-2 text-sm font-semibold text-danger hover:bg-danger/10"
+          >
+            {tp.delete}
+          </button>
           <button
             type="button"
             onClick={() => setActive(true)}
@@ -130,8 +178,16 @@ export default function TenantDetailContent({
           >
             {busy ? tp.enabling : tp.enable}
           </button>
+          </>
         )}
       </div>
+
+      {tn.deleted_at ? (
+        <div className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
+          <span className="font-semibold">{tp.deletedBanner.replace('{date}', shortDate(tn.deleted_at, timeZone))}</span>
+          {tn.deleted_reason ? <span className="text-foreground"> — {tn.deleted_reason}</span> : null}
+        </div>
+      ) : null}
 
       {topMsg ? <div className="rounded-xl border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">{topMsg}</div> : null}
 
@@ -233,6 +289,41 @@ export default function TenantDetailContent({
           </div>
         </aside>
       </div>
+
+      {deleting ? (
+        <Modal title={tp.deleteDialog.title.replace('{name}', name)} onClose={() => setDeleting(false)}>
+          <p className="text-sm text-text-secondary">{tp.deleteDialog.body}</p>
+          <label className="mt-4 block space-y-1">
+            <span className="text-sm font-semibold text-foreground">{tp.deleteDialog.reason}</span>
+            <textarea
+              value={reason}
+              autoFocus
+              rows={2}
+              maxLength={500}
+              onChange={(e) => setReason(e.target.value)}
+              className={`${inputCls} border-border`}
+            />
+          </label>
+          {deleteErr ? <p className="mt-2 text-sm text-danger">{deleteErr}</p> : null}
+          <Footer>
+            <button
+              type="button"
+              onClick={() => setDeleting(false)}
+              className="rounded-xl border border-border bg-card px-4 py-2 text-sm text-foreground hover:bg-background"
+            >
+              {tp.disableDialog.cancel}
+            </button>
+            <button
+              type="button"
+              onClick={softDelete}
+              disabled={busy || !reason.trim()}
+              className="rounded-xl bg-danger px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
+            >
+              {busy ? tp.deleteDialog.working : tp.deleteDialog.confirm}
+            </button>
+          </Footer>
+        </Modal>
+      ) : null}
 
       {disabling ? (
         <Modal title={tp.disableDialog.title.replace('{name}', name)} onClose={() => setDisabling(false)}>

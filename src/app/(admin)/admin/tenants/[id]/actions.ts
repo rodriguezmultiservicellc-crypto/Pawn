@@ -122,7 +122,76 @@ export async function saveTenantModulesAction(
   return { ok: true }
 }
 
-export type TenantActiveResult = { ok: true } | { ok: false; error: 'not_found' | 'name_mismatch' | 'has_active_branches' | 'failed' }
+export type TenantDeleteResult = { ok: true } | { ok: false; error: 'not_found' | 'still_active' | 'reason_required' | 'has_live_branches' | 'failed' }
+
+/**
+ * Soft-delete a store (patches/0200; Eddy, 2026-12-04). Only a DISABLED
+ * store, with a reason. Nothing of it is removed — it leaves every list and
+ * can be restored. An HQ only once every branch under it is disabled (a
+ * live branch keeps reaching sister stores through it).
+ */
+export async function deleteTenantAction(tenantId: string, reasonIn: string): Promise<TenantDeleteResult> {
+  const { admin, userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(tenantId).success) return { ok: false, error: 'not_found' }
+  const reason = String(reasonIn ?? '').trim().slice(0, 500)
+  if (!reason) return { ok: false, error: 'reason_required' }
+  const { data: t } = await admin.from('tenants').select('id, tenant_type, is_active, deleted_at').eq('id', tenantId).maybeSingle()
+  if (!t) return { ok: false, error: 'not_found' }
+  if (t.deleted_at) return { ok: true }
+  if (t.is_active) return { ok: false, error: 'still_active' }
+  if (t.tenant_type === 'chain_hq') {
+    const { count, error } = await admin
+      .from('tenants')
+      .select('id', { count: 'exact', head: true })
+      .eq('parent_tenant_id', tenantId)
+      .eq('is_active', true)
+    if (error) return { ok: false, error: 'failed' }
+    if ((count ?? 0) > 0) return { ok: false, error: 'has_live_branches' }
+  }
+  const { error } = await admin
+    .from('tenants')
+    .update({ deleted_at: new Date().toISOString(), deleted_by: userId, deleted_reason: reason })
+    .eq('id', tenantId)
+    .is('deleted_at', null)
+  if (error) {
+    console.error('[admin.tenant] delete', error.message)
+    return { ok: false, error: 'failed' }
+  }
+  await logAudit({ tenantId, userId, action: 'tenant_deleted', tableName: 'tenants', recordId: tenantId, changes: { via: 'admin', reason } })
+  revalidatePath(`/admin/tenants/${tenantId}`)
+  revalidatePath('/admin/tenants')
+  return { ok: true }
+}
+
+/** Undo a soft delete: the store comes back DISABLED (enable it on its page). */
+export async function restoreTenantAction(tenantId: string): Promise<{ ok: true } | { ok: false; error: 'not_found' | 'failed' }> {
+  const { admin, userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(tenantId).success) return { ok: false, error: 'not_found' }
+  const { data: t } = await admin.from('tenants').select('id, deleted_at, deleted_reason').eq('id', tenantId).maybeSingle()
+  if (!t) return { ok: false, error: 'not_found' }
+  if (!t.deleted_at) return { ok: true }
+  const { error } = await admin
+    .from('tenants')
+    .update({ deleted_at: null, deleted_by: null, deleted_reason: null })
+    .eq('id', tenantId)
+  if (error) {
+    console.error('[admin.tenant] restore', error.message)
+    return { ok: false, error: 'failed' }
+  }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'tenant_restored',
+    tableName: 'tenants',
+    recordId: tenantId,
+    changes: { via: 'admin', was_deleted_at: t.deleted_at, was_reason: t.deleted_reason },
+  })
+  revalidatePath(`/admin/tenants/${tenantId}`)
+  revalidatePath('/admin/tenants')
+  return { ok: true }
+}
+
+export type TenantActiveResult = { ok: true } | { ok: false; error: 'not_found' | 'name_mismatch' | 'has_active_branches' | 'deleted' | 'failed' }
 
 /**
  * Enable / disable a store. Disabled = nobody signs in to it (memberships of
@@ -133,9 +202,11 @@ export type TenantActiveResult = { ok: true } | { ok: false; error: 'not_found' 
 export async function setTenantActiveAction(tenantId: string, active: boolean, typedName: string): Promise<TenantActiveResult> {
   const { admin, userId } = await requireSuperAdmin()
   if (!z.uuid().safeParse(tenantId).success || typeof active !== 'boolean') return { ok: false, error: 'not_found' }
-  const { data: t } = await admin.from('tenants').select('id, name, dba, tenant_type, is_active').eq('id', tenantId).maybeSingle()
+  const { data: t } = await admin.from('tenants').select('id, name, dba, tenant_type, is_active, deleted_at').eq('id', tenantId).maybeSingle()
   if (!t) return { ok: false, error: 'not_found' }
   if (t.is_active === active) return { ok: true }
+  // A deleted store is restored first (patches/0200: never active while deleted).
+  if (active && t.deleted_at) return { ok: false, error: 'deleted' }
   if (!active) {
     const typed = String(typedName ?? '').trim().toLowerCase()
     const names = [t.name, t.dba].filter((n): n is string => !!n?.trim()).map((n) => n.trim().toLowerCase())

@@ -24,6 +24,7 @@ export default async function AdminLandingPagesPage() {
       .select(
         'id, name, dba, public_slug, public_landing_enabled, public_catalog_enabled, has_retail, is_active, custom_domain, custom_domain_verified_at',
       )
+      .is('deleted_at', null)
       .order('name'),
   ])
 

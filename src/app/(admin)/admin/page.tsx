@@ -53,6 +53,7 @@ export default async function AdminDashboardPage() {
     admin
       .from('tenants')
       .select('id, name, dba, tenant_type, is_active, has_pawn, has_repair, has_retail, has_firearms, created_at')
+      .is('deleted_at', null)
       .order('created_at', { ascending: false })
       .limit(5000),
     admin.from('tenant_subscriptions').select('tenant_id, plan_id, status, billing_cycle, trial_ends_at'),

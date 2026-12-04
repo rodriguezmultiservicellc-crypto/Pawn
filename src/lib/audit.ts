@@ -114,6 +114,8 @@ export type AuditAction =
   // SaaS billing (platform-side)
   | 'tenant_plan_change'
   | 'tenant_active_change'
+  | 'tenant_deleted'
+  | 'tenant_restored'
   // Stripe Connect per-tenant onboarding (patches/0069)
   | 'stripe_connect_account_create'
   | 'stripe_connect_status_sync'

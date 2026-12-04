@@ -33,14 +33,27 @@ export async function loadStoreTypeOptions(admin: Admin = createAdminClient()): 
   return data ?? []
 }
 
-/** Every tenant, newest first, with its plan and subscription status. */
-export async function loadAdminTenantList(): Promise<{ rows: AdminTenantRow[]; storeTypes: StoreTypeOption[] }> {
+export type DeletedTenant = { id: string; name: string; deletedAt: string; reason: string | null; tenantType: AdminTenantRow['tenant_type'] }
+
+/**
+ * Every tenant not deleted, newest first, with its plan and subscription
+ * status; and the soft-deleted ones (patches/0200) for the Deleted view.
+ */
+export async function loadAdminTenantList(): Promise<{ rows: AdminTenantRow[]; storeTypes: StoreTypeOption[]; deleted: DeletedTenant[] }> {
   const admin = createAdminClient()
-  const { data, error } = await admin
-    .from('tenants')
-    .select('id, name, dba, email, city, state, tenant_type, parent_tenant_id, is_active, created_at, has_pawn, has_repair, has_retail, has_firearms, store_type_id')
-    .order('created_at', { ascending: false })
-  if (error) throw new Error(`admin tenants: not read (${error.message})`)
+  const [{ data, error }, { data: gone, error: goneErr }] = await Promise.all([
+    admin
+      .from('tenants')
+      .select('id, name, dba, email, city, state, tenant_type, parent_tenant_id, is_active, created_at, has_pawn, has_repair, has_retail, has_firearms, store_type_id')
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false }),
+    admin
+      .from('tenants')
+      .select('id, name, dba, tenant_type, deleted_at, deleted_reason')
+      .not('deleted_at', 'is', null)
+      .order('deleted_at', { ascending: false }),
+  ])
+  if (error || goneErr) throw new Error(`admin tenants: not read (${error?.message ?? goneErr?.message})`)
   const [plans, storeTypes] = await Promise.all([plansByTenant(admin, (data ?? []).map((t) => t.id)), loadStoreTypeOptions(admin)])
   return {
     rows: (data ?? []).map((t) => ({
@@ -49,6 +62,13 @@ export async function loadAdminTenantList(): Promise<{ rows: AdminTenantRow[]; s
       subscriptionStatus: plans.get(t.id)?.status ?? null,
     })),
     storeTypes,
+    deleted: (gone ?? []).map((g) => ({
+      id: g.id,
+      name: g.dba?.trim() || g.name,
+      deletedAt: g.deleted_at as string,
+      reason: g.deleted_reason,
+      tenantType: g.tenant_type,
+    })),
   }
 }
 
@@ -113,6 +133,7 @@ export async function loadAdminTenantDetail(id: string): Promise<AdminTenantDeta
       admin
         .from('tenants')
         .select('id, name, dba, is_active')
+        .is('deleted_at', null)
         .eq('parent_tenant_id', tenant.tenant_type === 'chain_hq' ? id : (tenant.parent_tenant_id ?? '00000000-0000-0000-0000-000000000000'))
         .order('name'),
       admin.from('user_tenants').select('user_id, role, is_active, created_at').eq('tenant_id', id).order('created_at'),
