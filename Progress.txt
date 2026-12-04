@@ -60,14 +60,14 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 98 (2026-12-03 afternoon -> 2026-12-04 ~11:00 ET),
-                  items 841-855.
+  Last session:   Session 98 (2026-12-03 afternoon -> 2026-12-04 ~13:00 ET),
+                  items 841-858.
   Context budget: high (start fresh).
   Last worked on: split payments + the shop's payment types (patches/0196),
                   username / PIN sign-in (0195), Sessions page, Stripe
                   financials.
 
-  WHAT SESSION 98 SHIPPED (details: history log items 841-855):
+  WHAT SESSION 98 SHIPPED (details: history log items 841-858):
     - Reports > Stripe deposits (Lightspeed Payments style): balance,
       deposits by day, transactions linked to sale / ticket / layaway, not
       deposited yet by day, amount / fee / net totals + fee %. Permission
@@ -91,7 +91,12 @@ OPERATION IN FLIGHT: none
       card slip), repair pickup (one or split). Type + reference printed on
       receipts and shown on sale / layaway pages. Layaway card payments now
       carry card_entry -> counted on the register close's Card line.
-    Migrations 0194-0196 APPLIED (0195 + 0196 dry-run first). No RLS policy
+    - Split + types then reached EVERY counter payment: layaway down payment
+      and Pay together (0197), the sale page's Add payment and the Live
+      sale's layaway down payment (0198).
+    - Tall popups scroll inside themselves; the page behind is locked
+      (shared POS + pawn Modal, useBodyScrollLock).
+    Migrations 0194-0198 APPLIED (0195-0198 dry-run first). No RLS policy
     touched. main == feature/sol-pawn-brief.
 
   HOW IT WAS VERIFIED: tsc, eslint, vitest, next build before each push.
@@ -117,7 +122,9 @@ OPERATION IN FLIGHT: none
     Try split payments live in the TEST shop (open register 9d31a39f): a
     New sale paid Cash + Zelle (with reference) + Card machine; a layaway
     payment in Split mode with "rest on the card reader"; a repair pickup
-    split. Check the receipt shows "Zelle #ref", and the register close
+    split; Pay together split over 2 layaways (customer 1b6a1cab has
+    two); a split down payment (New sale and Live sale); the sale page's
+    Add payment split. Check the Pay together popup now scrolls. Check the receipt shows "Zelle #ref", and the register close
     counts the Zelle under Transfer and the card-machine slip under Card.
     Then the cutover follow-ups still open from Session 97 (final xPawn
     import, xPawn buys, buy counter) and the React #418 warning (see OPEN).
