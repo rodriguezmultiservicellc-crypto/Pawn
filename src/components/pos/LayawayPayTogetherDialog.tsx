@@ -15,6 +15,9 @@ import { Modal, Footer } from './Modal'
 import { ReceiptFormatDialog } from './PrintReceiptDialog'
 import { CashReceivedBox, cashReceivedOk } from './CashReceivedBox'
 import { cashChange, moneyCents } from '@/lib/pos/cash-change'
+import { CardSlipFields, EMPTY_SLIP, slipComplete, type CardSlip } from './CardSlipFields'
+import { TenderSplitPanel, tendersJson, tendersReady, type TenderRow } from './TenderSplitPanel'
+import { PAYMENT_REFERENCE_MAX, type PaymentType } from '@/lib/pos/payment-types'
 
 export type PayTogetherLayaway = {
   id: string
@@ -36,6 +39,9 @@ function cents(s: string): number {
  * transaction by payLayawaysTogetherAction (patches/0163). Card: on the shop's
  * reader as ONE charge for the visit (patches/0185 — booked only once the
  * card is approved), or recorded from the card machine.
+ * The shop's payment types (Zelle…), the card machine's slip and Split
+ * (several tenders, the reader last) go through layaway_add_payments_tenders
+ * (patches/0197): the tenders are spread over the layaways, one receipt.
  */
 export function LayawayPayTogetherDialog({
   customerId,
@@ -45,7 +51,10 @@ export function LayawayPayTogetherDialog({
   onPaid,
   reader = null,
   testMode = false,
+  paymentTypes = [],
 }: {
+  /** The shop's active payment types (patches/0196). */
+  paymentTypes?: PaymentType[]
   /** The shop's paired card reader, or null. */
   reader?: { label: string | null } | null
   testMode?: boolean
@@ -60,7 +69,18 @@ export function LayawayPayTogetherDialog({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [amounts, setAmounts] = useState<Record<string, string>>({})
-  const [method, setMethod] = useState<PaymentMethod>('cash')
+  // 'cash' | 'card' | 'check' | 'other' | 'type:<id>' | 'split'
+  const [methodKey, setMethodKey] = useState<string>('cash')
+  const isSplit = methodKey === 'split'
+  const typeId = methodKey.startsWith('type:') ? methodKey.slice(5) : null
+  const payType = typeId ? (paymentTypes.find((p) => p.id === typeId) ?? null) : null
+  const method: PaymentMethod = isSplit ? 'cash' : payType ? payType.base : (methodKey as PaymentMethod)
+  const [reference, setReference] = useState('')
+  const [slip, setSlip] = useState<CardSlip>(EMPTY_SLIP)
+  const [splitRows, setSplitRows] = useState<TenderRow[]>([])
+  const [splitReader, setSplitReader] = useState(false)
+  // Split + reader: the visit's rest on the card reader, after the tenders.
+  const [readerRest, setReaderRest] = useState<Array<{ layaway_id: string; amount: number }> | null>(null)
   const [notes, setNotes] = useState('')
   // Cash handed over for the whole visit; blank = exact (lib/pos/cash-change).
   const [received, setReceived] = useState('')
@@ -82,36 +102,70 @@ export function LayawayPayTogetherDialog({
   const totalCents = lines.reduce((s, x) => s + (Number.isNaN(x.c) ? 0 : x.c), 0)
   const anyBad = lines.some((x) => x.bad)
   const toPay = lines.filter((x) => !x.bad && x.c > 0)
-  const cashBad = method === 'cash' && !cashReceivedOk(received, totalCents)
-  const useReader = method === 'card' && !!reader && cardMode === 'reader'
+  const cashBad = method === 'cash' && !isSplit && !payType && !cashReceivedOk(received, totalCents)
+  const useReader = method === 'card' && !payType && !isSplit && !!reader && cardMode === 'reader'
+  // The card machine: its slip, booked as a tender so the close counts it.
+  const machineCard = method === 'card' && !payType && !isSplit && !useReader
+  const asksRef = !isSplit && (method === 'check' || payType?.askReference === true)
+  const viaTenders = isSplit || !!payType || machineCard
+  const splitBad = isSplit && !tendersReady(totalCents / 100, splitRows, splitReader)
+  const slipBad = machineCard && !slipComplete(slip)
   const errs = t.pos.errors as Record<string, string>
   const readerInput = () => ({
     customer_id: customerId,
     payment_method: 'card' as const,
     notes: notes.trim() || null,
-    lines: toPay.map((x) => ({ layaway_id: x.l.id, amount: x.c / 100 })),
+    lines: readerRest ?? toPay.map((x) => ({ layaway_id: x.l.id, amount: x.c / 100 })),
   })
 
   function submit() {
     setError(null)
-    if (useReader) {
+    if (useReader || (isSplit && splitReader && splitRows.length === 0)) {
       setOnReaderNow(true)
       return
     }
+    // Tenders: the split rows, or one tender (a payment type / the card machine).
+    const tenders = isSplit
+      ? tendersJson(splitRows)
+      : viaTenders
+        ? JSON.stringify([
+            {
+              method,
+              amount: (totalCents / 100).toFixed(2),
+              type_id: typeId,
+              reference: asksRef ? reference.trim() || null : null,
+              ...(method === 'card' ? { last4: slip.last4, brand: slip.brand, auth_code: slip.auth_code || null } : {}),
+            },
+          ])
+        : null
     startTransition(async () => {
-      const res = await payLayawaysTogetherAction({
-        customer_id: customerId,
-        payment_method: method as 'cash' | 'card' | 'check' | 'other',
-        notes: notes.trim() || null,
-        lines: toPay.map((x) => ({ layaway_id: x.l.id, amount: x.c / 100 })),
-      })
+      const res = await payLayawaysTogetherAction(
+        {
+          customer_id: customerId,
+          payment_method: (viaTenders ? 'cash' : method) as 'cash' | 'card' | 'check' | 'other',
+          notes: notes.trim() || null,
+          lines: toPay.map((x) => ({ layaway_id: x.l.id, amount: x.c / 100 })),
+        },
+        tenders ? { tenders, restOnReader: isSplit && splitReader } : undefined,
+      )
       if (!res.ok) {
         const errs = t.pos.errors as Record<string, string>
         setError(errs[res.error] ?? errs.generic ?? res.error)
         return
       }
       setResult(res)
-      const change = method === 'cash' && received.trim() !== '' ? cashChange(moneyCents(received), totalCents).changeCents : 0
+      // Split with the reader: the rest of each layaway goes on the reader now.
+      if (res.rest && res.rest.length > 0) {
+        setReaderRest(res.rest)
+        setOnReaderNow(true)
+        onPaid()
+        return
+      }
+      const change = viaTenders
+        ? Math.round((res.change ?? 0) * 100)
+        : method === 'cash' && received.trim() !== ''
+          ? cashChange(moneyCents(received), totalCents).changeCents
+          : 0
       setChangeCents(change)
       // With change to hand back, show it first; the receipt is one click away.
       setPrinting(change === 0)
@@ -119,29 +173,40 @@ export function LayawayPayTogetherDialog({
     })
   }
 
-  // The combined receipt of a visit paid on the reader.
+  // The combined receipt of a visit paid on the reader. A split visit has
+  // two (the tenders' and the reader's): the reader's first, then the other.
   if (readerPaid) {
     return (
       <ReceiptFormatDialog
         body={tl.combinedReceiptBody.replace('{n}', String(readerPaid.n)).replace('{total}', money(readerPaid.total))}
         urlFor={(format) => `/api/print/layaway-payments/${readerPaid.groupId}?format=${format}`}
-        onClose={onClose}
+        onClose={() => {
+          if (result && readerRest) {
+            setReaderPaid(null)
+            setReaderRest(null)
+            setOnReaderNow(false)
+            setPrinting(true)
+            return
+          }
+          onClose()
+        }}
       />
     )
   }
 
   if (onReaderNow && reader) {
     const input = readerInput()
+    const readerTotal = Math.round(input.lines.reduce((s, l) => s + l.amount, 0) * 100)
     return (
       <Modal
-        title={t.pos.card.dialogTitle.replace('{total}', money(totalCents / 100))}
+        title={t.pos.card.dialogTitle.replace('{total}', money(readerTotal / 100))}
         onClose={() => {
           if (closeAsk.current()) onClose()
         }}
         size="lg"
       >
         <TicketReaderPanel
-          amount={totalCents / 100}
+          amount={readerTotal / 100}
           readerName={reader.label ?? t.pos.card.modeReader}
           testMode={testMode}
           start={() => startPayTogetherOnReaderAction(input)}
@@ -152,10 +217,12 @@ export function LayawayPayTogetherDialog({
           onBack={() => {
             closeAsk.current = () => true
             setOnReaderNow(false)
+            // The tenders are already booked: show what they paid.
+            if (readerRest) setReaderRest(null)
           }}
           onDone={(r) => {
             onPaid()
-            if (r.groupId) setReaderPaid({ groupId: r.groupId, n: input.lines.length, total: totalCents / 100 })
+            if (r.groupId) setReaderPaid({ groupId: r.groupId, n: input.lines.length, total: readerTotal / 100 })
             else onClose()
           }}
         />
@@ -273,14 +340,20 @@ export function LayawayPayTogetherDialog({
         <label className="block space-y-1">
           <span className="text-sm font-medium text-foreground">{t.pos.payment.method}</span>
           <select
-            value={method}
-            onChange={(e) => setMethod(e.target.value as PaymentMethod)}
+            value={methodKey}
+            onChange={(e) => setMethodKey(e.target.value)}
             className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue"
           >
             <option value="cash">{t.pos.payment.methodCash}</option>
             <option value="card">{t.pos.payment.methodCard}</option>
             <option value="check">{t.pos.payment.methodCheck}</option>
+            {paymentTypes.map((p) => (
+              <option key={p.id} value={`type:${p.id}`}>
+                {p.name}
+              </option>
+            ))}
             <option value="other">{t.pos.payment.methodOther}</option>
+            <option value="split">{t.tenders.splitMode}</option>
           </select>
         </label>
         <div className="rounded-xl border border-border bg-background/50 px-4 py-2">
@@ -288,7 +361,7 @@ export function LayawayPayTogetherDialog({
           <div className="font-mono text-xl font-bold text-foreground">{money(totalCents / 100)}</div>
         </div>
       </div>
-      {method === 'card' && reader ? (
+      {method === 'card' && !payType && !isSplit && reader ? (
         <div role="radiogroup" aria-label={t.pos.card.modeReader} className="mt-3 inline-flex overflow-hidden rounded-md border border-foreground">
           {(['reader', 'machine'] as const).map((m) => (
             <button
@@ -306,9 +379,39 @@ export function LayawayPayTogetherDialog({
           ))}
         </div>
       ) : null}
-      {method === 'cash' ? (
+      {method === 'cash' && !isSplit && !payType ? (
         <div className="mt-3">
           <CashReceivedBox received={received} onChange={setReceived} paymentCents={totalCents} />
+        </div>
+      ) : null}
+      {machineCard ? (
+        <div className="mt-3">
+          <CardSlipFields value={slip} onChange={setSlip} />
+        </div>
+      ) : null}
+      {asksRef ? (
+        <label className="mt-3 block space-y-1">
+          <span className="text-sm font-medium text-foreground">{method === 'check' ? t.tenders.checkNumber : t.tenders.reference}</span>
+          <input
+            value={reference}
+            maxLength={PAYMENT_REFERENCE_MAX}
+            onChange={(e) => setReference(e.target.value)}
+            className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none focus:border-blue"
+          />
+        </label>
+      ) : null}
+      {isSplit && totalCents > 0 ? (
+        <div className="mt-3">
+          <TenderSplitPanel
+            due={totalCents / 100}
+            types={paymentTypes}
+            rows={splitRows}
+            onChange={setSplitRows}
+            readerAvailable={!!reader}
+            restOnReader={splitReader}
+            onRestOnReader={setSplitReader}
+            disabled={pending}
+          />
         </div>
       ) : null}
       <label className="mt-3 block space-y-1">
@@ -331,7 +434,7 @@ export function LayawayPayTogetherDialog({
         </button>
         <button
           type="button"
-          disabled={pending || anyBad || cashBad || toPay.length === 0}
+          disabled={pending || anyBad || cashBad || splitBad || slipBad || toPay.length === 0}
           onClick={submit}
           className="inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50"
         >

@@ -9,6 +9,7 @@ import { toMoney } from '@/lib/pos/cart'
 import { customerSearchFilters } from '@/lib/customers/search'
 import { containsPattern } from '@/lib/search/merge'
 import { counterReaderView } from '@/lib/pos/reader-server'
+import { loadPaymentTypes } from '@/lib/pos/payment-types-server'
 import type { LayawayStatus } from '@/types/database-aliases'
 
 type SearchParams = Promise<{
@@ -173,6 +174,7 @@ export default async function LayawayListPage(props: {
       customerFilter={customerFilter}
       search={search}
       counterReader={await counterReaderView(ctx.tenantId)}
+      paymentTypes={await loadPaymentTypes(ctx.tenantId, { activeOnly: true })}
     />
   )
 }

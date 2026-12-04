@@ -86,3 +86,26 @@ export function planTenders(
   })
   return { ok: true, plan: { lines, paid: plan.paid, remaining: plan.remaining, change: plan.change } }
 }
+
+/**
+ * Pay together with the card reader taking the rest (patches/0197): the
+ * tenders cover `covered` dollars of the visit; the layaways are filled in
+ * layaway-id order (the order the database books them) and what is left of
+ * each goes to the reader. Whole cents.
+ */
+export function splitLinesAt<T extends { layaway_id: string; amount: number }>(
+  lines: ReadonlyArray<T>,
+  covered: number,
+): { booked: T[]; rest: T[] } {
+  let left = Math.round(covered * 100)
+  const booked: T[] = []
+  const rest: T[] = []
+  for (const l of [...lines].sort((a, b) => (a.layaway_id < b.layaway_id ? -1 : a.layaway_id > b.layaway_id ? 1 : 0))) {
+    const c = Math.round(l.amount * 100)
+    const take = Math.min(c, Math.max(0, left))
+    left -= take
+    if (take > 0) booked.push({ ...l, amount: take / 100 })
+    if (c - take > 0) rest.push({ ...l, amount: (c - take) / 100 })
+  }
+  return { booked, rest }
+}

@@ -17,6 +17,9 @@ import { Modal, Footer } from './Modal'
 import { CashReceivedBox, cashReceivedOk } from './CashReceivedBox'
 import { moneyCents } from '@/lib/pos/cash-change'
 import { EnvelopeNumberAsk } from '@/components/envelope/EnvelopeNumberAsk'
+import { CardSlipFields, EMPTY_SLIP, slipComplete, type CardSlip } from './CardSlipFields'
+import { TenderSplitPanel, tendersJson, tendersReady, type TenderRow } from './TenderSplitPanel'
+import { PAYMENT_REFERENCE_MAX, type PaymentType } from '@/lib/pos/payment-types'
 
 export type LayawayScheduleSubmit = {
   schedule_kind: LayawayScheduleKind
@@ -29,6 +32,9 @@ export type LayawayScheduleSubmit = {
   layaway_term_id: string | null
   /** The envelope number (patches/0181, 0188); never empty — the popup asks. */
   tracking_number: string
+  /** The down payment as tenders (a payment type, the card machine's slip,
+   *  or Split — patches/0196-0197); null = the plain method above. */
+  down_tenders: string | null
 }
 
 const CUSTOM = 'custom'
@@ -51,7 +57,14 @@ export function LayawayScheduleDialog({
   timezone,
   onClose,
   onSubmit,
+  paymentTypes = [],
+  allowTenders = false,
 }: {
+  /** The shop's active payment types (patches/0196). */
+  paymentTypes?: PaymentType[]
+  /** The caller books down_tenders (New sale, patches/0197). Off (Live sale's
+   *  live_order_to_layaway takes one method): no types, no Split, no slip. */
+  allowTenders?: boolean
   /** The layaway's customer: asked whether they agree to texts (patches/0142). */
   customerId: string | null
   total: number
@@ -80,8 +93,15 @@ export function LayawayScheduleDialog({
     const first = initialLayawayTerm(terms)
     return first ? applied(first).down_payment_min.toFixed(2) : '0'
   })
-  const [downPaymentMethod, setDownPaymentMethod] =
-    useState<PaymentMethod>('cash')
+  // 'cash' | 'card' | 'check' | 'other' | 'type:<id>' | 'split'
+  const [downKey, setDownKey] = useState<string>('cash')
+  const isSplit = allowTenders && downKey === 'split'
+  const downTypeId = allowTenders && downKey.startsWith('type:') ? downKey.slice(5) : null
+  const downType = downTypeId ? (paymentTypes.find((p) => p.id === downTypeId) ?? null) : null
+  const downPaymentMethod: PaymentMethod = isSplit ? 'cash' : downType ? downType.base : (downKey as PaymentMethod)
+  const [reference, setReference] = useState('')
+  const [slip, setSlip] = useState<CardSlip>(EMPTY_SLIP)
+  const [splitRows, setSplitRows] = useState<TenderRow[]>([])
   const [firstPaymentDue, setFirstPaymentDue] = useState<string>('')
   const [finalDueDate, setFinalDueDate] = useState<string>('')
   const [cancellationFeePct, setCancellationFeePct] = useState<string>('0.10')
@@ -96,8 +116,28 @@ export function LayawayScheduleDialog({
   const picked = terms.find((term) => term.id === choice) ?? null
   const plan = picked ? applied(picked) : null
   const downCents = moneyCents(downPayment || '0')
-  const cashDown = downPaymentMethod === 'cash' && Number.isFinite(downCents) && downCents > 0
+  const cashDown = downPaymentMethod === 'cash' && !isSplit && !downType && Number.isFinite(downCents) && downCents > 0
   const cashBad = cashDown && !cashReceivedOk(received, downCents)
+  // The card machine's slip, a payment type or Split: sent as tenders.
+  const machineCard = allowTenders && downPaymentMethod === 'card' && !downType && !isSplit
+  const asksRef = !isSplit && (downPaymentMethod === 'check' || downType?.askReference === true)
+  const viaTenders = isSplit || !!downType || machineCard
+  const hasDown = Number.isFinite(downCents) && downCents > 0
+  const tendersBad =
+    hasDown && ((machineCard && !slipComplete(slip)) || (isSplit && !tendersReady(downCents / 100, splitRows, false)))
+  const downTenders = (): string | null => {
+    if (!hasDown || !viaTenders) return null
+    if (isSplit) return tendersJson(splitRows)
+    return JSON.stringify([
+      {
+        method: downPaymentMethod,
+        amount: (downCents / 100).toFixed(2),
+        type_id: downTypeId,
+        reference: asksRef ? reference.trim() || null : null,
+        ...(machineCard ? { last4: slip.last4, brand: slip.brand, auth_code: slip.auth_code || null } : {}),
+      },
+    ])
+  }
 
   function pick(id: string) {
     setError(null)
@@ -138,6 +178,7 @@ export function LayawayScheduleDialog({
               cancellation_fee_pct: String(plan.cancellation_fee_pct),
               layaway_term_id: picked.id,
               tracking_number: envelope,
+              down_tenders: downTenders(),
             }
           : {
               schedule_kind: scheduleKind,
@@ -148,6 +189,7 @@ export function LayawayScheduleDialog({
               cancellation_fee_pct: cancellationFeePct,
               layaway_term_id: null,
               tracking_number: envelope,
+              down_tenders: downTenders(),
             },
       )
       if (res.error) setError(res.error)
@@ -334,21 +376,51 @@ export function LayawayScheduleDialog({
               {t.pos.layaway.downPaymentMethod}
             </span>
             <select
-              value={downPaymentMethod}
-              onChange={(e) =>
-                setDownPaymentMethod(e.target.value as PaymentMethod)
-              }
+              value={downKey}
+              onChange={(e) => setDownKey(e.target.value)}
               className={fieldCls}
             >
               <option value="cash">{t.pos.payment.methodCash}</option>
               <option value="card">{t.pos.payment.methodCard}</option>
               <option value="check">{t.pos.payment.methodCheck}</option>
+              {allowTenders
+                ? paymentTypes.map((p) => (
+                    <option key={p.id} value={`type:${p.id}`}>
+                      {p.name}
+                    </option>
+                  ))
+                : null}
               <option value="other">{t.pos.payment.methodOther}</option>
+              {allowTenders ? <option value="split">{t.tenders.splitMode}</option> : null}
             </select>
           </label>
         </div>
         {cashDown ? (
           <CashReceivedBox received={received} onChange={setReceived} paymentCents={downCents} />
+        ) : null}
+        {machineCard && hasDown ? <CardSlipFields value={slip} onChange={setSlip} /> : null}
+        {asksRef && hasDown ? (
+          <label className="block space-y-1">
+            <span className={labelCls}>{downPaymentMethod === 'check' ? t.tenders.checkNumber : t.tenders.reference}</span>
+            <input
+              value={reference}
+              maxLength={PAYMENT_REFERENCE_MAX}
+              onChange={(e) => setReference(e.target.value)}
+              className={fieldCls}
+            />
+          </label>
+        ) : null}
+        {isSplit && hasDown ? (
+          <TenderSplitPanel
+            due={downCents / 100}
+            types={paymentTypes}
+            rows={splitRows}
+            onChange={setSplitRows}
+            readerAvailable={false}
+            restOnReader={false}
+            onRestOnReader={() => undefined}
+            disabled={pending}
+          />
         ) : null}
 
         <label className="block space-y-1">
@@ -391,7 +463,7 @@ export function LayawayScheduleDialog({
         </button>
         <button
           type="button"
-          disabled={pending || cashBad}
+          disabled={pending || cashBad || tendersBad}
           onClick={submit}
           className="inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50"
         >

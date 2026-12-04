@@ -133,7 +133,8 @@ export default function NewSaleForm({
     if (extra) {
       fd.set('schedule_kind', extra.schedule_kind)
       fd.set('down_payment', extra.down_payment || '0')
-      fd.set('down_payment_method', extra.down_payment_method)
+      fd.set('down_payment_method', extra.down_tenders ? 'cash' : extra.down_payment_method)
+      if (extra.down_tenders) fd.set('down_tenders', extra.down_tenders)
       fd.set('first_payment_due', extra.first_payment_due)
       fd.set('final_due_date', extra.final_due_date)
       fd.set('cancellation_fee_pct', extra.cancellation_fee_pct || '0')
@@ -366,6 +367,8 @@ export default function NewSaleForm({
           timezone={timezone}
           onClose={() => setLayawayDraft(null)}
           onSubmit={submitLayaway}
+          paymentTypes={paymentTypes}
+          allowTenders
         />
       ) : null}
     </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planTenders } from './tenders'
+import { planTenders, splitLinesAt } from './tenders'
 
 const zelle = '11111111-1111-4111-8111-111111111111'
 
@@ -51,5 +51,22 @@ describe('planTenders without card slips (repair pickup)', () => {
       { method: 'card', amount: 40, type_id: null, reference: null },
       { method: 'cash', amount: 20, type_id: null, reference: null },
     ])
+  })
+})
+
+describe('splitLinesAt', () => {
+  it('fills the layaways in id order and leaves the rest for the reader', () => {
+    const lines = [
+      { layaway_id: 'b', amount: 100 },
+      { layaway_id: 'a', amount: 200.5 },
+    ]
+    expect(splitLinesAt(lines, 250)).toEqual({
+      booked: [
+        { layaway_id: 'a', amount: 200.5 },
+        { layaway_id: 'b', amount: 49.5 },
+      ],
+      rest: [{ layaway_id: 'b', amount: 50.5 }],
+    })
+    expect(splitLinesAt(lines, 0)).toEqual({ booked: [], rest: [{ layaway_id: 'a', amount: 200.5 }, { layaway_id: 'b', amount: 100 }] })
   })
 })

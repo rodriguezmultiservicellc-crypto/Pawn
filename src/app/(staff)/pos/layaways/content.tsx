@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, CashRegister, MagnifyingGlass, Plus, X } from '@phosphor-icons/react'
 import { LayawayPayTogetherDialog } from '@/components/pos/LayawayPayTogetherDialog'
+import type { PaymentType } from '@/lib/pos/payment-types'
 import { LAYAWAY_PAY_TOGETHER_MAX } from '@/lib/validations/pos'
 import { useI18n } from '@/lib/i18n/context'
 import { LayawayStatusBadge } from '@/components/pos/Badges'
@@ -40,9 +41,12 @@ export default function LayawayListContent({
   customerFilter,
   search,
   counterReader = { reader: null, testMode: false },
+  paymentTypes = [],
 }: {
   /** The shop's card reader, for Pay selected (patches/0185). */
   counterReader?: { reader: { label: string | null } | null; testMode: boolean }
+  /** The shop's active payment types (patches/0196). */
+  paymentTypes?: PaymentType[]
   rows: LayawayListRow[]
   statusFilter: string
   dueWindow: string
@@ -349,6 +353,7 @@ export default function LayawayListContent({
           onPaid={() => { setSelected([]); router.refresh() }}
           reader={counterReader.reader}
           testMode={counterReader.testMode}
+          paymentTypes={paymentTypes}
         />
       ) : null}
     </div>

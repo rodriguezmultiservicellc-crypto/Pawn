@@ -62,6 +62,8 @@ export const SALE_MONEY_ERRORS = [
   'payment_type_mismatch',
   'reference_too_long',
   'card_slip_required',
+  // patches/0197: Pay together's tenders must add up to its layaways.
+  'tenders_do_not_match',
 ] as const
 export type SaleMoneyError = (typeof SALE_MONEY_ERRORS)[number] | 'generic'
 
@@ -108,6 +110,8 @@ export function posErrorKey(err: SaleMoneyError): string {
       return 'paymentTypeUnavailable'
     case 'card_slip_required':
       return 'cardDetailsInvalid'
+    case 'tenders_do_not_match':
+      return 'tendersOverDue'
     case 'no_tenders':
     case 'bad_method':
     case 'reference_too_long':
@@ -547,6 +551,88 @@ export async function layawayAddTenders(args: {
         balance: Number(p.balance),
         completed: p.completed === true,
       })),
+    },
+  }
+}
+
+/**
+ * Pay together paid with several tenders (patches/0197): the tenders are
+ * spread over the layaways in layaway order, one group, one transaction.
+ * `tenders` are planTenders' applied lines and must add up to `lines`.
+ */
+export async function layawayAddPaymentsTenders(args: {
+  tenantId: string
+  userId: string
+  customerId: string
+  lines: Array<{ layawayId: string; amount: number }>
+  tenders: RpcTenderLine[]
+  notes: string | null
+}): Promise<Result<{ groupId: string; payments: LayawayGroupPayment[] }>> {
+  const { data, error } = await createAdminClient().rpc('layaway_add_payments_tenders', {
+    p_tenant_id: args.tenantId,
+    p_user_id: args.userId,
+    p_customer_id: args.customerId,
+    p_lines: args.lines.map((l) => ({ layaway_id: l.layawayId, amount: l.amount })),
+    p_tenders: args.tenders as unknown as Database['public']['Functions']['layaway_add_payments_tenders']['Args']['p_tenders'],
+    p_notes: args.notes ?? undefined,
+  })
+  if (error || !data) return fail('layaway_add_payments_tenders', error?.message)
+  const out = data as unknown as {
+    group_id: string
+    payments: Array<{ layaway_id: string; payment_id: string; amount: number; paid_total: number; balance: number; completed: boolean }>
+  }
+  return {
+    ok: true,
+    data: {
+      groupId: out.group_id,
+      payments: out.payments.map((p) => ({
+        layawayId: p.layaway_id,
+        paymentId: p.payment_id,
+        amount: Number(p.amount),
+        paidTotal: Number(p.paid_total),
+        balance: Number(p.balance),
+        completed: p.completed === true,
+      })),
+    },
+  }
+}
+
+/**
+ * A new layaway whose DOWN PAYMENT is several tenders (patches/0197):
+ * layaway_create with no down payment, then layaway_add_tenders, one
+ * transaction. Same arguments as layawayCreate, the down payment as tenders.
+ */
+export async function layawayCreateTenders(
+  args: Omit<Parameters<typeof layawayCreate>[0], 'downPayment' | 'downMethod'> & { downLines: RpcTenderLine[] },
+): Promise<Result<{ saleId: string; layawayId: string; layawayNumber: string | null; total: number; completed: boolean }>> {
+  const { data, error } = await createAdminClient().rpc('layaway_create_tenders', {
+    p_tenant_id: args.tenantId,
+    p_user_id: args.userId,
+    p_register_session_id: args.registerSessionId,
+    p_customer_id: args.customerId,
+    p_tax_rate: args.taxRate,
+    p_discount: args.discount,
+    p_notes: args.notes ?? '',
+    p_items: args.items as unknown as Database['public']['Functions']['layaway_create_tenders']['Args']['p_items'],
+    p_schedule_kind: args.scheduleKind,
+    p_first_payment_due: args.firstPaymentDue as string,
+    p_final_due_date: args.finalDueDate as string,
+    p_cancellation_fee: args.cancellationFeePct,
+    p_tax_mode: args.taxMode,
+    p_tax_exempt_reason: (args.taxExempt?.reason ?? null) as string,
+    p_tax_exempt_certificate: (args.taxExempt?.certificate ?? null) as string,
+    p_down_lines: args.downLines as unknown as Database['public']['Functions']['layaway_create_tenders']['Args']['p_down_lines'],
+  })
+  const row = data?.[0]
+  if (error || !row) return fail('layaway_create_tenders', error?.message)
+  return {
+    ok: true,
+    data: {
+      saleId: row.o_sale_id,
+      layawayId: row.o_layaway_id,
+      layawayNumber: row.o_layaway_number,
+      total: Number(row.o_total),
+      completed: row.o_completed === true,
     },
   }
 }

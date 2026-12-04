@@ -7,6 +7,7 @@ import { externalCardSchema, type ExternalCard } from '@/lib/pos/card'
 import {
   afterSaleCompleted,
   layawayCreate,
+  layawayCreateTenders,
   posErrorKey,
   saleAddExternalCard,
   saleAddPayment,
@@ -151,7 +152,7 @@ async function createLayawayInternal(args: {
   // transaction (patches/0076). A down payment at the layaway counter is
   // money in hand — a card here is run on the shop's own terminal, so it
   // counts now; there is no PaymentIntent waiting to settle.
-  const r = await layawayCreate({
+  const common = {
     tenantId: args.tenantId,
     userId: args.userId,
     registerSessionId: args.registerSessionId,
@@ -163,12 +164,25 @@ async function createLayawayInternal(args: {
     notes: v.notes,
     items: toLines(v.items),
     scheduleKind: v.schedule_kind,
-    downPayment: v.down_payment,
-    downMethod: v.down_payment_method as PaymentMethod,
     firstPaymentDue: v.first_payment_due,
     finalDueDate: v.final_due_date,
     cancellationFeePct: v.cancellation_fee_pct,
-  })
+  }
+  // A down payment of several tenders / a payment type / the card machine's
+  // slip (patches/0196-0197): planned against the down payment, which they
+  // must cover exactly (cash beyond it is change); booked with the layaway in
+  // one transaction (layaway_create_tenders).
+  const downRaw = args.formData.get('down_tenders')
+  let downTenders: ReturnType<typeof planTenders> | null = null
+  if (typeof downRaw === 'string' && downRaw.trim() !== '' && v.down_payment > 0) {
+    downTenders = planTenders(downRaw, v.down_payment)
+    if (!downTenders.ok) return { error: downTenders.error }
+    if (downTenders.plan.remaining > 0) return { error: 'balanceRemaining' }
+  }
+  const r =
+    downTenders && downTenders.ok
+      ? await layawayCreateTenders({ ...common, downLines: downTenders.plan.lines })
+      : await layawayCreate({ ...common, downPayment: v.down_payment, downMethod: v.down_payment_method as PaymentMethod })
   if (!r.ok) return { error: posErrorKey(r.error) }
 
   const trackingNumber = await setNewLayawayEnvelope({

@@ -11582,6 +11582,17 @@ export type Database = {
         }
         Returns: Json
       }
+      layaway_add_payments_tenders: {
+        Args: {
+          p_customer_id: string
+          p_lines: Json
+          p_notes?: string
+          p_tenant_id: string
+          p_tenders: Json
+          p_user_id: string
+        }
+        Returns: Json
+      }
       layaway_add_tenders: {
         Args: {
           p_layaway_id: string
@@ -11620,6 +11631,33 @@ export type Database = {
           p_tax_exempt_certificate?: string
           p_tax_exempt_reason?: string
           p_tax_mode?: string
+          p_tax_rate: number
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: {
+          o_completed: boolean
+          o_layaway_id: string
+          o_layaway_number: string
+          o_sale_id: string
+          o_total: number
+        }[]
+      }
+      layaway_create_tenders: {
+        Args: {
+          p_cancellation_fee: number
+          p_customer_id: string
+          p_discount: number
+          p_down_lines: Json
+          p_final_due_date: string
+          p_first_payment_due: string
+          p_items: Json
+          p_notes: string
+          p_register_session_id: string
+          p_schedule_kind: string
+          p_tax_exempt_certificate: string
+          p_tax_exempt_reason: string
+          p_tax_mode: string
           p_tax_rate: number
           p_tenant_id: string
           p_user_id: string

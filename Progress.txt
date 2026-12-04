@@ -128,10 +128,12 @@ OPERATION IN FLIGHT: none
        12/2 No Transactions if no pawns, xPawn buys since 11/17, buy counter
        above xPawn's last buy, xPawn's own upload OFF,
        hold_imported_loan_messages off when ready.
-    2. Split / types NOT done yet (old single-method path): layaway DOWN
-       payment, layaway Pay together, the sale page's Add payment dialog.
-       Pay together "card" at the counter (no reader, no slip) is still not
-       counted on the register close's Card line.
+    2. Split / types DONE for the down payment and Pay together too
+       (patches/0197, layaway_create_tenders / layaway_add_payments_tenders;
+       Pay together card machine now asks the slip -> counted as Card). Still
+       single-method: the sale page's Add payment dialog, and the LIVE SALE
+       layaway down payment (live_order_to_layaway takes one method; the
+       dialog hides types / Split there: allowTenders off).
     3. React #418 (hydration text mismatch) on the LAYAWAY PAGE
        (/pos/layaways/<id>, seen again in the payment smoke test) and once
        after sign-in. Likely a date / time formatted differently on server
