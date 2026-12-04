@@ -10153,6 +10153,10 @@ export const en = {
     delete: 'Delete role',
     deleteConfirm: 'Delete the role “{name}”?',
     ownerOnlyNote: 'Only an owner can change the shop’s general settings, integrations, billing and the team.',
+    menuTitle: 'Side menu',
+    menuIntro: 'Tick the links people with this role see in the side menu. Untick a group to hide everything in it.',
+    menuMain: 'Main links',
+    menuNote: 'This only hides links. What a person can do is still set by the boxes above: untick those too to keep them out of a page.',
     // Team page
     role: 'Role',
     extras: 'Extra for this person',

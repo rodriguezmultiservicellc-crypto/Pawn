@@ -1366,6 +1366,15 @@ Never kill node processes by image name — always by PID.
       `shop_role_delete`, `member_extras`).
     - A role saved under an older catalog gets each newer key at its default
       (`roleKeys`), so a new feature reaches every shop without re-saving.
+    - **A role also says which side-menu links it sees** (patches/0203; Eddy,
+      2026-12-04: "I don't want Blanca to see System tools").
+      `shop_roles.menu_hidden_links` = the UNTICKED keys of MENU_LINKS (a
+      group's own key hides the group), set on Settings > Roles → Side menu
+      (`RoleMenuTree`, offered out of the store's own menu by `roleMenuBlocks`,
+      `src/lib/nav/role-menu.ts`). The staff layout adds `roleMenuHidden()` to
+      the store's hidden links; owner / chain_admin have no shop role and see
+      the store's menu. Display only, like rule 52 — the permission keys stay
+      the gate for what a page lets a person do.
     - **EVERY new feature says WHO can do it** (Eddy, 2026-12-03: "everything
       now needs a role, like … who can cancel a layaway"). Before building an
       action, decide its permission: reuse the key that already covers it

@@ -8,13 +8,25 @@ import { useI18n } from '@/lib/i18n/context'
 import { BASE_ROLES, PERMISSION_KEYS, defaultPermissions, grantable, isBaseRole, type BaseRole, type PermissionKey } from '@/lib/permissions/catalog'
 import type { ShopRoleView } from '@/lib/permissions/roles-server'
 import { PermissionTree } from '@/components/permissions/PermissionTree'
+import { RoleMenuTree } from '@/components/permissions/RoleMenuTree'
+import type { RoleMenuBlock } from '@/lib/nav/role-menu'
+import type { MenuLabelOverride } from '@/lib/nav/menu-layout'
 import { deleteRoleAction, saveRoleAction, type RoleActionResult } from './actions'
 
 const INPUT =
   'block w-full rounded-xl border-2 border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-blue disabled:opacity-60'
 
 /** Settings > Roles (patches/0191): the list on the left, the role tree on the right. */
-export default function RolesContent({ roles }: { roles: ShopRoleView[] }) {
+export default function RolesContent({
+  roles,
+  menuBlocks,
+  menuLabels,
+}: {
+  roles: ShopRoleView[]
+  /** The store's side menu, to tick per role (patches/0203). */
+  menuBlocks: RoleMenuBlock[]
+  menuLabels: Record<string, MenuLabelOverride>
+}) {
   const { t } = useI18n()
   const tp = t.permissions
   const [selected, setSelected] = useState<string>(roles.find((r) => r.base === 'pawn_clerk')?.choice ?? roles[0]?.choice ?? 'new')
@@ -71,7 +83,14 @@ export default function RolesContent({ roles }: { roles: ShopRoleView[] }) {
           <p className="pt-3 text-xs text-muted">{tp.ownerOnlyNote}</p>
         </nav>
 
-        <RoleEditor key={selected} role={current} people={people} onSaved={setSelected} />
+        <RoleEditor
+          key={selected}
+          role={current}
+          people={people}
+          onSaved={setSelected}
+          menuBlocks={menuBlocks}
+          menuLabels={menuLabels}
+        />
       </div>
     </div>
   )
@@ -81,10 +100,14 @@ function RoleEditor({
   role,
   people,
   onSaved,
+  menuBlocks,
+  menuLabels,
 }: {
   role: ShopRoleView | null
   people: (n: number) => string
   onSaved: (choice: string) => void
+  menuBlocks: RoleMenuBlock[]
+  menuLabels: Record<string, MenuLabelOverride>
 }) {
   const { t } = useI18n()
   const tp = t.permissions
@@ -94,6 +117,7 @@ function RoleEditor({
   const [name, setName] = useState(role?.name ?? '')
   const [description, setDescription] = useState(role?.description ?? '')
   const [keys, setKeys] = useState<Set<PermissionKey>>(new Set(role?.permissions ?? defaultPermissions('pawn_clerk')))
+  const [menuHidden, setMenuHidden] = useState<Set<string>>(new Set(role?.menuHidden ?? []))
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [pending, start] = useTransition()
 
@@ -108,6 +132,7 @@ function RoleEditor({
         description,
         base: isNew ? base : undefined,
         permissions: [...keys],
+        menuHidden: [...menuHidden],
       })
       if (r.ok) {
         setMessage({ ok: true, text: tp.saved })
@@ -126,7 +151,10 @@ function RoleEditor({
       if (r.ok) {
         router.refresh()
         if (!role.standard && r.choice) onSaved(r.choice)
-        else setKeys(new Set(defaultPermissions(role.base)))
+        else {
+          setKeys(new Set(defaultPermissions(role.base)))
+          setMenuHidden(new Set())
+        }
       } else setMessage({ ok: false, text: errorText(r) })
     })
   }
@@ -192,6 +220,8 @@ function RoleEditor({
       </div>
 
       <PermissionTree base={base} value={keys} onChange={setKeys} disabled={pending} />
+
+      <RoleMenuTree blocks={menuBlocks} labels={menuLabels} hidden={menuHidden} onChange={setMenuHidden} disabled={pending} />
 
       {message ? (
         <p role={message.ok ? 'status' : 'alert'} className={`text-sm ${message.ok ? 'text-success' : 'text-danger'}`}>

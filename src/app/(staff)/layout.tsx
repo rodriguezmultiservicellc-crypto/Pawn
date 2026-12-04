@@ -24,6 +24,7 @@ import { loadStaffAnnouncements } from '@/lib/announcements/server'
 import { loadPortfolioScope } from '@/lib/portfolio/server'
 import { PORTFOLIO_MIN_STORES } from '@/lib/portfolio/scope'
 import { loadStoreMenu } from '@/lib/nav/store-menu-server'
+import { roleMenuHidden } from '@/lib/permissions/server'
 
 const STAFF_ROLES = new Set([
   'owner',
@@ -107,7 +108,7 @@ export default async function StaffLayout({
 
   // Announcements from Sol Pawn live for this shop (patches/0173). The
   // user is staff at ctx.tenantId (checked above).
-  const [announcements, portfolio, storeMenu, pinState] = await Promise.all([
+  const [announcements, portfolio, storeMenu, pinState, roleHidden] = await Promise.all([
     ctx.tenantId
       ? loadStaffAnnouncements(ctx.tenantId, ctx.userId)
       : Promise.resolve({ list: [], readIds: [] }),
@@ -121,6 +122,8 @@ export default async function StaffLayout({
       : Promise.resolve({ hidden: [] as string[], layout: null, storeType: null }),
     // Switch clerk by PIN (patches/0195): on for this shop? a PIN of yours?
     ctx.tenantId ? loadPinState(ctx.tenantId) : Promise.resolve({ enabled: false, withPin: new Set<string>() }),
+    // What the person's ROLE hides on top of the store's menu (patches/0203).
+    ctx.tenantId ? roleMenuHidden(ctx.userId, ctx.tenantId, ctx.tenantRole) : Promise.resolve([] as string[]),
   ])
 
   return (
@@ -136,7 +139,7 @@ export default async function StaffLayout({
           tenant={sidebarTenant}
           consignmentEnabled={tenantSettings?.consignment_enabled === true}
           allStores={portfolio.length >= PORTFOLIO_MIN_STORES}
-          hiddenLinks={storeMenu.hidden}
+          hiddenLinks={[...storeMenu.hidden, ...roleHidden]}
           menuLayout={storeMenu.layout}
         />
         {/* min-w-0: a wide page (a table) scrolls inside <main>, it never

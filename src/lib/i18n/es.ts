@@ -10144,6 +10144,10 @@ export const es: Dictionary = {
     delete: 'Borrar rol',
     deleteConfirm: '¿Borrar el rol “{name}”?',
     ownerOnlyNote: 'Solo un dueño puede cambiar la configuración general de la tienda, las integraciones, la facturación y el equipo.',
+    menuTitle: 'Menú lateral',
+    menuIntro: 'Marque los enlaces que ven en el menú lateral las personas con este rol. Desmarque un grupo para ocultar todo lo que tiene.',
+    menuMain: 'Enlaces principales',
+    menuNote: 'Esto solo oculta enlaces. Lo que una persona puede hacer lo siguen decidiendo las casillas de arriba: desmárquelas también para que no entre a una página.',
     // Página Equipo
     role: 'Rol',
     extras: 'Extra para esta persona',

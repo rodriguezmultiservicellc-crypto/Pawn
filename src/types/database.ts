@@ -9113,6 +9113,7 @@ export type Database = {
           deleted_at: string | null
           description: string | null
           id: string
+          menu_hidden_links: string[]
           name: string
           permissions: string[]
           sort_order: number
@@ -9130,6 +9131,7 @@ export type Database = {
           deleted_at?: string | null
           description?: string | null
           id?: string
+          menu_hidden_links?: string[]
           name: string
           permissions?: string[]
           sort_order?: number
@@ -9146,6 +9148,7 @@ export type Database = {
           deleted_at?: string | null
           description?: string | null
           id?: string
+          menu_hidden_links?: string[]
           name?: string
           permissions?: string[]
           sort_order?: number

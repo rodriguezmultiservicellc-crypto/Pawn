@@ -4,16 +4,25 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { resolveTenantRole } from '@/lib/supabase/tenant-role'
-import { isBaseRole, type PermissionKey } from './catalog'
+import { cleanHiddenLinks } from '@/lib/nav/menu-links'
+import { isBaseRole, type BaseRole, type PermissionKey } from './catalog'
 import { effectivePermissions, type StoredRole } from './effective'
 
 /**
- * A person's permissions at a shop (patches/0191). shop_roles has RLS with
- * NO policy, so the role row is read with the service role — only for the
- * user's OWN membership, resolved from their session first.
+ * The person's OWN role row at a shop: the shop role they are on, else the
+ * shop's copy of their standard role (null = the standard defaults).
+ * shop_roles has RLS with NO policy, so it is read with the service role —
+ * only for the user's own membership, resolved from their session first.
+ * `ok: false` = a read failed.
  */
-export async function permissionsFor(userId: string, tenantId: string, role: string | null): Promise<Set<PermissionKey>> {
-  if (!isBaseRole(role)) return effectivePermissions({ role, stored: null, extras: [] })
+async function ownRole(
+  userId: string,
+  tenantId: string,
+  role: BaseRole,
+): Promise<
+  | { ok: true; extras: string[]; row: (StoredRole & { menu_hidden_links: string[] }) | null }
+  | { ok: false }
+> {
   const admin = createAdminClient()
   const { data: membership, error } = await admin
     .from('user_tenants')
@@ -22,21 +31,41 @@ export async function permissionsFor(userId: string, tenantId: string, role: str
     .eq('tenant_id', tenantId)
     .eq('is_active', true)
     .maybeSingle()
-  // A failed read gives NOTHING extra (never more than the person has).
-  if (error) return new Set()
-
-  let stored: StoredRole | null = null
+  if (error) return { ok: false }
   const roleQuery = admin
     .from('shop_roles')
-    .select('base_role, permissions, catalog_version')
+    .select('base_role, permissions, catalog_version, menu_hidden_links')
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
-  const { data: roleRow, error: rErr } = membership?.shop_role_id
+  const { data: row, error: rErr } = membership?.shop_role_id
     ? await roleQuery.eq('id', membership.shop_role_id).maybeSingle()
     : await roleQuery.eq('standard_base', role).maybeSingle()
-  if (rErr) return new Set()
-  if (roleRow) stored = roleRow
-  return effectivePermissions({ role, stored, extras: membership?.extra_permissions ?? [] })
+  if (rErr) return { ok: false }
+  return { ok: true, extras: membership?.extra_permissions ?? [], row: row ?? null }
+}
+
+/** A person's permissions at a shop (patches/0191). */
+export async function permissionsFor(userId: string, tenantId: string, role: string | null): Promise<Set<PermissionKey>> {
+  if (!isBaseRole(role)) return effectivePermissions({ role, stored: null, extras: [] })
+  const own = await ownRole(userId, tenantId, role)
+  // A failed read gives NOTHING extra (never more than the person has).
+  if (!own.ok) return new Set()
+  return effectivePermissions({ role, stored: own.row, extras: own.extras })
+}
+
+/**
+ * The side-menu links the person's ROLE hides (patches/0203, Settings >
+ * Roles). Owner / chain_admin have no shop role: nothing. Display only — a
+ * failed read hides nothing (the permissions still gate every page).
+ */
+export async function roleMenuHidden(userId: string, tenantId: string, role: string | null): Promise<string[]> {
+  if (!isBaseRole(role)) return []
+  const own = await ownRole(userId, tenantId, role)
+  if (!own.ok) {
+    console.error('[role-menu] role read failed')
+    return []
+  }
+  return cleanHiddenLinks(own.row?.menu_hidden_links)
 }
 
 /** Role + permissions of the signed-in user at a shop. */
@@ -56,8 +85,7 @@ export async function permissionsAt(
  */
 export async function shopMemberPermissions(tenantId: string): Promise<Map<string, Set<PermissionKey>>> {
   const admin = createAdminClient()
-  const [{ data: rows, error }, { data: roles, error: rErr }] = await Promise.all([
-    admin.from('user_tenants').select('user_id, role, shop_role_id, extra_permissions').eq('tenant_id', tenantId).eq('is_active', true),
+  const [{ data: rows, error }, { data: roles, error: rErr }] = await Promise.all([    admin.from('user_tenants').select('user_id, role, shop_role_id, extra_permissions').eq('tenant_id', tenantId).eq('is_active', true),
     admin
       .from('shop_roles')
       .select('id, standard_base, base_role, permissions, catalog_version')

@@ -3,6 +3,7 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { BASE_ROLES, isBaseRole, type BaseRole, type PermissionKey } from './catalog'
 import { roleKeys } from './effective'
+import { cleanHiddenLinks } from '@/lib/nav/menu-links'
 
 /**
  * A shop's roles (patches/0191): the four standard roles (the shop's edited
@@ -24,6 +25,8 @@ export type ShopRoleView = {
   /** The shop changed this standard role (Back to the standard is offered). */
   edited: boolean
   permissions: PermissionKey[]
+  /** Side-menu links this role hides (patches/0203); [] = the store's whole menu. */
+  menuHidden: string[]
   memberCount: number
 }
 
@@ -35,7 +38,7 @@ export async function loadShopRoles(tenantId: string): Promise<ShopRoleView[]> {
   const [{ data: rows, error }, { data: members, error: mErr }] = await Promise.all([
     admin
       .from('shop_roles')
-      .select('id, name, description, base_role, standard_base, permissions, catalog_version, sort_order, created_at')
+      .select('id, name, description, base_role, standard_base, permissions, catalog_version, menu_hidden_links, sort_order, created_at')
       .eq('tenant_id', tenantId)
       .is('deleted_at', null)
       .order('sort_order')
@@ -58,6 +61,7 @@ export async function loadShopRoles(tenantId: string): Promise<ShopRoleView[]> {
       standard: true,
       edited: copy != null,
       permissions: [...roleKeys(base, copy)],
+      menuHidden: cleanHiddenLinks(copy?.menu_hidden_links),
       memberCount: count((m) => m.role === base && m.shop_role_id == null),
     }
   })
@@ -74,6 +78,7 @@ export async function loadShopRoles(tenantId: string): Promise<ShopRoleView[]> {
         standard: false,
         edited: false,
         permissions: [...roleKeys(base, r)],
+        menuHidden: cleanHiddenLinks(r.menu_hidden_links),
         memberCount: count((m) => m.shop_role_id === r.id),
       }
     })

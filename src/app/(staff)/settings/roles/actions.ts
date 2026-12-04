@@ -9,6 +9,7 @@ import { logAudit } from '@/lib/audit'
 import { CATALOG_VERSION, isBaseRole, type BaseRole } from '@/lib/permissions/catalog'
 import { cleanPermissionList } from '@/lib/permissions/effective'
 import { standardName } from '@/lib/permissions/roles-server'
+import { cleanHiddenLinks } from '@/lib/nav/menu-links'
 
 /**
  * Settings > Roles (patches/0191). Owner / chain_admin only — the same people
@@ -34,10 +35,13 @@ export async function saveRoleAction(input: {
   /** Only for 'new'. */
   base?: string
   permissions: string[]
+  /** Side-menu links this role hides (patches/0203). */
+  menuHidden?: string[]
 }): Promise<RoleActionResult> {
   const { tenantId, userId } = await scope()
   const admin = createAdminClient()
   const keys = Array.isArray(input.permissions) ? input.permissions.map(String) : []
+  const menu_hidden_links = cleanHiddenLinks(input.menuHidden)
 
   // A standard role: save (or update) the shop's copy of it.
   if (input.choice.startsWith('base:')) {
@@ -54,7 +58,7 @@ export async function saveRoleAction(input: {
     const { error } = copy
       ? await admin
           .from('shop_roles')
-          .update({ permissions, catalog_version: CATALOG_VERSION, updated_by: userId })
+          .update({ permissions, menu_hidden_links, catalog_version: CATALOG_VERSION, updated_by: userId })
           .eq('id', copy.id)
       : await admin.from('shop_roles').insert({
           tenant_id: tenantId,
@@ -62,12 +66,13 @@ export async function saveRoleAction(input: {
           base_role: base,
           standard_base: base,
           permissions,
+          menu_hidden_links,
           catalog_version: CATALOG_VERSION,
           created_by: userId,
           updated_by: userId,
         })
     if (error) return { ok: false, error: 'generic' }
-    await logAudit({ tenantId, userId, action: 'shop_role_save', tableName: 'shop_roles', recordId: copy?.id ?? tenantId, changes: { standard: base, permissions } })
+    await logAudit({ tenantId, userId, action: 'shop_role_save', tableName: 'shop_roles', recordId: copy?.id ?? tenantId, changes: { standard: base, permissions, menu_hidden_links } })
     revalidatePath('/settings/roles')
     return { ok: true, choice: input.choice }
   }
@@ -88,6 +93,7 @@ export async function saveRoleAction(input: {
         description,
         base_role: base,
         permissions,
+        menu_hidden_links,
         catalog_version: CATALOG_VERSION,
         created_by: userId,
         updated_by: userId,
@@ -95,7 +101,7 @@ export async function saveRoleAction(input: {
       .select('id')
       .single()
     if (error) return { ok: false, error: error.code === '23505' ? 'duplicateName' : 'generic' }
-    await logAudit({ tenantId, userId, action: 'shop_role_save', tableName: 'shop_roles', recordId: data.id, changes: { created: true, name, base, permissions } })
+    await logAudit({ tenantId, userId, action: 'shop_role_save', tableName: 'shop_roles', recordId: data.id, changes: { created: true, name, base, permissions, menu_hidden_links } })
     revalidatePath('/settings/roles')
     revalidatePath('/team')
     return { ok: true, choice: `shop:${data.id}` }
@@ -105,7 +111,7 @@ export async function saveRoleAction(input: {
   if (!m) return { ok: false, error: 'generic' }
   const { data: row } = await admin
     .from('shop_roles')
-    .select('id, base_role, standard_base, name, permissions')
+    .select('id, base_role, standard_base, name, permissions, menu_hidden_links')
     .eq('tenant_id', tenantId)
     .eq('id', m[1])
     .is('deleted_at', null)
@@ -114,7 +120,7 @@ export async function saveRoleAction(input: {
   const permissions = cleanPermissionList(keys, row.base_role)
   const { error } = await admin
     .from('shop_roles')
-    .update({ name, description, permissions, catalog_version: CATALOG_VERSION, updated_by: userId })
+    .update({ name, description, permissions, menu_hidden_links, catalog_version: CATALOG_VERSION, updated_by: userId })
     .eq('id', row.id)
   if (error) return { ok: false, error: error.code === '23505' ? 'duplicateName' : 'generic' }
   await logAudit({
@@ -123,7 +129,14 @@ export async function saveRoleAction(input: {
     action: 'shop_role_save',
     tableName: 'shop_roles',
     recordId: row.id,
-    changes: { name_before: row.name, name, permissions_before: row.permissions, permissions },
+    changes: {
+      name_before: row.name,
+      name,
+      permissions_before: row.permissions,
+      permissions,
+      menu_hidden_before: row.menu_hidden_links,
+      menu_hidden_links,
+    },
   })
   revalidatePath('/settings/roles')
   revalidatePath('/team')
