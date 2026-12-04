@@ -6566,6 +6566,7 @@ export type Database = {
           role: string | null
           tenant_id: string | null
           updated_at: string
+          username: string | null
         }
         ComputedFields: never
         Insert: {
@@ -6578,6 +6579,7 @@ export type Database = {
           role?: string | null
           tenant_id?: string | null
           updated_at?: string
+          username?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -6589,6 +6591,7 @@ export type Database = {
           role?: string | null
           tenant_id?: string | null
           updated_at?: string
+          username?: string | null
         }
         Relationships: [
           {
@@ -8599,6 +8602,7 @@ export type Database = {
           collections_very_days: number
           consignment_default_commission_pct: number
           consignment_enabled: boolean
+          counter_pin_enabled: boolean
           created_at: string
           custom_quote_default_deposit_pct: number
           custom_quote_default_margin_pct: number
@@ -8689,6 +8693,7 @@ export type Database = {
           collections_very_days?: number
           consignment_default_commission_pct?: number
           consignment_enabled?: boolean
+          counter_pin_enabled?: boolean
           created_at?: string
           custom_quote_default_deposit_pct?: number
           custom_quote_default_margin_pct?: number
@@ -8778,6 +8783,7 @@ export type Database = {
           collections_very_days?: number
           consignment_default_commission_pct?: number
           consignment_enabled?: boolean
+          counter_pin_enabled?: boolean
           created_at?: string
           custom_quote_default_deposit_pct?: number
           custom_quote_default_margin_pct?: number
@@ -9102,6 +9108,89 @@ export type Database = {
           source_request_id?: string | null
         }
         Relationships: []
+      }
+      staff_pin_attempts: {
+        Row: {
+          at: string
+          device_user_id: string | null
+          id: number
+          matched_user_id: string | null
+          ok: boolean
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          device_user_id?: string | null
+          id?: number
+          matched_user_id?: string | null
+          ok: boolean
+          tenant_id: string
+        }
+        Update: {
+          at?: string
+          device_user_id?: string | null
+          id?: number
+          matched_user_id?: string | null
+          ok?: boolean
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_pin_attempts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_pin_attempts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_pins: {
+        Row: {
+          pin_hash: string
+          set_at: string
+          set_by: string | null
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          pin_hash: string
+          set_at?: string
+          set_by?: string | null
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          pin_hash?: string
+          set_at?: string
+          set_by?: string | null
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_pins_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_pins_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       store_credit_events: {
         Row: {
@@ -12095,6 +12184,19 @@ export type Database = {
       }
       set_tenant_secret: {
         Args: { p_kind: string; p_tenant_id: string; p_value: string }
+        Returns: string
+      }
+      staff_pin_match: {
+        Args: { p_device_user: string; p_pin: string; p_tenant: string }
+        Returns: Json
+      }
+      staff_pin_set: {
+        Args: {
+          p_actor: string
+          p_pin: string
+          p_tenant: string
+          p_user: string
+        }
         Returns: string
       }
       store_credit_redeem_on_sale: {

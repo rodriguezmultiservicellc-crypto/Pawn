@@ -24,6 +24,7 @@ import type { PermissionKey } from '@/lib/permissions/catalog'
 import type { ShopRoleView } from '@/lib/permissions/roles-server'
 import { PermissionTree } from '@/components/permissions/PermissionTree'
 import { Footer, Modal } from '@/components/pos/Modal'
+import { CounterPinSwitch, MemberLoginDialog } from '@/components/team/LoginDialogs'
 
 export type TeamMemberRow = {
   id: string
@@ -39,6 +40,13 @@ export type TeamMemberRow = {
   lastSignInAt: string | null
   memberSince: string
   isYou: boolean
+  /** Sign-in (patches/0195). */
+  username: string | null
+  /** No real email: signs in with the username only. */
+  usernameOnly: boolean
+  /** Also a member of another shop: the owner never edits their username / password. */
+  otherShops: boolean
+  hasPin: boolean
 }
 
 const STAFF_ROLES: StaffRole[] = [
@@ -75,12 +83,14 @@ export default function TeamContent({
   members,
   canManage,
   currentUserId,
+  counterPinEnabled,
 }: {
   roles: ShopRoleView[]
   tenantId: string
   members: TeamMemberRow[]
   canManage: boolean
   currentUserId: string
+  counterPinEnabled: boolean
 }) {
   // tenantId / currentUserId currently informational only — server
   // actions re-resolve the active tenant from getCtx() so we can't be
@@ -107,6 +117,8 @@ export default function TeamContent({
             : 'You can view the team but not change membership. Ask an owner.'}
         </p>
       </header>
+
+      {canManage ? <CounterPinSwitch enabled={counterPinEnabled} /> : null}
 
       {canManage ? <InvitePanel roles={roles} /> : null}
 
@@ -137,7 +149,7 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
   )
   const [copied, setCopied] = useState(false)
   // Send an invite link, or set the first password now (no link).
-  const [how, setHow] = useState<'link' | 'password'>('link')
+  const [how, setHow] = useState<'link' | 'password' | 'username'>('link')
   const [showPw, setShowPw] = useState(false)
   const tt = t.team
   useEffect(() => {
@@ -165,7 +177,7 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
         <fieldset className="md:col-span-12 flex flex-wrap items-center gap-2">
           <legend className="sr-only">{tt.howLabel}</legend>
           <span className="mr-1 text-sm font-medium text-foreground">{tt.howLabel}</span>
-          {([['link', tt.howLink], ['password', tt.howPassword]] as const).map(([v, label]) => (
+          {([['link', tt.howLink], ['password', tt.howPassword], ['username', tt.howUsername]] as const).map(([v, label]) => (
             <label
               key={v}
               className={`inline-flex h-9 cursor-pointer items-center rounded-full border px-3 text-sm font-semibold ${
@@ -178,6 +190,7 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
           ))}
         </fieldset>
 
+        {how === 'username' ? null : (
         <label className="md:col-span-4 block space-y-1">
           <span className="text-sm font-medium text-foreground">Email *</span>
           <input
@@ -190,10 +203,37 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
           />
           {state.fieldErrors?.email ? (
             <span className="block text-xs text-danger">
-              {state.fieldErrors.email}
+              {(t.logins.errors as Record<string, string>)[state.fieldErrors.email] ?? state.fieldErrors.email}
             </span>
           ) : null}
         </label>
+        )}
+
+        {how === 'link' ? null : (
+          <label className="md:col-span-4 block space-y-1">
+            <span className="text-sm font-medium text-foreground">
+              {t.logins.username}
+              {how === 'username' ? ' *' : ` (${t.logins.optional})`}
+            </span>
+            <input
+              type="text"
+              name="username"
+              required={how === 'username'}
+              maxLength={30}
+              autoCapitalize="none"
+              spellCheck={false}
+              autoComplete="off"
+              className="block w-full rounded-md border border-border bg-card px-3 py-2 font-mono text-sm text-foreground focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/10"
+            />
+            {state.fieldErrors?.username ? (
+              <span className="block text-xs text-danger">
+                {(t.logins.errors as Record<string, string>)[state.fieldErrors.username] ?? state.fieldErrors.username}
+              </span>
+            ) : (
+              <span className="block text-xs text-muted">{t.logins.usernameHelp}</span>
+            )}
+          </label>
+        )}
 
         <label className="md:col-span-3 block space-y-1">
           <span className="text-sm font-medium text-foreground">Full name</span>
@@ -222,7 +262,7 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
           ) : null}
         </label>
 
-        {how === 'password' ? (
+        {how !== 'link' ? (
           <label className="md:col-span-10 block space-y-1">
             <span className="text-sm font-medium text-foreground">{tt.password} *</span>
             <span className="flex gap-2">
@@ -261,7 +301,7 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
             className="inline-flex w-full items-center justify-center gap-1 rounded-md bg-gold px-3 py-2 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50"
           >
             <PaperPlaneTilt size={14} weight="bold" />
-            {how === 'password' ? (pending ? tt.adding : tt.addNow) : pending ? 'Inviting…' : 'Send invite'}
+            {how !== 'link' ? (pending ? tt.adding : tt.addNow) : pending ? 'Inviting…' : 'Send invite'}
           </button>
         </div>
       </form>
@@ -297,6 +337,16 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
             </button>
           </div>
           <p className="mt-2 text-[11px] text-muted">{t.team.inviteNewHelp}</p>
+        </div>
+      ) : null}
+
+      {state.ok && state.delivered === 'username' ? (
+        <div className="mt-3 rounded-md border border-success/30 bg-success/5 p-3" role="status">
+          <div className="flex items-start gap-2 text-sm font-medium text-success">
+            <CheckCircle size={14} weight="bold" />
+            <span>{tt.passwordAddedTitle}</span>
+          </div>
+          <p className="mt-1 text-xs text-foreground">{t.logins.usernameAddedBody}</p>
         </div>
       ) : null}
 
@@ -405,6 +455,8 @@ function MemberRow({
   const { t } = useI18n()
   const tp = t.permissions
   const [accessOpen, setAccessOpen] = useState(false)
+  const [loginOpen, setLoginOpen] = useState(false)
+  const tl = t.logins
   const shopRole = roles.find((r) => r.choice === member.roleChoice) ?? null
   const roleLabel = shopRole ? (shopRole.name ?? tp.baseRoles[shopRole.base]) : ROLE_LABELS[member.role]
   return (
@@ -420,8 +472,31 @@ function MemberRow({
             ) : null}
           </span>
           <span className="font-mono text-[11px] text-muted">
-            {member.email ?? '(no email)'}
+            {member.usernameOnly ? tl.usernameOnly : (member.email ?? '(no email)')}
           </span>
+          <span className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+            {member.username ? <span className="font-mono text-foreground">@{member.username}</span> : null}
+            {member.hasPin ? <span className="rounded-full bg-background px-1.5 py-0.5 font-semibold">{tl.hasPin}</span> : null}
+            {canManage && member.isActive ? (
+              <button type="button" onClick={() => setLoginOpen(true)} className="font-semibold text-blue hover:underline">
+                {tl.signIn}
+              </button>
+            ) : null}
+          </span>
+          {loginOpen ? (
+            <MemberLoginDialog
+              member={{
+                userId: member.userId,
+                name: member.fullName ?? member.username ?? member.email ?? '—',
+                username: member.username,
+                hasPin: member.hasPin,
+                usernameOnly: member.usernameOnly,
+                otherShops: member.otherShops,
+                isYou: member.isYou,
+              }}
+              onClose={() => setLoginOpen(false)}
+            />
+          ) : null}
         </div>
       </td>
       <td className="px-3 py-2">

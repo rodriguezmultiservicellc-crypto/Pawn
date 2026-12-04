@@ -5,6 +5,8 @@ import TeamContent, { type TeamMemberRow } from './content'
 import type { TenantRole } from '@/types/database-aliases'
 import { loadShopRoles } from '@/lib/permissions/roles-server'
 import { isBaseRole, isPermissionKey } from '@/lib/permissions/catalog'
+import { loadPinState } from '@/lib/auth/staff-logins-server'
+import { isStaffOnlyEmail } from '@/lib/auth/username'
 
 const TEAM_MANAGE_ROLES = new Set<TenantRole>(['owner', 'chain_admin'])
 
@@ -45,19 +47,30 @@ export default async function TeamPage() {
   // Profile lookup (full_name, language).
   const profileMap = new Map<
     string,
-    { full_name: string | null; language: string | null }
+    { full_name: string | null; language: string | null; username: string | null }
   >()
+  // Who belongs to another shop too: the owner never edits their username /
+  // password (patches/0195).
+  const elsewhere = new Set<string>()
   if (userIds.length > 0) {
     const { data: profiles } = await admin
       .from('profiles')
-      .select('id, full_name, language')
+      .select('id, full_name, language, username')
       .in('id', userIds)
     for (const p of profiles ?? []) {
       profileMap.set(p.id, {
         full_name: p.full_name,
         language: p.language,
+        username: p.username,
       })
     }
+    const { data: memberships, error: mErr } = await admin
+      .from('user_tenants')
+      .select('user_id, tenant_id')
+      .in('user_id', userIds)
+    for (const m of memberships ?? []) if (m.tenant_id !== ctx.tenantId) elsewhere.add(m.user_id)
+    // A failed read: treat everyone as belonging elsewhere (no edits offered).
+    if (mErr) for (const id of userIds) elsewhere.add(id)
   }
 
   // Auth-side lookup for email + last_sign_in_at. We loop because
@@ -79,6 +92,8 @@ export default async function TeamPage() {
     }),
   )
 
+  const pins = await loadPinState(ctx.tenantId)
+
   const rows: TeamMemberRow[] = (members ?? []).map((m) => {
     const profile = profileMap.get(m.user_id) ?? null
     const auth = authMap.get(m.user_id) ?? null
@@ -94,6 +109,10 @@ export default async function TeamPage() {
       lastSignInAt: auth?.lastSignInAt ?? null,
       memberSince: m.created_at,
       isYou: m.user_id === ctx.userId,
+      username: profile?.username ?? null,
+      usernameOnly: isStaffOnlyEmail(auth?.email),
+      otherShops: elsewhere.has(m.user_id),
+      hasPin: pins.withPin.has(m.user_id),
     }
   })
 
@@ -107,6 +126,7 @@ export default async function TeamPage() {
       members={rows}
       canManage={canManage}
       currentUserId={ctx.userId}
+      counterPinEnabled={pins.enabled}
     />
   )
 }

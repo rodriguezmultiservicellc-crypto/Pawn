@@ -12,6 +12,7 @@ import {
 } from '@/components/layout/TenantSwitcher'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { StaffTopBarActions } from '@/components/layout/StaffTopBarActions'
+import { loadPinState } from '@/lib/auth/staff-logins-server'
 import { GlobalSearch } from '@/components/layout/GlobalSearch'
 import {
   AnnouncementBanner,
@@ -82,7 +83,7 @@ export default async function StaffLayout({
 
   const { data: profile } = await ctx.supabase
     .from('profiles')
-    .select('language, full_name')
+    .select('language, full_name, username')
     .eq('id', ctx.userId)
     .maybeSingle()
 
@@ -103,7 +104,7 @@ export default async function StaffLayout({
 
   // Announcements from Sol Pawn live for this shop (patches/0173). The
   // user is staff at ctx.tenantId (checked above).
-  const [announcements, portfolio, storeMenu] = await Promise.all([
+  const [announcements, portfolio, storeMenu, pinState] = await Promise.all([
     ctx.tenantId
       ? loadStaffAnnouncements(ctx.tenantId, ctx.userId)
       : Promise.resolve({ list: [], readIds: [] }),
@@ -115,6 +116,8 @@ export default async function StaffLayout({
     activeTenant
       ? loadStoreMenu(activeTenant)
       : Promise.resolve({ hidden: [] as string[], layout: null, storeType: null }),
+    // Switch clerk by PIN (patches/0195): on for this shop? a PIN of yours?
+    ctx.tenantId ? loadPinState(ctx.tenantId) : Promise.resolve({ enabled: false, withPin: new Set<string>() }),
   ])
 
   return (
@@ -165,7 +168,12 @@ export default async function StaffLayout({
                 ) : null}
                 <AnnouncementBell />
                 <StaffTopBarActions
-                  userName={profile?.full_name ?? ctx.email ?? ''}
+                  userName={profile?.full_name ?? profile?.username ?? ctx.email ?? ''}
+                  login={{
+                    username: profile?.username ?? null,
+                    hasPin: pinState.withPin.has(ctx.userId),
+                    counterPin: pinState.enabled,
+                  }}
                 />
               </div>
             </div>

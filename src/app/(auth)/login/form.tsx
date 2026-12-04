@@ -7,6 +7,8 @@ import { createClient } from '@/lib/supabase/client'
 import { useLangLocal } from '@/lib/i18n/use-lang'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { safeNextPath } from '@/lib/auth/safe-next'
+import { looksLikeEmail } from '@/lib/auth/username'
+import { signInWithUsernameAction } from './actions'
 
 export default function LoginForm() {
   const router = useRouter()
@@ -31,13 +33,20 @@ export default function LoginForm() {
     e.preventDefault()
     setError(null)
     setSubmitting(true)
-    const supabase = createClient()
-    const { error: authError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
+    // An email signs in from here; a username through the server, which
+    // looks its email up (patches/0195).
+    const who = email.trim()
+    let failed: boolean
+    if (looksLikeEmail(who)) {
+      const supabase = createClient()
+      const { error: authError } = await supabase.auth.signInWithPassword({ email: who, password })
+      failed = !!authError
+    } else {
+      const r = await signInWithUsernameAction(who, password)
+      failed = 'error' in r
+    }
     setSubmitting(false)
-    if (authError) {
+    if (failed) {
       setError(t.auth.invalidCredentials)
       return
     }
@@ -56,14 +65,17 @@ export default function LoginForm() {
       ) : null}
 
       <label className="block space-y-1">
-        <span className="text-sm font-semibold text-text-secondary">{t.auth.email}</span>
+        <span className="text-sm font-semibold text-text-secondary">{t.auth.emailOrUsername}</span>
         <input
-          type="email"
+          type="text"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue"
-          autoComplete="email"
+          autoComplete="username"
         />
       </label>
 

@@ -13,6 +13,8 @@ import { resolveRoleChoice } from '@/lib/permissions/roles-server'
 import { cleanPermissionList } from '@/lib/permissions/effective'
 import { isBaseRole } from '@/lib/permissions/catalog'
 import type { TenantRole } from '@/types/database-aliases'
+import { isValidUsername, newStaffOnlyEmail, normalizeUsername } from '@/lib/auth/username'
+import { setUsername } from '@/lib/auth/staff-logins-server'
 
 /**
  * Team-management server actions: invite a new staff member, change
@@ -27,7 +29,8 @@ import type { TenantRole } from '@/types/database-aliases'
 export type StaffRole = Exclude<TenantRole, 'client'>
 
 const inviteSchema = z.object({
-  email: z.string().trim().email().max(254),
+  // Not asked for a username-only account (how = 'username', patches/0195).
+  email: z.string().trim().email().max(254).optional(),
   // A role choice: owner / chain_admin, base:<role> or shop:<uuid> (patches/0191).
   role: z.string().min(1).max(80),
   full_name: z
@@ -47,7 +50,7 @@ export type InviteState = {
   manualLink?: string | null
   /** 'existing' = the email already had an account: it was added to this
    *  shop and no link exists. */
-  delivered?: 'email' | 'manual' | 'existing' | 'password'
+  delivered?: 'email' | 'manual' | 'existing' | 'password' | 'username'
 }
 
 export async function inviteTeamMemberAction(
@@ -63,8 +66,12 @@ export async function inviteTeamMemberAction(
     'chain_admin',
   ])
 
+  const howRaw = formData.get('how')
+  const how: 'link' | 'password' | 'username' =
+    howRaw === 'password' ? 'password' : howRaw === 'username' ? 'username' : 'link'
+  const emailRaw = formData.get('email')
   const parsed = inviteSchema.safeParse({
-    email: formData.get('email'),
+    email: how === 'username' || typeof emailRaw !== 'string' || emailRaw.trim() === '' ? undefined : emailRaw,
     role: formData.get('role'),
     full_name: formData.get('full_name'),
   })
@@ -77,15 +84,30 @@ export async function inviteTeamMemberAction(
     return { fieldErrors }
   }
   const v = parsed.data
-  const email = v.email.toLowerCase()
+  if (how !== 'username' && !v.email) return { fieldErrors: { email: 'email_required' } }
+  // Username-only (patches/0195): the account's email is never mailed.
+  const email = how === 'username' ? newStaffOnlyEmail() : v.email!.toLowerCase()
   // "Set a password now" (2026-12-03): the owner types the first password and
   // the account is ready at once — no link. Only for a NEW account: an email
   // that already has one is added to the shop and its password is never
   // touched (setting it would be taking over someone else's login).
-  const how = formData.get('how') === 'password' ? 'password' : 'link'
   const password = String(formData.get('password') ?? '')
-  if (how === 'password' && (password.length < 8 || password.length > 72)) {
+  if (how !== 'link' && (password.length < 8 || password.length > 72)) {
     return { fieldErrors: { password: 'password_short' } }
+  }
+  // A username: required without an email, optional with a password.
+  const usernameRaw = String(formData.get('username') ?? '').trim()
+  const username = how === 'link' || usernameRaw === '' ? null : normalizeUsername(usernameRaw)
+  if (how === 'username' && !username) return { fieldErrors: { username: 'username_required' } }
+  if (username != null) {
+    if (!isValidUsername(username)) return { fieldErrors: { username: 'bad_username' } }
+    const { data: taken, error: takenErr } = await createAdminClient()
+      .from('profiles')
+      .select('id')
+      .eq('username', username)
+      .maybeSingle()
+    if (takenErr) return { error: 'auth_lookup_failed' }
+    if (taken) return { fieldErrors: { username: 'username_taken' } }
   }
   const choice = await resolveRoleChoice(ctx.tenantId, v.role)
   if (!choice.ok) return { fieldErrors: { role: choice.error } }
@@ -110,7 +132,7 @@ export async function inviteTeamMemberAction(
   let actionLink: string | null = null
   const isExistingAccount = existing.userId !== null
 
-  if (!isExistingAccount && how === 'password') {
+  if (!isExistingAccount && how !== 'link') {
     const { data, error } = await admin.auth.admin.createUser({
       email,
       password,
@@ -173,6 +195,15 @@ export async function inviteTeamMemberAction(
   )
   if (utErr) return { error: 'membership_failed' }
 
+  // The username goes on a NEW account only — an existing account's
+  // sign-in is its owner's (patches/0195).
+  let usernameSaved = false
+  if (username != null && !isExistingAccount) {
+    const r = await setUsername(admin, userIdNew, username)
+    if ('error' in r) return { error: r.error }
+    usernameSaved = true
+  }
+
   // Seed profile.full_name if provided + missing.
   if (v.full_name) {
     const { data: existingProfile } = await admin
@@ -194,7 +225,8 @@ export async function inviteTeamMemberAction(
     tableName: 'user_tenants',
     recordId: userIdNew,
     changes: {
-      invited_email: email,
+      invited_email: how === 'username' ? null : email,
+      username: usernameSaved ? username : null,
       role: choice.role,
       shop_role_id: choice.shopRoleId,
       existing_account: isExistingAccount,
@@ -209,6 +241,7 @@ export async function inviteTeamMemberAction(
     return { ok: true, delivered: 'existing', manualLink: null }
   }
   if (how === 'password') return { ok: true, delivered: 'password', manualLink: null }
+  if (how === 'username') return { ok: true, delivered: 'username', manualLink: null }
   return {
     ok: true,
     delivered: 'manual', // platform-side staff invites email is out of scope for v1
