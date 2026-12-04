@@ -72,9 +72,9 @@ import { menuLabel, menuRows, resolveMenuLayout } from '@/lib/nav/menu-layout'
  *
  * Group open / close:
  *   - Inventory, POS, Pawns, Repair and System tools each fold their
- *     sub-items away. The caret on the group row toggles it; Inventory and
- *     POS stay links, the Pawns, Repair and System tools headings toggle on
- *     a click anywhere in the row.
+ *     sub-items away. Every group row (Inventory, POS, Pawns, Repair, FFL,
+ *     System tools) is a heading that toggles on a click anywhere in the
+ *     row; Inventory's list is its "View inventory" row.
  *   - Closed groups persist in localStorage under
  *     `pawn.sidebar.groups.closed`. All groups start open.
  *   - A closed group that holds the current page lights its own row, so
@@ -294,7 +294,7 @@ export function Sidebar({
     group?: GroupId
     /** The group's own page repeated as its first sub-item ("View
      *  inventory"). While the group is open it lights up instead of the
-     *  group row; the icon rail hides it (the group row is the same link). */
+     *  group row. The icon rail shows it: the heading has no icon there. */
     listRow?: boolean
   }
   type NavSection = {
@@ -314,7 +314,10 @@ export function Sidebar({
   const defs: ItemDef[] = [
     { href: '/dashboard', label: t.nav.dashboard, icon: House },
     { href: '/customers', label: t.nav.customers, icon: Users },
-    { href: '/inventory', label: t.nav.inventory, icon: Package },
+    // Inventory — a heading that opens / closes its group, not a link (Eddy,
+    // 2026-12-04); "View inventory" under it is the link to the list. Its
+    // key stays '/inventory' so saved menus and unticked links still match.
+    { href: '/inventory', label: t.nav.inventory, icon: Package, heading: true },
     { href: '/inventory/new', label: t.nav.newItem, icon: Plus },
     { href: '/inventory/receiving', label: t.nav.receiving, icon: Truck, visible: canSeeReceiving },
     { href: '/inventory/counts', label: t.nav.counts, icon: ListChecks, visible: canSeeCounts },
@@ -529,8 +532,7 @@ export function Sidebar({
           (it) =>
             it.kind === 'section' ||
             (it.visible !== false &&
-              !(it.child && isClosed(it.group)) &&
-              !(it.listRow && collapsed)),
+              !(it.child && isClosed(it.group))),
         )
         // Drop a section divider whose group is empty (all items filtered
         // out by visibility) or that lands at the end of the list. Two
