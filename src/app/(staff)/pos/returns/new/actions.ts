@@ -327,7 +327,7 @@ export async function createReturnAction(
   }
 
   revalidatePath(`/pos/sales/${sale.id}`)
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   // Recorded, but Stripe refunded only part of it: say so plainly — the
   // rest must go back another way.
   if (cardRun?.failed) {

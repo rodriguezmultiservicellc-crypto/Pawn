@@ -51,6 +51,7 @@ const STAFF_PATH_PREFIXES = [
   '/pawn',
   '/repair',
   '/pos',
+  '/sessions',
   '/reports',
   '/compliance',
   '/team',

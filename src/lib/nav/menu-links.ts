@@ -39,7 +39,7 @@ export type MenuLink = {
 /** The row that stands for each group. Unticking it hides the whole group. */
 export const MENU_GROUP_KEY: Record<MenuGroupId, string> = {
   inventory: '/inventory',
-  pos: '/pos',
+  pos: '#pos',
   pawns: '#pawns',
   repair: '#repair',
   ffl: '#ffl',
@@ -61,7 +61,10 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '/consignors', label: 'consignors', group: 'inventory' },
   { key: '/inventory/transfers', label: 'transfers', group: 'inventory' },
 
-  { key: '/pos', label: 'pos', group: 'pos', isGroup: true, module: 'retail' },
+  // Registers open / close + today's activity (Eddy, 2026-12-04: its own link).
+  { key: '/sessions', label: 'sessions', module: 'pawn_or_retail' },
+
+  { key: '#pos', label: 'pos', group: 'pos', isGroup: true, module: 'retail' },
   { key: '/pos/sales/new', label: 'newSale', group: 'pos', module: 'retail' },
   { key: '/pos/layaways', label: 'layawayList', group: 'pos', module: 'retail' },
   { key: '/pos/sales', label: 'saleHistory', group: 'pos', module: 'retail' },

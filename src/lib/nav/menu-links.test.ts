@@ -70,7 +70,7 @@ describe('isMenuLinkHidden', () => {
     const hidden = new Set(['#pawns'])
     expect(isMenuLinkHidden(hidden, { href: '#pawns', group: 'pawns' })).toBe(true)
     expect(isMenuLinkHidden(hidden, { href: '/pawn/new', group: 'pawns' })).toBe(true)
-    expect(isMenuLinkHidden(hidden, { href: '/pos', group: 'pos' })).toBe(false)
+    expect(isMenuLinkHidden(hidden, { href: '#pos', group: 'pos' })).toBe(false)
   })
 
   it('hides Inventory and its sub-links when Inventory is unticked', () => {

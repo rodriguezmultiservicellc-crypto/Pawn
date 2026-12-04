@@ -90,7 +90,7 @@ export async function createSaleAction(
 
   const settled = await settleAtCounter(c, sale.saleId, sale.total, tender)
 
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   revalidatePath('/pos/sales')
   // Done at the counter → ready for the next customer. A step that refused
   // leaves the sale open; the clerk finishes it on the sale page.
@@ -195,7 +195,7 @@ async function createLayawayInternal(args: {
   })
   if (r.data.completed) await afterSaleCompleted({ tenantId: args.tenantId, saleId: r.data.saleId })
 
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   revalidatePath('/pos/layaways')
   // ?print=1: the layaway page opens the print dialog, like a paid sale.
   return { redirectTo: `/pos/layaways/${r.data.layawayId}?print=1` }

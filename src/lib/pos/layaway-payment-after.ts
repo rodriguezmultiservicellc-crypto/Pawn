@@ -63,7 +63,7 @@ export async function afterLayawayGroupPayment(args: {
     revalidatePath(`/pos/layaways/${p.layawayId}`)
   }
   revalidatePath('/pos/layaways')
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
 }
 
 /**

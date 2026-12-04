@@ -148,6 +148,7 @@ export const es: Dictionary = {
     myJobs: 'Mis trabajos',
     benchStock: 'Materiales de banco',
     pos: 'Caja',
+    sessions: 'Sesiones',
     appraisals: 'Tasaciones',
     reports: 'Reportes',
     form1099: 'Reporte 1099',
@@ -3536,7 +3537,7 @@ export const es: Dictionary = {
   pos: {
     title: 'Punto de venta',
     subtitle: 'Ventas, devoluciones, apartados y caja.',
-    backToList: 'Volver al POS',
+    backToList: 'Volver a Sesiones',
     // La lupa en una línea de Nueva venta (2026-12-03).
     itemInfo: {
       details: 'Detalles del artículo',
@@ -3588,7 +3589,6 @@ export const es: Dictionary = {
       notOpenBody: 'Cerrada. Ábrala para recibir dinero en esta gaveta.',
       openedAt: 'Abierta',
       notes: 'Notas',
-      todaySales: 'Ventas de hoy',
       newSale: 'Nueva venta',
     },
     drawerCash: {
@@ -9572,6 +9572,34 @@ export const es: Dictionary = {
     left: 'Izquierda',
     right: 'Derecha',
   },
+  sessions: {
+    title: 'Sesiones',
+    subtitle: 'Abra y cierre las cajas, y lo que se hizo hoy.',
+    todaySales: 'Ventas de hoy',
+    todayLayaways: 'Pagos de apartados de hoy',
+    todayPawns: 'Empeños de hoy',
+    payment: 'Pago',
+    newLayaway: 'Apartado nuevo',
+    paymentVoided: 'Pago anulado',
+    total: 'Total',
+    kinds: {
+      issued: 'Boleta de empeño',
+      payment: 'Pago',
+      extension: 'Extensión',
+      redemption: 'Desempeñado',
+      forfeiture: 'Decomisado',
+      void: 'Boleta anulada',
+    },
+    methods: {
+      cash: 'Efectivo',
+      card: 'Tarjeta',
+      check: 'Cheque',
+      transfer: 'Transferencia / Zelle',
+      store_credit: 'Crédito de tienda',
+      layaway_credit: 'Pasado de otro apartado',
+      other: 'Otro',
+    } as Record<string, string>,
+  },
   registers: {
     title: 'Cajas',
     takes: 'Recibe',
@@ -9632,7 +9660,7 @@ export const es: Dictionary = {
     onlyManagers: 'Solo el dueño o un gerente puede cerrar una caja.',
     print: 'Imprimir',
     printBody: 'Imprimir este cierre de caja.',
-    backToPos: 'Volver al punto de venta',
+    backToPos: 'Volver a Sesiones',
     errors: {
       registerClosed: 'Abra primero la caja {name}.',
       registerClosedNoName: 'Abra primero la caja.',

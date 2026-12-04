@@ -42,7 +42,7 @@ export type MenuRow =
 const LINK_BY_KEY = new Map<string, MenuLink>(MENU_LINKS.map((l) => [l.key, l]))
 
 /** Where the program draws a divider by default: before these top rows. */
-const DEFAULT_DIVIDER_BEFORE = new Set(['/pos', '#system-tools', '/team'])
+const DEFAULT_DIVIDER_BEFORE = new Set(['/sessions', '#system-tools', '/team'])
 
 function isGroupKey(key: string): boolean {
   return LINK_BY_KEY.get(key)?.isGroup === true

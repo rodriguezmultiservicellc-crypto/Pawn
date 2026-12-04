@@ -24,7 +24,7 @@ export default async function NewReturnPage(props: {
 
   const params = await props.searchParams
   const saleId = params.sale ?? null
-  if (!saleId) redirect('/pos')
+  if (!saleId) redirect('/sessions')
 
   const { data: sale } = await ctx.supabase
     .from('sales')
@@ -34,7 +34,7 @@ export default async function NewReturnPage(props: {
     .eq('id', saleId)
     .is('deleted_at', null)
     .maybeSingle()
-  if (!sale) redirect('/pos')
+  if (!sale) redirect('/sessions')
   // An imported (Lightspeed) sale is returned in Lightspeed (patches/0145),
   // unless it is a layaway that moved here (patches/0148).
   if (await isLightspeedOwned(ctx.supabase, sale)) redirect(`/pos/sales/${sale.id}`)

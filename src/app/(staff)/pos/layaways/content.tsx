@@ -119,7 +119,7 @@ export default function LayawayListContent({
       {/* Same header as Sale history (Eddy, 2026-12-01: "make them the same"). */}
       <div className="flex items-center gap-3">
         <Link
-          href="/pos"
+          href="/sessions"
           className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
         >
           <ArrowLeft size={14} weight="bold" />

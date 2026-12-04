@@ -298,7 +298,7 @@ export async function POST(req: NextRequest) {
         failed: failure != null,
       },
     })
-    revalidatePath('/pos')
+    revalidatePath('/sessions')
     revalidatePath('/pos/sales')
     revalidatePath('/pos/layaways')
     revalidatePath('/customers')

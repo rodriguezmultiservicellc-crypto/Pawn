@@ -153,6 +153,7 @@ export const en = {
     benchStock: 'Bench stock',
     quotes: 'Custom quotes',
     pos: 'POS',
+    sessions: 'Sessions',
     appraisals: 'Appraisals',
     reports: 'Reports',
     form1099: '1099 report',
@@ -3543,7 +3544,7 @@ export const en = {
   pos: {
     title: 'Point of sale',
     subtitle: 'Sales, returns, layaways, and the cash drawer.',
-    backToList: 'Back to POS',
+    backToList: 'Back to Sessions',
     // The magnifier on a New sale line (2026-12-03).
     itemInfo: {
       details: 'Item details',
@@ -3595,7 +3596,6 @@ export const en = {
       notOpenBody: 'Closed. Open it to take money in this drawer.',
       openedAt: 'Opened',
       notes: 'Notes',
-      todaySales: "Today's sales",
       newSale: 'New sale',
     },
     drawerCash: {
@@ -9577,6 +9577,34 @@ export const en = {
     right: 'Right',
   },
   // Registers, each with its own drawer, and the register close (patches/0189).
+  sessions: {
+    title: 'Sessions',
+    subtitle: 'Open and close the registers, and what was done today.',
+    todaySales: "Today's sales",
+    todayLayaways: "Today's layaway payments",
+    todayPawns: "Today's pawns",
+    payment: 'Payment',
+    newLayaway: 'New layaway',
+    paymentVoided: 'Payment voided',
+    total: 'Total',
+    kinds: {
+      issued: 'Pawn ticket',
+      payment: 'Payment',
+      extension: 'Extension',
+      redemption: 'Redeemed',
+      forfeiture: 'Forfeited',
+      void: 'Ticket voided',
+    },
+    methods: {
+      cash: 'Cash',
+      card: 'Card',
+      check: 'Check',
+      transfer: 'Transfer / Zelle',
+      store_credit: 'Store credit',
+      layaway_credit: 'Moved from another layaway',
+      other: 'Other',
+    } as Record<string, string>,
+  },
   registers: {
     title: 'Registers',
     takes: 'Takes',
@@ -9638,7 +9666,7 @@ export const en = {
     onlyManagers: 'Only an owner or a manager can close a register.',
     print: 'Print',
     printBody: 'Print this register close.',
-    backToPos: 'Back to POS',
+    backToPos: 'Back to Sessions',
     errors: {
       registerClosed: 'Open the {name} register first.',
       registerClosedNoName: 'Open the register first.',

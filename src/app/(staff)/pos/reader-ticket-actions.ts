@@ -45,7 +45,7 @@ function refresh(row: ReaderChargeRow) {
   if (row.loan_id || row.kind === 'loan_group_payment') revalidatePath('/pawn')
   if (row.layaway_id) revalidatePath(`/pos/layaways/${row.layaway_id}`)
   if (row.layaway_id || row.kind === 'layaway_group_payment') revalidatePath('/pos/layaways')
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
 }
 
 export type TicketReaderStatus = TicketReaderPoll | { state: 'error'; error: string }

@@ -61,7 +61,7 @@ export async function startReaderChargeAction(formData: FormData): Promise<Start
   const created = await createRetailSale(c, parsed.v)
   if (!created.ok) return { ok: false, error: created.error }
   const sale = created.sale
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   revalidatePath('/pos/sales')
 
   if (sale.total <= 0) {
@@ -150,7 +150,7 @@ export async function readerChargeStatusAction(paymentId: string): Promise<Reade
   try {
     const r = await pollReaderCharge({ tenantId: p.tenant_id, userId: p.userId, payment: p })
     if (r.state === 'approved') {
-      revalidatePath('/pos')
+      revalidatePath('/sessions')
       revalidatePath(`/pos/sales/${p.sale_id}`)
     }
     return r

@@ -43,7 +43,7 @@ async function resolveSale(saleId: string) {
     .eq('id', saleId)
     .is('deleted_at', null)
     .maybeSingle()
-  if (!sale) redirect('/pos')
+  if (!sale) redirect('/sessions')
   const { userId } = await requirePermission(sale.tenant_id, 'pos.sell')
   return { sale, userId, tenantId: sale.tenant_id }
 }
@@ -114,7 +114,7 @@ export async function applyStoreCreditAction(
 
   revalidatePath(`/pos/sales/${sale.id}`)
   revalidatePath(`/customers/${sale.customer_id}`)
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   return { ok: true, newBalance: result.newBalance }
 }
 

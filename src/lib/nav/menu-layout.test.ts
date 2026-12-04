@@ -27,8 +27,8 @@ describe('defaultMenuLayout', () => {
     expect(keys.sort()).toEqual(MENU_LINKS.map((l) => l.key).sort())
   })
 
-  it('puts the Sidebar’s dividers before POS, System tools and Team', () => {
-    for (const key of ['/pos', '#system-tools', '/team']) {
+  it('puts the Sidebar’s dividers before Sessions, System tools and Team', () => {
+    for (const key of ['/sessions', '#system-tools', '/team']) {
       expect(d.blocks[idx(d.blocks, key) - 1].key).toBe(MENU_DIVIDER)
     }
     expect(d.blocks.filter((b) => b.key === MENU_DIVIDER)).toHaveLength(3)

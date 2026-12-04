@@ -42,7 +42,7 @@ export default async function SaleDetailPage(props: { params: Params }) {
     .is('deleted_at', null)
     .maybeSingle()
 
-  if (!sale) redirect('/pos')
+  if (!sale) redirect('/sessions')
 
   // Module gate.
   const { data: tenant } = await ctx.supabase

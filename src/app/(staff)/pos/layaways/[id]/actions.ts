@@ -86,7 +86,7 @@ export async function addLayawayPaymentAction(
 
   revalidatePath(`/pos/layaways/${lay.id}`)
   revalidatePath('/pos/layaways')
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   return { ok: true }
 }
 
@@ -240,7 +240,7 @@ export async function voidLayawayPaymentAction(input: {
     : [(data as { layaway_id: string }).layaway_id]
   for (const id of new Set(touched)) revalidatePath(`/pos/layaways/${id}`)
   revalidatePath('/pos/layaways')
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   return { ok: true }
 }
 
@@ -340,7 +340,7 @@ export async function cancelLayawayAction(
 
   revalidatePath(`/pos/layaways/${lay.id}`)
   revalidatePath('/pos/layaways')
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   return { ok: true }
 }
 
@@ -392,6 +392,6 @@ export async function moveLayawayPaymentsAction(formData: FormData): Promise<Mov
   revalidatePath(`/pos/layaways/${lay.id}`)
   revalidatePath(`/pos/layaways/${toId}`)
   revalidatePath('/pos/layaways')
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   return { ok: true, toLayawayId: toId, fee: toMoney(r.fee), moved: toMoney(r.moved), refund: toMoney(r.refund), toCompleted: !!r.to_completed }
 }

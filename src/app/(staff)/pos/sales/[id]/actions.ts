@@ -44,7 +44,7 @@ async function resolveSaleScope(saleId: string) {
     .eq('id', saleId)
     .is('deleted_at', null)
     .maybeSingle()
-  if (!sale) redirect('/pos')
+  if (!sale) redirect('/sessions')
   const { supabase, userId } = await requirePermission(
     sale.tenant_id,
     'pos.sell',
@@ -163,7 +163,7 @@ export async function addPaymentAction(
   }
 
   revalidatePath(`/pos/sales/${sale.id}`)
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   return { ok: true }
 }
 
@@ -214,7 +214,7 @@ async function addExternalCardPayment(formData: FormData): Promise<SaleActionRes
   })
 
   revalidatePath(`/pos/sales/${sale.id}`)
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   return { ok: true }
 }
 
@@ -246,7 +246,7 @@ export async function completeSaleAction(
   await afterSaleCompleted({ tenantId, saleId: sale.id })
 
   revalidatePath(`/pos/sales/${sale.id}`)
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   return { ok: true }
 }
 
@@ -272,7 +272,7 @@ export async function voidSaleAction(
     .eq('id', v.sale_id)
     .is('deleted_at', null)
     .maybeSingle()
-  if (!sale) redirect('/pos')
+  if (!sale) redirect('/sessions')
   if (sale.status === 'voided') return { error: 'already_voided' }
   // An imported (Lightspeed) sale lives in Lightspeed: a void there reaches
   // Sol Pawn with the next import (patches/0145) — unless it is a layaway
@@ -486,7 +486,7 @@ export async function voidSaleAction(
   }
 
   revalidatePath(`/pos/sales/${sale.id}`)
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   return { ok: true }
 }
 
@@ -539,7 +539,7 @@ export async function confirmCardPaymentAction(
   })
 
   revalidatePath(`/pos/sales/${pay.sale_id}`)
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   if (settled.reason === 'sale_not_open') return { error: 'cardSaleNotOpen' }
   return { ok: true }
 }

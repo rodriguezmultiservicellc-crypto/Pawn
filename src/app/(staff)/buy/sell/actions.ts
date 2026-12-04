@@ -204,7 +204,7 @@ export async function createMetalSaleAction(
     },
   })
 
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   revalidatePath('/inventory')
   revalidatePath('/buy/sell')
   // The sale is saved and audited, but a linked piece is still in stock:

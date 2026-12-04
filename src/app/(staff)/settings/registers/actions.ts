@@ -72,6 +72,6 @@ export async function saveRegistersAction(input: unknown): Promise<SaveRegisters
   })
 
   revalidatePath('/settings/registers')
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   return { ok: true }
 }

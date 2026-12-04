@@ -14,6 +14,7 @@ import {
   Wrench,
   Sparkle,
   CashRegister,
+  ShoppingCart,
   ChartBar,
   Shield,
   UsersThree,
@@ -320,9 +321,13 @@ export function Sidebar({
     // Consigned goods ARE inventory, the shop just doesn't own them.
     { href: '/consignors', label: t.nav.consignors, icon: HandCoins, visible: consignmentEnabled },
     { href: '/inventory/transfers', label: t.nav.transfers, icon: ArrowsLeftRight, visible: canSeeTransfers },
-    // POS hub (register, returns). The longest matching root wins, so
-    // /pos/sales/123 lights Sale history and /pos/returns lights POS.
-    { href: '/pos', label: t.nav.pos, icon: CashRegister, visible: modules.has_retail },
+    // Sessions: the registers (open / close) and today's sales, layaways and
+    // pawns (Eddy, 2026-12-04 — it was the POS page). A pawn-only shop has a
+    // pawn drawer too.
+    { href: '/sessions', label: t.nav.sessions, icon: CashRegister, visible: modules.has_retail || modules.has_pawn },
+    // POS — a heading over the sale pages. The longest matching root wins,
+    // so /pos/sales/123 lights Sale history.
+    { href: '#pos', label: t.nav.pos, icon: ShoppingCart, visible: modules.has_retail, heading: true },
     { href: '/pos/sales/new', label: t.nav.newSale, icon: Plus, visible: modules.has_retail },
     { href: '/pos/layaways', label: t.nav.layawayList, icon: Wallet, visible: modules.has_retail },
     { href: '/pos/sales', label: t.nav.saleHistory, icon: Receipt, visible: modules.has_retail },

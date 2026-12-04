@@ -31,7 +31,7 @@ export default async function NewSalePage(props: {
   // Read with the service role: staff only, first.
   if (!ctx.tenantRole || ctx.tenantRole === 'client') redirect('/dashboard')
   const posRegister = await requireOpenRegister(ctx.tenantId, 'pos')
-  if (!posRegister.ok) redirect('/pos')
+  if (!posRegister.ok) redirect('/sessions')
 
   const params = await props.searchParams
   const initialCustomerId = params.customer ?? null

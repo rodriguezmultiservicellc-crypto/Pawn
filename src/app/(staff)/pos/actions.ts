@@ -77,7 +77,7 @@ export async function openRegisterAction(
     changes: { register: register.name, opening_cash: v.opening_cash, notes: v.notes ?? null },
   })
 
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   return { ok: true, sessionId: row.id }
 }
 
@@ -214,7 +214,7 @@ export async function closeRegisterAction(
     },
   })
 
-  revalidatePath('/pos')
+  revalidatePath('/sessions')
   revalidatePath(`/pos/registers/${session.id}`)
   return { ok: true, sessionId: session.id }
 }

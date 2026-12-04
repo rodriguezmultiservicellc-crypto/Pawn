@@ -8,6 +8,8 @@ import {
   ShoppingBag,
   ArrowsClockwise,
   Receipt,
+  Wallet,
+  Coins,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import {
@@ -18,8 +20,8 @@ import { OpenRegisterDialog } from '@/components/pos/OpenRegisterDialog'
 import { DrawerCashBreakdown } from '@/components/pos/DrawerCashBreakdown'
 import type { DrawerCashLines, DrawerTender } from '@/lib/pos/drawer-cash-lines'
 import type { CashSource } from '@/lib/pos/registers'
-import { openRegisterAction } from './actions'
-import type { SaleKind, SaleStatus } from '@/types/database-aliases'
+import { openRegisterAction } from '../pos/actions'
+import type { LoanEventType, SaleKind, SaleStatus } from '@/types/database-aliases'
 import { saleHref } from '@/lib/pos/sale-href'
 import { shopDateTime } from '@/lib/pos/receipt-thermal'
 
@@ -62,15 +64,49 @@ export type PosHomeRecentSale = {
   customer_name: string | null
 }
 
-export default function PosHomeContent({
+/** A layaway payment taken today. */
+export type SessionLayawayRow = {
+  id: string
+  layaway_id: string | null
+  layaway_number: string
+  customer_name: string | null
+  amount: number
+  method: string
+  occurred_at: string
+  /** The layaway was opened today (this is its down payment). */
+  is_new: boolean
+  /** The row voids an earlier payment. */
+  is_reversal: boolean
+}
+
+/** Something done on a pawn ticket today. */
+export type SessionPawnRow = {
+  id: string
+  loan_id: string | null
+  ticket_number: string
+  customer_name: string | null
+  kind: LoanEventType
+  amount: number | null
+  method: string | null
+  occurred_at: string
+  is_reversal: boolean
+}
+
+export default function SessionsContent({
   registers,
   recentCloses,
-  recentSales,
+  todaySales,
+  todayLayaways,
+  todayPawns,
   timezone,
 }: {
   registers: PosRegisterCard[]
   recentCloses: PosRecentClose[]
-  recentSales: PosHomeRecentSale[]
+  /** null = the shop has no retail module. */
+  todaySales: PosHomeRecentSale[] | null
+  todayLayaways: SessionLayawayRow[] | null
+  /** null = the shop has no pawn module. */
+  todayPawns: SessionPawnRow[] | null
   timezone: string
 }) {
   const { t } = useI18n()
@@ -82,8 +118,8 @@ export default function PosHomeContent({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold">{t.pos.title}</h1>
-          <p className="text-sm text-muted">{t.pos.subtitle}</p>
+          <h1 className="font-display text-2xl font-bold">{t.sessions.title}</h1>
+          <p className="text-sm text-muted">{t.sessions.subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
           {posOpen ? (
@@ -95,6 +131,7 @@ export default function PosHomeContent({
               {t.pos.register.newSale}
             </Link>
           ) : null}
+          {todayLayaways ? (
           <Link
             href="/pos/layaways"
             className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-background hover:text-foreground"
@@ -102,6 +139,7 @@ export default function PosHomeContent({
             <ShoppingBag size={14} weight="bold" />
             {t.pos.layaway.list}
           </Link>
+          ) : null}
         </div>
       </header>
 
@@ -113,7 +151,11 @@ export default function PosHomeContent({
 
       {recentCloses.length > 0 ? <RecentClosesPanel rows={recentCloses} timezone={timezone} /> : null}
 
-      <RecentSalesPanel rows={recentSales} />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        {todaySales ? <RecentSalesPanel rows={todaySales} /> : null}
+        {todayLayaways ? <TodayLayawaysPanel rows={todayLayaways} timezone={timezone} /> : null}
+        {todayPawns ? <TodayPawnsPanel rows={todayPawns} timezone={timezone} /> : null}
+      </div>
 
       {opening ? (
         <OpenRegisterDialog
@@ -235,7 +277,7 @@ function RecentSalesPanel({ rows }: { rows: PosHomeRecentSale[] }) {
       <header className="flex items-center justify-between border-b border-border px-3 py-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
           <ArrowsClockwise size={14} weight="regular" />
-          {t.pos.register.todaySales}
+          {t.sessions.todaySales}
         </h2>
         <Link href="/pos/sales" className="text-xs text-blue hover:underline">
           {t.nav.saleHistory}
@@ -268,6 +310,111 @@ function RecentSalesPanel({ rows }: { rows: PosHomeRecentSale[] }) {
       )}
     </section>
   )
+}
+
+function TodayLayawaysPanel({ rows, timezone }: { rows: SessionLayawayRow[]; timezone: string }) {
+  const { t } = useI18n()
+  const ts = t.sessions
+  const total = rows.reduce((a, r) => a + r.amount, 0)
+  return (
+    <section className="overflow-hidden rounded-xl border border-border bg-card">
+      <header className="flex items-center justify-between border-b border-border px-3 py-2">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Wallet size={14} weight="regular" />
+          {ts.todayLayaways}
+        </h2>
+        <Link href="/pos/layaways" className="text-xs text-blue hover:underline">
+          {t.nav.layawayList}
+        </Link>
+      </header>
+      {rows.length === 0 ? (
+        <div className="px-3 py-6 text-center text-sm text-muted">{t.dashboard.none}</div>
+      ) : (
+        <ul className="divide-y divide-border">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <Link
+                href={r.layaway_id ? `/pos/layaways/${r.layaway_id}` : '/pos/layaways'}
+                className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-background"
+              >
+                <div className="font-mono text-xs text-foreground">{r.layaway_number}</div>
+                <div className="min-w-0 flex-1 truncate text-xs text-muted">
+                  {r.customer_name ?? t.pos.sale.anonymous}
+                  {' · '}
+                  {r.is_reversal ? ts.paymentVoided : r.is_new ? ts.newLayaway : ts.payment}
+                  {' · '}
+                  {methodLabel(r.method, ts)}
+                  {' · '}
+                  {shopTime(r.occurred_at, timezone)}
+                </div>
+                <div className={`font-mono text-xs ${r.amount < 0 ? 'text-danger' : 'text-foreground'}`}>
+                  {fmtMoney(r.amount)}
+                </div>
+              </Link>
+            </li>
+          ))}
+          <li className="flex items-center justify-between px-3 py-2 text-sm font-semibold text-foreground">
+            <span>{ts.total}</span>
+            <span className="font-mono text-xs">{fmtMoney(total)}</span>
+          </li>
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function TodayPawnsPanel({ rows, timezone }: { rows: SessionPawnRow[]; timezone: string }) {
+  const { t } = useI18n()
+  const ts = t.sessions
+  return (
+    <section className="overflow-hidden rounded-xl border border-border bg-card">
+      <header className="flex items-center justify-between border-b border-border px-3 py-2">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Coins size={14} weight="regular" />
+          {ts.todayPawns}
+        </h2>
+        <Link href="/pawn" className="text-xs text-blue hover:underline">
+          {t.nav.pawns}
+        </Link>
+      </header>
+      {rows.length === 0 ? (
+        <div className="px-3 py-6 text-center text-sm text-muted">{t.dashboard.none}</div>
+      ) : (
+        <ul className="divide-y divide-border">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <Link
+                href={r.loan_id ? `/pawn/${r.loan_id}` : '/pawn'}
+                className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-background"
+              >
+                <div className="font-mono text-xs text-foreground">{r.ticket_number}</div>
+                <div className="min-w-0 flex-1 truncate text-xs text-muted">
+                  {r.customer_name ?? '—'}
+                  {' · '}
+                  {r.is_reversal ? ts.paymentVoided : ts.kinds[r.kind]}
+                  {r.method ? ` · ${methodLabel(r.method, ts)}` : ''}
+                  {' · '}
+                  {shopTime(r.occurred_at, timezone)}
+                </div>
+                <div className={`font-mono text-xs ${(r.amount ?? 0) < 0 ? 'text-danger' : 'text-foreground'}`}>
+                  {r.amount == null ? '' : fmtMoney(r.amount)}
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function methodLabel(method: string, ts: { methods: Record<string, string> }): string {
+  return ts.methods[method] ?? method
+}
+
+/** The time of day, in the shop's timezone. */
+function shopTime(iso: string, timezone: string): string {
+  return new Date(iso).toLocaleTimeString('en-US', { timeZone: timezone, hour: 'numeric', minute: '2-digit' })
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
