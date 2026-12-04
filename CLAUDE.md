@@ -1097,6 +1097,19 @@ Never kill node processes by image name — always by PID.
     there. All four tables (`landing_pages`, `announcements`,
     `announcement_reads`, `platform_settings`): RLS on with NO policy —
     admin client after `requireSuperAdmin()` (staff: after `requireStaff()`).
+    - **Tenants** (Eddy, 2026-12-04, modeled on Luna Azul's Agencies):
+      `/admin/tenants` = tabs by store type with counts, search, Active /
+      Disabled, chains folded under their HQ (`src/lib/admin/tenant-list.ts`,
+      tested); `/admin/tenants/<id>` = overview chips, tabs Store / Modules /
+      Chain / Billing (`?tab=`), side cards Status / Team / Messages /
+      Activity (`loadAdminTenantDetail`, `src/lib/admin/tenants-server.ts`).
+      Name + contact share ONE schema with Settings → General
+      (`tenantContactShape`). Jurisdiction + timezone are NOT edited there
+      (Settings → Compliance checks the shop's periods against the state);
+      tenant type / parent only via rule 51's functions; plan via Billing. A
+      module is turned OFF only with no open business in it
+      (`moduleOffBlockers`); disabling a store asks its name typed back, and
+      an HQ only after its branches.
     - Dashboard revenue counts ONLY `active` subscriptions; trials are shown
       apart, never as revenue (`revenueSummary`, `src/lib/admin/dashboard.ts`).
     - Landing pages list platform / one shop's public links; a shop's own

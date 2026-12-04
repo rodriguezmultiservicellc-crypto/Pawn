@@ -1,0 +1,27 @@
+import { notFound } from 'next/navigation'
+import { z } from 'zod'
+import { requireSuperAdmin } from '@/lib/supabase/guards'
+import { loadAdminTenantDetail } from '@/lib/admin/tenants-server'
+import TenantDetailContent, { type TenantPageTab } from './content'
+
+type Params = Promise<{ id: string }>
+type SearchParams = Promise<{ tab?: string }>
+
+const TABS: readonly TenantPageTab[] = ['store', 'modules', 'chain', 'billing']
+
+/**
+ * /admin/tenants/<id> — one store (Eddy, 2026-12-04, modeled on Luna Azul's
+ * agency page): overview chips; tabs Store / Modules / Chain / Billing (in
+ * the URL, ?tab=, so a link to one survives a refresh); side cards Status,
+ * Team, Messages, Activity. Superadmin only.
+ */
+export default async function AdminTenantPage(props: { params: Params; searchParams: SearchParams }) {
+  await requireSuperAdmin()
+  const { id } = await props.params
+  if (!z.uuid().safeParse(id).success) notFound()
+  const detail = await loadAdminTenantDetail(id)
+  if (!detail) notFound()
+  const raw = (await props.searchParams).tab
+  const tab: TenantPageTab = (TABS as readonly string[]).includes(raw ?? '') ? (raw as TenantPageTab) : 'store'
+  return <TenantDetailContent detail={detail} tab={tab} appUrl={process.env.NEXT_PUBLIC_APP_URL ?? ''} />
+}

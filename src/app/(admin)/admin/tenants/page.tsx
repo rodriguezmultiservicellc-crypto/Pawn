@@ -1,38 +1,30 @@
 import { requireSuperAdmin } from '@/lib/supabase/guards'
-import TenantsContent, { type TenantRow } from './content'
+import { loadAdminTenantList } from '@/lib/admin/tenants-server'
+import TenantsContent from './content'
 
 type SearchParams = Promise<{
+  type?: string
   created?: string
   license?: string
   name?: string
 }>
 
-export default async function AdminTenantsPage(props: {
-  searchParams: SearchParams
-}) {
-  const { admin } = await requireSuperAdmin()
+/**
+ * /admin/tenants — every store (Eddy, 2026-12-04, modeled on Luna Azul's
+ * Agencies list): tabs by store type (?type=<id> | none), search, Active /
+ * Disabled, chains folded under their HQ. Each store opens its own page,
+ * /admin/tenants/<id>.
+ */
+export default async function AdminTenantsPage(props: { searchParams: SearchParams }) {
+  await requireSuperAdmin()
   const params = await props.searchParams
+  const { rows, storeTypes } = await loadAdminTenantList()
 
-  const { data: tenants } = await admin
-    .from('tenants')
-    .select(
-      'id, name, dba, tenant_type, has_pawn, has_repair, has_retail, parent_tenant_id, is_active, created_at',
-    )
-    .order('created_at', { ascending: false })
-
+  const tab = params.type === 'none' || storeTypes.some((s) => s.id === params.type) ? (params.type as string) : 'all'
   const flash =
     params.created && params.license && params.name
-      ? {
-          tenantId: params.created,
-          licenseKey: params.license,
-          tenantName: params.name,
-        }
+      ? { tenantId: params.created, licenseKey: params.license, tenantName: params.name }
       : null
 
-  return (
-    <TenantsContent
-      tenants={(tenants ?? []) as TenantRow[]}
-      flash={flash}
-    />
-  )
+  return <TenantsContent rows={rows} storeTypes={storeTypes} tab={tab} flash={flash} />
 }

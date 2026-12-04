@@ -8,8 +8,8 @@ import { requireRoleInTenant } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { isReservedOrInvalidSlug } from '@/lib/tenant-resolver'
+import { tenantContactShape } from '@/lib/validations/tenant-profile'
 
-const usStateRe = /^[A-Z]{2}$/
 const slugRe = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/
 const HOURS_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
@@ -18,56 +18,7 @@ type HoursDay = { open: string | null; close: string | null; closed: boolean }
 type HoursPayload = Partial<Record<HoursKey, HoursDay>>
 
 const generalSchema = z.object({
-  name: z.string().trim().min(1, 'required').max(120),
-  dba: z
-    .preprocess(
-      (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
-      z.string().min(1).max(120).nullable().optional(),
-    )
-    .transform((v) => v ?? null),
-  address: z
-    .preprocess(
-      (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
-      z.string().min(1).max(200).nullable().optional(),
-    )
-    .transform((v) => v ?? null),
-  city: z
-    .preprocess(
-      (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
-      z.string().min(1).max(80).nullable().optional(),
-    )
-    .transform((v) => v ?? null),
-  state: z
-    .preprocess(
-      (v) =>
-        typeof v === 'string' && v.trim() === '' ? null : v?.toString().toUpperCase(),
-      z.string().regex(usStateRe).nullable().optional(),
-    )
-    .transform((v) => v ?? null),
-  zip: z
-    .preprocess(
-      (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
-      z.string().min(3).max(10).nullable().optional(),
-    )
-    .transform((v) => v ?? null),
-  phone: z
-    .preprocess(
-      (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
-      z.string().min(7).max(40).nullable().optional(),
-    )
-    .transform((v) => v ?? null),
-  email: z
-    .preprocess(
-      (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
-      z.string().email().nullable().optional(),
-    )
-    .transform((v) => v ?? null),
-  agency_store_id: z
-    .preprocess(
-      (v) => (typeof v === 'string' && v.trim() === '' ? null : v?.toString().trim()),
-      z.string().min(1).max(64).nullable().optional(),
-    )
-    .transform((v) => v ?? null),
+  ...tenantContactShape,
   public_slug: z
     .preprocess(
       (v) =>

@@ -1,0 +1,169 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
+import { requireSuperAdmin } from '@/lib/supabase/guards'
+import { logAudit } from '@/lib/audit'
+import { tenantContactShape } from '@/lib/validations/tenant-profile'
+import { moduleOffBlockers, type ModuleKey } from '@/lib/admin/tenants-server'
+
+/**
+ * Admin → Tenants → one store (Eddy, 2026-12-04, modeled on Luna Azul's
+ * agency page). Superadmin only; every change is audited on the store.
+ *
+ * Not edited here on purpose:
+ *  - jurisdiction + timezone: Settings → Compliance, where the shop's own
+ *    periods are checked against the state (one write path, rule 18);
+ *  - tenant_type / parent_tenant_id: only tenant_convert_to_chain (rule 51);
+ *  - store type: setTenantStoreTypeAction (menu/actions.ts, rule 52);
+ *  - the plan: Admin → Billing (setTenantPlanAction).
+ */
+
+const profileSchema = z.object({
+  ...tenantContactShape,
+  notes: z
+    .preprocess((v) => (typeof v === 'string' && v.trim() === '' ? null : v), z.string().max(2000).nullable().optional())
+    .transform((v) => v ?? null),
+})
+
+export type TenantProfileState = { ok?: boolean; error?: 'not_found' | 'failed'; fieldErrors?: Record<string, string> }
+
+export async function saveTenantProfileAction(tenantId: string, formData: FormData): Promise<TenantProfileState> {
+  const { admin, userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(tenantId).success) return { error: 'not_found' }
+  const parsed = profileSchema.safeParse(Object.fromEntries([...Object.keys(profileSchema.shape)].map((k) => [k, formData.get(k)])))
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {}
+    for (const i of parsed.error.issues) if (i.path[0]) fieldErrors[String(i.path[0])] = 'invalid'
+    return { fieldErrors }
+  }
+  const v = parsed.data
+  const { data: before } = await admin.from('tenants').select('id, name, dba, email, phone, address, city, state, zip, agency_store_id, notes').eq('id', tenantId).maybeSingle()
+  if (!before) return { error: 'not_found' }
+  const { error } = await admin
+    .from('tenants')
+    .update({ ...v, updated_at: new Date().toISOString() })
+    .eq('id', tenantId)
+  if (error) {
+    console.error('[admin.tenant] profile', error.message)
+    return { error: 'failed' }
+  }
+  const changed = (Object.keys(v) as Array<keyof typeof v>).filter((k) => (before[k] ?? null) !== (v[k] ?? null))
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'tenants',
+    recordId: tenantId,
+    changes: { via: 'admin', fields_changed: changed, name: v.name },
+  })
+  revalidatePath(`/admin/tenants/${tenantId}`)
+  revalidatePath('/admin/tenants')
+  return { ok: true }
+}
+
+export type TenantModulesResult =
+  | { ok: true }
+  | { ok: false; error: 'not_found' | 'failed' }
+  | { ok: false; error: 'module_in_use'; blockers: Partial<Record<ModuleKey, number>> }
+
+/**
+ * The store's modules (has_pawn / has_repair / has_retail / has_firearms)
+ * and whether it shares anonymous numbers with market data (rule 36).
+ * Turning a module OFF is refused while it still holds open business
+ * (moduleOffBlockers): open pawn tickets, open repair tickets, active
+ * layaways, firearms on the gun log.
+ */
+export async function saveTenantModulesAction(
+  tenantId: string,
+  input: Record<ModuleKey | 'share_market_data', boolean>,
+): Promise<TenantModulesResult> {
+  const { admin, userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(tenantId).success) return { ok: false, error: 'not_found' }
+  const parsed = z
+    .object({ has_pawn: z.boolean(), has_repair: z.boolean(), has_retail: z.boolean(), has_firearms: z.boolean(), share_market_data: z.boolean() })
+    .safeParse(input)
+  if (!parsed.success) return { ok: false, error: 'failed' }
+  const v = parsed.data
+  const { data: before } = await admin
+    .from('tenants')
+    .select('has_pawn, has_repair, has_retail, has_firearms, share_market_data')
+    .eq('id', tenantId)
+    .maybeSingle()
+  if (!before) return { ok: false, error: 'not_found' }
+
+  const off = (['has_pawn', 'has_repair', 'has_retail', 'has_firearms'] as const).filter((k) => before[k] && !v[k])
+  if (off.length) {
+    let blockers: Partial<Record<ModuleKey, number>>
+    try {
+      blockers = await moduleOffBlockers(tenantId, off)
+    } catch (e) {
+      console.error('[admin.tenant] module check', e instanceof Error ? e.message : e)
+      return { ok: false, error: 'failed' }
+    }
+    if (Object.keys(blockers).length) return { ok: false, error: 'module_in_use', blockers }
+  }
+
+  const { error } = await admin.from('tenants').update({ ...v, updated_at: new Date().toISOString() }).eq('id', tenantId)
+  if (error) {
+    console.error('[admin.tenant] modules', error.message)
+    return { ok: false, error: 'failed' }
+  }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'tenants',
+    recordId: tenantId,
+    changes: { via: 'admin', modules_before: before, modules_after: v },
+  })
+  revalidatePath(`/admin/tenants/${tenantId}`)
+  revalidatePath('/admin/tenants')
+  return { ok: true }
+}
+
+export type TenantActiveResult = { ok: true } | { ok: false; error: 'not_found' | 'name_mismatch' | 'has_active_branches' | 'failed' }
+
+/**
+ * Enable / disable a store. Disabled = nobody signs in to it (memberships of
+ * an inactive tenant are not resolved, lib/supabase/tenant-role). Disabling
+ * asks for the store's name typed back. A chain HQ is disabled only after
+ * its branches (its chain admins reach them through it).
+ */
+export async function setTenantActiveAction(tenantId: string, active: boolean, typedName: string): Promise<TenantActiveResult> {
+  const { admin, userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(tenantId).success || typeof active !== 'boolean') return { ok: false, error: 'not_found' }
+  const { data: t } = await admin.from('tenants').select('id, name, dba, tenant_type, is_active').eq('id', tenantId).maybeSingle()
+  if (!t) return { ok: false, error: 'not_found' }
+  if (t.is_active === active) return { ok: true }
+  if (!active) {
+    const typed = String(typedName ?? '').trim().toLowerCase()
+    const names = [t.name, t.dba].filter((n): n is string => !!n?.trim()).map((n) => n.trim().toLowerCase())
+    if (!names.includes(typed)) return { ok: false, error: 'name_mismatch' }
+    if (t.tenant_type === 'chain_hq') {
+      const { count, error } = await admin
+        .from('tenants')
+        .select('id', { count: 'exact', head: true })
+        .eq('parent_tenant_id', tenantId)
+        .eq('is_active', true)
+      if (error) return { ok: false, error: 'failed' }
+      if ((count ?? 0) > 0) return { ok: false, error: 'has_active_branches' }
+    }
+  }
+  const { error } = await admin.from('tenants').update({ is_active: active, updated_at: new Date().toISOString() }).eq('id', tenantId)
+  if (error) {
+    console.error('[admin.tenant] active', error.message)
+    return { ok: false, error: 'failed' }
+  }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'tenant_active_change',
+    tableName: 'tenants',
+    recordId: tenantId,
+    changes: { via: 'admin', is_active: active },
+  })
+  revalidatePath(`/admin/tenants/${tenantId}`)
+  revalidatePath('/admin/tenants')
+  return { ok: true }
+}
