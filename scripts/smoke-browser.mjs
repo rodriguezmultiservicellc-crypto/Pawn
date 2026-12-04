@@ -173,6 +173,8 @@ const ROUTES = [
   ['admin tenant modules', `/admin/tenants/${tenantId}?tab=modules`],
   ['admin tenant chain', `/admin/tenants/${tenantId}?tab=chain`],
   ['admin tenant billing', `/admin/tenants/${tenantId}?tab=billing`],
+  ['admin tenant data', `/admin/tenants/${tenantId}?tab=data`],
+  ['settings data export', '/settings/data'],
   ['reports hub', '/reports'],
   ['police report', '/reports/police-report'],
   ['daily register', '/reports/daily-register'],

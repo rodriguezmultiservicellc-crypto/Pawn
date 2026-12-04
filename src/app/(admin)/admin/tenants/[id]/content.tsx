@@ -11,11 +11,13 @@ import { switchTenantAction } from '@/lib/tenant-switch-action'
 import { Footer, Modal } from '@/components/pos/Modal'
 import type { AdminTenantDetail, ModuleKey } from '@/lib/admin/tenants-server'
 import { TENANT_CONTACT_FIELDS } from '@/lib/validations/tenant-profile'
-import { deleteTenantAction, restoreTenantAction, saveTenantModulesAction, saveTenantProfileAction, setTenantActiveAction } from './actions'
+import { ExportJobsPanel } from '@/components/data-export/ExportJobsPanel'
+import type { ExportJob } from '@/lib/data-export/server'
+import { adminExportDownloadAction, adminRequestExportAction, deleteTenantAction, restoreTenantAction, saveTenantModulesAction, saveTenantProfileAction, setTenantActiveAction } from './actions'
 import { setTenantStoreTypeAction } from './menu/actions'
 import { convertToChainAction, copySetupAction } from '../convert-actions'
 
-export type TenantPageTab = 'store' | 'modules' | 'chain' | 'billing'
+export type TenantPageTab = 'store' | 'modules' | 'chain' | 'billing' | 'data'
 
 const MODULES: ModuleKey[] = ['has_pawn', 'has_repair', 'has_retail', 'has_firearms']
 const inputCls =
@@ -26,10 +28,13 @@ export default function TenantDetailContent({
   detail,
   tab,
   appUrl,
+  exports,
 }: {
   detail: AdminTenantDetail
   tab: TenantPageTab
   appUrl: string
+  /** This store's data exports (patches/0201), loaded on the Data tab. */
+  exports: ExportJob[]
 }) {
   const { t } = useI18n()
   const tt = t.admin.tenants
@@ -111,6 +116,7 @@ export default function TenantDetailContent({
     { key: 'modules', label: tp.tabs.modules },
     { key: 'chain', label: tp.tabs.chain },
     { key: 'billing', label: tp.tabs.billing },
+    { key: 'data', label: tp.tabs.data },
   ]
 
   return (
@@ -236,6 +242,17 @@ export default function TenantDetailContent({
           {tab === 'modules' ? <ModulesCard detail={d} /> : null}
           {tab === 'chain' ? <ChainCard detail={d} /> : null}
           {tab === 'billing' ? <BillingCard detail={d} /> : null}
+          {tab === 'data' ? (
+            <div className="rounded-xl border border-border bg-card p-5">
+              <h2 className="mb-1 font-semibold text-navy">{t.dataExport.title}</h2>
+              <p className="mb-4 text-sm text-text-secondary">{tp.dataIntro}</p>
+              <ExportJobsPanel
+                jobs={exports}
+                onRequest={() => adminRequestExportAction(tn.id)}
+                onDownload={(jobId) => adminExportDownloadAction(tn.id, jobId)}
+              />
+            </div>
+          ) : null}
         </div>
 
         <aside className="space-y-4">

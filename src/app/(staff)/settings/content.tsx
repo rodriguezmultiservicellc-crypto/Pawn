@@ -29,6 +29,7 @@ import {
   Bank,
   Hash,
   UserGear,
+  DownloadSimple,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { useCan } from '@/lib/permissions/context'
@@ -441,6 +442,17 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
             }
           />
         )}
+
+        {isOwner ? (
+          <Card
+            href="/settings/data"
+            icon={<DownloadSimple size={20} weight="regular" />}
+            title={t.dataExport.title}
+            description={t.dataExport.hubDescription}
+            status="configured"
+            statusDetail={t.dataExport.hubDetail}
+          />
+        ) : null}
 
         {isOwner && (
           <Card

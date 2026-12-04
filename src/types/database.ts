@@ -2688,6 +2688,70 @@ export type Database = {
           },
         ]
       }
+      data_export_jobs: {
+        Row: {
+          completed_at: string | null
+          error: string | null
+          file_count: number | null
+          file_path: string | null
+          file_size_bytes: number | null
+          id: string
+          reason: string
+          requested_at: string
+          requested_by: string | null
+          row_count: number | null
+          started_at: string | null
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          error?: string | null
+          file_count?: number | null
+          file_path?: string | null
+          file_size_bytes?: number | null
+          id?: string
+          reason: string
+          requested_at?: string
+          requested_by?: string | null
+          row_count?: number | null
+          started_at?: string | null
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          error?: string | null
+          file_count?: number | null
+          file_path?: string | null
+          file_size_bytes?: number | null
+          id?: string
+          reason?: string
+          requested_at?: string
+          requested_by?: string | null
+          row_count?: number | null
+          started_at?: string | null
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_export_jobs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "data_export_jobs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ebay_listing_events: {
         Row: {
           created_at: string
@@ -11520,6 +11584,21 @@ export type Database = {
           p_tenant_id: string
         }
         Returns: string
+      }
+      data_export_page: {
+        Args: {
+          p_limit: number
+          p_offset: number
+          p_table: string
+          p_tenant_id: string
+        }
+        Returns: Json[]
+      }
+      data_export_tables: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          table_name: string
+        }[]
       }
       delete_tenant_cascade: {
         Args: { p_tenant_id: string }

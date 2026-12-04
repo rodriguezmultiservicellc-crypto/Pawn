@@ -2,12 +2,16 @@ import { notFound } from 'next/navigation'
 import { z } from 'zod'
 import { requireSuperAdmin } from '@/lib/supabase/guards'
 import { loadAdminTenantDetail } from '@/lib/admin/tenants-server'
+import { listExports } from '@/lib/data-export/server'
 import TenantDetailContent, { type TenantPageTab } from './content'
 
 type Params = Promise<{ id: string }>
 type SearchParams = Promise<{ tab?: string }>
 
-const TABS: readonly TenantPageTab[] = ['store', 'modules', 'chain', 'billing']
+const TABS: readonly TenantPageTab[] = ['store', 'modules', 'chain', 'billing', 'data']
+
+/** An export started from the Data tab is built after the request (after()). */
+export const maxDuration = 300
 
 /**
  * /admin/tenants/<id> — one store (Eddy, 2026-12-04, modeled on Luna Azul's
@@ -23,5 +27,6 @@ export default async function AdminTenantPage(props: { params: Params; searchPar
   if (!detail) notFound()
   const raw = (await props.searchParams).tab
   const tab: TenantPageTab = (TABS as readonly string[]).includes(raw ?? '') ? (raw as TenantPageTab) : 'store'
-  return <TenantDetailContent detail={detail} tab={tab} appUrl={process.env.NEXT_PUBLIC_APP_URL ?? ''} />
+  const exports = tab === 'data' ? await listExports(id) : []
+  return <TenantDetailContent detail={detail} tab={tab} appUrl={process.env.NEXT_PUBLIC_APP_URL ?? ''} exports={exports} />
 }

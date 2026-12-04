@@ -76,6 +76,10 @@
     {
       "path": "/api/cron/sync-laser-orders",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/data-exports",
+      "schedule": "*/10 * * * *"
     }
   ]
 }

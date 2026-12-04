@@ -6,6 +6,8 @@ import { requireSuperAdmin } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { tenantContactShape } from '@/lib/validations/tenant-profile'
 import { moduleOffBlockers, type ModuleKey } from '@/lib/admin/tenants-server'
+import { after } from 'next/server'
+import { exportDownloadUrl, queueExport, runExport } from '@/lib/data-export/server'
 
 /**
  * Admin → Tenants → one store (Eddy, 2026-12-04, modeled on Luna Azul's
@@ -234,7 +236,52 @@ export async function setTenantActiveAction(tenantId: string, active: boolean, t
     recordId: tenantId,
     changes: { via: 'admin', is_active: active },
   })
+  // A closed store's data belongs to the store (patches/0201): its export is
+  // made right away, for the superadmin to hand to the owner (who can no
+  // longer sign in). An HQ holds no shop data.
+  if (!active && t.tenant_type !== 'chain_hq') await queueStoreExport(tenantId, userId)
   revalidatePath(`/admin/tenants/${tenantId}`)
   revalidatePath('/admin/tenants')
   return { ok: true }
+}
+
+async function queueStoreExport(tenantId: string, userId: string) {
+  try {
+    const job = await queueExport(tenantId, 'store_closed', userId)
+    if (job.existing) return
+    await logAudit({ tenantId, userId, action: 'data_export_requested', tableName: 'data_export_jobs', recordId: job.jobId, changes: { reason: 'store_closed', via: 'admin' } })
+    after(() => runExport(job.jobId))
+  } catch (e) {
+    // Not fatal for the disable: the admin can press "Prepare a new export"
+    // on the store's Data tab.
+    console.error('[admin.tenant] export not queued', e instanceof Error ? e.message : e)
+  }
+}
+
+/** Data tab: make an export of this store now (superadmin). */
+export async function adminRequestExportAction(tenantId: string): Promise<{ ok: true; existing: boolean } | { ok: false }> {
+  const { userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(tenantId).success) return { ok: false }
+  try {
+    const job = await queueExport(tenantId, 'owner_request', userId)
+    if (!job.existing) {
+      await logAudit({ tenantId, userId, action: 'data_export_requested', tableName: 'data_export_jobs', recordId: job.jobId, changes: { reason: 'owner_request', via: 'admin' } })
+      after(() => runExport(job.jobId))
+    }
+    revalidatePath('/admin/tenants/' + tenantId)
+    return { ok: true, existing: job.existing }
+  } catch (e) {
+    console.error('[admin.tenant] export', e instanceof Error ? e.message : e)
+    return { ok: false }
+  }
+}
+
+/** Data tab: a 1-hour link to one finished export of this store (superadmin). */
+export async function adminExportDownloadAction(tenantId: string, jobId: string): Promise<{ ok: true; url: string } | { ok: false }> {
+  const { userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(tenantId).success) return { ok: false }
+  const url = await exportDownloadUrl(tenantId, String(jobId ?? ''))
+  if (!url) return { ok: false }
+  await logAudit({ tenantId, userId, action: 'data_export_downloaded', tableName: 'data_export_jobs', recordId: jobId, changes: { via: 'admin' } })
+  return { ok: true, url }
 }

@@ -1375,6 +1375,31 @@ Never kill node processes by image name — always by PID.
       with `ctx.can` / `useCan`, and the report back to Eddy names the
       permission and who has it by default. No new action ships without one.
 
+57. **The store's data belongs to the store** (patches/0201-0202; Eddy,
+    2026-12-04, modeled on Luna Azul's Settings → Data — but NOTHING is ever
+    purged here, rules 2 / 13). Settings → Data (owner / chain_admin, not a
+    permission key) makes ONE ZIP of everything: a CSV per table and every
+    file, built by `src/lib/data-export/` (`runExport`, started with
+    `after()`, the cron `/api/cron/data-exports` every 10 min as backstop:
+    fails a run stuck > 20 min, runs the oldest queued). Disabling a store
+    (Admin) queues one (`store_closed`); the superadmin downloads it on the
+    store's Data tab and hands it over.
+    - The tables come from `data_export_tables()` (every public table with
+      tenant_id — a new table is exported without being listed), paged by
+      `data_export_page()` in its primary key order, 1,000 rows a page (the
+      API cap: a bigger page looks short and stops the table at 1,000 —
+      the 2026-12-04 bug). Files: every bucket under `<tenant>/` but
+      `data-exports`.
+    - Left out (`spec.ts`, tested): `EXCLUDED_TABLES` (secrets, PINs, Sol
+      Pawn's billing, public-link tokens, the jobs) and secret-looking
+      columns + the settings logins of outside services. A new secret table
+      or column goes on that list in the same change.
+    - One open job per store (unique index); `data_export_jobs` RLS on, NO
+      policy; private bucket `data-exports`; download = 1-hour signed URL made
+      on click, audited (`data_export_downloaded`).
+    - Eddy's Jewelers' full export: ~161k records, ~13 MB, ~93 s. Vercel
+      gives it 300 s — when a shop grows past that, split the job.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

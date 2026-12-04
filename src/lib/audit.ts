@@ -116,6 +116,8 @@ export type AuditAction =
   | 'tenant_active_change'
   | 'tenant_deleted'
   | 'tenant_restored'
+  | 'data_export_requested'
+  | 'data_export_downloaded'
   // Stripe Connect per-tenant onboarding (patches/0069)
   | 'stripe_connect_account_create'
   | 'stripe_connect_status_sync'
