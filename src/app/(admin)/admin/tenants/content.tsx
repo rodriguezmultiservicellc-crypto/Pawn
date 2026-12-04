@@ -49,7 +49,8 @@ export default function TenantsContent({
   const subStatus = t.adminDash.subStatus as Record<string, string>
   const [search, setSearch] = useState('')
   const [active, setActive] = useState<ActiveFilter>('all')
-  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  // Chains start OPEN (every store in sight); the arrow folds one away.
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [pendingTenantId, setPendingTenantId] = useState<string | null>(null)
   const [openError, setOpenError] = useState<string | null>(null)
 
@@ -57,9 +58,9 @@ export default function TenantsContent({
   const shown = filterTenants(rows, { tab, search, active })
   const entries = groupChains(rows, shown)
   // A search opens every folder, so a matching branch is never hidden.
-  const isOpen = (id: string) => search.trim() !== '' || expanded.has(id)
+  const isOpen = (id: string) => search.trim() !== '' || !collapsed.has(id)
   const toggle = (id: string) =>
-    setExpanded((prev) => {
+    setCollapsed((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
       else next.add(id)
