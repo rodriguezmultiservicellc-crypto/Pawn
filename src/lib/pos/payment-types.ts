@@ -14,6 +14,9 @@
  *   transfer  money sent to the shop's account (Zelle, Cash App, Venmo…)
  *   other     anything else (financing companies, gift cards…)
  *
+ * Every shop starts with Zelle, Cash App and Venmo (seeded by
+ * payment_types_seed() in patches/0196, also for every new shop).
+ *
  * Cash and Card are not types: they are always on the counter (the card
  * READER is its own button). Store credit and layaway credit are never a
  * type (rule 19, 0193).
@@ -28,13 +31,6 @@ export function isPaymentTypeBase(v: unknown): v is PaymentTypeBase {
 
 export const PAYMENT_TYPE_NAME_MAX = 40
 export const PAYMENT_REFERENCE_MAX = 80
-
-/** What every shop starts with (patches/0196 seeds them). */
-export const DEFAULT_PAYMENT_TYPES: ReadonlyArray<{ name: string; base: PaymentTypeBase; askReference: boolean }> = [
-  { name: 'Zelle', base: 'transfer', askReference: true },
-  { name: 'Cash App', base: 'transfer', askReference: true },
-  { name: 'Venmo', base: 'transfer', askReference: true },
-]
 
 export type PaymentType = {
   id: string

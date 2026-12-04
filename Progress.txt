@@ -60,77 +60,94 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 97 (2026-12-02 evening -> 2026-12-03 ~14:30 ET),
-                  items 827-840.
+  Last session:   Session 98 (2026-12-03 afternoon -> 2026-12-04 ~11:00 ET),
+                  items 841-855.
   Context budget: high (start fresh).
-  Last worked on: CUTOVER DAY at Eddy's Jewelers (xPawn -> Sol Pawn,
-                  LeadsOnline Production) + roles & permissions + layaway
-                  cancel-and-move.
+  Last worked on: split payments + the shop's payment types (patches/0196),
+                  username / PIN sign-in (0195), Sessions page, Stripe
+                  financials.
 
-  WHAT SESSION 97 SHIPPED (details: history log items 827-840):
-    - Registers: one drawer per register (POS + Pawn), Lightspeed-style
-      close, printed close (patches/0189, rule 24).
-    - Envelope number on repairs + required on layaways (patches/0188).
-    - LeadsOnline PRODUCTION for the real shop (store 83403); xPawn's missed
-      tickets 15665 + 15666 reported late and ACCEPTED (patches/0190,
-      Settings > LeadsOnline > "Report tickets the old system missed");
-      8 No Transactions days sent.
-    - Sale history Payment column; New sale magnifier (item details popup);
-      tax-exempt reason beside its checkbox.
-    - ROLES & PERMISSIONS (patches/0191, rule 56): Settings > Roles (role
-      tree), Team > "What they can do" (per-person extras); ~150 role checks
-      now permission keys.
-    - Team: add a member by hand with a first password.
-    - Layaway: cancel one and MOVE its payments to another of the customer's
-      layaways, with a fee (patches/0192-0193, rule 47).
-    - RULE: every new feature names its permission (CLAUDE.md rule 56 +
-      STANDING FACTS below).
-    Migrations 0188-0193 APPLIED (dry-run first). No RLS policy touched.
-    main == feature/sol-pawn-brief. Nothing is half-built.
+  WHAT SESSION 98 SHIPPED (details: history log items 841-855):
+    - Reports > Stripe deposits (Lightspeed Payments style): balance,
+      deposits by day, transactions linked to sale / ticket / layaway, not
+      deposited yet by day, amount / fee / net totals + fee %. Permission
+      reports.stripe (owner only by default).
+    - Pawn list: free time on several tickets of one customer at once
+      (pawn.free_time).
+    - A voided layaway payment no longer prints on receipts / sale page.
+    - Data: TEST-shop PT-015673 (duplicate of xPawn 15665) and PT-015667
+      (test) VOIDED; 15665 / 15666 at the real shop checked, fine.
+    - /pos is now /sessions ("Sessions" menu link): registers open/close +
+      today's sales, layaway payments, pawns. POS and Inventory are menu
+      headings now (patches/0194 renamed saved '/pos' keys).
+    - Sign in with a USERNAME or email; username-only clerks (no email);
+      "Switch clerk" by PIN on a counter computer, per shop, owner turns it
+      on on Team (patches/0195). First sign-in opens the person's first
+      shop (no more /no-tenant for new clerks).
+    - SPLIT PAYMENTS + PAYMENT TYPES (patches/0196): Settings > Payment types
+      (Zelle / Cash App / Venmo seeded, own types riding on a base method,
+      settings.payment_types = owner / chain admin / manager); Split on New
+      sale (rest on the card reader), layaway payment (one or split, types,
+      card slip), repair pickup (one or split). Type + reference printed on
+      receipts and shown on sale / layaway pages. Layaway card payments now
+      carry card_entry -> counted on the register close's Card line.
+    Migrations 0194-0196 APPLIED (0195 + 0196 dry-run first). No RLS policy
+    touched. main == feature/sol-pawn-brief.
 
-  HOW IT WAS VERIFIED: tsc clean, eslint clean, vitest green, next build
-    exit 0 before each push. Live: LeadsOnline accepted 15665 + 15666 in
-    Production (Eddy saw both). NOT tried live yet: Settings > Roles, Team >
-    "What they can do", add member by hand, layaway cancel-and-move, the
-    item magnifier, the register close with two registers.
+  HOW IT WAS VERIFIED: tsc, eslint, vitest, next build before each push.
+    0195 / 0196 dry runs (rolled back) passed every assert. LIVE (Playwright,
+    throwaway users in the TEST shop): username sign-in, wrong password,
+    wrong PIN, PIN switch to another clerk - all passed. A live smoke of the
+    payment screens was RUNNING at save time (scratchpad e2e-pay.cjs; its
+    log e2e-pay.log) - result not seen. NOT tried live: a real split sale,
+    split layaway payment, split repair pickup, rest-on-reader, Settings >
+    Payment types edits, the Stripe pages with a real payout.
 
   ACTIVE FILE(S):
-    - src/lib/permissions/catalog.ts, effective.ts, server.ts, context.tsx,
-      roles-server.ts; src/lib/supabase/guards.ts (requirePermission)
-    - src/app/(staff)/settings/roles/*, src/app/(staff)/team/*
-    - src/components/pos/CancelLayawayDialog.tsx, src/lib/pos/layaway-move.ts,
-      src/app/(staff)/pos/layaways/[id]/{actions.ts,page.tsx,content.tsx}
-    - src/lib/leadsonline/late-report.ts, late-report-plan.ts
+    - patches/0196-payment-types-split.sql
+    - src/lib/pos/{split-payment,tenders,payment-types,payment-types-server,money,money-types}.ts
+    - src/components/pos/{TenderSplitPanel,LayawayPaymentDialog,Cart,CardChargeDialog}.tsx
+    - src/components/repair/RecordPickupDialog.tsx
+    - src/app/(staff)/pos/sales/new/{actions,reader-actions,form,page}.tsx
+    - src/app/(staff)/pos/layaways/[id]/*, src/app/(staff)/repair/[id]/*
+    - src/app/(staff)/settings/payment-types/*
 
   RESUME POINT:
-    Ask Eddy for the cutover follow-ups first: (1) the FINAL xPawn import
-    with today's files (Settings > Import > xPawn) — any pawn written in
-    xPawn 12/2-12/3 must be reported (Settings > LeadsOnline > late report,
-    after checking the LeadsOnline site); (2) if 12/2 had no pawns, mark it
-    No Transactions; (3) xPawn buys since 11/17 (Sol Pawn cannot report old
-    buys); (4) set the buy counter above xPawn's last buy (Settings > Ticket
-    numbers, now BT-021668). Then the live tries: Settings > Roles (make a
-    role, assign it), Team extras, add member by hand, cancel-and-move on a
-    TEST-shop layaway.
+    Try split payments live in the TEST shop (open register 9d31a39f): a
+    New sale paid Cash + Zelle (with reference) + Card machine; a layaway
+    payment in Split mode with "rest on the card reader"; a repair pickup
+    split. Check the receipt shows "Zelle #ref", and the register close
+    counts the Zelle under Transfer and the card-machine slip under Card.
+    Then the cutover follow-ups still open from Session 97 (final xPawn
+    import, xPawn buys, buy counter) and the React #418 warning (see OPEN).
 
   OPEN / WAITING FOR EDDY:
-    1. Cutover follow-ups above + xPawn's own LeadsOnline upload OFF +
+    1. Session 97 cutover follow-ups: final xPawn import (any pawn written in
+       xPawn 12/2-12/3 -> late report after checking the LeadsOnline site),
+       12/2 No Transactions if no pawns, xPawn buys since 11/17, buy counter
+       above xPawn's last buy, xPawn's own upload OFF,
        hold_imported_loan_messages off when ready.
-    2. May-June 2026: 19 candidate tickets to look up on the LeadsOnline
-       site (were they ever uploaded?) before any late report.
-    3. L-000010 + L-000029: two $1.00 "card machine" payments recorded with
-       NO card charged (Session 96) — void the visit?
-    4. Twilio: Luna Azul's account still on the real shop TEMPORARILY (rule
-       17 OPEN EXCEPTION); A2P draft from Session 96 (scratchpad path in
-       the history log item 820 / old OPEN 2 — copy it somewhere durable).
-    5. The Lightspeed reader stays on Lightspeed; Luna Azul must drop the
-       RMS reader (its lane).
-    6. Change the secrets readable until 0177 + the Twilio token.
-    7. RLS write policies on loans / loan_events / inventory_items (rule 1,
-       needs Eddy) — permissions now gate the APP, not the API.
-    8. Layaway 9701: record Eddy's $100 cash in Lightspeed too.
-    9. scripts/tmp-late/ (untracked, the late-report scratch scripts) — can
-       be deleted.
+    2. Split / types NOT done yet (old single-method path): layaway DOWN
+       payment, layaway Pay together, the sale page's Add payment dialog.
+       Pay together "card" at the counter (no reader, no slip) is still not
+       counted on the register close's Card line.
+    3. React #418 (hydration text mismatch) seen on a staff page during the
+       live login test (dashboard or the top bar). Harmless; find it.
+    4. Leftover banned test account 4f53f9d1 (E2E Clerk B): cannot be deleted
+       (its clerk_switch audit row); banned, no shop, no username.
+    5. Supabase auth rate limits are per IP: username sign-in and PIN switch
+       run from Vercel's IPs (token 150 / 5 min, verify 30 / 5 min). Fine
+       now; raise in the auth config if many shops use the PIN switch.
+    6. May-June 2026: 19 candidate tickets to look up on the LeadsOnline
+       site before any late report.
+    7. L-000010 + L-000029: two $1.00 "card machine" payments with NO card
+       charged (Session 96) - void the visit?
+    8. Twilio: Luna Azul's account still on the real shop TEMPORARILY (rule
+       17 OPEN EXCEPTION).
+    9. Change the secrets readable until 0177 + the Twilio token.
+    10. RLS write policies on loans / loan_events / inventory_items (rule 1,
+        needs Eddy).
+    11. scripts/tmp-late/ (untracked) - can be deleted.
     The rest is in PENDING.
 
 
@@ -153,6 +170,20 @@ OPERATION IN FLIGHT: none
        sensible defaults + EN/ES labels. Check it with requirePermission on
        the server, hide the button with ctx.can / useCan, and tell Eddy
        which permission it is and who has it by default.
+    !! PAYMENT TYPES RIDE ON A BASE METHOD (patches/0196). A shop's type
+       (Zelle…) is a NAME on sale_payments / layaway_payments /
+       repair_ticket_events.payment_type_id; every sum still reads
+       payment_method (Zelle = 'transfer'). A payment of several tenders is
+       booked ONLY by sale_add_tenders / layaway_add_tenders (one
+       transaction, the normal single-payment function per line); the screen
+       and the server both plan it with planSplit (cash over the balance is
+       change, never stored). Never write a second way.
+    !! SIGN-IN: username OR email (profiles.username, global, unique);
+       username-only accounts have a <uuid>@staff.solpawn.invalid email and
+       only the owner sets their password. Switch clerk = staff_pin_match
+       (per shop PIN, bcrypt, 5 wrong / 10 min lock) + a server-made
+       magic-link session. The owner never edits a username / password of a
+       person who belongs to another shop (onlyMemberHere).
     !! THE REAL SHOP is 9ada0b10 "Eddy's Jewelers Corp."; 1abc8070 is the
        TEST shop (keeps all history, stays on Sandbox 57434).
     !! TWILIO: Luna Azul's Twilio creds are still in the TEST shop only
@@ -1635,11 +1666,94 @@ sessions are there.)
        compliance_log has event_type; tenant_counters = counter_name /
        last_value.
 
+--- Session 98 (2026-12-03 -> 2026-12-04) — Stripe financials; free time on several tickets; Sessions page; username + PIN sign-in; split payments + payment types ---
+
+  841. STRIPE DEPOSITS & TRANSACTIONS (ae1a7a1, 0edeaf8, ee28956)
+       /reports/stripe (Lightspeed Payments style) from the shop's own Stripe
+       account (own_key or Connect; platform refused): balance, deposits by
+       day (sales, refunds, fees, fee %, deposit, bank) + one deposit's CSV,
+       transactions linked to their sale / ticket / layaway
+       (linkPaymentIntents), "not deposited yet" by shop day, range totals
+       (amount / fee / net, fee % of what was charged). Pure math in
+       src/lib/stripe/financials.ts (tested); live: $704.02 pending matched
+       Stripe. Permission reports.stripe (since 2, owner only by default).
+  842. [BUG] EMBED AMBIGUOUS AFTER 0193 (0edeaf8)
+       layaway_payments.moved_layaway_id made a 2nd FK to layaways: every
+       embed must say layaways!layaway_id / layaway_payments!layaway_id.
+       Fixed in the Stripe page, the layaway "paid with" line and the
+       customer portal layaway page (which was broken).
+  843. [BUG] VOIDED LAYAWAY PAYMENT STILL PRINTED (14df383)
+       Root cause: a void reverses only the layaway_payments copy; its
+       sale_payments twin stayed. withoutVoidedLayawayPayments (matched by
+       moment + cents + method, tested) used by receipts, the sale page and
+       the sale history Payment column. Drawer cash unchanged.
+  844. PAWN LIST: FREE TIME ON SEVERAL TICKETS (762845c)
+       Select one customer's tickets -> "Free time (n)": same length on
+       each, every ticket priced first (planTicketFreeTime), then written
+       (commitTicketFreeTime, src/lib/pawn/free-time-server.ts, shared with
+       the ticket page). Permission pawn.free_time.
+  845. DATA: TEST-SHOP DUPLICATES VOIDED (no code)
+       PT-015673 (Luis Perez, $200, 11/30) was the same pawn as xPawn 15665
+       already at the real shop -> voided in the TEST shop, not moved (a move
+       would double the loan and the police report). PT-015667 (test) voided.
+       Both by SQL replaying voidLoanAction (status, void event, audit).
+  846. SESSIONS PAGE (patches/0194, f8bb289)
+       /pos -> /sessions (old links redirect): registers + today's sales,
+       layaway payments, pawns (shop's day). Own menu link "Sessions"
+       (retail OR pawn); POS is a heading ('#pos'); 0194 renamed saved
+       '/pos' menu keys. revalidatePath('/pos') -> '/sessions' everywhere.
+  847. MENU: INVENTORY IS A HEADING (5ed415e)
+       The top Inventory row only opens / closes; "View inventory" is the
+       link and shows in the collapsed rail too.
+  848. USERNAME + PIN SIGN-IN (patches/0195, 7ab1e8f)
+       profiles.username; login box "Email or username" (username ->
+       signInWithUsernameAction looks the email up server-side, generic
+       error). Team: add a member "Username (no email)", per-member Sign-in
+       dialog (username, PIN, password for username-only), shop switch
+       "Switch clerk with a PIN" (owner). Top bar: "My sign-in" (own
+       username + PIN) and "Switch clerk". staff_pins / staff_pin_attempts
+       RLS on no policy; staff_pin_set / staff_pin_match service-role only.
+  849. [BUG] NEW CLERKS LANDED ON /no-tenant (d7c5923)
+       Root cause: no active-shop cookie and no profiles.tenant_id on a
+       member added from Team. getCtx + the proxy fall back to the first
+       active membership (firstMembershipTenant); invites set the home shop.
+  850. LIVE E2E (Playwright, throwaway users, TEST shop)
+       Username sign-in, wrong password, wrong PIN, PIN switch: passed.
+       Clerk B could not be deleted (its audit row): banned, unlinked.
+  851. SPLIT PAYMENTS + PAYMENT TYPES (patches/0196, 8ce3e4b)
+       payment_types (seeded Zelle / Cash App / Venmo, trigger for new
+       shops), payment_type_id + payment_reference on the three payment
+       tables (tender_tag trigger: fills from app.tender_* settings, checks
+       shop + base, write-once). sale_add_tenders / layaway_add_tenders call
+       the existing single-payment functions per line in one transaction.
+       Pure: planSplit (split-payment.ts), planTenders (tenders.ts), both
+       tested. UI: TenderSplitPanel (one panel) in New sale Split (+ rest on
+       reader via CardChargeDialog readerOnly), LayawayPaymentDialog (one /
+       split, types, card slip), RecordPickupDialog (one / split, no slip).
+       Settings > Payment types (settings.payment_types, CATALOG_VERSION 3).
+  852. [BUG] LAYAWAY CARD PAYMENTS NEVER ON THE CARD LINE (0196)
+       Root cause: layaway_add_payment never set card_entry on the
+       sale_payments mirror, and the drawer counts a card only with
+       card_entry. Counter card now needs the slip ('external'); reader
+       bookings go through layaway_add_tenders ('reader'); Pay together on
+       the reader marks 'reader' too. Also: 'transfer' was refused by the POS method schema -> allowed.
+  853. RECEIPTS + PAGES SHOW THE TYPE (8ce3e4b)
+       receiptPaymentLabel (thermal + HTML), PDF, sale and layaway pages:
+       "Zelle #ZL-123".
+  854. SQL LESSON (0196)
+       plpgsql does not promise to stop an AND at the first false: a trigger
+       on several tables must NEST the IF before reading a column only one
+       table has (same as item 840).
+  855. GATE: removed the unused DEFAULT_PAYMENT_TYPES (the SQL seeds them).
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
+    SESSION 98 FIRST — try split payments live in the TEST shop (resume
+    block RESUME POINT), then OPEN 2 (down payment / Pay together / sale
+    page Add payment still single-method), then OPEN 3 (React #418).
     SESSION 97 FIRST — the cutover follow-ups in the resume block's
     RESUME POINT (final xPawn import, 12/2 No Transactions, xPawn buys,
     buy counter), then live tries: Settings > Roles, Team extras, add
