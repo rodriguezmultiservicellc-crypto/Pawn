@@ -68,7 +68,8 @@ export function ExportJobsPanel({
         >
           {working ? d.making : d.request}
         </button>
-        {msg ? <span className={`text-sm ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</span> : null}
+        {/* "Preparing…" only while one is being made; an error stays until the next try. */}
+        {msg && (!msg.ok || working) ? <span className={`text-sm ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</span> : null}
       </div>
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <table className="w-full text-left text-sm">
