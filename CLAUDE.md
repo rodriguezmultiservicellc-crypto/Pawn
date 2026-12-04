@@ -1141,7 +1141,9 @@ Never kill node processes by image name — always by PID.
     - `/all-stores` is for 2+ stores (owner / manager memberships, or
       chain_admin at an HQ = all its active branches; the HQ row is not a
       store). The store list is `loadPortfolioScope(userId)` from the
-      caller's OWN memberships — never the active-store cookie — and only
+      caller's OWN memberships — never the active-store cookie (Eddy,
+      2026-12-04: keep it; a store outside the chain you have open still
+      shows there — don't narrow it to the chain) — and only
       those ids are queried (admin client after that). Each store's
       numbers use ITS timezone and page past 1,000 rows (`loadStoreSnapshot`,
       `src/lib/portfolio/`).
