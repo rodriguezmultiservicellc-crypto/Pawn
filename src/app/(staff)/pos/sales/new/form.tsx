@@ -22,6 +22,7 @@ import type { LayawayTerm } from '@/lib/pos/layaway-terms'
 import { computeCartTotals, taxModeFor, type ShopTax, type TaxExemption } from '@/lib/pos/sales-tax'
 import { Printer } from '@phosphor-icons/react'
 import { PrintReceiptDialog } from '@/components/pos/PrintReceiptDialog'
+import type { PaymentType } from '@/lib/pos/payment-types'
 
 export default function NewSaleForm({
   inventory,
@@ -36,6 +37,7 @@ export default function NewSaleForm({
   canEditLayawayTerms,
   timezone,
   shopTax,
+  paymentTypes,
 }: {
   inventory: InventoryPickRow[]
   initialCustomerId: string | null
@@ -53,6 +55,8 @@ export default function NewSaleForm({
   timezone: string
   /** The shop's sales tax (Settings → Sales tax): total percent + its tax lines. */
   shopTax: ShopTax
+  /** The shop's active payment types (Zelle…, patches/0196): Split. */
+  paymentTypes: PaymentType[]
 }) {
   const { t } = useI18n()
   const router = useRouter()
@@ -64,9 +68,11 @@ export default function NewSaleForm({
     saleId: string
     saleNumber: string | null
     total: number
-    tender: 'cash' | 'card'
+    tender: 'cash' | 'card' | 'split'
     /** Tip added on the card reader, on top of the total. */
     tip?: number
+    /** Cash handed back on a split payment. */
+    change?: number
   } | null>(null)
   const [cartKey, setCartKey] = useState(0)
   // The sale just paid — asks "Print the receipt?" right away.
@@ -144,8 +150,9 @@ export default function NewSaleForm({
     discount: string,
     notes: string,
     exempt: TaxExemption | null,
-    tender: 'cash' | 'card',
+    tender: 'cash' | 'card' | 'split',
     card?: CardSlip,
+    tendersJson?: string,
   ) {
     setError(null)
     setFieldErrors(null)
@@ -164,6 +171,7 @@ export default function NewSaleForm({
       exempt,
     )
     fd.set('tender', tender)
+    if (tender === 'split' && tendersJson) fd.set('tenders', tendersJson)
     if (tender === 'card' && card) {
       fd.set('card_last4', card.last4)
       fd.set('card_brand', card.brand)
@@ -274,6 +282,7 @@ export default function NewSaleForm({
               .replace('{number}', lastSale.saleNumber ?? '')
               .replace('{total}', formatMoney(lastSale.total))}
             {lastSale.tip ? ` ${t.pos.sale.tipCollected.replace('{amount}', formatMoney(lastSale.tip))}` : ''}
+            {lastSale.change ? ` ${t.tenders.changeDue.replace('{amount}', formatMoney(lastSale.change))}` : ''}
           </span>
           <button
             type="button"
@@ -321,10 +330,13 @@ export default function NewSaleForm({
         canAddOutOfStock={canAddOutOfStock}
         reader={reader}
         stripeTestMode={stripeTestMode}
-        onStartReaderCharge={async (customerId, lines, taxRate, discount, notes, exempt) => {
+        paymentTypes={paymentTypes}
+        onStartReaderCharge={async (customerId, lines, taxRate, discount, notes, exempt, tendersJson) => {
           setError(null)
           setLastSale(null)
           const fd = buildFormData('retail', customerId, lines, taxRate, discount, notes, exempt)
+          // Split: the other tenders are booked first; the reader takes the rest.
+          if (tendersJson) fd.set('tenders', tendersJson)
           return startReaderChargeAction(fd)
         }}
         onReaderApproved={(r) => {

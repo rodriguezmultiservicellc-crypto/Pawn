@@ -331,6 +331,17 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
           />
         ) : null}
 
+        {can('settings.payment_types') ? (
+          <Card
+            href="/settings/payment-types"
+            icon={<Wallet size={20} weight="regular" />}
+            title={t.paymentTypes.title}
+            description={t.paymentTypes.hubDescription}
+            status="configured"
+            statusDetail={t.paymentTypes.hubDetail}
+          />
+        ) : null}
+
         {view.modules.retail && can('settings.card_reader') ? (
           <Card
             href="/settings/card-reader"

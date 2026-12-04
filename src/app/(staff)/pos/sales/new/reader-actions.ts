@@ -26,7 +26,8 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
-import { posErrorKey, saleAddPayment } from '@/lib/pos/money'
+import { posErrorKey, saleAddPayment, saleAddTenders } from '@/lib/pos/money'
+import { planTenders } from '@/lib/pos/tenders'
 import { loadShopReader, pollReaderCharge, type ReaderPoll } from '@/lib/pos/reader-server'
 import {
   cancelPaymentIntent,
@@ -53,6 +54,15 @@ export async function startReaderChargeAction(formData: FormData): Promise<Start
   const parsed = parseRetail(formData)
   if (!parsed.ok) return { ok: false, error: parsed.error }
 
+  // Split (patches/0196): other tenders first, the reader takes the rest.
+  // Their shape is checked before the sale is written.
+  const tendersRaw = formData.get('tenders')
+  const split = typeof tendersRaw === 'string' && tendersRaw.trim() !== '' && tendersRaw.trim() !== '[]' ? tendersRaw : null
+  if (split) {
+    const shape = planTenders(split, Number.MAX_SAFE_INTEGER / 1000)
+    if (!shape.ok) return { ok: false, error: shape.error }
+  }
+
   // Can this shop take a reader charge at all? Check before writing a sale.
   const reader = await loadShopReader(c.tenantId)
   if (!reader) return { ok: false, error: 'readerNotPaired' }
@@ -69,12 +79,36 @@ export async function startReaderChargeAction(formData: FormData): Promise<Start
     return { ok: false, error: 'readerNothingToCharge', saleId: sale.saleId }
   }
 
+  // The other tenders, booked in one transaction; the reader charges what
+  // they leave, exactly.
+  let chargeAmount = sale.total
+  if (split) {
+    const planned = planTenders(split, sale.total)
+    if (!planned.ok) return { ok: false, error: planned.error, saleId: sale.saleId }
+    if (planned.plan.remaining <= 0) return { ok: false, error: 'readerNothingToCharge', saleId: sale.saleId }
+    const booked = await saleAddTenders({ tenantId: c.tenantId, userId: c.userId, saleId: sale.saleId, lines: planned.plan.lines })
+    if (!booked.ok) return { ok: false, error: posErrorKey(booked.error), saleId: sale.saleId }
+    await logAudit({
+      tenantId: c.tenantId,
+      userId: c.userId,
+      action: 'sale_payment_add',
+      tableName: 'sale_payments',
+      recordId: sale.saleId,
+      changes: {
+        at: 'charge',
+        split: planned.plan.lines.map((l) => ({ method: l.method, amount: l.amount, type_id: l.type_id, reference: l.reference })),
+        rest_on_reader: planned.plan.remaining,
+      },
+    })
+    chargeAmount = planned.plan.remaining
+  }
+
   // PaymentIntent on the shop's connected account.
   let piId: string
   try {
     const pi = await createCardPresentPaymentIntent({
       tenantId: c.tenantId,
-      amount: sale.total,
+      amount: chargeAmount,
       saleId: sale.saleId,
       description: `Sale ${sale.saleNumber ?? sale.saleId}`,
     })
@@ -89,7 +123,7 @@ export async function startReaderChargeAction(formData: FormData): Promise<Start
     tenantId: c.tenantId,
     userId: c.userId,
     saleId: sale.saleId,
-    amount: sale.total,
+    amount: chargeAmount,
     method: 'card',
     paymentIntentId: piId,
     readerId: reader.readerId,
@@ -105,7 +139,7 @@ export async function startReaderChargeAction(formData: FormData): Promise<Start
     action: 'sale_payment_add',
     tableName: 'sale_payments',
     recordId: sale.saleId,
-    changes: { amount: sale.total, payment_method: 'card', card_entry: 'reader', card_present_status: 'pending', payment_intent: piId },
+    changes: { amount: chargeAmount, payment_method: 'card', card_entry: 'reader', card_present_status: 'pending', payment_intent: piId },
   })
 
   try {

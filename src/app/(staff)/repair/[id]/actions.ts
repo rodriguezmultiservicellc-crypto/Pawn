@@ -49,6 +49,9 @@ import {
 import { computeBalanceDue, lineTotalCost, r4 } from '@/lib/repair/billing'
 import { notifyRepairReadyIfEnabled } from '@/lib/repair/notify'
 import { applyRepairQuote, approveRepairQuote } from '@/lib/repair/quote'
+import { planTenders } from '@/lib/pos/tenders'
+import type { RpcTenderLine } from '@/lib/pos/money-types'
+import { loadPaymentTypes } from '@/lib/pos/payment-types-server'
 import type {
   RepairStatus,
   RepairTicketUpdate,
@@ -636,6 +639,27 @@ export async function recordPickupAction(
   )
   if (ticket.status !== 'ready') return { error: 'illegalTransition' }
 
+  // The tenders (patches/0196): one or several — cash, card, check, the
+  // shop's payment types (Zelle…). They must cover exactly the amount paid
+  // (cash beyond it is change). Checked BEFORE anything is written.
+  let tenderLines: RpcTenderLine[] | null = null
+  const tendersRaw = formData.get('tenders')
+  if (typeof tendersRaw === 'string' && tendersRaw.trim() !== '' && Number(v.paid_amount ?? 0) > 0) {
+    const planned = planTenders(tendersRaw, Number(v.paid_amount), { cardSlip: false })
+    if (!planned.ok) return { error: planned.error }
+    if (planned.plan.remaining > 0) return { error: 'balanceRemaining' }
+    tenderLines = planned.plan.lines
+    const typeIds = [...new Set(tenderLines.map((l) => l.type_id).filter((x): x is string => !!x))]
+    if (typeIds.length > 0) {
+      const types = await loadPaymentTypes(tenantId, { activeOnly: true })
+      const ok = typeIds.every((id) => {
+        const ty = types.find((x) => x.id === id)
+        return !!ty && tenderLines!.filter((l) => l.type_id === id).every((l) => l.method === ty.base)
+      })
+      if (!ok) return { error: 'paymentTypeUnavailable' }
+    }
+  }
+
   // Optional signature upload to repair-photos bucket under pickup folder.
   let signaturePath: string | null = null
   const sigFile = formData.get('signature_file')
@@ -694,17 +718,40 @@ export async function recordPickupAction(
   if (error) return { error: error.message }
   if ((pickedUp ?? []).length === 0) return { error: 'illegalTransition' }
 
+  // One tender rides on the pickup event (as before); several each get their
+  // own payment event and the pickup event carries no money — the drawer
+  // close adds every event with a payment_method (rule 24).
+  const one = tenderLines && tenderLines.length === 1 ? tenderLines[0] : null
+  const several = tenderLines && tenderLines.length > 1 ? tenderLines : null
   await supabase.from('repair_ticket_events').insert({
     ticket_id: ticket.id,
     tenant_id: tenantId,
     event_type: 'pickup',
     new_status: 'picked_up',
-    amount: v.paid_amount,
+    amount: several ? null : v.paid_amount,
     // Money taken at pickup, if any: the drawer close reads it by this.
-    payment_method: v.paid_amount ? v.payment_method : null,
+    payment_method: several ? null : v.paid_amount ? (one?.method ?? v.payment_method) : null,
+    payment_type_id: one?.type_id ?? null,
+    payment_reference: one?.reference ?? null,
     notes: `${v.pickup_by_name}${v.notes ? ` — ${v.notes}` : ''}`,
     performed_by: userId,
   })
+  if (several) {
+    const { error: payErr } = await supabase.from('repair_ticket_events').insert(
+      several.map((l) => ({
+        ticket_id: ticket.id,
+        tenant_id: tenantId,
+        event_type: 'note' as const,
+        amount: l.amount,
+        payment_method: l.method,
+        payment_type_id: l.type_id,
+        payment_reference: l.reference,
+        notes: 'Paid at pickup',
+        performed_by: userId,
+      })),
+    )
+    if (payErr) console.error('[repair.pickup] split payment events failed', ticket.id, payErr.message)
+  }
 
   await logAudit({
     tenantId,
@@ -716,6 +763,7 @@ export async function recordPickupAction(
       pickup_by_name: v.pickup_by_name,
       payment_method: v.payment_method,
       paid_amount: v.paid_amount,
+      ...(tenderLines ? { tenders: tenderLines.map((l) => ({ method: l.method, amount: l.amount, type_id: l.type_id, reference: l.reference })) } : {}),
       signature_uploaded: !!signaturePath,
       new_status: 'picked_up',
     },

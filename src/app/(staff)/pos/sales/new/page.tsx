@@ -10,6 +10,7 @@ import { loadLayawayTerms } from '@/lib/pos/layaway-terms-server'
 import { loadTaxRates } from '@/lib/pos/sales-tax-server'
 import { fractionToPercent } from '@/lib/format/money'
 import { requireOpenRegister } from '@/lib/pos/registers-server'
+import { loadPaymentTypes } from '@/lib/pos/payment-types-server'
 
 type SearchParams = Promise<{ customer?: string }>
 
@@ -85,6 +86,7 @@ export default async function NewSalePage(props: {
       }}
       canEditLayawayTerms={ctx.can('settings.layaway_terms')}
       timezone={tenant.timezone}
+      paymentTypes={await loadPaymentTypes(ctx.tenantId, { activeOnly: true })}
     />
   )
 }

@@ -3,6 +3,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { signItemPhotos } from '@/lib/inventory/photos-server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { withoutVoidedLayawaySalePayments } from '@/lib/pos/layaway-sale-payments-server'
+import { paymentTypeNames } from '@/lib/pos/payment-types-server'
 import SaleDetailContent, {
   type SaleDetailItem,
   type SaleDetailPayment,
@@ -64,7 +65,7 @@ export default async function SaleDetailPage(props: { params: Params }) {
     ctx.supabase
       .from('sale_payments')
       .select(
-        'id, amount, payment_method, card_present_status, stripe_payment_intent_id, reader_id, notes, occurred_at, card_entry, card_last4, card_brand, card_auth_code, tip_amount, tip_user_id',
+        'id, amount, payment_method, card_present_status, stripe_payment_intent_id, reader_id, notes, occurred_at, card_entry, card_last4, card_brand, card_auth_code, tip_amount, tip_user_id, payment_type_id, payment_reference',
       )
       .eq('sale_id', id)
       .is('deleted_at', null)
@@ -113,6 +114,8 @@ export default async function SaleDetailPage(props: { params: Params }) {
     for (const pr of tipProfiles ?? []) if (pr.full_name) tipNames.set(pr.id, pr.full_name)
   }
 
+  // The shop's payment types by id (Zelle…, patches/0196), inactive ones too.
+  const typeNames = (payRows ?? []).some((p) => p.payment_type_id) ? await paymentTypeNames(sale.tenant_id) : new Map<string, string>()
   const payments: SaleDetailPayment[] = (payRows ?? []).map((p) => ({
     id: p.id,
     amount: Number(p.amount),
@@ -129,6 +132,8 @@ export default async function SaleDetailPage(props: { params: Params }) {
     card_auth_code: p.card_auth_code,
     tip_amount: Number(p.tip_amount ?? 0),
     tip_employee: p.tip_user_id ? (tipNames.get(p.tip_user_id) ?? null) : null,
+    type_name: p.payment_type_id ? (typeNames.get(p.payment_type_id) ?? null) : null,
+    reference: p.payment_reference ?? null,
   }))
 
   const c = (sale as unknown as {

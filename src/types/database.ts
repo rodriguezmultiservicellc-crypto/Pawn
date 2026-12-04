@@ -4674,6 +4674,8 @@ export type Database = {
           occurred_at: string
           payment_group_id: string | null
           payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_reference: string | null
+          payment_type_id: string | null
           performed_by: string | null
           reader_id: string | null
           reverses_payment_id: string | null
@@ -4696,6 +4698,8 @@ export type Database = {
           occurred_at?: string
           payment_group_id?: string | null
           payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_reference?: string | null
+          payment_type_id?: string | null
           performed_by?: string | null
           reader_id?: string | null
           reverses_payment_id?: string | null
@@ -4717,6 +4721,8 @@ export type Database = {
           occurred_at?: string
           payment_group_id?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
+          payment_reference?: string | null
+          payment_type_id?: string | null
           performed_by?: string | null
           reader_id?: string | null
           reverses_payment_id?: string | null
@@ -4738,6 +4744,13 @@ export type Database = {
             columns: ["moved_layaway_id"]
             isOneToOne: false
             referencedRelation: "layaways"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "layaway_payments_payment_type_id_fkey"
+            columns: ["payment_type_id"]
+            isOneToOne: false
+            referencedRelation: "payment_types"
             referencedColumns: ["id"]
           },
           {
@@ -6533,6 +6546,61 @@ export type Database = {
           },
         ]
       }
+      payment_types: {
+        Row: {
+          ask_reference: boolean
+          base: Database["public"]["Enums"]["payment_method"]
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          name: string
+          position: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ask_reference?: boolean
+          base: Database["public"]["Enums"]["payment_method"]
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          position?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          ask_reference?: boolean
+          base?: Database["public"]["Enums"]["payment_method"]
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          position?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_types_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_types_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       platform_settings: {
         Row: {
           key: string
@@ -7487,6 +7555,8 @@ export type Database = {
           notes: string | null
           occurred_at: string
           payment_method: Database["public"]["Enums"]["payment_method"] | null
+          payment_reference: string | null
+          payment_type_id: string | null
           performed_by: string | null
           tenant_id: string
           ticket_id: string
@@ -7500,6 +7570,8 @@ export type Database = {
           notes?: string | null
           occurred_at?: string
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          payment_reference?: string | null
+          payment_type_id?: string | null
           performed_by?: string | null
           tenant_id: string
           ticket_id: string
@@ -7512,11 +7584,20 @@ export type Database = {
           notes?: string | null
           occurred_at?: string
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          payment_reference?: string | null
+          payment_type_id?: string | null
           performed_by?: string | null
           tenant_id?: string
           ticket_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "repair_ticket_events_payment_type_id_fkey"
+            columns: ["payment_type_id"]
+            isOneToOne: false
+            referencedRelation: "payment_types"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "repair_ticket_events_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -8379,6 +8460,8 @@ export type Database = {
           notes: string | null
           occurred_at: string
           payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_reference: string | null
+          payment_type_id: string | null
           performed_by: string | null
           reader_id: string | null
           sale_id: string
@@ -8403,6 +8486,8 @@ export type Database = {
           notes?: string | null
           occurred_at?: string
           payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_reference?: string | null
+          payment_type_id?: string | null
           performed_by?: string | null
           reader_id?: string | null
           sale_id: string
@@ -8426,6 +8511,8 @@ export type Database = {
           notes?: string | null
           occurred_at?: string
           payment_method?: Database["public"]["Enums"]["payment_method"]
+          payment_reference?: string | null
+          payment_type_id?: string | null
           performed_by?: string | null
           reader_id?: string | null
           sale_id?: string
@@ -8436,6 +8523,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "sale_payments_payment_type_id_fkey"
+            columns: ["payment_type_id"]
+            isOneToOne: false
+            referencedRelation: "payment_types"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "sale_payments_sale_id_fkey"
             columns: ["sale_id"]
@@ -11488,6 +11582,16 @@ export type Database = {
         }
         Returns: Json
       }
+      layaway_add_tenders: {
+        Args: {
+          p_layaway_id: string
+          p_lines: Json
+          p_notes?: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       layaway_cancel_move: {
         Args: {
           p_fee: number
@@ -11892,6 +11996,7 @@ export type Database = {
           o_total: number
         }[]
       }
+      payment_types_seed: { Args: { p_tenant: string }; Returns: undefined }
       permission_keys_valid: { Args: { p_keys: string[] }; Returns: boolean }
       police_hold_place: {
         Args: {
@@ -12063,6 +12168,15 @@ export type Database = {
           o_paid_total: number
           o_payment_id: string
         }[]
+      }
+      sale_add_tenders: {
+        Args: {
+          p_lines: Json
+          p_sale_id: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
       }
       sale_card_payment_failed: {
         Args: { p_payment_id: string; p_reason?: string }
@@ -12245,6 +12359,11 @@ export type Database = {
       }
       tenant_grace_days: { Args: { p_tenant_id: string }; Returns: number }
       tenant_today: { Args: { p_tenant_id: string }; Returns: string }
+      tender_check: {
+        Args: { p_line: Json; p_tenant: string }
+        Returns: Database["public"]["Enums"]["payment_method"]
+      }
+      tender_set: { Args: { p_line: Json }; Returns: undefined }
       ticket_counter_highest_used: {
         Args: { p_counter: string; p_tenant: string }
         Returns: number

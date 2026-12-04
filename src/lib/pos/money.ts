@@ -16,6 +16,7 @@ import { recordEarnSale, maybeCreditReferral } from '@/lib/loyalty/events'
 import { endListing } from '@/lib/ebay/listings'
 import type { PaymentMethod } from '@/types/database-aliases'
 import type { SaleTaxMode, TaxExemption } from './sales-tax'
+import type { RpcTenderLine } from './money-types'
 
 type Fns = Database['public']['Functions']
 type Admin = SupabaseClient<Database>
@@ -55,6 +56,12 @@ export const SALE_MONEY_ERRORS = [
   'layaway_not_this_customer',
   'duplicate_layaway',
   'no_layaways',
+  // patches/0196: payment types and split payments.
+  'no_tenders',
+  'bad_method',
+  'payment_type_mismatch',
+  'reference_too_long',
+  'card_slip_required',
 ] as const
 export type SaleMoneyError = (typeof SALE_MONEY_ERRORS)[number] | 'generic'
 
@@ -97,6 +104,14 @@ export function posErrorKey(err: SaleMoneyError): string {
       return 'cardDetailsInvalid'
     case 'layaway_not_this_customer':
       return 'layawayNotThisCustomer'
+    case 'payment_type_mismatch':
+      return 'paymentTypeUnavailable'
+    case 'card_slip_required':
+      return 'cardDetailsInvalid'
+    case 'no_tenders':
+    case 'bad_method':
+    case 'reference_too_long':
+      return 'validationFailed'
     case 'duplicate_layaway':
     case 'no_layaways':
     case 'bad_line':
@@ -469,5 +484,69 @@ async function endEbayListingsForSale(admin: Admin, tenantId: string, saleId: st
     } catch (err) {
       console.error('[pos.afterSale] eBay listing not ended', l.id, err)
     }
+  }
+}
+
+/**
+ * Several tenders on one payment (patches/0196). `lines` are the APPLIED
+ * amounts from planSplit / tenderLinesForRpc (src/lib/pos/tenders.ts): every
+ * line goes through the same database function as a single payment, in one
+ * transaction — a refusal books nothing.
+ */
+export type { RpcTenderLine } from './money-types'
+
+export async function saleAddTenders(args: {
+  tenantId: string
+  userId: string
+  saleId: string
+  lines: RpcTenderLine[]
+}): Promise<Result<{ paymentIds: string[]; paidTotal: number; balance: number }>> {
+  const { data, error } = await createAdminClient().rpc('sale_add_tenders', {
+    p_tenant_id: args.tenantId,
+    p_sale_id: args.saleId,
+    p_user_id: args.userId,
+    p_lines: args.lines as unknown as Database['public']['Functions']['sale_add_tenders']['Args']['p_lines'],
+  })
+  if (error || !data) return fail('sale_add_tenders', error?.message)
+  const r = data as { payment_ids?: string[]; paid_total?: number; balance?: number }
+  return { ok: true, data: { paymentIds: r.payment_ids ?? [], paidTotal: Number(r.paid_total ?? 0), balance: Number(r.balance ?? 0) } }
+}
+
+export async function layawayAddTenders(args: {
+  tenantId: string
+  userId: string
+  layawayId: string
+  lines: RpcTenderLine[]
+  notes?: string | null
+}): Promise<
+  Result<{
+    groupId: string | null
+    payments: Array<{ paymentId: string; amount: number; paidTotal: number; balance: number; completed: boolean }>
+  }>
+> {
+  const { data, error } = await createAdminClient().rpc('layaway_add_tenders', {
+    p_tenant_id: args.tenantId,
+    p_layaway_id: args.layawayId,
+    p_user_id: args.userId,
+    p_lines: args.lines as unknown as Database['public']['Functions']['layaway_add_tenders']['Args']['p_lines'],
+    p_notes: args.notes ?? undefined,
+  })
+  if (error || !data) return fail('layaway_add_tenders', error?.message)
+  const r = data as {
+    group_id?: string | null
+    payments?: Array<{ payment_id: string; amount: number; paid_total: number; balance: number; completed: boolean }>
+  }
+  return {
+    ok: true,
+    data: {
+      groupId: r.group_id ?? null,
+      payments: (r.payments ?? []).map((p) => ({
+        paymentId: p.payment_id,
+        amount: Number(p.amount),
+        paidTotal: Number(p.paid_total),
+        balance: Number(p.balance),
+        completed: p.completed === true,
+      })),
+    },
   }
 }

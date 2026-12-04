@@ -23,7 +23,7 @@ import {
   cardDetail,
   layawayTerms,
   money,
-  paymentLabel,
+  receiptPaymentLabel,
   shopDateTime,
   thermalReceiptLines,
   balanceOwed,
@@ -154,7 +154,7 @@ function letterHtml(data: SaleReceiptDoc, title: string): string {
     .map((p) => {
       const card = cardDetail(p, en, es)
       const tip = (p.tip ?? 0) > 0 ? `<div class="line"><span>${label(en.tip, es.tip)}</span><span class="num">${e(money(p.tip ?? 0))}</span></div>` : ''
-      return `<div class="line"><span>${e(paymentLabel(p.method, en, es))} · ${e(shopDateTime(p.occurred_at, data.timezone))}${card ? ` · <span class="mono">${e(card)}</span>` : ''}</span><span class="num">${e(money(p.amount))}</span></div>${tip}`
+      return `<div class="line"><span>${e(receiptPaymentLabel(p, en, es))} · ${e(shopDateTime(p.occurred_at, data.timezone))}${card ? ` · <span class="mono">${e(card)}</span>` : ''}</span><span class="num">${e(money(p.amount))}</span></div>${tip}`
     })
     .join('')
 

@@ -10,8 +10,10 @@ import {
   posErrorKey,
   saleAddExternalCard,
   saleAddPayment,
+  saleAddTenders,
   saleComplete,
 } from '@/lib/pos/money'
+import { planTenders } from '@/lib/pos/tenders'
 import type { PaymentMethod } from '@/types/database-aliases'
 import { setNewLayawayEnvelope } from '@/lib/envelope/save'
 import {
@@ -41,7 +43,7 @@ export type CreateSaleResult = {
   fieldErrors?: Record<string, string>
   redirectTo?: string
   /** Paid and completed at the counter: stay on New sale with an empty cart. */
-  completed?: { saleId: string; saleNumber: string | null; total: number; tender: 'cash' | 'card' }
+  completed?: { saleId: string; saleNumber: string | null; total: number; tender: 'cash' | 'card' | 'split'; change?: number }
 }
 
 // ── Create sale (retail OR layaway) ────────────────────────────────────────
@@ -79,6 +81,13 @@ export async function createSaleAction(
     })
     if (!card.success) return { error: 'cardDetailsInvalid' }
     tender = { kind: 'card', card: card.data }
+  } else if (formData.get('tender') === 'split') {
+    // Several tenders (patches/0196): their shape is checked before the
+    // sale is written; they are planned against the sale's real total after.
+    const raw = String(formData.get('tenders') ?? '')
+    const shape = planTenders(raw, Number.MAX_SAFE_INTEGER / 1000)
+    if (!shape.ok) return { error: shape.error }
+    tender = { kind: 'split', raw }
   }
 
   // One database transaction (0076 sale_create): totals in cents, every
@@ -94,11 +103,11 @@ export async function createSaleAction(
   revalidatePath('/pos/sales')
   // Done at the counter → ready for the next customer. A step that refused
   // leaves the sale open; the clerk finishes it on the sale page.
-  if (settled) return { completed: { ...sale, tender: tender.kind } }
+  if (settled) return { completed: { ...sale, tender: tender.kind, change: settled.change } }
   return { redirectTo: `/pos/sales/${sale.saleId}` }
 }
 
-type CounterTender = { kind: 'cash' } | { kind: 'card'; card: ExternalCard }
+type CounterTender = { kind: 'cash' } | { kind: 'card'; card: ExternalCard } | { kind: 'split'; raw: string }
 
 // ── Create layaway (called via createSaleAction with sale_kind='layaway') ──
 
@@ -236,9 +245,30 @@ async function settleAtCounter(
   saleId: string,
   total: number,
   tender: CounterTender,
-): Promise<boolean> {
+): Promise<{ change: number } | null> {
   const { userId, tenantId } = args
-  if (total > 0) {
+  let change = 0
+  if (total > 0 && tender.kind === 'split') {
+    // Every tender in one transaction; they must cover the whole total here
+    // (the card reader's share goes through reader-actions.ts).
+    const planned = planTenders(tender.raw, total)
+    if (!planned.ok || planned.plan.remaining > 0) return null
+    const paid = await saleAddTenders({ tenantId, userId, saleId, lines: planned.plan.lines })
+    if (!paid.ok) return null
+    change = planned.plan.change
+    await logAudit({
+      tenantId,
+      userId,
+      action: 'sale_payment_add',
+      tableName: 'sale_payments',
+      recordId: saleId,
+      changes: {
+        at: 'charge',
+        split: planned.plan.lines.map((l) => ({ method: l.method, amount: l.amount, type_id: l.type_id, reference: l.reference })),
+        paid_total: paid.data.paidTotal,
+      },
+    })
+  } else if (total > 0 && tender.kind !== 'split') {
     const paid =
       tender.kind === 'cash'
         ? await saleAddPayment({
@@ -261,7 +291,7 @@ async function settleAtCounter(
             authCode: tender.card.auth_code,
             notes: null,
           })
-    if (!paid.ok) return false
+    if (!paid.ok) return null
     await logAudit({
       tenantId,
       userId,
@@ -283,7 +313,7 @@ async function settleAtCounter(
     })
   }
   const done = await saleComplete({ tenantId, userId, saleId })
-  if (!done.ok || !done.data.completed) return false
+  if (!done.ok || !done.data.completed) return null
   await logAudit({
     tenantId,
     userId,
@@ -294,5 +324,5 @@ async function settleAtCounter(
   })
   // Loyalty earn, referral, eBay end — same as completing on the sale page.
   await afterSaleCompleted({ tenantId, saleId })
-  return true
+  return { change }
 }

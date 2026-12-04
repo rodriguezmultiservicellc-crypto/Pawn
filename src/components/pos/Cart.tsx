@@ -18,6 +18,8 @@ import {
 import { addQuickSale, matchKey, nextUnit, unitsLeft, unlinkedLine, type QuickSaleButton, type QuickSaleLayout, type QuickUnit } from '@/lib/pos/quick-sale'
 import { Footer, Modal } from './Modal'
 import { CardChargeDialog, type ReaderApproved } from './CardChargeDialog'
+import { TenderSplitPanel, tenderPlan, tendersJson, tendersReady, type TenderRow } from './TenderSplitPanel'
+import type { PaymentType } from '@/lib/pos/payment-types'
 import type { StartReaderResult } from '@/app/(staff)/pos/sales/new/reader-actions'
 import type { CardSlip } from './CardSlipFields'
 import CustomerPicker, { type CustomerPickerHandle } from '@/components/customers/CustomerPicker'
@@ -71,7 +73,10 @@ export function Cart({
   onStartReaderCharge,
   onReaderApproved,
   onOpenSale,
+  paymentTypes = [],
 }: {
+  /** The shop's active payment types (patches/0196), offered in Split. */
+  paymentTypes?: PaymentType[]
   inventory: InventoryPickRow[]
   initialCustomerId?: string | null
   /** The shop's sales tax (Settings → Sales tax): total percent + its tax lines. */
@@ -84,9 +89,11 @@ export function Cart({
     notes: string,
     /** Set when the sale is tax exempt (patches/0097); taxRate is then '0'. */
     exempt: TaxExemption | null,
-    tender: 'cash' | 'card',
+    tender: 'cash' | 'card' | 'split',
     /** Card machine slip — required when tender is 'card' (patches/0085). */
     card?: CardSlip,
+    /** Split (patches/0196): the tenders, as tendersJson() writes them. */
+    tendersJson?: string,
   ) => void
   onSaveAsLayaway: (
     customerId: string | null,
@@ -115,6 +122,8 @@ export function Cart({
     discount: string,
     notes: string,
     exempt: TaxExemption | null,
+    /** Split: the tenders booked before the reader takes the rest. */
+    tendersJson?: string,
   ) => Promise<StartReaderResult>
   onReaderApproved?: (r: ReaderApproved) => void
   onOpenSale?: (saleId: string) => void
@@ -144,6 +153,12 @@ export function Cart({
   const [tender, setTender] = useState<Tender>('cash')
   // Charge → Card: ask for the card machine slip before saving the sale.
   const [cardAsk, setCardAsk] = useState(false)
+  // Charge → Split (patches/0196): the tenders, then (maybe) the reader for the rest.
+  const [splitAsk, setSplitAsk] = useState(false)
+  const [splitRows, setSplitRows] = useState<TenderRow[]>([])
+  const [splitReader, setSplitReader] = useState(false)
+  // The reader's share of a split: what it charges and the tenders before it.
+  const [splitOnReader, setSplitOnReader] = useState<{ amount: number; json: string } | null>(null)
   const [scanQ, setScanQ] = useState<string>('')
   const [scanMsg, setScanMsg] = useState<string | null>(null)
   const [showPicker, setShowPicker] = useState(false)
@@ -855,7 +870,7 @@ export function Cart({
           <div role="radiogroup" aria-label={ts.tender} className="inline-flex overflow-hidden rounded-md border border-foreground">
             <TenderButton label={ts.tenderCash} active={tender === 'cash'} onClick={() => setTender('cash')} />
             <TenderButton label={ts.tenderCard} active={tender === 'card'} onClick={() => setTender('card')} />
-            <TenderButton label={ts.tenderSplit} active={false} disabled title={ts.splitSoon} onClick={() => {}} />
+            <TenderButton label={ts.tenderSplit} active={tender === 'split'} onClick={() => setTender('split')} />
           </div>
         </div>
 
@@ -870,6 +885,7 @@ export function Cart({
             disabled={!canSubmit}
             onClick={() => {
               if (tender === 'card') setCardAsk(true)
+              else if (tender === 'split') setSplitAsk(true)
               else onSubmitSale(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, 'cash')
             }}
             className={`flex h-14 w-full items-center justify-center rounded-md bg-gold text-[17px] font-bold text-navy transition-colors hover:bg-gold-2 disabled:cursor-not-allowed disabled:opacity-45 ${FOCUS}`}
@@ -888,6 +904,69 @@ export function Cart({
           </button>
         </div>
       </div>
+
+      {splitAsk ? (
+        <Modal title={t.tenders.splitTitle.replace('{total}', fmtMoney(totals.total))} onClose={() => setSplitAsk(false)} size="lg">
+          <TenderSplitPanel
+            due={totals.total}
+            types={paymentTypes}
+            rows={splitRows}
+            onChange={setSplitRows}
+            readerAvailable={!!reader && !!onStartReaderCharge}
+            restOnReader={splitReader}
+            onRestOnReader={setSplitReader}
+            disabled={busy}
+          />
+          <Footer>
+            <button type="button" onClick={() => setSplitAsk(false)} className={`${OUTLINE_BTN} text-foreground`}>
+              {t.common.cancel}
+            </button>
+            <button
+              type="button"
+              disabled={busy || !tendersReady(totals.total, splitRows, splitReader)}
+              onClick={() => {
+                const json = tendersJson(splitRows)
+                const plan = splitRows.length ? tenderPlan(totals.total, splitRows) : null
+                const rest = plan ? (plan.ok ? plan.remaining : 0) : totals.total
+                setSplitAsk(false)
+                if (splitReader && rest > 0) {
+                  setSplitOnReader({ amount: rest, json })
+                  return
+                }
+                onSubmitSale(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, 'split', undefined, json)
+              }}
+              className="inline-flex h-11 items-center rounded-md bg-gold px-5 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-45"
+            >
+              {t.tenders.complete}
+            </button>
+          </Footer>
+        </Modal>
+      ) : null}
+
+      {splitOnReader ? (
+        <CardChargeDialog
+          total={splitOnReader.amount}
+          busy={busy}
+          reader={reader}
+          readerOnly
+          testMode={stripeTestMode}
+          onCancel={() => setSplitOnReader(null)}
+          onRecord={() => undefined}
+          onStartReader={() =>
+            onStartReaderCharge
+              ? onStartReaderCharge(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, splitOnReader.json)
+              : Promise.resolve({ ok: false, error: 'readerNotPaired' } as const)
+          }
+          onReaderApproved={(r) => {
+            setSplitOnReader(null)
+            onReaderApproved?.(r)
+          }}
+          onOpenSale={(saleId) => {
+            setSplitOnReader(null)
+            onOpenSale?.(saleId)
+          }}
+        />
+      ) : null}
 
       {cardAsk ? (
         <CardChargeDialog

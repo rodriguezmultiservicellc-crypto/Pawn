@@ -14,6 +14,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { livePublicToken } from '@/lib/pawn/public-link-server'
 import { layawayTrackingUrl } from '@/lib/pos/layaway-public'
 import { counterReaderView } from '@/lib/pos/reader-server'
+import { loadPaymentTypes, paymentTypeNames } from '@/lib/pos/payment-types-server'
 import type {
   LayawayScheduleKind,
   LayawayStatus,
@@ -70,7 +71,7 @@ export default async function LayawayDetailPage(props: {
     ctx.supabase
       .from('layaway_payments')
       .select(
-        'id, amount, payment_method, card_present_status, notes, occurred_at, payment_group_id, reverses_payment_id, legacy_ref, stripe_session_id, stripe_payment_intent_id, moved_layaway_id',
+        'id, amount, payment_method, card_present_status, notes, occurred_at, payment_group_id, reverses_payment_id, legacy_ref, stripe_session_id, stripe_payment_intent_id, moved_layaway_id, payment_type_id, payment_reference',
       )
       .eq('layaway_id', lay.id)
       .is('deleted_at', null)
@@ -120,8 +121,11 @@ export default async function LayawayDetailPage(props: {
     : { data: [] }
   const occurredById = new Map((payRows ?? []).map((p) => [p.id, p.occurred_at]))
 
+  const typeNames = (payRows ?? []).some((p) => p.payment_type_id) ? await paymentTypeNames(lay.tenant_id) : new Map<string, string>()
   const payments: LayawayDetailPayment[] = (payRows ?? []).map((p) => ({
     id: p.id,
+    type_name: p.payment_type_id ? (typeNames.get(p.payment_type_id) ?? null) : null,
+    reference: p.payment_reference ?? null,
     amount: Number(p.amount),
     payment_method: p.payment_method as PaymentMethod,
     notes: p.notes,
@@ -201,7 +205,7 @@ export default async function LayawayDetailPage(props: {
 
   return (
     <div className="space-y-6">
-      <LayawayDetailContent layaway={view} items={items} payments={payments} canVoid={canVoid} customerLink={customerLink} autoPrint={autoPrint} counterReader={await counterReaderView(ctx.tenantId)} otherLayaways={otherLayaways} />
+      <LayawayDetailContent layaway={view} items={items} payments={payments} canVoid={canVoid} customerLink={customerLink} autoPrint={autoPrint} counterReader={await counterReaderView(ctx.tenantId)} otherLayaways={otherLayaways} paymentTypes={await loadPaymentTypes(ctx.tenantId, { activeOnly: true })} />
       <TransactionMessages
         tenantId={ctx.tenantId}
         target={{ kind: 'layaway', id: lay.id }}

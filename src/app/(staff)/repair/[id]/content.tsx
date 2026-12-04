@@ -48,6 +48,7 @@ import type { RepairStageLite } from '@/lib/repair/stages'
 import { SetQuoteDialog } from '@/components/repair/SetQuoteDialog'
 import { CollectDepositDialog } from '@/components/repair/CollectDepositDialog'
 import { RecordPickupDialog } from '@/components/repair/RecordPickupDialog'
+import type { PaymentType } from '@/lib/pos/payment-types'
 import { MarkAbandonedDialog } from '@/components/repair/MarkAbandonedDialog'
 import { VoidDialog } from '@/components/repair/VoidDialog'
 import PrintTagsMenu from '@/components/labels/PrintTagsMenu'
@@ -298,7 +299,10 @@ export default function RepairTicketDetail({
   stages,
   laser,
   tagChoices,
+  paymentTypes,
 }: {
+  /** The shop's active payment types, for pickup (patches/0196). */
+  paymentTypes: PaymentType[]
   ticket: RepairTicketView
   lineItems: RepairLineItemView[]
   stones: RepairStoneView[]
@@ -873,6 +877,7 @@ export default function RepairTicketDetail({
           balanceDue={ticket.balance_due}
           onClose={() => setDialog(null)}
           onSubmit={(fd) => passThrough(fd, recordPickupAction)}
+          paymentTypes={paymentTypes}
         />
       ) : null}
       {dialog === 'markAbandoned' ? (

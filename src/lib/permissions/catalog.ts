@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 2
+export const CATALOG_VERSION = 3
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -147,6 +147,8 @@ export const PERMISSIONS = {
   'settings.compliance': setup(), // compliance VIEW_ROLES
   'settings.ebay': setup(),
   'settings.automations': setup(), // automatic messages
+  // The shop's payment types: Zelle, Cash App, Venmo, its own (patches/0196).
+  'settings.payment_types': { group: 'settings', defaults: M, grant: 'manager', since: 3 },
   // ── Team ──
   'team.view': any('team', M), // TEAM_VIEW_ROLES
 } as const satisfies Record<string, Def>

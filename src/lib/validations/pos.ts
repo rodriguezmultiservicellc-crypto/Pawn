@@ -74,7 +74,9 @@ const boolFromForm = z.preprocess((v) => {
  * store_credit_redeem_on_sale() (patches/0053) does. Letting it through here
  * would let the POS record a payment against credit nobody was charged for.
  */
-export const paymentMethodSchema = z.enum(['cash', 'card', 'check', 'other'])
+// 'transfer' (Zelle, Cash App… — patches/0196): money sent to the shop's
+// account; the drawer and the register close already count it.
+export const paymentMethodSchema = z.enum(['cash', 'card', 'check', 'transfer', 'other'])
 
 /**
  * How a refund goes back to the customer. Store credit IS allowed here —

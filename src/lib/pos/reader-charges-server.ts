@@ -5,7 +5,7 @@ import { logAudit } from '@/lib/audit'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { chargeModelOf, todayInTimezone } from '@/lib/jurisdictions/rules'
 import { commitPayment, PAYMENT_LOAN_COLUMNS, payLoansTogether, planPayment, type ScopedLoan } from '@/lib/pawn/payment-commit'
-import { layawayAddPayment, layawayAddPayments, posErrorKey } from './money'
+import { layawayAddPayments, layawayAddTenders, posErrorKey } from './money'
 import { afterLayawayGroupPayment, afterLayawayPayment } from './layaway-payment-after'
 import { loadShopReader, readerActionView } from './reader-server'
 import { mapStripeBrand, readerChargeState } from './reader'
@@ -333,7 +333,11 @@ async function bookLoanPayment(row: ReaderChargeRow) {
   return { ok: true as const, loanEventId: res.eventId, layawayPaymentId: null, groupId: null, warning: res.error ?? null }
 }
 
-/** Layaway: layaway_add_payment, as a card already approved (rule 46). */
+/**
+ * Layaway: layaway_add_payment, as a card already approved (rule 46) — through
+ * layaway_add_tenders (patches/0196) so its sale_payments row says
+ * card_entry 'reader' and the register close counts it as Card.
+ */
 async function bookLayawayPayment(row: ReaderChargeRow) {
   const admin = createAdminClient()
   const req = layawayReaderRequestSchema.safeParse(row.request)
@@ -346,17 +350,17 @@ async function bookLayawayPayment(row: ReaderChargeRow) {
     .maybeSingle()
   if (!lay) return { ok: false as const, error: 'generic' }
   const amount = Number(row.amount)
-  const paid = await layawayAddPayment({
+  if (!row.stripe_payment_intent_id) return { ok: false as const, error: 'generic' }
+  const booked = await layawayAddTenders({
     tenantId: row.tenant_id,
     userId: row.created_by,
     layawayId: lay.id,
-    amount,
-    method: 'card',
-    cardStatus: 'succeeded',
-    paymentIntentId: row.stripe_payment_intent_id,
+    lines: [{ method: 'card', amount, type_id: null, reference: null, card_entry: 'reader', stripe_pi: row.stripe_payment_intent_id }],
     notes: req.data.notes,
   })
-  if (!paid.ok) return { ok: false as const, error: posErrorKey(paid.error) }
+  if (!booked.ok) return { ok: false as const, error: posErrorKey(booked.error) }
+  const one = booked.data.payments[0]
+  const paid = { data: { paymentId: one.paymentId, paidTotal: one.paidTotal, balance: one.balance, completed: one.completed } }
   await afterLayawayPayment({
     tenantId: row.tenant_id,
     userId: row.created_by,

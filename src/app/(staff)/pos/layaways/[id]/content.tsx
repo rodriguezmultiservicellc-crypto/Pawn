@@ -26,6 +26,7 @@ import { ItemPhotoThumb } from '@/components/uploads/ItemPhotoThumb'
 import { useI18n } from '@/lib/i18n/context'
 import { LayawayStatusBadge } from '@/components/pos/Badges'
 import { LayawayPaymentDialog } from '@/components/pos/LayawayPaymentDialog'
+import type { PaymentType } from '@/lib/pos/payment-types'
 import { EnvelopeNumberEditor } from '@/components/envelope/EnvelopeNumberEditor'
 import { CancelLayawayDialog } from '@/components/pos/CancelLayawayDialog'
 import { SendReminderDialog } from '@/components/comms/SendReminderDialog'
@@ -78,6 +79,9 @@ export type LayawayDetailItem = {
 }
 
 export type LayawayDetailPayment = {
+  /** The shop's payment type it was taken as (Zelle…) and its reference (patches/0196). */
+  type_name: string | null
+  reference: string | null
   id: string
   amount: number
   payment_method: PaymentMethod
@@ -105,12 +109,15 @@ export default function LayawayDetailContent({
   customerLink,
   autoPrint = false,
   counterReader = { reader: null, testMode: false },
+  paymentTypes = [],
   otherLayaways = [],
 }: {
   /** The customer's other active layaways (patches/0193: move payments on cancel). */
   otherLayaways?: Array<{ id: string; number: string; balance: number }>
   /** The shop's card reader, for Add payment (patches/0184). */
   counterReader?: { reader: { label: string | null } | null; testMode: boolean }
+  /** The shop's active payment types (patches/0196). */
+  paymentTypes?: PaymentType[]
   layaway: LayawayDetailView
   items: LayawayDetailItem[]
   payments: LayawayDetailPayment[]
@@ -458,7 +465,8 @@ export default function LayawayDetailContent({
                   </button>
                 ) : null}
                 <span className="rounded-full border border-border bg-background px-2 py-0.5 text-xs text-foreground">
-                  {paymentMethodLabel(p.payment_method, t)}
+                  {p.type_name ?? paymentMethodLabel(p.payment_method, t)}
+                  {p.reference ? ` #${p.reference}` : ''}
                 </span>
                 {p.moved_layaway_id ? (
                   <Link href={`/pos/layaways/${p.moved_layaway_id}`} className="text-xs text-blue hover:underline">
@@ -480,6 +488,7 @@ export default function LayawayDetailContent({
           reader={counterReader.reader}
           testMode={counterReader.testMode}
           onStartReader={startLayawayPaymentOnReaderAction}
+          paymentTypes={paymentTypes}
           // A payment is money in hand, same as a sale: offer its receipt
           // (after the change was handed back).
           onPaid={() => setShowPrint(true)}

@@ -54,7 +54,10 @@ export function CardChargeDialog({
   onReaderApproved,
   onOpenSale,
   onCancel,
+  readerOnly = false,
 }: {
+  /** Split's reader share (patches/0196): the reader only, no card machine. */
+  readerOnly?: boolean
   total: number
   busy?: boolean
   /** The shop's paired reader, or null (then only the card machine is offered). */
@@ -164,7 +167,7 @@ export function CardChargeDialog({
 
   return (
     <Modal title={title} onClose={close} size="lg">
-      {reader && !started ? (
+      {reader && !started && !readerOnly ? (
         <div role="radiogroup" aria-label={c.modeReader} className="mb-4 inline-flex overflow-hidden rounded-md border border-foreground">
           {(['reader', 'machine'] as const).map((m) => (
             <button

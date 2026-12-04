@@ -94,6 +94,9 @@ export type SaleDetailItem = {
 }
 
 export type SaleDetailPayment = {
+  /** The shop's payment type it was taken as (Zelle…) and its reference (patches/0196). */
+  type_name: string | null
+  reference: string | null
   id: string
   amount: number
   payment_method: PaymentMethod
@@ -624,7 +627,8 @@ function PaymentsPanel({
                 </div>
               </div>
               <span className="rounded-full border border-border bg-background px-2 py-0.5 text-xs text-foreground">
-                {paymentMethodLabel(p.payment_method, t)}
+                {p.type_name ?? paymentMethodLabel(p.payment_method, t)}
+                {p.reference ? ` #${p.reference}` : ''}
               </span>
               {p.payment_method === 'card' ? (
                 <CardPresentBadge status={p.card_present_status} />

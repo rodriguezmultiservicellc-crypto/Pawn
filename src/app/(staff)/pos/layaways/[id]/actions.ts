@@ -11,7 +11,8 @@ import {
 import { envelopeNumberSchema } from '@/lib/validations/envelope'
 import { logAudit } from '@/lib/audit'
 import { r2, toMoney } from '@/lib/pos/cart'
-import { layawayAddPayment, posErrorKey } from '@/lib/pos/money'
+import { layawayAddPayment, layawayAddTenders, posErrorKey } from '@/lib/pos/money'
+import { planTenders } from '@/lib/pos/tenders'
 import { afterLayawayPayment } from '@/lib/pos/layaway-payment-after'
 import { startTicketReaderCharge, type StartTicketReaderResult } from '@/lib/pos/reader-charges-server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -21,7 +22,14 @@ import type {
   SaleStatus,
 } from '@/types/database-aliases'
 
-export type LayawayActionResult = { error?: string; ok?: boolean }
+export type LayawayActionResult = {
+  error?: string
+  ok?: boolean
+  /** Split with the reader (patches/0196): what the reader still has to charge. */
+  remaining?: number
+  /** Cash handed back. */
+  change?: number
+}
 
 async function resolveLayawayScope(layawayId: string) {
   const ctx = await getCtx()
@@ -57,6 +65,47 @@ export async function addLayawayPaymentAction(
   if (lay.status !== 'active') return { error: 'wrong_status' }
 
   const { userId } = await requirePermission(lay.tenant_id, 'pos.sell')
+
+  // The tenders (patches/0196): one, or several — cash, the card machine
+  // with its slip, a check, the shop's payment types (Zelle…). All in one
+  // transaction through layaway_add_payment, so the card machine's slip is
+  // kept and the register close counts it. With `rest_on_reader` the
+  // tenders may leave part of the amount for the card reader, charged next.
+  const tendersRaw = formData.get('tenders')
+  if (typeof tendersRaw === 'string' && tendersRaw.trim() !== '') {
+    const restOnReader = formData.get('rest_on_reader') === '1'
+    const planned = planTenders(tendersRaw, v.amount)
+    if (!planned.ok) return { error: planned.error }
+    if (planned.plan.remaining > 0 && !restOnReader) return { error: 'balanceRemaining' }
+    const booked = await layawayAddTenders({
+      tenantId: lay.tenant_id,
+      userId,
+      layawayId: lay.id,
+      lines: planned.plan.lines,
+      notes: v.notes ?? null,
+    })
+    if (!booked.ok) return { error: posErrorKey(booked.error) }
+    const last = booked.data.payments.at(-1)
+    await afterLayawayPayment({
+      tenantId: lay.tenant_id,
+      userId,
+      layaway: lay,
+      amount: planned.plan.paid,
+      method: planned.plan.lines.length > 1 ? 'split' : planned.plan.lines[0].method,
+      paidTotal: last?.paidTotal ?? 0,
+      balance: last?.balance ?? 0,
+      completed: booked.data.payments.some((p) => p.completed),
+      extra: {
+        tenders: planned.plan.lines.map((l) => ({ method: l.method, amount: l.amount, type_id: l.type_id, reference: l.reference })),
+        payment_group_id: booked.data.groupId,
+        ...(planned.plan.remaining > 0 ? { rest_on_reader: planned.plan.remaining } : {}),
+      },
+    })
+    revalidatePath(`/pos/layaways/${lay.id}`)
+    revalidatePath('/pos/layaways')
+    revalidatePath('/sessions')
+    return { ok: true, remaining: planned.plan.remaining, change: planned.plan.change }
+  }
 
   // One database transaction (patches/0076): the layaway payment, its
   // mirror on the sale, both paid totals — and, when this clears the

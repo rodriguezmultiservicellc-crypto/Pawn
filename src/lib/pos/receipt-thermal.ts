@@ -167,6 +167,16 @@ export function paymentLabel(method: string, en: PrintDict, es: PrintDict): stri
   return k ? bi(en.payment[k], es.payment[k]) : method
 }
 
+/**
+ * A payment's line label: the shop's payment type when it was taken as one
+ * (Zelle…, patches/0196 — the shop's own word, printed as is), else the
+ * method in both languages; then its reference (check number, confirmation).
+ */
+export function receiptPaymentLabel(p: SaleReceiptPayment, en: PrintDict, es: PrintDict): string {
+  const base = p.type_name ? p.type_name : paymentLabel(p.method, en, es)
+  return p.reference ? `${base} #${p.reference}` : base
+}
+
 /** "VISA ****4242 Auth/Aut. AB12" — never more than the last 4 digits. */
 export function cardDetail(p: SaleReceiptPayment, en: PrintDict, es: PrintDict): string | null {
   if (!p.card_last4) return null
@@ -350,7 +360,7 @@ export function thermalReceiptLines(data: SaleReceiptDoc, width: number = THERMA
     // The day each payment was taken (Eddy, 2026-12-02): a layaway's list
     // spans weeks. "08/05/2026 Cash / Efectivo   $100.00".
     const day = shopDate(p.occurred_at, data.timezone)
-    push(...row(`${day ? `${day} ` : ''}${paymentLabel(p.method, en, es)}`, money(p.amount), W))
+    push(...row(`${day ? `${day} ` : ''}${receiptPaymentLabel(p, en, es)}`, money(p.amount), W))
     const card = cardDetail(p, en, es)
     if (card) push(...indented(card, W))
     // A tip added on the card reader: charged on top of the payment above.

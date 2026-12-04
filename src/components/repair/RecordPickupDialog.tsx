@@ -6,13 +6,23 @@ import { useI18n } from '@/lib/i18n/context'
 import { fitInputFiles } from '@/lib/uploads/fit-photo'
 import { Modal, Footer } from '@/components/pawn/RecordPaymentDialog'
 import type { PaymentMethod } from '@/types/database-aliases'
+import { TenderSplitPanel, tendersJson, tendersReady, type TenderRow } from '@/components/pos/TenderSplitPanel'
+import { PAYMENT_REFERENCE_MAX, type PaymentType } from '@/lib/pos/payment-types'
 
+/**
+ * Pickup: who took it, and the money paid — one tender (cash, card, check or
+ * one of the shop's payment types, with its reference) or Split, several
+ * tenders on one payment (patches/0196). Every payment is sent as tenders.
+ */
 export function RecordPickupDialog({
   ticketId,
   balanceDue,
   onClose,
   onSubmit,
+  paymentTypes = [],
 }: {
+  /** The shop's active payment types (patches/0196). */
+  paymentTypes?: PaymentType[]
   ticketId: string
   /** Outstanding balance due at pickup; null when no quote was set. */
   balanceDue: number | null
@@ -29,7 +39,15 @@ export function RecordPickupDialog({
   const [amount, setAmount] = useState<string>(
     balanceDue != null ? balanceDue.toFixed(2) : '0.00',
   )
-  const [method, setMethod] = useState<PaymentMethod>('cash')
+  // 'cash' | 'card' | 'check' | 'other' | 'type:<id>'
+  const [methodKey, setMethodKey] = useState<string>('cash')
+  const typeId = methodKey.startsWith('type:') ? methodKey.slice(5) : null
+  const payType = typeId ? (paymentTypes.find((p) => p.id === typeId) ?? null) : null
+  const method: PaymentMethod = payType ? payType.base : (methodKey as PaymentMethod)
+  const asksRef = method === 'check' || payType?.askReference === true
+  const [reference, setReference] = useState('')
+  const [split, setSplit] = useState(false)
+  const [splitRows, setSplitRows] = useState<TenderRow[]>([])
   const [notes, setNotes] = useState<string>('')
   const sigRef = useRef<HTMLInputElement>(null)
   const [sigFileName, setSigFileName] = useState<string | null>(null)
@@ -55,7 +73,18 @@ export function RecordPickupDialog({
     fd.set('pickup_by_name', name)
     if (idCheck) fd.set('pickup_id_check', idCheck)
     fd.set('paid_amount', amount || '0')
-    fd.set('payment_method', method)
+    fd.set('payment_method', 'cash')
+    const paid = Number(amount || '0')
+    if (paid > 0) {
+      fd.set(
+        'tenders',
+        split
+          ? tendersJson(splitRows)
+          : JSON.stringify([
+              { method, amount: paid.toFixed(2), type_id: typeId, reference: asksRef ? reference.trim() || null : null },
+            ]),
+      )
+    }
     if (notes) fd.set('notes', notes)
     const sig = sigRef.current?.files?.[0]
     if (sig) fd.set('signature_file', sig)
@@ -67,7 +96,9 @@ export function RecordPickupDialog({
   }
 
   const trimmedName = name.trim()
-  const canSubmit = trimmedName.length >= 2 && !sigBusy
+  const paidNum = Number(amount || '0')
+  const canSubmit =
+    trimmedName.length >= 2 && !sigBusy && (!split || paidNum <= 0 || tendersReady(paidNum, splitRows, false, false))
 
   return (
     <Modal title={t.repair.dialogs.recordPickup.title} onClose={onClose}>
@@ -118,22 +149,62 @@ export function RecordPickupDialog({
               className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue"
             />
           </label>
+          {split ? (
+            <div className="flex items-end">
+              <button type="button" onClick={() => setSplit(false)} className="text-sm font-semibold text-blue hover:underline">
+                {t.tenders.oneMode}
+              </button>
+            </div>
+          ) : (
           <label className="block space-y-1">
             <span className="text-sm font-medium text-foreground">
               {t.repair.dialogs.recordPickup.method}
             </span>
             <select
-              value={method}
-              onChange={(e) => setMethod(e.target.value as PaymentMethod)}
+              value={methodKey}
+              onChange={(e) => setMethodKey(e.target.value)}
               className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue"
             >
               <option value="cash">{t.pawn.payment.methodCash}</option>
               <option value="card">{t.pawn.payment.methodCard}</option>
               <option value="check">{t.pawn.payment.methodCheck}</option>
+              {paymentTypes.map((p) => (
+                <option key={p.id} value={`type:${p.id}`}>
+                  {p.name}
+                </option>
+              ))}
               <option value="other">{t.pawn.payment.methodOther}</option>
             </select>
+            <button type="button" onClick={() => setSplit(true)} className="text-xs font-semibold text-blue hover:underline">
+              {t.tenders.splitMode}
+            </button>
           </label>
+          )}
         </div>
+        {!split && asksRef ? (
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-foreground">{method === 'check' ? t.tenders.checkNumber : t.tenders.reference}</span>
+            <input
+              value={reference}
+              maxLength={PAYMENT_REFERENCE_MAX}
+              onChange={(e) => setReference(e.target.value)}
+              className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue"
+            />
+          </label>
+        ) : null}
+        {split && paidNum > 0 ? (
+          <TenderSplitPanel
+            due={paidNum}
+            types={paymentTypes}
+            rows={splitRows}
+            onChange={setSplitRows}
+            readerAvailable={false}
+            restOnReader={false}
+            onRestOnReader={() => undefined}
+            disabled={pending}
+            cardSlip={false}
+          />
+        ) : null}
 
         <div>
           <span className="block text-sm font-medium text-foreground">

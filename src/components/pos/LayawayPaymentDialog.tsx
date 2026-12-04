@@ -9,6 +9,9 @@ import { Modal, Footer } from './Modal'
 import { CashReceivedBox, cashReceivedOk } from './CashReceivedBox'
 import { TicketReaderPanel } from './TicketReaderPanel'
 import type { StartTicketReaderResult } from '@/lib/pos/reader-charges-server'
+import { CardSlipFields, EMPTY_SLIP, slipComplete, type CardSlip } from './CardSlipFields'
+import { TenderSplitPanel, tenderPlan, tendersJson, tendersReady, type TenderRow } from './TenderSplitPanel'
+import { PAYMENT_REFERENCE_MAX, type PaymentType } from '@/lib/pos/payment-types'
 
 const money = (cents: number) =>
   (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
@@ -23,6 +26,9 @@ const inputCls =
  * Only the applied amount is booked.
  * Card: on the shop's reader when one is paired (patches/0184 — booked only
  * once the card is approved), or recorded from the card machine's slip.
+ * The shop's payment types (Zelle…) are in the list, and Split takes several
+ * tenders, the reader last (patches/0196). Every counter payment is sent as
+ * tenders and booked by layaway_add_tenders.
  */
 export function LayawayPaymentDialog({
   layawayId,
@@ -33,7 +39,10 @@ export function LayawayPaymentDialog({
   reader = null,
   testMode = false,
   onStartReader,
+  paymentTypes = [],
 }: {
+  /** The shop's active payment types (patches/0196). */
+  paymentTypes?: PaymentType[]
   layawayId: string
   /** What is still owed on the layaway. */
   balance: number
@@ -51,7 +60,18 @@ export function LayawayPaymentDialog({
   const tl = t.pos.layaway
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const [method, setMethod] = useState<PaymentMethod>('cash')
+  // 'cash' | 'card' | 'check' | 'other' | 'type:<id>' (a shop payment type).
+  const [methodKey, setMethodKey] = useState<string>('cash')
+  const typeId = methodKey.startsWith('type:') ? methodKey.slice(5) : null
+  const payType = typeId ? (paymentTypes.find((p) => p.id === typeId) ?? null) : null
+  const method: PaymentMethod = payType ? payType.base : (methodKey as PaymentMethod)
+  const [reference, setReference] = useState('')
+  const [slip, setSlip] = useState<CardSlip>(EMPTY_SLIP)
+  // Split (patches/0196): several tenders on one payment.
+  const [split, setSplit] = useState(false)
+  const [splitAmount, setSplitAmount] = useState<string>(balance.toFixed(2))
+  const [splitRows, setSplitRows] = useState<TenderRow[]>([])
+  const [splitReader, setSplitReader] = useState(false)
   const [received, setReceived] = useState('')
   // null = follow the cash received (capped at the balance), or the balance.
   const [amountTyped, setAmountTyped] = useState<string | null>(null)
@@ -77,10 +97,63 @@ export function LayawayPaymentDialog({
 
   const badAmount = !Number.isFinite(amountCents) || amountCents <= 0
   const overBalance = Number.isFinite(amountCents) && amountCents > balanceCents
-  const blocked = badAmount || overBalance || (isCash && !cashReceivedOk(received, amountCents))
+  const onReader = method === 'card' && !payType && canReader && cardMode === 'reader'
+  const needsSlip = method === 'card' && !onReader
+  const asksRef = method === 'check' || payType?.askReference === true
+  const blocked =
+    badAmount || overBalance || (isCash && !cashReceivedOk(received, amountCents)) || (needsSlip && !slipComplete(slip))
 
-  const onReader = method === 'card' && canReader && cardMode === 'reader'
+  const splitCents = moneyCents(splitAmount)
+  const splitDue = Number.isFinite(splitCents) ? splitCents / 100 : 0
+  const splitBlocked =
+    !Number.isFinite(splitCents) || splitCents <= 0 || splitCents > balanceCents || !tendersReady(splitDue, splitRows, splitReader)
   const errors = t.pos.errors as Record<string, string>
+
+  function submitSplit() {
+    if (splitBlocked) return
+    setError(null)
+    const fd = new FormData()
+    fd.set('layaway_id', layawayId)
+    fd.set('amount', splitDue.toFixed(2))
+    fd.set('payment_method', 'cash')
+    if (notes) fd.set('notes', notes)
+    const plan = splitRows.length ? tenderPlan(splitDue, splitRows) : null
+    const rest = plan ? (plan.ok ? plan.remaining : 0) : splitDue
+    const toReader = (amount: number) => {
+      const rfd = new FormData()
+      rfd.set('layaway_id', layawayId)
+      rfd.set('amount', amount.toFixed(2))
+      rfd.set('payment_method', 'card')
+      if (notes) rfd.set('notes', notes)
+      setReaderFd(rfd)
+    }
+    // Only the reader: nothing to book first.
+    if (splitRows.length === 0) {
+      toReader(splitDue)
+      return
+    }
+    fd.set('tenders', tendersJson(splitRows))
+    if (splitReader && rest > 0) fd.set('rest_on_reader', '1')
+    startTransition(async () => {
+      const res = (await onSubmit(fd)) as { error?: string; ok?: boolean; remaining?: number; change?: number }
+      if (res.error) {
+        setError(res.error)
+        return
+      }
+      // The other tenders are booked; the reader takes what they left.
+      if (splitReader && (res.remaining ?? 0) > 0) {
+        toReader(res.remaining!)
+        return
+      }
+      if ((res.change ?? 0) > 0) {
+        const changeC = Math.round(res.change! * 100)
+        setChangeGiven({ change: changeC, received: splitCents + changeC, paid: splitCents })
+        return
+      }
+      onClose()
+      onPaid()
+    })
+  }
 
   function submit() {
     if (blocked) return
@@ -94,6 +167,20 @@ export function LayawayPaymentDialog({
       setReaderFd(fd)
       return
     }
+    // One tender, booked like a split of one (patches/0196): the card
+    // machine's slip and the payment type ride with it.
+    fd.set(
+      'tenders',
+      JSON.stringify([
+        {
+          method,
+          amount: (amountCents / 100).toFixed(2),
+          type_id: typeId,
+          reference: asksRef ? reference.trim() || null : null,
+          ...(method === 'card' ? { last4: slip.last4, brand: slip.brand, auth_code: slip.auth_code || null } : {}),
+        },
+      ]),
+    )
     startTransition(async () => {
       const res = await onSubmit(fd)
       if (res.error) {
@@ -175,6 +262,72 @@ export function LayawayPaymentDialog({
           {(t.pos.errors as Record<string, string>)[error] ?? error}
         </div>
       ) : null}
+      <div role="radiogroup" aria-label={t.tenders.mode} className="mb-4 inline-flex overflow-hidden rounded-md border border-foreground">
+        {([false, true] as const).map((m) => (
+          <button
+            key={String(m)}
+            type="button"
+            role="radio"
+            aria-checked={split === m}
+            onClick={() => setSplit(m)}
+            className={`h-10 border-l border-foreground px-4 text-sm font-bold first:border-l-0 ${
+              split === m ? 'bg-foreground text-white' : 'bg-card text-foreground hover:bg-background'
+            }`}
+          >
+            {m ? t.tenders.splitMode : t.tenders.oneMode}
+          </button>
+        ))}
+      </div>
+      {split ? (
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            submitSplit()
+          }}
+        >
+          <div className="flex items-center justify-between rounded-xl border border-border bg-background/50 px-4 py-2 text-sm">
+            <span className="text-muted">{tl.balanceRemaining}</span>
+            <span className="font-mono text-base font-bold text-foreground">{money(balanceCents)}</span>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-foreground">{t.tenders.payNow}</span>
+            <input
+              inputMode="decimal"
+              value={splitAmount}
+              onChange={(e) => setSplitAmount(e.target.value.replace(/[^d.]/g, ''))}
+              className={`${inputCls} ${Number.isFinite(splitCents) && splitCents > 0 && splitCents <= balanceCents ? 'border-border' : 'border-danger'}`}
+            />
+          </label>
+          <TenderSplitPanel
+            due={splitDue}
+            types={paymentTypes}
+            rows={splitRows}
+            onChange={setSplitRows}
+            readerAvailable={canReader}
+            restOnReader={splitReader}
+            onRestOnReader={setSplitReader}
+            disabled={pending}
+          />
+          <Footer>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md border border-border bg-card px-4 py-2 text-sm text-foreground hover:bg-background hover:text-foreground"
+            >
+              {t.common.cancel}
+            </button>
+            <button
+              type="submit"
+              disabled={pending || splitBlocked}
+              className="inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50"
+            >
+              <CashRegister size={14} weight="bold" />
+              {pending ? t.pos.payment.submitting : t.tenders.complete}
+            </button>
+          </Footer>
+        </form>
+      ) : (
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -190,9 +343,9 @@ export function LayawayPaymentDialog({
         <label className="block space-y-1">
           <span className="text-sm font-medium text-foreground">{t.pos.payment.method}</span>
           <select
-            value={method}
+            value={methodKey}
             onChange={(e) => {
-              setMethod(e.target.value as PaymentMethod)
+              setMethodKey(e.target.value)
               setAmountTyped(null)
             }}
             className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue"
@@ -200,11 +353,16 @@ export function LayawayPaymentDialog({
             <option value="cash">{t.pos.payment.methodCash}</option>
             <option value="card">{t.pos.payment.methodCard}</option>
             <option value="check">{t.pos.payment.methodCheck}</option>
+            {paymentTypes.map((p) => (
+              <option key={p.id} value={`type:${p.id}`}>
+                {p.name}
+              </option>
+            ))}
             <option value="other">{t.pos.payment.methodOther}</option>
           </select>
         </label>
 
-        {method === 'card' && canReader ? (
+        {method === 'card' && !payType && canReader ? (
           <div role="radiogroup" aria-label={t.pos.card.modeReader} className="inline-flex overflow-hidden rounded-md border border-foreground">
             {(['reader', 'machine'] as const).map((m) => (
               <button
@@ -238,6 +396,18 @@ export function LayawayPaymentDialog({
             </button>
           ) : null}
         </label>
+        {needsSlip ? <CardSlipFields value={slip} onChange={setSlip} /> : null}
+        {asksRef ? (
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-foreground">{method === 'check' ? t.tenders.checkNumber : t.tenders.reference}</span>
+            <input
+              value={reference}
+              maxLength={PAYMENT_REFERENCE_MAX}
+              onChange={(e) => setReference(e.target.value)}
+              className={`${inputCls} border-border`}
+            />
+          </label>
+        ) : null}
         {overBalance ? (
           <p role="alert" className="text-sm text-danger">
             {tl.overBalance.replace('{balance}', money(balanceCents))}
@@ -282,6 +452,7 @@ export function LayawayPaymentDialog({
           </button>
         </Footer>
       </form>
+      )}
     </Modal>
   )
 }

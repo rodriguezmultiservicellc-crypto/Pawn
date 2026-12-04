@@ -16,6 +16,7 @@ import { es } from '@/lib/i18n/es'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { withoutVoidedLayawaySalePayments } from './layaway-sale-payments-server'
+import { paymentTypeNames } from './payment-types-server'
 import type {
   SaleReceiptCustomer,
   SaleReceiptData,
@@ -81,7 +82,7 @@ export async function loadSaleReceiptData(args: {
       .order('position', { ascending: true }),
     supabase
       .from('sale_payments')
-      .select('amount, payment_method, occurred_at, card_last4, card_brand, card_auth_code, tip_amount')
+      .select('amount, payment_method, occurred_at, card_last4, card_brand, card_auth_code, tip_amount, payment_type_id, payment_reference')
       .eq('sale_id', saleId)
       .eq('tenant_id', tenantId)
       .is('deleted_at', null)
@@ -134,6 +135,8 @@ export async function loadSaleReceiptData(args: {
     }
   })
 
+  // Payment types (Zelle…, patches/0196) by id, inactive ones too.
+  const typeNames = (paymentsRes.data ?? []).some((p) => p.payment_type_id) ? await paymentTypeNames(tenantId) : new Map<string, string>()
   const salePayments: SaleReceiptPayment[] = (paymentsRes.data ?? []).map((p) => ({
     amount: Number(p.amount ?? 0),
     method: p.payment_method ?? 'other',
@@ -142,6 +145,8 @@ export async function loadSaleReceiptData(args: {
     card_brand: p.card_brand,
     card_auth_code: p.card_auth_code,
     tip: Number(p.tip_amount ?? 0),
+    type_name: p.payment_type_id ? (typeNames.get(p.payment_type_id) ?? null) : null,
+    reference: p.payment_reference ?? null,
   }))
   // A voided layaway payment keeps its sale_payments twin (patches/0164).
   const payments: SaleReceiptPayment[] =

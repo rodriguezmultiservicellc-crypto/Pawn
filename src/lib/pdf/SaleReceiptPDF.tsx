@@ -45,6 +45,9 @@ export type SaleReceiptPayment = {
   card_auth_code?: string | null
   /** Tip added on the card reader, charged on top of `amount` (patches/0096). */
   tip?: number
+  /** The shop's payment type (Zelle…) it was taken as, and its reference (patches/0196). */
+  type_name?: string | null
+  reference?: string | null
 }
 
 export type SaleReceiptCustomer = {
@@ -672,7 +675,8 @@ export default function SaleReceiptPDF({
             {data.payments.map((p, i) => (
               <View key={i} style={styles.paymentRow}>
                 <Text style={styles.paymentMethod}>
-                  {paymentMethodLabel(p.method, en, es)}
+                  {p.type_name ?? paymentMethodLabel(p.method, en, es)}
+                  {p.reference ? ` #${p.reference}` : ''}
                   {p.occurred_at
                     ? ` · ${shopDate(p.occurred_at, timezone)}`
                     : ''}
