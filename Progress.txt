@@ -97,9 +97,10 @@ OPERATION IN FLIGHT: none
   HOW IT WAS VERIFIED: tsc, eslint, vitest, next build before each push.
     0195 / 0196 dry runs (rolled back) passed every assert. LIVE (Playwright,
     throwaway users in the TEST shop): username sign-in, wrong password,
-    wrong PIN, PIN switch to another clerk - all passed. A live smoke of the
-    payment screens was RUNNING at save time (scratchpad e2e-pay.cjs; its
-    log e2e-pay.log) - result not seen. NOT tried live: a real split sale,
+    wrong PIN, PIN switch to another clerk - all passed. Live smoke of the payment
+    screens PASSED: Settings > Payment types lists Zelle / Cash App / Venmo,
+    Sessions loads, New sale has Split, the layaway dialog lists the types
+    and Split prefills the owed amount on the first tender. NOT tried live: a real split sale,
     split layaway payment, split repair pickup, rest-on-reader, Settings >
     Payment types edits, the Stripe pages with a real payout.
 
@@ -131,8 +132,10 @@ OPERATION IN FLIGHT: none
        payment, layaway Pay together, the sale page's Add payment dialog.
        Pay together "card" at the counter (no reader, no slip) is still not
        counted on the register close's Card line.
-    3. React #418 (hydration text mismatch) seen on a staff page during the
-       live login test (dashboard or the top bar). Harmless; find it.
+    3. React #418 (hydration text mismatch) on the LAYAWAY PAGE
+       (/pos/layaways/<id>, seen again in the payment smoke test) and once
+       after sign-in. Likely a date / time formatted differently on server
+       and browser. Harmless; fix it.
     4. Leftover banned test account 4f53f9d1 (E2E Clerk B): cannot be deleted
        (its clerk_switch audit row); banned, no shop, no username.
     5. Supabase auth rate limits are per IP: username sign-in and PIN switch
