@@ -4,9 +4,10 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Wallet } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
-import { formatMoney } from '@/lib/format/money'
+import { formatMoney, shortDate } from '@/lib/format/money'
 import type { StoreCreditEventKind } from '@/types/database-aliases'
 import AdjustStoreCreditModal from './AdjustStoreCreditModal'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type StoreCreditEventView = {
   id: string
@@ -37,6 +38,7 @@ export default function StoreCreditPanel({
   recentEvents: StoreCreditEventView[]
   canAdjust: boolean
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const ts = t.storeCredit
   const [showAdjust, setShowAdjust] = useState(false)
@@ -97,7 +99,7 @@ export default function StoreCreditPanel({
                   {ts.kinds[e.kind]}
                 </span>
                 <span className="block truncate text-xs text-muted">
-                  {new Date(e.created_at).toLocaleDateString()}
+                  {shortDate(e.created_at, timeZone)}
                   {e.reason ? ` · ${e.reason}` : ''}
                 </span>
               </span>

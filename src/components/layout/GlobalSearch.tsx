@@ -22,6 +22,7 @@ import { SaleStatusBadge } from '@/components/pos/Badges'
 import { globalSearchAction, type GlobalSearchResult } from '@/lib/search/global-search'
 import type { LoanStatus } from '@/types/database-aliases'
 import { saleHref } from '@/lib/pos/sale-href'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 type Tab = 'pos' | 'pawns' | 'repairs' | 'customers' | 'inventory'
 /** The order Eddy drew them in. */
@@ -203,6 +204,7 @@ export function GlobalSearch() {
 
 /** The matches of one tab, each a link to its record. */
 function Results({ tab, result, onPick }: { tab: Tab; result: GlobalSearchResult; onPick: () => void }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const ts = t.search
   const row = `flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-background ${FOCUS}`
@@ -229,7 +231,7 @@ function Results({ tab, result, onPick }: { tab: Tab; result: GlobalSearchResult
         <span className="flex shrink-0 items-center gap-3 text-text-secondary">
           <span className="font-mono text-foreground">{formatMoney(p.principal)}</span>
           <span>{loanStatusText(p.status, t)}</span>
-          <span>{shortDate(p.created_at)}</span>
+          <span>{shortDate(p.created_at, timeZone)}</span>
         </span>
       </Link>
     ))
@@ -246,7 +248,7 @@ function Results({ tab, result, onPick }: { tab: Tab; result: GlobalSearchResult
         </span>
         <span className="flex shrink-0 items-center gap-3 text-text-secondary">
           <StatusBadge status={r.status} />
-          <span>{shortDate(r.created_at)}</span>
+          <span>{shortDate(r.created_at, timeZone)}</span>
         </span>
       </Link>
     ))
@@ -261,7 +263,7 @@ function Results({ tab, result, onPick }: { tab: Tab; result: GlobalSearchResult
         <span className="flex shrink-0 items-center gap-3 text-text-secondary">
           <span className="font-mono text-foreground">{formatMoney(s.total)}</span>
           <SaleStatusBadge status={s.status} />
-          <span>{shortDate(s.created_at)}</span>
+          <span>{shortDate(s.created_at, timeZone)}</span>
         </span>
       </Link>
     ))

@@ -1,10 +1,12 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { fetchPublicStore, fetchPublicTenant } from '@/lib/tenant-resolver'
+import { fetchPublicStore, fetchPublicTenant, type PublicTenant } from '@/lib/tenant-resolver'
 import { cancelPendingByToken, loadOrderByToken, orderStatusPath } from '@/lib/store/orders'
 import { loadShopZelle } from '@/lib/store/live-orders'
 import OrderStatusContent from './content'
 import LivePayContent, { LiveZelleWaiting } from './live-pay'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { ShopTimeZoneProvider } from '@/lib/format/shop-time-context'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,9 +21,28 @@ export default async function OrderStatusPage(props: {
   params: Promise<{ slug: string; token: string }>
   searchParams: Promise<{ paid?: string; cancelled?: string; card?: string }>
 }) {
-  const [{ slug, token }, sp] = await Promise.all([props.params, props.searchParams])
+  const { slug } = await props.params
   const tenant = await fetchPublicTenant(slug)
   if (!tenant) notFound()
+  // The pay page prints the hold's end in the SHOP's timezone, the same on
+  // the server and in the buyer's browser (React #418). Not in the public
+  // view: read with the service role for this one published shop.
+  const { data: tz } = await createAdminClient().from('tenants').select('timezone').eq('id', tenant.id).maybeSingle()
+  return (
+    <ShopTimeZoneProvider timeZone={tz?.timezone ?? 'America/New_York'}>
+      {await OrderStatusBody(props, tenant)}
+    </ShopTimeZoneProvider>
+  )
+}
+
+async function OrderStatusBody(
+  props: {
+    params: Promise<{ slug: string; token: string }>
+    searchParams: Promise<{ paid?: string; cancelled?: string; card?: string }>
+  },
+  tenant: PublicTenant,
+) {
+  const [{ slug, token }, sp] = await Promise.all([props.params, props.searchParams])
 
   if (sp.cancelled === '1') await cancelPendingByToken(tenant.id, token)
   const order = await loadOrderByToken(tenant.id, token)

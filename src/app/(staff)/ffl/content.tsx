@@ -8,6 +8,8 @@ import { useI18n } from '@/lib/i18n/context'
 import { FFL_CORRECTABLE, FIREARM_TYPES, type FflCorrectable } from '@/lib/ffl/firearm'
 import type { BookCorrection, BookLine } from '@/lib/ffl/server'
 import { correctLineAction, lineCorrectionsAction, saveLicenseAction } from './actions'
+import { shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 const inputCls =
   'w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue focus:outline-none'
@@ -217,6 +219,7 @@ const LINE_VALUE: Record<FflCorrectable, (l: BookLine) => string | null> = {
 }
 
 function CorrectionDialog({ line, canCorrect, onClose }: { line: BookLine; canCorrect: boolean; onClose: (changed: boolean) => void }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const f = t.ffl
   const fields = f.fields as Record<string, string>
@@ -301,7 +304,7 @@ function CorrectionDialog({ line, canCorrect, onClose }: { line: BookLine; canCo
               {history.map((c, i) => (
                 <li key={i} className="rounded-xl border border-border px-3 py-2">
                   <span className="font-semibold text-foreground">{fields[c.field] ?? c.field}</span>: {c.oldValue ?? '—'} → {c.newValue ?? '—'}
-                  <span className="block text-muted">{c.reason} · {new Date(c.at).toLocaleString()}</span>
+                  <span className="block text-muted">{c.reason} · {shortDateTime(c.at, timeZone)}</span>
                 </li>
               ))}
             </ul>

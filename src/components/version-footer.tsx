@@ -12,6 +12,8 @@ import {
   Check,
 } from '@phosphor-icons/react'
 import { APP_NAME, APP_VERSION, VERSIONS } from '@/lib/app-version'
+import { shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 // NEXT_PUBLIC_* env vars are inlined at build time and safe to read from
 // client components. On Vercel, VERCEL_GIT_COMMIT_SHA + VERCEL_ENV are
@@ -62,6 +64,7 @@ function firstLine(s: string): string {
 }
 
 export default function VersionFooter() {
+  const timeZone = useShopTimeZone()
   const [showHistory, setShowHistory] = useState(false)
   const [copied, setCopied] = useState(false)
 
@@ -198,7 +201,7 @@ export default function VersionFooter() {
                         <dd className="text-slate-900 ml-auto">
                           {buildAge && <span className="font-semibold">{buildAge}</span>}
                           <span className="text-slate-500 ml-1.5">
-                            ({new Date(buildTime).toLocaleString()})
+                            ({shortDateTime(buildTime, timeZone)})
                           </span>
                         </dd>
                       </div>

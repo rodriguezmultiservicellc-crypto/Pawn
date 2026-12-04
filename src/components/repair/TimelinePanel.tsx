@@ -5,6 +5,8 @@ import type {
   RepairEventType,
   RepairStatus,
 } from '@/types/database-aliases'
+import { shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type RepairEventItem = {
   id: string
@@ -43,6 +45,7 @@ const TONE: Record<RepairEventType, string> = {
 /** The ticket's events, newest first. No card of its own: it sits under
  *  the note box in "Notes and activity". */
 export function TimelinePanel({ events }: { events: RepairEventItem[] }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   if (events.length === 0) {
     return <p className="py-3 text-sm text-text-secondary">{t.repair.detail.noEvents}</p>
@@ -67,7 +70,7 @@ export function TimelinePanel({ events }: { events: RepairEventItem[] }) {
             </div>
             <div className="flex items-center gap-2 text-xs text-text-secondary">
               <span>{relative(e.occurred_at, t)}</span>
-              <span className="font-mono">{new Date(e.occurred_at).toLocaleString()}</span>
+              <span className="font-mono">{shortDateTime(e.occurred_at, timeZone)}</span>
             </div>
           </div>
           {e.notes ? (

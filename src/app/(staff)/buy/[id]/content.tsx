@@ -14,6 +14,7 @@ import { formatMoney, shortDateTime } from '@/lib/format/money'
 import { PhotoViewer } from '@/components/uploads/PhotoViewer'
 import { Modal } from '@/components/pos/Modal'
 import { ItemPhotoThumb } from '@/components/uploads/ItemPhotoThumb'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type BuyReceiptItem = {
   inventoryId: string | null
@@ -64,6 +65,7 @@ export default function BuyReceiptContent({
   /** Arrived straight from the buy (?print=1): ask to print the paper. */
   justBought?: boolean
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const r = t.buy.buyReceipt
   const router = useRouter()
@@ -174,7 +176,7 @@ export default function BuyReceiptContent({
         <div className="mt-0.5 text-xs text-foreground/80">
           {summary}
           {view.occurredAt
-            ? ` ${r.on.replace('{when}', shortDateTime(view.occurredAt))}`
+            ? ` ${r.on.replace('{when}', shortDateTime(view.occurredAt, timeZone))}`
             : ''}
         </div>
       </div>

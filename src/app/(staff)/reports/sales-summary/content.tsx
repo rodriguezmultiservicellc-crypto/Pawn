@@ -5,6 +5,7 @@ import { ReportPageShell } from '@/components/reports/ReportPageShell'
 import { ReportTable, type ReportColumn } from '@/components/reports/ReportTable'
 import { formatMoney, shortDateTime } from '@/lib/format/money'
 import type { SalesSummaryRow } from '@/lib/reports/sales-summary'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export default function SalesSummaryContent({
   from,
@@ -17,6 +18,7 @@ export default function SalesSummaryContent({
   rows: SalesSummaryRow[]
   totals: Record<string, number>
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const c = t.reports.salesSummary.columns
   const tt = t.reports.salesSummary.totals
@@ -25,7 +27,7 @@ export default function SalesSummaryContent({
     {
       key: 'when',
       header: c.completedAt,
-      render: (r) => shortDateTime(r.completed_at),
+      render: (r) => shortDateTime(r.completed_at, timeZone),
     },
     {
       key: 'sale',

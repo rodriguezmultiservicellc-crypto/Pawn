@@ -6,6 +6,8 @@ import { Siren } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { PoliceHold } from '@/lib/pawn/police-hold'
 import { placePoliceHoldAction, releasePoliceHoldAction } from '@/app/(staff)/pawn/[id]/police-hold-actions'
+import { shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 const inputCls =
   'w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue focus:outline-none'
@@ -23,6 +25,7 @@ export function PoliceHoldPanel({
   canPlace: boolean
   canRelease: boolean
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const h = t.pawn.policeHold
   const errs = h.errors as Record<string, string>
@@ -62,8 +65,8 @@ export function PoliceHoldPanel({
               {itemLabel(x.itemId) ? <p className="text-xs text-muted">{h.item}: {itemLabel(x.itemId)}</p> : null}
               {x.notes ? <p className="text-xs text-muted">{x.notes}</p> : null}
               <p className="text-xs text-muted">
-                {h.placedOn.replace('{date}', new Date(x.placedAt).toLocaleString())}
-                {x.releasedAt ? ` · ${h.releasedOn.replace('{date}', new Date(x.releasedAt).toLocaleString())}: ${x.releaseReason ?? ''}` : ''}
+                {h.placedOn.replace('{date}', shortDateTime(x.placedAt, timeZone))}
+                {x.releasedAt ? ` · ${h.releasedOn.replace('{date}', shortDateTime(x.releasedAt, timeZone))}: ${x.releaseReason ?? ''}` : ''}
               </p>
               {!x.releasedAt && canRelease ? (
                 releasing === x.id ? (

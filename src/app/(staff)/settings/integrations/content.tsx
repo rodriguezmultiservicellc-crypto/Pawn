@@ -25,6 +25,8 @@ import {
   type ConnectRedirectFlag,
   type ConnectStatus,
 } from '@/lib/stripe/connect-status'
+import { shortDate } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type IntegrationsView = {
   tenantId: string
@@ -89,6 +91,7 @@ export default function IntegrationsContent({
 }: {
   view: IntegrationsView
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const can = useCan()
   const isOwner = !!view.role && OWNER_ROLES.has(view.role)
@@ -199,7 +202,7 @@ export default function IntegrationsContent({
                 },
                 {
                   k: t.stripeConnect.rows.connectedOn,
-                  v: dateOnly(sc.connectedAt),
+                  v: dateOnly(sc.connectedAt, timeZone),
                 },
                 {
                   k: t.stripeConnect.rows.charges,
@@ -232,7 +235,7 @@ export default function IntegrationsContent({
                 {
                   k: t.stripeConnect.rows.lastChecked,
                   v: sc.statusSyncedAt
-                    ? dateOnly(sc.statusSyncedAt)
+                    ? dateOnly(sc.statusSyncedAt, timeZone)
                     : t.stripeConnect.rows.never,
                 },
               ]}
@@ -323,7 +326,7 @@ export default function IntegrationsContent({
                 rows={[
                   { k: 'eBay user', v: view.ebay.ebayUserId ?? '—' },
                   { k: 'Environment', v: view.ebay.environment ?? '—' },
-                  { k: 'Connected', v: dateOnly(view.ebay.connectedAt) },
+                  { k: 'Connected', v: dateOnly(view.ebay.connectedAt, timeZone) },
                 ]}
               />
             ) : (
@@ -597,7 +600,7 @@ function shortId(id: string | null): string {
   return `${id.slice(0, 6)}…${id.slice(-4)}`
 }
 
-function dateOnly(iso: string | null): string {
+function dateOnly(iso: string | null, timeZone: string): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString()
+  return shortDate(iso, timeZone)
 }

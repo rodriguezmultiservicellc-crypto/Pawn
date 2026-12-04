@@ -4,6 +4,7 @@ import { Fragment, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { CaretDown, CaretRight, ChatText } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { setAutoMessagesAction, setTextConsentAction } from '@/app/(staff)/message-actions'
 import { CONSENT_SOURCES, type ConsentSource } from '@/lib/comms/message-roles'
@@ -47,8 +48,11 @@ export type TextConsentProps = {
 
 export function useStamp() {
   const { lang } = useI18n()
+  // The shop's timezone, not the machine's: the server (UTC) and the
+  // browser must print the same text (React #418).
+  const timeZone = useShopTimeZone()
   return (iso: string) =>
-    new Date(iso).toLocaleString(lang === 'es' ? 'es-US' : 'en-US', { dateStyle: 'short', timeStyle: 'short' })
+    new Date(iso).toLocaleString(lang === 'es' ? 'es-US' : 'en-US', { dateStyle: 'short', timeStyle: 'short', timeZone })
 }
 
 const CONSENT_TONE: Record<TextConsent, string> = {

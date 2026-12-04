@@ -13,6 +13,7 @@ import type { CountError } from '@/lib/counts/types'
 import { countScopeLabel, STATUS_TONE } from '@/components/counts/labels'
 import { PledgeAlertBanner } from '@/components/counts/PledgeAlertBanner'
 import { startCountAction } from './actions'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 type Location = (typeof inventoryLocationSchema.options)[number]
 type Category = (typeof inventoryCategorySchema.options)[number]
@@ -192,6 +193,7 @@ function KindCard(props: { active: boolean; onClick: () => void; icon: React.Rea
 }
 
 function SessionTable({ rows }: { rows: CountSession[] }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   return (
     <div className="overflow-x-auto">
@@ -219,7 +221,7 @@ function SessionTable({ rows }: { rows: CountSession[] }) {
               </td>
               <td className="px-3 py-2 text-foreground">{t.counts.kinds[s.kind]}</td>
               <td className="px-3 py-2 text-muted">{countScopeLabel(s, t)}</td>
-              <td className="px-3 py-2 text-muted">{absoluteTimestamp(s.started_at)}</td>
+              <td className="px-3 py-2 text-muted">{absoluteTimestamp(s.started_at, timeZone)}</td>
               <td className="px-3 py-2">
                 <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_TONE[s.status]}`}>
                   {t.counts.statuses[s.status]}

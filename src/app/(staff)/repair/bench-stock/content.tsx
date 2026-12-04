@@ -19,6 +19,7 @@ import {
   saveMaterialAction,
   takeBackAction,
 } from './actions'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type HoldingRow = BenchHolding & { technician_id: string; technician_name: string }
 
@@ -80,6 +81,7 @@ export default function BenchStockContent({
   /** Material written off: this month (shop calendar) and all time. */
   writeOffs: { month: number; allTime: number }
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const tb = t.repair.bench
   const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -139,7 +141,7 @@ export default function BenchStockContent({
               <tbody>
                 {unaccounted.map((u) => (
                   <tr key={u.id} className="border-t border-border align-top">
-                    <td className="py-2 text-text-secondary">{shortDateTime(u.opened_at)}</td>
+                    <td className="py-2 text-text-secondary">{shortDateTime(u.opened_at, timeZone)}</td>
                     <td className="py-2 font-semibold text-foreground">
                       {u.material}
                       {u.notes ? <span className="block text-[12.5px] font-normal text-text-secondary">{u.notes}</span> : null}
@@ -317,7 +319,7 @@ export default function BenchStockContent({
               <tbody>
                 {history.map((e) => (
                   <tr key={e.id} className="border-t border-border align-top">
-                    <td className="py-1.5 text-text-secondary">{shortDateTime(e.created_at)}</td>
+                    <td className="py-1.5 text-text-secondary">{shortDateTime(e.created_at, timeZone)}</td>
                     <td className="py-1.5">
                       <span className={isWriteOff(e) ? 'font-semibold text-danger' : ''}>{historyLabel(e, tb)}</span>
                       {e.ticket_id && e.ticket_number ? (

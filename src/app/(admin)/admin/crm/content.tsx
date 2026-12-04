@@ -5,11 +5,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AddressBook, DownloadSimple, Plus } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
-import { formatMoney } from '@/lib/format/money'
+import { formatMoney, shortDateTime } from '@/lib/format/money'
 import { CRM_STAGES, OPEN_STAGES, followUpBucket, type CrmStage } from '@/lib/crm/model'
 import type { CrmLeadRow, CrmOwner } from '@/lib/crm/server'
 import { createCrmLeadAction } from './actions'
 import { CRM_INPUT, EMPTY_LEAD, LeadForm } from './LeadForm'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 type View = 'open' | 'due' | 'won' | 'lost' | 'all'
 
@@ -21,6 +22,7 @@ function localDay(iso: string): string {
 }
 
 export default function CrmListContent({ leads, owners }: { leads: CrmLeadRow[]; owners: CrmOwner[] }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const c = t.crm
   const router = useRouter()
@@ -236,7 +238,7 @@ export default function CrmListContent({ leads, owners }: { leads: CrmLeadRow[];
                     {l.next_follow_up_at ? (
                       <span className={b === 'overdue' ? 'font-semibold text-danger' : b === 'today' ? 'font-semibold text-warning' : ''}>
                         {b === 'overdue' ? `${c.overdue} · ` : b === 'today' ? `${c.today} · ` : ''}
-                        {new Date(l.next_follow_up_at).toLocaleString()}
+                        {shortDateTime(l.next_follow_up_at, timeZone)}
                       </span>
                     ) : (
                       c.none

@@ -19,6 +19,8 @@ import {
   CalendarBlank,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { shortDate } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type MonthlyBucket = {
   key: string
@@ -144,11 +146,13 @@ export default function CustomerAnalyticsDashboard({
   forfeited: ForfeitedLoanRow[]
   activity: ActivityEvent[]
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const cd = t.customers.dashboard
 
   const since = new Date(customer.created_at)
   const sinceLabel = since.toLocaleDateString('en-US', {
+    timeZone,
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -388,7 +392,7 @@ export default function CustomerAnalyticsDashboard({
                   className="flex flex-col gap-1 px-5 py-3 text-sm sm:flex-row sm:items-center sm:gap-4"
                 >
                   <div className="shrink-0 text-xs text-muted">
-                    {new Date(l.forfeited_at).toLocaleDateString()}
+                    {shortDate(l.forfeited_at, timeZone)}
                   </div>
                   <div className="shrink-0 font-mono text-xs font-semibold text-foreground">
                     {l.ticket_number || '—'}
@@ -454,8 +458,9 @@ export default function CustomerAnalyticsDashboard({
                     {formatMoney(e.amount)}
                   </div>
                 ) : null}
-                <div className="shrink-0 text-xs text-muted">
-                  {relativeDate(e.occurred_at)}
+                {/* "3m" counts from now: seconds apart on the server and in the browser. */}
+                <div suppressHydrationWarning className="shrink-0 text-xs text-muted">
+                  {relativeDate(e.occurred_at, timeZone)}
                 </div>
               </li>
             ))}
@@ -954,7 +959,7 @@ function labelForActivity(
   }
 }
 
-function relativeDate(iso: string): string {
+function relativeDate(iso: string, timeZone: string): string {
   const t = new Date(iso).getTime()
   if (!isFinite(t)) return ''
   const seconds = Math.max(0, Math.floor((Date.now() - t) / 1000))
@@ -965,7 +970,7 @@ function relativeDate(iso: string): string {
   if (h < 24) return `${h}h`
   const d = Math.floor(h / 24)
   if (d < 7) return `${d}d`
-  return new Date(iso).toLocaleDateString()
+  return shortDate(iso, timeZone)
 }
 
 function formatMoney(v: number): string {

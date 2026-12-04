@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { FileDashed, Plus, ArrowRight } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { deleteLoanDraft } from './actions'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type DraftRow = {
   id: string
@@ -15,6 +16,7 @@ export type DraftRow = {
 }
 
 export default function DraftsContent({ rows }: { rows: DraftRow[] }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const td = t.pawn.drafts
 
@@ -84,7 +86,7 @@ export default function DraftsContent({ rows }: { rows: DraftRow[] }) {
                     )}
                   </td>
                   <td className="px-4 py-3 text-xs text-muted">
-                    {fmtDate(r.updatedAt)}
+                    {fmtDate(r.updatedAt, timeZone)}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-2">
@@ -126,10 +128,11 @@ function fmtMoney(v: string): string {
   })
 }
 
-function fmtDate(iso: string): string {
+function fmtDate(iso: string, timeZone: string): string {
   const d = new Date(iso)
   if (isNaN(d.getTime())) return '—'
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString('en-US', {
+    timeZone,
     month: 'short',
     day: 'numeric',
     hour: 'numeric',

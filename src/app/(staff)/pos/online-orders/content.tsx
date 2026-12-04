@@ -9,6 +9,7 @@ import { formatMoney } from '@/lib/format/money'
 import { absoluteTimestamp } from '@/lib/format/datetime'
 import { ORDER_STATUS_TONE } from '@/components/store/order-status'
 import { releaseZelleOrderAction, zelleReceivedOrderAction } from './actions'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type OrderTab = 'action' | 'zelle' | 'refund' | 'done' | 'all'
 
@@ -27,6 +28,7 @@ export type OrderRow = {
 const TABS: OrderTab[] = ['action', 'zelle', 'refund', 'done', 'all']
 
 export default function OnlineOrdersContent({ rows, tab }: { rows: OrderRow[]; tab: OrderTab }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const o = t.onlineOrders
   const statuses = o.statuses as Record<string, string>
@@ -116,9 +118,9 @@ export default function OnlineOrdersContent({ rows, tab }: { rows: OrderRow[]; t
                     </td>
                     <td className="px-3 py-2 text-muted">
                       {tab === 'zelle'
-                        ? o.zelleUntil.replace('{date}', absoluteTimestamp(r.expiresAt))
+                        ? o.zelleUntil.replace('{date}', absoluteTimestamp(r.expiresAt, timeZone))
                         : r.paidAt
-                          ? absoluteTimestamp(r.paidAt)
+                          ? absoluteTimestamp(r.paidAt, timeZone)
                           : '—'}
                     </td>
                     <td className="px-5 py-2 text-right font-mono">

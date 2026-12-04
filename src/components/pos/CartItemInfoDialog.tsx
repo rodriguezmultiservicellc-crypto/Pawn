@@ -8,6 +8,7 @@ import { inventorySourceLabel } from '@/lib/inventory/source-label'
 import type { CartItemInfo } from '@/lib/pos/item-info'
 import { cartItemInfoAction } from '@/app/(staff)/pos/sales/new/item-info-actions'
 import { Modal } from './Modal'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 /**
  * The magnifier on a New sale line (Eddy, 2026-12-03): description, cost
@@ -15,6 +16,7 @@ import { Modal } from './Modal'
  * piece sold before, and how many of the same product are in stock.
  */
 export function CartItemInfoDialog({ itemId, onClose }: { itemId: string; onClose: () => void }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const ti = t.pos.itemInfo
   const [info, setInfo] = useState<CartItemInfo | null>(null)
@@ -53,7 +55,7 @@ export function CartItemInfoDialog({ itemId, onClose }: { itemId: string; onClos
             {row(ti.description, <span className="font-semibold">{info.description}</span>)}
             {info.cost != null ? row(ti.cost, <span className="font-mono">{formatMoney(info.cost)}</span>) : null}
             {info.listPrice != null ? row(ti.price, <span className="font-mono">{formatMoney(info.listPrice)}</span>) : null}
-            {row(ti.added, shortDateTime(info.addedAt))}
+            {row(ti.added, shortDateTime(info.addedAt, timeZone))}
             {row(ti.source, inventorySourceLabel(info.source, t))}
             {row(ti.vendor, info.vendor ?? '—')}
             {row(ti.inStock, <span className="font-mono">{info.inStock}</span>)}
@@ -69,7 +71,7 @@ export function CartItemInfoDialog({ itemId, onClose }: { itemId: string; onClos
                     <Link href={`/pos/sales/${s.saleId}`} className="font-mono text-blue hover:underline">
                       {s.saleNumber || '—'}
                     </Link>
-                    <span className="text-muted">{shortDateTime(s.at)}</span>
+                    <span className="text-muted">{shortDateTime(s.at, timeZone)}</span>
                     <span className="font-mono">{formatMoney(s.price)}</span>
                     <span className="text-xs text-muted">
                       {s.status === 'voided' ? ti.voided : s.returned ? ti.returned : s.status === 'open' ? ti.openSale : ti.sold}

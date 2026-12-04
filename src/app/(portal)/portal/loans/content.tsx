@@ -151,7 +151,7 @@ function formatDate(iso: string): string {
   const dt = new Date(
     Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])),
   )
-  return dt.toLocaleDateString(undefined, {
+  return dt.toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

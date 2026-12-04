@@ -226,15 +226,18 @@ export function LayawayPaymentDialog({
 
   if (readerFd && onStartReader && reader) {
     const fd = readerFd
+    // What THIS card charge is: the whole payment, or what a split left for
+    // the reader — never the one-payment field's amount.
+    const readerCents = moneyCents(String(fd.get('amount') ?? ''))
     return (
       <Modal
-        title={t.pos.card.dialogTitle.replace('{total}', money(amountCents))}
+        title={t.pos.card.dialogTitle.replace('{total}', money(readerCents))}
         onClose={() => {
           if (closeAsk.current()) onClose()
         }}
       >
         <TicketReaderPanel
-          amount={amountCents / 100}
+          amount={readerCents / 100}
           readerName={reader.label ?? t.pos.card.modeReader}
           testMode={testMode}
           start={() => onStartReader(fd)}
@@ -295,7 +298,7 @@ export function LayawayPaymentDialog({
             <input
               inputMode="decimal"
               value={splitAmount}
-              onChange={(e) => setSplitAmount(e.target.value.replace(/[^d.]/g, ''))}
+              onChange={(e) => setSplitAmount(e.target.value.replace(/[^\d.]/g, ''))}
               className={`${inputCls} ${Number.isFinite(splitCents) && splitCents > 0 && splitCents <= balanceCents ? 'border-border' : 'border-danger'}`}
             />
           </label>
@@ -309,6 +312,15 @@ export function LayawayPaymentDialog({
             onRestOnReader={setSplitReader}
             disabled={pending}
           />
+          <label className="block space-y-1">
+            <span className="text-sm font-medium text-foreground">{t.pos.payment.noteLabel}</span>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue"
+            />
+          </label>
           <Footer>
             <button
               type="button"

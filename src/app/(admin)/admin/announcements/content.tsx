@@ -20,6 +20,7 @@ import {
 import { AnnouncementBody, PRIORITY_STYLE } from '@/components/announcements/AnnouncementView'
 import { CRM_INPUT, fromLocalInput, toLocalInput } from '../crm/LeadForm'
 import { deleteAnnouncementAction, saveAnnouncementAction, type AnnouncementResult } from './actions'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 type Shop = { id: string; name: string }
 
@@ -78,6 +79,7 @@ export default function AnnouncementsAdminContent({
   shops: Shop[]
   readCounts: Record<string, number>
 }) {
+  const timeZone = useShopTimeZone()
   const { t, lang } = useI18n()
   const a = t.announcementsAdmin
   const router = useRouter()
@@ -172,9 +174,9 @@ export default function AnnouncementsAdminContent({
                     />
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                       <span>{targetSummary(x)}</span>
-                      <span>{a.created.replace('{date}', shortDate(x.created_at))}</span>
-                      {x.starts_at ? <span>{a.startsOn.replace('{date}', shortDate(x.starts_at))}</span> : null}
-                      {x.expires_at ? <span>{a.endsOn.replace('{date}', shortDate(x.expires_at))}</span> : null}
+                      <span>{a.created.replace('{date}', shortDate(x.created_at, timeZone))}</span>
+                      {x.starts_at ? <span>{a.startsOn.replace('{date}', shortDate(x.starts_at, timeZone))}</span> : null}
+                      {x.expires_at ? <span>{a.endsOn.replace('{date}', shortDate(x.expires_at, timeZone))}</span> : null}
                       <span>{a.reads.replace('{n}', String(readCounts[x.id] ?? 0))}</span>
                     </div>
                   </div>

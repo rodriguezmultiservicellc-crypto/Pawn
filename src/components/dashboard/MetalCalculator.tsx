@@ -18,6 +18,7 @@ import {
 import type { SpotMetal } from '@/lib/spot-prices/sources/types'
 import type { WeightUnit } from '@/lib/bench/weight'
 import type { MetalType } from '@/types/database-aliases'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 type CalcMetal = { metal: MetalType; pureOz: number | null }
 
@@ -42,6 +43,7 @@ export function MetalCalculator({
   updatedAt: string | null
   onClose: () => void
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const c = t.dashboard.calc
   const [metal, setMetal] = useState<SpotMetal>(isCalcMetal(initialMetal) ? initialMetal : 'gold')
@@ -136,7 +138,7 @@ export function MetalCalculator({
               </div>
               {updatedAt ? (
                 <div className="text-[11px] text-muted">
-                  {t.dashboard.metalsUpdated.replace('{when}', shortDateTime(updatedAt))}
+                  {t.dashboard.metalsUpdated.replace('{when}', shortDateTime(updatedAt, timeZone))}
                 </div>
               ) : null}
             </div>

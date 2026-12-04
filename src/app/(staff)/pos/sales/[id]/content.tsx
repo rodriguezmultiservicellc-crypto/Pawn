@@ -47,6 +47,8 @@ import type {
   SaleKind,
   SaleStatus,
 } from '@/types/database-aliases'
+import { shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type SaleDetailView = {
   id: string
@@ -153,6 +155,7 @@ export default function SaleDetailContent({
   /** owner / manager / chain_admin — may vouch that a card was approved. */
   canConfirmCard: boolean
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const [showPay, setShowPay] = useState(false)
   const [showVoid, setShowVoid] = useState(false)
@@ -310,7 +313,7 @@ export default function SaleDetailContent({
               {t.pos.sale.issuedOn}
             </div>
             <div className="font-mono text-sm text-foreground">
-              {new Date(sale.created_at).toLocaleString()}
+              {shortDateTime(sale.created_at, timeZone)}
             </div>
           </div>
           {sale.completed_at ? (
@@ -319,7 +322,7 @@ export default function SaleDetailContent({
                 {t.pos.sale.completedOn}
               </div>
               <div className="font-mono text-sm text-foreground">
-                {new Date(sale.completed_at).toLocaleString()}
+                {shortDateTime(sale.completed_at, timeZone)}
               </div>
             </div>
           ) : null}
@@ -601,6 +604,7 @@ function PaymentsPanel({
   busy: boolean
   note: string | null
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-card">
@@ -628,7 +632,7 @@ function PaymentsPanel({
               <div className="flex-1">
                 <div className="font-mono text-foreground">{fmtMoney(p.amount)}</div>
                 <div className="text-xs text-muted">
-                  {new Date(p.occurred_at).toLocaleString()}
+                  {shortDateTime(p.occurred_at, timeZone)}
                 </div>
               </div>
               <span className="rounded-full border border-border bg-background px-2 py-0.5 text-xs text-foreground">

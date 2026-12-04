@@ -5,6 +5,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { I18nProvider } from '@/lib/i18n/context'
 import { PermissionsProvider } from '@/lib/permissions/context'
+import { ShopTimeZoneProvider } from '@/lib/format/shop-time-context'
 import { isLanguage } from '@/lib/i18n/config'
 import {
   TenantSwitcher,
@@ -56,7 +57,7 @@ export default async function StaffLayout({
   const { data: accessibleTenants } = await ctx.supabase
     .from('tenants')
     .select(
-      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, menu_hidden_links, menu_layout, store_type_id',
+      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, menu_hidden_links, menu_layout, store_type_id, timezone',
     )
     .order('name')
 
@@ -124,6 +125,7 @@ export default async function StaffLayout({
     <I18nProvider initialLang={initialLang}>
       <AnnouncementsProvider list={announcements.list} readIds={announcements.readIds}>
       <PermissionsProvider keys={[...ctx.permissions]}>
+      <ShopTimeZoneProvider timeZone={activeTenant?.timezone ?? 'America/New_York'}>
       <div className="flex min-h-screen bg-background">
         <Sidebar
           modules={modules}
@@ -184,6 +186,7 @@ export default async function StaffLayout({
           </main>
         </div>
       </div>
+      </ShopTimeZoneProvider>
       </PermissionsProvider>
       </AnnouncementsProvider>
     </I18nProvider>

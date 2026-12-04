@@ -13,6 +13,8 @@ import {
   type MarketLookupResult,
   type MarketLookupSampleRow,
 } from './actions'
+import { shortDate } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 const CATEGORIES: Array<{ value: string; label: string }> = [
   { value: '', label: 'All categories' },
@@ -336,6 +338,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function SampleRow({ row }: { row: MarketLookupSampleRow }) {
+  const timeZone = useShopTimeZone()
   const typeColor: Record<MarketLookupSampleRow['transaction_type'], string> = {
     pawn: 'bg-gold/10 text-gold',
     sale: 'bg-success/10 text-success',
@@ -361,7 +364,7 @@ function SampleRow({ row }: { row: MarketLookupSampleRow }) {
         </span>
       ) : null}
       <span className="shrink-0 text-xs text-muted">
-        {new Date(row.transaction_date).toLocaleDateString()}
+        {shortDate(row.transaction_date, timeZone)}
       </span>
       {row.similarity != null ? (
         <span className="shrink-0 font-mono text-xs text-muted">

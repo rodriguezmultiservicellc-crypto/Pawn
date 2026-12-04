@@ -24,7 +24,7 @@ import {
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { fitPhotoForUpload } from '@/lib/uploads/fit-photo'
-import { formatMoney } from '@/lib/format/money'
+import { formatMoney, shortDateTime } from '@/lib/format/money'
 import { r2 } from '@/lib/money'
 import { splitConsignment, toMoney } from '@/lib/consignment/math'
 import { isSolidMetal } from '@/lib/spot-prices/purity'
@@ -67,6 +67,7 @@ import type {
   MetalPurity,
   MetalType,
 } from '@/types/database-aliases'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type InventoryPhotoItem = {
   id: string
@@ -1011,6 +1012,7 @@ function DeleteItemButton({
 }
 
 function MeltPanel({ melt }: { melt: InventoryMeltSummary }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const formatUsd = (n: number) =>
     n.toLocaleString('en-US', {
@@ -1054,7 +1056,7 @@ function MeltPanel({ melt }: { melt: InventoryMeltSummary }) {
         </div>
       </div>
       <div className="mt-2 text-xs text-muted">
-        {t.spotPrices.lastFetched}: {new Date(melt.fetched_at).toLocaleString()}
+        {t.spotPrices.lastFetched}: {shortDateTime(melt.fetched_at, timeZone)}
         <span className="ml-2 font-mono text-muted/80">({melt.source})</span>
       </div>
     </fieldset>

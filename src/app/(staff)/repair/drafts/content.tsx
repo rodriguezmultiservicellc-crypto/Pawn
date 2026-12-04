@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArrowRight, DeviceMobile, FileDashed, Plus } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { deleteRepairDraftAction } from './actions'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type RepairDraftRow = {
   id: string
@@ -18,6 +19,7 @@ export type RepairDraftRow = {
 }
 
 export default function RepairDraftsContent({ rows }: { rows: RepairDraftRow[] }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const td = t.repair.drafts
 
@@ -82,7 +84,7 @@ export default function RepairDraftsContent({ rows }: { rows: RepairDraftRow[] }
                   <td className="px-4 py-3 font-mono text-xs text-foreground">
                     {r.total == null ? <span className="text-muted">{td.noTotal}</span> : fmtMoney(r.total)}
                   </td>
-                  <td className="px-4 py-3 text-xs text-muted">{fmtDate(r.updatedAt)}</td>
+                  <td className="px-4 py-3 text-xs text-muted">{fmtDate(r.updatedAt, timeZone)}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-2">
                       <Link
@@ -117,10 +119,11 @@ function fmtMoney(n: number): string {
   return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
 }
 
-function fmtDate(iso: string): string {
+function fmtDate(iso: string, timeZone: string): string {
   const d = new Date(iso)
   if (isNaN(d.getTime())) return '—'
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString('en-US', {
+    timeZone,
     month: 'short',
     day: 'numeric',
     hour: 'numeric',

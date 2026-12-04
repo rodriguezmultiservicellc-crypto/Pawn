@@ -11,6 +11,8 @@ import {
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { TransferStatus } from '@/types/database-aliases'
+import { shortDate } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type TransferDirection = 'incoming' | 'outgoing'
 
@@ -63,6 +65,7 @@ export default function TransfersContent({
   /** Reserved for future cross-shop deep-linking. */
   activeTenantId: string
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -243,9 +246,10 @@ export default function TransfersContent({
                         {labelForStatus(row.status, t)}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-xs text-muted">
+                    {/* "3m" counts from now: seconds apart on the server and in the browser. */}
+                    <td suppressHydrationWarning className="px-4 py-3 text-xs text-muted">
                       {row.requested_at
-                        ? formatRelative(row.requested_at)
+                        ? formatRelative(row.requested_at, timeZone)
                         : '—'}
                     </td>
                     <td className="px-4 py-3 text-xs text-muted">
@@ -306,7 +310,7 @@ function formatMoney(v: number): string {
   })
 }
 
-function formatRelative(iso: string): string {
+function formatRelative(iso: string, timeZone: string): string {
   const then = new Date(iso).getTime()
   if (!isFinite(then)) return iso
   const diffMs = Date.now() - then
@@ -318,7 +322,7 @@ function formatRelative(iso: string): string {
   if (diffHr < 24) return `${diffHr}h`
   const diffDay = Math.floor(diffHr / 24)
   if (diffDay < 7) return `${diffDay}d`
-  return new Date(iso).toLocaleDateString()
+  return shortDate(iso, timeZone)
 }
 
 function labelForStatus(

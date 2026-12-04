@@ -7,6 +7,7 @@ import { formatMoney as usd, shortDate } from '@/lib/format/money'
 import { printHtmlFromUrl } from '@/lib/pos/print-frame'
 import { dayInTimezone, type ChargeModel } from '@/lib/pawn/math'
 import { buildPaymentHistory } from '@/lib/pawn/payment-history'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 type PanelEvent = {
   id: string
@@ -57,6 +58,7 @@ export function PaymentHistoryPanel({
   charge: ChargeModel
   events: ReadonlyArray<PanelEvent>
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const th = t.pawn.detail.history
   const [printing, startPrint] = useTransition()
@@ -74,7 +76,7 @@ export function PaymentHistoryPanel({
       }),
     [issueDate, dueDate, termDays, charge.periodDays, isOpen, events],
   )
-  const paidDay = (instant: string) => shortDate(dayInTimezone(instant, charge.timezone))
+  const paidDay = (instant: string) => shortDate(dayInTimezone(instant, charge.timezone), timeZone)
   const overdue = isOpen && dueDate < today
 
   function print() {
@@ -112,14 +114,14 @@ export function PaymentHistoryPanel({
       <div className="mt-3 flex flex-wrap gap-2">
         <div className={`${BOX} max-w-[190px] border-navy/30 bg-navy/5`}>
           <div className="text-xs font-semibold uppercase tracking-wide text-muted">{th.pawned}</div>
-          <div className="font-mono text-sm font-bold text-navy">{shortDate(history.pawn_date)}</div>
+          <div className="font-mono text-sm font-bold text-navy">{shortDate(history.pawn_date, timeZone)}</div>
           <div className="font-mono text-xs text-foreground">{usd(principal)}</div>
         </div>
 
         {history.periods.map((p, i) => (
           <div key={i} className={`${BOX} border-success/40 bg-success/5`}>
             <div className="font-mono text-xs font-semibold text-foreground">
-              {shortDate(p.from)} → {shortDate(p.to)}
+              {shortDate(p.from, timeZone)} → {shortDate(p.to, timeZone)}
             </div>
             {p.kind === 'free' ? (
               <div className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-foreground">
@@ -152,7 +154,7 @@ export function PaymentHistoryPanel({
             }`}
           >
             <div className="font-mono text-xs font-semibold text-foreground">
-              {shortDate(history.open.from)} → {shortDate(history.open.to)}
+              {shortDate(history.open.from, timeZone)} → {shortDate(history.open.to, timeZone)}
             </div>
             <div
               className={`mt-1 text-sm font-bold uppercase ${overdue ? 'text-danger' : 'text-warning'}`}

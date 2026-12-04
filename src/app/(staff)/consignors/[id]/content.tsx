@@ -4,7 +4,7 @@ import { useActionState, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, HandCoins } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
-import { formatMoney } from '@/lib/format/money'
+import { formatMoney, shortDate, shortDateTime } from '@/lib/format/money'
 import { daysUntilExpiry } from '@/lib/consignment/math'
 import { CommissionField } from '@/components/consignment/CommissionField'
 import { Modal, Footer } from '@/components/pos/Modal'
@@ -20,6 +20,7 @@ import type {
   ConsignmentPayableKind,
   ConsignorStatus,
 } from '@/types/database-aliases'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type ConsignorItemRow = {
   id: string
@@ -437,6 +438,7 @@ function ItemsPanel({
 }
 
 function LedgerPanel({ ledger }: { ledger: ConsignorPayableRow[] }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const tc = t.consignment
   return (
@@ -470,7 +472,7 @@ function LedgerPanel({ ledger }: { ledger: ConsignorPayableRow[] }) {
               {ledger.map((row) => (
                 <tr key={row.id} className="hover:bg-background/60">
                   <td className="px-3 py-2 font-mono text-xs text-muted">
-                    {new Date(row.created_at).toLocaleDateString()}
+                    {shortDate(row.created_at, timeZone)}
                   </td>
                   <td className="px-3 py-2 text-foreground">
                     <Link
@@ -525,6 +527,7 @@ function LedgerPanel({ ledger }: { ledger: ConsignorPayableRow[] }) {
 }
 
 function PayoutsPanel({ payouts }: { payouts: ConsignorPayoutRow[] }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const tc = t.consignment
   return (
@@ -549,7 +552,7 @@ function PayoutsPanel({ payouts }: { payouts: ConsignorPayoutRow[] }) {
                 {p.payout_number}
               </span>
               <span className="flex-1 text-xs text-muted">
-                {new Date(p.paid_at).toLocaleString()}
+                {shortDateTime(p.paid_at, timeZone)}
                 {p.reference ? ` · ${p.reference}` : ''}
               </span>
               <span className="rounded-full border border-border bg-background px-2 py-0.5 text-xs text-muted">

@@ -8,6 +8,8 @@ import type {
   EbayListingFormat,
   EbayListingStatus,
 } from '@/types/database-aliases'
+import { shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type EbayListingListRow = {
   id: string
@@ -33,6 +35,7 @@ export default function EbayListingsListContent({
   rows: EbayListingListRow[]
   status: EbayListingStatus
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const router = useRouter()
 
@@ -128,7 +131,7 @@ export default function EbayListingsListContent({
                     </td>
                     <td className="px-4 py-3 text-xs text-muted">
                       {r.last_synced_at
-                        ? new Date(r.last_synced_at).toLocaleString()
+                        ? shortDateTime(r.last_synced_at, timeZone)
                         : '—'}
                     </td>
                     <td className="px-4 py-3 text-xs">

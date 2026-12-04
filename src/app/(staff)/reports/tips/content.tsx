@@ -7,6 +7,7 @@ import { DateRangePicker } from '@/components/reports/DateRangePicker'
 import { ReportTable, type ReportColumn } from '@/components/reports/ReportTable'
 import { formatMoney, shortDateTime } from '@/lib/format/money'
 import type { TipRow, TipsByEmployee } from '@/lib/reports/tips'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export default function TipsReportContent({
   from,
@@ -23,6 +24,7 @@ export default function TipsReportContent({
   total: number
   names: Record<string, string>
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const r = t.reports.tips
   const who = (id: string | null) => (id && names[id]) || r.unknownEmployee
@@ -33,7 +35,7 @@ export default function TipsReportContent({
     { key: 'total', header: r.columns.total, align: 'right', mono: true, render: (e) => formatMoney(e.total) },
   ]
   const tipColumns: ReportColumn<TipRow>[] = [
-    { key: 'when', header: r.columns.when, render: (x) => shortDateTime(x.occurred_at) },
+    { key: 'when', header: r.columns.when, render: (x) => shortDateTime(x.occurred_at, timeZone) },
     {
       key: 'sale',
       header: r.columns.sale,

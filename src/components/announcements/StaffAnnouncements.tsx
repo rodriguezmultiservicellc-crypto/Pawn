@@ -8,6 +8,7 @@ import { shortDate } from '@/lib/format/money'
 import { bannerPick, localized, type Announcement } from '@/lib/announcements/model'
 import { markAnnouncementReadAction } from '@/app/(staff)/announcements/actions'
 import { AnnouncementBody, PRIORITY_STYLE } from './AnnouncementView'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 /**
  * Staff side of announcements (patches/0173). The bell (top bar) and the
@@ -40,6 +41,7 @@ export function AnnouncementsProvider({
 export const useAnnouncements = () => useContext(AnnouncementsContext)
 
 export function AnnouncementBell() {
+  const timeZone = useShopTimeZone()
   const { list, read, markRead: onRead } = useAnnouncements()
   const { t, lang } = useI18n()
   const s = t.announcementsStaff
@@ -108,7 +110,7 @@ export function AnnouncementBell() {
                           linkLabel={txt.linkLabel}
                           fallbackLinkLabel={s.learnMore}
                         />
-                        <p className="mt-1 text-[10px] text-muted">{shortDate(a.starts_at ?? a.created_at)}</p>
+                        <p className="mt-1 text-[10px] text-muted">{shortDate(a.starts_at ?? a.created_at, timeZone)}</p>
                       </div>
                       {!isRead ? (
                         <button type="button" onClick={() => onRead(a.id)} title={s.markRead} aria-label={s.markRead} className="h-fit text-muted hover:text-foreground">

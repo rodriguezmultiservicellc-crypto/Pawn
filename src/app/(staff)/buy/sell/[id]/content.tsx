@@ -16,6 +16,7 @@ import MetalTotalsTable from '@/components/buy/MetalTotalsTable'
 import { pctLabel } from '@/components/buy/EntryModeToggle'
 import { sumGrams, totalsByPurity } from '@/lib/metal-counter/math'
 import type { MetalPurity, MetalType, PaymentMethod } from '@/types/database-aliases'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type MetalSaleLineView = {
   id: string
@@ -49,6 +50,7 @@ export type MetalSaleView = {
 }
 
 export default function MetalSaleReceiptContent({ view }: { view: MetalSaleView }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const r = t.buy.receipt
   const groups = useMemo(
@@ -114,7 +116,7 @@ export default function MetalSaleReceiptContent({ view }: { view: MetalSaleView 
         </div>
         <div className="mt-0.5 text-xs text-foreground/80">
           {summary}
-          {view.completedAt ? ` · ${shortDateTime(view.completedAt)}` : ''}
+          {view.completedAt ? ` · ${shortDateTime(view.completedAt, timeZone)}` : ''}
         </div>
       </div>
 
@@ -245,7 +247,7 @@ export default function MetalSaleReceiptContent({ view }: { view: MetalSaleView 
               {view.payments.map((p) => (
                 <tr key={p.id}>
                   <td className="py-1.5 text-xs text-foreground">{methodLabel(p.method)}</td>
-                  <td className="py-1.5 font-mono text-xs text-muted">{shortDateTime(p.occurredAt)}</td>
+                  <td className="py-1.5 font-mono text-xs text-muted">{shortDateTime(p.occurredAt, timeZone)}</td>
                   <td className="py-1.5 text-right font-mono text-xs tabular-nums">{formatMoney(p.amount)}</td>
                 </tr>
               ))}

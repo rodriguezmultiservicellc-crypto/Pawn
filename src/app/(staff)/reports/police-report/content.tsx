@@ -9,6 +9,8 @@ import type { LeadsOnlineRow } from '@/lib/compliance/police-report/formats/fl-l
 import type { VoidedAfterReport } from '@/lib/reports/police-report'
 import { LeadsOnlinePanel, type LeadsOnlineAutoView, type LeadsOnlineTicketView } from './leadsonline-panel'
 import type { PoliceHoldReportRow } from '@/lib/pawn/police-hold'
+import { shortDate, shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 const SUPPORTED_FORMATS: PoliceReportFormat[] = ['fl_leadsonline']
 
@@ -47,6 +49,7 @@ export default function PoliceReportContent({
     auto: LeadsOnlineAutoView
   }
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
 
   const params = new URLSearchParams({
@@ -293,11 +296,11 @@ export default function PoliceReportContent({
                     </td>
                     <td className="px-3 py-2 font-mono">{h.badge}</td>
                     <td className="px-3 py-2 font-mono">{h.caseNumber ?? ''}</td>
-                    <td className="px-3 py-2">{new Date(h.placedAt).toLocaleString()}</td>
+                    <td className="px-3 py-2">{shortDateTime(h.placedAt, timeZone)}</td>
                     <td className="px-3 py-2">
                       {h.releasedAt ? (
                         <span className="text-muted">
-                          {t.compliance.holdsReleased} {new Date(h.releasedAt).toLocaleDateString()}
+                          {t.compliance.holdsReleased} {shortDate(h.releasedAt, timeZone)}
                           {h.releaseReason ? ` · ${h.releaseReason}` : ''}
                         </span>
                       ) : (

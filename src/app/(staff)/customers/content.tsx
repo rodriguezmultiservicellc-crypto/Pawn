@@ -9,6 +9,8 @@ import DlScanner from '@/components/customers/DlScanner'
 import { findCustomerForScan } from '@/lib/customers/picker-search'
 import type { DLInfo } from '@/lib/dl-parser'
 import type { IdDocumentType } from '@/types/database-aliases'
+import { shortDate } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type CustomerListRow = {
   id: string
@@ -37,6 +39,7 @@ export default function CustomersContent({
   /** 'customers.delete' (patches/0159, 0191). */
   canSeeDeleted?: boolean
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -271,7 +274,7 @@ export default function CustomersContent({
                     )}
                   </td>
                   <td className="px-4 py-3 text-muted">
-                    {new Date(c.created_at).toLocaleDateString()}
+                    {shortDate(c.created_at, timeZone)}
                   </td>
                 </tr>
               ))}

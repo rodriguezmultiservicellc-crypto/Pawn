@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, CheckCircle, FileXls, Printer, UploadSimple, WarningCircle } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
-import { formatMoney } from '@/lib/format/money'
+import { formatMoney, shortDateTime } from '@/lib/format/money'
 import { formatTicketNumber } from '@/lib/pawn/ticket-number'
 import { XPAWN_TICKET_KEY_COLUMN, type XpawnFileKind, type XpawnSheet } from '@/lib/imports/xpawn-files'
 import {
@@ -16,6 +16,7 @@ import {
   type XpawnStatus,
 } from '@/lib/imports/xpawn-plan'
 import type { XpawnReadReply } from './xpawn-read.worker'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 const KINDS: XpawnFileKind[] = ['tickets', 'items', 'payments']
 
@@ -70,6 +71,7 @@ async function call<T>(fields: Record<string, string | Blob>): Promise<T> {
 export type XpawnLastRun = { id: string; finishedAt: string; ok: boolean }
 
 export default function XpawnLoansImportContent({ lastRun }: { lastRun: XpawnLastRun | null }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const ti = t.xpawnImport
 
@@ -252,7 +254,7 @@ export default function XpawnLoansImportContent({ lastRun }: { lastRun: XpawnLas
         {lastRun && step !== 'done' ? (
           <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
             {lastRun.ok ? <CheckCircle size={16} weight="fill" className="text-success" /> : <WarningCircle size={16} weight="fill" className="text-warning" />}
-            {ti.lastImport.replace('{date}', new Date(lastRun.finishedAt).toLocaleString())}
+            {ti.lastImport.replace('{date}', shortDateTime(lastRun.finishedAt, timeZone))}
             <a
               href={`/api/imports/xpawn-loans/report?run=${lastRun.id}`}
               target="_blank"

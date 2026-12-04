@@ -16,6 +16,8 @@ import {
   type SendPortalInviteState,
   type GenerateSignInLinkState,
 } from '@/app/(staff)/customers/[id]/portal-actions'
+import { shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type PortalInvitePanelProps = {
   customerId: string
@@ -35,6 +37,7 @@ export type PortalInvitePanelProps = {
 }
 
 export function PortalInvitePanel(props: PortalInvitePanelProps) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const [sendState, sendAction, sendPending] = useActionState<
     SendPortalInviteState,
@@ -95,17 +98,17 @@ export function PortalInvitePanel(props: PortalInvitePanelProps) {
               {props.lastInvite.consumedAt ? (
                 <>
                   {t.customers.portalInvite.claimedOn}{' '}
-                  {new Date(props.lastInvite.consumedAt).toLocaleString()}
+                  {shortDateTime(props.lastInvite.consumedAt, timeZone)}
                 </>
               ) : new Date(props.lastInvite.expiresAt).getTime() < nowMs ? (
                 <>
                   {t.customers.portalInvite.lastInviteExpired}{' '}
-                  {new Date(props.lastInvite.sentAt).toLocaleString()}
+                  {shortDateTime(props.lastInvite.sentAt, timeZone)}
                 </>
               ) : (
                 <>
                   {t.customers.portalInvite.lastInviteSent}{' '}
-                  {new Date(props.lastInvite.sentAt).toLocaleString()}
+                  {shortDateTime(props.lastInvite.sentAt, timeZone)}
                 </>
               )}
             </div>

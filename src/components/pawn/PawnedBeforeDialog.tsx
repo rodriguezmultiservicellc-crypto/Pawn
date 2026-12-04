@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n/context'
 import { formatMoney, shortDate } from '@/lib/format/money'
 import type { PreviousPawnItem } from '@/lib/pawn/customer-history'
 import { Modal, Footer } from './RecordPaymentDialog'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 /**
  * The pieces this customer pawned and picked up before, as a list. The
@@ -27,6 +28,7 @@ export function PawnedBeforeDialog({
   onAdd: (item: PreviousPawnItem) => void
   onClose: () => void
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const th = t.pawn.new_.history
   const [query, setQuery] = useState('')
@@ -76,7 +78,7 @@ export function PawnedBeforeDialog({
                   <div className="mt-0.5 text-xs text-muted">
                     {th.pawnedBeforeLast
                       .replace('{ticket}', p.last_ticket)
-                      .replace('{date}', shortDate(p.last_date))}
+                      .replace('{date}', shortDate(p.last_date, timeZone))}
                     {p.times > 1 ? ` · ${th.pawnedBeforeTimes.replace('{n}', String(p.times))}` : ''}
                   </div>
                 </div>

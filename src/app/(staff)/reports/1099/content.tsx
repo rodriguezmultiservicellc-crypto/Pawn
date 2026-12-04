@@ -5,6 +5,7 @@ import { CaretLeft, Receipt, FileCsv, Warning, HandCoins } from '@phosphor-icons
 import { useI18n } from '@/lib/i18n/context'
 import { formatMoney, shortDate } from '@/lib/format/money'
 import type { Form1099Candidate } from '@/lib/reports/form-1099'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export default function Form1099Content({
   taxYear,
@@ -21,6 +22,7 @@ export default function Form1099Content({
   totalCandidatesAboveThreshold: number
   totalPaidAcrossAll: number
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const f = t.reports.form1099
 
@@ -209,10 +211,10 @@ export default function Form1099Content({
                     {c.transaction_count}
                   </td>
                   <td className="px-3 py-2 align-top text-muted">
-                    {shortDate(c.first_payment_date)}
+                    {shortDate(c.first_payment_date, timeZone)}
                   </td>
                   <td className="px-3 py-2 align-top text-muted">
-                    {shortDate(c.last_payment_date)}
+                    {shortDate(c.last_payment_date, timeZone)}
                   </td>
                   <td className="px-3 py-2 align-top font-mono text-xs text-muted">
                     {c.id_number ?? '—'}

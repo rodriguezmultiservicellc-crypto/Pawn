@@ -5,6 +5,7 @@ import { ReportPageShell } from '@/components/reports/ReportPageShell'
 import { ReportTable, type ReportColumn } from '@/components/reports/ReportTable'
 import { formatMoney, shortDateTime } from '@/lib/format/money'
 import type { LoanActivityRow } from '@/lib/reports/loan-activity'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export default function LoanActivityContent({
   from,
@@ -17,12 +18,13 @@ export default function LoanActivityContent({
   rows: LoanActivityRow[]
   totals: Record<string, number>
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const c = t.reports.loanActivity.columns
   const tt = t.reports.loanActivity.totals
 
   const columns: ReportColumn<LoanActivityRow>[] = [
-    { key: 'when', header: c.when, render: (r) => shortDateTime(r.occurred_at) },
+    { key: 'when', header: c.when, render: (r) => shortDateTime(r.occurred_at, timeZone) },
     {
       key: 'ticket',
       header: c.ticket,

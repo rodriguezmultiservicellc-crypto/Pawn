@@ -127,31 +127,10 @@ function percent(rate: number): string {
   return `${(rate * 100).toFixed(2).replace(/\.?0+$/, '')}%`
 }
 
-/** "11/21/2026 1:05 PM" in the shop's timezone. */
-export function shopDateTime(iso: string, timezone: string): string {
-  const d = new Date(iso)
-  if (!isFinite(d.getTime())) return ''
-  return d.toLocaleString('en-US', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).replace(',', '')
-}
-
-/** "11/21/2026" — the shop's calendar day of a moment (rule 18), no time. */
-export function shopDate(iso: string, timezone: string): string {
-  const d = new Date(iso)
-  if (!isFinite(d.getTime())) return ''
-  return d.toLocaleDateString('en-US', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
-}
+// The shop-timezone formatters live in the client-safe format module; kept
+// exported here for every receipt that already imports them from this file.
+import { shopDateTime, shopDate } from '@/lib/format/datetime'
+export { shopDateTime, shopDate }
 
 export function paymentLabel(method: string, en: PrintDict, es: PrintDict): string {
   const key: Record<string, keyof PrintDict['payment']> = {

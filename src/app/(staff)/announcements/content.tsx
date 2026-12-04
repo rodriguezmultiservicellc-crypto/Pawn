@@ -6,8 +6,10 @@ import { shortDate } from '@/lib/format/money'
 import { localized } from '@/lib/announcements/model'
 import { useAnnouncements } from '@/components/announcements/StaffAnnouncements'
 import { AnnouncementBody, PRIORITY_STYLE } from '@/components/announcements/AnnouncementView'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export default function AnnouncementsArchive() {
+  const timeZone = useShopTimeZone()
   const { t, lang } = useI18n()
   const s = t.announcementsStaff
   const { list, read, markRead } = useAnnouncements()
@@ -42,7 +44,7 @@ export default function AnnouncementsArchive() {
                     linkLabel={txt.linkLabel}
                     fallbackLinkLabel={s.learnMore}
                   />
-                  <p className="mt-2 text-xs text-muted">{shortDate(a.starts_at ?? a.created_at)}</p>
+                  <p className="mt-2 text-xs text-muted">{shortDate(a.starts_at ?? a.created_at, timeZone)}</p>
                 </div>
                 {isRead ? (
                   <span className="shrink-0 rounded-md bg-card px-2 py-0.5 text-[11px] font-semibold text-muted">{s.read}</span>

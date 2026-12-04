@@ -13,6 +13,8 @@ import {
   type SubscriptionPlan,
   type TenantBillingRow,
 } from '@/lib/saas/types'
+import { shortDate } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export default function BillingContent({
   rows,
@@ -216,6 +218,7 @@ function BillingRow({
   open: boolean
   onToggle: () => void
 }) {
+  const timeZone = useShopTimeZone()
   const sub = row.subscription
   const status = sub?.status ?? null
   const tone = status ? statusTone(status) : 'muted'
@@ -263,7 +266,7 @@ function BillingRow({
           {sub?.billing_cycle ?? '—'}
         </td>
         <td className="px-3 py-2 font-mono text-xs text-foreground">
-          {periodEndsAt ? new Date(periodEndsAt).toLocaleDateString() : '—'}
+          {periodEndsAt ? shortDate(periodEndsAt, timeZone) : '—'}
         </td>
         <td className="px-3 py-2 font-mono text-xs text-foreground">
           {sub?.last_invoice_amount_cents != null
@@ -271,7 +274,7 @@ function BillingRow({
             : '—'}
           {sub?.last_invoice_paid_at ? (
             <span className="ml-1 text-muted">
-              · {new Date(sub.last_invoice_paid_at).toLocaleDateString()}
+              · {shortDate(sub.last_invoice_paid_at, timeZone)}
             </span>
           ) : null}
         </td>

@@ -25,9 +25,11 @@ import {
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { shortDateTime } from '@/lib/format/money'
+import { shopDate } from '@/lib/format/datetime'
 import type { PledgeAlert } from '@/lib/counts/server'
 import { PledgeAlertBanner } from '@/components/counts/PledgeAlertBanner'
 import type { MetalType } from '@/types/database-aliases'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 
 export type TodayCard = {
@@ -114,8 +116,9 @@ export default function DashboardContent({
   pledgeAlert: PledgeAlert | null
   onlineOrdersWaiting: number
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const d = t.dashboard
+  const timeZone = useShopTimeZone()
 
   const anyQuickAction = hasRetail || hasPawn || hasRepair
 
@@ -125,7 +128,7 @@ export default function DashboardContent({
       <div className="flex items-baseline justify-between">
         <h1 className="font-display text-2xl font-bold text-navy">{d.title}</h1>
         <span className="text-sm font-semibold text-muted">
-          {formatDateLong(today)}
+          {formatDateLong(today, lang === 'es' ? 'es-US' : 'en-US')}
         </span>
       </div>
 
@@ -337,8 +340,11 @@ export default function DashboardContent({
                     {fmtMoney(a.amount)}
                   </span>
                 ) : null}
-                <span className="w-14 shrink-0 text-right text-[11px] font-semibold text-muted">
-                  {relativeTime(a.occurredAt)}
+                {/* "42s" counts from NOW, which is a few seconds later in
+                    the browser than on the server: the only text allowed to
+                    differ at hydration (React #418). */}
+                <span suppressHydrationWarning className="w-14 shrink-0 text-right text-[11px] font-semibold text-muted">
+                  {relativeTime(a.occurredAt, timeZone)}
                 </span>
               </Link>
             ))
@@ -383,6 +389,7 @@ export default function DashboardContent({
  * quoting anything.
  */
 function MetalsStrip({ initial, payRates }: { initial: MetalsStripData; payRates: Record<string, number> }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const d = t.dashboard
   const [calcMetal, setCalcMetal] = useState<MetalType | null>(null)
@@ -406,7 +413,7 @@ function MetalsStrip({ initial, payRates }: { initial: MetalsStripData; payRates
         <span className="inline-flex items-center gap-3">
           <span className={`text-[11px] font-semibold ${stale ? 'text-danger' : 'text-muted'}`}>
             {updatedAt
-              ? (stale ? d.metalsStale : d.metalsUpdated).replace('{when}', shortDateTime(updatedAt))
+              ? (stale ? d.metalsStale : d.metalsUpdated).replace('{when}', shortDateTime(updatedAt, timeZone))
               : d.metalsNoData}
           </span>
           <Link href="/inventory/spot-prices" className="text-[11px] font-semibold text-blue hover:text-blue-2">
@@ -773,10 +780,13 @@ function fmtMoney(v: number): string {
   })
 }
 
-function formatDateLong(isoDate: string): string {
-  const dt = new Date(`${isoDate}T00:00:00`)
+function formatDateLong(isoDate: string, locale: string): string {
+  // Noon UTC of the shop's day, printed in UTC: the same calendar day on the
+  // server and in the browser, whatever their clocks.
+  const dt = new Date(`${isoDate}T12:00:00Z`)
   if (isNaN(dt.getTime())) return ''
-  return dt.toLocaleDateString(undefined, {
+  return dt.toLocaleDateString(locale, {
+    timeZone: 'UTC',
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -784,7 +794,7 @@ function formatDateLong(isoDate: string): string {
   })
 }
 
-function relativeTime(iso: string): string {
+function relativeTime(iso: string, timeZone: string): string {
   const ts = new Date(iso).getTime()
   if (!isFinite(ts)) return ''
   const seconds = Math.max(0, Math.floor((Date.now() - ts) / 1000))
@@ -795,5 +805,5 @@ function relativeTime(iso: string): string {
   if (h < 24) return `${h}h`
   const dd = Math.floor(h / 24)
   if (dd < 7) return `${dd}d`
-  return new Date(iso).toLocaleDateString()
+  return shopDate(iso, timeZone)
 }

@@ -24,6 +24,7 @@ import {
   type MergePreview,
   type MergeSide,
 } from './actions'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 type Ready = Extract<MergePreview, { ok: true }>
 
@@ -40,6 +41,7 @@ export default function MergeContent({
   initialRemoveId: string | null
   duplicates: DuplicateGroup[]
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const tm = t.customers.merge
   const router = useRouter()
@@ -344,7 +346,7 @@ export default function MergeContent({
                             .filter(Boolean)
                             .join(' · ') || '—'}
                           {' · '}
-                          {tm.fields.created} {shortDate(c.created_at)}
+                          {tm.fields.created} {shortDate(c.created_at, timeZone)}
                         </div>
                       </div>
                       {i === 0 ? (
@@ -384,6 +386,7 @@ function SideCard({
   title: string
   name: string
 }) {
+  const timeZone = useShopTimeZone()
   const { t, lang } = useI18n()
   const tm = t.customers.merge
   const rows: Array<[string, string | null]> = [
@@ -393,7 +396,7 @@ function SideCard({
     [tm.fields.address, side.address],
     [tm.fields.idNumber, side.id_number],
     [tm.fields.dob, side.date_of_birth ? formatCalendarDate(side.date_of_birth, lang) : null],
-    [tm.fields.created, shortDate(side.created_at)],
+    [tm.fields.created, shortDate(side.created_at, timeZone)],
     [tm.fields.storeCredit, side.store_credit_balance > 0 ? formatMoney(side.store_credit_balance) : null],
     [tm.fields.points, side.loyalty_points_balance > 0 ? formatNumber(side.loyalty_points_balance) : null],
   ]

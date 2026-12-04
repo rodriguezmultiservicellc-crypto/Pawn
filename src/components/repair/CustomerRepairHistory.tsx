@@ -7,6 +7,7 @@ import { formatMoney, shortDate } from '@/lib/format/money'
 import { CustomerHistoryCard } from '@/components/customers/CustomerHistoryCard'
 import type { CustomerRepairHistory as History } from '@/lib/repair/customer-history'
 import { loadCustomerRepairHistoryAction } from '@/app/(staff)/repair/new/history-actions'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 const STATUS_TONE: Record<string, string> = {
   ready: 'border-success/30 bg-success/5 text-success',
@@ -19,6 +20,7 @@ const IN_SHOP_TONE = 'border-info/30 bg-info/5 text-info'
 
 /** The picked customer's repairs, beside them on New repair ticket. */
 export function CustomerRepairHistory({ customerId }: { customerId: string }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const h = t.repair.new_.history
   const [loaded, setLoaded] = useState<{ customerId: string; history: History | null; failed: boolean } | null>(null)
@@ -68,12 +70,12 @@ export function CustomerRepairHistory({ customerId }: { customerId: string }) {
             ]
           : []
       }
-      since={history?.first_date ? h.since.replace('{date}', shortDate(history.first_date)) : null}
+      since={history?.first_date ? h.since.replace('{date}', shortDate(history.first_date, timeZone)) : null}
       rows={(history?.recent ?? []).map((r) => ({
         id: r.id,
         href: `/repair/${r.id}`,
         number: r.ticket_number,
-        date: shortDate(r.created_at),
+        date: shortDate(r.created_at, timeZone),
         badge: {
           text: (t.repair.statusBadges as Record<string, string>)[r.status] ?? r.status,
           className: STATUS_TONE[r.status] ?? IN_SHOP_TONE,

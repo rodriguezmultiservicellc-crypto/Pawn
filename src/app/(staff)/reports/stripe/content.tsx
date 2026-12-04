@@ -20,6 +20,7 @@ import {
   feePercent,
 } from '@/lib/stripe/financials'
 import { SolPawnCell, StatusPill, TxnKindLabel, cardText } from './parts'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type StripeFinancialsState =
   | { kind: 'unavailable'; reason: 'not_connected' | 'platform' }
@@ -77,6 +78,7 @@ export default function StripeFinancialsContent({ state }: { state: StripeFinanc
 }
 
 function Ready({ state }: { state: Extract<StripeFinancialsState, { kind: 'ready' }> }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const r = t.reports.stripe
   const b = state.balance
@@ -101,7 +103,7 @@ function Ready({ state }: { state: Extract<StripeFinancialsState, { kind: 'ready
       header: r.columns.arrival,
       render: (d) => (
         <Link href={`/reports/stripe/deposits/${d.id}`} className="font-semibold text-blue hover:text-blue-2 hover:underline">
-          {shortDate(d.arrivalDate)}
+          {shortDate(d.arrivalDate, timeZone)}
         </Link>
       ),
     },
@@ -153,7 +155,7 @@ function Ready({ state }: { state: Extract<StripeFinancialsState, { kind: 'ready
     {
       key: 'status',
       header: r.columns.available,
-      render: (x) => (x.status === 'pending' ? <StatusPill status="pending" /> : shortDate(x.availableOn)),
+      render: (x) => (x.status === 'pending' ? <StatusPill status="pending" /> : shortDate(x.availableOn, timeZone)),
     },
   ]
 
@@ -169,7 +171,7 @@ function Ready({ state }: { state: Extract<StripeFinancialsState, { kind: 'ready
         <BalanceCard
           label={r.balance.inTransit}
           value={money(b.inTransit)}
-          help={b.nextArrival ? r.balance.arrives.replace('{date}', shortDate(b.nextArrival)) : r.balance.none}
+          help={b.nextArrival ? r.balance.arrives.replace('{date}', shortDate(b.nextArrival, timeZone)) : r.balance.none}
         />
       </div>
 
@@ -256,6 +258,7 @@ function pct(v: number | null): string {
 
 /** Money customers paid that is not in a deposit yet, one row per day. */
 function PendingByDay({ days }: { days: PendingDay[] }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const r = t.reports.stripe
   if (days.length === 0) return null
@@ -264,13 +267,13 @@ function PendingByDay({ days }: { days: PendingDay[] }) {
     { count: 0, gross: 0, fee: 0, net: 0, charged: 0 },
   )
   const columns: ReportColumn<PendingDay>[] = [
-    { key: 'day', header: r.pending.day, render: (d) => shortDate(d.day) },
+    { key: 'day', header: r.pending.day, render: (d) => shortDate(d.day, timeZone) },
     { key: 'count', header: r.columns.sales, align: 'right', mono: true, render: (d) => String(d.count) },
     { key: 'gross', header: r.columns.gross, align: 'right', mono: true, render: (d) => money(d.gross) },
     { key: 'fee', header: r.columns.fee, align: 'right', mono: true, render: (d) => money(-d.fee) },
     { key: 'net', header: r.columns.net, align: 'right', mono: true, render: (d) => <span className="font-semibold">{money(d.net)}</span> },
     { key: 'pct', header: r.columns.feePct, align: 'right', mono: true, render: (d) => pct(d.feePct) },
-    { key: 'avail', header: r.columns.available, render: (d) => shortDate(d.availableOn) },
+    { key: 'avail', header: r.columns.available, render: (d) => shortDate(d.availableOn, timeZone) },
   ]
   return (
     <section className="space-y-2">

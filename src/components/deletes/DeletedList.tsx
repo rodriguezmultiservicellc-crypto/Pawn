@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { ArrowLeft, MagnifyingGlass } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { RestoreButton } from './RestoreButton'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type DeletedRow = {
   id: string
@@ -33,6 +34,7 @@ export function DeletedList({
   backHref: string
   restoreAction: (prev: RestoreState, formData: FormData) => Promise<RestoreState>
 }) {
+  const timeZone = useShopTimeZone()
   const { t, lang } = useI18n()
   const d = t.deletes
   const reasons: Record<string, string> = kind === 'item' ? d.itemReasons : d.customerReasons
@@ -83,6 +85,7 @@ export function DeletedList({
                 </td>
                 <td className="px-3 py-2 text-xs text-muted">
                   {new Date(r.deletedAt).toLocaleString(lang === 'es' ? 'es-US' : 'en-US', {
+                    timeZone,
                     dateStyle: 'medium',
                     timeStyle: 'short',
                   })}

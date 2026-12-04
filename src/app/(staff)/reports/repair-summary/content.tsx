@@ -5,6 +5,7 @@ import { ReportPageShell } from '@/components/reports/ReportPageShell'
 import { ReportTable, type ReportColumn } from '@/components/reports/ReportTable'
 import { formatMoney, shortDate, shortDateTime } from '@/lib/format/money'
 import type { RepairSummaryRow } from '@/lib/reports/repair-summary'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export default function RepairSummaryContent({
   from,
@@ -17,6 +18,7 @@ export default function RepairSummaryContent({
   rows: RepairSummaryRow[]
   totals: Record<string, number>
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const c = t.reports.repairSummary.columns
   const tt = t.reports.repairSummary.totals
@@ -25,7 +27,7 @@ export default function RepairSummaryContent({
     {
       key: 'when',
       header: c.createdAt,
-      render: (r) => shortDateTime(r.created_at),
+      render: (r) => shortDateTime(r.created_at, timeZone),
     },
     {
       key: 'ticket',
@@ -62,7 +64,7 @@ export default function RepairSummaryContent({
       key: 'promised',
       header: c.promised,
       mono: true,
-      render: (r) => shortDate(r.promised_date),
+      render: (r) => shortDate(r.promised_date, timeZone),
     },
   ]
 

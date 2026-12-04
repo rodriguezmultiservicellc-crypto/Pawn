@@ -5,6 +5,7 @@ import { useI18n } from '@/lib/i18n/context'
 import { formatMoney, shortDate } from '@/lib/format/money'
 import { CustomerHistoryCard } from '@/components/customers/CustomerHistoryCard'
 import type { CustomerPawnHistory as History, HistoryOutcome } from '@/lib/pawn/customer-history'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 const OUTCOME_TONE: Record<HistoryOutcome, string> = {
   open: 'border-info/30 bg-info/5 text-info',
@@ -33,6 +34,7 @@ export function CustomerPawnHistory({
   history: History | null
   failed: boolean
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const h = t.pawn.new_.history
 
@@ -68,12 +70,12 @@ export function CustomerPawnHistory({
             ]
           : []
       }
-      since={history?.first_date ? h.since.replace('{date}', shortDate(history.first_date)) : null}
+      since={history?.first_date ? h.since.replace('{date}', shortDate(history.first_date, timeZone)) : null}
       rows={(history?.recent ?? []).map((r) => ({
         id: r.loan_id,
         href: `/pawn/${r.loan_id}`,
         number: r.ticket_number,
-        date: shortDate(r.issue_date),
+        date: shortDate(r.issue_date, timeZone),
         // Still the customer's to pick up, but past its due date.
         badge:
           r.days_overdue > 0

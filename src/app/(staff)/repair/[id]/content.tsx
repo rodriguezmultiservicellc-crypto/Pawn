@@ -89,6 +89,8 @@ import type {
   RepairStatus,
   ServiceType,
 } from '@/types/database-aliases'
+import { shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type { TechnicianOption } from '@/lib/repair/technicians'
 
@@ -329,6 +331,7 @@ export default function RepairTicketDetail({
   laser: LaserPanelData
   tagChoices: TemplateChoice[]
 }) {
+  const timeZone = useShopTimeZone()
   const { t, lang } = useI18n()
   const td = t.repair.detail
   const ta = t.repair.actions
@@ -662,6 +665,7 @@ export default function RepairTicketDetail({
             <div className={LBL}>{td.createdLabel}</div>
             <div className="mt-1 text-base text-text-secondary">
               {new Date(ticket.created_at).toLocaleDateString(locale, {
+                timeZone,
                 month: 'short',
                 day: 'numeric',
                 year: ticket.created_at.slice(0, 4) === shopToday.slice(0, 4) ? undefined : 'numeric',
@@ -918,6 +922,7 @@ function MoneyCard({
   pending: boolean
   onCollectDeposit: () => void
 }) {
+  const timeZone = useShopTimeZone()
   // The pickup signature, big, view only: it is the customer's record of
   // taking the piece home, never changed.
   const [viewingSignature, setViewingSignature] = useState(false)
@@ -970,7 +975,7 @@ function MoneyCard({
           <div className="mt-0.5 text-foreground">
             {ticket.pickup_by_name}
             {ticket.picked_up_at
-              ? ` · ${new Date(ticket.picked_up_at).toLocaleString()}`
+              ? ` · ${shortDateTime(ticket.picked_up_at, timeZone)}`
               : null}
           </div>
           {ticket.pickup_id_check ? (

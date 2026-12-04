@@ -8,6 +8,7 @@ import { formatMoney } from '@/lib/format/money'
 import { absoluteTimestamp } from '@/lib/format/datetime'
 import type { CountsReport, ShrinkageRow } from '@/lib/counts/report'
 import { countScopeLabel } from '@/components/counts/labels'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 type SessionRow = CountsReport['sessions'][number]
 
@@ -22,6 +23,7 @@ export default function CountsReportContent({
   report: CountsReport
   isChainHq: boolean
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const r = t.counts.report
 
@@ -58,7 +60,7 @@ export default function CountsReportContent({
     ...(isChainHq ? [{ key: 'shop', header: r.shop, render: (s: SessionRow) => s.shopName }] : []),
     { key: 'kind', header: t.counts.list.kind, render: (s) => t.counts.kinds[s.kind] },
     { key: 'scope', header: t.counts.list.scope, render: (s) => countScopeLabel(s, t) },
-    { key: 'closed', header: t.counts.summary.closed, render: (s) => (s.closed_at ? absoluteTimestamp(s.closed_at) : '') },
+    { key: 'closed', header: t.counts.summary.closed, render: (s) => (s.closed_at ? absoluteTimestamp(s.closed_at, timeZone) : '') },
     { key: 'seen', header: t.counts.list.progress, align: 'right', mono: true, render: (s) => `${s.seen_count ?? 0}/${s.expected_count ?? 0}` },
     { key: 'missing', header: t.counts.list.missing, align: 'right', mono: true, render: (s) => String(s.missing_count ?? 0) },
     { key: 'unexpected', header: t.counts.list.unexpected, align: 'right', mono: true, render: (s) => String(s.unexpected_count ?? 0) },

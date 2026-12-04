@@ -58,6 +58,8 @@ import type {
   MetalType,
   PaymentMethod,
 } from '@/types/database-aliases'
+import { shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 const PAWN_LINK_ACTIONS = {
   ensure: ensurePawnLinkAction,
@@ -218,6 +220,7 @@ export default function PawnLoanDetail({
   /** An active police hold: no Redeem, no Forfeit (the database refuses them too). */
   policeHoldActive?: boolean
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const [dialog, setDialog] = useState<DialogKind>(null)
   // The amount sent to the reader, for the receipt once it is approved.
@@ -576,7 +579,7 @@ export default function PawnLoanDetail({
           eventId={voidFor.id}
           kind={voidablePayment.kind}
           amountLabel={fmtMoney(voidablePayment.kind === 'free_time' ? voidFor.interest_waived : (voidFor.amount ?? 0))}
-          paidAtLabel={new Date(voidFor.occurred_at).toLocaleString()}
+          paidAtLabel={shortDateTime(voidFor.occurred_at, timeZone)}
           restoreDueDate={voidablePayment.restoreDueDate}
           reopens={voidablePayment.reopens}
           onClose={() => setVoidFor(null)}
@@ -933,6 +936,7 @@ function EventLogPanel({
   voidKind: 'payment' | 'free_time'
   onVoid: (e: LoanEventView) => void
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const undone = undoneEventIds(events)
   // The payment whose receipt is being printed (again).
@@ -1022,7 +1026,7 @@ function EventLogPanel({
                   </button>
                 ) : null}
                 <div className="font-mono text-xs text-muted">
-                  {new Date(e.occurred_at).toLocaleString()}
+                  {shortDateTime(e.occurred_at, timeZone)}
                 </div>
               </div>
             </div>

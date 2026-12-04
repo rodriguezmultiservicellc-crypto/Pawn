@@ -25,6 +25,8 @@ import type { ShopRoleView } from '@/lib/permissions/roles-server'
 import { PermissionTree } from '@/components/permissions/PermissionTree'
 import { Footer, Modal } from '@/components/pos/Modal'
 import { CounterPinSwitch, MemberLoginDialog } from '@/components/team/LoginDialogs'
+import { shortDate } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type TeamMemberRow = {
   id: string
@@ -452,6 +454,7 @@ function MemberRow({
   roles: ShopRoleView[]
   canManage: boolean
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const tp = t.permissions
   const [accessOpen, setAccessOpen] = useState(false)
@@ -529,11 +532,11 @@ function MemberRow({
       </td>
       <td className="px-3 py-2 text-xs text-muted">
         {member.lastSignInAt
-          ? new Date(member.lastSignInAt).toLocaleDateString()
+          ? shortDate(member.lastSignInAt, timeZone)
           : 'never'}
       </td>
       <td className="px-3 py-2 text-xs text-muted">
-        {new Date(member.memberSince).toLocaleDateString()}
+        {shortDate(member.memberSince, timeZone)}
       </td>
       {canManage ? (
         <td className="px-3 py-2 text-right">

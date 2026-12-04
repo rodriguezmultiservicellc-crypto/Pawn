@@ -24,6 +24,7 @@ import { formatMoney, shortDateTime } from '@/lib/format/money'
 import { QuoteStatusBadge } from '@/components/custom-quotes/QuoteStatusBadge'
 import type { QuoteDetailView } from '@/lib/custom-quotes/load'
 import { quoteLinkAction, quoteStatusAction, type QuoteActionState } from '../actions'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export default function QuoteDetailContent({
   quote: q,
@@ -36,6 +37,7 @@ export default function QuoteDetailContent({
   link: string | null
   showBreakdown: boolean
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const tq = t.quotes
   const router = useRouter()
@@ -122,7 +124,7 @@ export default function QuoteDetailContent({
               <div className="mt-1 text-xs text-muted">
                 {tq.detail.pricedAt
                   .replace('{price}', formatMoney(q.spot_price_per_gram))
-                  .replace('{date}', shortDateTime(q.spot_priced_at))}
+                  .replace('{date}', shortDateTime(q.spot_priced_at, timeZone))}
                 {q.spot_metal_label ? ` · ${q.spot_metal_label}` : ''}
               </div>
             ) : null}

@@ -25,6 +25,8 @@ import {
   updateLeadStatusAction,
 } from './actions'
 import { addSunbizLeadToCrmAction } from '../crm/actions'
+import { shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type LeadRow = {
   id: string
@@ -72,6 +74,7 @@ export default function LeadsContent({
   config: SunbizConfig
   catalog: Array<{ label: string; core: boolean }>
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const l = t.sunbizLeads
   const router = useRouter()
@@ -171,7 +174,7 @@ export default function LeadsContent({
           {pending ? l.syncing : l.syncNow}
         </button>
         <span className="text-sm text-muted">
-          {l.lastSync}: {lastSync ? new Date(lastSync).toLocaleString() : l.never}
+          {l.lastSync}: {lastSync ? shortDateTime(lastSync, timeZone) : l.never}
         </span>
         {sync ? (
           <span className={`text-sm ${sync.ok ? 'text-foreground' : 'text-danger'}`}>

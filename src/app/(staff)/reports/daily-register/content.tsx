@@ -5,6 +5,7 @@ import { ReportPageShell } from '@/components/reports/ReportPageShell'
 import { ReportTable, type ReportColumn } from '@/components/reports/ReportTable'
 import { formatMoney, shortDateTime } from '@/lib/format/money'
 import type { DailyRegisterRow } from '@/lib/reports/daily-register'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export default function DailyRegisterContent({
   from,
@@ -18,6 +19,7 @@ export default function DailyRegisterContent({
   totals: Record<string, number>
   tenantName: string
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const c = t.reports.dailyRegister.columns
   const tt = t.reports.dailyRegister.totals
@@ -32,12 +34,12 @@ export default function DailyRegisterContent({
     {
       key: 'opened',
       header: c.opened,
-      render: (r) => shortDateTime(r.opened_at),
+      render: (r) => shortDateTime(r.opened_at, timeZone),
     },
     {
       key: 'closed',
       header: c.closed,
-      render: (r) => shortDateTime(r.closed_at),
+      render: (r) => shortDateTime(r.closed_at, timeZone),
     },
     { key: 'status', header: c.status, render: (r) => r.status },
     {

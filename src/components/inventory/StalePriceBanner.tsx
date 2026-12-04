@@ -8,6 +8,7 @@ import {
   staleAgeLabelHours,
   type SpotFreshness,
 } from '@/lib/spot-prices/staleness'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 /**
  * Red banner shown on Spot Prices, Buy Outright, Sell Metal, New Pawn Ticket,
@@ -26,6 +27,7 @@ export default function StalePriceBanner({
   showOpenLink?: boolean
   onDark?: boolean
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   if (!freshness.stale) return null
 
@@ -34,7 +36,7 @@ export default function StalePriceBanner({
     freshness.newestFetchedAt && hours != null
       ? t.spotPrices.staleBody
           .replace('{hours}', String(hours))
-          .replace('{when}', shortDateTime(freshness.newestFetchedAt))
+          .replace('{when}', shortDateTime(freshness.newestFetchedAt, timeZone))
       : t.spotPrices.staleBodyNoData
 
   return (

@@ -20,6 +20,8 @@ import {
   rejectTransferAction,
 } from './actions'
 import type { TransferStatus } from '@/types/database-aliases'
+import { shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type TransferDetailItem = {
   id: string
@@ -470,6 +472,7 @@ function TimelineRow({
   who: string | null
   when: string | null
 }) {
+  const timeZone = useShopTimeZone()
   return (
     <li className="flex items-center gap-3">
       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border bg-card">
@@ -477,7 +480,7 @@ function TimelineRow({
       </span>
       <span className="text-sm text-foreground">{label}</span>
       <span className="text-xs text-muted">
-        {when ? new Date(when).toLocaleString() : '—'}
+        {when ? shortDateTime(when, timeZone) : '—'}
         {who ? ` · ${who}` : ''}
       </span>
     </li>

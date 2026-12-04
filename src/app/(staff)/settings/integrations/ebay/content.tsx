@@ -16,6 +16,8 @@ import {
   updateEbayConfigAction,
 } from './actions'
 import type { EbayEnvironment } from '@/types/database-aliases'
+import { shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type EbayCredentialsView = {
   connected: boolean
@@ -41,6 +43,7 @@ export default function EbaySettingsContent({
   success: boolean
   errorParam: string | null
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const [pending, startTransition] = useTransition()
   const [message, setMessage] = useState<
@@ -146,15 +149,15 @@ export default function EbaySettingsContent({
               <Field label={t.ebay.environment} value={view.environment} />
               <Field
                 label={t.ebay.accessTokenExpires}
-                value={fmtTs(view.access_token_expires_at)}
+                value={fmtTs(view.access_token_expires_at, timeZone)}
               />
               <Field
                 label={t.ebay.refreshTokenExpires}
-                value={fmtTs(view.refresh_token_expires_at)}
+                value={fmtTs(view.refresh_token_expires_at, timeZone)}
               />
               <Field
                 label={t.ebay.connectedAt}
-                value={fmtTs(view.connected_at)}
+                value={fmtTs(view.connected_at, timeZone)}
               />
             </div>
             <div className="flex flex-wrap items-center gap-2 pt-2">
@@ -299,7 +302,7 @@ function ConfigField({
   )
 }
 
-function fmtTs(ts: string | null): string {
+function fmtTs(ts: string | null, timeZone: string): string {
   if (!ts) return '—'
-  return new Date(ts).toLocaleString()
+  return shortDateTime(ts, timeZone)
 }

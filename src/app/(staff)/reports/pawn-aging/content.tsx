@@ -6,6 +6,7 @@ import { ReportTable, type ReportColumn } from '@/components/reports/ReportTable
 import { formatMoney, shortDate } from '@/lib/format/money'
 import type { PawnAgingRow } from '@/lib/reports/pawn-aging'
 import type { Dictionary } from '@/lib/i18n/en'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export default function PawnAgingContent({
   from,
@@ -18,6 +19,7 @@ export default function PawnAgingContent({
   rows: PawnAgingRow[]
   totals: Record<string, number>
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const c = t.reports.pawnAging.columns
   const buckets = t.reports.pawnAging.buckets
@@ -41,7 +43,7 @@ export default function PawnAgingContent({
       key: 'dueDate',
       header: c.dueDate,
       mono: true,
-      render: (r) => shortDate(r.due_date),
+      render: (r) => shortDate(r.due_date, timeZone),
     },
     {
       key: 'daysToDue',

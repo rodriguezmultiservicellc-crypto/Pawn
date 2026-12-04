@@ -20,6 +20,7 @@ import {
 } from '@/lib/collections/aging'
 import type { CollectionsData } from '@/lib/collections/load'
 import type { MessageKind } from '@/types/database-aliases'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 const BUCKET_STYLE: Record<AgingBucket, string> = {
   on_time: 'border-success/30 bg-success/10 text-success',
@@ -35,6 +36,7 @@ const REMINDER_KINDS: Record<CollectionKind, { allowed: MessageKind[]; def: Mess
 }
 
 export default function CollectionsContent({ data, today }: { data: CollectionsData; today: string }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const c = t.collections
   const [bucket, setBucket] = useState<AgingBucket | ''>('')
@@ -62,7 +64,7 @@ export default function CollectionsContent({ data, today }: { data: CollectionsD
             <CurrencyDollar size={22} weight="bold" />
             {c.title}
           </h1>
-          <p className="text-sm text-muted">{c.subtitle.replace('{date}', shortDate(today))}</p>
+          <p className="text-sm text-muted">{c.subtitle.replace('{date}', shortDate(today, timeZone))}</p>
         </div>
         <Link href="/settings/general" className="text-xs text-muted hover:text-foreground hover:underline">
           {c.configureBuckets}
@@ -181,7 +183,7 @@ export default function CollectionsContent({ data, today }: { data: CollectionsD
                       {c.kinds[r.kind]} <span className="font-mono text-xs text-muted">{r.reference}</span>
                     </Link>
                   </td>
-                  <td className="px-3 py-2 font-mono text-xs text-foreground">{r.dueDate ? shortDate(r.dueDate) : '—'}</td>
+                  <td className="px-3 py-2 font-mono text-xs text-foreground">{r.dueDate ? shortDate(r.dueDate, timeZone) : '—'}</td>
                   <td className="px-3 py-2 text-right">
                     <span className={`inline-block rounded-full border px-2 py-0.5 font-mono text-[11px] ${BUCKET_STYLE[r.bucket]}`}>
                       {r.daysLate > 0 ? c.daysLate.replace('{n}', String(r.daysLate)) : c.onTime}

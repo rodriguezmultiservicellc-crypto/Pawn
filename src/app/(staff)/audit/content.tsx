@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/i18n/context'
 import { formatAuditAction, formatAuditTable } from '@/lib/audit-format'
 import { relativeTime, absoluteTimestamp } from '@/lib/format/datetime'
 import { ChangesViewer } from '@/components/audit/ChangesViewer'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type FacetUser = {
   id: string
@@ -62,6 +63,7 @@ export default function AuditContent({
   fromFilter: string
   toFilter: string
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -258,8 +260,9 @@ export default function AuditContent({
                     className="border-b border-border align-top last:border-0 hover:bg-background"
                   >
                     <td className="whitespace-nowrap px-4 py-3 text-muted">
-                      <span title={absoluteTimestamp(ev.created_at)}>
-                        {relativeTime(ev.created_at)}
+                      {/* "3m ago" counts from now: seconds apart on the server and in the browser. */}
+                      <span suppressHydrationWarning title={absoluteTimestamp(ev.created_at, timeZone)}>
+                        {relativeTime(ev.created_at, timeZone)}
                       </span>
                     </td>
                     <td className="px-4 py-3">

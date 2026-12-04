@@ -8,6 +8,7 @@ import { formatMoney, shortDate } from '@/lib/format/money'
 import { shopDateTime } from '@/lib/pos/receipt-thermal'
 import { centsToDollars, type DepositDetail, type DepositTotals, type SolPawnLink, type TxnRow } from '@/lib/stripe/financials'
 import { SolPawnCell, StatusPill, TxnKindLabel, cardText } from '../../parts'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 type State =
   | { kind: 'error'; message: string }
@@ -16,6 +17,7 @@ type State =
 const money = (cents: number) => formatMoney(centsToDollars(cents))
 
 export default function DepositContent({ state }: { state: State }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const r = t.reports.stripe
   const d = r.deposit
@@ -65,7 +67,7 @@ export default function DepositContent({ state }: { state: State }) {
       </div>
 
       <div className="grid grid-cols-2 gap-4 rounded-xl border border-border bg-card p-4 text-sm sm:grid-cols-4">
-        <Fact label={d.arrival} value={shortDate(dep.arrivalDate)} />
+        <Fact label={d.arrival} value={shortDate(dep.arrivalDate, timeZone)} />
         <Fact label={d.created} value={shopDateTime(dep.created, timezone)} />
         <Fact label={d.bank} value={dep.bank ?? '—'} />
         <Fact label={d.method} value={dep.method === 'instant' ? r.instant : d.standard} />

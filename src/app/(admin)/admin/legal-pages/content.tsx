@@ -16,6 +16,7 @@ import {
 } from '@/lib/legal/content'
 import { CRM_INPUT } from '../crm/LeadForm'
 import { saveLegalPagesAction } from './actions'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 function swap<T>(arr: T[], a: number, b: number): T[] {
   if (b < 0 || b >= arr.length) return arr
@@ -25,6 +26,7 @@ function swap<T>(arr: T[], a: number, b: number): T[] {
 }
 
 export default function LegalPagesContent({ initial, updatedAt }: { initial: LegalContent; updatedAt: string | null }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const g = t.legalAdmin
   const router = useRouter()
@@ -64,7 +66,7 @@ export default function LegalPagesContent({ initial, updatedAt }: { initial: Leg
         <h1 className="font-display text-2xl font-bold text-foreground">{g.title}</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">{g.subtitle}</p>
         <p className="mt-1 text-xs text-muted">
-          {updatedAt ? g.lastSaved.replace('{date}', shortDateTime(updatedAt)) : g.neverSaved}
+          {updatedAt ? g.lastSaved.replace('{date}', shortDateTime(updatedAt, timeZone)) : g.neverSaved}
         </p>
       </header>
 

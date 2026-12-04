@@ -28,6 +28,7 @@ import {
 import { pctLabel } from '@/components/buy/EntryModeToggle'
 import type { CalculatorKind } from '@/lib/bench/calculators'
 import { deleteCalculationAction, saveCalculationAction } from './actions'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type RecentCalculation = {
   id: string
@@ -56,6 +57,7 @@ export default function ToolsContent({
   freshness: SpotFreshness
   recent: RecentCalculation[]
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const tl = t.tools
   const [active, setActive] = useState<CalculatorKind>('ring_size')
@@ -128,7 +130,7 @@ export default function ToolsContent({
                 <li key={r.id} className="flex items-start justify-between gap-2 py-2">
                   <div className="min-w-0">
                     <div className="text-[10px] uppercase tracking-wide text-muted">
-                      {tl.kinds[r.calculator]} · {shortDateTime(r.created_at)}
+                      {tl.kinds[r.calculator]} · {shortDateTime(r.created_at, timeZone)}
                     </div>
                     <div className="truncate font-mono text-xs text-foreground">{r.label}</div>
                   </div>

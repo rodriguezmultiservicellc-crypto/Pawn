@@ -29,6 +29,7 @@ import type {
   MetalType,
   SpotPriceFetchRow,
 } from '@/types/database-aliases'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 const HIDDEN_KEY = 'pawn.spot-prices.hidden'
 
@@ -222,6 +223,7 @@ export default function SpotPricesContent({
  * hidden-cards toggle.
  */
 function HeadlinePanel({ card }: { card: SpotPriceCard }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const perOz = card.price_per_troy_oz ? Number(card.price_per_troy_oz) : null
   const { spotPerGram, multiplier, overrideActive, payPerGram } = payRate(card)
@@ -257,7 +259,7 @@ function HeadlinePanel({ card }: { card: SpotPriceCard }) {
         <div className="mt-2 flex items-center gap-2 text-[11px] text-muted">
           {card.fetched_at ? (
             <span>
-              {t.spotPrices.lastFetched}: {shortDateTime(card.fetched_at)}
+              {t.spotPrices.lastFetched}: {shortDateTime(card.fetched_at, timeZone)}
             </span>
           ) : (
             <span>{t.spotPrices.neverFetched}</span>
@@ -417,6 +419,7 @@ function SpotCard({
   isHidden: boolean
   onToggleHidden: () => void
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const points = useMemo(
     () =>
@@ -508,7 +511,7 @@ function SpotCard({
 
       <div className="mt-2 text-xs text-muted">
         {card.fetched_at
-          ? `${t.spotPrices.lastFetched}: ${shortDateTime(card.fetched_at)}`
+          ? `${t.spotPrices.lastFetched}: ${shortDateTime(card.fetched_at, timeZone)}`
           : t.spotPrices.neverFetched}
         {card.source ? (
           <span className="ml-2 font-mono text-muted/80">({card.source})</span>
@@ -772,6 +775,7 @@ function DashboardDisplayPanel({ initial }: { initial: number }) {
  * answerable from this screen instead of from server logs.
  */
 function FetchLogPanel({ rows }: { rows: SpotPriceFetchRow[] }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   return (
     <section className="rounded-xl border border-border bg-card p-4">
@@ -796,7 +800,7 @@ function FetchLogPanel({ rows }: { rows: SpotPriceFetchRow[] }) {
               {rows.map((r) => (
                 <tr key={r.id} className="border-b border-border/60 align-top">
                   <td className="whitespace-nowrap py-1.5 pr-3 font-mono text-foreground">
-                    {shortDateTime(r.started_at)}
+                    {shortDateTime(r.started_at, timeZone)}
                   </td>
                   <td className="py-1.5 pr-3 text-foreground">
                     {r.trigger === 'cron' ? t.spotPrices.triggerCron : t.spotPrices.triggerManual}

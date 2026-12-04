@@ -8,6 +8,7 @@ import { formatMoney, formatNumber, shortDateTime } from '@/lib/format/money'
 import type { SaleKind, SaleStatus } from '@/types/database-aliases'
 import { saleHref } from '@/lib/pos/sale-href'
 import { paymentMethodLabel } from '@/lib/pos/payment-method-label'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type SaleHistoryRow = {
   id: string
@@ -52,6 +53,7 @@ export default function SaleHistoryContent({
   filters: Filters
   customerName: string | null
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const th = t.pos.history
 
@@ -186,7 +188,7 @@ export default function SaleHistoryContent({
                       {r.sale_number || '—'}
                     </Link>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2 text-xs text-muted">{shortDateTime(r.at)}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-xs text-muted">{shortDateTime(r.at, timeZone)}</td>
                   <td className="px-3 py-2">
                     {r.customer_id && r.customer_name ? (
                       <Link href={`/customers/${r.customer_id}`} className="hover:underline">

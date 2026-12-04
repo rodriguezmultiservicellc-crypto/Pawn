@@ -5,6 +5,7 @@ import { ReportPageShell } from '@/components/reports/ReportPageShell'
 import { ReportTable, type ReportColumn } from '@/components/reports/ReportTable'
 import { formatMoney, shortDate } from '@/lib/format/money'
 import type { InventoryTurnRow } from '@/lib/reports/inventory-turn'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export default function InventoryTurnContent({
   from,
@@ -17,6 +18,7 @@ export default function InventoryTurnContent({
   rows: InventoryTurnRow[]
   totals: Record<string, number>
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const c = t.reports.inventoryTurn.columns
   const tt = t.reports.inventoryTurn.totals
@@ -58,7 +60,7 @@ export default function InventoryTurnContent({
       key: 'soldAt',
       header: c.soldAt,
       mono: true,
-      render: (r) => shortDate(r.sold_at),
+      render: (r) => shortDate(r.sold_at, timeZone),
     },
   ]
 

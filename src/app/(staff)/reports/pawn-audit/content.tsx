@@ -6,6 +6,7 @@ import { ReportPageShell } from '@/components/reports/ReportPageShell'
 import { ReportTable, type ReportColumn } from '@/components/reports/ReportTable'
 import { formatMoney, shortDate } from '@/lib/format/money'
 import { auditItemDetail, type PawnAuditRow } from '@/lib/reports/pawn-audit'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export default function PawnAuditContent({
   today,
@@ -16,6 +17,7 @@ export default function PawnAuditContent({
   rows: PawnAuditRow[]
   totals: Record<string, number>
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const a = t.reports.pawnAudit
   const c = a.columns
@@ -45,8 +47,8 @@ export default function PawnAuditContent({
         ) : null,
     },
     { key: 'customer', header: c.customer, render: (r) => (r.first ? r.customer_name : null) },
-    { key: 'issued', header: c.issued, mono: true, render: (r) => (r.first ? shortDate(r.issue_date) : null) },
-    { key: 'due', header: c.due, mono: true, render: (r) => (r.first ? shortDate(r.due_date) : null) },
+    { key: 'issued', header: c.issued, mono: true, render: (r) => (r.first ? shortDate(r.issue_date, timeZone) : null) },
+    { key: 'due', header: c.due, mono: true, render: (r) => (r.first ? shortDate(r.due_date, timeZone) : null) },
     {
       key: 'piece',
       header: c.piece,

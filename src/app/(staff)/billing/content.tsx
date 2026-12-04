@@ -14,6 +14,8 @@ import {
   type TenantSubscription,
 } from '@/lib/saas/types'
 import type { Database } from '@/types/database'
+import { shortDate } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 type BillingInvoice = Database['public']['Tables']['billing_invoices']['Row']
 
@@ -139,6 +141,7 @@ function CurrentPlanCard({
   currentPlan: SubscriptionPlan | null
   invoices: BillingInvoice[]
 }) {
+  const timeZone = useShopTimeZone()
   if (!subscription || !currentPlan) {
     return (
       <section className="rounded-xl border border-border bg-card p-5">
@@ -198,9 +201,7 @@ function CurrentPlanCard({
         ) : subscription.current_period_end ? (
           <Stat
             label="Renews"
-            value={new Date(
-              subscription.current_period_end,
-            ).toLocaleDateString()}
+            value={shortDate(subscription.current_period_end, timeZone)}
           />
         ) : null}
         {lastInvoice ? (
@@ -208,7 +209,7 @@ function CurrentPlanCard({
             label="Last invoice"
             value={`${formatCents(lastInvoice.amount_cents)}${
               lastInvoice.paid_at
-                ? ` · ${new Date(lastInvoice.paid_at).toLocaleDateString()}`
+                ? ` · ${shortDate(lastInvoice.paid_at, timeZone)}`
                 : ''
             }`}
           />
@@ -462,6 +463,7 @@ function PlanCard({
 }
 
 function InvoicesSection({ invoices }: { invoices: BillingInvoice[] }) {
+  const timeZone = useShopTimeZone()
   if (invoices.length === 0) {
     return null
   }
@@ -489,14 +491,14 @@ function InvoicesSection({ invoices }: { invoices: BillingInvoice[] }) {
                     : 'bg-danger/10 text-danger'
               const period =
                 inv.period_start && inv.period_end
-                  ? `${new Date(inv.period_start).toLocaleDateString()} – ${new Date(inv.period_end).toLocaleDateString()}`
+                  ? `${shortDate(inv.period_start, timeZone)} – ${shortDate(inv.period_end, timeZone)}`
                   : '—'
               return (
                 <tr key={inv.id}>
                   <td className="px-3 py-2 font-mono text-xs text-foreground">
                     {inv.paid_at
-                      ? new Date(inv.paid_at).toLocaleDateString()
-                      : new Date(inv.created_at).toLocaleDateString()}
+                      ? shortDate(inv.paid_at, timeZone)
+                      : shortDate(inv.created_at, timeZone)}
                   </td>
                   <td className="px-3 py-2 font-mono text-xs text-foreground">
                     {formatCents(inv.amount_cents)}

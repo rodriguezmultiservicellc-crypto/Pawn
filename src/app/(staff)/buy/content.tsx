@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { HandCoins, MagnifyingGlass, Plus } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { formatMoney, shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type BuyListRow = {
   /** The buy's page: /buy/<id> (its first item's inventory id). */
@@ -30,6 +31,7 @@ export default function BuyListContent({
   page: number
   hasOlder: boolean
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const l = t.buy.list
   const router = useRouter()
@@ -128,7 +130,7 @@ export default function BuyListContent({
                     </Link>
                   </td>
                   <td className="px-4 py-3 font-mono text-xs text-foreground">
-                    {shortDateTime(r.occurredAt)}
+                    {shortDateTime(r.occurredAt, timeZone)}
                   </td>
                   <td className="px-4 py-3 font-medium text-foreground">{r.customerName}</td>
                   <td className="px-4 py-3 text-foreground">

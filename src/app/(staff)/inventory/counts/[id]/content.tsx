@@ -22,6 +22,7 @@ import {
 } from '@/lib/counts/types'
 import { countScopeLabel, OUTCOME_TONE, reasonLabel, SEVERITY_TONE, STATUS_TONE } from '@/components/counts/labels'
 import { cancelCountAction, closeCountAction, resolveExceptionAction } from '../actions'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 const NOT_SEEN_LIMIT = 200
 const FEED_LIMIT = 50
@@ -61,6 +62,7 @@ export default function CountDetail(props: {
   exceptions: StoredException[]
   canResolve: boolean
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const s = props.session
 
@@ -79,8 +81,8 @@ export default function CountDetail(props: {
           </span>
         </div>
         <p className="mt-1 text-sm text-muted">
-          {countScopeLabel(s, t)} · {t.counts.summary.started} {absoluteTimestamp(s.started_at)}
-          {s.closed_at ? ` · ${t.counts.summary.closed} ${absoluteTimestamp(s.closed_at)}` : ''}
+          {countScopeLabel(s, t)} · {t.counts.summary.started} {absoluteTimestamp(s.started_at, timeZone)}
+          {s.closed_at ? ` · ${t.counts.summary.closed} ${absoluteTimestamp(s.closed_at, timeZone)}` : ''}
         </p>
         {s.note ? <p className="mt-1 text-sm text-foreground">{s.note}</p> : null}
         {s.transfer_id ? (
@@ -497,6 +499,7 @@ function ClosedCount({ session, exceptions, canResolve }: { session: CountSessio
 }
 
 function ExceptionRow({ ex, canResolve }: { ex: StoredException; canResolve: boolean }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const [resolution, setResolution] = useState<Resolution>('found')
   const [note, setNote] = useState('')
@@ -537,7 +540,7 @@ function ExceptionRow({ ex, canResolve }: { ex: StoredException; canResolve: boo
         <p className="text-xs text-success">
           {t.counts.resolve.resolvedAs.replace('{resolution}', t.counts.resolve[ex.resolution])}
           {ex.resolution_note ? ` — ${ex.resolution_note}` : ''}
-          {ex.resolved_at ? ` · ${absoluteTimestamp(ex.resolved_at)}` : ''}
+          {ex.resolved_at ? ` · ${absoluteTimestamp(ex.resolved_at, timeZone)}` : ''}
         </p>
       ) : actionable && canResolve ? (
         <div className="flex flex-wrap items-center gap-2">

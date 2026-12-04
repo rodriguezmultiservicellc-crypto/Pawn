@@ -8,6 +8,7 @@ import { CustomerHistoryCard } from '@/components/customers/CustomerHistoryCard'
 import type { CustomerSalesHistory as History } from '@/lib/pos/customer-history'
 import { loadCustomerSalesHistoryAction } from '@/app/(staff)/pos/sales/new/history-actions'
 import { saleHref } from '@/lib/pos/sale-href'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 const SALE_TONE: Record<string, string> = {
   open: 'border-info/30 bg-info/5 text-info',
@@ -25,6 +26,7 @@ const LAYAWAY_TONE: Record<string, string> = {
 
 /** The picked customer's purchases and layaways, on New sale. */
 export function CustomerSalesHistory({ customerId }: { customerId: string }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const h = t.pos.customerHistory
   const sb = t.pos.statusBadges
@@ -78,12 +80,12 @@ export function CustomerSalesHistory({ customerId }: { customerId: string }) {
             ]
           : []
       }
-      since={history?.first_date ? h.since.replace('{date}', shortDate(history.first_date)) : null}
+      since={history?.first_date ? h.since.replace('{date}', shortDate(history.first_date, timeZone)) : null}
       rows={(history?.recent ?? []).map((r) => ({
         id: r.id,
         href: saleHref(r),
         number: r.sale_number,
-        date: shortDate(r.date),
+        date: shortDate(r.date, timeZone),
         badge:
           r.kind === 'layaway'
             ? {

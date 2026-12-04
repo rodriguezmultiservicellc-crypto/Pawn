@@ -10,6 +10,7 @@ import type { PublicOrder } from '@/lib/store/orders'
 import type { ShopZelle } from '@/lib/store/live-orders'
 import { StoreFooter, StoreHeader } from '@/components/store/StoreChrome'
 import { CheckoutForm, PayWithChoice, SummaryRow, shippingFor } from '@/components/store/CheckoutForm'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 /**
  * A live-sale hold the buyer has not paid yet (patches/0152): the pieces
@@ -31,6 +32,7 @@ export default function LivePayContent({
   token: string
   zelle: ShopZelle | null
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const s = t.store
   const slug = tenant.public_slug ?? ''
@@ -46,7 +48,7 @@ export default function LivePayContent({
         <h1 className="font-display text-2xl font-bold text-foreground">{s.orderTitle.replace('{number}', order.orderNumber)}</h1>
         <p className="mt-1 flex items-center gap-2 text-sm text-muted">
           <Clock size={16} />
-          {s.live.heldFor.replace('{handle}', order.liveHandle ?? '').replace('{date}', absoluteTimestamp(order.expiresAt))}
+          {s.live.heldFor.replace('{handle}', order.liveHandle ?? '').replace('{date}', absoluteTimestamp(order.expiresAt, timeZone))}
         </p>
         <p className="mt-2 text-sm text-foreground">{s.live.intro}</p>
         {order.inCheckout ? (
@@ -100,6 +102,7 @@ export function LiveZelleWaiting({
   /** Live holds: the same page with ?card=1 (pay by card instead). A website order has no card page: null. */
   cardHref: string | null
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const s = t.store
   const row = (label: string, value: string) => (
@@ -125,7 +128,7 @@ export function LiveZelleWaiting({
         <p className="text-sm text-foreground">{s.live.zelleSteps}</p>
         <p className="flex items-center gap-2 text-sm text-muted">
           <Clock size={16} />
-          {s.live.zelleWaiting.replace('{date}', absoluteTimestamp(order.expiresAt))}
+          {s.live.zelleWaiting.replace('{date}', absoluteTimestamp(order.expiresAt, timeZone))}
         </p>
         <ItemList order={order} />
         <dl className="space-y-1 rounded-xl border border-border bg-card p-4 text-sm">

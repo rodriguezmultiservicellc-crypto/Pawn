@@ -1,20 +1,14 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
 import { shortDateTime } from '@/lib/format/money'
-
-const noopSubscribe = () => () => {}
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 /**
- * Local-time stamp rendered only after mount. The server renders in UTC and
- * the browser in the shop's zone, so formatting during SSR produces a text
- * mismatch (React #418) on every load; an empty server placeholder does not.
+ * A moment printed in the shop's timezone. The zone is explicit (never the
+ * machine's), so the server render and the browser give the same text and
+ * there is no hydration mismatch (React #418) — no need to wait for mount.
  */
 export function ClientTime({ iso }: { iso: string }) {
-  const mounted = useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  )
-  return <>{mounted ? shortDateTime(iso) : '…'}</>
+  const timeZone = useShopTimeZone()
+  return <>{shortDateTime(iso, timeZone)}</>
 }

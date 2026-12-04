@@ -14,6 +14,7 @@ import {
 import { useI18n } from '@/lib/i18n/context'
 import { formatMoney, formatNumber, shortDate, shortDateTime } from '@/lib/format/money'
 import { crmSummary, type CrmLite, type RevenueSummary } from '@/lib/admin/dashboard'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type DashboardData = {
   shops: {
@@ -45,6 +46,7 @@ function viewerToday(): { today: string; endIso: string } {
 }
 
 export default function AdminDashboardContent({ data }: { data: DashboardData }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const d = t.adminDash
   // Read the clock once, when the page mounts (the viewer's own day).
@@ -101,7 +103,7 @@ export default function AdminDashboardContent({ data }: { data: DashboardData })
           value={formatNumber(data.sunbiz.newWeek)}
           sub={[
             data.sunbiz.lastFileAt
-              ? d.sunbizLastSync.replace('{date}', shortDateTime(data.sunbiz.lastFileAt))
+              ? d.sunbizLastSync.replace('{date}', shortDateTime(data.sunbiz.lastFileAt, timeZone))
               : d.sunbizNever,
           ]}
         />
@@ -154,7 +156,7 @@ export default function AdminDashboardContent({ data }: { data: DashboardData })
             <li>
               <Link href="/admin/legal-pages" className="text-text-secondary hover:underline">
                 {data.content.legalUpdatedAt
-                  ? d.legalUpdated.replace('{date}', shortDate(data.content.legalUpdatedAt))
+                  ? d.legalUpdated.replace('{date}', shortDate(data.content.legalUpdatedAt, timeZone))
                   : d.legalDefault}
               </Link>
             </li>
@@ -177,7 +179,7 @@ export default function AdminDashboardContent({ data }: { data: DashboardData })
                     </Link>
                     <span className="flex shrink-0 items-center gap-3 text-xs text-muted">
                       <span className="rounded-md bg-background px-2 py-0.5 font-semibold">{subLabel(s.status)}</span>
-                      <span className="font-mono">{shortDate(s.created_at)}</span>
+                      <span className="font-mono">{shortDate(s.created_at, timeZone)}</span>
                     </span>
                   </li>
                 ))}

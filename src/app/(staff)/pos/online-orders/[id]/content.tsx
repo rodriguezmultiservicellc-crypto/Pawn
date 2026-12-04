@@ -9,6 +9,7 @@ import { formatMoney } from '@/lib/format/money'
 import { absoluteTimestamp } from '@/lib/format/datetime'
 import { ORDER_STATUS_TONE } from '@/components/store/order-status'
 import { advanceOrderAction, handOverOrderAction, shipOrderAction } from '../actions'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type OrderDetail = {
   id: string
@@ -48,6 +49,7 @@ const inputCls =
   'w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue focus:outline-none'
 
 export default function OnlineOrderDetail({ order }: { order: OrderDetail }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const o = t.onlineOrders
   const d = o.detail
@@ -228,7 +230,7 @@ export default function OnlineOrderDetail({ order }: { order: OrderDetail }) {
             .map(([label, at]) => (
               <li key={label} className="flex justify-between gap-3">
                 <span className="text-muted">{label}</span>
-                <span className="text-foreground">{absoluteTimestamp(at as string)}</span>
+                <span className="text-foreground">{absoluteTimestamp(at as string, timeZone)}</span>
               </li>
             ))}
         </ul>

@@ -8,6 +8,8 @@ import type {
   EbayListingFormat,
   EbayListingStatus,
 } from '@/types/database-aliases'
+import { shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type EbayPanelListing = {
   id: string
@@ -58,6 +60,7 @@ export type InventoryEbayPanelProps = {
 }
 
 export default function InventoryEbayPanel(props: InventoryEbayPanelProps) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const [showForm, setShowForm] = useState(props.listing != null)
   const [pending, startTransition] = useTransition()
@@ -148,7 +151,7 @@ export default function InventoryEbayPanel(props: InventoryEbayPanelProps) {
           {listing.last_synced_at ? (
             <span>
               {t.ebay.lastSyncedAt}:{' '}
-              {new Date(listing.last_synced_at).toLocaleString()}
+              {shortDateTime(listing.last_synced_at, timeZone)}
             </span>
           ) : null}
         </div>

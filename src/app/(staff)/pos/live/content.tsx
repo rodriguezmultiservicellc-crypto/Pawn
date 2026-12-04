@@ -42,6 +42,7 @@ import {
   type LiveItem,
 } from './actions'
 import type { PaymentType } from '@/lib/pos/payment-types'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 const inputCls =
   'w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue focus:outline-none'
@@ -77,6 +78,7 @@ export default function LiveSaleContent({
   /** The shop's active tax lines: the layaway total is shown with its tax. */
   taxRates: TaxRate[]
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const l = t.liveSale
   const statuses = t.onlineOrders.statuses as Record<string, string>
@@ -519,8 +521,8 @@ export default function LiveSaleContent({
                     <td className="px-3 py-2 text-right font-mono">{formatMoney(r.total)}</td>
                     <td className="px-3 py-2 text-xs text-muted">
                       {r.status === 'pending_payment'
-                        ? l.until.replace('{date}', absoluteTimestamp(r.expiresAt))
-                        : absoluteTimestamp(r.paidAt ?? r.createdAt)}
+                        ? l.until.replace('{date}', absoluteTimestamp(r.expiresAt, timeZone))
+                        : absoluteTimestamp(r.paidAt ?? r.createdAt, timeZone)}
                     </td>
                     <td className="px-3 py-2">
                       <span className={`inline-block rounded-full border px-2 py-0.5 text-xs ${ORDER_STATUS_TONE[r.status] ?? ''}`}>

@@ -33,6 +33,8 @@ import { SendReminderDialog } from '@/components/comms/SendReminderDialog'
 import { manualSendAction } from '@/app/(staff)/settings/communications/actions'
 import { addLayawayPaymentAction, cancelLayawayAction, moveLayawayPaymentsAction, startLayawayPaymentOnReaderAction } from './actions'
 import { paymentMethodLabel } from '@/lib/pos/payment-method-label'
+import { shopDateTime } from '@/lib/format/datetime'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import type {
   LayawayScheduleKind,
   LayawayStatus,
@@ -130,6 +132,8 @@ export default function LayawayDetailContent({
 }) {
   const { t } = useI18n()
   const router = useRouter()
+  // Dates print in the shop's timezone, never the machine's (React #418).
+  const timeZone = useShopTimeZone()
   const [showPrint, setShowPrint] = useState(autoPrint)
   const [showPay, setShowPay] = useState(false)
 
@@ -212,7 +216,7 @@ export default function LayawayDetailContent({
               {t.pos.layaway.created}
             </div>
             <div className="font-mono text-sm text-foreground">
-              {new Date(layaway.created_at).toLocaleString()}
+              {shopDateTime(layaway.created_at, timeZone)}
             </div>
           </div>
         </div>
@@ -428,11 +432,11 @@ export default function LayawayDetailContent({
                     {fmtMoney(p.amount)}
                   </div>
                   <div className="text-xs text-muted">
-                    {new Date(p.occurred_at).toLocaleString()}
+                    {shopDateTime(p.occurred_at, timeZone)}
                   </div>
                   {p.reverses_occurred_at ? (
                     <div className="text-xs text-danger">
-                      {t.pos.layaway.voidRow.replace('{date}', new Date(p.reverses_occurred_at).toLocaleString())}
+                      {t.pos.layaway.voidRow.replace('{date}', shopDateTime(p.reverses_occurred_at, timeZone))}
                     </div>
                   ) : null}
                   {p.notes ? (

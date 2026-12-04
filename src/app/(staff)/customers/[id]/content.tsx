@@ -65,6 +65,8 @@ import { saleHref } from '@/lib/pos/sale-href'
 import LoyaltyPanel, {
   type LoyaltyEventView,
 } from '@/components/loyalty/LoyaltyPanel'
+import { shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 /**
  * Map a flat string-only echo from the server-action error response back
@@ -1127,6 +1129,7 @@ function DocumentsPanel({
   /** owner / manager / chain_admin — regulated records (Rule 13). */
   canDelete: boolean
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const [deleteMessage, setDeleteMessage] = useState<string | null>(null)
   // The image documents open in the viewer (view only); a PDF in a new tab.
@@ -1188,7 +1191,7 @@ function DocumentsPanel({
                   </div>
                   <div className="text-xs text-muted">
                     {t.customers.capturedOn}{' '}
-                    {new Date(doc.created_at).toLocaleString()}
+                    {shortDateTime(doc.created_at, timeZone)}
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">

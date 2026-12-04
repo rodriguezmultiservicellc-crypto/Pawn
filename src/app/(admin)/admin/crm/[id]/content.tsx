@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, CheckCircle, Circle, EnvelopeSimple, Phone, Trash } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
-import { formatMoney } from '@/lib/format/money'
+import { formatMoney, shortDate, shortDateTime } from '@/lib/format/money'
 import {
   CRM_ACTIVITY_KINDS,
   CRM_STAGES,
@@ -27,6 +27,7 @@ import {
   updateCrmLeadAction,
 } from '../actions'
 import { CRM_INPUT, LeadForm, fromLocalInput, toLocalInput, type LeadFormValues } from '../LeadForm'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type CrmLeadDetail = {
   id: string
@@ -88,6 +89,7 @@ export default function CrmLeadContent({
   tasks: CrmTaskRow[]
   owners: CrmOwner[]
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const c = t.crm
   const router = useRouter()
@@ -190,7 +192,7 @@ export default function CrmLeadContent({
         {stat(c.stats.mailers, stats.mailers)}
         {stat(c.stats.visits, stats.visits)}
         {stat(c.stats.meetings, stats.meetings)}
-        {stat(c.stats.lastContact, stats.lastContactAt ? new Date(stats.lastContactAt).toLocaleDateString() : c.none)}
+        {stat(c.stats.lastContact, stats.lastContactAt ? shortDate(stats.lastContactAt, timeZone) : c.none)}
       </section>
       {stats.flyerDates.length > 0 ? (
         <p className="text-xs text-muted">
@@ -210,7 +212,7 @@ export default function CrmLeadContent({
                 <li key={a.id} className="rounded-xl border border-border px-3 py-2">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="rounded-full bg-navy px-2 py-0.5 font-semibold text-white">{c.kinds[a.kind]}</span>
-                    <span className="font-mono text-muted">{new Date(a.occurred_at).toLocaleString()}</span>
+                    <span className="font-mono text-muted">{shortDateTime(a.occurred_at, timeZone)}</span>
                     {a.direction ? <span className="text-muted">{c.directions[a.direction]}</span> : null}
                     {a.outcome ? (
                       <span className="rounded-full bg-info/10 px-2 py-0.5 text-foreground">
@@ -504,6 +506,7 @@ function TaskItem({
   pending: boolean
   run: (fn: () => Promise<{ ok: boolean }>) => void
 }) {
+  const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const c = t.crm
   const late = !task.done_at && task.due_at < now
@@ -522,7 +525,7 @@ function TaskItem({
         <p className={task.done_at ? 'text-muted line-through' : 'text-foreground'}>{task.title}</p>
         <p className={`text-xs ${late ? 'font-semibold text-danger' : 'text-muted'}`}>
           {late ? `${c.overdue} · ` : ''}
-          {new Date(task.due_at).toLocaleString()}
+          {shortDateTime(task.due_at, timeZone)}
           {owner ? ` · ${owner}` : ''}
         </p>
       </div>
