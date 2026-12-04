@@ -64,7 +64,7 @@ export async function createMetalSaleAction(
     .maybeSingle()
   if (!tenant || (!tenant.has_pawn && !tenant.has_retail)) redirect('/dashboard')
 
-  const { supabase, userId } = await requirePermission(ctx.tenantId, 'buys.write')
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'buys.sell_metal')
   const tenantId = ctx.tenantId
 
   const echo: Record<string, string> = {}

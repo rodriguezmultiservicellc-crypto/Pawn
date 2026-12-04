@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireStaff } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { getSpotFreshness } from '@/lib/spot-prices/lookup'
 import { loadRateMaps } from '@/lib/metal-counter/rates'
 import ToolsContent, { type RecentCalculation } from './content'
@@ -10,14 +10,15 @@ export const dynamic = 'force-dynamic'
 /**
  * Bench calculators (brief Phase 4.1). Pure math on the client; the only
  * database traffic is the per-user "recent calculations" list
- * (patches/0066). Any staff role — a repair tech sizing a ring needs this
- * as much as the pawn clerk pricing scrap.
+ * (patches/0066). Permission 'tools.calculators' — every staff role by
+ * default (a repair tech sizing a ring needs it as much as the pawn clerk
+ * pricing scrap); a shop may take it off a role.
  */
 export default async function ToolsPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { supabase, userId } = await requireStaff(ctx.tenantId)
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'tools.calculators')
 
   const [rates, freshness, recentRes] = await Promise.all([
     loadRateMaps(ctx.tenantId),

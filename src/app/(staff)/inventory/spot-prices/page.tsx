@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { requirePermission } from '@/lib/supabase/guards'
 import {
   getLatestSpotPrices,
   getSpotFetchLog,
@@ -50,6 +51,8 @@ export default async function SpotPricesPage() {
   if (!tenantRow || (!tenantRow.has_pawn && !tenantRow.has_retail)) {
     redirect('/inventory')
   }
+  // Whose role may open the page (System tools, catalog 4).
+  await requirePermission(ctx.tenantId, 'tools.spot_prices')
 
   const [latestMap, history, overrideRows, freshness, fetchLog] = await Promise.all([
     getLatestSpotPrices(COMBOS),

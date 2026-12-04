@@ -23,7 +23,7 @@ export default async function MetalSaleReceiptPage(props: { params: Promise<{ id
     .maybeSingle()
   if (!tenant || (!tenant.has_pawn && !tenant.has_retail)) redirect('/dashboard')
 
-  await requirePermission(ctx.tenantId, 'buys.write')
+  await requirePermission(ctx.tenantId, 'buys.sell_metal')
 
   const { data: sale } = await ctx.supabase
     .from('sales')

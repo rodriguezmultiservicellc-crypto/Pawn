@@ -19,6 +19,7 @@ export default async function AppraisalListPage(props: {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
+  if (!ctx.can('appraisals.use')) redirect('/no-tenant')
 
   const params = await props.searchParams
   const q = (params.q ?? '').trim()

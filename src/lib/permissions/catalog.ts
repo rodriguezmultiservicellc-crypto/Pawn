@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 3
+export const CATALOG_VERSION = 4
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -44,6 +44,7 @@ export const PERMISSION_GROUPS = [
   'repair',
   'appraisals',
   'reports',
+  'tools',
   'settings',
   'team',
 ] as const
@@ -88,7 +89,10 @@ export const PERMISSIONS = {
   'pawn.firearms': any('pawn', MC), // FFL_ROLES
   'pawn.firearms_correct': any('pawn', M), // FFL_CORRECT_ROLES
   // ── Buys ──
-  'buys.write': any('buys', MC), // buy pages, Purchase on the transaction form, metal sell, Do Not Buy check
+  'buys.write': any('buys', MC), // buy pages, Purchase on the transaction form, Do Not Buy check
+  // Sell metal (System tools): its own box since 4, so a role can buy from
+  // customers without selling the shop's metal (Eddy, 2026-12-04).
+  'buys.sell_metal': { group: 'buys', defaults: MC, grant: 'any', since: 4 },
   // ── POS ──
   'pos.sell': any('pos', MC), // SALE_STAFF_ROLES, returns, layaways, online / live orders, prints
   'pos.void_sale': any('pos', M), // VOID_ROLES
@@ -131,6 +135,11 @@ export const PERMISSIONS = {
   'reports.tax_1099': any('reports', M), // 1099 report
   // Stripe deposits + transactions (the shop's bank money): owner only until given.
   'reports.stripe': { group: 'reports', defaults: [], grant: 'any', since: 2 },
+  // ── System tools (since 4; Eddy, 2026-12-04: "add permissions for those
+  // pages too"). Every staff role had them; a role can now lose them. ──
+  'tools.calculators': { group: 'tools', defaults: ALL, grant: 'any', since: 4 }, // /tools bench calculators
+  'tools.game': { group: 'tools', defaults: ALL, grant: 'any', since: 4 }, // /tools/game
+  'tools.spot_prices': { group: 'tools', defaults: ALL, grant: 'any', since: 4 }, // /inventory/spot-prices (the page)
   // ── Settings (setup tables: managers only) ──
   'settings.view': setup(), // SETTINGS_ROLES (hub, menu)
   'settings.loan_rates': setup(),

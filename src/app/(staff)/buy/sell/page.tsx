@@ -14,8 +14,8 @@ import { registerForSource } from '@/lib/pos/registers-server'
  * is a sale, so a retail-only shop gets it too; a repair-only shop does
  * not.
  *
- * Role gate: owner / manager / pawn_clerk / chain_admin (same as the buy
- * side and the POS).
+ * Permission 'buys.sell_metal' (manager + pawn clerk by default — who had
+ * 'buys.write' before it got its own box).
  *
  * The open register session is looked up here only to TELL the operator
  * whether the sale will land on a register close — the action attaches
@@ -33,7 +33,7 @@ export default async function SellMetalPage() {
     .maybeSingle()
   if (!tenant || (!tenant.has_pawn && !tenant.has_retail)) redirect('/dashboard')
 
-  await requirePermission(ctx.tenantId, 'buys.write')
+  await requirePermission(ctx.tenantId, 'buys.sell_metal')
 
   const [rates, spotFreshness, openSessionRes, itemsRes] = await Promise.all([
     loadRateMaps(ctx.tenantId),

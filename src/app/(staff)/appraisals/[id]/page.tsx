@@ -23,6 +23,7 @@ export default async function AppraisalDetailPage(props: { params: Params }) {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
+  if (!ctx.can('appraisals.use')) redirect('/no-tenant')
 
   const { data: appraisal } = await ctx.supabase
     .from('appraisals')

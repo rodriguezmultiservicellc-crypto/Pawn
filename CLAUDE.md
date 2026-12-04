@@ -1336,6 +1336,17 @@ Never kill node processes by image name — always by PID.
       prices every ticket first; booked by `payLoansTogether`
       (`src/lib/pawn/payment-commit.ts`, the same function the counter's
       `recordPaymentsAction` uses — plan all, then commit with one group id).
+    - **A NEW layaway's down payment takes the reader too** (Eddy, 2026-12-04:
+      "on a new layaway it won't send to the credit card terminal"). New
+      sale's layaway popup: Card → Card reader / Card machine, and Split →
+      "rest on the card reader". `createLayawayInternal` (`down_on_reader`)
+      checks the reader + Stripe FIRST, writes the layaway with only the
+      other tenders, and answers `reader: { layawayId, amount }`; the popup
+      then charges that through `startLayawayPaymentOnReaderAction` (kind
+      `layaway_payment`, booked only once approved) and ends on the layaway
+      page whatever the card did — never back on the form (a second submit
+      would open a second layaway). A declined card leaves the layaway open
+      without that down payment; it is taken on the layaway page.
     - Stripe's description of a pawn charge is JUST the ticket number(s)
       ("15657", "15657, 15660") — Eddy, 2026-12-02. Sales / layaways keep
       their words.
@@ -1375,6 +1386,11 @@ Never kill node processes by image name — always by PID.
       the store's hidden links; owner / chain_admin have no shop role and see
       the store's menu. Display only, like rule 52 — the permission keys stay
       the gate for what a page lets a person do.
+    - **Every System tools page has a key** (catalog 4, Eddy 2026-12-04):
+      `tools.calculators`, `tools.game`, `tools.spot_prices` (every staff
+      role by default), `buys.sell_metal` (split off `buys.write`, same
+      defaults), and the Appraisals pages now check `appraisals.use`. A new
+      System tools page gets its own key the same way.
     - **EVERY new feature says WHO can do it** (Eddy, 2026-12-03: "everything
       now needs a role, like … who can cancel a layaway"). Before building an
       action, decide its permission: reuse the key that already covers it

@@ -47,12 +47,26 @@ describe('effectivePermissions', () => {
     expect(clerk.has('repair.tickets')).toBe(true)
     expect(clerk.has('repair.bench')).toBe(false)
     const tech = effectivePermissions({ role: 'repair_tech', stored: null, extras: [] })
-    expect([...tech].sort()).toEqual(['appraisals.use', 'customers.text_consent', 'repair.bench', 'repair.tickets'])
+    // System tools (catalog 4): every staff role could open them before.
+    const TOOLS = ['tools.calculators', 'tools.game', 'tools.spot_prices']
+    expect([...tech].sort()).toEqual(['appraisals.use', 'customers.text_consent', 'repair.bench', 'repair.tickets', ...TOOLS])
     const appraiser = effectivePermissions({ role: 'appraiser', stored: null, extras: [] })
-    expect([...appraiser].sort()).toEqual(['appraisals.use', 'pawn.suggest_loan'])
+    expect([...appraiser].sort()).toEqual(['appraisals.use', 'pawn.suggest_loan', ...TOOLS])
     const manager = effectivePermissions({ role: 'manager', stored: null, extras: [] })
     // A manager could do everything that existed at 0191 (since 1).
     expect([...manager].filter((k) => PERMISSIONS[k].since === 1).length).toBe(PERMISSION_KEYS.filter((k) => PERMISSIONS[k].since === 1).length)
+  })
+
+  it('System tools + Sell metal (catalog 4) reach a role saved before, as it could before', () => {
+    // Saved at catalog 3: the new keys arrive at their defaults.
+    const tech = roleKeys('repair_tech', { base_role: 'repair_tech', permissions: ['repair.tickets'], catalog_version: 3 })
+    expect(tech.has('tools.calculators') && tech.has('tools.game') && tech.has('tools.spot_prices')).toBe(true)
+    expect(tech.has('buys.sell_metal')).toBe(false)
+    const clerk = roleKeys('pawn_clerk', { base_role: 'pawn_clerk', permissions: ['buys.write'], catalog_version: 3 })
+    expect(clerk.has('buys.sell_metal')).toBe(true)
+    // Saved at catalog 4 without them: the owner took them off.
+    const off = roleKeys('manager', { base_role: 'manager', permissions: ['buys.write'], catalog_version: 4 })
+    expect(off.has('tools.game') || off.has('buys.sell_metal')).toBe(false)
   })
 
   it('Stripe deposits start with the owner only (catalog 2)', () => {

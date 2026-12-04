@@ -361,15 +361,16 @@ export function Sidebar({
     { href: '/ffl', label: t.nav.gunLog, icon: BookOpen, visible: modules.has_firearms && can('pawn.firearms') },
     { href: '/ffl/transfers/in', label: t.nav.transferIn, icon: ArrowSquareIn, visible: modules.has_firearms && can('pawn.firearms') },
     { href: '/ffl/transfers/out', label: t.nav.transferOut, icon: ArrowSquareOut, visible: modules.has_firearms && can('pawn.firearms') },
-    // System tools — a heading. Appraisals and Bench tools are open to
-    // every staff role, so it always has something under it by default.
+    // System tools — a heading. Each link follows its own permission; with
+    // none left the heading goes too.
     { href: '#system-tools', label: t.nav.systemTools, icon: Toolbox, heading: true },
     // Sell metal — rung up as a sale, so a retail-only shop gets it too.
-    { href: '/buy/sell', label: t.nav.sellMetal, icon: Coins, visible: modules.has_pawn || modules.has_retail },
-    { href: '/inventory/spot-prices', label: t.nav.spotPrices, icon: Scales, visible: canSeeSettings || modules.has_pawn || modules.has_retail },
-    { href: '/appraisals', label: t.nav.appraisals, icon: Certificate },
-    { href: '/tools', label: t.nav.tools, icon: Calculator },
-    { href: '/tools/game', label: t.nav.game, icon: GameController },
+    { href: '/buy/sell', label: t.nav.sellMetal, icon: Coins, visible: (modules.has_pawn || modules.has_retail) && can('buys.sell_metal') },
+    // The page itself needs pawn or retail (it redirects otherwise).
+    { href: '/inventory/spot-prices', label: t.nav.spotPrices, icon: Scales, visible: (modules.has_pawn || modules.has_retail) && can('tools.spot_prices') },
+    { href: '/appraisals', label: t.nav.appraisals, icon: Certificate, visible: can('appraisals.use') },
+    { href: '/tools', label: t.nav.tools, icon: Calculator, visible: can('tools.calculators') },
+    { href: '/tools/game', label: t.nav.game, icon: GameController, visible: can('tools.game') },
     { href: '/collections', label: t.nav.collections, icon: CurrencyDollar, visible: canSeeCollections },
     // Year-end totals (managers by default).
     { href: '/reports/1099', label: t.nav.form1099, icon: Receipt, visible: can('reports.tax_1099') },

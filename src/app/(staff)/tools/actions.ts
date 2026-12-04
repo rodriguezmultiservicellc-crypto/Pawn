@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireStaff } from '@/lib/supabase/guards'
+import { requirePermission } from '@/lib/supabase/guards'
 import { CALCULATORS } from '@/lib/bench/calculators'
 
 /**
@@ -26,7 +26,7 @@ export type SaveCalcResult = { ok: true; id: string } | { ok: false; error: stri
 export async function saveCalculationAction(input: unknown): Promise<SaveCalcResult> {
   const ctx = await getCtx()
   if (!ctx || !ctx.tenantId) return { ok: false, error: 'not_signed_in' }
-  const { supabase, userId } = await requireStaff(ctx.tenantId)
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'tools.calculators')
 
   const parsed = saveSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: 'validation_failed' }
@@ -53,7 +53,7 @@ export async function saveCalculationAction(input: unknown): Promise<SaveCalcRes
 export async function deleteCalculationAction(id: string): Promise<SaveCalcResult> {
   const ctx = await getCtx()
   if (!ctx || !ctx.tenantId) return { ok: false, error: 'not_signed_in' }
-  const { supabase, userId } = await requireStaff(ctx.tenantId)
+  const { supabase, userId } = await requirePermission(ctx.tenantId, 'tools.calculators')
   if (!z.string().uuid().safeParse(id).success) return { ok: false, error: 'validation_failed' }
 
   // RLS already restricts to own rows; the explicit filters keep the
