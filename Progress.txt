@@ -128,12 +128,11 @@ OPERATION IN FLIGHT: none
        12/2 No Transactions if no pawns, xPawn buys since 11/17, buy counter
        above xPawn's last buy, xPawn's own upload OFF,
        hold_imported_loan_messages off when ready.
-    2. Split / types DONE for the down payment and Pay together too
-       (patches/0197, layaway_create_tenders / layaway_add_payments_tenders;
-       Pay together card machine now asks the slip -> counted as Card). Still
-       single-method: the sale page's Add payment dialog, and the LIVE SALE
-       layaway down payment (live_order_to_layaway takes one method; the
-       dialog hides types / Split there: allowTenders off).
+    2. Split / types now on EVERY counter payment: New sale, layaway
+       payment, down payment (also Live sale, patches/0198
+       live_order_to_layaway_tenders), Pay together (0197), repair pickup, the
+       sale page Add payment (sale_add_tenders; the reader rest reuses the
+       page's reader path). Still not split: pawn payments (not asked).
     3. React #418 (hydration text mismatch) on the LAYAWAY PAGE
        (/pos/layaways/<id>, seen again in the payment smoke test) and once
        after sign-in. Likely a date / time formatted differently on server
@@ -1750,6 +1749,20 @@ sessions are there.)
        on several tables must NEST the IF before reading a column only one
        table has (same as item 840).
   855. GATE: removed the unused DEFAULT_PAYMENT_TYPES (the SQL seeds them).
+  856. SPLIT ON DOWN PAYMENT + PAY TOGETHER (patches/0197, 55da4f6)
+       layaway_create_tenders; layaway_add_payments_tenders spreads tenders
+       over the layaways in id order (splitLinesAt mirrors it for the reader
+       rest, tested). Pay together card machine asks the slip -> counted.
+  857. SPLIT ON SALE PAGE ADD PAYMENT + LIVE SALE DOWN PAYMENT (patches/0198)
+       addTendersPayment (sale_add_tenders, reader rest -> addPaymentAction
+       card path); live_order_to_layaway_tenders (dry run made a real live
+       hold inside the rolled-back test).
+  858. [BUG] TALL POPUPS COULD NOT BE SCROLLED
+       Root cause: the shared Modal (pos/Modal.tsx + pawn RecordPaymentDialog)
+       had no max height, so the wheel scrolled the page behind. Now max-h
+       100dvh-2rem + overflow-y-auto + useBodyScrollLock
+       (src/components/ui/use-body-scroll-lock.ts). 15 one-off popups with
+       their own markup were NOT changed.
 
 ================================================================================
 PENDING — NEXT UP

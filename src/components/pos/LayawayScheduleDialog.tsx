@@ -62,8 +62,8 @@ export function LayawayScheduleDialog({
 }: {
   /** The shop's active payment types (patches/0196). */
   paymentTypes?: PaymentType[]
-  /** The caller books down_tenders (New sale, patches/0197). Off (Live sale's
-   *  live_order_to_layaway takes one method): no types, no Split, no slip. */
+  /** The caller books down_tenders (New sale 0197, Live sale 0198). Off: the
+   *  plain single method only — no types, no Split, no slip. */
   allowTenders?: boolean
   /** The layaway's customer: asked whether they agree to texts (patches/0142). */
   customerId: string | null

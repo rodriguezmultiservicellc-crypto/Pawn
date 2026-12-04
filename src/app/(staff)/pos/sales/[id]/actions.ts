@@ -11,7 +11,8 @@ import {
 } from '@/lib/validations/pos'
 import { logAudit } from '@/lib/audit'
 import { computeBalance, r2, toMoney } from '@/lib/pos/cart'
-import { afterSaleCompleted, posErrorKey, saleAddExternalCard, saleAddPayment, saleComplete } from '@/lib/pos/money'
+import { afterSaleCompleted, posErrorKey, saleAddExternalCard, saleAddPayment, saleAddTenders, saleComplete } from '@/lib/pos/money'
+import { planTenders } from '@/lib/pos/tenders'
 import { externalCardSchema } from '@/lib/pos/card'
 import {
   createCardPresentPaymentIntent,
@@ -31,7 +32,14 @@ import { computeRedemptionDiscount } from '@/lib/loyalty/math'
 import { restoreForSale as restoreStoreCreditForSale } from '@/lib/store-credit/events'
 import type { PaymentMethod, SaleStatus } from '@/types/database-aliases'
 
-export type SaleActionResult = { error?: string; ok?: boolean; /** Extra text for the error (e.g. Stripe's refund message). */ detail?: string }
+export type SaleActionResult = {
+  error?: string
+  ok?: boolean
+  /** Extra text for the error (e.g. Stripe's refund message). */
+  detail?: string
+  /** Cash handed back (tenders, patches/0196). */
+  change?: number
+}
 
 async function resolveSaleScope(saleId: string) {
   const ctx = await getCtx()
@@ -60,6 +68,9 @@ export async function addPaymentAction(
   // A card run on the shop's own card machine (patches/0085) — settled at
   // once, no PaymentIntent. Everything else falls through to the path below.
   if (formData.get('card_entry') === 'external') return addExternalCardPayment(formData)
+  // Tenders (patches/0196): a payment type, or Split.
+  const tendersRaw = formData.get('tenders')
+  if (typeof tendersRaw === 'string' && tendersRaw.trim() !== '') return addTendersPayment(formData, tendersRaw)
   const parsed = saleAddPaymentSchema.safeParse({
     sale_id: formData.get('sale_id'),
     amount: formData.get('amount'),
@@ -165,6 +176,60 @@ export async function addPaymentAction(
   revalidatePath(`/pos/sales/${sale.id}`)
   revalidatePath('/sessions')
   return { ok: true }
+}
+
+/**
+ * One payment of several tenders, or of one of the shop's payment types
+ * (patches/0196): planned against the amount, booked in one transaction by
+ * sale_add_tenders. With `rest_on_reader` what they leave goes to the card
+ * reader through the reader path above, as its own card payment.
+ */
+async function addTendersPayment(formData: FormData, tendersRaw: string): Promise<SaleActionResult> {
+  const base = saleAddPaymentSchema.pick({ sale_id: true, amount: true, notes: true }).safeParse({
+    sale_id: formData.get('sale_id'),
+    amount: formData.get('amount'),
+    notes: formData.get('notes'),
+  })
+  if (!base.success) return { error: 'validationFailed' }
+  const v = base.data
+  const { sale, userId, tenantId } = await resolveSaleScope(v.sale_id)
+  if (sale.status !== 'open') return { error: 'saleNotOpen' }
+  if (r2(v.amount) > computeBalance({ total: sale.total, paid_total: sale.paid_total })) {
+    return { error: 'paymentExceedsBalance' }
+  }
+  const restOnReader = formData.get('rest_on_reader') === '1'
+  const planned = planTenders(tendersRaw, v.amount)
+  if (!planned.ok) return { error: planned.error }
+  if (planned.plan.remaining > 0 && !restOnReader) return { error: 'balanceRemaining' }
+
+  if (planned.plan.lines.length > 0) {
+    const paid = await saleAddTenders({ tenantId, userId, saleId: sale.id, lines: planned.plan.lines })
+    if (!paid.ok) return { error: posErrorKey(paid.error) }
+    await logAudit({
+      tenantId,
+      userId,
+      action: 'sale_payment_add',
+      tableName: 'sale_payments',
+      recordId: sale.id,
+      changes: {
+        tenders: planned.plan.lines.map((l) => ({ method: l.method, amount: l.amount, type_id: l.type_id, reference: l.reference })),
+        paid_total: paid.data.paidTotal,
+        ...(planned.plan.remaining > 0 ? { rest_on_reader: planned.plan.remaining } : {}),
+      },
+    })
+  }
+
+  if (planned.plan.remaining > 0) {
+    const rest = new FormData()
+    rest.set('sale_id', sale.id)
+    rest.set('amount', planned.plan.remaining.toFixed(2))
+    rest.set('payment_method', 'card')
+    if (v.notes) rest.set('notes', v.notes)
+    return addPaymentAction(rest)
+  }
+  revalidatePath(`/pos/sales/${sale.id}`)
+  revalidatePath('/sessions')
+  return { ok: true, change: planned.plan.change }
 }
 
 async function addExternalCardPayment(formData: FormData): Promise<SaleActionResult> {

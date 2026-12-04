@@ -11794,6 +11794,27 @@ export type Database = {
           o_total: number
         }[]
       }
+      live_order_to_layaway_tenders: {
+        Args: {
+          p_cancellation_fee: number
+          p_customer_id: string
+          p_down_lines: Json
+          p_final_due_date: string
+          p_first_payment_due: string
+          p_order_id: string
+          p_register_session_id: string
+          p_schedule_kind: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: {
+          o_completed: boolean
+          o_layaway_id: string
+          o_layaway_number: string
+          o_sale_id: string
+          o_total: number
+        }[]
+      }
       live_order_zelle_received: {
         Args: {
           p_order_id: string

@@ -3,7 +3,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { signItemPhotos } from '@/lib/inventory/photos-server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { withoutVoidedLayawaySalePayments } from '@/lib/pos/layaway-sale-payments-server'
-import { paymentTypeNames } from '@/lib/pos/payment-types-server'
+import { loadPaymentTypes, paymentTypeNames } from '@/lib/pos/payment-types-server'
 import SaleDetailContent, {
   type SaleDetailItem,
   type SaleDetailPayment,
@@ -320,6 +320,7 @@ export default async function SaleDetailPage(props: { params: Params }) {
       loyalty={loyalty}
       storeCredit={storeCredit}
       canConfirmCard={ctx.can('pos.confirm_card')}
+      paymentTypes={await loadPaymentTypes(sale.tenant_id, { activeOnly: true })}
     />
   )
 }

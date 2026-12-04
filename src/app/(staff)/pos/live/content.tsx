@@ -41,6 +41,7 @@ import {
   zelleReceivedAction,
   type LiveItem,
 } from './actions'
+import type { PaymentType } from '@/lib/pos/payment-types'
 
 const inputCls =
   'w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue focus:outline-none'
@@ -53,6 +54,7 @@ export default function LiveSaleContent({
   storeUrl,
   zelleOn,
   layawayTerms,
+  paymentTypes,
   canEditLayawayTerms,
   timezone,
   taxRates,
@@ -69,6 +71,8 @@ export default function LiveSaleContent({
   /** Active saved layaway terms (a hold may become a layaway, patches/0170). */
   layawayTerms: LayawayTerm[]
   canEditLayawayTerms: boolean
+  /** The shop's active payment types (patches/0196): the layaway down payment. */
+  paymentTypes: PaymentType[]
   timezone: string
   /** The shop's active tax lines: the layaway total is shown with its tax. */
   taxRates: TaxRate[]
@@ -203,7 +207,8 @@ export default function LiveSaleContent({
       customerId: layawayCustomer.id,
       schedule_kind: p.schedule_kind,
       down_payment: p.down_payment,
-      down_payment_method: p.down_payment_method as 'cash' | 'card' | 'check' | 'transfer' | 'other',
+      down_payment_method: (p.down_tenders ? 'cash' : p.down_payment_method) as 'cash' | 'card' | 'check' | 'transfer' | 'other',
+      down_tenders: p.down_tenders,
       first_payment_due: p.first_payment_due,
       final_due_date: p.final_due_date,
       cancellation_fee_pct: p.cancellation_fee_pct,
@@ -394,6 +399,8 @@ export default function LiveSaleContent({
           timezone={timezone}
           onClose={() => setLayawayFor(null)}
           onSubmit={submitLayaway}
+          paymentTypes={paymentTypes}
+          allowTenders
         />
       ) : null}
     </div>

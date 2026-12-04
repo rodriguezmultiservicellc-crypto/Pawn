@@ -17,6 +17,9 @@ import { afterSaleCompleted, posErrorKey, saleMoneyError } from '@/lib/pos/money
 import { LAYAWAY_SCHEDULE_KINDS } from '@/lib/pos/layaway-terms'
 import { envelopeNumberSchema } from '@/lib/validations/envelope'
 import { setNewLayawayEnvelope } from '@/lib/envelope/save'
+import { planTenders } from '@/lib/pos/tenders'
+import type { RpcTenderLine } from '@/lib/pos/money-types'
+import type { Database } from '@/types/database'
 
 async function guard() {
   const ctx = await getCtx()
@@ -162,6 +165,8 @@ const toLayawaySchema = z.object({
   layaway_term_id: z.uuid().nullable(),
   // Every layaway opens with an envelope number (patches/0188).
   tracking_number: envelopeNumberSchema,
+  // The down payment as tenders (types, card slip, Split — patches/0198).
+  down_tenders: z.string().max(8000).nullish(),
 })
 
 /**
@@ -181,19 +186,41 @@ export async function liveToLayawayAction(
   const { tenantId, userId, registerSessionId } = c.c
 
   const admin = createAdminClient()
-  const { data, error } = await admin.rpc('live_order_to_layaway', {
-    p_tenant_id: tenantId,
-    p_user_id: userId,
-    p_register_session_id: registerSessionId,
-    p_order_id: d.orderId,
-    p_customer_id: d.customerId,
-    p_schedule_kind: d.schedule_kind,
-    p_down_payment: d.down_payment,
-    p_down_method: d.down_payment_method,
-    p_first_payment_due: d.first_payment_due,
-    p_final_due_date: d.final_due_date,
-    p_cancellation_fee: d.cancellation_fee_pct,
-  })
+  // A down payment of tenders (patches/0198): planned against the down
+  // payment, which they must cover exactly (cash beyond it is change).
+  let downLines: RpcTenderLine[] | null = null
+  if (d.down_tenders && d.down_payment > 0) {
+    const planned = planTenders(d.down_tenders, d.down_payment)
+    if (!planned.ok) return { ok: false, error: planned.error }
+    if (planned.plan.remaining > 0) return { ok: false, error: 'balanceRemaining' }
+    downLines = planned.plan.lines
+  }
+  const { data, error } = downLines
+    ? await admin.rpc('live_order_to_layaway_tenders', {
+        p_tenant_id: tenantId,
+        p_user_id: userId,
+        p_register_session_id: registerSessionId,
+        p_order_id: d.orderId,
+        p_customer_id: d.customerId,
+        p_schedule_kind: d.schedule_kind,
+        p_first_payment_due: d.first_payment_due,
+        p_final_due_date: d.final_due_date,
+        p_cancellation_fee: d.cancellation_fee_pct,
+        p_down_lines: downLines as unknown as Database['public']['Functions']['live_order_to_layaway_tenders']['Args']['p_down_lines'],
+      })
+    : await admin.rpc('live_order_to_layaway', {
+        p_tenant_id: tenantId,
+        p_user_id: userId,
+        p_register_session_id: registerSessionId,
+        p_order_id: d.orderId,
+        p_customer_id: d.customerId,
+        p_schedule_kind: d.schedule_kind,
+        p_down_payment: d.down_payment,
+        p_down_method: d.down_payment_method,
+        p_first_payment_due: d.first_payment_due,
+        p_final_due_date: d.final_due_date,
+        p_cancellation_fee: d.cancellation_fee_pct,
+      })
   const row = data?.[0]
   if (error || !row) {
     const live = liveFinishError(error?.message)
@@ -221,6 +248,7 @@ export async function liveToLayawayAction(
       sale_id: row.o_sale_id,
       total_due: row.o_total,
       down_payment: d.down_payment,
+      ...(downLines ? { down_tenders: downLines.map((l) => ({ method: l.method, amount: l.amount, type_id: l.type_id, reference: l.reference })) } : {}),
       schedule_kind: d.schedule_kind,
       first_payment_due: d.first_payment_due,
       final_due_date: d.final_due_date,

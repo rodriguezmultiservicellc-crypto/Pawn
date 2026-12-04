@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState, useTransition } from 'react'
+import { useBodyScrollLock } from '@/components/ui/use-body-scroll-lock'
 import { CalendarCheck, CashRegister, DeviceMobileSpeaker, X } from '@phosphor-icons/react'
 import { TicketReaderPanel } from '@/components/pos/TicketReaderPanel'
 import type { StartTicketReaderResult } from '@/lib/pos/reader-charges-server'
@@ -531,6 +532,8 @@ export function Modal({
   /** A wider, scrolling dialog (several tickets at once). */
   wide?: boolean
 }) {
+  // Never taller than the screen; the page behind is locked (Eddy, 2026-12-04).
+  useBodyScrollLock()
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-navy/40 p-4"
@@ -538,8 +541,8 @@ export function Modal({
       aria-modal="true"
     >
       <div
-        className={`w-full rounded-xl border border-border bg-card p-5 shadow-lg ${
-          wide ? 'max-h-[90vh] max-w-3xl overflow-y-auto' : 'max-w-lg'
+        className={`max-h-[calc(100dvh-2rem)] w-full overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-5 shadow-lg ${
+          wide ? 'max-w-3xl' : 'max-w-lg'
         }`}
       >
         <header className="mb-4 flex items-center justify-between">

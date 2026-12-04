@@ -19,6 +19,7 @@ import {
   SaleStatusBadge,
 } from '@/components/pos/Badges'
 import { AddPaymentDialog } from '@/components/pos/AddPaymentDialog'
+import type { PaymentType } from '@/lib/pos/payment-types'
 import { cardSummary, type CardBrand } from '@/lib/pos/card'
 import { paymentMethodLabel } from '@/lib/pos/payment-method-label'
 import { ClientTime } from '@/components/ClientTime'
@@ -139,7 +140,10 @@ export default function SaleDetailContent({
   loyalty,
   storeCredit,
   canConfirmCard,
+  paymentTypes = [],
 }: {
+  /** The shop's active payment types (patches/0196): Add payment. */
+  paymentTypes?: PaymentType[]
   sale: SaleDetailView
   items: SaleDetailItem[]
   payments: SaleDetailPayment[]
@@ -467,6 +471,7 @@ export default function SaleDetailContent({
           defaultAmount={sale.balance}
           onClose={() => setShowPay(false)}
           onSubmit={addPaymentAction}
+          paymentTypes={paymentTypes}
         />
       ) : null}
       {showPrint ? (

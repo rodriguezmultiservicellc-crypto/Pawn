@@ -6,6 +6,7 @@ import { appBaseUrl } from '@/lib/store/orders'
 import { loadLayawayTerms } from '@/lib/pos/layaway-terms-server'
 import { loadTaxRates } from '@/lib/pos/sales-tax-server'
 import LiveSaleContent from './content'
+import { loadPaymentTypes } from '@/lib/pos/payment-types-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,6 +53,7 @@ export default async function LiveSalePage() {
       zelleOn={zelle !== null}
       layawayTerms={layawayTerms}
       canEditLayawayTerms={ctx.can('settings.layaway_terms')}
+      paymentTypes={await loadPaymentTypes(ctx.tenantId, { activeOnly: true })}
       timezone={tenant.timezone}
       taxRates={taxRates}
     />
