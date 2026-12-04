@@ -5142,6 +5142,59 @@ export type Database = {
           },
         ]
       }
+      live_text_consents: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          online_order_id: string
+          phone_digits: string
+          source: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          online_order_id: string
+          phone_digits: string
+          source?: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          online_order_id?: string
+          phone_digits?: string
+          source?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_text_consents_online_order_id_fkey"
+            columns: ["online_order_id"]
+            isOneToOne: false
+            referencedRelation: "online_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_text_consents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_text_consents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       loan_collateral_items: {
         Row: {
           category: Database["public"]["Enums"]["inventory_category"]
@@ -5881,6 +5934,7 @@ export type Database = {
           provider_id: string | null
           related_layaway_id: string | null
           related_loan_id: string | null
+          related_online_order_id: string | null
           related_repair_ticket_id: string | null
           sent_at: string | null
           status: Database["public"]["Enums"]["message_status"]
@@ -5900,6 +5954,7 @@ export type Database = {
           provider_id?: string | null
           related_layaway_id?: string | null
           related_loan_id?: string | null
+          related_online_order_id?: string | null
           related_repair_ticket_id?: string | null
           sent_at?: string | null
           status?: Database["public"]["Enums"]["message_status"]
@@ -5918,6 +5973,7 @@ export type Database = {
           provider_id?: string | null
           related_layaway_id?: string | null
           related_loan_id?: string | null
+          related_online_order_id?: string | null
           related_repair_ticket_id?: string | null
           sent_at?: string | null
           status?: Database["public"]["Enums"]["message_status"]
@@ -5944,6 +6000,13 @@ export type Database = {
             columns: ["related_loan_id"]
             isOneToOne: false
             referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_log_related_online_order_id_fkey"
+            columns: ["related_online_order_id"]
+            isOneToOne: false
+            referencedRelation: "online_orders"
             referencedColumns: ["id"]
           },
           {
@@ -12694,6 +12757,7 @@ export type Database = {
         | "online_order_shipped"
         | "pawn_tracking_link"
         | "layaway_tracking_link"
+        | "live_pay_link"
       message_status: "queued" | "sent" | "delivered" | "failed" | "opted_out"
       metal_purity:
         | "pure_24k"
@@ -13133,6 +13197,7 @@ export const Constants = {
         "online_order_shipped",
         "pawn_tracking_link",
         "layaway_tracking_link",
+        "live_pay_link",
       ],
       message_status: ["queued", "sent", "delivered", "failed", "opted_out"],
       metal_purity: [

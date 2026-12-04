@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { liveShareMessage, sharePhoneDigits, smsHref, whatsappHref } from './live-share'
+import { livePayLinkMessage, liveShareMessage, sharePhoneDigits, smsHref, whatsappHref } from './live-share'
 
 describe('sharePhoneDigits', () => {
   it('reads a US number however it is typed', () => {
@@ -50,6 +50,19 @@ describe('share links', () => {
       "Eddy's Jewelers: hold W-12 ($95.00). Pay: https://x.test/p\nMore: https://x.test/s/e" +
         "\n\nEddy's Jewelers: apartado W-12 ($95.00). Paga: https://x.test/p\nMás: https://x.test/s/e",
     )
+  })
+
+  it('a hold message: pay line always, extras only when they apply', () => {
+    const base = { shopName: 'S', orderNumber: 'LS-1', total: '$5.00', link: 'https://x.test/p', zelleOn: false, layawayOk: false, term: null, storeUrl: null }
+    const plain = livePayLinkMessage(base)
+    expect(plain).toContain('https://x.test/p')
+    expect(plain.split('\n\n')).toHaveLength(2)
+    const full = livePayLinkMessage({ ...base, zelleOn: true, layawayOk: true, term: { downPct: '20', days: 90 }, storeUrl: 'https://x.test/s' })
+    const [enPart, esPart] = full.split('\n\n')
+    expect(enPart.split('\n')).toHaveLength(4)
+    expect(esPart.split('\n')).toHaveLength(4)
+    expect(full).toContain('https://x.test/s')
+    expect(full).not.toContain('{')
   })
 
   it('leaves an unknown placeholder as written', () => {

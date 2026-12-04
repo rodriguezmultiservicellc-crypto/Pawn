@@ -33,6 +33,8 @@ export type SendSmsArgs = {
   relatedLoanId?: string | null
   relatedRepairTicketId?: string | null
   relatedLayawayId?: string | null
+  /** The online / live order the message is about (patches/0199). */
+  relatedOnlineOrderId?: string | null
   /** Customer language — picks the opt-out footer language. */
   language?: 'en' | 'es'
 }
@@ -48,6 +50,7 @@ export async function sendSms(args: SendSmsArgs): Promise<SendSmsResult> {
       related_loan_id: args.relatedLoanId ?? null,
       related_repair_ticket_id: args.relatedRepairTicketId ?? null,
       related_layaway_id: args.relatedLayawayId ?? null,
+      related_online_order_id: args.relatedOnlineOrderId ?? null,
       kind: args.kind,
       to_address: args.to,
       body_rendered: body,

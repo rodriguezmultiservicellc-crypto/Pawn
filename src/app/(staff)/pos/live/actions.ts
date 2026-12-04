@@ -9,7 +9,10 @@ import { logAudit } from '@/lib/audit'
 import { resolveScan } from '@/lib/labels/resolve'
 import { counterContext } from '@/app/(staff)/pos/sales/new/sale-core'
 import { liveHoldSchema, type LiveHoldError, type LiveHoldInput } from '@/lib/store/live'
-import { holdLiveItem } from '@/lib/store/live-orders'
+import { holdLiveItem, loadLiveHold, loadLiveShareShop } from '@/lib/store/live-orders'
+import { holdLayawayOk, livePayLinkMessage, sharePhoneDigits } from '@/lib/store/live-share'
+import { dispatchLiveOrderText } from '@/lib/comms/dispatch'
+import { formatMoney } from '@/lib/format/money'
 import { closeOrderCheckoutSession, releaseOrder } from '@/lib/store/orders'
 import { recordZelleReceived } from '@/lib/store/zelle-server'
 import { z } from 'zod'
@@ -121,6 +124,83 @@ export async function releaseLiveHoldAction(orderId: string): Promise<{ ok: bool
   }
   revalidatePath('/pos/live')
   return { ok }
+}
+
+// ── Text the pay link through Twilio (patches/0199) ───────────────────────
+
+export type LiveTextError =
+  | 'consent_required'
+  | 'bad_phone'
+  | 'order_not_pending'
+  | 'no_link'
+  | 'opted_out'
+  | 'not_configured'
+  | 'generic'
+
+/**
+ * Text a live hold's pay link from Sol Pawn's Twilio number. The clerk must
+ * tick "the buyer asked us to text the pay link to this number": that yes is
+ * written FIRST (live_text_consents — who, when, the number), then the
+ * message the SERVER builds for this hold (livePayLinkMessage) goes out
+ * through dispatchLiveOrderText. Permission: pos.sell (whoever runs the
+ * live sale). The browser sends only the order, the number and the tick.
+ */
+export async function textLivePayLinkAction(
+  orderId: string,
+  phone: string,
+  buyerAsked: boolean,
+): Promise<{ ok: true } | { ok: false; error: LiveTextError }> {
+  const { tenantId, userId } = await guard()
+  if (buyerAsked !== true) return { ok: false, error: 'consent_required' }
+  const digits = sharePhoneDigits(String(phone ?? '').slice(0, 40))
+  if (!digits) return { ok: false, error: 'bad_phone' }
+
+  const hold = await loadLiveHold(tenantId, String(orderId ?? ''))
+  if (!hold || hold.status !== 'pending_payment') return { ok: false, error: 'order_not_pending' }
+  if (!hold.link) return { ok: false, error: 'no_link' }
+  const shop = await loadLiveShareShop(tenantId)
+  const body = livePayLinkMessage({
+    shopName: shop.shopName,
+    orderNumber: hold.orderNumber,
+    total: formatMoney(hold.total),
+    link: hold.link,
+    zelleOn: shop.zelleOn,
+    layawayOk: holdLayawayOk(hold.items),
+    term: shop.term,
+    storeUrl: shop.storeUrl,
+  })
+
+  // The buyer's yes, recorded before anything is sent.
+  const { data: consent, error: consentErr } = await createAdminClient()
+    .from('live_text_consents')
+    .insert({ tenant_id: tenantId, online_order_id: hold.id, phone_digits: digits, created_by: userId })
+    .select('id')
+    .single()
+  if (consentErr || !consent) {
+    console.error('[live.text] consent', consentErr?.message)
+    return { ok: false, error: 'generic' }
+  }
+
+  const sent = await dispatchLiveOrderText({ tenantId, orderId: hold.id, consentId: consent.id, body })
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'live_text_pay_link',
+    tableName: 'online_orders',
+    recordId: hold.id,
+    changes: {
+      order_number: hold.orderNumber,
+      consent_id: consent.id,
+      // The last 4 only: the number itself is in live_text_consents.
+      phone_last4: digits.slice(-4),
+      sent: sent.ok,
+      message_log_id: sent.ok ? sent.messageLogId : null,
+      reason: sent.ok ? null : sent.reason,
+    },
+  })
+  if (sent.ok) return { ok: true }
+  if (sent.reason === 'opted_out' || sent.reason === 'not_configured') return { ok: false, error: sent.reason }
+  return { ok: false, error: 'generic' }
 }
 
 // ── Zelle received / turned into a layaway (patches/0170) ─────────────────

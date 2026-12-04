@@ -15,6 +15,18 @@ const COMPLIANCE_FOOTER = {
  * SMS only; WhatsApp templates carry their own Meta-mandated opt-out and
  * in-session freeform doesn't need it (the customer started the thread).
  */
+/**
+ * Both footers, English then Spanish — for a message written in both
+ * languages to someone with no language on file (a live buyer). The
+ * single-language withComplianceFooter then leaves it alone (it already
+ * carries STOP).
+ */
+export function withBilingualComplianceFooter(body: string): string {
+  if (!body) return body
+  if (/(reply|responda|responde)\s+stop/i.test(body)) return body
+  return body + COMPLIANCE_FOOTER.en + COMPLIANCE_FOOTER.es.replace(/^\n\n/, '\n')
+}
+
 export function withComplianceFooter(
   body: string,
   language: 'en' | 'es' = 'en',

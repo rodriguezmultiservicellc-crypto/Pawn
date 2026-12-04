@@ -18,9 +18,7 @@ import {
   X,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
-import { en } from '@/lib/i18n/en'
-import { es } from '@/lib/i18n/es'
-import { liveShareMessage, sharePhoneDigits, smsHref, whatsappHref } from '@/lib/store/live-share'
+import { holdLayawayOk, livePayLinkMessage, sharePhoneDigits, smsHref, whatsappHref } from '@/lib/store/live-share'
 import { formatMoney } from '@/lib/format/money'
 import { absoluteTimestamp } from '@/lib/format/datetime'
 import { ORDER_STATUS_TONE } from '@/components/store/order-status'
@@ -30,14 +28,14 @@ import QuickCustomerModal from '@/components/customers/QuickCustomerModal'
 import type { PickerCustomerResult } from '@/lib/customers/picker-search'
 import { LayawayScheduleDialog, type LayawayScheduleSubmit } from '@/components/pos/LayawayScheduleDialog'
 import { Footer, Modal } from '@/components/pos/Modal'
-import { initialLayawayTerm, type LayawayTerm } from '@/lib/pos/layaway-terms'
+import type { LayawayTerm } from '@/lib/pos/layaway-terms'
 import { quoteSaleTax, type TaxRate } from '@/lib/pos/sales-tax'
-import { fractionToPercent } from '@/lib/format/money'
 import {
   holdLiveItemAction,
   liveToLayawayAction,
   lookupLiveItemAction,
   releaseLiveHoldAction,
+  textLivePayLinkAction,
   zelleReceivedAction,
   type LiveItem,
 } from './actions'
@@ -51,9 +49,7 @@ export default function LiveSaleContent({
   holds,
   holdHours,
   checkoutReady,
-  shopName,
-  storeUrl,
-  zelleOn,
+  share,
   layawayTerms,
   paymentTypes,
   canEditLayawayTerms,
@@ -63,12 +59,9 @@ export default function LiveSaleContent({
   holds: LiveHoldRow[]
   holdHours: number
   checkoutReady: boolean
-  /** Signs the message sent from the shop's phone. */
-  shopName: string
-  /** The shop's online store (catalog), or null when it is not public. */
-  storeUrl: string | null
-  /** The shop takes Zelle (Settings → Online store, patches/0170). */
-  zelleOn: boolean
+  /** What the pay-link message says about the shop: name, store link, Zelle
+   *  (patches/0170), default layaway term (loadLiveShareShop). */
+  share: { shopName: string; storeUrl: string | null; zelleOn: boolean; term: { downPct: string; days: number } | null }
   /** Active saved layaway terms (a hold may become a layaway, patches/0170). */
   layawayTerms: LayawayTerm[]
   canEditLayawayTerms: boolean
@@ -96,6 +89,9 @@ export default function LiveSaleContent({
   // "Send" opens a row under the hold: the buyer's phone + Text / WhatsApp.
   const [sendingId, setSendingId] = useState<string | null>(null)
   const [sendPhone, setSendPhone] = useState('')
+  // Twilio send (patches/0199): the buyer's yes must be ticked each time.
+  const [buyerAsked, setBuyerAsked] = useState(false)
+  const [textMsg, setTextMsg] = useState<{ ok: boolean; text: string } | null>(null)
   // "Layaway": pick the customer, then the terms (LayawayScheduleDialog).
   const [layawayFor, setLayawayFor] = useState<LiveHoldRow | null>(null)
   const [layawayCustomer, setLayawayCustomer] = useState<PickerCustomerResult | null>(null)
@@ -105,7 +101,6 @@ export default function LiveSaleContent({
   const layawayPickerRef = useRef<CustomerPickerHandle>(null)
   const finishErrors = l.finishErrors as Record<string, string>
   const posErrors = t.pos.errors as Record<string, string>
-  const defaultTerm = initialLayawayTerm(layawayTerms)
 
   // Paid holds show up without a reload while the live runs.
   useEffect(() => {
@@ -230,7 +225,7 @@ export default function LiveSaleContent({
     return Math.round((subtotal + tax) * 100) / 100
   }
 
-  const layawayOk = (row: LiveHoldRow) => row.items.length > 0 && row.items.every((i) => i.layawayAllowed)
+  const layawayOk = (row: LiveHoldRow) => holdLayawayOk(row.items)
 
   const waiting = holds.filter((h) => h.status === 'pending_payment')
   const rest = holds.filter((h) => h.status !== 'pending_payment')
@@ -408,27 +403,32 @@ export default function LiveSaleContent({
     </div>
   )
 
-  /** Phone + Text / WhatsApp: opens the shop phone's own app, message written (lib/store/live-share). */
+  /** Send by Sol Pawn's Twilio (patches/0199): only with the buyer's yes recorded. */
+  function textByTwilio(r: LiveHoldRow) {
+    setTextMsg(null)
+    start(async () => {
+      const res = await textLivePayLinkAction(r.id, sendPhone, buyerAsked)
+      setTextMsg(res.ok ? { ok: true, text: l.textSent } : { ok: false, text: l.textErrors[res.error] })
+      if (res.ok) setBuyerAsked(false)
+    })
+  }
+
+  /**
+   * Phone + "Send text" (Sol Pawn's Twilio, after the buyer's yes is ticked)
+   * or Text / WhatsApp on this device's own app. The message is the same
+   * either way (livePayLinkMessage, lib/store/live-share).
+   */
   function sendRow(r: LiveHoldRow, link: string) {
     const digits = sharePhoneDigits(sendPhone)
-    // Pay link; Zelle when the shop takes it; layaway when every piece may
-    // go on layaway (inventory "Layaway OK"); the online store when public.
-    const pick = (k: 'shareMessage' | 'shareZelleLine' | 'shareLayawayLine' | 'shareLayawayLineNoTerms' | 'shareStoreLine') => ({
-      en: en.liveSale[k],
-      es: es.liveSale[k],
-    })
-    const lines = [pick('shareMessage')]
-    if (zelleOn) lines.push(pick('shareZelleLine'))
-    if (layawayOk(r)) lines.push(pick(defaultTerm ? 'shareLayawayLine' : 'shareLayawayLineNoTerms'))
-    if (storeUrl) lines.push(pick('shareStoreLine'))
-    const body = liveShareMessage(lines, {
-      shop: shopName,
-      number: r.orderNumber,
+    const body = livePayLinkMessage({
+      shopName: share.shopName,
+      orderNumber: r.orderNumber,
       total: formatMoney(r.total),
       link,
-      store: storeUrl ?? '',
-      down: defaultTerm ? fractionToPercent(defaultTerm.down_payment_pct) : '',
-      days: defaultTerm ? String(defaultTerm.term_days) : '',
+      zelleOn: share.zelleOn,
+      layawayOk: layawayOk(r),
+      term: share.term,
+      storeUrl: share.storeUrl,
     })
     const btn =
       'inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-sm font-semibold'
@@ -452,6 +452,14 @@ export default function LiveSaleContent({
                 className={`${inputCls} mt-1`}
               />
             </label>
+            <button
+              type="button"
+              onClick={() => textByTwilio(r)}
+              disabled={!digits || !buyerAsked || pending}
+              className="inline-flex items-center gap-1 rounded-xl bg-gold px-3 py-2 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-50"
+            >
+              <PaperPlaneTilt size={16} /> {pending ? l.textSending : l.textSend}
+            </button>
             <a
               href={digits ? smsHref(digits, body) : undefined}
               aria-disabled={!digits}
@@ -469,6 +477,20 @@ export default function LiveSaleContent({
               <WhatsappLogo size={16} /> {l.sendWhatsapp}
             </a>
           </div>
+          <label className="mt-3 flex max-w-3xl items-start gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={buyerAsked}
+              onChange={(e) => setBuyerAsked(e.target.checked)}
+              className="mt-0.5 h-4 w-4"
+            />
+            <span>{l.textConsent}</span>
+          </label>
+          {textMsg ? (
+            <p role="status" className={`mt-2 text-sm ${textMsg.ok ? 'text-success' : 'text-danger'}`}>
+              {textMsg.text}
+            </p>
+          ) : null}
           <p className="mt-2 text-xs text-muted">{l.sendHelp}</p>
           {sendPhone.trim() && !digits ? <p className="mt-1 text-xs text-danger">{l.sendBadPhone}</p> : null}
         </td>
@@ -553,6 +575,8 @@ export default function LiveSaleContent({
                             onClick={() => {
                               setSendingId(sendingId === r.id ? null : r.id)
                               setSendPhone('')
+                              setBuyerAsked(false)
+                              setTextMsg(null)
                             }}
                             disabled={!r.link}
                             aria-expanded={sendingId === r.id}
@@ -560,7 +584,7 @@ export default function LiveSaleContent({
                           >
                             <PaperPlaneTilt size={14} /> {l.send}
                           </button>{' '}
-                          {zelleOn ? (
+                          {share.zelleOn ? (
                             <>
                               <button
                                 type="button"

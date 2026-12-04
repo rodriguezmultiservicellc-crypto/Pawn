@@ -896,6 +896,20 @@ Never kill node processes by image name — always by PID.
     (`src/lib/store/live-share.ts`). The clerk presses Send; Sol Pawn sends
     nothing and stores no phone, so rule 39 (what the SYSTEM sends) is not
     involved. Never route it through Twilio without a recorded yes.
+    **Twilio with a recorded yes** (patches/0199; Eddy, 2026-12-04): "Send
+    text" on the hold texts the pay link from the shop's Twilio ONLY after
+    the clerk ticks "the buyer asked us to text the pay link to this number".
+    `textLivePayLinkAction` (pos.sell) writes that yes FIRST to the
+    append-only `live_text_consents` (order, number, who, when; RLS on, NO
+    policy), then `dispatchLiveOrderText` (`src/lib/comms/dispatch.ts`) — the
+    ONLY way Sol Pawn texts someone who is not a customer — sends to that
+    row's number, kind `live_pay_link`, both STOP footers,
+    `message_log.related_online_order_id` set. The yes covers that pay link
+    only: never copied to `customers.text_consent`, never used for anything
+    else. The body is built by the SERVER with `livePayLinkMessage`
+    (`src/lib/store/live-share.ts`), the same builder as the device links —
+    never sent from the browser. SMS only (Twilio WhatsApp needs approved
+    templates); WhatsApp stays on the device link.
     **The winner may pay by Zelle or take a layaway** (patches/0170; Eddy,
     2026-12-01). The message adds a Zelle line when `settings.zelle_recipient`
     is set and a layaway line when every piece has

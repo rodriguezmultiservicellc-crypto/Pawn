@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { loadLiveHolds, loadShopZelle } from '@/lib/store/live-orders'
-import { appBaseUrl } from '@/lib/store/orders'
+import { loadLiveHolds, loadLiveShareShop } from '@/lib/store/live-orders'
 import { loadLayawayTerms } from '@/lib/pos/layaway-terms-server'
 import { loadTaxRates } from '@/lib/pos/sales-tax-server'
 import LiveSaleContent from './content'
@@ -23,16 +22,16 @@ export default async function LiveSalePage() {
   if (!ctx.tenantId) redirect('/no-tenant')
   if (!ctx.can('pos.sell')) redirect('/dashboard')
 
-  const [{ data: tenant }, { data: settings }, { data: store }, zelle, layawayTerms, taxRates] = await Promise.all([
+  const [{ data: tenant }, { data: settings }, { data: store }, share, layawayTerms, taxRates] = await Promise.all([
     ctx.supabase
       .from('tenants')
-      .select('has_retail, name, dba, timezone, public_slug, public_landing_enabled, public_catalog_enabled')
+      .select('has_retail, timezone')
       .eq('id', ctx.tenantId)
       .maybeSingle(),
     // settings is owner-only under RLS (rule 53): service role after the role check above.
     createAdminClient().from('settings').select('live_hold_hours').eq('tenant_id', ctx.tenantId).maybeSingle(),
     ctx.supabase.from('public_store_settings').select('checkout_enabled').eq('tenant_id', ctx.tenantId).maybeSingle(),
-    loadShopZelle(ctx.tenantId),
+    loadLiveShareShop(ctx.tenantId),
     loadLayawayTerms(ctx.supabase, ctx.tenantId, { activeOnly: true }),
     loadTaxRates(ctx.supabase, ctx.tenantId, { activeOnly: true }),
   ])
@@ -44,13 +43,7 @@ export default async function LiveSalePage() {
       holds={holds}
       holdHours={settings?.live_hold_hours ?? 48}
       checkoutReady={store?.checkout_enabled === true}
-      shopName={tenant.dba?.trim() || tenant.name}
-      storeUrl={
-        tenant.public_slug && tenant.public_landing_enabled && tenant.public_catalog_enabled
-          ? `${appBaseUrl()}/s/${tenant.public_slug}/catalog`
-          : null
-      }
-      zelleOn={zelle !== null}
+      share={share}
       layawayTerms={layawayTerms}
       canEditLayawayTerms={ctx.can('settings.layaway_terms')}
       paymentTypes={await loadPaymentTypes(ctx.tenantId, { activeOnly: true })}

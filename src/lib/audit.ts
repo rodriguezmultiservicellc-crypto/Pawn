@@ -248,6 +248,7 @@ export type AuditAction =
   | 'online_order_advance'
   // Live sale (patches/0152): a clerk held a piece for a TikTok buyer.
   | 'live_hold'
+  | 'live_text_pay_link'
   // FFL gun log (patches/0153): the book is written by the database; these
   // record who asked for each staff step.
   | 'ffl_release'

@@ -23,6 +23,9 @@ import { onlineStripe, type OnlineStripe } from '@/lib/stripe/online'
 import type { Database } from '@/types/database'
 import { appBaseUrl, openCheckoutSession, orderError, orderStatusPath, type OrderError } from './orders'
 import { liveHoldError, type LiveHoldError } from './live'
+import { loadLayawayTerms } from '@/lib/pos/layaway-terms-server'
+import { initialLayawayTerm } from '@/lib/pos/layaway-terms'
+import { fractionToPercent } from '@/lib/format/money'
 
 type Fns = Database['public']['Functions']
 
@@ -231,17 +234,57 @@ export type LiveHoldRow = {
 
 /** Live holds of the last `days` days, newest first (staff screen). */
 export async function loadLiveHolds(tenantId: string, days = 14): Promise<LiveHoldRow[]> {
+  return queryLiveHolds(tenantId, { since: new Date(Date.now() - days * 86_400_000).toISOString() })
+}
+
+/** One live hold of this shop, as the staff screen shows it, or null. */
+export async function loadLiveHold(tenantId: string, orderId: string): Promise<LiveHoldRow | null> {
+  return (await queryLiveHolds(tenantId, { orderId }))[0] ?? null
+}
+
+/**
+ * What a live pay-link message says about the SHOP (livePayLinkMessage):
+ * its name, the online store link when public, Zelle, and the default
+ * layaway term. The Live sale page and the Twilio send both read it here.
+ */
+export async function loadLiveShareShop(tenantId: string): Promise<{
+  shopName: string
+  storeUrl: string | null
+  zelleOn: boolean
+  term: { downPct: string; days: number } | null
+}> {
   const admin = createAdminClient()
-  const since = new Date(Date.now() - days * 86_400_000).toISOString()
-  const [{ data: orders }, { data: t }] = await Promise.all([
+  const [{ data: t }, zelle, terms] = await Promise.all([
     admin
-      .from('online_orders')
-      .select('id, order_number, live_handle, status, stripe_session_id, contact_name, contact_email, fulfillment, payment_choice, total, expires_at, created_at, paid_at, public_token, layaway:layaways(id, layaway_number)')
-      .eq('tenant_id', tenantId)
-      .eq('source', 'live')
-      .gte('created_at', since)
-      .order('created_at', { ascending: false })
-      .limit(300),
+      .from('tenants')
+      .select('name, dba, public_slug, public_landing_enabled, public_catalog_enabled')
+      .eq('id', tenantId)
+      .maybeSingle(),
+    loadShopZelle(tenantId),
+    loadLayawayTerms(admin, tenantId, { activeOnly: true }),
+  ])
+  const term = initialLayawayTerm(terms)
+  return {
+    shopName: t ? t.dba?.trim() || t.name : '',
+    storeUrl:
+      t?.public_slug && t.public_landing_enabled && t.public_catalog_enabled
+        ? `${appBaseUrl()}/s/${t.public_slug}/catalog`
+        : null,
+    zelleOn: zelle !== null,
+    term: term ? { downPct: fractionToPercent(term.down_payment_pct), days: term.term_days } : null,
+  }
+}
+
+async function queryLiveHolds(tenantId: string, only: { since: string } | { orderId: string }): Promise<LiveHoldRow[]> {
+  const admin = createAdminClient()
+  let q = admin
+    .from('online_orders')
+    .select('id, order_number, live_handle, status, stripe_session_id, contact_name, contact_email, fulfillment, payment_choice, total, expires_at, created_at, paid_at, public_token, layaway:layaways(id, layaway_number)')
+    .eq('tenant_id', tenantId)
+    .eq('source', 'live')
+  q = 'orderId' in only ? q.eq('id', only.orderId) : q.gte('created_at', only.since)
+  const [{ data: orders }, { data: t }] = await Promise.all([
+    q.order('created_at', { ascending: false }).limit(300),
     admin.from('tenants').select('public_slug').eq('id', tenantId).maybeSingle(),
   ])
   const ids = (orders ?? []).map((o) => o.id)

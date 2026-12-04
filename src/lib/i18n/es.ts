@@ -4615,6 +4615,7 @@ export const es: Dictionary = {
       repair_tracking_link: 'Enlace de seguimiento de reparación',
       pawn_tracking_link: 'Enlace del boleto de empeño',
       layaway_tracking_link: 'Enlace del apartado',
+      live_pay_link: 'Enlace de pago del live',
       custom_quote_link: 'Enlace de cotización personalizada',
       online_order_confirmed: 'Pedido en línea confirmado',
       online_order_ready: 'Pedido en línea listo para recoger',
@@ -4651,6 +4652,8 @@ export const es: Dictionary = {
         'Se envía cuando una reparación lista no se ha recogido tras 24 h.',
       repair_tracking_link:
         'Se envía desde una orden de reparación ("Enviar por SMS"): la página pública de avance del cliente. Usa {{tracking_link}}.',
+      live_pay_link:
+        'Se envía desde Live sale ("Enviar texto") al número que pidió el comprador: el enlace de pago en inglés y español. Lo escribe Sol Pawn, no es una plantilla.',
       layaway_tracking_link:
         'Se envía desde un apartado ("Enviar por texto"): la página del cliente con la mercancía, lo pagado, el saldo y la fecha del próximo pago. Usa {{layaway_number}}, {{tracking_link}}.',
       pawn_tracking_link:
@@ -8756,9 +8759,22 @@ export const es: Dictionary = {
     copied: 'Copiado',
     send: 'Enviar',
     sendPhone: 'Teléfono de @{handle}',
-    sendText: 'Texto',
+    sendText: 'Texto desde este equipo',
     sendWhatsapp: 'WhatsApp',
-    sendHelp: 'Abre Mensajes o WhatsApp de este teléfono con el enlace de pago escrito en inglés y español; presione Enviar allí. Sol Pawn no lo envía ni guarda el número.',
+    sendHelp: 'Enviar texto: Sol Pawn envía el enlace de pago (inglés y español) desde el número de la tienda, después de marcar la casilla. Texto desde este equipo / WhatsApp abren la aplicación de este teléfono con el mensaje escrito; presione Enviar allí.',
+    textSend: 'Enviar texto',
+    textSending: 'Enviando…',
+    textSent: 'Texto enviado.',
+    textConsent: 'El comprador pidió que le enviemos el enlace de pago por texto a este número. (Se guarda con su nombre y la hora. Sirve solo para este enlace de pago.)',
+    textErrors: {
+      consent_required: 'Primero marque que el comprador pidió el texto.',
+      bad_phone: 'Escriba un teléfono de 10 dígitos, o + y el código del país.',
+      order_not_pending: 'Este apartado ya no espera el pago.',
+      no_link: 'Este apartado no tiene enlace de pago (la tienda no tiene dirección pública).',
+      opted_out: 'Este número respondió STOP: los textos están bloqueados. Use Copiar enlace.',
+      not_configured: 'Los textos no están configurados en esta tienda (Ajustes → Comunicaciones).',
+      generic: 'No se pudo enviar el texto. Intente de nuevo o use Copiar enlace.',
+    },
     sendBadPhone: 'Escriba un teléfono de 10 dígitos, o + y el código del país.',
     shareMessage: '{shop}: tu pedido {number} del live de TikTok ({total}) está apartado para ti. Paga aquí: {link}',
     shareStoreLine: 'Mira más piezas en nuestra tienda en línea: {store}',

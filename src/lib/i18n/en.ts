@@ -4618,6 +4618,7 @@ export const en = {
       repair_tracking_link: 'Repair tracking link',
       pawn_tracking_link: 'Pawn ticket link',
       layaway_tracking_link: 'Layaway link',
+      live_pay_link: 'Live sale pay link',
       custom_quote_link: 'Custom quote link',
       online_order_confirmed: 'Online order confirmed',
       online_order_ready: 'Online order ready for pickup',
@@ -4654,6 +4655,8 @@ export const en = {
         'Sent when a ready repair has not been picked up after 24h.',
       repair_tracking_link:
         'Sent from a repair ticket ("Send by SMS") — the customer\'s public progress page. Uses {{tracking_link}}.',
+      live_pay_link:
+        'Sent from Live sale ("Send text") to the number the buyer asked for — the pay link in English and Spanish. Written by Sol Pawn, not a template.',
       layaway_tracking_link:
         'Sent from a layaway ("Send by text"): the customer\'s page with the items, what is paid, the balance and the next payment date. Uses {{layaway_number}}, {{tracking_link}}.',
       pawn_tracking_link:
@@ -8758,9 +8761,22 @@ export const en = {
     copied: 'Copied',
     send: 'Send',
     sendPhone: "@{handle}'s phone",
-    sendText: 'Text',
+    sendText: 'Text from this device',
     sendWhatsapp: 'WhatsApp',
-    sendHelp: "Opens this phone's Messages or WhatsApp with the pay link written in English and Spanish — press Send there. Sol Pawn does not send it or keep the number.",
+    sendHelp: "Send text: Sol Pawn texts the pay link (English and Spanish) from the shop's number, once the box is ticked. Text from this device / WhatsApp open this phone's own app with the message written — press Send there.",
+    textSend: 'Send text',
+    textSending: 'Sending…',
+    textSent: 'Text sent.',
+    textConsent: 'The buyer asked us to text the pay link to this number. (Recorded with your name and the time. It covers this pay link only.)',
+    textErrors: {
+      consent_required: 'Tick that the buyer asked for the text first.',
+      bad_phone: 'Enter a 10-digit phone, or + and the country code.',
+      order_not_pending: 'This hold is no longer waiting for payment.',
+      no_link: 'This hold has no pay link (the shop has no public store address).',
+      opted_out: 'This number replied STOP — texts to it are blocked. Use Copy link.',
+      not_configured: 'Texting is not set up for this shop (Settings → Communications).',
+      generic: 'The text could not be sent. Try again or use Copy link.',
+    },
     sendBadPhone: 'Enter a 10-digit phone, or + and the country code.',
     shareMessage: '{shop}: your TikTok live order {number} ({total}) is held for you. Pay here: {link}',
     shareStoreLine: 'See more pieces in our online store: {store}',

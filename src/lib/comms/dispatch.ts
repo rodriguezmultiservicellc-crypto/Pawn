@@ -28,6 +28,7 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendSms } from '@/lib/twilio/sms'
+import { withBilingualComplianceFooter } from '@/lib/twilio/compliance'
 import { sendWhatsApp } from '@/lib/twilio/whatsapp'
 import { sendEmail } from '@/lib/email/send'
 import { renderTemplate, renderEmailTemplate, type RenderVars } from './render'
@@ -293,6 +294,54 @@ export async function dispatchMessage(
         error: res.error,
         messageLogId: res.messageLogId,
       }
+}
+
+export type LiveTextResult =
+  | { ok: true; messageLogId: string }
+  | { ok: false; reason: 'no_consent' | 'opted_out' | 'not_configured' | 'provider_failed'; error: string | null }
+
+/**
+ * Text a live hold's pay link (patches/0199) — the ONLY way Sol Pawn texts
+ * someone who is not a customer. A live buyer has no customer record (and
+ * so no text_consent, rule 39) until they pay; this sends only to the number
+ * a `live_text_consents` row of THIS order recorded the buyer asked for.
+ * The body is the pay-link message built by the server
+ * (livePayLinkMessage), in English and Spanish, with both STOP footers.
+ * SMS only: WhatsApp through Twilio needs an approved template — WhatsApp
+ * stays on the device link.
+ */
+export async function dispatchLiveOrderText(args: {
+  tenantId: string
+  orderId: string
+  consentId: string
+  body: string
+}): Promise<LiveTextResult> {
+  const admin = createAdminClient()
+  const { data: consent } = await admin
+    .from('live_text_consents')
+    .select('id, phone_digits')
+    .eq('id', args.consentId)
+    .eq('tenant_id', args.tenantId)
+    .eq('online_order_id', args.orderId)
+    .maybeSingle()
+  if (!consent) return { ok: false, reason: 'no_consent', error: null }
+
+  const res = await sendSms({
+    tenantId: args.tenantId,
+    to: `+${consent.phone_digits}`,
+    body: withBilingualComplianceFooter(args.body),
+    kind: 'live_pay_link',
+    customerId: null,
+    relatedOnlineOrderId: args.orderId,
+  })
+  if (res.ok) return { ok: true, messageLogId: res.messageLogId }
+  const reason =
+    res.reason === 'opted_out'
+      ? 'opted_out'
+      : res.reason === 'missing_creds' || res.reason === 'missing_from'
+        ? 'not_configured'
+        : 'provider_failed'
+  return { ok: false, reason, error: res.error }
 }
 
 /** The number replied STOP (Twilio 21610) → the customer's answer is 'no'. */

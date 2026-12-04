@@ -7,7 +7,14 @@
  * sends); no phone is stored.
  *
  * Pure — tested in live-share.test.ts.
+ *
+ * Since patches/0199 (Eddy, 2026-12-04) the same message can ALSO go through
+ * Twilio — only after the clerk records that the buyer asked for it
+ * (live_text_consents), through dispatchLiveOrderText (lib/comms/dispatch).
  */
+
+import { en } from '@/lib/i18n/en'
+import { es } from '@/lib/i18n/es'
 
 /**
  * A phone as typed → its international digits (no "+"), or null.
@@ -36,6 +43,50 @@ export function smsHref(digits: string, body: string): string {
 /** Opens WhatsApp (app or web) on that number with the message written. */
 export function whatsappHref(digits: string, body: string): string {
   return `https://wa.me/${digits}?text=${encodeURIComponent(body)}`
+}
+
+/** A hold may become a layaway: it has pieces and every one is "Layaway OK". */
+export function holdLayawayOk(items: ReadonlyArray<{ layawayAllowed: boolean }>): boolean {
+  return items.length > 0 && items.every((i) => i.layawayAllowed)
+}
+
+/**
+ * A live hold's pay-link message, from the hold's facts — the ONE place its
+ * lines are picked: the device's Text / WhatsApp links (browser) and the
+ * Twilio text (textLivePayLinkAction, server) both call it, so the buyer
+ * gets the same words either way. Pay link; Zelle when the shop takes it;
+ * layaway when every piece may go on layaway (with the default term's
+ * down % and days when there is one); the online store when public.
+ */
+export function livePayLinkMessage(h: {
+  shopName: string
+  orderNumber: string
+  /** Already formatted ("$600.00"). */
+  total: string
+  link: string
+  zelleOn: boolean
+  layawayOk: boolean
+  /** The default layaway term: down % as typed ("20") and days, or null. */
+  term: { downPct: string; days: number } | null
+  storeUrl: string | null
+}): string {
+  const pick = (k: 'shareMessage' | 'shareZelleLine' | 'shareLayawayLine' | 'shareLayawayLineNoTerms' | 'shareStoreLine') => ({
+    en: en.liveSale[k],
+    es: es.liveSale[k],
+  })
+  const lines = [pick('shareMessage')]
+  if (h.zelleOn) lines.push(pick('shareZelleLine'))
+  if (h.layawayOk) lines.push(pick(h.term ? 'shareLayawayLine' : 'shareLayawayLineNoTerms'))
+  if (h.storeUrl) lines.push(pick('shareStoreLine'))
+  return liveShareMessage(lines, {
+    shop: h.shopName,
+    number: h.orderNumber,
+    total: h.total,
+    link: h.link,
+    store: h.storeUrl ?? '',
+    down: h.term?.downPct ?? '',
+    days: h.term ? String(h.term.days) : '',
+  })
 }
 
 /**
