@@ -7,6 +7,715 @@ This file holds session-history entries rotated out of Progress.txt to keep
 the active log lean. Append-only. Never read during /resume — exists for
 human reference only.
 
+--- Archived 2026-12-04 ---
+--- Session 84 (2026-11-30) — Receiving + vendor payables; text consent, per-ticket message stop, Messages panel, new pawn reminder texts ---
+
+  712. METAL CALCULATOR OPENS AT THE BUYING RATES (775b655): Dashboard live
+       metals stay at 100% of spot (a setting Eddy changed); the calculator
+       now starts each row at the shop's buying rate (calcBuyRatePct,
+       loadPayAndSellRates), shows a Rate column and "Back to buying rates".
+
+  713. INVENTORY > RECEIVING (c8666a2, 0140): vendors, inventory_receipts
+       (RCV-######), inventory_receipt_lines priced per piece / per gram /
+       group by gram; every piece its own inventory item. costGroup() splits
+       a group's cost by weight (equal shares when unweighed), whole cents,
+       largest remainder; inventory_receipt_create() re-checks it. Rule 38.
+
+  714. [BUG] RECEIVING COST + LABELS (bef72a8): "1.2g" and a blank row gave
+       no cost — cleanNumber() reads typed units, blank rows are skipped,
+       live errors outline the field; table-fixed colgroup for alignment.
+
+  715. VENDOR PAYABLES (4cfd25f, 0141): receipt terms (due on receipt / net
+       N), due_on, paid_total written only by vendor_payment_record / _void;
+       one payment pays several invoices (allocations); voids with a reason;
+       cash says "Taken from the register drawer" (Eddy: ask each time) and
+       only those enter loadDrawerCash (vendorPayments line, rule 24).
+       Vendor account page, owed / overdue cards, filters.
+
+  716. INCIDENT — WHY RT-000002 TEXTED AT 9:10: the daily repair-ready job
+       texted every "ready" ticket every other day forever (13 tries since
+       11/04, all failed until today, when the Twilio test credentials went
+       in). The same morning the loan reminder job texted two REAL imported
+       customers (Benito Delgado, Gleybis Borrero) from Luna Azul's number.
+       A copy of Gleybis's text was sent to Eddy's phone on request.
+
+  717. TEXT CONSENT (fc58bf6, 0142): customers.text_consent not_asked | yes
+       | no (+ at / source / by), everyone starts not_asked; written only by
+       customer_text_consent_set() (guard trigger, app.text_consent_write);
+       append-only customer_text_consent_events; a new phone number resets
+       it (trigger); Twilio 21610 (STOP) records 'no' / stop_reply.
+       chooseChannel() (src/lib/comms/channel.ts, 8 tests) is the only
+       channel rule: no SMS / WhatsApp without yes, email instead if on
+       file; a clerk forcing SMS is refused (no_text_consent, EN + ES on the
+       three "text the link" buttons and the Send dialog via
+       t.comms.sendErrors). Dry run checked 11 cases.
+
+  718. PER-TICKET STOP + MESSAGES PANEL (fc58bf6, 0142): auto_message_holds
+       (one open per loan / repair / layaway, released never deleted,
+       auto_message_hold_set()). dispatchMessage REQUIRES automatic; an
+       automatic send on a held ticket returns 'held' with no log row.
+       TransactionMessages (server) + MessagesPanel (client) on the pawn,
+       repair and layaway pages: consent + Record answer, Automatic
+       messages On / Stopped, every message_log row (click for the text).
+       Customer page: CustomerTextConsentPanel with history. Actions in
+       src/app/(staff)/message-actions.ts (HOLD_ROLES / TEXT_CONSENT_ROLES).
+       Loader checked against RT-000002 (14 messages) and loan 15588.
+
+  719. NEW PAWN REMINDER TEXTS (fc58bf6, 0143): Eddy: give the amount to
+       bring it up to date, say how many months, add the customer link.
+       loanMessageVars() (cron AND Send dialog) -> {{amount_due}},
+       {{months_text}} ("1 month" / "2 meses" via dispatch varsByLanguage),
+       {{months}}, {{pawn_link}} (made if missing, shared
+       src/lib/pawn/public-link-server.ts, now also used by link-actions),
+       {{amount}} payoff. bringCurrent() = periodsToBringCurrent x
+       extensionCost (5 tests). seed_loan_reminder_templates() rewrote the
+       six pawn reminders (SMS + email, EN + ES) only where the shop never
+       edited them; new tenants get them too. The Send dialog's loan vars
+       had no amount before and its repair / layaway lookups had no tenant
+       filter — both fixed. Sent Eddy the new text for ticket 15588 ($102.28
+       for 1 month; payoff $1,014.23); this made a customer link for that
+       ticket.
+
+  720. REPAIR PICKUP REMINDERS STOP AFTER 3 (20d2a4b): nextPickupMessage /
+       PICKUP_REMINDER_MAX (src/lib/repair/pickup-reminders.ts, 3 tests):
+       ready notice, then at most 3 reminders that went out (failed tries
+       don't count), then nothing. Held / no-consent skips count as skipped.
+
+--- Session 85 (2026-11-30) — Consent asked at intake, portal sign-in mix-up, pawn envelope label, list sorting ---
+
+  721. TEXT CONSENT ASKED AT INTAKE (452bbb6, ed4dc78): TextConsentAsk
+       (src/components/comms/TextConsentAsk.tsx) under the customer on New
+       pawn ticket (not Purchase), New repair (full + simple view) and in the
+       New layaway schedule dialog (LayawayScheduleDialog customerId). One tap
+       Yes / No + how; getTextConsentAction (read) / setTextConsentAction.
+       Hidden for a customer with no phone; never blocks the ticket.
+
+  722. [BUG] PORTAL "COULD NOT FINISH ACTIVATING" (452bbb6): Gleybis's invite
+       went to an email whose sign-in is already linked to test customer
+       "Eddy1 Rodriguez1" — uniq_customers_auth_user_id (one sign-in = one
+       customer) refused the link and the page said "try again".
+       createPortalInvite refuses email_linked_other_customer (names the other
+       customer when in this shop); claimPortalAction returns
+       linked_other_customer (clear text EN + ES). Fix for her: put HER email
+       on her record, send a new invite.
+
+  723. CLIENT LOGIN ON A STAFF PAGE GOES TO /portal (452bbb6): opening that
+       invite signed Eddy's browser in as the portal login (10:31) and staff
+       pages showed "No shop assigned". proxy.ts: tenantRole 'client' on a
+       staff path -> /portal instead of /no-tenant.
+
+  724. MESSAGES PANEL UNDER COLLATERAL (ed4dc78): PawnLoanDetail takes a
+       `messages` slot (the server TransactionMessages) and renders it in the
+       right column under Collateral, not at the bottom of the page.
+
+  725. PAWN ENVELOPE LABEL 3x5 (e9759ec, 2c3910c, 0144): new tag kind 'pawn'
+       (TAG_KINDS, FIELDS_BY_KIND, built-in "Pawn envelope label" 3x5 portrait,
+       metal / weight off by default because the description already has
+       them). buildPawnEnvelopeTag: barcode + ticket, customer (headline),
+       phone, Due/Vence, each item, shop; never the amount.
+       loadPawnEnvelopeTags + /api/print/tags?kind=pawn&loan= (pawn roles,
+       has_pawn). Barcode = pawnTicketCode (PT-015670; imported 15664 ->
+       PT-15664); parseScan 'pawn' + resolveScan opens /pawn/<id>.
+       PrintNewTicketPrompt is now a list of rows (ticket, envelope label),
+       each its own button + "Printed"; Later becomes Done. Envelope label
+       button beside Collateral labels on the ticket page; Settings > Tags
+       "Pawn ticket envelopes". pawn-envelope.test.ts (6). Rendered the real
+       PT-015670 envelope to PDF and checked it.
+       [BUG] 2c3910c: printing the ticket revalidates the page -> printPrompt
+       came back null and the popup closed before the envelope; the list keeps
+       the prompt in state from the first render until Done.
+
+  726. PAWNS LIST SORTS EVERY COLUMN (efe1a0f): Ticket (ticketOrder: digits as
+       a number, imported + new in one sequence), Customer, Collateral (A-Z,
+       blanks last), plus the existing Principal / Payoff / Due. Client-side
+       over the rows loaded (newest 200 of the tab / search).
+
+--- Session 86 (2026-11-30) — Labels straight to the Zebra ---
+
+  727. ZEBRA BROWSER PRINT (33bc301; Eddy: "can't we send the ZPL direct to
+       the Zebra printer" — USB GK420d). src/lib/labels/zebra.ts talks to
+       Zebra's free Browser Print app on the counter computer
+       (http://127.0.0.1:9100, https://127.0.0.1:9101; GET /available,
+       GET /default?type=printer, POST /write {device, data} as text/plain so
+       no preflight). The printer is chosen PER COMPUTER (localStorage
+       'pawn.zebraPrinter', event 'pawn-zebra-changed'), never per shop;
+       nothing touches the DB. choosePrinter: saved one if still connected,
+       else Browser Print's default, else the only one. zebra.test.ts (6).
+       PrintTagsMenu: with a Zebra chosen, the main button fetches the ZPL
+       (/api/print/tags ...&format=zpl) and sends it; each template also has
+       "Send to Zebra"; a status bubble shows errors (not_running /
+       no_printer / write_failed / fetch_failed) with "Open the PDF instead".
+       No Zebra chosen = PDF as before. ZebraPrinterCard at the top of
+       Settings > Tags: Find printers, pick, Test print, link to Zebra's
+       download page. i18n t.tags.zebra EN + ES.
+       Verified at the counter: Browser Print lists the GK420d over USB by
+       serial (28j180101401, connection 'usb', no Windows driver needed);
+       Test print printed. (ZebraDesigner 3 also got installed — not needed.)
+
+--- Session 87 (2026-11-30) — Zebra verified; Lightspeed sales + layaways import ---
+
+  728. ZEBRA VERIFIED AT THE COUNTER: Browser Print sees the USB GK420d
+       (serial 28j180101401, no Windows driver needed); test label, a 3x5
+       pawn envelope on two computers and a price tag printed. Browser Print's
+       EULA s.3 forbids redistributing the installer: it stays a link to
+       Zebra's download page (Eddy: no setup steps on the card).
+
+  729. LIGHTSPEED SALES IMPORT (01e7030; 0145-0147; CLAUDE.md rule 40): Sale
+       history > Import from Lightspeed (/pos/sales/import ->
+       /api/imports/sales, owner / manager / chain_admin), preview then
+       import like the inventory one. The browser gzips the CSV
+       (CompressionStream) so years of sales stay under the request limit.
+       Pure mapper mapLightspeedSales (src/lib/imports/lightspeed-sales.ts):
+       Sale / Sale Line / Payment rows grouped per receipt; CLOSED,
+       LAYBY_CLOSED (kind layaway, completed on last payment),
+       ONACCOUNT_CLOSED, VOIDED (never completed) come in LOCKED via
+       sales_import_lightspeed (service_role). Cash change nets into one
+       payment; a refund keeps negative lines + a negative payment (allowed
+       only when legacy_ref is set); tax rate from the lines' own tax.
+       Imported sales: never drawer cash (loadDrawerCash + POS card total
+       filter legacy_ref), never market data, no void / return
+       (importedSale), DO count in sales + sales tax reports. Sale history
+       shows the Lightspeed customer name (counterparty_name). The preview
+       flags a receipt matching a Sol Pawn sale (same total, 15 min) and
+       leaves it out by default. wallClockToUtc added to
+       jurisdictions/rules.ts (dayStartInTimezone uses it).
+       [BUG found in the full dry run] Lightspeed reused receipt numbers —
+       other days (1644) and the SAME day (1626 twice on 2024-03-23): keyed
+       by day, 29 real sales would have been skipped. Key is now
+       lightspeed:<register>:<receipt>:<YYYY-MM-DD HH:MM:SS>; repeats are
+       numbered -2/-3 in time order and the DB function steps past a taken
+       number. Full-file dry run: 9,827 inserted, totals match the preview
+       to the cent ($1,330,987.25).
+
+  730. OPEN LAYAWAYS MOVE TO SOL PAWN (aebe2b0, 0148; Eddy: "Move them to
+       Sol Pawn now", "import the layaways in the import"): LAYBY receipts
+       become live layaways via layaways_import_lightspeed: open layaway
+       sale (not locked) + plan + Lightspeed payments in sale_payments AND
+       layaway_payments with legacy_ref (never drawer; drawer layaway-refund
+       query filters it too), default layaway terms from the day it opened,
+       customer = one an earlier run created (customers.legacy_ref
+       lightspeed:customer:<code>) else the ONE name match else created from
+       the name; paid in full = completed. isLightspeedOwned
+       (src/lib/imports/lightspeed-owned.ts): a moved layaway is Sol Pawn's
+       (void / return / cancel here). Layaways page shows the 539 finished
+       Lightspeed layaways on Completed / All, opening their sale.
+
+  731. AUTOMATIC MESSAGES STOPPED ON ALL 82 LAYAWAYS (live data, Eddy's
+       ask): auto_message_hold_set for every layaway without an open hold.
+
+  732. MOVED LAYAWAYS KEPT IN STEP WITH LIGHTSPEED WHILE TESTING (ddb6389,
+       0149; Eddy: "we are not ready to roll out"): each re-import runs
+       planLayawaySync -> layaways_sync_lightspeed: Lightspeed payments it
+       does not have (matched by moment + amount + method, never position)
+       are added, paid off = completed, voided there = cancelled + sale
+       voided (no refund row). Different total / payment gone / paid in Sol
+       Pawn / closed with a balance = flagged only. Newly moved layaways get
+       automatic messages stopped (checkbox, default on). Verified: the
+       current file against the 76 open moved layaways changes nothing.
+
+  733. TESTS: lightspeed-sales.test.ts (24). Suite 1,508 passed.
+
+--- Session 88 (2026-11-30) — Shop logo on documents; Lightspeed receipt on layaways; TEST shop ---
+
+  734. SHOP LOGO ON EVERY CUSTOMER DOCUMENT (5350f9b, 0150, CLAUDE.md rule
+       41; Eddy: "company logos are not in any invoice"). tenants.logo_url
+       existed but nothing set it and no document used it. Settings >
+       General > Shop logo (ShopLogoCard, logo-actions.ts; owner /
+       chain_admin): PNG / JPEG by magic bytes (sniffLogoType), private
+       brand-assets bucket, tenants.logo_path, service role only.
+       loadShopLogo -> data URI: PdfShopLogo in the sale receipt, repair
+       ticket, custom quote, buy receipt and appraisal PDFs; logoImgHtml on
+       the letter + thermal sale receipt (receipt-data carries logo), pawn
+       payment receipt (one + Pay together) and payment history. Public
+       pages: logo_url = /api/shop-logo/<tenant>?v=<n> (serves only that
+       shop's file; bucket stays private). Pawn / purchase ticket (state
+       form) untouched. logo.test.ts (4) + a PDF render with / without.
+
+  735. LOGO SIZE (b000c10, b6ee1c2, 1d864db): thermal logo fixed 16 mm tall,
+       centered (Eddy's square 1254 px logo was too big). Eddy's file was
+       1.6 MB (refused at 1 MB): fitLogoForUpload shrinks in the browser
+       (800 px PNG, then 600/400, JPEG on white last); the server shrinks
+       again with sharp to 600 px (shrinkLogo) because every receipt embeds
+       it — the stored 991 KB logo made each receipt page 1.3 MB. Eddy's
+       stored logo re-shrunk 991 -> 491 KB. Eddy confirmed imported
+       Lightspeed receipts print (the audit log showed the route rendering;
+       the heavy page was the slow part).
+
+  736. MOVED LAYAWAY SHOWS ITS LIGHTSPEED RECEIPT (5350f9b; Eddy: "doesn't
+       show the Lightspeed invoice or control number"): lightspeedReceiptOf
+       (legacy_ref) -> "Lightspeed receipt 9610 · 2026-10-03" under the
+       layaway number (L-000025), "Lightspeed 9610" in the Layaways list,
+       the sale link shows its number.
+
+  737. WIPE DECLINED -> TEST SHOP: Eddy first asked to delete every sale and
+       layaway (imported + own) to re-test the import, answered the
+       confirmation, then chose "create a new agency" instead. NOTHING
+       deleted. "Eddy's Jewelers — TEST" (9ada0b10-…) created with
+       create_tenant_with_owner as Eddy; jurisdiction, timezone, tax lines,
+       layaway terms and logo copied; market data + public pages off.
+
+  738. [BUG] NO NEW SHOP COULD BE CREATED (65f7cd0, 0151): patches/0038
+       replaced UNIQUE (tenant_id, slug) on pawn_intake_categories with
+       (tenant_id, COALESCE(parent_id, 0-uuid), slug), but
+       seed_pawn_intake_categories (run by the tenant insert trigger) still
+       said ON CONFLICT (tenant_id, slug) -> every create_tenant_with_owner
+       raised (Admin > Tenants > New included). The seed now names the
+       index expression. Dry run created + rolled back a shop (23
+       categories) before applying.
+
+  739. TESTS: suite 1,513 passed.
+
+--- Session 89 (2026-11-30) — Live Sale (TikTok); Settings > Imports; FFL decided ---
+
+  740. LIVE SALE — POS > Live sale (6d2029d, patches/0152, applied after a
+       rolled-back dry run; no RLS policy touched). Clerk scans a tag, types
+       the buyer's TikTok username, Hold: live_order_hold() writes an
+       online_orders row (source 'live', LS-######, live_handle) and reserves
+       the piece; a second piece for the same buyer joins their open hold.
+       Copy link -> /s/<slug>/order/<token> = pay page (shared CheckoutForm
+       with the cart) -> live_order_checkout() prices it through the new
+       online_order_quote() (store reserve uses it too; same totals) ->
+       Stripe Checkout -> online_order_paid() (note "Live sale LS-… (@h)").
+       Unpaid holds return to stock after settings.live_hold_hours (48,
+       Settings > Online store) via the existing sweep. An abandoned
+       session on a live hold is expired at Stripe before it is detached
+       (pay page + webhook), so no payment can land on a forgotten session.
+       Plan source: Downloads\sol-jewelry-suite-plan.md §3. "Paid on
+       TikTok" (TikTok Shop order matching) NOT built — needs their API.
+  741. [BUG] RESERVED PIECE SOLD AT THE COUNTER — sale_create / layaway_create
+       only checked status, never reserved_order_id, and New sale listed
+       reserved pieces. Trigger inventory_reserved_guard (0152) refuses a
+       status change of a reserved piece unless the same update clears the
+       reservation (error inventory_reserved, translated); New sale hides
+       reserved pieces.
+  742. SETTINGS > IMPORTS (281fb74) — /settings/import is a hub by source
+       system (xPawn, Lightspeed, any CSV; Bravo Pawn next). Wizards moved
+       to /settings/import/{customers,inventory,sales}; old URLs redirect;
+       Import buttons on Inventory / Sale history and the sidebar entry
+       removed. xPawn pawn tickets shown as "done with Sol support" (the
+       importer is still the CLI script). Tests 1,520 passed; build green.
+  743. FFL GUN LOG (f4dd95f, patches/0153-0154) — sidebar FFL > Gun log /
+       Transfer in / Transfer out (tenants.has_firearms). ffl_book one line
+       per firearm, written only by triggers / ffl_* functions; corrections
+       via ffl_book_correct (old / new / reason). CSV + PDF export, license
+       number / type / expiry. [BUG caught in dry run] ffl_transfer_in
+       failed without a cost (cost_basis NOT NULL) - fixed in 0154. A buy
+       withdrawn mid-way voids its line (0154).
+  744. FIREARMS: IMPORTER + CATEGORY + PAWN WARNING (2fda2d9, 0155-0156) —
+       Importer field in the pawn popup (through snapshot, ticket, book);
+       inventory category 'firearm' (SKU GUN-), a firearm is always filed
+       Firearm and nothing else can be (trigger inventory_firearm_category);
+       New pawn warns before issuing a firearm ticket (4473 + NICS at pickup,
+       only the pledgor, denied = no release).
+  745. POLICE HOLD (4ddd7ea, f82994e, a58f102, 67be46b; patches/0157) —
+       loan_police_holds (agency/jurisdiction + badge required, officer,
+       case, item, notes; released once by owner/manager with a reason;
+       append-only). Active hold: trigger refuses redeemed / forfeited;
+       app refuses closing payment / Redeem / Forfeit (buttons off); portal
+       no payoff link; online payoff flagged for refund. Panel on the ticket,
+       red badge + "On police hold" filter on the Pawns list, Police holds
+       section + CSV on Reports > Police report (NOT in the LeadsOnline XML).
+       Data: has_firearms ON for Eddy's Jewelers.
+  746. 4473 BEFORE REDEMPTION (464514e, patches/0158) — Eddy: the form must
+       be filled before redeeming. ffl_redemption_checks recorded on the
+       OPEN ticket; trigger on 'redeemed' refuses without one and writes the
+       disposition; app checks first (needsFirearmCheck); portal refuses
+       payoff on a firearm ticket; webhook flags an online payoff for refund.
+  747. TESTS 1,525 passed; build green after each commit.
+
+--- Session 90 (2026-12-01) — Shop swap; loan rates; Find my shop; deletes; nightly LeadsOnline ---
+
+  748. [BUG] LOAN RATES — DEACTIVATE / ACTIVE DID NOTHING (c1e46d6). Root
+       causes: the Deactivate button sat in a <form> nested inside the save
+       form (browsers drop nested forms → it submitted Save); the action read
+       an unchecked Active box as active (`!== 'off'`, but unchecked sends
+       nothing). Fixed with formAction; default rate cannot be saved inactive.
+  749. LOAN RATES — DELETE A DEACTIVATED RATE (0aa8195). purgeLoanRateAction
+       (hard delete, nothing references a rate; audit row keeps it), audit
+       action 'hard_delete'. Minimum-charge hint corrected (no daily
+       pro-rating where full periods apply). LIVE DATA: the 24.96% rate is now
+       0.25 "Standard 25% / month", minimum cleared.
+  750. SHOP SWAP (62ba0ab, scripts/copy-shop.mjs). 9ada0b10 (was TEST) is now
+       "Eddy's Jewelers Corp." = the REAL shop; 1abc8070 renamed "Eddy's
+       Jewelers — TEST". One transaction, totals self-checked: 5,285
+       customers (legacy_ref kept, consent + history, 3 ID docs, 1 merge),
+       3,267 available non-firearm pieces ($1,023,173 list) + photos/stones/
+       SKUs, 64 settings columns, LeadsOnline password, 132 templates,
+       labels, quick-sale, spot multipliers, materials, vendor, business
+       profile; counters inventory_sku 3273 + buy_ticket 21667. MOVED:
+       public_slug 'eddys' + pages/hours, agency_store_id, FFL fields,
+       has_firearms, share_market_data. NOT copied: pawns/buys/sales/
+       layaways/repairs/payments, Twilio (rule 17), Stripe, Orocut keys,
+       portal logins, the test firearm. 1 ID scan file never existed in
+       storage. Rates + loan policy copied to 9ada0b10 too.
+  751. GOOGLE REVIEWS — FIND MY SHOP (6d47fdb) + SYNC ON PLACES API (NEW)
+       (5d0255a). place-query.ts (name+address search, pure, tested),
+       searchPlaces/fetchPlaceDetails in client.ts, place-details.ts maps the
+       new API onto the stored legacy shape (review time = publish seconds,
+       hide list stays valid). 5 lookups/shop/hour via audit_log
+       ('google_place_lookup'). PARKED: no GOOGLE_PLACES_API_KEY anywhere.
+  752. TYPES REGEN + JsonValue (4de8df3). The regenerated database.ts refuses
+       Json for NOT NULL jsonb writes; JsonValue = NonNullable<Json> in
+       database-aliases at the 9 writers.
+  753. DELETES (7816196, patches/0159 applied after rolled-back dry run).
+       deleted_by/deleted_reason on inventory_items + customers; trigger
+       inventory_delete_guard (reserved / active layaway / consigned / sold /
+       used_in_repair / transferred; no firearm restore); market data back on
+       restore. DELETE_ROLES only, DeleteWithReason dialog (outside the edit
+       forms — same nested-form trap), buy hold refused on screen,
+       /inventory/deleted + /customers/deleted with Restore. CLAUDE.md rule 44.
+  754. NIGHTLY LEADSONLINE SEND (519dc02). Eddy found 11/30 "Action
+       Required" in Sandbox: tickets only ever went by the Send button. New
+       cron /api/cron/leadsonline-send-tickets 10:15 UTC (before No
+       Transactions), planNightlySend (tested), 14-day lookback, voided-after
+       resends. First run tonight. CLAUDE.md rule 34.
+  755. ID FILE PURGE (4c2d079, patches/0160 applied after dry run). OFF until
+       a shop turns on settings.purge_deleted_customer_files (Settings >
+       Compliance shows who is due when). filePurgeVerdict: later of 30 days
+       after delete and retention years after last pawn/buy; never merged,
+       open loan, or no state. Removes customer-documents/<t>/<c>/*, stamps
+       files_purged_at / purged_at. Nobody due now.
+  756. FEEDBACK SAVED (memory feedback_do_it_now): do clear next steps in the
+       same turn, ask only for Eddy's real decisions.
+  757. POLICE REPORT STATES THE AUTOMATIC SEND (48f2981). Eddy: the page said
+       nothing about it. Send to LeadsOnline panel now shows the nightly send
+       + No Transactions times on the shop clock (DST-aware, shopClockTime)
+       and the last automatic run (submissions with submitted_by NULL, 15-min
+       window). Times in src/lib/leadsonline/schedule.ts; schedule.test.ts
+       pins them to vercel.json and the order (tickets before No Transactions).
+
+--- Session 91 (2026-12-01) — xPawn wizard + real import; ticket numbers; layaways: search, pay together, receipt, void, customer link ---
+
+  758. XPAWN PAWN-TICKET IMPORT WIZARD (62513e3, patches/0161). Settings >
+       Import > xPawn > Pawn tickets. Browser reads the 3 .xls in Web
+       Workers (SheetJS 0.20.3 from the CDN tarball), sends gzipped chunks of
+       750 whole tickets; server mapXpawnChunk (date NUMBERS -> shop wall
+       clock) -> xpawn_import_* staging -> plan -> dry run of every batch ->
+       batches of 300 -> finish (counter GREATEST, files-vs-DB check, audit).
+       Re-import updates only tickets Sol Pawn never touched; the rest is
+       flagged. scripts/import-xpawn-loans.mjs deleted. CLAUDE.md rule 22.
+       [BUG fixed before ship] plan flagged 9 TEST tickets whose due date
+       Sol Pawn moved — `changed` narrowed. Chunk 1500 -> 750 (4.6 s near
+       the 8 s statement limit).
+  759. A LAYAWAY OPENS ITS LAYAWAY PAGE EVERYWHERE (a38587a). saleHref /
+       layawayIdOf (src/lib/pos/sale-href.ts) in header search, Sale
+       history, POS home, customer page, dashboard. Layaways header made the
+       same as Sale history (Eddy: "not uniform").
+  760. SETTINGS > TICKET NUMBERS (294aea7, patches/0162). Next PT- / BT-
+       number; ticket_counter_set_next refuses one at/below the highest
+       printed or above 999999 (LPAD 6). xpawn_stage schema dropped.
+       CLAUDE.md rule 45.
+  761. XPAWN IMPORT RAN ON THE REAL SHOP (Eddy). Verified read-only: 12,784
+       loans / 20,565 items / 84,012 events / $4,355,034.71 lent, 66 open,
+       0 compliance rows, file closing times kept, staging cleared, counter
+       15999 (next PT-016000). Left out: 4 closed tickets of xPawn customer
+       #1 (not in Sol Pawn). Skipped as "no amount" while OPEN in xPawn:
+       8772, 8773, 20674, 13836, 21668 — Eddy to check in xPawn.
+  762. PT-000001 / PT-000002 HARD-DELETED (real shop, Eddy's explicit choice
+       "hard delete everything" after the rule 2 / 15 warning). Two $100
+       test tickets for Pedro Valera Montes Oca, never exported / never sent
+       to LeadsOnline. One transaction (replica mode), every referencing
+       table checked first, orphan check after: loans, events, items, police
+       rows, market data, 10 audit rows. One-time exception, not a pattern.
+  763. XPAWN IMPORT REPORT PDF (8b517ec). /api/imports/xpawn-loans/report
+       (from xpawn_import_runs only, reprintable); Print report on the
+       finished screen + "Last import" line. ReportPDF got optional
+       label/value sections; [BUG] its title overlapped the subtitle
+       (lineHeight) and an empty table header repeated on later pages.
+  764. DYMO 30373 RAT-TAIL TAG PRESET (8b517ec). Built-in template 15/16" x
+       7/8", 300 dpi, price / metal / weight; one PDF page per tag at that
+       size (the DYMO driver prints it). Not tried on the real printer.
+  765. LAYAWAYS: SEARCH + PAY SEVERAL TOGETHER (cb869c0, patches/0163).
+       ?q= name (every word) / phone / layaway #; checkboxes on one
+       customer's active layaways; layaway_add_payments() = each through
+       layaway_add_payment in ONE transaction, payment_group_id.
+       CLAUDE.md rule 46.
+  766. COMBINED LAYAWAY RECEIPT (4f3e5bd). /api/print/layaway-payments/
+       [groupId], Letter / Thermal, EN+ES, from recorded payments only;
+       offered after Pay selected, reprint from the layaway page.
+       shopLines + LETTER_CSS exported from the pawn receipt (shared).
+  767. LAYAWAY PAYMENT VOID (d6d21f6, patches/0164). Negative
+       layaway_payments row with reverses_payment_id (unique), paid totals
+       lowered, audited; NOT mirrored in sale_payments — loadDrawerCash
+       already counts it as cash out that day. Whole paid-together visit
+       optional. Refused: voided / reversal / imported / online / layaway
+       not active. Owner / chain_admin / manager. Reprinted combined
+       receipt stamps VOIDED. Used on Eddy's two $1 test payments
+       (L-000010 -> $50 paid, L-000029 -> $410). CLAUDE.md rule 47.
+  768. LAYAWAY CUSTOMER LINK (8cb4da9, patches/0165-0166). /l/<token>, no
+       login: balance, total, paid, next / final dates, items + photos,
+       payments (voids left out), never the customer. layaway_public_links
+       (RLS on, no policy) + layaway_tracking_link templates EN/ES both
+       shops. Link functions now take the kind (ensurePublicToken & co.);
+       CustomerLinkPanel moved to components/comms, takes actions + labels;
+       StatusBanner shared by /p and /l. Proxy: '/l' public. One live link
+       made on TEST layaway L-000082 while testing.
+  769. CHECKPOINT GATE. Orphan i18n key pos.layaway.searchResults removed.
+  770. DYMO DIRECT PRINT (f0864e4). Eddy: "i want the dymo tags to go
+       straight to the dymo printer not pdf" (Lightspeed prints them that
+       way). src/lib/labels/dymo.ts: DieCutLabel XML for the 30373 (page =
+       whole die-cut piece 1420x2880 twips per the PPD's 71x144 pt; head
+       15/16x7/8 drawn on it; lines, bold price, Code128Auto with number);
+       DYMO Connect web service client taken from DYMO's SDK source
+       (https://127.0.0.1:41951-41960/DYMO/DLS/Printing: StatusConnected,
+       GetPrinters, PrintLabel, RenderLabel — form-urlencoded, no
+       preflight). Paper names tried in order "30373 Price Tag Label",
+       "30373 Price Tag Label - offset" (DYMO Connect's catalogue); the one
+       that printed is remembered per computer. Settings > Tags:
+       DymoPrinterCard (find, DYMO-drawn preview, test print, "Head at the
+       other end"). PrintTagsMenu sends a DYMO-paper template to the DYMO
+       when one is chosen; "Send to DYMO" in the menu;
+       /api/print/tags?format=dymo returns { paper, contents }.
+       TemplateChoice.dymoPaper. Tests: src/lib/labels/dymo.test.ts.
+       NOTE: the PDF of the 30373 preset is only the head size — through
+       the DYMO driver it would sit wrong; use the direct path.
+  771. DYMO TAG TURNED 90° (f7acc9d). Eddy's photos (IMG_4106-4108): the
+       test tag printed on the head but read along the tail. Every object
+       now Rotation270; lines are strips down the page, first line at the
+       right edge, barcode on the left. Direction of DYMO's Rotation270 not
+       confirmed on paper yet.
+  772. DYMO FINE TUNE (per computer). DymoTune { turn 0/90/180/270 clockwise,
+       headAtEnd, right / down in 1/100 in (±25), lineSize 4-10, priceSize
+       6-14 }, normalizeDymoTune, placeOnPage (reading frame -> page for each
+       turn; DYMO counts CCW so 90 CW = Rotation270). localStorage
+       pawn.dymoTune; the old pawn.dymoHeadAtEnd carries over. Card: Fine
+       tune fieldset, preview redraws 0.4 s after a change, Back to standard.
+
+--- Session 92 (2026-12-01) — DYMO 30373 tag laid out per half of the fold ---
+
+  773. [BUG] DYMO TAG ACROSS THE FOLD (4a969d7). Eddy's photos IMG_4109-4112:
+       the 30373 head FOLDS IN HALF along the tail (front / back). The tag was
+       one stack across the whole head, barcode filling what was left — the
+       test tag (2 lines) put the barcode alone on the back, a real 1-line
+       item put it across the fold and off the back. dymoLabelXml now lays
+       out per half (fold = middle of the head's width, page x; turn 90/270
+       = front on top as read, 0/180 = front on the left): front = lines +
+       price, squeezed to fit and centered; back = barcode + number,
+       DymoTune.barHeight (1/100 in, 10-40) centered. FOLD_GAP 30 twips.
+       Fine tune "Barcode height" field (en/es keys tune.barHeight / Help).
+  774. DYMO TAG: TALLER BARCODE + TEXT OFF THE EDGE (807910b). Print IMG_4113
+       (PND-AU-003292): barcode too short at 0.22", first line's tops cut.
+       Default barHeight 32; FRONT_EDGE 70 twips between the front text and
+       the head's outer edge. A computer that saved its tune before keeps
+       barHeight 22 until changed / reset. Tests pin both halves.
+  775. INVENTORY TIKTOK + INSTAGRAM LINKS (7f2de4c, patches/0167).
+       inventory_items.tiktok_url / instagram_url, optional; CHECK = https on
+       the network's own domain (subdomains ok, ≤ 500). Zod
+       optionalSocialLink / socialLinkHost (adds https:// when pasted
+       without; error code invalid_social_link → translated per field).
+       "Social posts" section on the new / edit form; item page badges
+       (TiktokLogo / InstagramLogo) open the post. db:types regenerated.
+       Not yet shown on the public store page.
+  776. LIVE SALE: SEND PAY LINK BY TEXT / WHATSAPP (8443db3). Eddy chose the
+       SHOP'S PHONE over Twilio (AskUserQuestion). "Send" on a waiting hold
+       → phone row → Text (sms:+<digits>?&body=) / WhatsApp (wa.me) with the
+       message EN then ES (liveSale.shareMessage from both dictionaries,
+       shop = tenants.dba || name). sharePhoneDigits: 10 digits = US +1,
+       + / 00 = international 8-15. Nothing stored, no dispatchMessage.
+  777. STORE PAGE SHOWS THE SOCIAL LINKS (patches/0168). public_catalog_items
+       view re-created as in 0153 + tiktok_url, instagram_url appended (same
+       filters, grants kept; dry run: 18 columns, anon select, 3,273 rows
+       unchanged). Read on the item page only
+       (PUBLIC_CATALOG_SOCIAL_COLUMNS in fetchPublicCatalogItem, re-checked
+       with socialLinkHost); "See it on video" → Watch on TikTok / See on
+       Instagram buttons under the stones. Page revalidates every 60 s.
+  778. INVENTORY ITEM: "ONLINE STORE" BADGE (e5df4af). inventory/[id]/page.tsx
+       reads the item from public_catalog_items (the store's own allowlist) +
+       tenants.public_slug → storeUrl /s/<slug>/catalog/<sku>; content.tsx
+       shows a Storefront badge before the TikTok one, new tab. No row in the
+       view (sold, hidden, held, unpriced, firearm, store off) = no badge.
+       i18n inventory.onlineStoreLink (EN + ES).
+  779. LIVE SALE MESSAGE: ONLINE STORE LINE (6b61d68). pos/live/page.tsx builds
+       storeUrl = appBaseUrl()/s/<slug>/catalog only when public_slug + landing
+       + catalog are on. (The held piece itself is reserved, so it is NOT in
+       public_catalog_items — the message links the catalog, not the item.)
+  780. SUNBIZ LEADS (e64f8cd, patches/0169, CLAUDE.md rule 48). Ported from
+       Luna Azul (read-only there): src/lib/sunbiz/{config,parser,keywords,
+       sftp,sync}.ts (+ sunbiz.test.ts), /api/cron/sunbiz-sync (12:15 UTC),
+       /admin/leads (+ nav "Leads"). Platform tables sunbiz_leads /
+       sunbiz_processed_files / sunbiz_lead_settings, RLS on, NO policy.
+       Keywords core pawn/jewelry/joyeria/empeno; broader gold/oro/diamond/
+       bullion/coins/precious metals/watches ("home watch" / "parking watch"
+       excluded after a live probe of 5 files: 70 matches all keywords).
+       ssh2-sftp-client added; ssh2 in serverExternalPackages. Eddy's first
+       syncs: 121 leads.
+  781. LIVE SALE: ZELLE + LAYAWAY (0c4d79f, patches/0170, rule 42 note).
+       settings.zelle_recipient/zelle_name (Settings > Online store);
+       inventory_items.layaway_allowed ("Layaway OK"); online_orders.
+       payment_choice + layaway_id. online_order_settle() = the ONE writer of
+       a paid online order's sale; online_order_paid (card webhook) calls it
+       (live prosrc == 0152 checked first; dry run: zelle / layaway / card all
+       right, rolled back). live_order_choose_zelle (pay page Card | Zelle →
+       LiveZelleWaiting view: total with tax, send-to, memo = order #),
+       live_order_zelle_received (clerk "Zelle received": tender transfer,
+       note "Zelle <ref>", afterSaleCompleted + confirmation message),
+       live_order_to_layaway (customer picker → LayawayScheduleDialog → one
+       transaction with layaway_create, open register, held prices, shop
+       tax). liveShareMessage now takes a list of {en, es} lines (pay link,
+       Zelle, layaway with default terms, store). live-orders.ts: card and
+       Zelle share closeEarlierSession().
+  782. SALES CRM (427af8a, patches/0171, rule 49). /admin/crm (+ nav "CRM"):
+       pipeline views, filters, totals, CSV; /admin/crm/[id]: stage (Won date +
+       amount, Lost reason, days in stage), counts (calls/emails/texts/flyers/
+       mailers/visits/meetings, last contact, flyer dates), log activity
+       (direction, outcome, minutes, amount, follow-up → task), timeline,
+       tasks, details. "Add to CRM" / "In CRM" on /admin/leads. src/lib/crm/
+       {model (+test), server}.ts. Platform tables, RLS on, NO policy.
+  783. OWN DOMAIN: ROOT DOMAIN RECORD + SEND STEPS (bf55128). [BUG] The card
+       always showed CNAME <domain> → cname.vercel-dns.com — a root domain
+       (eddysjewelers.com) cannot carry a CNAME at most providers. Now
+       customDomainRecords() (custom-domain.ts + test): TXT + A 76.76.21.21
+       for a root, TXT + CNAME for a subdomain, each with its short Host.
+       "Send these steps" opens the shop's own email / Messages / WhatsApp
+       (or Copy) with the records EN + ES. Removed i18n domain.txt / cname.
+  784. WEBSITE ORDERS TAKE ZELLE + NEW CUSTOMER ON LIVE LAYAWAY (73072b3,
+       patches/0172, rule 42 note). Eddy's link LS-000002 showed no Zelle
+       because settings.zelle_recipient was empty (not a bug). Cart: Card |
+       Zelle (PayWithChoice in CheckoutForm.tsx, shared with the live pay
+       page) → online_order_reserve_zelle (= online_order_reserve, held
+       settings.zelle_hold_hours, default 24) → order page LiveZelleWaiting
+       (PublicOrder.zellePayable). Online orders > Waiting for Zelle: Zelle
+       received / Release. ONE booking path: recordZelleReceived
+       (src/lib/store/zelle-server.ts) → online_order_zelle_received;
+       live_order_zelle_received kept as a live-only wrapper. Dry run on the
+       real shop (rolled back): zelle_off refused, WO reserved $376.25 held
+       24 h, received → sale paid "Zelle ref9". Live sale > Layaway: "+ New
+       customer" (QuickCustomerModal) for a winner not on file.
+
+--- Session 93 (2026-12-01) — Admin console like Luna Azul's (fb8e28b) ---
+
+  Eddy pointed at Luna Azul's /admin/landing-pages, /admin/announcements,
+  /admin/contact, /admin/legal-pages ("I want something like it") and asked
+  for an admin dashboard. Luna Azul's code was READ only (lane held).
+  ONE MIGRATION, APPLIED TO THE LIVE DB after a rolled-back dry run, no RLS
+  policy touched: 0173 (landing_pages + 7 seeded platform links,
+  announcements, announcement_reads, platform_settings with 'contact' =
+  RMS + hello@solpawn.com). All four: RLS on, NO policy. CLAUDE.md rule 50.
+
+  785. ADMIN DASHBOARD + SIDEBAR. /admin (page.tsx + content.tsx): active /
+       inactive / new shops, monthly revenue from ACTIVE subscriptions only
+       (trials shown apart as "In trial"), past due, trials ending in 7
+       days, CRM open / pipeline / due follow-ups / won this month (viewer's
+       day), Sunbiz new in 7 days + last file, 24 h pawns / sales / repairs
+       / messages / audit, modules + shop types, newest shops, content
+       state. Math in src/lib/admin/dashboard.ts (+ test). Proxy "/" and the
+       staff "Admin" button now go to /admin. AdminSidebar replaces the
+       crowded header links (groups; a scrolling row on a phone); header
+       labels are now i18n (were hardcoded English).
+  786. LANDING PAGES (/admin/landing-pages). Grouped by category (marketing
+       / account / portal / shop / other), copy full link, open, edit,
+       deactivate, delete. Below: each shop's store pages (home, catalog,
+       policies, own domain) from shopPublicPages() with Live / Not live —
+       never stored (src/lib/landing-pages/model.ts + test).
+  787. ANNOUNCEMENTS. Admin: EN title/message/link text + optional ES,
+       priority, Banner + bell | Bell only | Hidden, target every shop / a
+       module / chosen shops, start / end, live preview, read count.
+       Staff: AnnouncementsProvider in the staff layout → bell in the top
+       bar, banner above every page (highest priority, then newest), and
+       /announcements; mark read = announcement_reads (markAnnouncementReadAction
+       checks it is live for the user's shop). src/lib/announcements/* (+ test).
+  788. CONTACT (/admin/contact). platform_settings 'contact' (company, email,
+       phone, WhatsApp, address, website, 4 socials), getPlatformContact().
+       The marketing footer lost its hardcoded hello@solpawn.com (now from
+       here, + phone / WhatsApp / socials / Terms / Privacy links);
+       /no-tenant shows it.
+  789. TERMS & PRIVACY. New public /terms and /privacy (proxy PUBLIC_PATHS),
+       EN + ES (?lang= else Accept-Language via detectLanguageFromHeaders),
+       contact block + "Last updated". /admin/legal-pages edits both
+       documents in both languages (sections, reorder, restore default).
+       Default text written for Sol Pawn (pawn law duties stay the shop's,
+       AI features, providers incl. Anthropic / OpenAI / LeadsOnline, market
+       data, text consent, FL 3-year retention) — COUNSEL SHOULD REVIEW.
+  790. CHECKS. tsc + eslint clean; vitest 1638 passed; next build green
+       (needs NODE_OPTIONS=--max-old-space-size=8192 locally — the default
+       heap ran out at the TypeScript step). Local prod server: /terms,
+       /privacy?lang=es 200 in Spanish, footer mailto from the DB, /admin and
+       /announcements → /login when signed out.
+  791. [BUG] CHAIN OWNER SENT TO /no-tenant IN A BRANCH. getCtx() and the
+       proxy read only DIRECT membership, so chain_admin at an HQ who
+       switched into a branch had no role there. Now resolveTenantRole()
+       (src/lib/supabase/tenant-role.ts): own membership, else chain_admin
+       at the shop's HQ — used by getCtx, the proxy (middleware.ts) and
+       switchTenantAction (its copy of the check removed).
+  792. /all-stores — MULTI-STORE DASHBOARD (Luna Azul /portfolio, read
+       only). Plan agreed with Eddy: A each store keeps its own customers
+       (bring over from a sister store = copy), B pawns + layaways stay
+       with their store, C only the superadmin adds stores, D pricing later.
+       loadPortfolioScope(userId): owner / manager memberships + every
+       active branch of an HQ the person is chain_admin at (portfolioStores,
+       pure + test). loadStoreSnapshot per store in ITS timezone, all paged:
+       sales today / month / year (net of returns), open pawns + principal
+       out (lent − principal_paid on open loans via loans!inner), interest
+       this month (raw rows, rule 18), Sol Pawn pawns this month, open
+       repairs, active layaways + balance, pieces for sale. Totals strip +
+       a card per store with "Open this store" (switchTenantAction → full
+       reload). Sidebar "All stores" only for 2+ stores. Live read-only
+       check on Eddy's Jewelers: 66 open pawns, $39,421.48 principal out,
+       ~6 s. tsc / eslint / 1641 tests / build green.
+  793. STORES SIDE BY SIDE (step 2). /reports/cross-shop rebuilt: stores
+       from loadPortfolioScope (2+ stores, not only an active HQ), each store
+       reads the dates in its own timezone, 11 period metrics (net sales,
+       sales, interest, pawns written + amount lent, redeemed, forfeited,
+       buys + paid, repairs taken in, pieces sold) each with the % change
+       against the same-length period before (priorRange / change, tested),
+       plus open pawns + principal out now; All stores total row. CSV has
+       current / prior / change per metric; PDF current with %. [BUG] fixed
+       by the rebuild: the old rollup stopped at 1,000 rows and showed the
+       ORIGINAL principal as "outstanding". src/lib/reports/cross-shop.ts
+       removed; /all-stores and the report share src/lib/portfolio/queries.ts.
+       Reports landing shows the card for 2+ stores; All stores links to it.
+  794. STORE CREDIT OFF THE SIDEBAR (Eddy). Settings already has its card
+       (owner / chain_admin, same people as before); removed the sidebar
+       item, its unused role set and the nav.storeCredit key.
+  795. BRING A CUSTOMER OVER FROM A SISTER STORE (step 3, patches/0174:
+       settings.sister_customer_sharing + append-only customer_store_copies).
+       Sister = same owner (owner at both / chain_admin at the HQ, worked
+       out from loadPortfolioScope of each owner) with sharing ON at both.
+       sameOwnerStores / sisterStores / findSisterMatches (ID number, else
+       exact first + last + DOB) / copyCustomerFromSister
+       (src/lib/customers/sister-store-server.ts): SISTER_COPY_FIELDS only
+       (tested), import_source 'sister_store', ID-scan files copied in
+       storage to the new <tenant>/<customer>/ folder (sisterFilePath,
+       tested), duplicate check at this store (open it / bring anyway),
+       copy log + audit. UI: SisterStoreMatches (banned there = red
+       warning, not copied) in CustomerPicker's scan no-match dialog (also
+       when the picker has no "add" handler) and New customer (after a
+       scan + "Find in my other stores" when a sister shares);
+       SisterSharingCard in Settings > General (lists the other stores and
+       whether each shares). NOT RUN LIVE: no copy was made (it would write
+       a customer into a real store); Eddy tries it with the TEST shop.
+  796. MAKE A CHAIN (step 4, patches/0175 tenant_convert_to_chain, service
+       role only). One transaction: checks the store is an active
+       standalone; create_tenant_with_owner(chain_hq) with the store's
+       contact / modules / police format, then timezone + jurisdiction;
+       store → 'shop' under it (nothing else touched); every active owner →
+       chain_admin at the HQ (the superadmin's own owner row there becomes
+       chain_admin); audit rows on both. [BUG found in the dry run] the
+       function needs search_path public, extensions (create_tenant uses
+       uuid_generate_v4). Dry run on the TEST shop (rolled back): shop/true,
+       HQ chain_admin, HQ timezone America/New_York, a second convert
+       refused (shop_not_standalone). Admin > Tenants: "Make a chain" on
+       active standalone stores (HQ name, default "<store> HQ"), "under
+       <HQ>" on branches, "Add a branch" on HQs → New tenant with the HQ and
+       type Shop picked (?parent=).
+  797. COPY SETUP TO A BRANCH (step 5, patches/0176 tenant_copy_setup,
+       service role only; Admin > Tenants "Copy setup from…" on a branch
+       with sisters → pick the branch → counts shown). Explicit settings
+       column list (no accounts / logins / place-specific columns, no
+       default_tax_rate) + loan rates, tax lines, layaway terms, tag layouts
+       (copied defaults become the target's), repair stages, bench
+       materials, vendors, metal adjustments, pawn categories (parents then
+       children by parent slug), message templates, automatic messages;
+       update matching / add missing, never delete; audit row with counts.
+       [BUG found in the dry run] one-letter variables T / F collided with
+       table aliases t (column reference "t" is ambiguous) → v_src / v_dst.
+       Dry run (rolled back): TEST shop → chain → new empty branch → copy:
+       2 loan rates, 2 tax lines (7.5% = 7.5%), 2 layaway terms, 3 tag
+       layouts, 23 categories, 138 templates, 6 metal adjustments, 1 vendor,
+       2 bench materials; a second copy added nothing; copying into the HQ
+       refused (copy_setup_not_same_chain).
+
+
 --- Archived 2026-04-30 ---
 
 --- Session 1 (2026-04-26) — Project planning + skeleton docs ---
@@ -1226,8 +1935,8 @@ human reference only.
      manager-clicking-link redirects cleanly. Worth
      tightening the sidebar predicate next time
      Sidebar.tsx is touched (cosmetic — flagged as
-     small follow-up).
-
+     small follow-up).
+
 --- Session 23 (2026-05-05, end-of-session) — Phase 10 Path A slice 4/N: Google Reviews SHIPPED ---
 
  218. EDGE-CACHE REVALIDATE=60 ON PUBLIC + PORTAL/LOYALTY
@@ -1455,8 +2164,8 @@ human reference only.
      pages generated. New route present:
      `ƒ /settings/integrations/google-reviews`.
      Slice ready for operator smoke against
-     production after this commit lands.
-
+     production after this commit lands.
+
 --- Session 24 (2026-05-05, end-of-session) — Two no-input follow-ups: sidebar predicate + LoyaltyPanel reset-code UI ---
 
  230. SIDEBAR /SETTINGS/LOYALTY PREDICATE TIGHTENED
@@ -1542,8 +2251,8 @@ human reference only.
      patterns); operator chose to defer. Mobile
      audit remains in the backlog for a session
      where operator can eyeball the screens
-     alongside the code changes.
-
+     alongside the code changes.
+
 --- Session 25 (2026-05-05, end-of-session) — Phase 10 Path A defense-in-depth + email-campaign engine + Supabase Vault encryption-at-rest ---
 
  232. CRON WARMER FOR GOOGLE REVIEWS. Public-path
@@ -1799,8 +2508,8 @@ human reference only.
      (also in the top-level kindLabels block
      for the SaaS-billing surface).
 
-(items renumbered: this session lands 232-246, 15 items total)
-
+(items renumbered: this session lands 232-246, 15 items total)
+
 --- Session 26 (2026-05-06, 08:40) — 0034 vault-cutover-resync recovery migration + codebase cutover to vault-only ---
 
  247. PROD HALF-APPLIED STATE DISCOVERED. Started
@@ -1971,8 +2680,8 @@ human reference only.
      post-regen database.ts. Pushed to main —
      Vercel deploying.
 
-(Session 26 lands items 247-255, 9 items total)
-
+(Session 26 lands items 247-255, 9 items total)
+
 --- Session 27 (2026-05-06, ~11:00) — Pawn ticket backpage policy text (per-tenant override + FL Ch. 539 default) ---
 
  256. PATCHES/0035-PAWN-TICKET-BACKPAGE.SQL —
@@ -2144,8 +2853,8 @@ human reference only.
      Update all carry pawn_ticket_backpage:
      string | null with the right
      required/optional discipline. Ready for
-     commit + push.
-
+     commit + push.
+
 --- Session 29 (2026-05-06, ~14:00) — Design system replaced: Airbnb → Luna Azul ---
 
  266. DESIGN SYSTEM SOURCE OF TRUTH SWAPPED.
@@ -2383,8 +3092,8 @@ human reference only.
      Pulled the full dashboard: block from
      4f5b13a's en.ts + es.ts and dropped it back
      in place of the `none`-only stub. Type-check
-     passes (`npx tsc --noEmit` exit 0).
-
+     passes (`npx tsc --noEmit` exit 0).
+
 --- Session 30 (2026-05-06, ~14:30) — Layout shell follow-up: sidebar full-height ---
 
  271. SIDEBAR FULL-HEIGHT LAYOUT FIX. Operator
@@ -2413,8 +3122,8 @@ human reference only.
      sidebar, not above it). No content / styling
      /component changes — pure parent-element
      restructure. tsc --noEmit exit 0. Single-
-     file diff (src/app/(staff)/layout.tsx).
-
+     file diff (src/app/(staff)/layout.tsx).
+
 --- Session 31 (2026-05-06, ~16:00) — Luna Azul design pass: 6-commit polish + gold-misuse purge ---
 
  272. FORM INPUTS + AUTH/PORTAL FORMS + PAGE
@@ -2566,8 +3275,8 @@ human reference only.
      Confirmed via grep: no more
      `rgba(0, 0, 0, 0.02) 0 0 0 1px` references
      in src/. The Airbnb signature shadow is
-     fully retired.
-
+     fully retired.
+
 --- Session 32 (2026-05-06, ~17:00) — Design migration closed out ---
 
  278. STALE-TOKEN AUDIT — ZERO HITS. Ran a 30-
