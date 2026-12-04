@@ -204,6 +204,15 @@ export async function inviteTeamMemberAction(
     usernameSaved = true
   }
 
+  // A person with no home shop gets this one, so their first sign-in opens
+  // it (getCtx falls back to the first membership anyway).
+  {
+    const { data: home } = await admin.from('profiles').select('tenant_id').eq('id', userIdNew).maybeSingle()
+    if (!home?.tenant_id) {
+      await admin.from('profiles').upsert({ id: userIdNew, tenant_id: ctx.tenantId }, { onConflict: 'id' })
+    }
+  }
+
   // Seed profile.full_name if provided + missing.
   if (v.full_name) {
     const { data: existingProfile } = await admin

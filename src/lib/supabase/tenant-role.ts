@@ -44,3 +44,24 @@ export async function resolveTenantRole(
     .maybeSingle()
   return chain ? 'chain_admin' : null
 }
+
+/**
+ * The shop to open when the browser has no active-shop cookie and the
+ * profile no home shop: the person's first active membership (Eddy,
+ * 2026-12-04 — a clerk added on Team, username-only or not, landed on
+ * /no-tenant on their first sign-in). getCtx() and the proxy both use it.
+ */
+export async function firstMembershipTenant(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<string | null> {
+  const { data } = await supabase
+    .from('user_tenants')
+    .select('tenant_id')
+    .eq('user_id', userId)
+    .eq('is_active', true)
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle()
+  return data?.tenant_id ?? null
+}
