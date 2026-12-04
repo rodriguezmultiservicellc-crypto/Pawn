@@ -15,6 +15,8 @@ import {
   saleComplete,
 } from '@/lib/pos/money'
 import { planTenders } from '@/lib/pos/tenders'
+import { loadShopReader } from '@/lib/pos/reader-server'
+import { tenantStripeReady } from '@/lib/stripe/terminal'
 import type { PaymentMethod } from '@/types/database-aliases'
 import { setNewLayawayEnvelope } from '@/lib/envelope/save'
 import {
@@ -45,6 +47,10 @@ export type CreateSaleResult = {
   redirectTo?: string
   /** Paid and completed at the counter: stay on New sale with an empty cart. */
   completed?: { saleId: string; saleNumber: string | null; total: number; tender: 'cash' | 'card' | 'split'; change?: number }
+  /** A new layaway whose down payment (or its rest) goes on the card reader:
+   *  the layaway is written; the popup now charges this on the reader through
+   *  the layaway's own reader action (booked only once approved). */
+  reader?: { layawayId: string; amount: number }
 }
 
 // ── Create sale (retail OR layaway) ────────────────────────────────────────
@@ -172,17 +178,35 @@ async function createLayawayInternal(args: {
   // slip (patches/0196-0197): planned against the down payment, which they
   // must cover exactly (cash beyond it is change); booked with the layaway in
   // one transaction (layaway_create_tenders).
+  //
+  // On the card reader (down_on_reader): the reader takes the whole down
+  // payment, or what the other tenders leave. The layaway is written with
+  // those other tenders only; the reader's share is charged next through the
+  // layaway's own reader action (rule 55) and booked once the card is
+  // approved — never counted before.
+  const onReader = args.formData.get('down_on_reader') === '1' && v.down_payment > 0
+  if (onReader) {
+    // Can this shop take a reader charge at all? Check before writing anything.
+    const reader = await loadShopReader(args.tenantId)
+    if (!reader) return { error: 'readerNotPaired' }
+    if (!(await tenantStripeReady(args.tenantId))) return { error: 'tenantStripeNotConnected' }
+  }
   const downRaw = args.formData.get('down_tenders')
   let downTenders: ReturnType<typeof planTenders> | null = null
-  if (typeof downRaw === 'string' && downRaw.trim() !== '' && v.down_payment > 0) {
+  if (typeof downRaw === 'string' && downRaw.trim() !== '' && downRaw.trim() !== '[]' && v.down_payment > 0) {
     downTenders = planTenders(downRaw, v.down_payment)
     if (!downTenders.ok) return { error: downTenders.error }
-    if (downTenders.plan.remaining > 0) return { error: 'balanceRemaining' }
+    if (downTenders.plan.remaining > 0 && !onReader) return { error: 'balanceRemaining' }
   }
+  const readerAmount = onReader ? (downTenders?.ok ? downTenders.plan.remaining : v.down_payment) : 0
   const r =
     downTenders && downTenders.ok
       ? await layawayCreateTenders({ ...common, downLines: downTenders.plan.lines })
-      : await layawayCreate({ ...common, downPayment: v.down_payment, downMethod: v.down_payment_method as PaymentMethod })
+      : await layawayCreate({
+          ...common,
+          downPayment: onReader ? 0 : v.down_payment,
+          downMethod: (onReader ? 'cash' : v.down_payment_method) as PaymentMethod,
+        })
   if (!r.ok) return { error: posErrorKey(r.error) }
 
   const trackingNumber = await setNewLayawayEnvelope({
@@ -210,6 +234,7 @@ async function createLayawayInternal(args: {
       cancellation_fee_pct: v.cancellation_fee_pct,
       terms: await layawayTermsLabel(args.supabase, args.tenantId, v.layaway_term_id),
       completed: r.data.completed,
+      ...(readerAmount > 0 ? { down_on_reader: readerAmount } : {}),
       ...(trackingNumber ? { tracking_number: trackingNumber } : {}),
       ...(v.tax_mode === 'exempt'
         ? { tax_exempt_reason: v.tax_exempt_reason, tax_exempt_certificate: v.tax_exempt_certificate }
@@ -221,7 +246,9 @@ async function createLayawayInternal(args: {
   revalidatePath('/sessions')
   revalidatePath('/pos/layaways')
   // ?print=1: the layaway page opens the print dialog, like a paid sale.
-  return { redirectTo: `/pos/layaways/${r.data.layawayId}?print=1` }
+  const redirectTo = `/pos/layaways/${r.data.layawayId}?print=1`
+  if (readerAmount > 0) return { redirectTo, reader: { layawayId: r.data.layawayId, amount: readerAmount } }
+  return { redirectTo }
 }
 
 /**

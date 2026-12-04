@@ -44,8 +44,11 @@ export function TicketReaderPanel({
   translateError,
   onDone,
   onBack,
+  backLabel,
   registerClose,
 }: {
+  /** The words on the button after a cancelled / failed charge (default "Back to payment"). */
+  backLabel?: string
   amount: number
   readerName: string
   testMode: boolean
@@ -221,7 +224,7 @@ export function TicketReaderPanel({
         ) : null}
         {phase.k === 'canceled' || phase.k === 'failed' ? (
           <button type="button" autoFocus onClick={onBack} className={`${BTN} text-foreground`}>
-            {c.backToPayment}
+            {backLabel ?? c.backToPayment}
           </button>
         ) : null}
         {phase.k === 'paid' || phase.k === 'not_booked' ? (

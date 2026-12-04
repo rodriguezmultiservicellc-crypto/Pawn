@@ -10,8 +10,10 @@ import {
 } from '@/components/pos/Cart'
 import {
   LayawayScheduleDialog,
+  type LayawayOpenResult,
   type LayawayScheduleSubmit,
 } from '@/components/pos/LayawayScheduleDialog'
+import { startLayawayPaymentOnReaderAction } from '../../layaways/[id]/actions'
 import type { InventoryPickRow } from '@/components/pos/AddInventoryItemDialog'
 import type { QuickSaleButton, QuickSaleLayout } from '@/lib/pos/quick-sale'
 import type { CardSlip } from '@/components/pos/CardSlipFields'
@@ -135,6 +137,7 @@ export default function NewSaleForm({
       fd.set('down_payment', extra.down_payment || '0')
       fd.set('down_payment_method', extra.down_tenders ? 'cash' : extra.down_payment_method)
       if (extra.down_tenders) fd.set('down_tenders', extra.down_tenders)
+      if (extra.down_on_reader) fd.set('down_on_reader', '1')
       fd.set('first_payment_due', extra.first_payment_due)
       fd.set('final_due_date', extra.final_due_date)
       fd.set('cancellation_fee_pct', extra.cancellation_fee_pct || '0')
@@ -226,7 +229,7 @@ export default function NewSaleForm({
 
   async function submitLayaway(
     extra: LayawayScheduleSubmit,
-  ): Promise<{ error?: string; ok?: boolean }> {
+  ): Promise<LayawayOpenResult> {
     if (!layawayDraft) return { error: 'no_draft' }
     const fd = buildFormData(
       'layaway',
@@ -249,6 +252,9 @@ export default function NewSaleForm({
       setFieldErrors(res.fieldErrors)
       return { error: t.common.fixErrorsBelow }
     }
+    // The down payment (or its rest) goes on the reader: the popup charges it
+    // on the layaway just written, then opens the layaway page.
+    if (res.reader && res.redirectTo) return { ok: true, reader: { ...res.reader, redirectTo: res.redirectTo } }
     if (res.redirectTo) router.push(res.redirectTo)
     return { ok: true }
   }
@@ -369,6 +375,10 @@ export default function NewSaleForm({
           onSubmit={submitLayaway}
           paymentTypes={paymentTypes}
           allowTenders
+          reader={reader}
+          testMode={stripeTestMode}
+          onStartReader={startLayawayPaymentOnReaderAction}
+          onLayawayOpened={(url) => router.push(url)}
         />
       ) : null}
     </div>

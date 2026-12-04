@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { TextConsentAsk } from '@/components/comms/TextConsentAsk'
 import { Calendar, ShoppingBag } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
@@ -20,6 +20,8 @@ import { EnvelopeNumberAsk } from '@/components/envelope/EnvelopeNumberAsk'
 import { CardSlipFields, EMPTY_SLIP, slipComplete, type CardSlip } from './CardSlipFields'
 import { TenderSplitPanel, tendersJson, tendersReady, type TenderRow } from './TenderSplitPanel'
 import { PAYMENT_REFERENCE_MAX, type PaymentType } from '@/lib/pos/payment-types'
+import { TicketReaderPanel } from './TicketReaderPanel'
+import type { StartTicketReaderResult } from '@/lib/pos/reader-charges-server'
 
 export type LayawayScheduleSubmit = {
   schedule_kind: LayawayScheduleKind
@@ -35,6 +37,17 @@ export type LayawayScheduleSubmit = {
   /** The down payment as tenders (a payment type, the card machine's slip,
    *  or Split — patches/0196-0197); null = the plain method above. */
   down_tenders: string | null
+  /** The card reader takes the down payment — all of it, or what the
+   *  down_tenders leave (Split, "rest on the card reader"). */
+  down_on_reader: boolean
+}
+
+/** What opening the layaway answered. `reader` = the layaway is written and
+ *  this much is to be charged on the reader now. */
+export type LayawayOpenResult = {
+  error?: string
+  ok?: boolean
+  reader?: { layawayId: string; amount: number; redirectTo: string }
 }
 
 const CUSTOM = 'custom'
@@ -59,7 +72,19 @@ export function LayawayScheduleDialog({
   onSubmit,
   paymentTypes = [],
   allowTenders = false,
+  reader = null,
+  testMode = false,
+  onStartReader,
+  onLayawayOpened,
 }: {
+  /** The shop's paired card reader (New sale), or null: no reader offered. */
+  reader?: { label: string | null } | null
+  testMode?: boolean
+  /** Charge on the reader a payment on the layaway just opened
+   *  (startLayawayPaymentOnReaderAction, rule 55). */
+  onStartReader?: (formData: FormData) => Promise<StartTicketReaderResult>
+  /** Go to the layaway once the reader is done (approved or not). */
+  onLayawayOpened?: (url: string) => void
   /** The shop's active payment types (patches/0196). */
   paymentTypes?: PaymentType[]
   /** The caller books down_tenders (New sale 0197, Live sale 0198). Off: the
@@ -74,9 +99,7 @@ export function LayawayScheduleDialog({
   /** The shop's timezone — due dates count from the shop's "today". */
   timezone: string
   onClose: () => void
-  onSubmit: (
-    payload: LayawayScheduleSubmit,
-  ) => Promise<{ error?: string; ok?: boolean }>
+  onSubmit: (payload: LayawayScheduleSubmit) => Promise<LayawayOpenResult>
 }) {
   const { t, lang } = useI18n()
   const lt = t.layawayTerms.dialog
@@ -109,6 +132,13 @@ export function LayawayScheduleDialog({
   const [askEnvelope, setAskEnvelope] = useState(false)
   // Cash handed over for the down payment; blank = exact (lib/pos/cash-change).
   const [received, setReceived] = useState('')
+  // The card reader (New sale only): the down payment's card, or Split's rest.
+  const canReader = allowTenders && !!reader && !!onStartReader && !!onLayawayOpened
+  const [cardMode, setCardMode] = useState<'reader' | 'machine'>(canReader ? 'reader' : 'machine')
+  const [splitReader, setSplitReader] = useState(false)
+  // The layaway is written; its down payment is on the reader now.
+  const [readerRun, setReaderRun] = useState<{ layawayId: string; amount: number; redirectTo: string } | null>(null)
+  const closeAsk = useRef<() => boolean>(() => true)
 
   // What "Open layaway" will collect now — shown on the button itself, read
   // from the same value that is sent, so the clerk sees the exact amount.
@@ -118,13 +148,17 @@ export function LayawayScheduleDialog({
   const downCents = moneyCents(downPayment || '0')
   const cashDown = downPaymentMethod === 'cash' && !isSplit && !downType && Number.isFinite(downCents) && downCents > 0
   const cashBad = cashDown && !cashReceivedOk(received, downCents)
+  const plainCard = allowTenders && downPaymentMethod === 'card' && !downType && !isSplit
+  const cardOnReader = plainCard && canReader && cardMode === 'reader'
   // The card machine's slip, a payment type or Split: sent as tenders.
-  const machineCard = allowTenders && downPaymentMethod === 'card' && !downType && !isSplit
+  const machineCard = plainCard && !cardOnReader
   const asksRef = !isSplit && (downPaymentMethod === 'check' || downType?.askReference === true)
   const viaTenders = isSplit || !!downType || machineCard
   const hasDown = Number.isFinite(downCents) && downCents > 0
+  const splitOnReader = isSplit && canReader && splitReader
+  const downOnReader = hasDown && (cardOnReader || splitOnReader)
   const tendersBad =
-    hasDown && ((machineCard && !slipComplete(slip)) || (isSplit && !tendersReady(downCents / 100, splitRows, false)))
+    hasDown && ((machineCard && !slipComplete(slip)) || (isSplit && !tendersReady(downCents / 100, splitRows, splitOnReader)))
   const downTenders = (): string | null => {
     if (!hasDown || !viaTenders) return null
     if (isSplit) return tendersJson(splitRows)
@@ -179,6 +213,7 @@ export function LayawayScheduleDialog({
               layaway_term_id: picked.id,
               tracking_number: envelope,
               down_tenders: downTenders(),
+              down_on_reader: downOnReader,
             }
           : {
               schedule_kind: scheduleKind,
@@ -190,11 +225,54 @@ export function LayawayScheduleDialog({
               layaway_term_id: null,
               tracking_number: envelope,
               down_tenders: downTenders(),
+              down_on_reader: downOnReader,
             },
       )
       if (res.error) setError(res.error)
+      else if (res.reader) setReaderRun(res.reader)
       else onClose()
     })
+  }
+
+  // The layaway is open; its down payment (or what the other tenders left) is
+  // on the reader. Whatever the card does, the clerk ends on the layaway page:
+  // the layaway exists, and a declined card is taken again there.
+  if (readerRun && reader && onStartReader && onLayawayOpened) {
+    const run = readerRun
+    const leave = () => {
+      onClose()
+      onLayawayOpened(run.redirectTo)
+    }
+    const errors = t.pos.errors as Record<string, string>
+    return (
+      <Modal
+        title={t.pos.card.dialogTitle.replace('{total}', fmtMoney(run.amount))}
+        onClose={() => {
+          if (closeAsk.current()) leave()
+        }}
+      >
+        <p className="mb-3 text-sm text-muted">{lt.readerDownHint}</p>
+        <TicketReaderPanel
+          amount={run.amount}
+          readerName={reader.label ?? t.pos.card.modeReader}
+          testMode={testMode}
+          start={() => {
+            const fd = new FormData()
+            fd.set('layaway_id', run.layawayId)
+            fd.set('amount', run.amount.toFixed(2))
+            fd.set('payment_method', 'card')
+            return onStartReader(fd)
+          }}
+          translateError={(code) => errors[code] ?? errors.generic}
+          registerClose={(fn) => {
+            closeAsk.current = fn
+          }}
+          backLabel={lt.openLayaway}
+          onBack={leave}
+          onDone={leave}
+        />
+      </Modal>
+    )
   }
 
   const scheduleLabel: Record<LayawayScheduleKind, string> = {
@@ -395,6 +473,24 @@ export function LayawayScheduleDialog({
             </select>
           </label>
         </div>
+        {plainCard && canReader && hasDown ? (
+          <div role="radiogroup" aria-label={t.pos.card.modeReader} className="inline-flex overflow-hidden rounded-md border border-foreground">
+            {(['reader', 'machine'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={cardMode === m}
+                onClick={() => setCardMode(m)}
+                className={`h-11 border-l border-foreground px-4 text-sm font-bold first:border-l-0 ${
+                  cardMode === m ? 'bg-foreground text-white' : 'bg-card text-foreground hover:bg-background'
+                }`}
+              >
+                {m === 'reader' ? t.pos.card.modeReader : t.pos.card.modeMachine}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {cashDown ? (
           <CashReceivedBox received={received} onChange={setReceived} paymentCents={downCents} />
         ) : null}
@@ -416,9 +512,9 @@ export function LayawayScheduleDialog({
             types={paymentTypes}
             rows={splitRows}
             onChange={setSplitRows}
-            readerAvailable={false}
-            restOnReader={false}
-            onRestOnReader={() => undefined}
+            readerAvailable={canReader}
+            restOnReader={splitOnReader}
+            onRestOnReader={setSplitReader}
             disabled={pending}
           />
         ) : null}
