@@ -5,13 +5,25 @@ import Image from 'next/image'
 import Link from 'next/link'
 import {
   ArrowLeft,
+  CalendarBlank,
   Camera,
+  CashRegister,
+  ChartBar,
+  Coins,
+  EnvelopeSimple,
   Eye,
+  Files,
   GitMerge,
+  IdentificationCard,
+  MapPin,
+  Phone,
+  ShoppingBag,
+  SlidersHorizontal,
   Trash,
   Upload,
   Prohibit,
   User,
+  Wrench,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { DeleteWithReason } from '@/components/deletes/DeleteWithReason'
@@ -22,7 +34,9 @@ import { customerFieldErrorText } from '@/lib/customers/field-errors'
 import { PHOTO_ACCEPT, isBrowserRenderableImage } from '@/lib/uploads/mime'
 import {
   CustomerFormFields,
+  customerFieldTab,
   type CustomerFieldValues,
+  type CustomerFormTab,
 } from '@/components/customers/CustomerFormFields'
 import { PortalInvitePanel } from '@/components/customers/PortalInvitePanel'
 import { OfacPanel, type OfacScreeningView } from '@/components/customers/OfacPanel'
@@ -65,7 +79,7 @@ import { saleHref } from '@/lib/pos/sale-href'
 import LoyaltyPanel, {
   type LoyaltyEventView,
 } from '@/components/loyalty/LoyaltyPanel'
-import { shortDateTime } from '@/lib/format/money'
+import { shortDate, shortDateTime } from '@/lib/format/money'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 /**
@@ -233,12 +247,32 @@ export type PortalInfo = {
   portalLoginUrl: string
 }
 
+type DetailTab =
+  | CustomerFormTab
+  | 'documents'
+  | 'pawns'
+  | 'repairs'
+  | 'sales'
+  | 'layaways'
+
+const FORM_TABS: readonly DetailTab[] = ['personal', 'identification', 'preferences']
+
+export type CustomerActivityCounts = {
+  loans: number
+  loansOpen: number
+  repairs: number
+  sales: number
+  layaways: number
+  layawaysOpen: number
+}
+
 export default function CustomerDetail({
   customer,
   documents,
   hasPawn = false,
   hasRepair = false,
   hasRetail = false,
+  counts,
   photoSignedUrl,
   loans = [],
   repairs = [],
@@ -267,6 +301,8 @@ export default function CustomerDetail({
   hasPawn?: boolean
   hasRepair?: boolean
   hasRetail?: boolean
+  /** Totals for the Activity card (the tab lists show the newest 10). */
+  counts: CustomerActivityCounts
   photoSignedUrl?: string | null
   loans?: CustomerLoanRow[]
   repairs?: CustomerRepairRow[]
@@ -292,6 +328,8 @@ export default function CustomerDetail({
   textConsent: Omit<React.ComponentProps<typeof CustomerTextConsentPanel>, 'customerId'>
 }) {
   const { t } = useI18n()
+  const timeZone = useShopTimeZone()
+  const td = t.customers.detail
 
   const [state, formAction, pending] = useActionState<
     UpdateCustomerState,
@@ -334,16 +372,17 @@ export default function CustomerDetail({
     tags: customer.tags ?? [],
   }
 
+  const [tab, setTab] = useState<DetailTab>('personal')
+
   // The form uses uncontrolled defaultValue inputs. React 19 auto-resets
   // <form action={fn}> after submission, so on a validation error we
   // bump a key + repopulate from the echoed FormData so the operator's
-  // edits aren't lost.
+  // edits aren't lost. On an error, the tab of the first bad field opens —
+  // the other tabs' fields are hidden, and an error there would go unseen.
   //
   // Implemented via the official "compute state during render based on
   // prev state" pattern (https://react.dev/reference/react/useState
-  // #storing-information-from-previous-renders). React handles setState
-  // calls during render by re-rendering immediately without flushing.
-  // This avoids react-hooks/set-state-in-effect + react-hooks/refs.
+  // #storing-information-from-previous-renders).
   const initial: CustomerFieldValues = state.values
     ? echoToCustomerFieldValues(state.values, recordInitial)
     : recordInitial
@@ -352,184 +391,412 @@ export default function CustomerDetail({
   if (state !== lastState) {
     setLastState(state)
     if (state.values) setFormGen((g) => g + 1)
+    const firstBad = Object.keys(state.fieldErrors ?? {})[0]
+    if (firstBad) setTab(customerFieldTab(firstBad))
   }
+
+  const formTab: CustomerFormTab | null = FORM_TABS.includes(tab)
+    ? (tab as CustomerFormTab)
+    : null
+
+  const tabs: { key: DetailTab; label: string; icon: React.ReactNode; count?: number }[] = [
+    { key: 'personal', label: td.tabPersonal, icon: <User size={14} weight="bold" /> },
+    { key: 'identification', label: td.tabIdentification, icon: <IdentificationCard size={14} weight="bold" /> },
+    { key: 'preferences', label: td.tabPreferences, icon: <SlidersHorizontal size={14} weight="bold" /> },
+    { key: 'documents', label: td.tabDocuments, icon: <Files size={14} weight="bold" />, count: documents.length },
+    ...(hasPawn
+      ? [{ key: 'pawns' as const, label: t.pawn.customerLoans.title, icon: <Coins size={14} weight="bold" />, count: counts.loans }]
+      : []),
+    ...(hasRepair
+      ? [{ key: 'repairs' as const, label: t.repair.customerTickets.title, icon: <Wrench size={14} weight="bold" />, count: counts.repairs }]
+      : []),
+    ...(hasRetail
+      ? [
+          { key: 'sales' as const, label: t.pos.customerSales.title, icon: <CashRegister size={14} weight="bold" />, count: counts.sales },
+          { key: 'layaways' as const, label: t.pos.customerLayaways.title, icon: <ShoppingBag size={14} weight="bold" />, count: counts.layaways },
+        ]
+      : []),
+  ]
+
+  // The shop's today, for "ID expired" (rule 26 counts an expired ID as missing).
+  const shopToday = new Date().toLocaleDateString('en-CA', { timeZone })
+  const idExpired = !!customer.id_expiry && customer.id_expiry < shopToday
+  const place = [customer.city, customer.state].filter(Boolean).join(', ')
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      {/* HEADER — back, photo, name, actions */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
           <Link
             href="/customers"
-            className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
+            title={t.customers.backToList}
+            aria-label={t.customers.backToList}
+            className={`text-muted transition-colors hover:text-foreground ${FOCUS}`}
           >
-            <ArrowLeft size={14} weight="bold" />
-            {t.customers.backToList}
+            <ArrowLeft size={20} weight="bold" />
           </Link>
+          <PhotoBlock customerId={customer.id} signedUrl={photoSignedUrl ?? null} />
+          <div className="min-w-0">
+            <h1 className="font-display text-3xl font-bold text-navy">
+              {customer.last_name}, {customer.first_name}
+              {customer.middle_name ? ` ${customer.middle_name}` : ''}
+            </h1>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-secondary">
+              <span className="inline-flex items-center gap-1">
+                <CalendarBlank size={14} />
+                {td.customerSince} {shortDate(customer.created_at, timeZone)}
+              </span>
+              {customer.is_banned ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-danger/30 bg-danger/5 px-2 py-0.5 text-xs font-medium text-danger">
+                  <Prohibit size={12} weight="bold" />
+                  {t.customers.bannedBadge}
+                </span>
+              ) : null}
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/customers/dashboard/${customer.id}`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-blue/40 hover:bg-blue/5 hover:text-blue"
+          >
+            <ChartBar size={12} weight="bold" />
+            {td.openDashboard}
+          </Link>
           {canMerge ? (
             <Link
               href={`/customers/merge?keep=${customer.id}`}
-              className="inline-flex items-center gap-1 text-sm text-blue hover:underline"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-blue/40 hover:bg-blue/5 hover:text-blue"
             >
-              <GitMerge size={14} weight="bold" />
+              <GitMerge size={12} weight="bold" />
               {t.customers.mergeIntoThis}
             </Link>
           ) : null}
-          {customer.is_banned ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-danger/30 bg-danger/5 px-2 py-1 text-xs font-medium text-danger">
-              <Prohibit size={12} weight="bold" />
-              {t.customers.bannedBadge}
-            </span>
-          ) : null}
+          {/* Outside the edit form: the delete dialog has a form of its own
+              (rule 44). Permission 'customers.delete'. */}
+          {canDelete ? <DeleteCustomerButton customerId={customer.id} /> : null}
         </div>
       </div>
 
       {justMerged ? (
-        <div className="rounded-md border border-success/30 bg-success/5 px-3 py-2 text-sm text-success">
+        <div className="rounded-xl border border-success/30 bg-success/5 px-4 py-3 text-sm text-success">
           {t.customers.mergedBanner}
         </div>
       ) : null}
 
-      <div className="flex items-start gap-4">
-        <PhotoBlock
-          customerId={customer.id}
-          signedUrl={photoSignedUrl ?? null}
-        />
-        <div className="min-w-0 flex-1">
-          <h1 className="font-display text-2xl font-bold">
-            {customer.last_name}, {customer.first_name}
-            {customer.middle_name ? ` ${customer.middle_name}` : ''}
-          </h1>
-          {customer.phone || customer.email ? (
-            <div className="mt-1 text-sm text-muted">
-              {[customer.phone, customer.email].filter(Boolean).join(' · ')}
-            </div>
-          ) : null}
+      {customer.is_banned ? (
+        <div className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
+          <span className="font-semibold">{t.customers.isBanned}</span>
+          {customer.banned_reason ? ` — ${customer.banned_reason}` : ''}
         </div>
-        <IdScanBlock documents={documents} />
-      </div>
-
-      <OfacPanel
-        customerId={customer.id}
-        enabled={ofac.enabled}
-        latest={ofac.latest}
-        canReview={ofac.canReview}
-      />
-
-      <CustomerTextConsentPanel customerId={customer.id} {...textConsent} />
+      ) : null}
 
       {state.error ? (
-        <div className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
+        <div className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
           {state.error}
         </div>
       ) : state.fieldErrors && Object.keys(state.fieldErrors).length > 0 ? (
-        <div className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
+        <div className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
           {t.common.fixErrorsBelow}
         </div>
       ) : null}
       {state.ok ? (
-        <div className="rounded-md border border-success/30 bg-success/5 px-3 py-2 text-sm text-success">
+        <div className="rounded-xl border border-success/30 bg-success/5 px-4 py-3 text-sm text-success">
           {t.common.save} ✓
         </div>
       ) : null}
 
-      <form action={formAction} className="space-y-6">
-        <input type="hidden" name="id" value={customer.id} />
-        <CustomerFormFields
-          key={formGen}
-          initial={initial}
-          fieldError={fieldError}
-          hasPawn={hasPawn}
-        />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* MAIN — tabbed card */}
+        <div className="min-w-0 lg:col-span-2">
+          <div className="rounded-xl border border-border bg-card p-6">
+            <div
+              role="tablist"
+              className="-mx-6 mb-6 flex flex-wrap gap-2 border-b border-border px-6 pb-3"
+            >
+              {tabs.map((x) => {
+                const active = tab === x.key
+                return (
+                  <button
+                    key={x.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setTab(x.key)}
+                    className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${FOCUS} ${
+                      active
+                        ? 'bg-navy text-white'
+                        : 'text-muted hover:bg-background hover:text-navy'
+                    }`}
+                  >
+                    {x.icon}
+                    {x.label}
+                    {x.count != null && x.count > 0 ? (
+                      <span
+                        className={`rounded-full px-1.5 font-mono text-xs ${
+                          active ? 'bg-white/20 text-white' : 'bg-background text-muted'
+                        }`}
+                      >
+                        {x.count}
+                      </span>
+                    ) : null}
+                  </button>
+                )
+              })}
+            </div>
 
-        <BanSection
-          customerId={customer.id}
-          isBanned={customer.is_banned}
-          bannedReason={customer.banned_reason}
-        />
+            {/* ONE form for Personal / Identification / Preferences. The
+                sections of the other two tabs stay mounted (hidden), so Save
+                sends every field. A browser "required" check on a hidden
+                field opens that field's tab first. */}
+            <form
+              action={formAction}
+              className={formTab ? 'space-y-6' : 'hidden'}
+              onInvalidCapture={(e) => {
+                const holder = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')
+                const key = holder?.dataset.tab as CustomerFormTab | undefined
+                if (key && key !== tab) setTab(key)
+              }}
+            >
+              <input type="hidden" name="id" value={customer.id} />
+              <CustomerFormFields
+                key={formGen}
+                initial={initial}
+                fieldError={fieldError}
+                hasPawn={hasPawn}
+                tab={formTab ?? 'personal'}
+              />
+              <div className="flex items-center justify-end border-t border-border pt-4">
+                <button
+                  type="submit"
+                  disabled={pending}
+                  className="rounded-xl bg-gold px-5 py-2.5 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg disabled:opacity-50"
+                >
+                  {pending ? t.common.saving : t.customers.submitUpdate}
+                </button>
+              </div>
+            </form>
 
-        <div className="flex items-center justify-end gap-3">
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded-md bg-gold px-4 py-2 text-navy font-medium hover:bg-gold-2 disabled:opacity-50"
-          >
-            {pending ? t.common.saving : t.customers.submitUpdate}
-          </button>
+            {/* Ban has its own action — under the form, never inside it. */}
+            {tab === 'preferences' ? (
+              <div className="mt-6 border-t border-border pt-6">
+                <BanSection
+                  customerId={customer.id}
+                  isBanned={customer.is_banned}
+                  bannedReason={customer.banned_reason}
+                />
+              </div>
+            ) : null}
+
+            <div className={tab === 'documents' ? '' : 'hidden'}>
+              <DocumentsPanel
+                customerId={customer.id}
+                documents={documents}
+                defaultIdType={customer.id_type}
+                defaultIdNumber={customer.id_number}
+                defaultIdState={customer.id_state}
+                defaultIdExpiry={customer.id_expiry}
+                canDelete={canDeleteDocuments}
+              />
+            </div>
+
+            {hasPawn && tab === 'pawns' ? (
+              <CustomerLoansPanel customerId={customer.id} loans={loans} />
+            ) : null}
+            {hasRepair && tab === 'repairs' ? (
+              <CustomerRepairsPanel customerId={customer.id} repairs={repairs} />
+            ) : null}
+            {hasRetail && tab === 'sales' ? (
+              <CustomerSalesPanel customerId={customer.id} sales={sales} />
+            ) : null}
+            {hasRetail && tab === 'layaways' ? (
+              <CustomerLayawaysPanel customerId={customer.id} layaways={layaways} />
+            ) : null}
+          </div>
         </div>
-      </form>
 
-      {/* Outside the edit form: the delete dialog has a form of its own.
-          Permission 'customers.delete'. */}
-      {canDelete ? (
-        <div className="flex justify-end">
-          <DeleteCustomerButton customerId={customer.id} />
+        {/* SIDEBAR */}
+        <div className="min-w-0 space-y-4">
+          <div className="rounded-xl border border-border bg-card p-5">
+            <h3 className="mb-3 text-sm font-semibold text-navy">{td.quickInfo}</h3>
+            <IdScanBlock documents={documents} />
+            <div className="mt-4 space-y-3 text-sm">
+              {customer.phone ? (
+                <div className="flex items-center gap-2 text-text-secondary">
+                  <Phone size={14} className="shrink-0 text-muted" />
+                  <span>{customer.phone}</span>
+                </div>
+              ) : null}
+              {customer.phone_alt ? (
+                <div className="flex items-center gap-2 text-text-secondary">
+                  <Phone size={14} className="shrink-0 text-muted" />
+                  <span>{customer.phone_alt}</span>
+                </div>
+              ) : null}
+              {customer.email ? (
+                <div className="flex items-center gap-2 text-text-secondary">
+                  <EnvelopeSimple size={14} className="shrink-0 text-muted" />
+                  <span className="truncate">{customer.email}</span>
+                </div>
+              ) : null}
+              {!customer.phone && !customer.phone_alt && !customer.email ? (
+                <div className="text-muted">{td.noContact}</div>
+              ) : null}
+              {place ? (
+                <div className="flex items-center gap-2 text-text-secondary">
+                  <MapPin size={14} className="shrink-0 text-muted" />
+                  <span>{place}</span>
+                </div>
+              ) : null}
+              {customer.id_type || customer.id_number ? (
+                <div className="flex items-start gap-2 text-text-secondary">
+                  <IdentificationCard size={14} className="mt-0.5 shrink-0 text-muted" />
+                  <span>
+                    {customer.id_type ? labelForIdType(customer.id_type, t) : ''}
+                    {customer.id_number ? (
+                      <span className="ml-1 font-mono">{customer.id_number}</span>
+                    ) : null}
+                    {customer.id_expiry ? (
+                      <span className={`block text-xs ${idExpired ? 'font-semibold text-danger' : 'text-muted'}`}>
+                        {t.customers.idExpiry} {shortDate(customer.id_expiry, timeZone)}
+                        {idExpired ? ` · ${td.idExpired}` : ''}
+                      </span>
+                    ) : null}
+                  </span>
+                </div>
+              ) : null}
+              <div className="flex justify-between border-t border-border pt-3">
+                <span className="text-muted">{t.customers.language}</span>
+                <span className="text-navy">{t.lang[customer.language]}</span>
+              </div>
+            </div>
+          </div>
+
+          {hasPawn || hasRepair || hasRetail ? (
+            <div className="rounded-xl border border-border bg-card p-5">
+              <h3 className="mb-3 text-sm font-semibold text-navy">{td.activity}</h3>
+              <div className="space-y-2">
+                {hasPawn ? (
+                  <ActivityRow
+                    icon={<Coins size={14} className="text-gold" />}
+                    label={t.pawn.customerLoans.title}
+                    count={counts.loans}
+                    open={counts.loansOpen}
+                    onClick={() => setTab('pawns')}
+                  />
+                ) : null}
+                {hasRepair ? (
+                  <ActivityRow
+                    icon={<Wrench size={14} className="text-blue" />}
+                    label={t.repair.customerTickets.title}
+                    count={counts.repairs}
+                    onClick={() => setTab('repairs')}
+                  />
+                ) : null}
+                {hasRetail ? (
+                  <>
+                    <ActivityRow
+                      icon={<CashRegister size={14} className="text-success" />}
+                      label={t.pos.customerSales.title}
+                      count={counts.sales}
+                      onClick={() => setTab('sales')}
+                    />
+                    <ActivityRow
+                      icon={<ShoppingBag size={14} className="text-success" />}
+                      label={t.pos.customerLayaways.title}
+                      count={counts.layaways}
+                      open={counts.layawaysOpen}
+                      onClick={() => setTab('layaways')}
+                    />
+                  </>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          <OfacPanel
+            customerId={customer.id}
+            enabled={ofac.enabled}
+            latest={ofac.latest}
+            canReview={ofac.canReview}
+          />
+
+          <StoreCreditPanel
+            enabled={storeCredit.enabled}
+            customerId={customer.id}
+            customerName={`${customer.first_name} ${customer.last_name}`}
+            balance={storeCredit.balance}
+            recentEvents={storeCredit.recentEvents}
+            canAdjust={storeCredit.canAdjust}
+          />
+
+          <LoyaltyPanel
+            enabled={loyalty.enabled}
+            customer={{
+              id: customer.id,
+              first_name: customer.first_name,
+              last_name: customer.last_name,
+              loyalty_points_balance: loyalty.balance,
+              referral_code: loyalty.referralCode,
+              is_banned: !!customer.is_banned,
+            }}
+            recentEvents={loyalty.recentEvents}
+            redemptionRate={loyalty.redemptionRate}
+            canAdjust={loyalty.canAdjust}
+          />
+
+          <CustomerTextConsentPanel customerId={customer.id} {...textConsent} />
+
+          <PortalInvitePanel
+            customerId={customer.id}
+            customerEmail={customer.email}
+            hasPortalAccess={portal.hasPortalAccess}
+            lastInvite={portal.lastInvite}
+            canManage={portal.canManage}
+            portalLoginUrl={portal.portalLoginUrl}
+          />
         </div>
-      ) : null}
-
-      <DocumentsPanel
-        customerId={customer.id}
-        documents={documents}
-        defaultIdType={customer.id_type}
-        defaultIdNumber={customer.id_number}
-        defaultIdState={customer.id_state}
-        defaultIdExpiry={customer.id_expiry}
-        canDelete={canDeleteDocuments}
-      />
-
-      <LoyaltyPanel
-        enabled={loyalty.enabled}
-        customer={{
-          id: customer.id,
-          first_name: customer.first_name,
-          last_name: customer.last_name,
-          loyalty_points_balance: loyalty.balance,
-          referral_code: loyalty.referralCode,
-          is_banned: !!customer.is_banned,
-        }}
-        recentEvents={loyalty.recentEvents}
-        redemptionRate={loyalty.redemptionRate}
-        canAdjust={loyalty.canAdjust}
-      />
-
-      <StoreCreditPanel
-        enabled={storeCredit.enabled}
-        customerId={customer.id}
-        customerName={`${customer.first_name} ${customer.last_name}`}
-        balance={storeCredit.balance}
-        recentEvents={storeCredit.recentEvents}
-        canAdjust={storeCredit.canAdjust}
-      />
-
-      <PortalInvitePanel
-        customerId={customer.id}
-        customerEmail={customer.email}
-        hasPortalAccess={portal.hasPortalAccess}
-        lastInvite={portal.lastInvite}
-        canManage={portal.canManage}
-        portalLoginUrl={portal.portalLoginUrl}
-      />
-
-      {hasPawn ? (
-        <CustomerLoansPanel customerId={customer.id} loans={loans} />
-      ) : null}
-
-      {hasRepair ? (
-        <CustomerRepairsPanel customerId={customer.id} repairs={repairs} />
-      ) : null}
-
-      {hasRetail ? (
-        <CustomerSalesPanel customerId={customer.id} sales={sales} />
-      ) : null}
-
-      {hasRetail ? (
-        <CustomerLayawaysPanel
-          customerId={customer.id}
-          layaways={layaways}
-        />
-      ) : null}
+      </div>
     </div>
+  )
+}
+
+/** One line of the Activity card; a click opens that tab. */
+function ActivityRow({
+  icon,
+  label,
+  count,
+  open,
+  onClick,
+}: {
+  icon: React.ReactNode
+  label: string
+  count: number
+  /** Open / active ones, shown next to the total when there are any. */
+  open?: number
+  onClick: () => void
+}) {
+  const { t } = useI18n()
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex w-full items-center justify-between rounded-lg bg-background p-2.5 text-left transition-colors hover:bg-border/50 ${FOCUS}`}
+    >
+      <span className="flex items-center gap-2 text-sm text-navy">
+        {icon}
+        {label}
+      </span>
+      <span className="text-right">
+        <span className="font-mono text-sm font-semibold text-navy">{count}</span>
+        {open ? (
+          <span className="ml-1 text-xs text-muted">
+            ({t.customers.detail.activeCount.replace('{n}', String(open))})
+          </span>
+        ) : null}
+      </span>
+    </button>
   )
 }
 
@@ -542,16 +809,16 @@ function CustomerSalesPanel({
 }) {
   const { t } = useI18n()
   return (
-    <fieldset className="rounded-xl border border-border bg-card p-4">
-      <legend className="flex items-center gap-2 px-1 text-sm font-semibold text-foreground">
+    <section>
+      <div className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-muted">
         <span>{t.pos.customerSales.title}</span>
         <Link
           href={`/pos/sales?customer=${customerId}`}
-          className="text-xs font-normal text-muted hover:text-foreground"
+          className="text-xs font-semibold normal-case tracking-normal text-blue hover:underline"
         >
           {t.pos.customerSales.viewAll}
         </Link>
-      </legend>
+      </div>
       {sales.length === 0 ? (
         <p className="mt-2 text-sm text-muted">
           {t.pos.customerSales.empty}
@@ -583,7 +850,7 @@ function CustomerSalesPanel({
           ))}
         </ul>
       )}
-    </fieldset>
+    </section>
   )
 }
 
@@ -596,16 +863,16 @@ function CustomerLayawaysPanel({
 }) {
   const { t } = useI18n()
   return (
-    <fieldset className="rounded-xl border border-border bg-card p-4">
-      <legend className="flex items-center gap-2 px-1 text-sm font-semibold text-foreground">
+    <section>
+      <div className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-muted">
         <span>{t.pos.customerLayaways.title}</span>
         <Link
           href={`/pos/layaways?customer=${customerId}`}
-          className="text-xs font-normal text-muted hover:text-foreground"
+          className="text-xs font-semibold normal-case tracking-normal text-blue hover:underline"
         >
           {t.pos.customerLayaways.viewAll}
         </Link>
-      </legend>
+      </div>
       {layaways.length === 0 ? (
         <p className="mt-2 text-sm text-muted">
           {t.pos.customerLayaways.empty}
@@ -637,7 +904,7 @@ function CustomerLayawaysPanel({
           ))}
         </ul>
       )}
-    </fieldset>
+    </section>
   )
 }
 
@@ -650,16 +917,16 @@ function CustomerRepairsPanel({
 }) {
   const { t } = useI18n()
   return (
-    <fieldset className="rounded-xl border border-border bg-card p-4">
-      <legend className="flex items-center gap-2 px-1 text-sm font-semibold text-foreground">
+    <section>
+      <div className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-muted">
         <span>{t.repair.customerTickets.title}</span>
         <Link
           href={`/repair?customer=${customerId}`}
-          className="text-xs font-normal text-muted hover:text-foreground"
+          className="text-xs font-semibold normal-case tracking-normal text-blue hover:underline"
         >
           {t.repair.customerTickets.viewAll}
         </Link>
-      </legend>
+      </div>
       {repairs.length === 0 ? (
         <p className="mt-2 text-sm text-muted">{t.repair.customerTickets.empty}</p>
       ) : (
@@ -695,7 +962,7 @@ function CustomerRepairsPanel({
           ))}
         </ul>
       )}
-    </fieldset>
+    </section>
   )
 }
 
@@ -727,16 +994,16 @@ function CustomerLoansPanel({
     voided: t.pawn.statusVoided,
   }
   return (
-    <fieldset className="rounded-xl border border-border bg-card p-4">
-      <legend className="flex items-center gap-2 px-1 text-sm font-semibold text-foreground">
+    <section>
+      <div className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-muted">
         <span>{t.pawn.customerLoans.title}</span>
         <Link
           href={`/pawn?customer=${customerId}`}
-          className="text-xs font-normal text-muted hover:text-foreground"
+          className="text-xs font-semibold normal-case tracking-normal text-blue hover:underline"
         >
           {t.pawn.customerLoans.viewAll}
         </Link>
-      </legend>
+      </div>
       {loans.length === 0 ? (
         <p className="mt-2 text-sm text-muted">{t.pawn.customerLoans.empty}</p>
       ) : (
@@ -771,7 +1038,7 @@ function CustomerLoansPanel({
           })}
         </ul>
       )}
-    </fieldset>
+    </section>
   )
 }
 
@@ -803,7 +1070,7 @@ function IdScanBlock({ documents }: { documents: CustomerDocumentItem[] }) {
 
   if (!scan) {
     return (
-      <div className="hidden w-44 shrink-0 sm:block">
+      <div className="w-full">
         <div className="flex h-28 w-full items-center justify-center rounded-xl border border-dashed border-border bg-background text-center">
           <span className="px-2 text-xs text-muted">
             {t.customers.idScanNone}
@@ -843,7 +1110,7 @@ function IdScanBlock({ documents }: { documents: CustomerDocumentItem[] }) {
   )
 
   return (
-    <div className="hidden w-44 shrink-0 sm:block">
+    <div className="w-full">
       {/* An image opens big in the viewer (view only); a PDF in a new tab. */}
       {isImage ? (
         <button
@@ -1020,10 +1287,10 @@ function BanSection({
   }
 
   return (
-    <fieldset className="rounded-xl border border-border bg-card p-4">
-      <legend className="px-1 text-sm font-semibold text-foreground">
+    <section>
+      <div className="text-xs font-semibold uppercase tracking-wide text-muted">
         {t.customers.sectionBan}
-      </legend>
+      </div>
       <div className="mt-2 space-y-3">
         {isBanned ? (
           <div className="rounded-md border border-danger/30 bg-danger/5 p-3 text-sm text-foreground">
@@ -1071,7 +1338,7 @@ function BanSection({
         )}
         {failed ? <p className="text-sm text-danger">{t.common.error}</p> : null}
       </div>
-    </fieldset>
+    </section>
   )
 }
 
@@ -1139,10 +1406,10 @@ function DocumentsPanel({
   const [viewing, setViewing] = useState<number | null>(null)
 
   return (
-    <fieldset className="rounded-xl border border-border bg-card p-4">
-      <legend className="px-1 text-sm font-semibold text-foreground">
+    <section>
+      <div className="text-xs font-semibold uppercase tracking-wide text-muted">
         {t.customers.sectionDocuments}
-      </legend>
+      </div>
       <div className="mt-2 space-y-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <UploadButton
@@ -1243,7 +1510,7 @@ function DocumentsPanel({
         onIndex={setViewing}
         noMain
       />
-    </fieldset>
+    </section>
   )
 }
 

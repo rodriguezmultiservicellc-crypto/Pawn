@@ -185,6 +185,47 @@ export default async function CustomerDetailPage(props: {
         .limit(10)
     : { data: null }
 
+  // Totals for the Activity card. The lists above stop at 10 rows; a loan
+  // book past 1,000 rows needs a COUNT, never a length (rule 22).
+  const countOf = async (
+    q: PromiseLike<{ count: number | null; error: unknown }>,
+  ): Promise<number> => {
+    const { count, error } = await q
+    if (error) throw error
+    return count ?? 0
+  }
+  const none = Promise.resolve(0)
+  const [loansTotal, loansOpen, repairsTotal, salesTotal, layawaysTotal, layawaysOpen] =
+    await Promise.all([
+      hasPawn
+        ? countOf(ctx.supabase.from('loans').select('id', { count: 'exact', head: true })
+            .eq('tenant_id', ctx.tenantId).eq('customer_id', id).is('deleted_at', null))
+        : none,
+      hasPawn
+        ? countOf(ctx.supabase.from('loans').select('id', { count: 'exact', head: true })
+            .eq('tenant_id', ctx.tenantId).eq('customer_id', id).is('deleted_at', null)
+            .in('status', ['active', 'extended', 'partial_paid']))
+        : none,
+      hasRepair
+        ? countOf(ctx.supabase.from('repair_tickets').select('id', { count: 'exact', head: true })
+            .eq('tenant_id', ctx.tenantId).eq('customer_id', id).is('deleted_at', null))
+        : none,
+      hasRetail
+        ? countOf(ctx.supabase.from('sales').select('id', { count: 'exact', head: true })
+            .eq('tenant_id', ctx.tenantId).eq('customer_id', id).is('deleted_at', null)
+            .neq('status', 'voided'))
+        : none,
+      hasRetail
+        ? countOf(ctx.supabase.from('layaways').select('id', { count: 'exact', head: true })
+            .eq('tenant_id', ctx.tenantId).eq('customer_id', id).is('deleted_at', null))
+        : none,
+      hasRetail
+        ? countOf(ctx.supabase.from('layaways').select('id', { count: 'exact', head: true })
+            .eq('tenant_id', ctx.tenantId).eq('customer_id', id).is('deleted_at', null)
+            .eq('status', 'active'))
+        : none,
+    ])
+
   const { data: docs } = await ctx.supabase
     .from('customer_documents')
     .select('id, kind, storage_path, mime_type, id_type, id_number, id_state, id_expiry, created_at')
@@ -324,6 +365,14 @@ export default async function CustomerDetailPage(props: {
       hasPawn={hasPawn}
       hasRepair={hasRepair}
       hasRetail={hasRetail}
+      counts={{
+        loans: loansTotal,
+        loansOpen,
+        repairs: repairsTotal,
+        sales: salesTotal,
+        layaways: layawaysTotal,
+        layawaysOpen,
+      }}
       photoSignedUrl={photoSignedUrl}
       portal={{
         hasPortalAccess,

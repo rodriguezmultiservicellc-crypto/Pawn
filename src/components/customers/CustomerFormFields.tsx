@@ -99,15 +99,44 @@ export function emptyCustomer(): CustomerFieldValues {
  * The "Physical description & employment" section is gated by `hasPawn` —
  * jewelry-only / repair-only shops never see it. The columns exist on
  * the customer row regardless; they just stay null when not collected.
+ *
+ * `tab` (the customer page's tab strip) shows only that tab's sections. The
+ * others are HIDDEN, never unmounted: the one parent form submits every
+ * field whichever tab is open. Without `tab` every section shows.
  */
+export type CustomerFormTab = 'personal' | 'identification' | 'preferences'
+
+/** Which tab holds a field — used to open the tab of a field with an error. */
+export function customerFieldTab(field: string): CustomerFormTab {
+  if (
+    field.startsWith('id_') ||
+    [
+      'height_inches',
+      'weight_lbs',
+      'sex',
+      'hair_color',
+      'eye_color',
+      'race',
+      'identifying_marks',
+      'place_of_employment',
+    ].includes(field)
+  )
+    return 'identification'
+  if (['comm_preference', 'language', 'marketing_opt_in', 'notes', 'tags'].includes(field))
+    return 'preferences'
+  return 'personal'
+}
+
 export function CustomerFormFields({
   initial = EMPTY,
   fieldError,
   hasPawn = false,
+  tab,
 }: {
   initial?: CustomerFieldValues
   fieldError?: (key: string) => string | undefined
   hasPawn?: boolean
+  tab?: CustomerFormTab
 }) {
   const { t } = useI18n()
   const [tags, setTags] = useState<string[]>(initial.tags ?? [])
@@ -153,7 +182,7 @@ export function CustomerFormFields({
   return (
     <div className="space-y-6">
       {/* Identity */}
-      <Section label={t.customers.sectionIdentity}>
+      <Section group="personal" tab={tab} label={t.customers.sectionIdentity}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field
             label={t.customers.firstName}
@@ -184,7 +213,7 @@ export function CustomerFormFields({
       </Section>
 
       {/* Contact */}
-      <Section label={t.customers.sectionContact}>
+      <Section group="personal" tab={tab} label={t.customers.sectionContact}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field
             label={t.customers.phone}
@@ -209,7 +238,7 @@ export function CustomerFormFields({
       </Section>
 
       {/* Address */}
-      <Section label={t.customers.sectionAddress}>
+      <Section group="personal" tab={tab} label={t.customers.sectionAddress}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field
             label={t.customers.address1}
@@ -247,7 +276,7 @@ export function CustomerFormFields({
       </Section>
 
       {/* Government ID */}
-      <Section label={t.customers.sectionGovernmentId}>
+      <Section group="identification" tab={tab} label={t.customers.sectionGovernmentId}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Select
             label={t.customers.idType}
@@ -297,7 +326,7 @@ export function CustomerFormFields({
 
       {/* Physical description & employment — pawn-only */}
       {hasPawn ? (
-        <Section
+        <Section group="identification" tab={tab}
           label={t.customers.sectionPawnRequired}
           help={t.customers.sectionPawnRequiredHelp}
         >
@@ -401,7 +430,7 @@ export function CustomerFormFields({
       ) : null}
 
       {/* Preferences */}
-      <Section label={t.customers.sectionPreferences}>
+      <Section group="preferences" tab={tab} label={t.customers.sectionPreferences}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Select
             label={t.customers.commPreference}
@@ -439,7 +468,7 @@ export function CustomerFormFields({
       </Section>
 
       {/* Staff-only */}
-      <Section label={t.customers.sectionStaffOnly}>
+      <Section group="preferences" tab={tab} label={t.customers.sectionStaffOnly}>
         <Textarea
           label={t.customers.notes}
           name="notes"
@@ -499,14 +528,30 @@ export function CustomerFormFields({
 function Section({
   label,
   help,
+  group,
+  tab,
   children,
 }: {
   label: string
   help?: string
+  group: CustomerFormTab
+  /** Set = tabbed layout: plain heading, hidden unless its tab is open. */
+  tab?: CustomerFormTab
   children: React.ReactNode
 }) {
+  if (tab) {
+    return (
+      <fieldset data-tab={group} className={tab === group ? '' : 'hidden'}>
+        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">
+          {label}
+        </legend>
+        {help ? <p className="mb-2 text-xs text-muted">{help}</p> : null}
+        <div className="mt-2">{children}</div>
+      </fieldset>
+    )
+  }
   return (
-    <fieldset className="rounded-xl border border-border bg-card p-4">
+    <fieldset data-tab={group} className="rounded-xl border border-border bg-card p-4">
       <legend className="px-1 text-sm font-semibold text-foreground">{label}</legend>
       {help ? <p className="mt-1 text-xs text-muted">{help}</p> : null}
       <div className="mt-2">{children}</div>
