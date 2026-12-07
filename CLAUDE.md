@@ -313,6 +313,20 @@ Never kill node processes by image name — always by PID.
       (`reader_tip_percentages`) live in a Stripe Terminal Configuration
       (`ensureReaderTipChoices`); the switch is saved only if Stripe
       accepted them.
+    - **ONE reader configuration per shop** (Eddy, 2026-12-07). A Location
+      has ONE `configuration_overrides`, so tips AND the reader screen
+      picture are written onto the same Terminal Configuration through
+      `ensureReaderConfiguration` (`src/lib/stripe/terminal.ts`); its id is
+      `settings.stripe_terminal_tip_config_id` (the name is historic). Never
+      create a second configuration for a new reader setting.
+    - **Reader screen picture** (Stripe splash screen, Settings → Card reader,
+      owner): the browser fits it, never cropped, to 720 × 1280 (WisePOS E)
+      and 1080 × 1920 (S700) as JPG under 1.8 MB each
+      (`src/lib/pos/reader-screen-image.ts`, tested); the server checks the
+      bytes again, uploads with `stripeUploadFile` (files.stripe.com, the one
+      multipart call) and sets `bbpos_wisepos_e[splashscreen]` /
+      `stripe_s700[splashscreen]`; '' takes it off (tips stay). Refused in
+      'platform' mode (the reader would be on RMS's own account).
 
 22. **An imported loan is a loan like any other — and it remembers where
     it came from** (patches/0099). `loans.legacy_ref`,

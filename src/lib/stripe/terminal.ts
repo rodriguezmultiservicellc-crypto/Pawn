@@ -36,7 +36,8 @@
 
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { stripeFetch, type StripeFormBody } from './http'
+import { stripeFetch, stripeUploadFile, type StripeFormBody } from './http'
+import { READER_SCREENS, type ReaderScreenDevice } from '@/lib/pos/reader-screen-image'
 import { getTenantSecret } from '@/lib/secrets/vault'
 import { isStripeTestKey } from '@/lib/pos/reader'
 
@@ -439,25 +440,46 @@ export async function ensureReaderTipChoices(args: {
   configId: string | null
   percentages: number[]
 }): Promise<{ configId: string }> {
-  const { accountId, apiKey } = await stripeTarget(args.tenantId)
   const tipping: StripeFormBody = {}
   args.percentages.forEach((p, i) => {
     tipping[`tipping[usd][percentages][${i}]`] = p
   })
-  const updateTips = (id: string) =>
+  return ensureReaderConfiguration({ ...args, body: tipping })
+}
+
+/**
+ * Write settings onto the shop's ONE reader Terminal Configuration and return
+ * its id (settings.stripe_terminal_tip_config_id — despite the name, it is
+ * "the reader configuration": tips AND the screen image live on it). A
+ * Location has ONE configuration_overrides, so a second configuration would
+ * silently drop the other's settings. Order:
+ *   - the configuration this app saved before → updated;
+ *   - else the one the Location already uses → updated (its other settings
+ *     are left alone);
+ *   - else a new one is created and set on the Location.
+ */
+export async function ensureReaderConfiguration(args: {
+  tenantId: string
+  readerId: string
+  locationId: string | null
+  configId: string | null
+  body: StripeFormBody
+}): Promise<{ configId: string }> {
+  const { accountId, apiKey } = await stripeTarget(args.tenantId)
+  const update = (id: string) =>
     stripeFetch<{ id: string }>(`/terminal/configurations/${encodeURIComponent(id)}`, {
       method: 'POST',
       accountId,
       apiKey,
-      body: tipping,
+      body: args.body,
     })
 
   if (args.configId) {
     try {
-      return { configId: (await updateTips(args.configId)).id }
+      return { configId: (await update(args.configId)).id }
     } catch (e) {
       // Deleted on Stripe's side, or from another account: set it up again.
-      console.warn('[terminal] saved tip configuration could not be updated', e instanceof Error ? e.message : e)
+      console.warn('[terminal] saved reader configuration could not be updated', e instanceof Error ? e.message : e)
     }
   }
 
@@ -470,14 +492,14 @@ export async function ensureReaderTipChoices(args: {
     { method: 'GET', accountId, apiKey },
   )
   if (location.configuration_overrides) {
-    return { configId: (await updateTips(location.configuration_overrides)).id }
+    return { configId: (await update(location.configuration_overrides)).id }
   }
 
   const created = await stripeFetch<{ id: string }>('/terminal/configurations', {
     method: 'POST',
     accountId,
     apiKey,
-    body: { ...tipping, name: 'Counter reader tips' },
+    body: { ...args.body, name: 'Counter reader' },
   })
   await stripeFetch<{ id: string }>(`/terminal/locations/${encodeURIComponent(locationId)}`, {
     method: 'POST',
@@ -486,4 +508,57 @@ export async function ensureReaderTipChoices(args: {
     body: { configuration_overrides: created.id },
   })
   return { configId: created.id }
+}
+
+// ── Reader screen image (Stripe "splash screen") ────────────────────────────
+
+type StripeFile = { id: string; links?: { data?: Array<{ url?: string | null }> } }
+
+/** Upload one picture for the reader screen (purpose terminal_reader_splashscreen). */
+export async function uploadReaderScreenFile(args: {
+  tenantId: string
+  file: Blob
+  filename: string
+}): Promise<{ fileId: string; url: string | null }> {
+  const { accountId, apiKey } = await stripeTarget(args.tenantId)
+  const f = await stripeUploadFile<StripeFile>({
+    file: args.file,
+    filename: args.filename,
+    purpose: 'terminal_reader_splashscreen',
+    withLink: true,
+    accountId,
+    apiKey,
+  })
+  return { fileId: f.id, url: f.links?.data?.[0]?.url ?? null }
+}
+
+/**
+ * Put the pictures on the reader configuration — or, with null, take them
+ * off ('' tells Stripe to clear the field; the configuration and its tips
+ * stay).
+ */
+export function readerScreenBody(fileIds: Partial<Record<ReaderScreenDevice, string>> | null): StripeFormBody {
+  const body: StripeFormBody = {}
+  for (const s of READER_SCREENS) body[`${s.device}[splashscreen]`] = fileIds ? (fileIds[s.device] ?? '') : ''
+  return body
+}
+
+/**
+ * What the WisePOS E shows now: the file on the reader configuration and a
+ * link to look at it. An image set from Stripe's dashboard may have no link
+ * (url null, fileId set).
+ */
+export async function readReaderScreen(args: {
+  tenantId: string
+  configId: string
+}): Promise<{ fileId: string | null; url: string | null }> {
+  const { accountId, apiKey } = await stripeTarget(args.tenantId)
+  const cfg = await stripeFetch<Record<string, { splashscreen?: string | null } | null | undefined>>(
+    `/terminal/configurations/${encodeURIComponent(args.configId)}`,
+    { method: 'GET', accountId, apiKey },
+  )
+  const fileId = cfg.bbpos_wisepos_e?.splashscreen ?? null
+  if (!fileId) return { fileId: null, url: null }
+  const f = await stripeFetch<StripeFile>(`/files/${encodeURIComponent(fileId)}`, { method: 'GET', accountId, apiKey })
+  return { fileId, url: f.links?.data?.[0]?.url ?? null }
 }

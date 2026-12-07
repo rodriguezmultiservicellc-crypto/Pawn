@@ -17,7 +17,11 @@ import { logAudit } from '@/lib/audit'
 import { loadShopReader } from '@/lib/pos/reader-server'
 import {
   createTerminalLocation,
+  ensureReaderConfiguration,
   ensureReaderTipChoices,
+  readReaderScreen,
+  readerScreenBody,
+  uploadReaderScreenFile,
   getTerminalReader,
   registerTerminalReader,
   stripeAccountInfo,
@@ -28,6 +32,8 @@ import {
 } from '@/lib/stripe/terminal'
 import { pairReaderSchema, readerTipsSchema, type PairReaderInput, type ReaderTipsInput } from '@/lib/pos/reader'
 import { setupOwnWebhook, type OwnWebhookResult } from '@/lib/stripe/online'
+import { sniffLogoType } from '@/lib/branding/logo'
+import { READER_SCREENS, type ReaderScreenDevice } from '@/lib/pos/reader-screen-image'
 
 export type ReaderActionResult =
   | {
@@ -49,6 +55,10 @@ export type ReaderActionResult =
         | 'tipsInvalid'
         | 'tipsNeedReader'
         | 'tipsSetupFailed'
+        | 'screenInvalid'
+        | 'screenNeedReader'
+        | 'screenPlatform'
+        | 'screenFailed'
         | 'generic'
       detail?: string
     }
@@ -422,5 +432,140 @@ export async function saveReaderTipsAction(input: ReaderTipsInput): Promise<Read
   })
   revalidatePath('/settings/card-reader')
   revalidatePath('/pos/sales/new')
+  return { ok: true }
+}
+
+// ── Reader screen image (Stripe splash screen; Eddy, 2026-12-07) ────────────
+
+/** Stripe's limit for a JPG / PNG reader screen. */
+const SCREEN_MAX_BYTES = 2 * 1024 * 1024
+
+/**
+ * The reader's account must be the SHOP's: own key or its Connect account.
+ * In 'platform' mode the reader sits on Rodriguez Multi Service's own Stripe
+ * account — a picture there is refused (the conservative choice).
+ */
+async function screenTarget(tenantId: string): Promise<{ ok: true; reader: { readerId: string; locationId: string | null }; configId: string | null } | { ok: false; error: 'screenNeedReader' | 'screenPlatform' | 'notConnected' }> {
+  const reader = await loadShopReader(tenantId)
+  if (!reader) return { ok: false, error: 'screenNeedReader' }
+  if (!(await tenantStripeReady(tenantId))) return { ok: false, error: 'notConnected' }
+  if ((await stripeTarget(tenantId)).mode === 'platform') return { ok: false, error: 'screenPlatform' }
+  const { data: s } = await createAdminClient()
+    .from('settings')
+    .select('stripe_terminal_tip_config_id')
+    .eq('tenant_id', tenantId)
+    .maybeSingle()
+  return { ok: true, reader, configId: s?.stripe_terminal_tip_config_id ?? null }
+}
+
+async function saveConfigId(tenantId: string, configId: string): Promise<void> {
+  const { error } = await createAdminClient()
+    .from('settings')
+    .update({ stripe_terminal_tip_config_id: configId })
+    .eq('tenant_id', tenantId)
+  if (error) console.error('[card-reader] reader configuration id not saved', error.message)
+}
+
+/** What the reader shows now (for the preview). Owners only. */
+export async function loadReaderScreenAction(): Promise<
+  { ok: true; image: { url: string | null } | null } | { ok: false; error: 'screenNeedReader' | 'screenPlatform' | 'notConnected' | 'screenFailed' }
+> {
+  const { tenantId } = await owner()
+  const target = await screenTarget(tenantId)
+  if (!target.ok) return target
+  if (!target.configId) return { ok: true, image: null }
+  try {
+    const r = await readReaderScreen({ tenantId, configId: target.configId })
+    return { ok: true, image: r.fileId ? { url: r.url } : null }
+  } catch (e) {
+    console.error('[card-reader] read screen failed', e instanceof Error ? e.message : e)
+    return { ok: false, error: 'screenFailed' }
+  }
+}
+
+/**
+ * Send the shop's picture to the reader. The browser already fitted it
+ * (src/lib/pos/reader-screen-image.ts); here each size is checked again
+ * (JPG / PNG by its bytes, under 2 MB), uploaded to the shop's Stripe, and
+ * set on the ONE reader configuration (tips stay). Owners only.
+ */
+export async function setReaderScreenAction(formData: FormData): Promise<ReaderActionResult> {
+  const { userId, tenantId } = await owner()
+  const files: Array<{ device: ReaderScreenDevice; file: File }> = []
+  for (const s of READER_SCREENS) {
+    const f = formData.get(s.device)
+    if (!(f instanceof File) || f.size === 0 || f.size > SCREEN_MAX_BYTES) return { ok: false, error: 'screenInvalid' }
+    if (!sniffLogoType(new Uint8Array(await f.slice(0, 8).arrayBuffer()))) return { ok: false, error: 'screenInvalid' }
+    files.push({ device: s.device, file: f })
+  }
+
+  const target = await screenTarget(tenantId)
+  if (!target.ok) return { ok: false, error: target.error }
+
+  let configId: string
+  const fileIds: Partial<Record<ReaderScreenDevice, string>> = {}
+  try {
+    for (const { device, file } of files) {
+      fileIds[device] = (await uploadReaderScreenFile({ tenantId, file, filename: `reader-screen-${device}.jpg` })).fileId
+    }
+    configId = (
+      await ensureReaderConfiguration({
+        tenantId,
+        readerId: target.reader.readerId,
+        locationId: target.reader.locationId,
+        configId: target.configId,
+        body: readerScreenBody(fileIds),
+      })
+    ).configId
+  } catch (e) {
+    const detail = e instanceof Error ? e.message : undefined
+    console.error('[card-reader] set screen failed', detail)
+    return { ok: false, error: 'screenFailed', detail }
+  }
+  await saveConfigId(tenantId, configId)
+
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'settings',
+    recordId: tenantId,
+    changes: { section: 'reader_screen', files: fileIds, configuration: configId },
+  })
+  revalidatePath('/settings/card-reader')
+  return { ok: true }
+}
+
+/** Back to Stripe's own screen: the pictures come off, the configuration (and its tips) stays. Owners only. */
+export async function clearReaderScreenAction(): Promise<ReaderActionResult> {
+  const { userId, tenantId } = await owner()
+  const target = await screenTarget(tenantId)
+  if (!target.ok) return { ok: false, error: target.error }
+  let configId: string
+  try {
+    configId = (
+      await ensureReaderConfiguration({
+        tenantId,
+        readerId: target.reader.readerId,
+        locationId: target.reader.locationId,
+        configId: target.configId,
+        body: readerScreenBody(null),
+      })
+    ).configId
+  } catch (e) {
+    const detail = e instanceof Error ? e.message : undefined
+    console.error('[card-reader] clear screen failed', detail)
+    return { ok: false, error: 'screenFailed', detail }
+  }
+  await saveConfigId(tenantId, configId)
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'settings',
+    recordId: tenantId,
+    changes: { section: 'reader_screen', cleared: true, configuration: configId },
+  })
+  revalidatePath('/settings/card-reader')
   return { ok: true }
 }

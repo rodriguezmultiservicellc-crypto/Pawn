@@ -89,3 +89,45 @@ export async function stripeFetch<T>(
   }
   return json as T
 }
+
+export const STRIPE_FILES_BASE = 'https://files.stripe.com/v1'
+
+/**
+ * Upload a file to Stripe (POST files.stripe.com/v1/files) — the ONE
+ * multipart call; every other call is stripeFetch. Same key / account /
+ * version headers. No Content-Type set by hand: fetch adds the multipart
+ * boundary itself.
+ */
+export async function stripeUploadFile<T>(init: {
+  file: Blob
+  filename: string
+  /** Stripe's file purpose, e.g. 'terminal_reader_splashscreen'. */
+  purpose: string
+  /** Also make a public link (file.links.data[0].url) — for a preview. */
+  withLink?: boolean
+  accountId?: string
+  apiKey?: string
+}): Promise<T> {
+  const form = new FormData()
+  form.append('purpose', init.purpose)
+  if (init.withLink) form.append('file_link_data[create]', 'true')
+  form.append('file', init.file, init.filename)
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${init.apiKey ?? stripeSecretKey()}`,
+    'Stripe-Version': STRIPE_API_VERSION,
+  }
+  if (init.accountId) headers['Stripe-Account'] = init.accountId
+  const res = await fetch(`${STRIPE_FILES_BASE}/files`, {
+    method: 'POST',
+    headers,
+    body: form,
+    cache: 'no-store',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+  const json = (await res.json()) as unknown
+  if (!res.ok) {
+    const msg = (json as { error?: { message?: string } })?.error?.message ?? `stripe_http_${res.status}`
+    throw new Error(msg)
+  }
+  return json as T
+}

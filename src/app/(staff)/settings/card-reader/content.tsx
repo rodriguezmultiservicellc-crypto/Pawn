@@ -14,6 +14,7 @@ import {
 } from './actions'
 import type { StripeChargeMode } from '@/lib/stripe/terminal'
 import { TipsCard, type ReaderTipsView } from './TipsCard'
+import { ReaderScreenCard } from './ReaderScreenCard'
 
 export type CardReaderView = {
   canEdit: boolean
@@ -327,6 +328,7 @@ export default function CardReaderContent({ view }: { view: CardReaderView }) {
       ) : null}
 
       <TipsCard tips={view.tips} canEdit={view.canEdit} hasReader={!!view.reader} />
+      <ReaderScreenCard canEdit={view.canEdit} hasReader={!!view.reader} />
     </div>
   )
 }
