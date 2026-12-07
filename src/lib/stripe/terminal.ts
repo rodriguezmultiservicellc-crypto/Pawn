@@ -521,14 +521,25 @@ export async function uploadReaderScreenFile(args: {
   filename: string
 }): Promise<{ fileId: string; url: string | null }> {
   const { accountId, apiKey } = await stripeTarget(args.tenantId)
-  const f = await stripeUploadFile<StripeFile>({
-    file: args.file,
-    filename: args.filename,
-    purpose: 'terminal_reader_splashscreen',
-    withLink: true,
-    accountId,
-    apiKey,
-  })
+  const upload = (withLink: boolean) =>
+    stripeUploadFile<StripeFile>({
+      file: args.file,
+      filename: args.filename,
+      purpose: 'terminal_reader_splashscreen',
+      withLink,
+      accountId,
+      apiKey,
+    })
+  let f: StripeFile
+  try {
+    f = await upload(true)
+  } catch (e) {
+    // The preview link is a nice-to-have: if Stripe refuses it, upload
+    // without it (the reader still gets the picture). Luna Azul's same call
+    // got a bare "Invalid request" on 2026-12-07.
+    console.warn('[terminal] screen upload with link refused, retrying without', e instanceof Error ? e.message : e)
+    f = await upload(false)
+  }
   return { fileId: f.id, url: f.links?.data?.[0]?.url ?? null }
 }
 
