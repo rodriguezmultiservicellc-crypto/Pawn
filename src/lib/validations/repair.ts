@@ -285,13 +285,6 @@ export const repairAssignSchema = z.object({
 
 export type RepairAssignInput = z.infer<typeof repairAssignSchema>
 
-export const repairAddNoteSchema = z.object({
-  ticket_id: z.string().uuid(),
-  notes: z.string().trim().min(1, 'required').max(2000),
-})
-
-export type RepairAddNoteInput = z.infer<typeof repairAddNoteSchema>
-
 // ── Parts ───────────────────────────────────────────────────────────────────
 
 export const repairAddPartSchema = z.object({

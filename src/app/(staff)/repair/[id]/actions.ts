@@ -11,7 +11,6 @@ import {
   MAX_REPAIR_PHOTO_BYTES,
   MAX_REPAIR_SIGNATURE_BYTES,
   repairAbandonSchema,
-  repairAddNoteSchema,
   repairAddPartSchema,
   repairAddPhotoSchema,
   repairAddStoneSchema,
@@ -1365,40 +1364,6 @@ export async function returnFromQaAction(
 
   revalidatePath(`/repair/${ticket.id}`)
   revalidatePath('/repair')
-  return { ok: true }
-}
-
-// ── Add note ───────────────────────────────────────────────────────────────
-
-export async function addNoteAction(
-  formData: FormData,
-): Promise<ActionResult> {
-  const parsed = repairAddNoteSchema.safeParse({
-    ticket_id: formData.get('ticket_id'),
-    notes: formData.get('notes'),
-  })
-  if (!parsed.success) return { error: 'validation_failed' }
-  const v = parsed.data
-
-  const { ticket, supabase, userId, tenantId } = await resolveTicketScope(
-    v.ticket_id,
-  )
-  await supabase.from('repair_ticket_events').insert({
-    ticket_id: ticket.id,
-    tenant_id: tenantId,
-    event_type: 'note',
-    notes: v.notes,
-    performed_by: userId,
-  })
-  await logAudit({
-    tenantId,
-    userId,
-    action: 'add_note',
-    tableName: 'repair_ticket_events',
-    recordId: ticket.id,
-    changes: { notes: v.notes },
-  })
-  revalidatePath(`/repair/${ticket.id}`)
   return { ok: true }
 }
 

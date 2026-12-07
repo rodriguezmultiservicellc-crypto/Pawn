@@ -7,8 +7,15 @@ import { createAdminClient } from '@/lib/supabase/admin'
  * role, AFTER the caller checked the permission and the shop.
  */
 
-export type RecordKind = 'layaway' | 'loan' | 'sale'
-export const RECORD_KINDS: ReadonlyArray<RecordKind> = ['layaway', 'loan', 'sale']
+export type RecordKind = 'layaway' | 'loan' | 'sale' | 'repair'
+export const RECORD_KINDS: ReadonlyArray<RecordKind> = ['layaway', 'loan', 'sale', 'repair']
+
+const TABLE: Record<RecordKind, 'layaways' | 'loans' | 'sales' | 'repair_tickets'> = {
+  layaway: 'layaways',
+  loan: 'loans',
+  sale: 'sales',
+  repair: 'repair_tickets',
+}
 
 export type RecordNote = {
   id: string
@@ -44,9 +51,8 @@ export async function loadRecordNotes(tenantId: string, kind: RecordKind, record
 /** The record exists, in this shop, and is not deleted. */
 export async function recordInShop(tenantId: string, kind: RecordKind, recordId: string): Promise<boolean> {
   const admin = createAdminClient()
-  const table = kind === 'layaway' ? 'layaways' : kind === 'loan' ? 'loans' : 'sales'
   const { data, error } = await admin
-    .from(table)
+    .from(TABLE[kind])
     .select('id')
     .eq('id', recordId)
     .eq('tenant_id', tenantId)
@@ -58,5 +64,11 @@ export async function recordInShop(tenantId: string, kind: RecordKind, recordId:
 
 /** Where the record's page lives (revalidated after a change). */
 export function recordPath(kind: RecordKind, recordId: string): string {
-  return kind === 'layaway' ? `/pos/layaways/${recordId}` : kind === 'loan' ? `/pawn/${recordId}` : `/pos/sales/${recordId}`
+  const path: Record<RecordKind, string> = {
+    layaway: `/pos/layaways/${recordId}`,
+    loan: `/pawn/${recordId}`,
+    sale: `/pos/sales/${recordId}`,
+    repair: `/repair/${recordId}`,
+  }
+  return path[kind]
 }

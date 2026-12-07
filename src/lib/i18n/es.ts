@@ -3500,8 +3500,7 @@ export const es: Dictionary = {
       photoTabReference: 'Referencia',
       // Ticket page layout (header + two columns).
       sectionItemAndWork: 'Artículo y trabajo',
-      sectionNotesActivity: 'Notas y actividad',
-      notePlaceholder: 'Agrega una nota para el equipo',
+      sectionNotesActivity: 'Actividad',
       moreActions: 'Más',
       dueToday: 'Vence hoy',
       overdueOne: 'Atrasada 1 día',
@@ -3558,7 +3557,6 @@ export const es: Dictionary = {
       addPhoto: 'Agregar foto',
       removeStone: 'Quitar',
       removePart: 'Quitar',
-      addNote: 'Agregar nota',
       saveCaption: 'Guardar descripción',
     },
     dialogs: {
@@ -3638,11 +3636,6 @@ export const es: Dictionary = {
         quantity: 'Cantidad',
         unitCost: 'Costo unitario',
         totalCost: 'Costo total',
-      },
-      addNote: {
-        title: 'Agregar nota',
-        body: 'Agrega una nota libre a la línea de tiempo.',
-        notes: 'Notas',
       },
     },
     errors: {
@@ -10151,7 +10144,7 @@ export const es: Dictionary = {
       'customers.merge': 'Unir clientes',
       'customers.delete': 'Borrar y restaurar clientes',
       'customers.text_consent': 'Registrar el permiso para mensajes de texto',
-      'customers.record_notes': 'Escribir notas en apartados, empeños y ventas',
+      'customers.record_notes': 'Escribir notas en apartados, empeños, ventas y reparaciones',
       'customers.record_notes_remove': 'Quitar notas (de cualquiera)',
       'inventory.transfer': 'Transferir mercancía entre tiendas',
       'inventory.receiving': 'Recepción y facturas de proveedores',

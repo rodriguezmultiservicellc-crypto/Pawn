@@ -485,8 +485,8 @@ export default function PawnLoanDetail({
             }
           />
           {firearms ? <div className="mt-6">{firearms}</div> : null}
-          {policeHold ? <div className="mt-6">{policeHold}</div> : null}
           {notes ? <div className="mt-6">{notes}</div> : null}
+          {policeHold ? <div className="mt-6">{policeHold}</div> : null}
           {messages ? <div className="mt-6">{messages}</div> : null}
         </div>
       </div>

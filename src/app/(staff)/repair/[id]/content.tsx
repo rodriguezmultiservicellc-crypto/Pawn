@@ -55,7 +55,6 @@ import PrintTagsMenu from '@/components/labels/PrintTagsMenu'
 import type { TemplateChoice } from '@/lib/labels/templates'
 import type { InventoryPartOption } from '@/components/repair/AddPartDialog'
 import {
-  addNoteAction,
   addPartAction,
   addPhotoAction,
   addStoneAction,
@@ -302,7 +301,10 @@ export default function RepairTicketDetail({
   laser,
   tagChoices,
   paymentTypes,
+  notes,
 }: {
+  /** Staff notes (RecordNotes, patches/0206-0207), rendered by the page. */
+  notes?: React.ReactNode
   /** The shop's active payment types, for pickup (patches/0196). */
   paymentTypes: PaymentType[]
   ticket: RepairTicketView
@@ -799,6 +801,9 @@ export default function RepairTicketDetail({
             </section>
           ) : null}
 
+          {/* Staff notes (patches/0206-0207) - also on a locked ticket. */}
+          {notes}
+
           <section className={CARD}>
             <header className="border-b border-border px-4 py-3">
               <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
@@ -807,7 +812,6 @@ export default function RepairTicketDetail({
               </h2>
             </header>
             <div className="px-4 pb-1 pt-3">
-              {!ticket.is_locked ? <AddNoteForm ticketId={ticket.id} /> : null}
               <TimelinePanel events={events as RepairEventItem[]} />
             </div>
           </section>
@@ -1260,59 +1264,6 @@ function fmtDuration(ms: number): string {
   const h = Math.floor(mins / 60)
   const m = mins % 60
   return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`
-}
-
-function AddNoteForm({ ticketId }: { ticketId: string }) {
-  const { t } = useI18n()
-  const [pending, startTransition] = useTransition()
-  const [notes, setNotes] = useState('')
-  const [error, setError] = useState<string | null>(null)
-
-  function submit() {
-    if (!notes.trim()) return
-    setError(null)
-    const fd = new FormData()
-    fd.set('ticket_id', ticketId)
-    fd.set('notes', notes)
-    startTransition(async () => {
-      const res = await addNoteAction(fd)
-      if (res.error) setError(res.error)
-      else setNotes('')
-    })
-  }
-
-  return (
-    <div className="pb-3">
-      <div className="flex flex-wrap gap-2">
-        <label htmlFor="repair-add-note" className="sr-only">
-          {t.repair.actions.addNote}
-        </label>
-        <input
-          id="repair-add-note"
-          type="text"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              submit()
-            }
-          }}
-          placeholder={t.repair.detail.notePlaceholder}
-          className={`h-11 min-w-0 flex-[1_1_260px] rounded-md border border-border bg-card px-3 text-[15px] text-foreground outline-none focus:border-blue ${FOCUS}`}
-        />
-        <button
-          type="button"
-          onClick={submit}
-          disabled={pending || !notes.trim()}
-          className={OUTLINE_BTN}
-        >
-          {pending ? t.common.saving : t.repair.actions.addNote}
-        </button>
-      </div>
-      {error ? <div className="mt-1 text-xs text-danger">{error}</div> : null}
-    </div>
-  )
 }
 
 /** A promised date (YYYY-MM-DD) as "Fri, Nov 27" — the calendar day itself,

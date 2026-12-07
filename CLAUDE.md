@@ -1447,17 +1447,20 @@ Never kill node processes by image name — always by PID.
     - Eddy's Jewelers' full export: ~161k records, ~13 MB, ~93 s. Vercel
       gives it 300 s — when a shop grows past that, split the job.
 
-58. **Staff notes on a layaway, pawn ticket or sale live in `record_notes`**
-    (patches/0206; Eddy, 2026-12-07). One row per note (record_kind
-    'layaway' | 'loan' | 'sale' + record_id, body ≤ 2,000, who + when) —
+58. **Staff notes on a layaway, pawn ticket, sale or repair ticket live in
+    `record_notes`** (patches/0206-0207; Eddy, 2026-12-07). One row per note
+    (record_kind 'layaway' | 'loan' | 'sale' | 'repair' + record_id, body
+    ≤ 2,000, who + when) — on a repair ticket it REPLACED the old one-line
+    note field (old notes stay on the ticket's Activity timeline) —
     NEVER a column or an event on the record: a sale locks, a printed ticket
     freezes (rule 14), loan_events feed every payoff (rule 23). Append-only
     (trigger): never edited or deleted, only REMOVED once (deleted_at /
     deleted_by). RLS on, NO policy: read with `loadRecordNotes`
     (`src/lib/notes/server.ts`), written by `addRecordNoteAction` /
     `removeRecordNoteAction` (`src/app/(staff)/record-notes-actions.ts`),
-    which check the record is in the shop (and has_pawn for a loan).
-    Permissions: `customers.record_notes` (write; manager + clerk) and
+    which check the record is in the shop (has_pawn for a loan, has_repair
+    for a repair ticket).
+    Permissions: `customers.record_notes` (write; manager + clerk + tech) and
     `customers.record_notes_remove` (anyone's; manager) — a person may always
     remove their own. The section is ONE component, `RecordNotes` →
     `RecordNotesPanel` (`src/components/notes/`): a new record type adds a

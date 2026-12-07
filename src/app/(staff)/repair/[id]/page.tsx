@@ -17,6 +17,7 @@ import { loadTechnicianOptions } from '@/lib/repair/technicians'
 import { loadPartPickerOptions } from '@/lib/repair/part-options'
 import { loadMaterialUses } from '@/lib/repair/bench-materials-server'
 import { TransactionMessages } from '@/components/comms/TransactionMessages'
+import { RecordNotes } from '@/components/notes/RecordNotes'
 import { loadPaymentTypes } from '@/lib/pos/payment-types-server'
 import RepairTicketDetail, {
   type InventoryPartChoice,
@@ -390,6 +391,7 @@ export default async function RepairTicketDetailPage(props: {
         'repair',
       )}
       paymentTypes={await loadPaymentTypes(ctx.tenantId, { activeOnly: true })}
+      notes={<RecordNotes tenantId={ctx.tenantId} kind="repair" recordId={ticket.id} userId={ctx.userId} can={ctx.can} />}
     />
     <TransactionMessages
       tenantId={ctx.tenantId}

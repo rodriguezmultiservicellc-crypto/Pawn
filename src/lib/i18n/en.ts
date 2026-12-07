@@ -3511,8 +3511,7 @@ export const en = {
       photoTabReference: 'Reference',
       // Ticket page layout (header + two columns).
       sectionItemAndWork: 'Item and work',
-      sectionNotesActivity: 'Notes and activity',
-      notePlaceholder: 'Add a note for the team',
+      sectionNotesActivity: 'Activity',
       moreActions: 'More',
       dueToday: 'Due today',
       overdueOne: 'Overdue 1 day',
@@ -3569,7 +3568,6 @@ export const en = {
       addPhoto: 'Add photo',
       removeStone: 'Remove',
       removePart: 'Remove',
-      addNote: 'Add note',
       saveCaption: 'Save caption',
     },
     dialogs: {
@@ -3647,11 +3645,6 @@ export const en = {
         quantity: 'Quantity',
         unitCost: 'Unit cost',
         totalCost: 'Total cost',
-      },
-      addNote: {
-        title: 'Add note',
-        body: 'Add a free-form note to the ticket timeline.',
-        notes: 'Notes',
       },
     },
     errors: {
@@ -10162,7 +10155,7 @@ export const en = {
       'customers.merge': 'Merge customers',
       'customers.delete': 'Delete and restore customers',
       'customers.text_consent': 'Record text-message consent',
-      'customers.record_notes': 'Write notes on layaways, pawn tickets and sales',
+      'customers.record_notes': 'Write notes on layaways, pawn tickets, sales and repair tickets',
       'customers.record_notes_remove': 'Remove notes (anyone’s)',
       'inventory.transfer': 'Transfer stock between stores',
       'inventory.receiving': 'Receiving and vendor bills',

@@ -26,11 +26,11 @@ async function shopCtx() {
   return { ctx, tenantId: ctx.tenantId }
 }
 
-/** A pawn ticket's notes need the pawn module (rule 16). */
+/** A pawn ticket's notes need the pawn module, a repair ticket's the repair one (rule 16). */
 async function moduleOn(tenantId: string, kind: RecordKind): Promise<boolean> {
-  if (kind !== 'loan') return true
-  const { data } = await createAdminClient().from('tenants').select('has_pawn').eq('id', tenantId).maybeSingle()
-  return data?.has_pawn === true
+  if (kind !== 'loan' && kind !== 'repair') return true
+  const { data } = await createAdminClient().from('tenants').select('has_pawn, has_repair').eq('id', tenantId).maybeSingle()
+  return kind === 'loan' ? data?.has_pawn === true : data?.has_repair === true
 }
 
 export async function addRecordNoteAction(input: {
