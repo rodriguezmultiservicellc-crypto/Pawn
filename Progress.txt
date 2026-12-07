@@ -60,58 +60,52 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 100 (2026-12-04 -> 2026-12-07 ~15:15 ET), items 867-878.
+  Last session:   Session 101 (2026-12-07 ~15:15 -> ~16:40 ET), items 879-882.
   Context budget: high (start fresh).
-  Last worked on: the layaway page redesign (Eddy's spec in Downloads),
-                  then the layaway payment method as buttons.
+  Last worked on: card reader screen picture (from the Luna Azul session's
+                  handoff), after the staff Notes section.
 
-  WHAT SESSION 100 SHIPPED (details: history log items 867-878):
-    - Settings > Roles: a role says which side-menu links it sees
-      (patches/0203); every System tools page has a permission key
-      (catalog 4: tools.calculators / tools.game / tools.spot_prices,
-      buys.sell_metal). CLAUDE.md rule 56.
-    - New layaway down payment on the card reader again (rule 55).
-    - Cancel a layaway to STORE CREDIT (patches/0204, layaway_cancel_to_credit,
-      ledger kind issue_layaway) + the cancellation fee editable on refund /
-      credit / move only with pos.layaway_cancel_fee (catalog 5, managers).
-    - Voiding the payment that paid a layaway off REOPENS it (patches/0205).
-    - Header search finds layaways + repair tickets by envelope number.
-    - Layaway page rebuilt status-first (lib/pos/layaway-detail.ts, tested);
-      Layaway payment method = buttons, not a dropdown.
-    - Data fixes (audited): Raquel Navarro's names swapped back; four
-      two-word first names (Ana Luisa Lopez, Jose Luis Quinones, Maria Jose
-      Ballesteros, Pedro Pablo Salazar).
-    Migrations 0203-0205 APPLIED (each dry-run first, rolled back). No RLS
-    policy touched. main == feature/sol-pawn-brief.
+  WHAT SESSION 101 SHIPPED (details: history log items 879-882):
+    - Notes section on layaways, pawn tickets, sales AND repair tickets
+      (patches/0206-0207, record_notes, append-only). Permissions catalog 6:
+      customers.record_notes (manager + clerk + tech), customers.record_notes_remove
+      (manager); anyone removes their own. CLAUDE.md rule 58. On a pawn
+      ticket Notes sits above Police hold; on a repair ticket it replaced
+      the old one-line note field (Activity timeline keeps old notes).
+    - Settings > Card reader > Reader screen: the owner's picture on the
+      reader while idle (Stripe splash screen), WisePOS E + S700 sizes, on
+      the ONE reader configuration shared with tips. CLAUDE.md rule 21.
+    - Session 100's checkpoint (method buttons) reached production with
+      these pushes.
+    Migrations 0206-0207 APPLIED (dry runs rolled back). No RLS policy
+    touched (record_notes: RLS on, no policy). main == feature/sol-pawn-brief.
 
-  HOW IT WAS VERIFIED: tsc, eslint, vitest (1,811) before each push;
-    dry runs of 0204 / 0205 on real rows (rolled back); envelope query run
-    read-only against the live data; real-browser smoke (local dev, read-only)
-    of the new layaway page on L-000048 (completed) and L-000076 (past due),
-    1440 px and 390 px - clean. NOT tried live: cancel to store credit,
-    the fee lock as a clerk, the void that reopens (Eddy is to void the
-    $48.20 on L-000048 himself), the consent prompt before Send reminder,
-    a cancelled layaway's status block, the method buttons.
+  HOW IT WAS VERIFIED: tsc, eslint, vitest (1,817) before each push; guard
+    trigger dry run (edit / delete / second removal refused); local smoke
+    (read-only) of layaway / pawn / sale pages with the Notes section -
+    clean. NOT tried live: adding / removing a note, the repair page (no
+    repair ticket at Eddy's Jewelers for the smoke), the reader screen
+    picture (Eddy's WisePOS E is the only reader - his first send is the
+    test), plus everything listed NOT tried in Session 100.
 
   ACTIVE FILE(S):
-    - src/app/(staff)/pos/layaways/[id]/{page,content,actions}.tsx
-    - src/lib/pos/layaway-detail.ts (+ .test.ts)
-    - src/components/pos/{CancelLayawayDialog,VoidLayawayPaymentDialog,LayawayPaymentDialog}.tsx
-    - src/lib/search/global-search.ts, src/components/layout/GlobalSearch.tsx
-    - patches/0203-0205
+    - src/components/notes/{RecordNotes,RecordNotesPanel}.tsx
+    - src/lib/notes/server.ts, src/app/(staff)/record-notes-actions.ts
+    - src/app/(staff)/settings/card-reader/{ReaderScreenCard.tsx,actions.ts}
+    - src/lib/stripe/{http,terminal}.ts, src/lib/pos/reader-screen-image.ts
+    - patches/0206-0207
 
   RESUME POINT:
-    Nothing is half-built. Ask Eddy how the new layaway page, the method
-    buttons and the void-reopen on L-000048 went in the shop. Then the
-    customer-record checks he still owes (OPEN 1). Live tests still need a
-    test store (the TEST shop is soft-deleted - OPEN 3).
+    Nothing is half-built. Ask Eddy how the reader screen picture worked on
+    the WisePOS E (if Stripe refused it, the card shows Stripe's message -
+    fix from that), and how notes / the new layaway page / the void-reopen
+    on L-000048 went. Then the customer-record checks (OPEN 1).
 
   OPEN / WAITING FOR EDDY:
     1. Lightspeed-imported customers to check against Lightspeed: Diosvani
        Leon (code "Cristina-FK62"), Jose AYALA (code "MARIO-UA54"), and
        Marta Jimeno Salazar (left as is - may be two last names).
-    2. Layaway page spec open question: Print receipt kept on Active
-       layaways as a secondary button - Eddy may want it gone.
+    2. Layaway page: Print receipt kept on Active layaways - remove?
     3. Where should live tests run now that the TEST shop is soft-deleted?
     4. Session 97 cutover follow-ups: final xPawn import, xPawn buys since
        11/17, buy counter above xPawn's last buy, xPawn's own upload OFF,
@@ -121,10 +115,11 @@ OPERATION IN FLIGHT: none
        charged (Session 96) - void the visit?
     7. Twilio: Luna Azul's account still on the real shop TEMPORARILY (rule
        17 OPEN EXCEPTION). Change the secrets readable until 0177 + the
-       Twilio token. Eddy also saw the LeadsOnline production password in
-       chat this session - a candidate for that list.
+       Twilio token + the LeadsOnline production password (shown in chat).
     8. RLS write policies on loans / loan_events / inventory_items (rule 1).
     9. scripts/tmp-late/ (untracked) - can be deleted.
+    10. Vercel once built only the branch preview for a main push (Session
+        100 checkpoint); the next push deployed it. Watch for it.
     The rest is in PENDING.
 
 
@@ -1221,11 +1216,54 @@ sessions are there.)
        All work stayed in Pawn. The LeadsOnline production password was
        shown in chat (item 870) - add it to the secrets-to-change list.
 
+--- Session 101 (2026-12-07) — Staff notes on layaways / pawns / sales / repairs; reader screen picture ---
+
+  879. NOTES SECTION ON LAYAWAYS, PAWN TICKETS AND SALES (patches/0206)
+       record_notes (record_kind + record_id, body <= 2,000, who + when),
+       append-only by trigger (record_notes_guard: no edit, no delete, one
+       removal); RLS on, NO policy. Own table, never a column / event: a
+       sale locks, a printed ticket freezes, loan_events feed payoffs.
+       loadRecordNotes / recordInShop / recordPath (src/lib/notes/server.ts),
+       addRecordNoteAction / removeRecordNoteAction (record-notes-actions.ts:
+       record in the shop, has_pawn for a loan; audited add_note /
+       remove_note). One component: RecordNotes (server) -> RecordNotesPanel.
+       Catalog 6: customers.record_notes, customers.record_notes_remove.
+       Smoke clean on the three pages. Rule 58. Commit d3f98d3.
+
+  880. NOTES ON REPAIR TICKETS; PAWN NOTES ABOVE POLICE HOLD (patches/0207)
+       record_kind 'repair' (has_repair). The repair page's AddNoteForm (a
+       'note' timeline event, refused once locked) removed with
+       addNoteAction, repairAddNoteSchema and their labels; the section
+       "Notes and activity" is now "Activity" (old notes stay there).
+       customers.record_notes default widened to repair techs (they wrote
+       repair notes before). Commit 25a7688.
+
+  881. CARD READER SCREEN PICTURE (STRIPE SPLASH SCREEN)
+       From the Luna Azul session's handoff (HANDOFF-pawn-reader-screen-
+       image.md), built in Pawn's lane. stripeUploadFile (http.ts,
+       files.stripe.com multipart); ensureReaderConfiguration (terminal.ts)
+       = the ONE configuration for tips + screen (ensureReaderTipChoices now
+       calls it); uploadReaderScreenFile / readerScreenBody / readReaderScreen.
+       Browser fit in src/lib/pos/reader-screen-image.ts (fitContain,
+       padColor tested; JPG <= 1.8 MB each so both fit the 4 MB action cap).
+       Actions load / set / clear (owner(); bytes re-checked with
+       sniffLogoType; platform mode refused). ReaderScreenCard under Tips.
+       S710 left out (field not confirmed). Rule 21. Commit bc1f2c7.
+
+  882. DEV SERVER NOTE
+       An earlier dev server kept running after its shell was stopped and
+       later served 500s ("Jest worker ... child process exceptions");
+       stopped by PID after checking its command line. Restart the dev
+       server rather than trusting a long-running one.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
+    SESSION 101 FIRST - ask Eddy how the reader screen picture went on the
+    WisePOS E, and how notes / the layaway page / the L-000048 void went;
+    then the customer-record checks (resume block OPEN 1).
     SESSION 100 FIRST - ask Eddy how the new layaway page, the method
     buttons and the void-reopen on L-000048 went; the customer-record checks
     (resume block OPEN 1); where live tests run (OPEN 3).
