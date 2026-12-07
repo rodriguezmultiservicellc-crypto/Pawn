@@ -212,7 +212,7 @@ export default async function LayawayDetailPage(props: {
 
   return (
     <div className="space-y-6">
-      <LayawayDetailContent layaway={view} items={items} payments={payments} canVoid={canVoid} customerLink={customerLink} autoPrint={autoPrint} counterReader={await counterReaderView(ctx.tenantId)} otherLayaways={otherLayaways} canCredit={canCredit} paymentTypes={await loadPaymentTypes(ctx.tenantId, { activeOnly: true })} />
+      <LayawayDetailContent layaway={view} items={items} payments={payments} canVoid={canVoid} customerLink={customerLink} autoPrint={autoPrint} counterReader={await counterReaderView(ctx.tenantId)} otherLayaways={otherLayaways} canCredit={canCredit} canEditFee={ctx.can('pos.layaway_cancel_fee')} paymentTypes={await loadPaymentTypes(ctx.tenantId, { activeOnly: true })} />
       <TransactionMessages
         tenantId={ctx.tenantId}
         target={{ kind: 'layaway', id: lay.id }}

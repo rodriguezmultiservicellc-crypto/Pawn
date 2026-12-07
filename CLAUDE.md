@@ -1073,6 +1073,11 @@ Never kill node processes by image name — always by PID.
       `'issue_layaway'`, source 'layaway' / the layaway id (in the
       idempotency index — one credit per layaway). Layaway cancelled, sale
       voided + locked, `voided_at` left empty, like the cash cancel.
+    - **The cancellation fee is the layaway's terms unless the person holds
+      `pos.layaway_cancel_fee`** (catalog 5, manager by default; Eddy,
+      2026-12-07). Refund, store credit and move all take the fee through
+      `cancelFee()` in the layaway actions: empty / equal to the terms = OK,
+      anything else needs the key (`fee_not_allowed`).
     - **Thermal receipts print each payment's date** (shop's day,
       `shopDate`) and are sized for 42.5 columns
       (`THERMAL_FONT_COLUMNS_EM`) so column 40 is never cut on the printer.

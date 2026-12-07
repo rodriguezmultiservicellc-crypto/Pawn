@@ -69,6 +69,14 @@ describe('effectivePermissions', () => {
     expect(off.has('tools.game') || off.has('buys.sell_metal')).toBe(false)
   })
 
+  it('changing the layaway cancellation fee reaches managers only (catalog 5)', () => {
+    const mgr = roleKeys('manager', { base_role: 'manager', permissions: ['pos.layaway_cancel'], catalog_version: 4 })
+    expect(mgr.has('pos.layaway_cancel_fee')).toBe(true)
+    const clerk = roleKeys('pawn_clerk', { base_role: 'pawn_clerk', permissions: ['pos.sell'], catalog_version: 4 })
+    expect(clerk.has('pos.layaway_cancel_fee')).toBe(false)
+    expect(grantable('pos.layaway_cancel_fee', 'pawn_clerk')).toBe(true)
+  })
+
   it('Stripe deposits start with the owner only (catalog 2)', () => {
     for (const base of BASE_ROLES) expect(effectivePermissions({ role: base, stored: null, extras: [] }).has('reports.stripe')).toBe(false)
     expect(grantable('reports.stripe', 'pawn_clerk')).toBe(true)

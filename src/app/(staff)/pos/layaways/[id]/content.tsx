@@ -114,7 +114,10 @@ export default function LayawayDetailContent({
   paymentTypes = [],
   otherLayaways = [],
   canCredit = false,
+  canEditFee = false,
 }: {
+  /** 'pos.layaway_cancel_fee': may change the cancellation fee. */
+  canEditFee?: boolean
   /** The customer's other active layaways (patches/0193: move payments on cancel). */
   otherLayaways?: Array<{ id: string; number: string; balance: number }>
   /** Cancel → store credit is offered (patches/0204): a customer + the module on. */
@@ -519,6 +522,7 @@ export default function LayawayDetailContent({
           onClose={() => setShowCancel(false)}
           onSubmit={cancelLayawayAction}
           otherLayaways={otherLayaways}
+          canEditFee={canEditFee}
           onMove={async (fd) => {
             const r = await moveLayawayPaymentsAction(fd)
             if (r.ok) router.push(`/pos/layaways/${r.toLayawayId}`)

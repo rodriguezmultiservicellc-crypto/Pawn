@@ -4131,7 +4131,9 @@ export const en = {
         credited: 'To store credit',
         creditHelp: 'The customer keeps this as store credit to spend at checkout. No cash leaves the drawer.',
         creditSubmit: 'Cancel and give store credit',
+        feeLocked: 'Set by this layaway’s terms. A manager or owner can change it.',
         errors: {
+          fee_not_allowed: 'You can’t change the cancellation fee. Ask a manager or owner.',
           move_bad_fee: 'The fee must be between $0 and what was paid.',
           move_other_customer: 'Both layaways must belong to the same customer.',
           move_same_layaway: 'Pick a different layaway.',
@@ -10088,6 +10090,7 @@ export const en = {
       'pos.sell': 'Sell, returns, layaways, online and live orders',
       'pos.void_sale': 'Void a sale',
       'pos.layaway_cancel': 'Cancel a layaway',
+      'pos.layaway_cancel_fee': 'Change the layaway cancellation fee',
       'pos.layaway_void_payment': 'Void a layaway payment',
       'pos.out_of_stock': 'Sell an item with none left in stock',
       'pos.see_cost': 'See what the shop paid for an item',

@@ -14,6 +14,7 @@ import { r2, toMoney } from '@/lib/pos/cart'
 import { layawayAddPayment, layawayAddTenders, posErrorKey } from '@/lib/pos/money'
 import { planTenders } from '@/lib/pos/tenders'
 import { afterLayawayPayment } from '@/lib/pos/layaway-payment-after'
+import { defaultCancelFee } from '@/lib/pos/layaway-move'
 import { startTicketReaderCharge, type StartTicketReaderResult } from '@/lib/pos/reader-charges-server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type {
@@ -295,6 +296,27 @@ export async function voidLayawayPaymentAction(input: {
 
 // ── Cancel layaway ─────────────────────────────────────────────────────────
 
+/**
+ * The fee a cancel keeps. Empty = the layaway's terms (paid × fee %). Any
+ * other amount needs 'pos.layaway_cancel_fee' (Eddy, 2026-12-07: owner /
+ * manager by default) — refund, store credit and move alike.
+ */
+function cancelFee(
+  raw: FormDataEntryValue | null,
+  lay: { paid_total: number | string; cancellation_fee_pct: number | string },
+  permissions: ReadonlySet<string>,
+): { ok: true; fee: number } | { ok: false; error: string } {
+  const terms = defaultCancelFee(toMoney(lay.paid_total), toMoney(lay.cancellation_fee_pct))
+  const text = String(raw ?? '').trim()
+  if (text === '') return { ok: true, fee: terms }
+  const fee = Number(text)
+  if (!Number.isFinite(fee)) return { ok: false, error: 'validation_failed' }
+  if (Math.round(fee * 100) === Math.round(terms * 100)) return { ok: true, fee: terms }
+  if (!permissions.has('pos.layaway_cancel_fee')) return { ok: false, error: 'fee_not_allowed' }
+  if (fee < 0 || fee > toMoney(lay.paid_total)) return { ok: false, error: 'move_bad_fee' }
+  return { ok: true, fee: r2(fee) }
+}
+
 export async function cancelLayawayAction(
   formData: FormData,
 ): Promise<LayawayActionResult> {
@@ -309,10 +331,12 @@ export async function cancelLayawayAction(
   const { lay } = await resolveLayawayScope(v.layaway_id)
   if (lay.status !== 'active') return { error: 'wrong_status' }
 
-  const { supabase, userId } = await requirePermission(
+  const { supabase, userId, permissions } = await requirePermission(
     lay.tenant_id,
     'pos.layaway_cancel',
   )
+  const feeCheck = cancelFee(formData.get('fee'), lay, permissions)
+  if (!feeCheck.ok) return { error: feeCheck.error }
 
   // Mark layaway cancelled.
   await supabase
@@ -343,9 +367,9 @@ export async function cancelLayawayAction(
     }
   }
 
-  // Compute refund: paid_total × (1 − cancellation_fee_pct), floored at 0.
+  // Refund = paid − fee (the terms' fee unless someone allowed changed it).
   const paid = toMoney(lay.paid_total)
-  const fee = r2(paid * toMoney(lay.cancellation_fee_pct))
+  const fee = feeCheck.fee
   const refund = r2(Math.max(0, paid - fee))
 
   if (refund > 0) {
@@ -411,14 +435,15 @@ export async function cancelLayawayToCreditAction(formData: FormData): Promise<C
     reason: formData.get('reason'),
     restock_items: formData.get('restock_items'),
   })
-  const feeText = String(formData.get('fee') ?? '').trim()
-  const fee = feeText === '' ? NaN : Number(feeText)
-  if (!parsed.success || !Number.isFinite(fee)) return { ok: false, error: 'validation_failed' }
+  if (!parsed.success) return { ok: false, error: 'validation_failed' }
   const v = parsed.data
 
   const { lay } = await resolveLayawayScope(v.layaway_id)
   if (lay.status !== 'active') return { ok: false, error: 'wrong_status' }
-  const { userId } = await requirePermission(lay.tenant_id, 'pos.layaway_cancel')
+  const { userId, permissions } = await requirePermission(lay.tenant_id, 'pos.layaway_cancel')
+  const feeCheck = cancelFee(formData.get('fee'), lay, permissions)
+  if (!feeCheck.ok) return { ok: false, error: feeCheck.error }
+  const fee = feeCheck.fee
 
   // Guard first, service role second (rule 10). The function checks again:
   // active, has a customer, store credit on, fee 0 … paid.
@@ -462,14 +487,15 @@ export async function moveLayawayPaymentsAction(formData: FormData): Promise<Mov
     restock_items: formData.get('restock_items'),
   })
   const toId = String(formData.get('to_layaway_id') ?? '')
-  const feeText = String(formData.get('fee') ?? '').trim()
-  const fee = feeText === '' ? NaN : Number(feeText)
-  if (!parsed.success || !/^[0-9a-f-]{36}$/i.test(toId) || !Number.isFinite(fee)) return { ok: false, error: 'validation_failed' }
+  if (!parsed.success || !/^[0-9a-f-]{36}$/i.test(toId)) return { ok: false, error: 'validation_failed' }
   const v = parsed.data
 
   const { lay } = await resolveLayawayScope(v.layaway_id)
   if (lay.status !== 'active') return { ok: false, error: 'wrong_status' }
-  const { userId } = await requirePermission(lay.tenant_id, 'pos.layaway_cancel')
+  const { userId, permissions } = await requirePermission(lay.tenant_id, 'pos.layaway_cancel')
+  const feeCheck = cancelFee(formData.get('fee'), lay, permissions)
+  if (!feeCheck.ok) return { ok: false, error: feeCheck.error }
+  const fee = feeCheck.fee
 
   // Guard first, service role second (rule 10). The function checks again:
   // same shop, same customer, both active, fee 0 … paid.

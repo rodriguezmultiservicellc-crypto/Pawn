@@ -4124,7 +4124,9 @@ export const es: Dictionary = {
         credited: 'A crédito de tienda',
         creditHelp: 'El cliente lo conserva como crédito de tienda para usarlo al pagar. No sale efectivo de la caja.',
         creditSubmit: 'Cancelar y dar crédito',
+        feeLocked: 'Lo fijan los términos de este apartado. Un gerente o dueño puede cambiarlo.',
         errors: {
+          fee_not_allowed: 'No puedes cambiar el cargo por cancelación. Pídeselo a un gerente o dueño.',
           move_bad_fee: 'El cargo debe estar entre $0 y lo que se pagó.',
           move_other_customer: 'Los dos apartados deben ser del mismo cliente.',
           move_same_layaway: 'Escoge otro apartado.',
@@ -10079,6 +10081,7 @@ export const es: Dictionary = {
       'pos.sell': 'Vender, devoluciones, apartados, pedidos en línea y en vivo',
       'pos.void_sale': 'Anular una venta',
       'pos.layaway_cancel': 'Cancelar un apartado',
+      'pos.layaway_cancel_fee': 'Cambiar el cargo por cancelar un apartado',
       'pos.layaway_void_payment': 'Anular un pago de apartado',
       'pos.out_of_stock': 'Vender un artículo sin existencia',
       'pos.see_cost': 'Ver lo que la tienda pagó por un artículo',
