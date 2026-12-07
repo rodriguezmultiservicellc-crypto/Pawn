@@ -15,12 +15,15 @@ export async function TransactionMessages({
   target,
   customerId,
   can,
+  bare = false,
 }: {
   tenantId: string
   target: HoldTarget
   customerId: string
   /** The viewer's permission check at this shop: pass ctx.can. */
   can: (key: PermissionKey) => boolean
+  /** Inside a collapsed row: no card, no title. */
+  bare?: boolean
 }) {
   const data = await loadMessagesPanel(tenantId, target, customerId)
   return (
@@ -33,6 +36,7 @@ export async function TransactionMessages({
       consent={data.consent}
       canStop={can(HOLD_PERMISSION[target.kind])}
       canRecordConsent={can(TEXT_CONSENT_PERMISSION)}
+      bare={bare}
     />
   )
 }

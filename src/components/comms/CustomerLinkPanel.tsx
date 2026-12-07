@@ -33,11 +33,17 @@ export function CustomerLinkPanel({
   initialLink,
   actions,
   labels: tl,
+  bare = false,
+  confirmSend,
 }: {
   ownerId: string
   initialLink: string | null
   actions: CustomerLinkActions
   labels: CustomerLinkLabels
+  /** Inside a collapsed row (the layaway page): no card, title or help text. */
+  bare?: boolean
+  /** Runs before "Send by text" (e.g. ask the customer's text consent first). */
+  confirmSend?: (send: () => void) => void
 }) {
   const [link, setLink] = useState(initialLink)
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
@@ -55,19 +61,25 @@ export function CustomerLinkPanel({
     })
   }
 
-  return (
-    <section className="mt-3 rounded-xl border border-border bg-card p-4" title={tl.help}>
-      <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
-        <LinkSimple size={16} weight="bold" />
-        {tl.title}
-      </h2>
-      <p className="mt-1 text-xs text-text-secondary">{tl.help}</p>
+  const send = () => run(actions.send, () => setMsg({ tone: 'ok', text: tl.sent }))
 
-      <div className="mt-3 flex flex-wrap gap-2">
+  return (
+    <section className={bare ? '' : 'mt-3 rounded-xl border border-border bg-card p-4'} title={tl.help}>
+      {bare ? null : (
+        <>
+          <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
+            <LinkSimple size={16} weight="bold" />
+            {tl.title}
+          </h2>
+          <p className="mt-1 text-xs text-text-secondary">{tl.help}</p>
+        </>
+      )}
+
+      <div className={`${bare ? '' : 'mt-3 '}flex flex-wrap gap-2`}>
         <button
           type="button"
           disabled={pending}
-          onClick={() => run(actions.send, () => setMsg({ tone: 'ok', text: tl.sent }))}
+          onClick={() => (confirmSend ? confirmSend(send) : send())}
           className={`${OUTLINE_BTN} min-h-9`}
         >
           <ChatText size={14} weight="bold" />

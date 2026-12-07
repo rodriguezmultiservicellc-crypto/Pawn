@@ -36,6 +36,8 @@ export type MessagesPanelProps = {
   consent: TextConsentProps
   canStop: boolean
   canRecordConsent: boolean
+  /** Inside a collapsed row (the layaway page): no card, no title. */
+  bare?: boolean
 }
 
 export type TextConsentProps = {
@@ -244,6 +246,7 @@ export function MessagesPanel({
   consent,
   canStop,
   canRecordConsent,
+  bare = false,
 }: MessagesPanelProps) {
   const { t } = useI18n()
   const tm = t.messages
@@ -276,11 +279,13 @@ export function MessagesPanel({
   }
 
   return (
-    <section className="rounded-xl border border-border bg-card">
-      <h2 className="flex items-center gap-2 border-b border-border px-4 py-3 text-base font-bold text-foreground">
-        <ChatText size={18} weight="bold" />
-        {tm.title}
-      </h2>
+    <section className={bare ? '' : 'rounded-xl border border-border bg-card'}>
+      {bare ? null : (
+        <h2 className="flex items-center gap-2 border-b border-border px-4 py-3 text-base font-bold text-foreground">
+          <ChatText size={18} weight="bold" />
+          {tm.title}
+        </h2>
+      )}
 
       <div className="space-y-4 border-b border-border px-4 py-3">
         <TextConsentRow customerId={customerId} consent={consent} canRecord={canRecordConsent} />

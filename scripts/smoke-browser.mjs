@@ -140,7 +140,8 @@ const ids = {
   // SMOKE_REPAIR_ID=<uuid> checks one ticket (its PDFs and label) instead of any.
   repair: process.env.SMOKE_REPAIR_ID ?? (await pickId('repair_tickets')),
   consignor: await pickId('consignors'),
-  layaway: await pickId('layaways'),
+  // SMOKE_LAYAWAY_ID=<uuid> checks one layaway instead of any.
+  layaway: process.env.SMOKE_LAYAWAY_ID ?? (await pickId('layaways')),
   quote: await pickId('custom_quotes'),
   receipt: await pickId('inventory_receipts'),
   vendor: await pickId('vendors'),
@@ -331,7 +332,8 @@ mkdirSync(OUT_DIR, { recursive: true })
 const results = []
 const browser = await chromium.launch({ executablePath: exe, headless: !HEADED })
 try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  // SMOKE_WIDTH=390 checks phone width.
+  const context = await browser.newContext({ viewport: { width: Number(process.env.SMOKE_WIDTH) || 1440, height: 900 } })
   await context.addCookies(
     [...jar.entries()].map(([name, value]) => ({
       name, value, domain: 'localhost', path: '/',

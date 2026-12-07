@@ -15,10 +15,13 @@ export function EnvelopeNumberEditor({
   kind,
   id,
   value,
+  inline = false,
 }: {
   kind: 'layaway' | 'repair'
   id: string
   value: string | null
+  /** In a meta line ("Envelope 38801 · Sale 7594"): no icon, no colon. */
+  inline?: boolean
 }) {
   const { t } = useI18n()
   const te = t.envelope
@@ -42,6 +45,26 @@ export function EnvelopeNumberEditor({
       setEditing(false)
       router.refresh()
     })
+  }
+
+  if (!editing && inline) {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <span>{te.column}</span>
+        <span className={`font-mono font-semibold ${value ? 'text-foreground' : ''}`}>{value ?? te.none}</span>
+        <button
+          type="button"
+          onClick={() => {
+            setDraft(value ?? '')
+            setEditing(true)
+          }}
+          className="inline-flex items-center gap-0.5 text-xs text-blue hover:underline"
+        >
+          <PencilSimple size={12} />
+          {te.edit}
+        </button>
+      </span>
+    )
   }
 
   if (!editing) {

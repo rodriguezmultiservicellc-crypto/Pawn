@@ -16,6 +16,8 @@ import { layawayTrackingUrl } from '@/lib/pos/layaway-public'
 import { counterReaderView } from '@/lib/pos/reader-server'
 import { loadPaymentTypes, paymentTypeNames } from '@/lib/pos/payment-types-server'
 import { isStoreCreditEnabled } from '@/lib/store-credit/events'
+import { todayInTimezone } from '@/lib/jurisdictions/rules'
+import { cancellationSummary, downPaymentId, lastPaymentAt, layawayItemMath, layawayStatusView } from '@/lib/pos/layaway-detail'
 import type {
   LayawayScheduleKind,
   LayawayStatus,
@@ -44,8 +46,8 @@ export default async function LayawayDetailPage(props: {
        down_payment, first_payment_due, final_due_date,
        cancellation_fee_pct, cancelled_at, completed_at, notes, created_at,
        tracking_number,
-       sale:sales(sale_number, legacy_ref),
-       customer:customers(id, first_name, last_name, phone, email)`,
+       sale:sales(sale_number, legacy_ref, discount_amount, tax_amount, tax_rate, tax_breakdown, tax_exempt, total),
+       customer:customers(id, first_name, last_name, phone, email, text_consent)`,
     )
     .eq('id', id)
     .eq('tenant_id', ctx.tenantId)
@@ -55,16 +57,18 @@ export default async function LayawayDetailPage(props: {
 
   const { data: tenant } = await ctx.supabase
     .from('tenants')
-    .select('has_retail')
+    .select('has_retail, timezone')
     .eq('id', lay.tenant_id)
     .maybeSingle()
   if (!tenant?.has_retail) redirect('/dashboard')
+  // "Next payment due" / days late are counted on the SHOP's day (rule 18).
+  const today = todayInTimezone(tenant.timezone ?? 'America/New_York')
 
   const [{ data: itemRows }, { data: payRows }] = await Promise.all([
     ctx.supabase
       .from('sale_items')
       .select(
-        'id, inventory_item_id, description, quantity, unit_price, line_total, position',
+        'id, inventory_item_id, description, quantity, unit_price, line_total, line_discount, position',
       )
       .eq('sale_id', lay.sale_id)
       .is('deleted_at', null)
@@ -94,6 +98,7 @@ export default async function LayawayDetailPage(props: {
     quantity: Number(it.quantity),
     unit_price: Number(it.unit_price),
     line_total: Number(it.line_total ?? 0),
+    line_discount: Number(it.line_discount ?? 0),
     photoUrls: it.inventory_item_id ? photosById.get(it.inventory_item_id) ?? [] : [],
   }))
 
@@ -181,8 +186,50 @@ export default async function LayawayDetailPage(props: {
       last_name: string
       phone: string | null
       email: string | null
+      text_consent: string | null
     } | null
   }).customer
+  const sale = lay.sale as unknown as {
+    sale_number: string | null
+    legacy_ref: string | null
+    discount_amount: number | string | null
+    tax_amount: number | string | null
+    tax_rate: number | string | null
+    tax_breakdown: unknown
+    tax_exempt: boolean | null
+    total: number | string | null
+  } | null
+
+  // The status block, the item math and where a cancelled layaway's money
+  // went: all from what was stored (src/lib/pos/layaway-detail.ts).
+  const statusView = layawayStatusView(
+    {
+      status: lay.status,
+      total_due: toMoney(lay.total_due),
+      paid_total: toMoney(lay.paid_total),
+      down_payment: toMoney(lay.down_payment),
+      schedule_kind: lay.schedule_kind,
+      first_payment_due: lay.first_payment_due,
+      final_due_date: lay.final_due_date,
+      cancelled_at: lay.cancelled_at,
+    },
+    lastPaymentAt(payments),
+    today,
+  )
+  const itemMath = layawayItemMath(items, {
+    discount_amount: toMoney(sale?.discount_amount),
+    tax_amount: toMoney(sale?.tax_amount),
+    tax_rate: sale?.tax_rate == null ? null : Number(sale.tax_rate),
+    tax_breakdown: sale?.tax_breakdown ?? null,
+    tax_exempt: !!sale?.tax_exempt,
+    total: sale?.total == null ? toMoney(lay.total_due) : toMoney(sale.total),
+  })
+  const cancellation =
+    lay.status === 'cancelled'
+      ? cancellationSummary(payments.map((p) => ({ ...p, reverses: p.reverses_occurred_at != null })), toMoney(lay.paid_total))
+      : null
+  const downId = downPaymentId(payments, toMoney(lay.down_payment))
+  const consent = (['yes', 'no'].includes(c?.text_consent ?? '') ? c!.text_consent : 'not_asked') as 'yes' | 'no' | 'not_asked'
 
   const view: LayawayDetailView = {
     id: lay.id,
@@ -195,7 +242,7 @@ export default async function LayawayDetailPage(props: {
     lightspeed: lightspeedReceiptOf(lay.sale?.legacy_ref),
     status: lay.status as LayawayStatus,
     customer_id: lay.customer_id,
-    customer_name: c ? `${c.last_name}, ${c.first_name}` : '—',
+    customer_name: c ? [c.first_name, c.last_name].filter(Boolean).join(' ') : '—',
     customer_phone: c?.phone ?? null,
     total_due: toMoney(lay.total_due),
     paid_total: toMoney(lay.paid_total),
@@ -212,14 +259,33 @@ export default async function LayawayDetailPage(props: {
   }
 
   return (
-    <div className="space-y-6">
-      <LayawayDetailContent layaway={view} items={items} payments={payments} canVoid={canVoid} customerLink={customerLink} autoPrint={autoPrint} counterReader={await counterReaderView(ctx.tenantId)} otherLayaways={otherLayaways} canCredit={canCredit} canEditFee={ctx.can('pos.layaway_cancel_fee')} paymentTypes={await loadPaymentTypes(ctx.tenantId, { activeOnly: true })} />
-      <TransactionMessages
-        tenantId={ctx.tenantId}
-        target={{ kind: 'layaway', id: lay.id }}
-        customerId={lay.customer_id}
-        can={ctx.can}
-      />
-    </div>
+    <LayawayDetailContent
+      layaway={view}
+      items={items}
+      payments={payments}
+      canVoid={canVoid}
+      customerLink={customerLink}
+      autoPrint={autoPrint}
+      counterReader={await counterReaderView(ctx.tenantId)}
+      otherLayaways={otherLayaways}
+      canCredit={canCredit}
+      canEditFee={ctx.can('pos.layaway_cancel_fee')}
+      paymentTypes={await loadPaymentTypes(ctx.tenantId, { activeOnly: true })}
+      statusView={statusView}
+      itemMath={itemMath}
+      cancellation={cancellation}
+      downPaymentId={downId}
+      consent={consent}
+      hasPhone={!!c?.phone}
+      messagesPanel={
+        <TransactionMessages
+          tenantId={ctx.tenantId}
+          target={{ kind: 'layaway', id: lay.id }}
+          customerId={lay.customer_id}
+          can={ctx.can}
+          bare
+        />
+      }
+    />
   )
 }
