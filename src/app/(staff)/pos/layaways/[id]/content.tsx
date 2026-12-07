@@ -42,8 +42,6 @@ export type LayawayDetailView = {
   /** The shop's envelope / tracking number (patches/0181), or null. */
   tracking_number: string | null
   sale_number: string | null
-  /** The Lightspeed receipt it moved from (patches/0148), or null. */
-  lightspeed: { receipt: string; date: string } | null
   status: LayawayStatus
   customer_id: string
   customer_name: string

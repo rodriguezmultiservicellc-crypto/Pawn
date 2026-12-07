@@ -352,27 +352,37 @@ export function LayawayPaymentDialog({
           <span className="font-mono text-base font-bold text-foreground">{money(balanceCents)}</span>
         </div>
 
-        <label className="block space-y-1">
+        {/* One tap per payment type (Eddy, 2026-12-07: "buttons instead of a dropdown"). */}
+        <div className="space-y-1">
           <span className="text-sm font-medium text-foreground">{t.pos.payment.method}</span>
-          <select
-            value={methodKey}
-            onChange={(e) => {
-              setMethodKey(e.target.value)
-              setAmountTyped(null)
-            }}
-            className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue"
-          >
-            <option value="cash">{t.pos.payment.methodCash}</option>
-            <option value="card">{t.pos.payment.methodCard}</option>
-            <option value="check">{t.pos.payment.methodCheck}</option>
-            {paymentTypes.map((p) => (
-              <option key={p.id} value={`type:${p.id}`}>
-                {p.name}
-              </option>
+          <div role="radiogroup" aria-label={t.pos.payment.method} className="flex flex-wrap gap-2">
+            {[
+              { key: 'cash', label: t.pos.payment.methodCash },
+              { key: 'card', label: t.pos.payment.methodCard },
+              { key: 'check', label: t.pos.payment.methodCheck },
+              ...paymentTypes.map((p) => ({ key: `type:${p.id}`, label: p.name })),
+              { key: 'other', label: t.pos.payment.methodOther },
+            ].map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                role="radio"
+                aria-checked={methodKey === m.key}
+                onClick={() => {
+                  setMethodKey(m.key)
+                  setAmountTyped(null)
+                }}
+                className={`min-h-11 rounded-xl border-2 px-4 text-sm font-bold transition-colors ${
+                  methodKey === m.key
+                    ? 'border-navy bg-navy text-white'
+                    : 'border-border bg-card text-foreground hover:border-blue'
+                }`}
+              >
+                {m.label}
+              </button>
             ))}
-            <option value="other">{t.pos.payment.methodOther}</option>
-          </select>
-        </label>
+          </div>
+        </div>
 
         {method === 'card' && !payType && canReader ? (
           <div role="radiogroup" aria-label={t.pos.card.modeReader} className="inline-flex overflow-hidden rounded-md border border-foreground">

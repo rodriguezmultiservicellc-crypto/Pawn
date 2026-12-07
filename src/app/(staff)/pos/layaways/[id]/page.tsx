@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation'
-import { lightspeedReceiptOf } from '@/lib/imports/lightspeed-sales'
 import { getCtx } from '@/lib/supabase/ctx'
 import LayawayDetailContent, {
   type LayawayDetailItem,
@@ -238,8 +237,6 @@ export default async function LayawayDetailPage(props: {
     layaway_number: lay.layaway_number ?? '',
     tracking_number: lay.tracking_number,
     sale_number: lay.sale?.sale_number ?? null,
-    // Moved from Lightspeed (patches/0148): its receipt there.
-    lightspeed: lightspeedReceiptOf(lay.sale?.legacy_ref),
     status: lay.status as LayawayStatus,
     customer_id: lay.customer_id,
     customer_name: c ? [c.first_name, c.last_name].filter(Boolean).join(' ') : '—',

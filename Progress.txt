@@ -60,84 +60,71 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 99 (2026-12-04 ~12:00 -> ~14:30 ET), items 859-866.
+  Last session:   Session 100 (2026-12-04 -> 2026-12-07 ~15:15 ET), items 867-878.
   Context budget: high (start fresh).
-  Last worked on: Settings > Data export (verified live by Eddy), admin
-                  Tenants pages, store soft delete, live-sale Twilio text.
+  Last worked on: the layaway page redesign (Eddy's spec in Downloads),
+                  then the layaway payment method as buttons.
 
-  WHAT SESSION 99 SHIPPED (details: history log items 859-866):
-    - React #418 FIXED app-wide: every date prints in the shop's timezone
-      (ShopTimeZoneProvider in the staff layout; shortDate / shortDateTime /
-      absoluteTimestamp / relativeTime take the zone). Layaway page clean.
-    - Layaway payment Split works (the Pay now box stripped every digit).
-    - Live sale "Send text" through Twilio once the clerk ticks that the
-      buyer asked (patches/0199, live_text_consents). CLAUDE.md rule 42.
-    - Admin > Tenants like Luna Azul's Agencies: list (store-type tabs,
-      search, Active/Disabled, chains folded open) + a page per store
-      (Store / Modules / Chain / Billing / Data tabs). CLAUDE.md rule 50.
-    - Store soft delete (patches/0200) + Deleted view with Restore. The TEST
-      chain (TEST HQ, TEST Branch 2, Eddy's Jewelers - TEST) was disabled
-      and SOFT-DELETED at Eddy's request.
-    - Settings > Data (patches/0201-0202): the owner downloads ALL the
-      store's data as one ZIP; closing a store queues one for the admin.
-      Eddy downloaded one in production: "works as should". CLAUDE.md
-      rule 57. Rule 51 note: Eddy keeps All stores as is.
-    Migrations 0199-0202 APPLIED (each dry-run first). No RLS policy
-    touched. main == feature/sol-pawn-brief (3a47bfb + this checkpoint).
+  WHAT SESSION 100 SHIPPED (details: history log items 867-878):
+    - Settings > Roles: a role says which side-menu links it sees
+      (patches/0203); every System tools page has a permission key
+      (catalog 4: tools.calculators / tools.game / tools.spot_prices,
+      buys.sell_metal). CLAUDE.md rule 56.
+    - New layaway down payment on the card reader again (rule 55).
+    - Cancel a layaway to STORE CREDIT (patches/0204, layaway_cancel_to_credit,
+      ledger kind issue_layaway) + the cancellation fee editable on refund /
+      credit / move only with pos.layaway_cancel_fee (catalog 5, managers).
+    - Voiding the payment that paid a layaway off REOPENS it (patches/0205).
+    - Header search finds layaways + repair tickets by envelope number.
+    - Layaway page rebuilt status-first (lib/pos/layaway-detail.ts, tested);
+      Layaway payment method = buttons, not a dropdown.
+    - Data fixes (audited): Raquel Navarro's names swapped back; four
+      two-word first names (Ana Luisa Lopez, Jose Luis Quinones, Maria Jose
+      Ballesteros, Pedro Pablo Salazar).
+    Migrations 0203-0205 APPLIED (each dry-run first, rolled back). No RLS
+    policy touched. main == feature/sol-pawn-brief.
 
-  HOW IT WAS VERIFIED: tsc, eslint, vitest (1,796), next build before each
-    push; real-browser smoke over all routes (new: admin tenant tabs, Deleted
-    view, Live sale, Settings > Data) - clean on the production build.
-    Data export: a real run on Eddy's Jewelers matched the DB table by table
-    (161,184 records, 7 files, 12.6 MB, 93 s), then Eddy's own production
-    run + download. NOT tried live: the Twilio live-sale text, saving on the
-    admin store page (profile / modules / store type), Delete / Restore
-    buttons by hand, the split-payment tries carried from Session 98.
+  HOW IT WAS VERIFIED: tsc, eslint, vitest (1,811) before each push;
+    dry runs of 0204 / 0205 on real rows (rolled back); envelope query run
+    read-only against the live data; real-browser smoke (local dev, read-only)
+    of the new layaway page on L-000048 (completed) and L-000076 (past due),
+    1440 px and 390 px - clean. NOT tried live: cancel to store credit,
+    the fee lock as a clerk, the void that reopens (Eddy is to void the
+    $48.20 on L-000048 himself), the consent prompt before Send reminder,
+    a cancelled layaway's status block, the method buttons.
 
   ACTIVE FILE(S):
-    - src/lib/data-export/{spec,server}.ts, src/app/(staff)/settings/data/*
-    - src/components/data-export/ExportJobsPanel.tsx
-    - src/app/(admin)/admin/tenants/{page,content,deleted-stores}.tsx
-    - src/app/(admin)/admin/tenants/[id]/{page,content,actions}.tsx
-    - src/lib/admin/{tenant-list,tenants-server}.ts
-    - src/app/(staff)/pos/live/{actions,content}.tsx, src/lib/comms/dispatch.ts
-    - patches/0199-0202
+    - src/app/(staff)/pos/layaways/[id]/{page,content,actions}.tsx
+    - src/lib/pos/layaway-detail.ts (+ .test.ts)
+    - src/components/pos/{CancelLayawayDialog,VoidLayawayPaymentDialog,LayawayPaymentDialog}.tsx
+    - src/lib/search/global-search.ts, src/components/layout/GlobalSearch.tsx
+    - patches/0203-0205
 
   RESUME POINT:
-    Nothing is half-built. Before any live test: the TEST shop is
-    SOFT-DELETED (Eddy disabled it himself, then asked to soft-delete all
-    disabled stores) - restore it from Admin > Tenants > Deleted and press
-    Enable store on its page (or ask Eddy where tests should run now; never
-    test in the real shop). Then: one live-sale "Send text" (tick the
-    buyer's yes) and the Session 98 split-payment tries (New sale Cash +
-    Zelle + Card machine, layaway Split with rest on the reader, repair
-    pickup split, Pay together split, receipt shows "Zelle #ref", close
-    counts Zelle under Transfer). Then the cutover follow-ups (OPEN 1).
+    Nothing is half-built. Ask Eddy how the new layaway page, the method
+    buttons and the void-reopen on L-000048 went in the shop. Then the
+    customer-record checks he still owes (OPEN 1). Live tests still need a
+    test store (the TEST shop is soft-deleted - OPEN 3).
 
   OPEN / WAITING FOR EDDY:
-    1. Session 97 cutover follow-ups: final xPawn import (any pawn written in
-       xPawn 12/2-12/3 -> late report after checking the LeadsOnline site),
-       xPawn buys since 11/17, buy counter above xPawn's last buy, xPawn's
-       own upload OFF, hold_imported_loan_messages off when ready.
-    2. Where should live tests run now that the TEST shop is soft-deleted?
-       (Restore it, or make a new test store.)
-    3. Data export grows with the shop: 93 s today, Vercel allows 300 s -
-       split the job (tables / files) before a shop gets near that.
-    4. Pawn payments are still single-method (not asked).
-    5. L-000010 + L-000029: two $1.00 "card machine" payments with NO card
+    1. Lightspeed-imported customers to check against Lightspeed: Diosvani
+       Leon (code "Cristina-FK62"), Jose AYALA (code "MARIO-UA54"), and
+       Marta Jimeno Salazar (left as is - may be two last names).
+    2. Layaway page spec open question: Print receipt kept on Active
+       layaways as a secondary button - Eddy may want it gone.
+    3. Where should live tests run now that the TEST shop is soft-deleted?
+    4. Session 97 cutover follow-ups: final xPawn import, xPawn buys since
+       11/17, buy counter above xPawn's last buy, xPawn's own upload OFF,
+       hold_imported_loan_messages off when ready.
+    5. Data export grows with the shop: 93 s today, Vercel allows 300 s.
+    6. L-000010 + L-000029: two $1.00 "card machine" payments with NO card
        charged (Session 96) - void the visit?
-    6. Twilio: Luna Azul's account still on the real shop TEMPORARILY (rule
-       17 OPEN EXCEPTION) - the live-sale texts go out from it.
-    7. Change the secrets readable until 0177 + the Twilio token.
+    7. Twilio: Luna Azul's account still on the real shop TEMPORARILY (rule
+       17 OPEN EXCEPTION). Change the secrets readable until 0177 + the
+       Twilio token. Eddy also saw the LeadsOnline production password in
+       chat this session - a candidate for that list.
     8. RLS write policies on loans / loan_events / inventory_items (rule 1).
-    9. May-June 2026: 19 candidate tickets to look up on the LeadsOnline site
-       before any late report.
-    10. Leftover banned test account 4f53f9d1; auth rate limits per IP (see
-        Session 98).
-    11. scripts/tmp-late/ (untracked) - can be deleted.
-    12. Luna Azul handoff written this session (soft delete on store close)
-        turned out NOT needed - Eddy wanted the export in Sol Pawn instead.
-        Nothing to pass on.
+    9. scripts/tmp-late/ (untracked) - can be deleted.
     The rest is in PENDING.
 
 
@@ -1137,11 +1124,111 @@ sessions are there.)
        Data with 7-day purge) and wrote a handoff for its session; Eddy then
        chose to build the export in Sol Pawn only. Nothing sent to Luna.
 
+--- Session 100 (2026-12-04 -> 2026-12-07) — Role side menu; System tools keys; layaway cancel to store credit + fee permission; void reopens; envelope search; layaway page redesign ---
+
+  867. SETTINGS > ROLES: A ROLE SAYS WHICH SIDE-MENU LINKS IT SEES (0203)
+       Eddy: Blanca must not see System tools. shop_roles.menu_hidden_links
+       (CHECK <= 200); RoleMenuTree on the role editor (roleMenuBlocks,
+       src/lib/nav/role-menu.ts, tested); roleMenuHidden() in
+       permissions/server.ts added to the store's hidden links in the staff
+       layout. Display only (rule 52). Commit d2f89fe.
+
+  868. [REGRESSION] NEW LAYAWAY DOWN PAYMENT NOT SENT TO THE READER
+       Root cause: after Split, "Card" on New sale's layaway popup became a
+       card-machine slip only (and it never reached the reader before
+       either). createLayawayInternal takes down_on_reader: checks reader +
+       Stripe first, opens the layaway with the other tenders, answers
+       reader { layawayId, amount }; the popup charges it through
+       startLayawayPaymentOnReaderAction and always ends on the layaway page.
+       Rule 55. Commit f768f11.
+
+  869. SYSTEM TOOLS PERMISSIONS (CATALOG 4)
+       tools.calculators / tools.game / tools.spot_prices (every staff role)
+       and buys.sell_metal (split off buys.write); Appraisals pages check
+       appraisals.use. Pages, actions and the Sidebar gated. Commit 7cbec12.
+
+  870. EDDY'S ACCOUNT: EMAIL CHECK, LEADSONLINE PASSWORD, RESET LINK
+       Gmail checked for Eddy; the LeadsOnline production API password read
+       from Vault and given to Eddy (it is now in a chat - see OPEN 7); a
+       Supabase recovery link generated for eddydidier@gmail.com (one-off
+       script, deleted). Nothing in the repo.
+
+  871. CANCEL A LAYAWAY TO STORE CREDIT (patches/0204)
+       Eddy: a customer defaulted - "put the money in their customer
+       account". layaway_cancel_to_credit(): fee 0..paid (pre-filled from
+       the terms), credit = paid - fee, a -credit 'store_credit'
+       layaway_payments row (guard: only under app.layaway_to_credit; not a
+       drawer tender) + one store_credit_events row kind 'issue_layaway'
+       (kind / sign CHECKs and the idempotency index extended), layaway
+       cancelled, sale voided + locked (voided_at left empty like the cash
+       cancel - checked, so the drawer never double-counts).
+       cancelLayawayToCreditAction ('pos.layaway_cancel'); third choice in
+       CancelLayawayDialog, offered only with a customer + store credit on.
+       Store credit was already ON at Eddy's Jewelers. Rule 47. b8aff77.
+
+  872. CANCELLATION FEE PERMISSION (CATALOG 5)
+       Eddy: the refund fee could not be edited; managers / owners should.
+       pos.layaway_cancel_fee (manager by default). One fee field for
+       refund / credit / move; without the key it shows the terms' fee
+       locked; cancelFee() in the layaway actions refuses any other amount
+       (fee_not_allowed). Rule 47. Commit 8a42d7e.
+
+  873. HEADER SEARCH BY ENVELOPE NUMBER
+       globalSearchAction: Repairs match tracking_number; POS matches a
+       layaway's envelope (sales + layaways!inner); rows show "Env. ####";
+       "See all" opens the Layaways list (all statuses) when the match came
+       from an envelope. The lists already searched envelopes. 57b4fe2.
+
+  874. VOIDING THE PAYOFF PAYMENT REOPENS THE LAYAWAY (patches/0205)
+       L-000048: a $48.20 cash payment paid it off; the customer changed
+       their mind and the void was refused (completed). layaway_payment_void
+       now accepts a completed layaway and undoes sale_complete(): layaway
+       active, sale open + unlocked (lock off first - the lock trigger
+       refuses completed_at) + completed_at cleared, pieces sold -> held;
+       market_data_sale_trg drops the points on completed -> open. Refused
+       (layaway_reopen_*): consignment accrual, firearm, loyalty earned.
+       Dry run on L-000048 itself (rolled back). Rule 47. 1692b19.
+       Eddy said Lightspeed is no longer used.
+
+  875. LAYAWAY PAGE REDESIGN (Eddy's layaway-detail-page-simplification.md)
+       Status block (left + next due / past due + days late / paid in full /
+       cancelled with where the money went), ONE filled button per status,
+       item card with the stored math (gross, line + sale discount, tax by
+       tax line or flat rate, total), payments = amount / date / method with
+       the down payment marked (time + notes on hover), Terms / Customer
+       link / Text messages folded (<details>), consent asked before Send
+       reminder / Send by text when never asked. Pure logic in
+       src/lib/pos/layaway-detail.ts (layawayStatusView on layawayStanding,
+       layawayItemMath, cancellationSummary, downPaymentId; tested).
+       bare mode on CustomerLinkPanel / MessagesPanel / TransactionMessages,
+       inline EnvelopeNumberEditor. smoke-browser takes SMOKE_LAYAWAY_ID +
+       SMOKE_WIDTH. Print receipt kept on Active (spec's open question).
+       Checkpoint gate removed 4 orphan labels (created, schedulePreview,
+       paymentsHistory, lightspeedReceipt) and the view's unused lightspeed
+       field. Commit 1236d58 + this checkpoint.
+
+  876. CUSTOMER NAME FIXES (DATA, AUDITED)
+       Raquel Navarro (first/last swapped in Lightspeed itself, code
+       Navarro-6J59); Ana Luisa Lopez, Jose Luis Quinones, Maria Jose
+       Ballesteros, Pedro Pablo Salazar (two-word first names split by the
+       Lightspeed layaway import). One audit_log row each.
+
+  877. LAYAWAY PAYMENT METHOD AS BUTTONS
+       LayawayPaymentDialog: the Method dropdown is a row of buttons (Cash,
+       Card, Check, the shop's payment types, Other). This checkpoint.
+
+  878. LANE / SECRETS NOTE
+       All work stayed in Pawn. The LeadsOnline production password was
+       shown in chat (item 870) - add it to the secrets-to-change list.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
+    SESSION 100 FIRST - ask Eddy how the new layaway page, the method
+    buttons and the void-reopen on L-000048 went; the customer-record checks
+    (resume block OPEN 1); where live tests run (OPEN 3).
     SESSION 99 FIRST - restore the TEST shop (Admin > Tenants > Deleted ->
     Restore -> Enable store) or ask Eddy where tests run; then the live
     tries in the resume block (live-sale Send text, Session 98 split

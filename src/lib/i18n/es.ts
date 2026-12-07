@@ -4182,8 +4182,6 @@ export const es: Dictionary = {
       addPayment: 'Agregar pago de apartado',
       addPaymentTitle: 'Pago de apartado',
       submitCreating: 'Abriendo…',
-      paymentsHistory: 'Historial de pagos',
-      schedulePreview: 'Vista previa del calendario',
       itemsHeldHelp:
         'Estos artículos quedan retenidos hasta que el apartado se pague por completo.',
       empty: 'Aún no hay apartados.',
@@ -4195,11 +4193,9 @@ export const es: Dictionary = {
       filtersDefaulted: 'En mora',
       filtersDueSoon: 'Por vencer',
       fromLightspeed: 'Lightspeed',
-      lightspeedReceipt: 'Recibo de Lightspeed {n} · {date}',
       lightspeedShort: 'Lightspeed {n}',
       layawayNumber: 'Apartado',
       nextDue: 'Próximo',
-      created: 'Creado',
       itemsCount: 'Artículos',
     },
     print: {
