@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
+import { createAdminClient } from '@/lib/supabase/admin'
 import {
   CUSTOMER_DOCUMENTS_BUCKET,
   getSignedUrl,
@@ -21,7 +22,7 @@ export default async function CustomerDashboardPage(props: { params: Params }) {
   const { data: customer } = await ctx.supabase
     .from('customers')
     .select(
-      'id, tenant_id, first_name, last_name, photo_url, phone, email, language, is_banned, banned_reason, loyalty_points_balance, created_at',
+      'id, tenant_id, first_name, last_name, photo_url, phone, email, language, is_banned, banned_reason, loyalty_points_balance, store_credit_balance, created_at',
     )
     .eq('id', id)
     .eq('tenant_id', ctx.tenantId)
@@ -38,6 +39,20 @@ export default async function CustomerDashboardPage(props: { params: Params }) {
   const hasPawn = tenant?.has_pawn ?? false
   const hasRepair = tenant?.has_repair ?? false
   const hasRetail = tenant?.has_retail ?? false
+
+  // Store credit (rule 19): the tile shows while the module is on, or while
+  // the customer still holds a balance after it was switched off (a liability
+  // never hides). settings is owner-only through RLS (rule 53): read it with
+  // the service role, after getCtx.
+  const { data: creditSettings, error: creditSettingsError } = await createAdminClient()
+    .from('settings')
+    .select('store_credit_enabled')
+    .eq('tenant_id', customer.tenant_id)
+    .maybeSingle()
+  if (creditSettingsError) throw creditSettingsError
+  const storeCreditBalance = Number(customer.store_credit_balance ?? 0)
+  const showStoreCredit =
+    creditSettings?.store_credit_enabled === true || storeCreditBalance !== 0
 
   const photoSignedUrl = customer.photo_url
     ? await getSignedUrl({
@@ -469,6 +484,7 @@ export default async function CustomerDashboardPage(props: { params: Params }) {
         is_banned: !!customer.is_banned,
         banned_reason: customer.banned_reason,
         loyalty_points_balance: customer.loyalty_points_balance ?? 0,
+        store_credit_balance: showStoreCredit ? storeCreditBalance : null,
         created_at: customer.created_at,
       }}
       gates={{ hasPawn, hasRepair, hasRetail }}

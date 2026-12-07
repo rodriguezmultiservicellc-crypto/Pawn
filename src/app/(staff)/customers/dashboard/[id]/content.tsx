@@ -17,6 +17,7 @@ import {
   TrendUp,
   Warning,
   CalendarBlank,
+  Wallet,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { shortDate } from '@/lib/format/money'
@@ -63,6 +64,8 @@ type CustomerHeader = {
   is_banned: boolean
   banned_reason: string | null
   loyalty_points_balance: number
+  /** Available store credit; null = the module is off and nothing is owed. */
+  store_credit_balance: number | null
   created_at: string
 }
 
@@ -347,6 +350,19 @@ export default function CustomerAnalyticsDashboard({
             icon={<Star size={14} weight="regular" />}
             accent="info"
           />
+
+          {customer.store_credit_balance != null ? (
+            <StatCard
+              label={cd.statStoreCredit}
+              value={customer.store_credit_balance.toLocaleString('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2,
+              })}
+              icon={<Wallet size={14} weight="regular" />}
+              accent={customer.store_credit_balance > 0 ? 'success' : 'neutral'}
+            />
+          ) : null}
         </div>
       </section>
 

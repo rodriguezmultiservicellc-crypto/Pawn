@@ -927,6 +927,7 @@ export const en = {
       statExtensions: 'Extensions',
       statOnTime: 'On-time payoff',
       statLoyalty: 'Loyalty',
+      statStoreCredit: 'Store credit',
       activeAbbrev: 'active',
       pointsAbbrev: 'pts',
       pawnBehaviorTitle: 'Pawn behavior',

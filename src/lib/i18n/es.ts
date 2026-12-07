@@ -919,6 +919,7 @@ export const es: Dictionary = {
       statExtensions: 'Extensiones',
       statOnTime: 'Pagos a tiempo',
       statLoyalty: 'Lealtad',
+      statStoreCredit: 'Crédito de tienda',
       activeAbbrev: 'activos',
       pointsAbbrev: 'pts',
       pawnBehaviorTitle: 'Comportamiento de empeño',
