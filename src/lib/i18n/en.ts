@@ -108,6 +108,7 @@ export const en = {
     nothingHere: 'No {area} match "{q}".',
     seeAll: 'See all in {area}',
     walkIn: 'Walk-in',
+    envelope: 'Env.',
     tabs: {
       pos: 'POS',
       pawns: 'Pawns',

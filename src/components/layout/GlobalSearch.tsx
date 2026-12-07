@@ -202,6 +202,15 @@ export function GlobalSearch() {
   )
 }
 
+/** A layaway's / repair's envelope number on a result row. */
+function Envelope({ value, label }: { value: string; label: string }) {
+  return (
+    <span className="mr-1 rounded-md border border-border px-1.5 py-0.5 font-mono text-xs text-text-secondary">
+      {label} {value}
+    </span>
+  )
+}
+
 /** The matches of one tab, each a link to its record. */
 function Results({ tab, result, onPick }: { tab: Tab; result: GlobalSearchResult; onPick: () => void }) {
   const timeZone = useShopTimeZone()
@@ -243,6 +252,7 @@ function Results({ tab, result, onPick }: { tab: Tab; result: GlobalSearchResult
       <Link key={r.id} href={`/repair/${r.id}`} onClick={onPick} className={row}>
         <span className="min-w-0 truncate">
           <span className="font-mono font-bold text-foreground">{r.ticket_number}</span>{' '}
+          {r.envelope ? <Envelope value={r.envelope} label={ts.envelope} /> : null}
           <span className="text-foreground">{r.customer ?? '—'}</span>{' '}
           <span className="text-text-secondary">· {r.title}</span>
         </span>
@@ -253,11 +263,15 @@ function Results({ tab, result, onPick }: { tab: Tab; result: GlobalSearchResult
       </Link>
     ))
   } else if (tab === 'pos' && result.pos) {
-    seeAll = `/pos/sales?q=${q}`
+    // Sale history does not search envelope numbers; the Layaways list does.
+    const needle = result.query.toLowerCase()
+    const byEnvelope = result.pos.rows.some((s) => s.envelope?.toLowerCase().includes(needle))
+    seeAll = byEnvelope ? `/pos/layaways?q=${q}&status=all` : `/pos/sales?q=${q}`
     body = result.pos.rows.map((s) => (
       <Link key={s.id} href={saleHref(s)} onClick={onPick} className={row}>
         <span className="min-w-0 truncate">
           <span className="font-mono font-bold text-foreground">{s.sale_number}</span>{' '}
+          {s.envelope ? <Envelope value={s.envelope} label={ts.envelope} /> : null}
           <span className="text-foreground">{s.customer ?? ts.walkIn}</span>
         </span>
         <span className="flex shrink-0 items-center gap-3 text-text-secondary">

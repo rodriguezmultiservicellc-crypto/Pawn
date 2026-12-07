@@ -11,8 +11,10 @@
  *              number — customerSearchFilters
  *   pawns      ticket number, OR the customer by name / phone (two queries,
  *              merged, as /pawn does)
- *   repairs    ticket number or title, OR the customer by name / phone
- *   POS        sale number, OR the customer by name / phone
+ *   repairs    ticket number, envelope number or title, OR the customer by
+ *              name / phone
+ *   POS        sale number, a layaway's envelope number, OR the customer by
+ *              name / phone
  *   inventory  inventorySearchFilters (SKU, description, brand, serial, metal,
  *              category, weight…)
  *
@@ -47,6 +49,8 @@ export type SearchPawn = {
 export type SearchRepair = {
   id: string
   ticket_number: string
+  /** Envelope number (patches/0188). */
+  envelope: string | null
   customer: string | null
   title: string
   status: RepairStatus
@@ -56,6 +60,8 @@ export type SearchSale = {
   id: string
   /** Set when the sale is a layaway: it opens the layaway page (saleHref). */
   layaway_id: string | null
+  /** The layaway's envelope number (patches/0181). */
+  envelope: string | null
   sale_number: string
   customer: string | null
   total: number
@@ -167,7 +173,7 @@ export async function globalSearchAction(raw: string): Promise<GlobalSearchResul
   // Repairs ────────────────────────────────────────────────────────────────
   const repairs = (async (): Promise<Area<SearchRepair> | null> => {
     if (!tenant?.has_repair) return null
-    const cols = 'id, ticket_number, title, status, created_at'
+    const cols = 'id, ticket_number, title, status, created_at, tracking_number'
     let byName = supabase
       .from('repair_tickets')
       .select(`${cols}, customers!inner(first_name, last_name)`)
@@ -180,14 +186,15 @@ export async function globalSearchAction(raw: string): Promise<GlobalSearchResul
         .select(`${cols}, customer:customers(first_name, last_name)`)
         .eq('tenant_id', tenantId)
         .is('deleted_at', null)
-        .or(`ticket_number.ilike.${like},title.ilike.${like}`)
+        .or(`ticket_number.ilike.${like},tracking_number.ilike.${like},title.ilike.${like}`)
         .order('created_at', { ascending: false })
         .limit(FETCH),
       nameFilters.length ? byName.order('created_at', { ascending: false }).limit(FETCH) : Promise.resolve({ data: [] }),
     ])
-    const row = (r: { id: string; ticket_number: string | null; title: string; status: string; created_at: string }, c: Person) => ({
+    const row = (r: { id: string; ticket_number: string | null; title: string; status: string; created_at: string; tracking_number: string | null }, c: Person) => ({
       id: r.id,
       ticket_number: r.ticket_number ?? '',
+      envelope: r.tracking_number,
       customer: personName(c),
       title: r.title,
       status: r.status as RepairStatus,
@@ -202,14 +209,14 @@ export async function globalSearchAction(raw: string): Promise<GlobalSearchResul
   // POS (sales) ────────────────────────────────────────────────────────────
   const pos = (async (): Promise<Area<SearchSale> | null> => {
     if (!tenant?.has_retail) return null
-    const cols = 'id, sale_number, total, status, created_at, layaways(id)'
+    const cols = 'id, sale_number, total, status, created_at, layaways(id, tracking_number)'
     let byName = supabase
       .from('sales')
       .select(`${cols}, customers!inner(first_name, last_name)`)
       .eq('tenant_id', tenantId)
       .is('deleted_at', null)
     for (const f of nameFilters) byName = byName.or(f, { referencedTable: 'customers' })
-    const [a, b] = await Promise.all([
+    const [a, b, e] = await Promise.all([
       supabase
         .from('sales')
         .select(`${cols}, customer:customers(first_name, last_name)`)
@@ -219,19 +226,38 @@ export async function globalSearchAction(raw: string): Promise<GlobalSearchResul
         .order('created_at', { ascending: false })
         .limit(FETCH),
       nameFilters.length ? byName.order('created_at', { ascending: false }).limit(FETCH) : Promise.resolve({ data: [] }),
+      // A layaway's envelope number (patches/0181).
+      supabase
+        .from('sales')
+        .select('id, sale_number, total, status, created_at, layaways!inner(id, tracking_number), customer:customers(first_name, last_name)')
+        .eq('tenant_id', tenantId)
+        .is('deleted_at', null)
+        .ilike('layaways.tracking_number', like)
+        .order('created_at', { ascending: false })
+        .limit(FETCH),
     ])
-    const row = (s: { id: string; sale_number: string | null; total: number | string; status: string; created_at: string; layaways: { id: string } | Array<{ id: string }> | null }, c: Person) => ({
-      id: s.id,
-      layaway_id: layawayIdOf(s.layaways),
-      sale_number: s.sale_number ?? '',
-      customer: personName(c),
-      total: Number(s.total),
-      status: s.status as SaleStatus,
-      created_at: s.created_at,
-    })
-    return merge(
-      (a.data ?? []).map((s) => row(s, s.customer)),
-      ((b.data ?? []) as Array<Parameters<typeof row>[0] & { customers: Person }>).map((s) => row(s, s.customers)),
+    type Lay = { id: string; tracking_number: string | null }
+    const row = (s: { id: string; sale_number: string | null; total: number | string; status: string; created_at: string; layaways: Lay | Lay[] | null }, c: Person) => {
+      const lay = Array.isArray(s.layaways) ? (s.layaways[0] ?? null) : s.layaways
+      return {
+        id: s.id,
+        layaway_id: layawayIdOf(s.layaways),
+        envelope: lay?.tracking_number ?? null,
+        sale_number: s.sale_number ?? '',
+        customer: personName(c),
+        total: Number(s.total),
+        status: s.status as SaleStatus,
+        created_at: s.created_at,
+      }
+    }
+    return area(
+      mergeNewest(
+        mergeNewest(
+          (e.data ?? []).map((s) => row(s, s.customer)),
+          (a.data ?? []).map((s) => row(s, s.customer)),
+        ),
+        ((b.data ?? []) as Array<Parameters<typeof row>[0] & { customers: Person }>).map((s) => row(s, s.customers)),
+      ),
     )
   })()
 

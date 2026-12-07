@@ -103,6 +103,7 @@ export const es: Dictionary = {
     nothingHere: 'Ningún resultado en {area} para "{q}".',
     seeAll: 'Ver todo en {area}',
     walkIn: 'Sin cliente',
+    envelope: 'Sobre',
     tabs: {
       pos: 'POS',
       pawns: 'Empeños',
