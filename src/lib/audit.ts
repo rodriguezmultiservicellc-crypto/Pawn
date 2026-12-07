@@ -66,6 +66,7 @@ export type AuditAction =
   | 'approve_qa'
   | 'return_from_qa'
   | 'add_note'
+  | 'remove_note'
   // Text consent + per-transaction message stop (patches/0142)
   | 'text_consent_set'
   | 'auto_messages_stop'

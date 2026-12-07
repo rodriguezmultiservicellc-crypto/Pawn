@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 5
+export const CATALOG_VERSION = 6
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -114,6 +114,10 @@ export const PERMISSIONS = {
   'customers.merge': any('customers', M), // CUSTOMER_MERGE_ROLES
   'customers.delete': any('customers', M), // DELETE_ROLES (customers)
   'customers.text_consent': any('customers', MCT), // TEXT_CONSENT_ROLES
+  // Staff notes on a layaway / pawn ticket / sale (patches/0206; Eddy,
+  // 2026-12-07): write one, and remove one (anyone's).
+  'customers.record_notes': { group: 'customers', defaults: MC, grant: 'any', since: 6 },
+  'customers.record_notes_remove': { group: 'customers', defaults: M, grant: 'any', since: 6 },
   // ── Inventory ──
   'inventory.transfer': any('inventory', MC), // TRANSFER_ROLES, transfers STAFF_ROLES
   'inventory.receiving': any('inventory', M), // RECEIVING_ROLES

@@ -4,6 +4,7 @@ import { signItemPhotos } from '@/lib/inventory/photos-server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { withoutVoidedLayawaySalePayments } from '@/lib/pos/layaway-sale-payments-server'
 import { loadPaymentTypes, paymentTypeNames } from '@/lib/pos/payment-types-server'
+import { RecordNotes } from '@/components/notes/RecordNotes'
 import SaleDetailContent, {
   type SaleDetailItem,
   type SaleDetailPayment,
@@ -312,15 +313,19 @@ export default async function SaleDetailPage(props: { params: Params }) {
   }
 
   return (
-    <SaleDetailContent
-      sale={view}
-      items={items}
-      payments={payments}
-      layawayId={layawayId}
-      loyalty={loyalty}
-      storeCredit={storeCredit}
-      canConfirmCard={ctx.can('pos.confirm_card')}
-      paymentTypes={await loadPaymentTypes(sale.tenant_id, { activeOnly: true })}
-    />
+    <div className="space-y-5">
+      <SaleDetailContent
+        sale={view}
+        items={items}
+        payments={payments}
+        layawayId={layawayId}
+        loyalty={loyalty}
+        storeCredit={storeCredit}
+        canConfirmCard={ctx.can('pos.confirm_card')}
+        paymentTypes={await loadPaymentTypes(sale.tenant_id, { activeOnly: true })}
+      />
+      {/* Staff notes (patches/0206). */}
+      <RecordNotes tenantId={sale.tenant_id} kind="sale" recordId={sale.id} userId={ctx.userId} can={ctx.can} />
+    </div>
   )
 }

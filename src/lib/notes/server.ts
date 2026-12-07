@@ -1,0 +1,62 @@
+import 'server-only'
+import { createAdminClient } from '@/lib/supabase/admin'
+
+/**
+ * Staff notes on a layaway, a pawn ticket or a sale (patches/0206). The
+ * table has RLS on with NO policy: every read and write here is the service
+ * role, AFTER the caller checked the permission and the shop.
+ */
+
+export type RecordKind = 'layaway' | 'loan' | 'sale'
+export const RECORD_KINDS: ReadonlyArray<RecordKind> = ['layaway', 'loan', 'sale']
+
+export type RecordNote = {
+  id: string
+  body: string
+  created_at: string
+  created_by: string | null
+  author: string | null
+}
+
+/** The record's notes, newest first, without removed ones. */
+export async function loadRecordNotes(tenantId: string, kind: RecordKind, recordId: string): Promise<RecordNote[]> {
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('record_notes')
+    .select('id, body, created_at, created_by')
+    .eq('tenant_id', tenantId)
+    .eq('record_kind', kind)
+    .eq('record_id', recordId)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: false })
+  if (error) {
+    console.error('[record-notes] load', error.message)
+    return []
+  }
+  const ids = [...new Set((data ?? []).map((n) => n.created_by).filter((x): x is string => !!x))]
+  const { data: people } = ids.length
+    ? await admin.from('profiles').select('id, full_name, username, email').in('id', ids)
+    : { data: [] }
+  const name = new Map((people ?? []).map((p) => [p.id, p.full_name || p.username || p.email || null]))
+  return (data ?? []).map((n) => ({ ...n, author: n.created_by ? name.get(n.created_by) ?? null : null }))
+}
+
+/** The record exists, in this shop, and is not deleted. */
+export async function recordInShop(tenantId: string, kind: RecordKind, recordId: string): Promise<boolean> {
+  const admin = createAdminClient()
+  const table = kind === 'layaway' ? 'layaways' : kind === 'loan' ? 'loans' : 'sales'
+  const { data, error } = await admin
+    .from(table)
+    .select('id')
+    .eq('id', recordId)
+    .eq('tenant_id', tenantId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (error) throw new Error(`record_lookup_failed: ${error.message}`)
+  return !!data
+}
+
+/** Where the record's page lives (revalidated after a change). */
+export function recordPath(kind: RecordKind, recordId: string): string {
+  return kind === 'layaway' ? `/pos/layaways/${recordId}` : kind === 'loan' ? `/pawn/${recordId}` : `/pos/sales/${recordId}`
+}

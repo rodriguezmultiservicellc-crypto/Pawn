@@ -183,6 +183,7 @@ export default function PawnLoanDetail({
   envelopeChoices,
   customerLink,
   messages,
+  notes,
   firearms,
   policeHold,
   policeHoldActive = false,
@@ -213,6 +214,8 @@ export default function PawnLoanDetail({
   customerLink: string | null
   /** The Messages panel (TransactionMessages, rendered by the page). */
   messages?: React.ReactNode
+  /** Staff notes (RecordNotes, patches/0206). */
+  notes?: React.ReactNode
   /** The ticket's firearms on the gun log + Release (FirearmReleaseCard, patches/0153). */
   firearms?: React.ReactNode
   /** The Police hold panel (PoliceHoldCard, patches/0157). */
@@ -483,6 +486,7 @@ export default function PawnLoanDetail({
           />
           {firearms ? <div className="mt-6">{firearms}</div> : null}
           {policeHold ? <div className="mt-6">{policeHold}</div> : null}
+          {notes ? <div className="mt-6">{notes}</div> : null}
           {messages ? <div className="mt-6">{messages}</div> : null}
         </div>
       </div>

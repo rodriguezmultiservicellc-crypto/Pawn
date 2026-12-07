@@ -21,6 +21,7 @@ import { allPhotoPaths } from '@/lib/uploads/intake-photos'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { pawnTrackingUrl } from '@/lib/pawn/public-link'
 import { TransactionMessages } from '@/components/comms/TransactionMessages'
+import { RecordNotes } from '@/components/notes/RecordNotes'
 import { FirearmReleaseCard } from '@/components/ffl/FirearmPanels'
 import { PoliceHoldCard } from '@/components/pawn/PoliceHoldCard'
 import { counterReaderView } from '@/lib/pos/reader-server'
@@ -270,6 +271,7 @@ export default async function PawnLoanDetailPage(props: {
           can={ctx.can}
         />
       }
+      notes={<RecordNotes tenantId={ctx.tenantId} kind="loan" recordId={loan.id} userId={ctx.userId} can={ctx.can} />}
       firearms={<FirearmReleaseCard tenantId={ctx.tenantId} loanId={loan.id} loanStatus={loan.status} />}
       policeHold={<PoliceHoldCard tenantId={ctx.tenantId} loanId={loan.id} loanStatus={loan.status} canHold={ctx.can('pawn.police_hold')} canRelease={ctx.can('pawn.police_release')} />}
       policeHoldActive={(await activePoliceHolds(ctx.tenantId, loan.id)).length > 0}

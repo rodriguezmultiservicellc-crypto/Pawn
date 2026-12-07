@@ -123,7 +123,10 @@ export default function LayawayDetailContent({
   consent,
   hasPhone,
   messagesPanel,
+  notesPanel,
 }: {
+  /** Staff notes (patches/0206, server component). */
+  notesPanel?: ReactNode
   /** 'pos.layaway_cancel_fee': may change the cancellation fee. */
   canEditFee?: boolean
   /** The customer's other active layaways (patches/0193: move payments on cancel). */
@@ -388,6 +391,9 @@ export default function LayawayDetailContent({
           </ul>
         )}
       </section>
+
+      {/* Staff notes (patches/0206) */}
+      {notesPanel}
 
       {/* 5. Folded rows */}
       <section className="divide-y divide-border rounded-xl border border-border bg-card">

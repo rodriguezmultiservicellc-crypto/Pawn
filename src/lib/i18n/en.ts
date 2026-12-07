@@ -10074,6 +10074,25 @@ export const en = {
     },
   },
   // Envelope numbers on repair tickets and layaways (patches/0181, 0188).
+  // Staff notes on a layaway / pawn ticket / sale (patches/0206).
+  recordNotes: {
+    title: 'Notes',
+    count: 'Notes · {n}',
+    placeholder: 'Write a note for the staff…',
+    add: 'Add note',
+    adding: 'Saving…',
+    empty: 'No notes yet.',
+    remove: 'Remove',
+    removeConfirm: 'Remove this note? It stays in the audit log.',
+    unknownAuthor: 'Staff',
+    internal: 'Staff only. The customer never sees these.',
+    errors: {
+      validation_failed: 'Write the note first (up to 2,000 characters).',
+      not_found: 'This record was not found.',
+      not_allowed: 'You can only remove your own notes.',
+      generic: 'The note could not be saved. Try again.',
+    },
+  },
   envelope: {
     label: 'Envelope #',
     hint: 'The number on the envelope the pieces go in.',
@@ -10143,6 +10162,8 @@ export const en = {
       'customers.merge': 'Merge customers',
       'customers.delete': 'Delete and restore customers',
       'customers.text_consent': 'Record text-message consent',
+      'customers.record_notes': 'Write notes on layaways, pawn tickets and sales',
+      'customers.record_notes_remove': 'Remove notes (anyone’s)',
       'inventory.transfer': 'Transfer stock between stores',
       'inventory.receiving': 'Receiving and vendor bills',
       'inventory.count': 'Count stock',

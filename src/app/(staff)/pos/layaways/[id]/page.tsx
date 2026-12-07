@@ -16,6 +16,7 @@ import { counterReaderView } from '@/lib/pos/reader-server'
 import { loadPaymentTypes, paymentTypeNames } from '@/lib/pos/payment-types-server'
 import { isStoreCreditEnabled } from '@/lib/store-credit/events'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
+import { RecordNotes } from '@/components/notes/RecordNotes'
 import { cancellationSummary, downPaymentId, lastPaymentAt, layawayItemMath, layawayStatusView } from '@/lib/pos/layaway-detail'
 import type {
   LayawayScheduleKind,
@@ -274,6 +275,7 @@ export default async function LayawayDetailPage(props: {
       downPaymentId={downId}
       consent={consent}
       hasPhone={!!c?.phone}
+      notesPanel={<RecordNotes tenantId={ctx.tenantId} kind="layaway" recordId={lay.id} userId={ctx.userId} can={ctx.can} />}
       messagesPanel={
         <TransactionMessages
           tenantId={ctx.tenantId}

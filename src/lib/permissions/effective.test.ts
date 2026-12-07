@@ -77,6 +77,14 @@ describe('effectivePermissions', () => {
     expect(grantable('pos.layaway_cancel_fee', 'pawn_clerk')).toBe(true)
   })
 
+  it('record notes reach a role saved before (catalog 6)', () => {
+    const clerk = roleKeys('pawn_clerk', { base_role: 'pawn_clerk', permissions: ['pos.sell'], catalog_version: 5 })
+    expect(clerk.has('customers.record_notes')).toBe(true)
+    expect(clerk.has('customers.record_notes_remove')).toBe(false)
+    const mgr = roleKeys('manager', { base_role: 'manager', permissions: [], catalog_version: 5 })
+    expect(mgr.has('customers.record_notes_remove')).toBe(true)
+  })
+
   it('Stripe deposits start with the owner only (catalog 2)', () => {
     for (const base of BASE_ROLES) expect(effectivePermissions({ role: base, stored: null, extras: [] }).has('reports.stripe')).toBe(false)
     expect(grantable('reports.stripe', 'pawn_clerk')).toBe(true)
