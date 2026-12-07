@@ -31,7 +31,7 @@ import { EnvelopeNumberEditor } from '@/components/envelope/EnvelopeNumberEditor
 import { CancelLayawayDialog } from '@/components/pos/CancelLayawayDialog'
 import { SendReminderDialog } from '@/components/comms/SendReminderDialog'
 import { manualSendAction } from '@/app/(staff)/settings/communications/actions'
-import { addLayawayPaymentAction, cancelLayawayAction, moveLayawayPaymentsAction, startLayawayPaymentOnReaderAction } from './actions'
+import { addLayawayPaymentAction, cancelLayawayAction, cancelLayawayToCreditAction, moveLayawayPaymentsAction, startLayawayPaymentOnReaderAction } from './actions'
 import { paymentMethodLabel } from '@/lib/pos/payment-method-label'
 import { shopDateTime } from '@/lib/format/datetime'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
@@ -113,9 +113,12 @@ export default function LayawayDetailContent({
   counterReader = { reader: null, testMode: false },
   paymentTypes = [],
   otherLayaways = [],
+  canCredit = false,
 }: {
   /** The customer's other active layaways (patches/0193: move payments on cancel). */
   otherLayaways?: Array<{ id: string; number: string; balance: number }>
+  /** Cancel → store credit is offered (patches/0204): a customer + the module on. */
+  canCredit?: boolean
   /** The shop's card reader, for Add payment (patches/0184). */
   counterReader?: { reader: { label: string | null } | null; testMode: boolean }
   /** The shop's active payment types (patches/0196). */
@@ -521,6 +524,15 @@ export default function LayawayDetailContent({
             if (r.ok) router.push(`/pos/layaways/${r.toLayawayId}`)
             return r.ok ? { ok: true } : { error: r.error }
           }}
+          onCredit={
+            canCredit
+              ? async (fd) => {
+                  const r = await cancelLayawayToCreditAction(fd)
+                  if (r.ok) router.refresh()
+                  return r.ok ? { ok: true } : { error: r.error }
+                }
+              : undefined
+          }
         />
       ) : null}
       <PhotoViewer

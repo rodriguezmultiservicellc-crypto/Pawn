@@ -4120,12 +4120,19 @@ export const es: Dictionary = {
         overNote: 'El otro apartado debe menos que esto: solo se pasa su saldo y el resto se devuelve en efectivo.',
         submit: 'Cancelar y pasar',
         openOther: 'Abrir el otro apartado',
+        credit: 'Ponerlo como crédito de tienda',
+        credited: 'A crédito de tienda',
+        creditHelp: 'El cliente lo conserva como crédito de tienda para usarlo al pagar. No sale efectivo de la caja.',
+        creditSubmit: 'Cancelar y dar crédito',
         errors: {
           move_bad_fee: 'El cargo debe estar entre $0 y lo que se pagó.',
           move_other_customer: 'Los dos apartados deben ser del mismo cliente.',
           move_same_layaway: 'Escoge otro apartado.',
           layaway_not_active: 'Los dos apartados deben estar activos.',
           move_failed: 'No se pudieron pasar los pagos. No se cambió nada.',
+          store_credit_disabled: 'El crédito de tienda está apagado en esta tienda (Ajustes → Crédito de tienda).',
+          store_credit_no_customer: 'Este apartado no tiene cliente al que darle el crédito.',
+          credit_failed: 'No se pudo cancelar a crédito de tienda. No se cambió nada.',
         },
       },
       addPayment: 'Agregar pago de apartado',
@@ -7614,6 +7621,7 @@ export const es: Dictionary = {
       adjust_manual: 'Ajuste',
       merge_in: 'Traspasado desde un duplicado fusionado',
       merge_out: 'Traspasado al cliente fusionado',
+      issue_layaway: 'Apartado cancelado a crédito de tienda',
     },
 
     panel: {

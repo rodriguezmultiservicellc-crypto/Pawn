@@ -813,6 +813,8 @@ export type StoreCreditEventKind =
   /** Customer merge compensating pair (patches/0091). */
   | 'merge_in'
   | 'merge_out'
+  /** A cancelled layaway's payments, less the fee (patches/0204). */
+  | 'issue_layaway'
 
 export type LoyaltyEventKind =
   | 'earn_sale'

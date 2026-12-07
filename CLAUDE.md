@@ -1062,6 +1062,17 @@ Never kill node processes by image name — always by PID.
       on layaway_payments AND sale_payments), and never voided
       (`payment_moved_not_voidable`). Preview math: `planLayawayMove`
       (`src/lib/pos/layaway-move.ts`, tested).
+    - **Cancel a layaway to STORE CREDIT** (patches/0204; Eddy, 2026-12-07: a
+      customer defaulted). ONLY `layaway_cancel_to_credit()` (Cancel → "Put it
+      on store credit", `cancelLayawayToCreditAction`, 'pos.layaway_cancel';
+      offered only with a customer and `store_credit_enabled`): fee 0 … paid
+      (pre-filled from the terms, the clerk may change it), credit = paid −
+      fee, ALL to the customer. A −credit `layaway_payments` row with method
+      `'store_credit'` (no drawer tender; written only under the flag
+      `app.layaway_to_credit`) + ONE `store_credit_events` row, kind
+      `'issue_layaway'`, source 'layaway' / the layaway id (in the
+      idempotency index — one credit per layaway). Layaway cancelled, sale
+      voided + locked, `voided_at` left empty, like the cash cancel.
     - **Thermal receipts print each payment's date** (shop's day,
       `shopDate`) and are sized for 42.5 columns
       (`THERMAL_FONT_COLUMNS_EM`) so column 40 is never cut on the printer.

@@ -393,6 +393,56 @@ export async function cancelLayawayAction(
   return { ok: true }
 }
 
+// ── Cancel and put the payments on store credit (patches/0204) ─────────────
+
+export type CreditLayawayResult =
+  | { ok: true; customerId: string; fee: number; credit: number; balance: number }
+  | { ok: false; error: string }
+
+/**
+ * The customer defaulted (or does not want the layaway): cancel it and put
+ * what they paid, less a fee, on THEIR store credit — one transaction
+ * (layaway_cancel_to_credit): the ledger row moves the balance (rule 19), no
+ * cash leaves the drawer. 'pos.layaway_cancel'.
+ */
+export async function cancelLayawayToCreditAction(formData: FormData): Promise<CreditLayawayResult> {
+  const parsed = layawayCancelSchema.safeParse({
+    layaway_id: formData.get('layaway_id'),
+    reason: formData.get('reason'),
+    restock_items: formData.get('restock_items'),
+  })
+  const feeText = String(formData.get('fee') ?? '').trim()
+  const fee = feeText === '' ? NaN : Number(feeText)
+  if (!parsed.success || !Number.isFinite(fee)) return { ok: false, error: 'validation_failed' }
+  const v = parsed.data
+
+  const { lay } = await resolveLayawayScope(v.layaway_id)
+  if (lay.status !== 'active') return { ok: false, error: 'wrong_status' }
+  const { userId } = await requirePermission(lay.tenant_id, 'pos.layaway_cancel')
+
+  // Guard first, service role second (rule 10). The function checks again:
+  // active, has a customer, store credit on, fee 0 … paid.
+  const { data, error } = await createAdminClient().rpc('layaway_cancel_to_credit', {
+    p_tenant_id: lay.tenant_id,
+    p_user_id: userId,
+    p_layaway_id: lay.id,
+    p_fee: r2(fee),
+    p_reason: v.reason,
+    p_restock: v.restock_items,
+  })
+  if (error) {
+    const m = /(store_credit_disabled|store_credit_no_customer|move_bad_fee|layaway_not_active|layaway_not_found)/.exec(error.message)
+    if (!m) console.error('[layaway.cancel_to_credit]', error.message)
+    return { ok: false, error: m ? m[1] : 'credit_failed' }
+  }
+  const r = data as { fee: number; credit: number; balance: number; customer_id: string }
+
+  revalidatePath(`/pos/layaways/${lay.id}`)
+  revalidatePath('/pos/layaways')
+  revalidatePath(`/customers/${r.customer_id}`)
+  return { ok: true, customerId: r.customer_id, fee: toMoney(r.fee), credit: toMoney(r.credit), balance: toMoney(r.balance) }
+}
+
 // ── Cancel and move the payments to another layaway (patches/0193) ─────────
 
 export type MoveLayawayResult =

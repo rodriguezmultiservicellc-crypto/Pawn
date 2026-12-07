@@ -4127,12 +4127,19 @@ export const en = {
         overNote: 'The other layaway owes less than this: only its balance is moved, the rest is refunded in cash.',
         submit: 'Cancel and move',
         openOther: 'Open the other layaway',
+        credit: 'Put it on store credit',
+        credited: 'To store credit',
+        creditHelp: 'The customer keeps this as store credit to spend at checkout. No cash leaves the drawer.',
+        creditSubmit: 'Cancel and give store credit',
         errors: {
           move_bad_fee: 'The fee must be between $0 and what was paid.',
           move_other_customer: 'Both layaways must belong to the same customer.',
           move_same_layaway: 'Pick a different layaway.',
           layaway_not_active: 'Both layaways must be active.',
           move_failed: 'Could not move the payments. Nothing was changed.',
+          store_credit_disabled: 'Store credit is turned off for this shop (Settings → Store credit).',
+          store_credit_no_customer: 'This layaway has no customer to give the credit to.',
+          credit_failed: 'Could not cancel to store credit. Nothing was changed.',
         },
       },
       addPayment: 'Add layaway payment',
@@ -7619,6 +7626,7 @@ export const en = {
       adjust_manual: 'Adjustment',
       merge_in: 'Moved in from a merged duplicate',
       merge_out: 'Moved to the merged customer',
+      issue_layaway: 'Cancelled layaway to store credit',
     },
 
     panel: {

@@ -20,6 +20,7 @@ export function CancelLayawayDialog({
   onSubmit,
   otherLayaways = [],
   onMove,
+  onCredit,
 }: {
   layawayId: string
   paidTotal: number
@@ -29,6 +30,8 @@ export function CancelLayawayDialog({
   /** The same customer's other active layaways. */
   otherLayaways?: Array<{ id: string; number: string; balance: number }>
   onMove?: (formData: FormData) => Promise<{ error?: string; ok?: boolean }>
+  /** Put paid − fee on the customer's store credit (patches/0204). */
+  onCredit?: (formData: FormData) => Promise<{ error?: string; ok?: boolean }>
 }) {
   const { t } = useI18n()
   const tl = t.pos.layaway
@@ -38,7 +41,11 @@ export function CancelLayawayDialog({
   const [reason, setReason] = useState<string>('')
   const [restock, setRestock] = useState<boolean>(true)
   const canMove = !!onMove && otherLayaways.length > 0
-  const [mode, setMode] = useState<'refund' | 'move'>('refund')
+  const canCredit = !!onCredit
+  const modes = (['refund', 'credit', 'move'] as const).filter(
+    (m) => m === 'refund' || (m === 'move' ? canMove : canCredit),
+  )
+  const [mode, setMode] = useState<'refund' | 'move' | 'credit'>('refund')
   const [targetId, setTargetId] = useState<string>(otherLayaways[0]?.id ?? '')
   const [feeText, setFeeText] = useState<string>(defaultCancelFee(paidTotal, cancellationFeePct).toFixed(2))
 
@@ -50,6 +57,9 @@ export function CancelLayawayDialog({
 
   const target = otherLayaways.find((o) => o.id === targetId) ?? null
   const movePlan = planLayawayMove({ paid: paidTotal, fee: Number(feeText), targetBalance: target?.balance ?? 0 })
+  // Store credit takes everything left after the fee: the same plan with no
+  // ceiling from another layaway.
+  const creditPlan = planLayawayMove({ paid: paidTotal, fee: Number(feeText), targetBalance: paidTotal })
 
   function submit() {
     setError(null)
@@ -57,18 +67,22 @@ export function CancelLayawayDialog({
     fd.set('layaway_id', layawayId)
     fd.set('reason', reason)
     fd.set('restock_items', restock ? 'on' : '')
-    if (mode === 'move') {
-      fd.set('to_layaway_id', targetId)
-      fd.set('fee', feeText)
-    }
+    if (mode === 'move') fd.set('to_layaway_id', targetId)
+    if (mode === 'move' || mode === 'credit') fd.set('fee', feeText)
     startTransition(async () => {
-      const res = mode === 'move' && onMove ? await onMove(fd) : await onSubmit(fd)
+      const res =
+        mode === 'move' && onMove ? await onMove(fd)
+        : mode === 'credit' && onCredit ? await onCredit(fd)
+        : await onSubmit(fd)
       if (res.error) setError((tm.errors as Record<string, string>)[res.error] ?? res.error)
       else onClose()
     })
   }
 
-  const moveReady = mode !== 'move' || (movePlan.ok && !!target)
+  const moveReady =
+    mode === 'move' ? movePlan.ok && !!target
+    : mode === 'credit' ? creditPlan.ok
+    : true
 
   return (
     <Modal title={tl.cancel} onClose={onClose}>
@@ -98,11 +112,11 @@ export function CancelLayawayDialog({
           {tl.cancelRestockItems}
         </label>
 
-        {canMove ? (
+        {modes.length > 1 ? (
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium text-foreground">{tm.what}</legend>
             <div className="flex flex-wrap gap-2">
-              {(['refund', 'move'] as const).map((m) => (
+              {modes.map((m) => (
                 <label
                   key={m}
                   className={`inline-flex h-10 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${
@@ -110,7 +124,7 @@ export function CancelLayawayDialog({
                   }`}
                 >
                   <input type="radio" name="cancel-mode" value={m} checked={mode === m} onChange={() => setMode(m)} className="sr-only" />
-                  {m === 'refund' ? tm.refund : tm.move}
+                  {m === 'refund' ? tm.refund : m === 'credit' ? tm.credit : tm.move}
                 </label>
               ))}
             </div>
@@ -160,6 +174,34 @@ export function CancelLayawayDialog({
               </div>
             ) : null}
           </div>
+        ) : mode === 'credit' ? (
+          <div className="space-y-3">
+            <label className="block space-y-1">
+              <span className="text-sm font-medium text-foreground">{tm.fee}</span>
+              <input
+                type="number"
+                step="0.01"
+                min={0}
+                max={paidTotal}
+                inputMode="decimal"
+                value={feeText}
+                onChange={(e) => setFeeText(e.target.value)}
+                className="block w-40 rounded-xl border-2 border-border bg-background px-3 py-2 text-right font-mono text-sm text-foreground outline-none focus:border-blue"
+              />
+              <span className="block text-xs text-muted">
+                {creditPlan.ok ? tm.feeHelp : tm.errors.move_bad_fee}
+              </span>
+            </label>
+            {creditPlan.ok ? (
+              <div className="rounded-md border border-border bg-background/40 p-3 text-sm">
+                <div className="grid grid-cols-2 gap-3">
+                  <Figure label={tm.fee} value={creditPlan.fee} />
+                  <Figure label={tm.credited} value={creditPlan.moved} />
+                </div>
+                <p className="mt-2 text-xs text-muted">{tm.creditHelp}</p>
+              </div>
+            ) : null}
+          </div>
         ) : (
           <div className="rounded-md border border-border bg-background/40 p-3 text-sm">
             <div className="grid grid-cols-2 gap-3">
@@ -185,7 +227,7 @@ export function CancelLayawayDialog({
           className="inline-flex items-center gap-1 rounded-md border border-danger/30 bg-danger/5 px-4 py-2 text-sm font-medium text-danger hover:bg-danger/10 disabled:opacity-50"
         >
           {mode === 'move' ? <ArrowsLeftRight size={14} weight="bold" /> : <Prohibit size={14} weight="bold" />}
-          {mode === 'move' ? tm.submit : tl.cancel}
+          {mode === 'move' ? tm.submit : mode === 'credit' ? tm.creditSubmit : tl.cancel}
         </button>
       </Footer>
     </Modal>

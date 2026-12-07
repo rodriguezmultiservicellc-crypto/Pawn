@@ -15,6 +15,7 @@ import { livePublicToken } from '@/lib/pawn/public-link-server'
 import { layawayTrackingUrl } from '@/lib/pos/layaway-public'
 import { counterReaderView } from '@/lib/pos/reader-server'
 import { loadPaymentTypes, paymentTypeNames } from '@/lib/pos/payment-types-server'
+import { isStoreCreditEnabled } from '@/lib/store-credit/events'
 import type {
   LayawayScheduleKind,
   LayawayStatus,
@@ -166,6 +167,12 @@ export default async function LayawayDetailPage(props: {
     balance: Math.max(0, Math.round((Number(o.total_due) - Number(o.paid_total)) * 100) / 100),
   }))
 
+  // Cancel → store credit (patches/0204): only with a customer and the module
+  // on. `settings` is owner-only through RLS (rule 53): read with the service
+  // role, this shop's row only.
+  const canCredit =
+    lay.status === 'active' && !!lay.customer_id && (await isStoreCreditEnabled(createAdminClient(), lay.tenant_id))
+
   const c = (lay as unknown as {
     customer: {
       id: string
@@ -205,7 +212,7 @@ export default async function LayawayDetailPage(props: {
 
   return (
     <div className="space-y-6">
-      <LayawayDetailContent layaway={view} items={items} payments={payments} canVoid={canVoid} customerLink={customerLink} autoPrint={autoPrint} counterReader={await counterReaderView(ctx.tenantId)} otherLayaways={otherLayaways} paymentTypes={await loadPaymentTypes(ctx.tenantId, { activeOnly: true })} />
+      <LayawayDetailContent layaway={view} items={items} payments={payments} canVoid={canVoid} customerLink={customerLink} autoPrint={autoPrint} counterReader={await counterReaderView(ctx.tenantId)} otherLayaways={otherLayaways} canCredit={canCredit} paymentTypes={await loadPaymentTypes(ctx.tenantId, { activeOnly: true })} />
       <TransactionMessages
         tenantId={ctx.tenantId}
         target={{ kind: 'layaway', id: lay.id }}
