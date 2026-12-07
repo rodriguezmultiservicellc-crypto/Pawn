@@ -505,7 +505,7 @@ export default function LayawayDetailContent({
         />
       ) : null}
       {voiding ? (
-        <VoidLayawayPaymentDialog payment={voiding} onClose={() => setVoiding(null)} />
+        <VoidLayawayPaymentDialog payment={voiding} reopens={layaway.status === 'completed'} onClose={() => setVoiding(null)} />
       ) : null}
       {groupPrint ? (
         <ReceiptFormatDialog

@@ -7,8 +7,10 @@
  * Not voidable: a reversal (or a cancellation refund — any negative row), a
  * payment already voided, an imported (Lightspeed) payment, an online
  * payment (refund it in Stripe), money MOVED from another layaway
- * (patches/0193: never voided — the move cancelled that layaway), or anything on a layaway that is no longer
- * active. Needs 'pos.layaway_void_payment' (patches/0191).
+ * (patches/0193: never voided — the move cancelled that layaway), or anything
+ * on a CANCELLED layaway. A paid-off (completed) layaway is voidable: the void
+ * reopens it (patches/0205) — the caller passes `layawayActive` true for it.
+ * Needs 'pos.layaway_void_payment' (patches/0191).
  */
 
 export type VoidablePaymentInput = {

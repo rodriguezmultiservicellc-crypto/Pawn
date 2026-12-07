@@ -108,7 +108,8 @@ export default async function LayawayDetailPage(props: {
       online: !!(p.stripe_session_id || p.stripe_payment_intent_id),
       moved: p.payment_method === 'layaway_credit',
     })),
-    lay.status === 'active',
+    // A paid-off layaway too: the void reopens it (patches/0205).
+    lay.status === 'active' || lay.status === 'completed',
   )
   const groupIds = [...new Set((payRows ?? []).map((p) => p.payment_group_id).filter((g): g is string => !!g))]
   const { data: siblings } = groupIds.length

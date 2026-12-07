@@ -1017,7 +1017,13 @@ Never kill node processes by image name — always by PID.
     visit. Not mirrored in `sale_payments`: `loadDrawerCash` counts a negative
     cash layaway row as cash out on the day of the void (rule 24). Refused:
     already voided, a reversal, imported (Lightspeed), online (refund in
-    Stripe), a layaway no longer active (return the sale instead). Owner /
+    Stripe), a CANCELLED layaway. **A paid-off layaway REOPENS** (patches/0205;
+    Eddy, 2026-12-07: the customer changed their mind): the void undoes
+    `sale_complete()` in the same transaction — layaway active, sale open +
+    unlocked + completed_at cleared, pieces sold → held, its market-data
+    points removed (trigger). Refused then when completion set off something
+    a void can't take back: a consignment accrual, a firearm, loyalty earned
+    (`layaway_reopen_*`) — return the sale instead. Owner /
     chain_admin / manager with a reason (`voidLayawayPaymentAction`,
     `LAYAWAY_VOID_ROLES`, `paymentVoidStates` in
     `src/lib/pos/layaway-payment-void.ts`). Moves no card money. A reprinted

@@ -236,6 +236,10 @@ const VOID_ERRORS = [
   'payment_online_refund_in_stripe',
   'payment_already_voided',
   'layaway_not_active',
+  // A paid-off layaway reopens on a void (patches/0205), except:
+  'layaway_reopen_consignment',
+  'layaway_reopen_firearm',
+  'layaway_reopen_loyalty',
 ] as const
 export type LayawayVoidError = (typeof VOID_ERRORS)[number] | 'validation_failed' | 'generic'
 

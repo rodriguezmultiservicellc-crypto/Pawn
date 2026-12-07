@@ -17,9 +17,12 @@ import { Modal, Footer } from './Modal'
 export function VoidLayawayPaymentDialog({
   payment,
   onClose,
+  reopens = false,
 }: {
   payment: LayawayDetailPayment
   onClose: () => void
+  /** The layaway is paid off: the void reopens it (patches/0205). */
+  reopens?: boolean
 }) {
   const { t } = useI18n()
   const tl = t.pos.layaway
@@ -50,6 +53,9 @@ export function VoidLayawayPaymentDialog({
         {new Date(payment.occurred_at).toLocaleString()}
       </p>
       <p className="mb-3 text-sm text-muted">{tl.voidHelp}</p>
+      {reopens ? (
+        <p className="mb-3 rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-foreground">{tl.voidReopens}</p>
+      ) : null}
       {error ? (
         <div role="alert" className="mb-3 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {error}
