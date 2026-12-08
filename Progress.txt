@@ -60,46 +60,45 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 101 (2026-12-07 ~15:15 -> ~16:40 ET), items 879-882.
+  Last session:   Session 102 (2026-12-08 ~10:00 -> ~11:40 ET), items 883-888.
   Context budget: high (start fresh).
-  Last worked on: card reader screen picture (from the Luna Azul session's
-                  handoff), after the staff Notes section.
+  Last worked on: New sale payment: Charge popup, Card reader button, and a
+                  card charge that does not go through closing back to the cart.
 
-  WHAT SESSION 101 SHIPPED (details: history log items 879-882):
-    - Notes section on layaways, pawn tickets, sales AND repair tickets
-      (patches/0206-0207, record_notes, append-only). Permissions catalog 6:
-      customers.record_notes (manager + clerk + tech), customers.record_notes_remove
-      (manager); anyone removes their own. CLAUDE.md rule 58. On a pawn
-      ticket Notes sits above Police hold; on a repair ticket it replaced
-      the old one-line note field (Activity timeline keeps old notes).
-    - Settings > Card reader > Reader screen: the owner's picture on the
-      reader while idle (Stripe splash screen), WisePOS E + S700 sizes, on
-      the ONE reader configuration shared with tips. CLAUDE.md rule 21.
-    - Session 100's checkpoint (method buttons) reached production with
-      these pushes.
-    Migrations 0206-0207 APPLIED (dry runs rolled back). No RLS policy
-    touched (record_notes: RLS on, no policy). main == feature/sol-pawn-brief.
+  WHAT SESSION 102 SHIPPED (details: history log items 883-888):
+    - Customer page (/customers/<id>) in Luna Azul's layout: tabs (Personal,
+      Identification, Preferences & notes, Documents, Pawns, Repairs, Sales,
+      Layaways) + Quick info and Activity cards. Commit 4711950.
+    - Customer dashboard: Store credit tile. Commit c91bdab.
+    - New sale: the Cash / Card / Split buttons are gone; Charge opens
+      SaleChargeDialog (like the layaway payment popup). Commit af395f0.
+    - New sale: Card reader button beside Save as layaway, sends the whole
+      total straight to the terminal (CardChargeDialog autoStart). bdf759a.
+    - A reader charge that is cancelled / declined with nothing paid
+      withdraws the sale (void, pieces back) and stays on New sale with the
+      same cart (withdrawUnpaidReaderSaleAction). Commit a0f63f8.
+    No migration, no RLS change. main == feature/sol-pawn-brief.
 
-  HOW IT WAS VERIFIED: tsc, eslint, vitest (1,817) before each push; guard
-    trigger dry run (edit / delete / second removal refused); local smoke
-    (read-only) of layaway / pawn / sale pages with the Notes section -
-    clean. NOT tried live: adding / removing a note, the repair page (no
-    repair ticket at Eddy's Jewelers for the smoke), the reader screen
-    picture (Eddy's WisePOS E is the only reader - his first send is the
-    test), plus everything listed NOT tried in Session 100.
+  HOW IT WAS VERIFIED: tsc, eslint, vitest (1,817) before each push; local
+    smoke: customer pages, POS pages, and the new read-only "POS charge
+    popup" step (cash $100 shows the change, Split view, Cancel) - clean.
+    NOT tried live: a real sale through the popup (cash / card / Zelle /
+    split), the Card reader button, the cancel -> withdraw path (never sent
+    to Eddy's real terminal), saving the customer form from each tab.
 
   ACTIVE FILE(S):
-    - src/components/notes/{RecordNotes,RecordNotesPanel}.tsx
-    - src/lib/notes/server.ts, src/app/(staff)/record-notes-actions.ts
-    - src/app/(staff)/settings/card-reader/{ReaderScreenCard.tsx,actions.ts}
-    - src/lib/stripe/{http,terminal}.ts, src/lib/pos/reader-screen-image.ts
-    - patches/0206-0207
+    - src/components/pos/{Cart,SaleChargeDialog,CardChargeDialog}.tsx
+    - src/app/(staff)/pos/sales/new/{form.tsx,reader-actions.ts}
+    - src/app/(staff)/customers/[id]/{page,content}.tsx
+    - src/components/customers/CustomerFormFields.tsx
 
   RESUME POINT:
-    Nothing is half-built. Ask Eddy how the reader screen picture worked on
-    the WisePOS E (if Stripe refused it, the card shows Stripe's message -
-    fix from that), and how notes / the new layaway page / the void-reopen
-    on L-000048 went. Then the customer-record checks (OPEN 1).
+    Nothing is half-built. Ask Eddy how the New sale changes went live:
+    a sale through Charge (cash with change, Zelle), the Card reader button,
+    and a cancel on the reader (should close and keep the cart). Sale
+    59019393-4935-4437-865c-6f5141f2b406 is an open unpaid sale from his
+    cancel BEFORE the fix - he voids it on its page. Then Session 101's
+    questions (reader screen picture, notes) and OPEN 1.
 
   OPEN / WAITING FOR EDDY:
     1. Lightspeed-imported customers to check against Lightspeed: Diosvani
@@ -1256,11 +1255,61 @@ sessions are there.)
        stopped by PID after checking its command line. Restart the dev
        server rather than trusting a long-running one.
 
+--- Session 102 (2026-12-08) — Customer page tabs; store credit tile; New sale Charge popup + Card reader button ---
+
+  883. CUSTOMER PAGE IN LUNA AZUL'S LAYOUT
+       /customers/<id>: header (photo, name, customer since, Customer
+       dashboard / Merge / Delete), tabs on the left with counts (head counts
+       in page.tsx, gated by has_pawn / has_repair / has_retail), Quick info +
+       Activity cards on the right. The form stays ONE form: CustomerFormFields
+       takes an optional tab (sections hidden, never unmounted;
+       customerFieldTab sends a server field error to its tab;
+       onInvalidCapture opens a required field's tab). New customer / Quick
+       add unchanged. Commit 4711950.
+
+  884. STORE CREDIT TILE ON THE CUSTOMER DASHBOARD
+       Shown while store_credit_enabled OR a balance remains (settings read
+       with the admin client, rule 53). Commit c91bdab.
+
+  885. NEW SALE: CHARGE OPENS A PAYMENT POPUP (Eddy: "like the layaway")
+       SaleChargeDialog (src/components/pos/): One payment (Cash + cash
+       received / change, Card, Check, shop types, Other) or Split payment
+       (TenderSplitPanel). Books through the existing paths only: exact cash
+       -> 'cash'; Card -> CardChargeDialog; anything else -> one-row tenders
+       ('split', planTenders gives the change). Always the full total (part =
+       layaway). Tender column + TenderButton + pos.sale.tender* keys removed;
+       banner completedBannerPaid for a non-cash, non-card sale. Smoke step
+       "POS charge popup" added (read-only). Commit af395f0.
+
+  886. NEW SALE: CARD READER BUTTON BESIDE SAVE AS LAYAWAY
+       Whole total straight to the reader: CardChargeDialog readerOnly +
+       autoStart (useRef guard: once per dialog, never two charges). Shown
+       only with a paired reader. Commit bdf759a.
+
+  887. [BUG] CANCELLED READER CHARGE SENT THE CLERK TO THE SALE PAGE
+       Root cause: startReaderChargeAction writes the sale BEFORE the charge;
+       a cancel left it open and the dialog's close opened it. Fix:
+       withdrawUnpaidReaderSaleAction (reader-actions.ts, pos.sell): only the
+       clerk's own open sale < 1 h old, paid_total 0, every payment a FAILED
+       card -> voided (reason "Card not taken at the counter"), pieces back
+       to available, audit sale_void. CardChargeDialog onNotPaid runs it once
+       the phase is canceled and closes; refused (e.g. split with cash
+       booked) -> the old "open the sale" button. Commit a0f63f8.
+
+  888. SMOKE SCRIPT ENCODING TRAP
+       PowerShell Get-Content / Set-Content re-encoded smoke-browser.mjs
+       (BOM + mangled "—", "·", box characters). Restored from git and edited
+       with the Edit tool. Never rewrite a UTF-8 source file with PowerShell
+       5.1 Set-Content.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
+    SESSION 102 FIRST - ask Eddy how New sale went live (Charge popup, Card
+    reader button, cancel on the reader closes back to the cart); he voids
+    the open sale 59019393 left from his test; then the Session 101 asks.
     SESSION 101 FIRST - ask Eddy how the reader screen picture went on the
     WisePOS E, and how notes / the layaway page / the L-000048 void went;
     then the customer-record checks (resume block OPEN 1).
