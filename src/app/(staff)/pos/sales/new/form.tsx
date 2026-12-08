@@ -18,7 +18,7 @@ import type { InventoryPickRow } from '@/components/pos/AddInventoryItemDialog'
 import type { QuickSaleButton, QuickSaleLayout } from '@/lib/pos/quick-sale'
 import type { CardSlip } from '@/components/pos/CardSlipFields'
 import { createSaleAction } from './actions'
-import { startReaderChargeAction } from './reader-actions'
+import { startReaderChargeAction, withdrawUnpaidReaderSaleAction } from './reader-actions'
 import { formatMoney } from '@/lib/format/money'
 import type { LayawayTerm } from '@/lib/pos/layaway-terms'
 import { computeCartTotals, taxModeFor, type ShopTax, type TaxExemption } from '@/lib/pos/sales-tax'
@@ -357,6 +357,13 @@ export default function NewSaleForm({
           router.refresh()
         }}
         onOpenSale={(saleId) => router.push(`/pos/sales/${saleId}`)}
+        // The card did not go through and nothing was paid: the sale is
+        // withdrawn and the clerk stays here with the same cart.
+        onReaderNotPaid={async (saleId) => {
+          const r = await withdrawUnpaidReaderSaleAction(saleId)
+          if (r.ok) router.refresh()
+          return r.ok
+        }}
       />
 
       {printFor ? (

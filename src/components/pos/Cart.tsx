@@ -72,8 +72,11 @@ export function Cart({
   onStartReaderCharge,
   onReaderApproved,
   onOpenSale,
+  onReaderNotPaid,
   paymentTypes = [],
 }: {
+  /** The reader charge did not go through: withdraw the unpaid sale (true = done). */
+  onReaderNotPaid?: (saleId: string) => Promise<boolean>
   /** The shop's active payment types (patches/0196), offered in Split. */
   paymentTypes?: PaymentType[]
   inventory: InventoryPickRow[]
@@ -929,6 +932,7 @@ export function Cart({
           reader={reader}
           readerOnly
           testMode={stripeTestMode}
+          onNotPaid={onReaderNotPaid}
           onCancel={() => setSplitOnReader(null)}
           onRecord={() => undefined}
           onStartReader={() =>
@@ -955,6 +959,7 @@ export function Cart({
           readerOnly
           autoStart
           testMode={stripeTestMode}
+          onNotPaid={onReaderNotPaid}
           onCancel={() => setReaderNow(false)}
           onRecord={() => undefined}
           onStartReader={() =>
@@ -979,6 +984,7 @@ export function Cart({
           busy={busy}
           reader={onStartReaderCharge ? reader : null}
           testMode={stripeTestMode}
+          onNotPaid={onReaderNotPaid}
           onCancel={() => setCardAsk(false)}
           onRecord={(slip) => {
             setCardAsk(false)

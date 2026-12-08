@@ -56,7 +56,12 @@ export function CardChargeDialog({
   onCancel,
   readerOnly = false,
   autoStart = false,
+  onNotPaid,
 }: {
+  /** The charge did not go through: withdraw the unpaid sale. true = done,
+   *  the dialog closes (onCancel) and the clerk stays on New sale; false =
+   *  money is on it, the "open the sale" button stays. */
+  onNotPaid?: (saleId: string) => Promise<boolean>
   /** Send the charge to the reader as soon as the dialog opens (New sale's
    *  "Card reader" button, Eddy 2026-12-08). Once per dialog. */
   autoStart?: boolean
@@ -145,6 +150,18 @@ export function CardChargeDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
   }, [])
 
+  // Not paid → withdraw the sale and close, once (Eddy, 2026-12-08).
+  const [withdrawing, setWithdrawing] = useState(false)
+  const withdrawTried = useRef(false)
+  useEffect(() => {
+    if (phase.k !== 'canceled' || !charge || !onNotPaid || withdrawTried.current) return
+    withdrawTried.current = true
+    setWithdrawing(true)
+    void onNotPaid(charge.saleId)
+      .catch(() => false)
+      .then((ok) => (ok ? onCancel() : setWithdrawing(false)))
+  }, [phase, charge, onNotPaid, onCancel])
+
   const retry = async () => {
     if (!charge?.paymentId) return
     setError(null)
@@ -172,7 +189,7 @@ export function CardChargeDialog({
   // Closing after the charge started cancels it first; never leave it hanging.
   const close = () => {
     if (phase.k === 'waiting' || phase.k === 'timeout' || phase.k === 'declined') void cancelCharge()
-    else if (phase.k === 'canceled' && charge) onOpenSale(charge.saleId)
+    else if (phase.k === 'canceled' && charge && !withdrawing) onOpenSale(charge.saleId)
     else if (phase.k === 'idle') onCancel()
   }
 
@@ -233,7 +250,7 @@ export function CardChargeDialog({
         </form>
       ) : (
         <div>
-          <ReaderStatus phase={phase} readerName={readerName} saleNumber={charge?.saleNumber ?? null} />
+          <ReaderStatus phase={withdrawing ? { k: 'canceling' } : phase} readerName={readerName} saleNumber={charge?.saleNumber ?? null} />
           <Footer>
             {phase.k === 'idle' ? (
               <>
@@ -298,7 +315,7 @@ export function CardChargeDialog({
               </>
             ) : null}
 
-            {phase.k === 'canceled' && charge ? (
+            {phase.k === 'canceled' && charge && !withdrawing ? (
               <button
                 type="button"
                 autoFocus

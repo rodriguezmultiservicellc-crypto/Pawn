@@ -248,6 +248,105 @@ export async function cancelReaderChargeAction(paymentId: string): Promise<{ ok:
   return { ok: true, saleId: p.sale_id }
 }
 
+/**
+ * The card did not go through (cancelled, declined, never reached the
+ * reader) on a sale THIS clerk just rang at the counter, and no money is on
+ * it: withdraw it — void it and put its pieces back — so the clerk stays on
+ * New sale with the cart as it was (Eddy, 2026-12-08: "it should just close
+ * if the transaction didn't go through and stay on the new sale screen").
+ *
+ * Refused (the clerk is sent to the sale page as before) when anything was
+ * paid on it (a split's other tenders), a card charge is still pending, the
+ * sale is not open, or someone else rang it / it is older than an hour.
+ * 'pos.sell' is enough: this undoes the clerk's own unpaid click, it is not a
+ * void of a real sale (that stays 'pos.void_sale', on the sale page).
+ */
+export async function withdrawUnpaidReaderSaleAction(saleId: string): Promise<{ ok: boolean; error?: string }> {
+  if (!UUID.test(saleId)) return { ok: false, error: 'generic' }
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  const { data: sale } = await ctx.supabase
+    .from('sales')
+    .select('id, tenant_id, status, paid_total, created_by, created_at, legacy_ref')
+    .eq('id', saleId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (!sale) return { ok: false, error: 'generic' }
+  const { userId } = await requirePermission(sale.tenant_id, 'pos.sell')
+  const ageMs = Date.now() - new Date(sale.created_at).getTime()
+  if (
+    sale.status !== 'open' ||
+    sale.legacy_ref !== null ||
+    Number(sale.paid_total) !== 0 ||
+    sale.created_by !== userId ||
+    !(ageMs >= 0 && ageMs < 60 * 60 * 1000)
+  ) {
+    return { ok: false, error: 'saleChanged' }
+  }
+
+  const admin = createAdminClient()
+  // No live money on it: every payment row must be a card that failed.
+  const { data: pays, error: payErr } = await admin
+    .from('sale_payments')
+    .select('id, payment_method, card_present_status')
+    .eq('sale_id', sale.id)
+    .eq('tenant_id', sale.tenant_id)
+    .is('deleted_at', null)
+  if (payErr) return { ok: false, error: 'generic' }
+  if ((pays ?? []).some((p) => p.payment_method !== 'card' || p.card_present_status !== 'failed')) {
+    return { ok: false, error: 'saleChanged' }
+  }
+
+  const { data: voided, error: upErr } = await admin
+    .from('sales')
+    .update({
+      status: 'voided',
+      is_locked: true,
+      updated_by: userId,
+      void_reason: 'Card not taken at the counter — sale withdrawn',
+      voided_at: new Date().toISOString(),
+      voided_by: userId,
+    })
+    .eq('id', sale.id)
+    .eq('tenant_id', sale.tenant_id)
+    .eq('status', 'open')
+    .eq('paid_total', 0)
+    .select('id')
+  if (upErr) {
+    console.error('[pos.reader] withdraw failed', sale.id, upErr.message)
+    return { ok: false, error: 'generic' }
+  }
+  if ((voided ?? []).length === 0) return { ok: false, error: 'saleChanged' }
+
+  // Its pieces back on the shelf (as voidSaleAction does).
+  const { data: items } = await admin
+    .from('sale_items')
+    .select('inventory_item_id')
+    .eq('sale_id', sale.id)
+    .is('deleted_at', null)
+  for (const it of items ?? []) {
+    if (!it.inventory_item_id) continue
+    await admin
+      .from('inventory_items')
+      .update({ status: 'available', updated_by: userId })
+      .eq('id', it.inventory_item_id)
+      .eq('tenant_id', sale.tenant_id)
+      .in('status', ['sold', 'held'])
+  }
+
+  await logAudit({
+    tenantId: sale.tenant_id,
+    userId,
+    action: 'sale_void',
+    tableName: 'sales',
+    recordId: sale.id,
+    changes: { reason: 'reader_not_paid_withdrawn', at: 'counter' },
+  })
+  revalidatePath('/pos/sales')
+  revalidatePath('/sessions')
+  return { ok: true }
+}
+
 /** TEST MODE ONLY — a simulated reader taps a test card. Refused on a live key. */
 export async function simulateReaderTapAction(paymentId: string): Promise<{ ok: boolean; error?: string }> {
   const p = await readerPayment(paymentId)
