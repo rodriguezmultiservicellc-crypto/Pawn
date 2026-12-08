@@ -60,10 +60,17 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 102 (2026-12-08 ~10:00 -> ~11:40 ET), items 883-888.
+  Last session:   Session 103 (2026-12-08 ~11:40 -> ~15:50 ET), items 889-891.
   Context budget: high (start fresh).
-  Last worked on: New sale payment: Charge popup, Card reader button, and a
-                  card charge that does not go through closing back to the cart.
+  Last worked on: header product name by modules (done, live 330fdb8).
+
+  WHAT SESSION 103 SHIPPED (items 889-891):
+    - Stale tabs: /api/version + UpdateWatcher reload an old build (b5049a2).
+    - Void reason optional: shop switch (patches/0208, APPLIED) + permission
+      settings.void_without_reason; rule 59 (4b84476, hub tile 7163a8f).
+    - Header name: Sol Pawn / Sol Jewelry Repair / Sol Jewelry Suite / Sol
+      Jewelry (5770541, 330fdb8).
+    RESUME POINT for 103: nothing half-built; see PENDING IMMEDIATE.
 
   WHAT SESSION 102 SHIPPED (details: history log items 883-888):
     - Customer page (/customers/<id>) in Luna Azul's layout: tabs (Personal,
@@ -1302,11 +1309,45 @@ sessions are there.)
        with the Edit tool. Never rewrite a UTF-8 source file with PowerShell
        5.1 Set-Content.
 
+--- Session 103 (2026-12-08) — Stale tabs reload; void reason optional; header name by modules ---
+
+  889. [BUG] "THE CANCEL FIX DIDN'T WORK" = THE COUNTER TAB WAS ON AN OLD BUILD
+       Root cause: Vercel skew protection pins an open tab (server actions
+       included) to the deployment it loaded; the counter's tab was on the
+       11:18 build. Found with `npx vercel logs -p pawn -j` (deploymentId per
+       request). Fix: /api/version (VERCEL_GIT_COMMIT_SHA) + UpdateWatcher in
+       the staff layout: compares NEXT_PUBLIC_APP_VERSION (next.config env)
+       every 5 min / on focus; stale -> banner "Reload now" and a full reload
+       on the next page change. Commit b5049a2.
+
+  890. VOIDS: THE REASON CAN BE OPTIONAL (Eddy: shop switch + who may skip)
+       patches/0208 settings.void_reason_required (default TRUE, APPLIED).
+       Permission settings.void_without_reason (catalog 7, grant manager,
+       owner / chain_admin always). src/lib/voids/ (reason.ts, reason-server.ts
+       fillVoidReason / voidReasonOptionalAt, context.tsx VoidReasonProvider +
+       useVoidReasonOptional). Every void / cancel / delete dialog + action
+       follows it; empty reason -> "No reason given" so DB checks still pass;
+       deletes keep deleted_reason NULL. Settings > General card
+       (VoidReasonCard) + its own Settings hub tile ("Voids need a reason").
+       CLAUDE.md rule 59. Commits 4b84476, 7163a8f. Eddy: "found it, works".
+
+  891. HEADER PRODUCT NAME FOLLOWS THE MODULES
+       productNameFor (src/lib/branding/product-name.ts, tested): pawn only
+       "Sol Pawn", repair only "Sol Jewelry Repair", all three "Sol Jewelry
+       Suite", any other mix "Sol Jewelry" (Eddy). Staff header only - tab
+       title, sign-in and documents still say Sol Pawn. Commits 5770541,
+       330fdb8 (live).
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
+    SESSION 103 FIRST - Eddy reloads the counter once (UpdateWatcher), then
+    retries a reader cancel (should close back to the cart); voids S-000064
+    (f539558d, open unpaid from the pre-fix test); tries a void with the
+    "Voids need a reason" switch off. Ask if the tab title / sign-in /
+    documents should follow the header name too.
     SESSION 102 FIRST - ask Eddy how New sale went live (Charge popup, Card
     reader button, cancel on the reader closes back to the cart); he voids
     the open sale 59019393 left from his test; then the Session 101 asks.
