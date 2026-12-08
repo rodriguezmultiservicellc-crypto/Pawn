@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { I18nProvider } from '@/lib/i18n/context'
 import { PermissionsProvider } from '@/lib/permissions/context'
 import { VoidReasonProvider } from '@/lib/voids/context'
+import { productNameFor } from '@/lib/branding/product-name'
 import { ShopTimeZoneProvider } from '@/lib/format/shop-time-context'
 import { isLanguage } from '@/lib/i18n/config'
 import {
@@ -155,7 +156,7 @@ export default async function StaffLayout({
                   href="/dashboard"
                   className="hidden shrink-0 font-display text-xl font-bold text-navy sm:inline"
                 >
-                  Sol Pawn
+                  {productNameFor(modules)}
                 </Link>
                 <span className="hidden text-muted sm:inline">·</span>
                 <TenantSwitcher
