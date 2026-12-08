@@ -25,6 +25,7 @@ import {
   Wrench,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { WeighDialog } from '@/components/repair/WeighDialog'
 import { daysBetween } from '@/lib/pawn/math'
 import { partsCogs, repairProfit } from '@/lib/repair/billing'
 import { fmtGramsChange, gramsChange, sameKarat } from '@/lib/repair/item-weights'
@@ -224,6 +225,8 @@ type DialogKind =
   | 'recordPickup'
   | 'markAbandoned'
   | 'void'
+  /** The technician weighs the items in before Claim & start (rule 35). */
+  | 'weighIn'
   | null
 
 /** Small uppercase label; text-secondary passes 4.5:1 at 12px, muted does not. */
@@ -471,7 +474,11 @@ export default function RepairTicketDetail({
     claim: {
       label: ta.claimTicket,
       icon: <Play size={16} weight="bold" />,
-      run: () => runSimple(claimTicketAction),
+      // Not weighed in yet: the weigh-in first, then the claim runs by itself.
+      run: () =>
+        lineItems.length > 0 && lineItems.some((li) => li.received_at == null)
+          ? setDialog('weighIn')
+          : runSimple(claimTicketAction),
       can: canClaim,
     },
     sendToQa: {
@@ -870,6 +877,15 @@ export default function RepairTicketDetail({
           initialAmount={ticket.quote_amount}
           onClose={() => setDialog(null)}
           onSubmit={(fd) => passThrough(fd, setQuoteAction)}
+        />
+      ) : null}
+      {dialog === 'weighIn' ? (
+        <WeighDialog
+          mode="receive"
+          job={{ id: ticket.id, items: lineItems }}
+          materials={[]}
+          onClose={() => setDialog(null)}
+          onDone={() => runSimple(claimTicketAction)}
         />
       ) : null}
       {dialog === 'collectDeposit' ? (
@@ -1404,6 +1420,8 @@ function readableError(
       return t.repair.errors.timerNotFound
     case 'notAuthorized':
       return t.repair.errors.notAuthorized
+    case 'receipt_required':
+      return t.repair.myJobs.confirmFirst
     default:
       return err
   }
