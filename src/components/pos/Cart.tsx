@@ -18,7 +18,7 @@ import {
 import { addQuickSale, matchKey, nextUnit, unitsLeft, unlinkedLine, type QuickSaleButton, type QuickSaleLayout, type QuickUnit } from '@/lib/pos/quick-sale'
 import { Footer, Modal } from './Modal'
 import { CardChargeDialog, type ReaderApproved } from './CardChargeDialog'
-import { TenderSplitPanel, tenderPlan, tendersJson, tendersReady, type TenderRow } from './TenderSplitPanel'
+import { SaleChargeDialog } from './SaleChargeDialog'
 import type { PaymentType } from '@/lib/pos/payment-types'
 import type { StartReaderResult } from '@/app/(staff)/pos/sales/new/reader-actions'
 import type { CardSlip } from './CardSlipFields'
@@ -44,7 +44,6 @@ export type CartLineState = {
   quick_sale_id?: string | null
 }
 
-type Tender = 'cash' | 'card' | 'split'
 type DiscMode = 'amt' | 'pct'
 
 // "Ledger" layout, drawn with the locked design tokens. Every control is at
@@ -150,13 +149,10 @@ export function Cart({
   const [showCustomerModal, setShowCustomerModal] = useState(false)
   const [notes, setNotes] = useState<string>('')
   const [showNote, setShowNote] = useState(false)
-  const [tender, setTender] = useState<Tender>('cash')
-  // Charge → Card: ask for the card machine slip before saving the sale.
+  // Charge → the payment popup (Eddy, 2026-12-08: like the layaway's).
+  const [chargeAsk, setChargeAsk] = useState(false)
+  // Charge → Card: the reader, or the card machine slip, before saving the sale.
   const [cardAsk, setCardAsk] = useState(false)
-  // Charge → Split (patches/0196): the tenders, then (maybe) the reader for the rest.
-  const [splitAsk, setSplitAsk] = useState(false)
-  const [splitRows, setSplitRows] = useState<TenderRow[]>([])
-  const [splitReader, setSplitReader] = useState(false)
   // The reader's share of a split: what it charges and the tenders before it.
   const [splitOnReader, setSplitOnReader] = useState<{ amount: number; json: string } | null>(null)
   const [scanQ, setScanQ] = useState<string>('')
@@ -705,7 +701,7 @@ export function Cart({
       </div>
 
       {/* ── Checkout bar ───────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 rounded-lg border border-foreground bg-card md:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_minmax(340px,1.4fr)_auto_minmax(240px,1fr)]">
+      <div className="grid grid-cols-1 rounded-lg border border-foreground bg-card md:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_minmax(340px,1.4fr)_minmax(240px,1fr)]">
         {/* a. Customer */}
         <div className="space-y-2 border-border p-4">
           <div className={LABEL}>{ts.customer}</div>
@@ -864,18 +860,8 @@ export function Cart({
           ) : null}
         </div>
 
-        {/* c. Tender */}
-        <div className="space-y-2 border-t border-border p-4 xl:border-l xl:border-t-0">
-          <div className={LABEL}>{ts.tender}</div>
-          <div role="radiogroup" aria-label={ts.tender} className="inline-flex overflow-hidden rounded-md border border-foreground">
-            <TenderButton label={ts.tenderCash} active={tender === 'cash'} onClick={() => setTender('cash')} />
-            <TenderButton label={ts.tenderCard} active={tender === 'card'} onClick={() => setTender('card')} />
-            <TenderButton label={ts.tenderSplit} active={tender === 'split'} onClick={() => setTender('split')} />
-          </div>
-        </div>
-
-        {/* d. Total + actions */}
-        <div className="space-y-2 border-t border-border p-4 md:border-l xl:border-t-0">
+        {/* c. Total + actions. How it is paid is chosen in the Charge popup. */}
+        <div className="space-y-2 border-t border-border p-4 md:col-span-2 xl:col-span-1 xl:border-l xl:border-t-0">
           <div className={LABEL}>{ts.totalDue}</div>
           <div className="font-mono text-[40px] font-bold leading-none tabular-nums text-foreground">
             {fmtMoney(totals.total)}
@@ -883,11 +869,7 @@ export function Cart({
           <button
             type="button"
             disabled={!canSubmit}
-            onClick={() => {
-              if (tender === 'card') setCardAsk(true)
-              else if (tender === 'split') setSplitAsk(true)
-              else onSubmitSale(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, 'cash')
-            }}
+            onClick={() => setChargeAsk(true)}
             className={`flex h-14 w-full items-center justify-center rounded-md bg-gold text-[17px] font-bold text-navy transition-colors hover:bg-gold-2 disabled:cursor-not-allowed disabled:opacity-45 ${FOCUS}`}
           >
             {ts.charge.replace('{amount}', fmtMoney(totals.total))}
@@ -905,42 +887,22 @@ export function Cart({
         </div>
       </div>
 
-      {splitAsk ? (
-        <Modal title={t.tenders.splitTitle.replace('{total}', fmtMoney(totals.total))} onClose={() => setSplitAsk(false)} size="lg">
-          <TenderSplitPanel
-            due={totals.total}
-            types={paymentTypes}
-            rows={splitRows}
-            onChange={setSplitRows}
-            readerAvailable={!!reader && !!onStartReaderCharge}
-            restOnReader={splitReader}
-            onRestOnReader={setSplitReader}
-            disabled={busy}
-          />
-          <Footer>
-            <button type="button" onClick={() => setSplitAsk(false)} className={`${OUTLINE_BTN} text-foreground`}>
-              {t.common.cancel}
-            </button>
-            <button
-              type="button"
-              disabled={busy || !tendersReady(totals.total, splitRows, splitReader)}
-              onClick={() => {
-                const json = tendersJson(splitRows)
-                const plan = splitRows.length ? tenderPlan(totals.total, splitRows) : null
-                const rest = plan ? (plan.ok ? plan.remaining : 0) : totals.total
-                setSplitAsk(false)
-                if (splitReader && rest > 0) {
-                  setSplitOnReader({ amount: rest, json })
-                  return
-                }
-                onSubmitSale(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, 'split', undefined, json)
-              }}
-              className="inline-flex h-11 items-center rounded-md bg-gold px-5 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-45"
-            >
-              {t.tenders.complete}
-            </button>
-          </Footer>
-        </Modal>
+      {chargeAsk ? (
+        <SaleChargeDialog
+          total={totals.total}
+          busy={busy}
+          paymentTypes={paymentTypes}
+          readerAvailable={!!reader && !!onStartReaderCharge}
+          onCancel={() => setChargeAsk(false)}
+          onChoose={(c) => {
+            setChargeAsk(false)
+            if (c.kind === 'card') setCardAsk(true)
+            else if (c.kind === 'tenders_then_reader') setSplitOnReader({ amount: c.rest, json: c.json })
+            else if (c.kind === 'tenders')
+              onSubmitSale(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, 'split', undefined, c.json)
+            else onSubmitSale(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, 'cash')
+          }}
+        />
       ) : null}
 
       {splitOnReader ? (
@@ -1095,36 +1057,6 @@ export function Cart({
         />
       ) : null}
     </div>
-  )
-}
-
-function TenderButton({
-  label,
-  active,
-  disabled,
-  title,
-  onClick,
-}: {
-  label: string
-  active: boolean
-  disabled?: boolean
-  title?: string
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={active}
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-      className={`h-11 min-w-[72px] border-l border-foreground px-4 text-sm font-bold first:border-l-0 ${
-        active ? 'bg-foreground text-white' : 'bg-card text-foreground hover:bg-background'
-      } disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
-    >
-      {label}
-    </button>
   )
 }
 

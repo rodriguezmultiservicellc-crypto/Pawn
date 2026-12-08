@@ -165,6 +165,24 @@ const ROUTES = [
   ['F4 customer detail', ids.customer && `/customers/${ids.customer}`],
   ['F4 sale detail', ids.sale && `/pos/sales/${ids.sale}`],
   ['POS new sale', '/pos/sales/new'],
+  // Charge opens the payment popup (Eddy, 2026-12-08). Read-only: a quick
+  // sale line, Charge, cash $100 shows the change, Split shows the tenders,
+  // then Cancel — no sale is written.
+  ['POS charge popup', '/pos/sales/new', async (page) => {
+    const quick = page.getByRole('button', { name: /·\s*\$[1-9]/ }).first()
+    if ((await quick.count()) === 0) return
+    await quick.click()
+    await page.getByRole('button', { name: /^Charge \$/ }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('radio', { name: 'Cash' }).waitFor()
+    await dialog.getByLabel('Cash received').fill('100')
+    await dialog.getByText('Change', { exact: true }).waitFor()
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: resolve(OUT_DIR, 'pos-charge-popup-cash.png') })
+    await dialog.getByRole('radio', { name: 'Split payment' }).click()
+    await page.screenshot({ path: resolve(OUT_DIR, 'pos-charge-popup-split.png') })
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+  }],
   ['POS layaways', '/pos/layaways'],
   ['POS layaway detail', ids.layaway && `/pos/layaways/${ids.layaway}`],
   ['POS live sale', '/pos/live'],

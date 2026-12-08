@@ -3850,10 +3850,6 @@ export const es: Dictionary = {
       customLine: 'Línea personalizada',
       qtyDecrease: 'Disminuir cantidad',
       qtyIncrease: 'Aumentar cantidad',
-      tender: 'Forma de pago',
-      tenderCash: 'Efectivo',
-      tenderCard: 'Tarjeta',
-      tenderSplit: 'Dividido',
       charge: 'Cobrar {amount}',
       addNote: 'Agregar nota a la venta',
       // ── Diseño "Ledger" ──
@@ -3875,6 +3871,7 @@ export const es: Dictionary = {
       voidReasonMissing: 'No se registró un motivo.',
       completedBannerCash: 'Venta {number} completada — {total} en efectivo. Lista para la próxima venta.',
       completedBannerCard: 'Venta {number} completada — {total} con tarjeta. Lista para la próxima venta.',
+      completedBannerPaid: 'Venta {number} completada — {total}. Lista para la próxima venta.',
       tipCollected: 'Propina en la tarjeta: {amount}.',
       viewSale: 'Ver venta / recibo',
       dismiss: 'Cerrar',

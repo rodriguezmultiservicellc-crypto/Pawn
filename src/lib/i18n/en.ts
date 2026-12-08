@@ -3857,10 +3857,6 @@ export const en = {
       customLine: 'Custom line',
       qtyDecrease: 'Decrease quantity',
       qtyIncrease: 'Increase quantity',
-      tender: 'Tender',
-      tenderCash: 'Cash',
-      tenderCard: 'Card',
-      tenderSplit: 'Split',
       charge: 'Charge {amount}',
       addNote: 'Add note to sale',
       // ── "Ledger" layout ──
@@ -3882,6 +3878,7 @@ export const en = {
       voidReasonMissing: 'No reason was recorded.',
       completedBannerCash: 'Sale {number} completed — {total} cash. Ready for the next sale.',
       completedBannerCard: 'Sale {number} completed — {total} card. Ready for the next sale.',
+      completedBannerPaid: 'Sale {number} completed — {total}. Ready for the next sale.',
       tipCollected: 'Tip on the card: {amount}.',
       viewSale: 'View sale / receipt',
       dismiss: 'Dismiss',

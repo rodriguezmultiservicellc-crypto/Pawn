@@ -285,7 +285,11 @@ export default function NewSaleForm({
           className="flex flex-wrap items-center gap-3 rounded-xl border border-success/40 bg-success/5 px-4 py-3 text-sm text-foreground"
         >
           <span className="flex-1">
-            {(lastSale.tender === 'card' ? t.pos.sale.completedBannerCard : t.pos.sale.completedBannerCash)
+            {(lastSale.tender === 'card'
+              ? t.pos.sale.completedBannerCard
+              : lastSale.tender === 'cash'
+                ? t.pos.sale.completedBannerCash
+                : t.pos.sale.completedBannerPaid)
               .replace('{number}', lastSale.saleNumber ?? '')
               .replace('{total}', formatMoney(lastSale.total))}
             {lastSale.tip ? ` ${t.pos.sale.tipCollected.replace('{amount}', formatMoney(lastSale.tip))}` : ''}
