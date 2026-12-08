@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { MagnifyingGlass, Minus, Plus, Trash } from '@phosphor-icons/react'
+import { CreditCard, MagnifyingGlass, Minus, Plus, Trash } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { computeLineTotal, computeSubtotal, r4 } from '@/lib/pos/cart'
 import {
@@ -153,6 +153,10 @@ export function Cart({
   const [chargeAsk, setChargeAsk] = useState(false)
   // Charge → Card: the reader, or the card machine slip, before saving the sale.
   const [cardAsk, setCardAsk] = useState(false)
+  // "Card reader" beside Save as layaway: the whole total straight to the
+  // reader, no popup (Eddy, 2026-12-08).
+  const [readerNow, setReaderNow] = useState(false)
+  const canReaderNow = !!reader && !!onStartReaderCharge
   // The reader's share of a split: what it charges and the tenders before it.
   const [splitOnReader, setSplitOnReader] = useState<{ amount: number; json: string } | null>(null)
   const [scanQ, setScanQ] = useState<string>('')
@@ -874,16 +878,29 @@ export function Cart({
           >
             {ts.charge.replace('{amount}', fmtMoney(totals.total))}
           </button>
-          <button
-            type="button"
-            disabled={!canSubmit || layawayDisabled}
-            onClick={() =>
-              onSaveAsLayaway(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit)
-            }
-            className={`${OUTLINE_BTN} w-full justify-center text-foreground`}
-          >
-            {ts.saveAsLayaway}
-          </button>
+          <div className={canReaderNow ? 'grid grid-cols-2 gap-2' : ''}>
+            {canReaderNow ? (
+              <button
+                type="button"
+                disabled={!canSubmit || !(totals.total > 0)}
+                onClick={() => setReaderNow(true)}
+                className={`${OUTLINE_BTN} w-full justify-center whitespace-nowrap px-2! text-foreground`}
+              >
+                <CreditCard size={16} weight="bold" />
+                {t.pos.card.modeReader}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              disabled={!canSubmit || layawayDisabled}
+              onClick={() =>
+                onSaveAsLayaway(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit)
+              }
+              className={`${OUTLINE_BTN} w-full justify-center whitespace-nowrap px-2! text-foreground`}
+            >
+              {ts.saveAsLayaway}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -925,6 +942,32 @@ export function Cart({
           }}
           onOpenSale={(saleId) => {
             setSplitOnReader(null)
+            onOpenSale?.(saleId)
+          }}
+        />
+      ) : null}
+
+      {readerNow ? (
+        <CardChargeDialog
+          total={totals.total}
+          busy={busy}
+          reader={reader}
+          readerOnly
+          autoStart
+          testMode={stripeTestMode}
+          onCancel={() => setReaderNow(false)}
+          onRecord={() => undefined}
+          onStartReader={() =>
+            onStartReaderCharge
+              ? onStartReaderCharge(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit)
+              : Promise.resolve({ ok: false, error: 'readerNotPaired' } as const)
+          }
+          onReaderApproved={(r) => {
+            setReaderNow(false)
+            onReaderApproved?.(r)
+          }}
+          onOpenSale={(saleId) => {
+            setReaderNow(false)
             onOpenSale?.(saleId)
           }}
         />

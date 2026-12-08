@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { CircleNotch, CreditCard, DeviceMobileSpeaker } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { formatMoney } from '@/lib/format/money'
@@ -55,7 +55,11 @@ export function CardChargeDialog({
   onOpenSale,
   onCancel,
   readerOnly = false,
+  autoStart = false,
 }: {
+  /** Send the charge to the reader as soon as the dialog opens (New sale's
+   *  "Card reader" button, Eddy 2026-12-08). Once per dialog. */
+  autoStart?: boolean
   /** Split's reader share (patches/0196): the reader only, no card machine. */
   readerOnly?: boolean
   total: number
@@ -131,6 +135,15 @@ export function CardChargeDialog({
     setCharge({ paymentId: r.paymentId, saleId: r.saleId, saleNumber: r.saleNumber })
     setPhase({ k: 'waiting', since: Date.now() })
   }
+
+  // Once, even when React runs the effect twice: two starts = two charges.
+  const autoStarted = useRef(false)
+  useEffect(() => {
+    if (!autoStart || !reader || autoStarted.current) return
+    autoStarted.current = true
+    void start()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
+  }, [])
 
   const retry = async () => {
     if (!charge?.paymentId) return
