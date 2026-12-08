@@ -35,15 +35,19 @@ export type CustomerDeleteReason = (typeof CUSTOMER_DELETE_REASONS)[number]
 export const DELETE_NOTE_MAX = 500
 
 export type DeleteReasonInput<R extends string> =
-  | { ok: true; reason: R; note: string | null }
+  | { ok: true; reason: R | null; note: string | null }
   | { ok: false; error: 'reason_required' | 'note_required' }
 
 export function parseDeleteReason<R extends string>(
   allowed: readonly R[],
   reasonRaw: unknown,
   noteRaw: unknown,
+  /** The shop / person may skip the reason (patches/0208): none = NULL. */
+  reasonOptional = false,
 ): DeleteReasonInput<R> {
   const reason = typeof reasonRaw === 'string' ? reasonRaw.trim() : ''
+  const noteText = typeof noteRaw === 'string' ? noteRaw.trim().slice(0, DELETE_NOTE_MAX) : ''
+  if (!reason && reasonOptional) return { ok: true, reason: null, note: noteText || null }
   if (!(allowed as readonly string[]).includes(reason)) return { ok: false, error: 'reason_required' }
   const note = typeof noteRaw === 'string' ? noteRaw.trim().slice(0, DELETE_NOTE_MAX) : ''
   if (reason === 'other' && !note) return { ok: false, error: 'note_required' }

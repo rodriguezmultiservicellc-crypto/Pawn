@@ -35,6 +35,11 @@ describe('parseDeleteReason', () => {
     expect(parseDeleteReason(CUSTOMER_DELETE_REASONS, 'other', ' ')).toEqual({ ok: false, error: 'note_required' })
     expect(parseDeleteReason(CUSTOMER_DELETE_REASONS, 'other', 'moved away')).toMatchObject({ ok: true, note: 'moved away' })
   })
+  it('takes no reason when the shop or person may skip it (patches/0208)', () => {
+    expect(parseDeleteReason(INVENTORY_DELETE_REASONS, '', '', true)).toEqual({ ok: true, reason: null, note: null })
+    expect(parseDeleteReason(INVENTORY_DELETE_REASONS, '', ' lost ', true)).toEqual({ ok: true, reason: null, note: 'lost' })
+    expect(parseDeleteReason(CUSTOMER_DELETE_REASONS, 'other', '', true)).toEqual({ ok: false, error: 'note_required' })
+  })
 })
 
 describe('inventoryDeleteBlock', () => {

@@ -11,6 +11,7 @@ export const es: Dictionary = {
     loading: 'Cargando…',
     updateReady: 'Hay una nueva versión de Sol Pawn.',
     updateReload: 'Recargar ahora',
+    reasonOptional: '(opcional)',
     customerPicker: {
       placeholder: 'Buscar cliente por nombre, teléfono o licencia…',
       placeholderWithDl: 'Buscar por nombre, teléfono, licencia — o escanear ID →',
@@ -9756,6 +9757,17 @@ export const es: Dictionary = {
       save_failed: 'No se pudo guardar. Intente de nuevo.',
     },
   },
+  // Configuración > General: las anulaciones piden motivo (patches/0208).
+  voidReason: {
+    title: 'Las anulaciones piden un motivo',
+    bodyOn: 'Cada anulación, cancelación y borrado pregunta por qué. Las personas a quienes les dé "Anular sin motivo" (Configuración > Roles, o Equipo > Qué puede hacer) pueden dejarlo vacío.',
+    bodyOff: 'El motivo es opcional para todos: una anulación sin texto queda como "No reason given".',
+    on: 'Se pide',
+    off: 'Opcional',
+    turnOn: 'Pedir un motivo',
+    turnOff: 'Hacerlo opcional',
+    saveFailed: 'No se pudo guardar. Intente de nuevo.',
+  },
   sisterStore: {
     foundTitle: 'Esta persona es cliente en otra de sus tiendas',
     atStore: 'En {store}',
@@ -10213,6 +10225,7 @@ export const es: Dictionary = {
       'settings.ebay': 'eBay',
       'settings.automations': 'Mensajes automáticos',
       'settings.payment_types': 'Formas de pago',
+      'settings.void_without_reason': 'Anular sin motivo',
       'team.view': 'Ver el equipo',
     },
     baseRoles: {

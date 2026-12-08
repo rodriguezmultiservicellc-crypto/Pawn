@@ -1,5 +1,7 @@
 'use server'
 
+import { fillVoidReason } from '@/lib/voids/reason-server'
+
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
@@ -131,6 +133,8 @@ export async function finalizeAppraisalAction(
 export async function voidAppraisalAction(
   formData: FormData,
 ): Promise<ActionResult> {
+  // Settings > General / 'settings.void_without_reason' (patches/0208).
+  await fillVoidReason(formData, 'void_reason')
   const parsed = appraisalVoidSchema.safeParse({
     appraisal_id: formData.get('appraisal_id'),
     void_reason: formData.get('void_reason'),

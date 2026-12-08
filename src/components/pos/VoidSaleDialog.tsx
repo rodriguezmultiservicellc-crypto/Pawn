@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react'
 import { Prohibit } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { useVoidReasonOptional } from '@/lib/voids/context'
+import { voidReasonReady } from '@/lib/voids/reason'
 import { Modal, Footer } from './Modal'
 
 export function VoidSaleDialog({
@@ -20,6 +22,7 @@ export function VoidSaleDialog({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [reason, setReason] = useState<string>('')
+  const reasonOptional = useVoidReasonOptional()
 
   function submit() {
     setError(null)
@@ -46,6 +49,7 @@ export function VoidSaleDialog({
         <label className="block space-y-1">
           <span className="text-sm font-medium text-foreground">
             {t.pos.return.reason}
+            {reasonOptional ? ` ${t.common.reasonOptional}` : ''}
           </span>
           <textarea
             rows={3}
@@ -71,7 +75,7 @@ export function VoidSaleDialog({
         </button>
         <button
           type="button"
-          disabled={pending || reason.trim().length < 10}
+          disabled={pending || !voidReasonReady(reason, reasonOptional, 10)}
           onClick={submit}
           className="inline-flex items-center gap-1 rounded-md border border-danger/30 bg-danger/5 px-4 py-2 text-sm font-medium text-danger hover:bg-danger/10 disabled:opacity-50"
         >

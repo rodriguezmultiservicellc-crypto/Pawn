@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react'
 import { ArrowsLeftRight, Prohibit } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { useVoidReasonOptional } from '@/lib/voids/context'
+import { voidReasonReady } from '@/lib/voids/reason'
 import { defaultCancelFee, planLayawayMove } from '@/lib/pos/layaway-move'
 import { Modal, Footer } from './Modal'
 
@@ -42,6 +44,7 @@ export function CancelLayawayDialog({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [reason, setReason] = useState<string>('')
+  const reasonOptional = useVoidReasonOptional()
   const [restock, setRestock] = useState<boolean>(true)
   const canMove = !!onMove && otherLayaways.length > 0
   const canCredit = !!onCredit
@@ -90,7 +93,7 @@ export function CancelLayawayDialog({
 
       <div className="space-y-4">
         <label className="block space-y-1">
-          <span className="text-sm font-medium text-foreground">{tl.cancelReason}</span>
+          <span className="text-sm font-medium text-foreground">{tl.cancelReason}{reasonOptional ? ` ${t.common.reasonOptional}` : ''}</span>
           <textarea
             rows={3}
             value={reason}
@@ -216,7 +219,7 @@ export function CancelLayawayDialog({
         </button>
         <button
           type="button"
-          disabled={pending || reason.trim().length < 10 || !moveReady}
+          disabled={pending || !voidReasonReady(reason, reasonOptional, 10) || !moveReady}
           onClick={submit}
           className="inline-flex items-center gap-1 rounded-md border border-danger/30 bg-danger/5 px-4 py-2 text-sm font-medium text-danger hover:bg-danger/10 disabled:opacity-50"
         >

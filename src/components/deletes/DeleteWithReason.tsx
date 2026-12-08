@@ -7,6 +7,7 @@
 import { useActionState, useRef } from 'react'
 import { Trash, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { useVoidReasonOptional } from '@/lib/voids/context'
 
 type DeleteState = { error?: string }
 
@@ -27,6 +28,8 @@ export function DeleteWithReason({
 }) {
   const { t } = useI18n()
   const d = t.deletes
+  // Settings > General / 'settings.void_without_reason' (patches/0208).
+  const reasonOptional = useVoidReasonOptional()
   const dialog = useRef<HTMLDialogElement>(null)
   const [state, formAction, pending] = useActionState(action, {})
 
@@ -50,14 +53,14 @@ export function DeleteWithReason({
           <p className="text-sm text-muted">{intro}</p>
 
           <label className="block space-y-1">
-            <span className="text-sm font-medium text-foreground">{d.reason} *</span>
+            <span className="text-sm font-medium text-foreground">{d.reason}{reasonOptional ? ` ${t.common.reasonOptional}` : ' *'}</span>
             <select
               name="reason"
-              required
+              required={!reasonOptional}
               defaultValue=""
               className="block w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue focus:outline-none"
             >
-              <option value="" disabled>
+              <option value="" disabled={!reasonOptional}>
                 {d.pickReason}
               </option>
               {reasons.map((r) => (

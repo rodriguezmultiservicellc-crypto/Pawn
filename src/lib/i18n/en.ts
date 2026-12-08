@@ -16,6 +16,7 @@ export const en = {
     loading: 'Loading…',
     updateReady: 'A new version of Sol Pawn is ready.',
     updateReload: 'Reload now',
+    reasonOptional: '(optional)',
     customerPicker: {
       placeholder: 'Search customer by name, phone, or DL #…',
       placeholderWithDl: 'Search by name, phone, DL # — or scan ID →',
@@ -9762,6 +9763,17 @@ export const en = {
       save_failed: 'Could not save. Try again.',
     },
   },
+  // Settings > General: voids need a reason (patches/0208).
+  voidReason: {
+    title: 'Voids need a reason',
+    bodyOn: 'Every void, cancel and delete asks why. People you give "Void without a reason" (Settings > Roles, or Team > What they can do) may leave it empty.',
+    bodyOff: 'The reason is optional for everyone: a void with nothing typed is kept as "No reason given".',
+    on: 'Asked',
+    off: 'Optional',
+    turnOn: 'Ask a reason',
+    turnOff: 'Make it optional',
+    saveFailed: 'Could not save. Try again.',
+  },
   sisterStore: {
     foundTitle: 'This person is a customer at another of your stores',
     atStore: 'At {store}',
@@ -10225,6 +10237,7 @@ export const en = {
       'settings.ebay': 'eBay',
       'settings.automations': 'Automatic messages',
       'settings.payment_types': 'Payment types',
+      'settings.void_without_reason': 'Void without a reason',
       'team.view': 'See the team',
     },
     baseRoles: {

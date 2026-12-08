@@ -1,5 +1,7 @@
 'use server'
 
+import { fillVoidReason } from '@/lib/voids/reason-server'
+
 import { isLightspeedOwned } from '@/lib/imports/lightspeed-owned'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -320,6 +322,8 @@ export async function completeSaleAction(
 export async function voidSaleAction(
   formData: FormData,
 ): Promise<SaleActionResult> {
+  // Settings > General / 'settings.void_without_reason' (patches/0208).
+  await fillVoidReason(formData)
   const parsed = saleVoidSchema.safeParse({
     sale_id: formData.get('sale_id'),
     reason: formData.get('reason'),

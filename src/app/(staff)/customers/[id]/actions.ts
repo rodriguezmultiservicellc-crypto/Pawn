@@ -1,5 +1,7 @@
 'use server'
 
+import { voidReasonOptionalAt } from '@/lib/voids/reason-server'
+
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
@@ -324,6 +326,7 @@ export async function deleteCustomerAction(
     CUSTOMER_DELETE_REASONS,
     formData.get('reason'),
     formData.get('note'),
+    await voidReasonOptionalAt(tenantId),
   )
   if (!parsed.ok) return { error: parsed.error }
 

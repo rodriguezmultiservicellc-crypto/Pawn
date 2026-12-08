@@ -8954,6 +8954,7 @@ export type Database = {
           twilio_whatsapp_from: string | null
           twilio_whatsapp_number: string | null
           updated_at: string
+          void_reason_required: boolean
           zelle_hold_hours: number
           zelle_name: string | null
           zelle_recipient: string | null
@@ -9045,6 +9046,7 @@ export type Database = {
           twilio_whatsapp_from?: string | null
           twilio_whatsapp_number?: string | null
           updated_at?: string
+          void_reason_required?: boolean
           zelle_hold_hours?: number
           zelle_name?: string | null
           zelle_recipient?: string | null
@@ -9135,6 +9137,7 @@ export type Database = {
           twilio_whatsapp_from?: string | null
           twilio_whatsapp_number?: string | null
           updated_at?: string
+          void_reason_required?: boolean
           zelle_hold_hours?: number
           zelle_name?: string | null
           zelle_recipient?: string | null

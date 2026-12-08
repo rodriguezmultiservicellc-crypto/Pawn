@@ -1,5 +1,7 @@
 'use server'
 
+import { fillVoidReason } from '@/lib/voids/reason-server'
+
 import { purityForInventory } from '@/lib/spot-prices/purity'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -472,6 +474,8 @@ const VOID_DB_ERRORS: ReadonlyArray<[string, string]> = [
 export async function voidPaymentAction(
   formData: FormData,
 ): Promise<ActionResult> {
+  // Settings > General / 'settings.void_without_reason' (patches/0208).
+  await fillVoidReason(formData)
   const parsed = loanPaymentVoidSchema.safeParse({
     loan_id: formData.get('loan_id'),
     event_id: formData.get('event_id'),
@@ -665,6 +669,8 @@ async function restoreAfterVoid(args: {
  * the last thing done on the ticket (planFreeTimeVoid).
  */
 export async function voidFreeTimeAction(formData: FormData): Promise<ActionResult> {
+  // Settings > General / 'settings.void_without_reason' (patches/0208).
+  await fillVoidReason(formData)
   const parsed = loanPaymentVoidSchema.safeParse({
     loan_id: formData.get('loan_id'),
     event_id: formData.get('event_id'),
@@ -1098,6 +1104,8 @@ export async function forfeitLoanAction(
 // ── Void ────────────────────────────────────────────────────────────────────
 
 export async function voidLoanAction(formData: FormData): Promise<ActionResult> {
+  // Settings > General / 'settings.void_without_reason' (patches/0208).
+  await fillVoidReason(formData)
   const parsed = loanVoidSchema.safeParse({
     loan_id: formData.get('loan_id'),
     reason: formData.get('reason'),

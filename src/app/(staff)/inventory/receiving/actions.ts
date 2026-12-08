@@ -1,5 +1,8 @@
 'use server'
 
+import { voidReasonOptionalAt } from '@/lib/voids/reason-server'
+import { voidReasonOrDefault } from '@/lib/voids/reason'
+
 /**
  * Receiving inventory from a vendor (patches/0140). 'inventory.receiving'
  * (receivingContext) — guard first, admin client second (rule 10).
@@ -307,8 +310,10 @@ export async function recordVendorPaymentAction(
 
 /** A payment entered by mistake: voided with a reason, never deleted. Its
  *  invoices are owed again. */
-export async function voidVendorPaymentAction(paymentId: string, reason: string): Promise<{ ok: boolean }> {
+export async function voidVendorPaymentAction(paymentId: string, typed: string): Promise<{ ok: boolean }> {
   const { tenantId, userId, admin } = await receivingContext()
+  // Settings > General / 'settings.void_without_reason' (patches/0208).
+  const reason = voidReasonOrDefault(String(typed ?? '').slice(0, 500), await voidReasonOptionalAt(tenantId)) ?? ''
   if (!z.string().uuid().safeParse(paymentId).success || reason.trim() === '' || reason.length > 500) {
     return { ok: false }
   }

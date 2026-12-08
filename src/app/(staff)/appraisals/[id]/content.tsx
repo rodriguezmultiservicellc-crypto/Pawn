@@ -11,6 +11,8 @@ import {
   UploadSimple,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { useVoidReasonOptional } from '@/lib/voids/context'
+import { voidReasonReady } from '@/lib/voids/reason'
 import { fitInputFiles } from '@/lib/uploads/fit-photo'
 import { formatAppraisalMoney } from '@/lib/appraisals/format'
 import { purityScaleOf, purityText } from '@/lib/spot-prices/purity'
@@ -109,6 +111,7 @@ export default function AppraisalDetail({
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [showVoid, setShowVoid] = useState(false)
   const [voidReason, setVoidReason] = useState('')
+  const reasonOptional = useVoidReasonOptional()
   const [showAddStone, setShowAddStone] = useState(false)
 
   const isLocked = appraisal.is_printed && appraisal.status === 'finalized'
@@ -136,7 +139,7 @@ export default function AppraisalDetail({
 
   function onVoidSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (voidReason.trim().length < 10) {
+    if (!voidReasonReady(voidReason, reasonOptional, 10)) {
       setErrorMsg(t.appraisal.errors.validation_failed)
       return
     }
@@ -276,12 +279,13 @@ export default function AppraisalDetail({
           <label className="block space-y-1">
             <span className="text-sm font-medium text-danger">
               {t.appraisal.detail.voidReasonLabel}
+              {reasonOptional ? ` ${t.common.reasonOptional}` : ''}
             </span>
             <textarea
               value={voidReason}
               onChange={(e) => setVoidReason(e.target.value)}
               rows={3}
-              required
+              required={!reasonOptional}
               className="block w-full rounded-md border border-danger/30 bg-card px-3 py-2 text-sm text-foreground"
             />
           </label>

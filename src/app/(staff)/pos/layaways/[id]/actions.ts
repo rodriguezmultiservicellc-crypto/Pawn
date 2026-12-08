@@ -1,5 +1,8 @@
 'use server'
 
+import { fillVoidReason, voidReasonOptionalAt } from '@/lib/voids/reason-server'
+import { voidReasonOrDefault } from '@/lib/voids/reason'
+
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
@@ -261,7 +264,9 @@ export async function voidLayawayPaymentAction(input: {
   const tenantId = ctx.tenantId
   const { userId } = await requirePermission(tenantId, 'pos.layaway_void_payment')
 
-  const reason = String(input.reason ?? '').trim().slice(0, 500)
+  // Nothing typed = "No reason given" when this person may skip it (patches/0208).
+  const reason =
+    voidReasonOrDefault(String(input.reason ?? '').slice(0, 500), await voidReasonOptionalAt(tenantId)) ?? ''
   if (!/^[0-9a-f-]{36}$/i.test(String(input.payment_id)) || reason.length < 3) {
     return { ok: false, error: reason.length < 3 ? 'void_reason_required' : 'validation_failed' }
   }
@@ -324,6 +329,8 @@ function cancelFee(
 export async function cancelLayawayAction(
   formData: FormData,
 ): Promise<LayawayActionResult> {
+  // Settings > General / 'settings.void_without_reason' (patches/0208).
+  await fillVoidReason(formData)
   const parsed = layawayCancelSchema.safeParse({
     layaway_id: formData.get('layaway_id'),
     reason: formData.get('reason'),
@@ -434,6 +441,8 @@ export type CreditLayawayResult =
  * cash leaves the drawer. 'pos.layaway_cancel'.
  */
 export async function cancelLayawayToCreditAction(formData: FormData): Promise<CreditLayawayResult> {
+  // Settings > General / 'settings.void_without_reason' (patches/0208).
+  await fillVoidReason(formData)
   const parsed = layawayCancelSchema.safeParse({
     layaway_id: formData.get('layaway_id'),
     reason: formData.get('reason'),
@@ -485,6 +494,8 @@ export type MoveLayawayResult =
  * refunded in cash like a plain cancellation. 'pos.layaway_cancel'.
  */
 export async function moveLayawayPaymentsAction(formData: FormData): Promise<MoveLayawayResult> {
+  // Settings > General / 'settings.void_without_reason' (patches/0208).
+  await fillVoidReason(formData)
   const parsed = layawayCancelSchema.safeParse({
     layaway_id: formData.get('layaway_id'),
     reason: formData.get('reason'),

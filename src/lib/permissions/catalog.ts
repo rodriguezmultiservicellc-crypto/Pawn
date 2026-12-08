@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 6
+export const CATALOG_VERSION = 7
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -165,6 +165,10 @@ export const PERMISSIONS = {
   'settings.automations': setup(), // automatic messages
   // The shop's payment types: Zelle, Cash App, Venmo, its own (patches/0196).
   'settings.payment_types': { group: 'settings', defaults: M, grant: 'manager', since: 3 },
+  // Void / cancel / delete without typing a reason while the shop asks one
+  // (settings.void_reason_required, patches/0208; Eddy, 2026-12-08: an owner
+  // or a certain manager). Nobody by default; given to managers by name.
+  'settings.void_without_reason': { group: 'settings', defaults: [], grant: 'manager', since: 7 },
   // ── Team ──
   'team.view': any('team', M), // TEAM_VIEW_ROLES
 } as const satisfies Record<string, Def>

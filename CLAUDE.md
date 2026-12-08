@@ -1481,6 +1481,21 @@ Never kill node processes by image name — always by PID.
     kind (CHECK + RECORD_KINDS + recordInShop / recordPath), never a copy.
     Staff only — never on a customer page, receipt or ticket.
 
+59. **A void's reason may be optional — decided in ONE place** (patches/0208;
+    Eddy, 2026-12-08). `settings.void_reason_required` (Settings > General,
+    owner / chain_admin, default ON) and, while it is on, the permission
+    `settings.void_without_reason` (owner / chain_admin always; managers when
+    given). Everything is in `src/lib/voids/`: a FormData void calls
+    `fillVoidReason(formData)` FIRST (an empty reason becomes `VOID_NO_REASON`,
+    "No reason given", so the schemas and the database's own reason checks
+    still see one); other voids use `voidReasonOrDefault(text, await
+    voidReasonOptionalAt(tenantId))`; a delete passes the same flag to
+    `parseDeleteReason` and keeps `deleted_reason` NULL. The dialog uses
+    `useVoidReasonOptional()` + `voidReasonReady(text, optional, min)` — a
+    reason that IS typed still meets the minimum. A NEW void / cancel / delete
+    screen does the same. Not for corrections the law wants explained (gun
+    log, rule 43).
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

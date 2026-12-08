@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/context'
+import { useVoidReasonOptional } from '@/lib/voids/context'
 import { FOCUS, INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { formatMoney } from '@/lib/format/money'
 import { Footer, Modal } from '@/components/pawn/RecordPaymentDialog'
@@ -396,6 +397,7 @@ export function PaymentsTable({ payments, receiptId }: { payments: PaymentView[]
   const router = useRouter()
   const [voiding, setVoiding] = useState<PaymentView | null>(null)
   const [reason, setReason] = useState('')
+  const reasonOptional = useVoidReasonOptional()
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
 
@@ -474,7 +476,7 @@ export function PaymentsTable({ payments, receiptId }: { payments: PaymentView[]
         <Modal title={tp.voidTitle.replace('{number}', voiding.payment_number)} onClose={() => setVoiding(null)}>
           <p className="mb-3 text-sm text-text-secondary">{tp.voidHelp}</p>
           <label className="block">
-            <span className={LBL}>{tp.voidReason}</span>
+            <span className={LBL}>{tp.voidReason}{reasonOptional ? ` ${t.common.reasonOptional}` : ''}</span>
             <input autoFocus value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} className={`${INPUT} mt-1`} />
           </label>
           {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
@@ -484,7 +486,7 @@ export function PaymentsTable({ payments, receiptId }: { payments: PaymentView[]
             </button>
             <button
               type="button"
-              disabled={pending || reason.trim() === ''}
+              disabled={pending || (!reasonOptional && reason.trim() === '')}
               onClick={() =>
                 start(async () => {
                   const r = await voidVendorPaymentAction(voiding.id, reason)

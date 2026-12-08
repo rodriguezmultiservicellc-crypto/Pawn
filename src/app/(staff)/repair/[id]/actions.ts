@@ -1,5 +1,7 @@
 'use server'
 
+import { fillVoidReason } from '@/lib/voids/reason-server'
+
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
@@ -942,6 +944,8 @@ export async function markAbandonedAction(
 export async function voidTicketAction(
   formData: FormData,
 ): Promise<ActionResult> {
+  // Settings > General / 'settings.void_without_reason' (patches/0208).
+  await fillVoidReason(formData)
   const parsed = repairVoidSchema.safeParse({
     ticket_id: formData.get('ticket_id'),
     reason: formData.get('reason'),

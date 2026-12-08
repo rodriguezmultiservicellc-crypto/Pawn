@@ -4,6 +4,8 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Prohibit } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { useVoidReasonOptional } from '@/lib/voids/context'
+import { voidReasonReady } from '@/lib/voids/reason'
 import { formatMoney } from '@/lib/format/money'
 import { voidLayawayPaymentAction } from '@/app/(staff)/pos/layaways/[id]/actions'
 import type { LayawayDetailPayment } from '@/app/(staff)/pos/layaways/[id]/content'
@@ -29,6 +31,7 @@ export function VoidLayawayPaymentDialog({
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [reason, setReason] = useState('')
+  const reasonOptional = useVoidReasonOptional()
   const [wholeVisit, setWholeVisit] = useState(payment.paid_with.length > 0)
   const [error, setError] = useState<string | null>(null)
 
@@ -62,7 +65,7 @@ export function VoidLayawayPaymentDialog({
         </div>
       ) : null}
       <label className="block space-y-1">
-        <span className="text-sm font-medium text-foreground">{tl.voidReason}</span>
+        <span className="text-sm font-medium text-foreground">{tl.voidReason}{reasonOptional ? ` ${t.common.reasonOptional}` : ''}</span>
         <textarea
           rows={2}
           value={reason}
@@ -92,7 +95,7 @@ export function VoidLayawayPaymentDialog({
         </button>
         <button
           type="button"
-          disabled={pending || reason.trim().length < 3}
+          disabled={pending || !voidReasonReady(reason, reasonOptional, 3)}
           onClick={submit}
           className="inline-flex items-center gap-1 rounded-md bg-danger px-4 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50"
         >

@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react'
 import { Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { useVoidReasonOptional } from '@/lib/voids/context'
+import { voidReasonReady } from '@/lib/voids/reason'
 import { Modal, Footer } from './RecordPaymentDialog'
 
 /**
@@ -46,10 +48,11 @@ export function VoidPaymentDialog({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [reason, setReason] = useState<string>('')
+  const reasonOptional = useVoidReasonOptional()
 
   function submit() {
     setError(null)
-    if (reason.trim().length < 10) {
+    if (!voidReasonReady(reason, reasonOptional, 10)) {
       setError(tv.reasonHelp)
       return
     }
@@ -92,7 +95,7 @@ export function VoidPaymentDialog({
       </div>
 
       <label className="mt-4 block space-y-1">
-        <span className="text-sm font-medium text-foreground">{tv.reason} *</span>
+        <span className="text-sm font-medium text-foreground">{tv.reason}{reasonOptional ? ` ${t.common.reasonOptional}` : ' *'}</span>
         <textarea
           rows={3}
           value={reason}

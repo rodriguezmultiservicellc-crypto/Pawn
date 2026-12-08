@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react'
 import { Prohibit } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { useVoidReasonOptional } from '@/lib/voids/context'
+import { voidReasonReady } from '@/lib/voids/reason'
 import { Modal, Footer } from '@/components/pawn/RecordPaymentDialog'
 
 export function VoidDialog({
@@ -20,6 +22,7 @@ export function VoidDialog({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [reason, setReason] = useState<string>('')
+  const reasonOptional = useVoidReasonOptional()
 
   function submit() {
     setError(null)
@@ -33,7 +36,7 @@ export function VoidDialog({
     })
   }
 
-  const canSubmit = reason.trim().length >= 10
+  const canSubmit = voidReasonReady(reason, reasonOptional, 10)
 
   return (
     <Modal title={t.repair.dialogs.void.title} onClose={onClose}>
@@ -47,7 +50,7 @@ export function VoidDialog({
       </div>
       <label className="block space-y-1">
         <span className="text-sm font-medium text-foreground">
-          {t.repair.dialogs.void.reason} *
+          {t.repair.dialogs.void.reason}{reasonOptional ? ` ${t.common.reasonOptional}` : ' *'}
         </span>
         <p className="text-xs text-muted">{t.repair.dialogs.void.reasonHelp}</p>
         <textarea

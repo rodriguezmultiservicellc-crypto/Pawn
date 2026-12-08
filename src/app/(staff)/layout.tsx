@@ -5,6 +5,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { I18nProvider } from '@/lib/i18n/context'
 import { PermissionsProvider } from '@/lib/permissions/context'
+import { VoidReasonProvider } from '@/lib/voids/context'
 import { ShopTimeZoneProvider } from '@/lib/format/shop-time-context'
 import { isLanguage } from '@/lib/i18n/config'
 import {
@@ -102,7 +103,7 @@ export default async function StaffLayout({
   const { data: tenantSettings } = ctx.tenantId
     ? await createAdminClient()
         .from('settings')
-        .select('consignment_enabled')
+        .select('consignment_enabled, void_reason_required')
         .eq('tenant_id', ctx.tenantId)
         .maybeSingle()
     : { data: null }
@@ -131,6 +132,7 @@ export default async function StaffLayout({
     <I18nProvider initialLang={initialLang}>
       <AnnouncementsProvider list={announcements.list} readIds={announcements.readIds}>
       <PermissionsProvider keys={[...ctx.permissions]}>
+      <VoidReasonProvider required={tenantSettings?.void_reason_required ?? true}>
       <ShopTimeZoneProvider timeZone={activeTenant?.timezone ?? 'America/New_York'}>
       <div className="flex min-h-screen bg-background">
         <Sidebar
@@ -194,6 +196,7 @@ export default async function StaffLayout({
         </div>
       </div>
       </ShopTimeZoneProvider>
+      </VoidReasonProvider>
       </PermissionsProvider>
       </AnnouncementsProvider>
     </I18nProvider>
