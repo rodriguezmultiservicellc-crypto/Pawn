@@ -17,6 +17,7 @@ import type { RenderableReviews } from '@/lib/google-reviews/types'
 import GoogleReviewsWidget from '@/components/public/GoogleReviewsWidget'
 import LanguageToggle from './LanguageToggle'
 import { CartLink } from '@/components/store/CartButtons'
+import { productNameFor } from '@/lib/branding/product-name'
 
 /**
  * Public landing content. Client component because the language toggle
@@ -225,7 +226,7 @@ export default function LandingPageContent({
           <span>
             © {new Date().getFullYear()} {tenant.name}
           </span>
-          <span>{dict.poweredBy}</span>
+          <span>{dict.poweredBy.replace('{name}', productNameFor(tenant))}</span>
         </div>
       </footer>
     </>

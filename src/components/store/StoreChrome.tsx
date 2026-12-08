@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n/context'
 import type { PublicTenant } from '@/lib/tenant-resolver'
 import LanguageToggle from '@/app/(public)/s/[slug]/LanguageToggle'
 import { CartLink } from './CartButtons'
+import { productNameFor } from '@/lib/branding/product-name'
 
 /** Header + footer for the store pages that have no catalog chrome of their own. */
 export function StoreHeader({ tenant }: { tenant: PublicTenant }) {
@@ -45,7 +46,7 @@ export function StoreFooter({ tenant }: { tenant: PublicTenant }) {
         <Link href={`/s/${tenant.public_slug}/policies`} className="hover:text-foreground">
           {t.store.policies}
         </Link>
-        <span>{t.landing.poweredBy}</span>
+        <span>{t.landing.poweredBy.replace('{name}', productNameFor(tenant))}</span>
       </div>
     </footer>
   )

@@ -51,16 +51,19 @@ export default async function NewRepairTicketPage(props: { searchParams: SearchP
       .is('deleted_at', null)
       .maybeSingle()
     const c = d?.customers
-    if (d && c) {
+    // No customer = a quick intake from a phone (patches/0209): picked here.
+    if (d) {
       const payload = parseRepairDraftPayload(d.payload)
       const tenantId = ctx.tenantId
       initialDraft = {
         id: d.id,
         // The same label the customer picker shows.
-        customer: {
-          id: c.id,
-          label: `${c.last_name}, ${c.first_name}${c.phone ? ` · ${c.phone}` : ''}`,
-        },
+        customer: c
+          ? {
+              id: c.id,
+              label: `${c.last_name}, ${c.first_name}${c.phone ? ` · ${c.phone}` : ''}`,
+            }
+          : null,
         payload,
         // Each item's photos, shown again. Only this shop's photos that are
         // still in storage come back.

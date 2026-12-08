@@ -20,6 +20,7 @@ import type { InventoryCategory } from '@/types/database-aliases'
 import LanguageToggle from '../LanguageToggle'
 import { CartLink } from '@/components/store/CartButtons'
 import { CatalogItemCard } from '@/components/store/CatalogItemCard'
+import { productNameFor } from '@/lib/branding/product-name'
 
 export default function CatalogListContent({
   tenant,
@@ -213,7 +214,7 @@ export default function CatalogListContent({
           <span>
             © {new Date().getFullYear()} {tenant.name}
           </span>
-          <span>{t.landing.poweredBy}</span>
+          <span>{t.landing.poweredBy.replace('{name}', productNameFor(tenant))}</span>
         </div>
       </footer>
     </>

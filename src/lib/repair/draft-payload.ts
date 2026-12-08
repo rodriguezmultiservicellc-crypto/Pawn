@@ -141,3 +141,23 @@ export function parseRepairDraftPayload(raw: unknown): RepairDraftPayload {
     tracking_number: str(o.tracking_number),
   }
 }
+
+/**
+ * A quick intake from a phone (patches/0209): only the envelope number and
+ * each item's photos. Everything else is left for the computer, which picks
+ * the customer and finishes the items when it continues the draft.
+ */
+export function quickIntakePayload(trackingNumber: string, itemPhotos: string[][]): RepairDraftPayload {
+  return {
+    line_items: itemPhotos.map((photos) => ({
+      ...lineItemFrom(() => undefined),
+      photos,
+    })),
+    stones: [],
+    promised_date: '',
+    assigned_to: '',
+    notes_internal: '',
+    est_deposit: '',
+    tracking_number: trackingNumber,
+  }
+}

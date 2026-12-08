@@ -605,8 +605,16 @@ Never kill node processes by image name — always by PID.
     `/repair/new?draft=<id>&handoff=<code>`. The handoff functions take the
     table (`'loan_drafts' | 'repair_drafts'`) — never copy them. A repair
     draft is saved ONLY by `upsertRepairDraft` (`src/lib/repair/draft-save.ts`)
+    — or, from a phone, by `insertQuickRepairIntake` (below) —
     and its payload is `src/lib/repair/draft-payload.ts`; opening the ticket
     soft-deletes it. Each item's photo paths ride in the draft (rule 28).
+    **Quick intake from a phone** (patches/0209; Eddy, 2026-12-08):
+    `/repair/quick` = envelope number (typed or `envelope_number_next`), then
+    photos per item, saved as a repair draft with `customer_id` NULL
+    (`saveQuickIntakeAction`, 'repair.tickets', photos through
+    `confirmIntakePhotos`). The computer continues it from Repair > Drafts and
+    picks the customer there. A number on an open repair draft is IN USE for
+    `envelope_number_in_use` (generated numbers skip it).
     New repair ticket's items work like the pawn ticket's: a pill per item
     type, a table, a popup per item (Photos · Item · Service) —
     `src/components/repair/RepairItemsList.tsx`, a native `<dialog>` kept

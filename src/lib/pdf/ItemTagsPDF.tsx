@@ -16,7 +16,7 @@ const PT = 72
 
 export default function ItemTagsPDF({ layouts, title }: { layouts: TagLayout[]; title: string }) {
   return (
-    <Document title={title} producer="Sol Pawn">
+    <Document title={title}>
       {layouts.map((l, i) => (
         <Page key={i} size={[l.width * PT, l.height * PT]} style={{ padding: 0, backgroundColor: '#ffffff' }}>
           {l.barcode

@@ -30,6 +30,8 @@ import {
   Calculator,
   Toolbox,
   GameController,
+  Cards,
+  DeviceMobile,
   CurrencyDollar,
   HandCoins,
   ClipboardText,
@@ -350,6 +352,8 @@ export function Sidebar({
     // Repair — a heading over the bench's pages.
     { href: '#repair', label: t.nav.repair, icon: Wrench, visible: modules.has_repair, heading: true },
     { href: '/repair/new', label: t.nav.newRepair, icon: Plus, visible: modules.has_repair },
+    // Phone: envelope number + photos, finished on the computer (patches/0209).
+    { href: '/repair/quick', label: t.nav.quickIntake, icon: DeviceMobile, visible: modules.has_repair && can('repair.tickets') },
     { href: '/repair', label: t.nav.repairs, icon: Wrench, visible: modules.has_repair },
     // The technician's bench: their jobs + Start / Stop timer.
     { href: '/repair/my-jobs', label: t.nav.myJobs, icon: Timer, visible: modules.has_repair && canSeeMyJobs },
@@ -371,6 +375,7 @@ export function Sidebar({
     { href: '/appraisals', label: t.nav.appraisals, icon: Certificate, visible: can('appraisals.use') },
     { href: '/tools', label: t.nav.tools, icon: Calculator, visible: can('tools.calculators') },
     { href: '/tools/game', label: t.nav.game, icon: GameController, visible: can('tools.game') },
+    { href: '/tools/solitaire', label: t.nav.solitaire, icon: Cards, visible: can('tools.solitaire') },
     { href: '/collections', label: t.nav.collections, icon: CurrencyDollar, visible: canSeeCollections },
     // Year-end totals (managers by default).
     { href: '/reports/1099', label: t.nav.form1099, icon: Receipt, visible: can('reports.tax_1099') },

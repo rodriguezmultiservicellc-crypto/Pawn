@@ -21,6 +21,7 @@ import type {
 import { AddToCartButton, CartLink } from '@/components/store/CartButtons'
 import { formatCatalogPrice } from '@/components/store/CatalogItemCard'
 import LanguageToggle from '../../LanguageToggle'
+import { productNameFor } from '@/lib/branding/product-name'
 
 export default function CatalogItemContent({
   tenant,
@@ -255,7 +256,7 @@ export default function CatalogItemContent({
           <span>
             © {new Date().getFullYear()} {tenant.name}
           </span>
-          <span>{t.landing.poweredBy}</span>
+          <span>{t.landing.poweredBy.replace('{name}', productNameFor(tenant))}</span>
         </div>
       </footer>
     </>

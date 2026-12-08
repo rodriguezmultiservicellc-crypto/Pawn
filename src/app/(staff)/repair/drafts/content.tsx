@@ -8,9 +8,13 @@ import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export type RepairDraftRow = {
   id: string
-  customerName: string
+  /** null = a quick intake from a phone: the customer is picked on Continue. */
+  customerName: string | null
   customerPhone: string | null
   itemCount: number
+  photoCount: number
+  /** The envelope number ('' = none yet). */
+  envelope: string
   /** Sum of the items' prices; null when no item is priced yet. */
   total: number | null
   updatedAt: string
@@ -56,6 +60,7 @@ export default function RepairDraftsContent({ rows }: { rows: RepairDraftRow[] }
             <thead className="border-b border-border text-[11px] uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-4 py-3 font-bold">{td.customer}</th>
+                <th className="px-4 py-3 font-bold">{td.envelope}</th>
                 <th className="px-4 py-3 font-bold">{td.items}</th>
                 <th className="px-4 py-3 font-bold">{td.total}</th>
                 <th className="px-4 py-3 font-bold">{td.savedAt}</th>
@@ -69,7 +74,14 @@ export default function RepairDraftsContent({ rows }: { rows: RepairDraftRow[] }
                   className="border-b border-border transition-colors last:border-b-0 hover:bg-background"
                 >
                   <td className="px-4 py-3">
-                    <div className="font-semibold text-foreground">{r.customerName}</div>
+                    {r.customerName ? (
+                      <div className="font-semibold text-foreground">{r.customerName}</div>
+                    ) : (
+                      <div className="inline-flex items-center gap-1 rounded-md bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning">
+                        <DeviceMobile size={12} weight="bold" />
+                        {td.quickIntake}
+                      </div>
+                    )}
                     {r.customerPhone ? (
                       <div className="text-xs text-muted">{r.customerPhone}</div>
                     ) : null}
@@ -80,7 +92,13 @@ export default function RepairDraftsContent({ rows }: { rows: RepairDraftRow[] }
                       </div>
                     ) : null}
                   </td>
-                  <td className="px-4 py-3 tabular-nums text-foreground">{r.itemCount}</td>
+                  <td className="px-4 py-3 font-mono text-sm font-bold text-foreground">{r.envelope || '—'}</td>
+                  <td className="px-4 py-3 tabular-nums text-foreground">
+                    {r.itemCount}
+                    {r.photoCount > 0 ? (
+                      <div className="text-xs text-muted">{td.photos.replace('{n}', String(r.photoCount))}</div>
+                    ) : null}
+                  </td>
                   <td className="px-4 py-3 font-mono text-xs text-foreground">
                     {r.total == null ? <span className="text-muted">{td.noTotal}</span> : fmtMoney(r.total)}
                   </td>

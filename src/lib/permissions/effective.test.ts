@@ -47,8 +47,8 @@ describe('effectivePermissions', () => {
     expect(clerk.has('repair.tickets')).toBe(true)
     expect(clerk.has('repair.bench')).toBe(false)
     const tech = effectivePermissions({ role: 'repair_tech', stored: null, extras: [] })
-    // System tools (catalog 4): every staff role could open them before.
-    const TOOLS = ['tools.calculators', 'tools.game', 'tools.spot_prices']
+    // System tools (catalog 4; solitaire 8): every staff role opens them.
+    const TOOLS = ['tools.calculators', 'tools.game', 'tools.solitaire', 'tools.spot_prices']
     // + record notes (catalog 6): techs wrote repair notes before.
     expect([...tech].sort()).toEqual(['appraisals.use', 'customers.record_notes', 'customers.text_consent', 'repair.bench', 'repair.tickets', ...TOOLS])
     const appraiser = effectivePermissions({ role: 'appraiser', stored: null, extras: [] })

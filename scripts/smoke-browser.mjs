@@ -283,6 +283,33 @@ const ROUTES = [
       await page.waitForTimeout(1200)
     }
   }],
+  // Gem Solitaire: deal, turn the stock, tap the column tops, drag one, undo.
+  ['P4 solitaire', '/tools/solitaire', async (page) => {
+    await page.getByRole('button', { name: /^(Deal the cards|Repartir)$/ }).click()
+    const stock = page.locator('button[aria-label^="Stock"], button[aria-label^="Mazo"]')
+    for (let i = 0; i < 3; i++) await stock.click()
+    for (let c = 0; c < 7; c++) {
+      const top = page.locator(`[data-drop="t${c}"] > div`).last()
+      await top.click({ force: true })
+    }
+    const from = page.locator('[data-drop="t6"] > div').last()
+    const to = page.locator('[data-drop="t0"]')
+    const a = await from.boundingBox(); const b = await to.boundingBox()
+    if (a && b) {
+      await page.mouse.move(a.x + a.width / 2, a.y + 10)
+      await page.mouse.down()
+      await page.mouse.move(b.x + b.width / 2, b.y + 40, { steps: 8 })
+      await page.mouse.up()
+    }
+    await page.getByRole('button', { name: /^(Undo|Deshacer)$/ }).click()
+    console.log('    solitaire tab title:', await page.title())
+  }],
+  // Repair quick intake (phone): read-only — typing a number, never Generate
+  // or Save (both would write in the real shop).
+  ['repair quick intake', '/repair/quick', async (page) => {
+    await page.getByRole('textbox').first().fill('9999')
+    await page.getByRole('button', { name: /^(Next: photos|Siguiente: fotos)$/ }).click()
+  }],
   ['P4 inventory new', '/inventory/new'],
   ['P4 settings general', '/settings/general'],
   ['P4 collections', '/collections'],

@@ -80,6 +80,7 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
 
   { key: '#repair', label: 'repair', group: 'repair', isGroup: true, module: 'repair' },
   { key: '/repair/new', label: 'newRepair', group: 'repair', module: 'repair' },
+  { key: '/repair/quick', label: 'quickIntake', group: 'repair', module: 'repair' },
   { key: '/repair', label: 'repairs', group: 'repair', module: 'repair' },
   { key: '/repair/my-jobs', label: 'myJobs', group: 'repair', module: 'repair' },
   { key: '/repair/bench-stock', label: 'benchStock', group: 'repair', module: 'repair' },
@@ -96,6 +97,7 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '/appraisals', label: 'appraisals', group: 'tools' },
   { key: '/tools', label: 'tools', group: 'tools' },
   { key: '/tools/game', label: 'game', group: 'tools' },
+  { key: '/tools/solitaire', label: 'solitaire', group: 'tools' },
   { key: '/collections', label: 'collections', group: 'tools' },
   { key: '/reports/1099', label: 'form1099', group: 'tools' },
   { key: '/reports/stripe', label: 'stripeMoney', group: 'tools' },

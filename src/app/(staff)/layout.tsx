@@ -1,12 +1,14 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { cache, type ReactNode } from 'react'
+import type { Metadata } from 'next'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { I18nProvider } from '@/lib/i18n/context'
 import { PermissionsProvider } from '@/lib/permissions/context'
 import { VoidReasonProvider } from '@/lib/voids/context'
 import { productNameFor } from '@/lib/branding/product-name'
+import { ProductNameSetter } from '@/lib/branding/product-name-client'
 import { ShopTimeZoneProvider } from '@/lib/format/shop-time-context'
 import { isLanguage } from '@/lib/i18n/config'
 import {
@@ -38,6 +40,21 @@ const STAFF_ROLES = new Set([
   'appraiser',
 ])
 
+/** One getCtx per request, shared by the tab title and the layout. */
+const loadCtx = cache(getCtx)
+
+/** The browser tab says the product name of the shop's modules (Eddy, 2026-12-08). */
+export async function generateMetadata(): Promise<Metadata> {
+  const ctx = await loadCtx()
+  if (!ctx?.tenantId) return {}
+  const { data } = await ctx.supabase
+    .from('tenants')
+    .select('has_pawn, has_repair, has_retail')
+    .eq('id', ctx.tenantId)
+    .maybeSingle()
+  return data ? { title: productNameFor(data) } : {}
+}
+
 /**
  * Staff route group. Defense-in-depth role check (proxy already gated).
  * Wraps in I18nProvider seeded from profiles.language. Renders a sidebar
@@ -49,7 +66,7 @@ export default async function StaffLayout({
 }: {
   children: ReactNode
 }) {
-  const ctx = await getCtx()
+  const ctx = await loadCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantRole || !STAFF_ROLES.has(ctx.tenantRole)) {
     redirect('/no-tenant')
@@ -191,6 +208,7 @@ export default async function StaffLayout({
           </header>
           <main className="min-w-0 flex-1 overflow-x-auto px-3 py-4 sm:px-6 sm:py-6">
             <UpdateWatcher />
+            <ProductNameSetter name={productNameFor(modules)} />
             <AnnouncementBanner />
             {children}
           </main>

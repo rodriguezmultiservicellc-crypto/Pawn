@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 7
+export const CATALOG_VERSION = 8
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -146,6 +146,7 @@ export const PERMISSIONS = {
   // pages too"). Every staff role had them; a role can now lose them. ──
   'tools.calculators': { group: 'tools', defaults: ALL, grant: 'any', since: 4 }, // /tools bench calculators
   'tools.game': { group: 'tools', defaults: ALL, grant: 'any', since: 4 }, // /tools/game
+  'tools.solitaire': { group: 'tools', defaults: ALL, grant: 'any', since: 8 }, // /tools/solitaire (Eddy, 2026-12-08)
   'tools.spot_prices': { group: 'tools', defaults: ALL, grant: 'any', since: 4 }, // /inventory/spot-prices (the page)
   // ── Settings (setup tables: managers only) ──
   'settings.view': setup(), // SETTINGS_ROLES (hub, menu)

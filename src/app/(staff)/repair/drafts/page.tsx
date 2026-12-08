@@ -36,9 +36,12 @@ export default async function RepairDraftsPage() {
     const priced = p.line_items.filter((li) => li.price.trim() !== '')
     return {
       id: d.id,
-      customerName: c ? `${c.last_name}, ${c.first_name}` : '—',
+      // null = a quick intake from a phone (patches/0209): no customer yet.
+      customerName: c ? `${c.last_name}, ${c.first_name}` : null,
       customerPhone: c?.phone ?? null,
       itemCount: p.line_items.length,
+      photoCount: p.line_items.reduce((n, li) => n + li.photos.length, 0),
+      envelope: p.tracking_number,
       total: priced.length === 0 ? null : priced.reduce((s, li) => s + (parseFloat(li.price) || 0), 0),
       updatedAt: d.updated_at,
       onOtherDevice: d.handoff_claimed_at != null,

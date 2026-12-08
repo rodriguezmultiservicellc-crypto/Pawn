@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRepairDraftPayload, parseRepairDraftPayload } from './draft-payload'
+import { buildRepairDraftPayload, parseRepairDraftPayload, quickIntakePayload } from './draft-payload'
 
 function form(entries: Record<string, string>): FormData {
   const fd = new FormData()
@@ -61,5 +61,16 @@ describe('repair draft payload', () => {
     expect(p.line_items[0].service_type).toBe('repair')
     expect(p.stones).toEqual([])
     expect(parseRepairDraftPayload(null).line_items).toEqual([])
+  })
+})
+
+describe('quickIntakePayload', () => {
+  it('keeps the envelope number and one item per photo group, nothing else', () => {
+    const p = quickIntakePayload('0042', [['a.jpg', 'b.jpg'], ['c.jpg']])
+    expect(p.tracking_number).toBe('0042')
+    expect(p.line_items.map((li) => li.photos)).toEqual([['a.jpg', 'b.jpg'], ['c.jpg']])
+    expect(p.line_items[0]).toMatchObject({ item_type: '', service_type: 'repair', service_touched: false, price: '' })
+    // What the computer reads back is the same.
+    expect(parseRepairDraftPayload(JSON.parse(JSON.stringify(p)))).toEqual(p)
   })
 })

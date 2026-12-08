@@ -44,7 +44,8 @@ export type { LineItem }
 /** A draft opened on this device (the QR handoff, patches/0118). */
 export type RepairDraftInitial = {
   id: string
-  customer: PickerCustomerResult
+  /** null = a quick intake from a phone: the clerk picks the customer. */
+  customer: PickerCustomerResult | null
   payload: RepairDraftPayload
   /** Each item's photos, signed again to show (same order as line_items). */
   photos: StripPhoto[][]

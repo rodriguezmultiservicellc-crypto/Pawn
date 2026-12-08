@@ -2,7 +2,7 @@ import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logAudit } from '@/lib/audit'
-import { buildRepairDraftPayload } from '@/lib/repair/draft-payload'
+import { buildRepairDraftPayload, quickIntakePayload } from '@/lib/repair/draft-payload'
 
 /**
  * Save (or update) a New repair ticket as a draft (patches/0118) — the only
@@ -66,4 +66,51 @@ export async function upsertRepairDraft(args: {
     await logAudit({ tenantId, userId, action: 'create', tableName: 'repair_drafts', recordId: newId, changes })
   }
   return newId
+}
+
+/**
+ * Save a quick intake from a phone (patches/0209) as a repair draft with NO
+ * customer: the envelope number and each item's photos (already checked with
+ * confirmIntakePhotos by the caller). The computer continues it from
+ * Repair > Drafts. Guard first: the caller passes the client
+ * requirePermission returned.
+ */
+export async function insertQuickRepairIntake(args: {
+  supabase: unknown
+  tenantId: string
+  userId: string
+  trackingNumber: string
+  itemPhotos: string[][]
+}): Promise<string | null> {
+  const db = args.supabase as SupabaseClient
+  const payload = quickIntakePayload(args.trackingNumber, args.itemPhotos)
+  const { data: inserted, error } = await db
+    .from('repair_drafts')
+    .insert({
+      tenant_id: args.tenantId,
+      customer_id: null,
+      payload,
+      created_by: args.userId,
+      updated_by: args.userId,
+    })
+    .select('id')
+    .single()
+  if (error) console.error('[repair.quick] insert', error.message)
+  const id = (inserted as { id: string } | null)?.id ?? null
+  if (id) {
+    await logAudit({
+      tenantId: args.tenantId,
+      userId: args.userId,
+      action: 'create',
+      tableName: 'repair_drafts',
+      recordId: id,
+      changes: {
+        quick_intake: true,
+        tracking_number: args.trackingNumber,
+        item_count: args.itemPhotos.length,
+        photo_count: args.itemPhotos.flat().length,
+      },
+    })
+  }
+  return id
 }

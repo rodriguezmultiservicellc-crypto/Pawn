@@ -11,7 +11,8 @@ import {
   Copy,
   Check,
 } from '@phosphor-icons/react'
-import { APP_NAME, APP_VERSION, VERSIONS } from '@/lib/app-version'
+import { APP_VERSION, VERSIONS } from '@/lib/app-version'
+import { useProductName } from '@/lib/branding/product-name-client'
 import { shortDateTime } from '@/lib/format/money'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
@@ -65,6 +66,7 @@ function firstLine(s: string): string {
 
 export default function VersionFooter() {
   const timeZone = useShopTimeZone()
+  const productName = useProductName()
   const [showHistory, setShowHistory] = useState(false)
   const [copied, setCopied] = useState(false)
 
@@ -108,7 +110,7 @@ export default function VersionFooter() {
           }
         >
           <Tag size={10} />
-          <span className="font-semibold">{APP_NAME}</span>
+          <span className="font-semibold">{productName}</span>
           <span>v{APP_VERSION}</span>
           <span className="text-slate-300">·</span>
           <span className={`font-semibold uppercase tracking-wide ${envColor}`}>{env}</span>

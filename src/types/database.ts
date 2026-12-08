@@ -7227,7 +7227,7 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string | null
-          customer_id: string
+          customer_id: string | null
           deleted_at: string | null
           handoff_claimed_at: string | null
           handoff_claimed_by: string | null
@@ -7243,7 +7243,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
-          customer_id: string
+          customer_id?: string | null
           deleted_at?: string | null
           handoff_claimed_at?: string | null
           handoff_claimed_by?: string | null
@@ -7258,7 +7258,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
-          customer_id?: string
+          customer_id?: string | null
           deleted_at?: string | null
           handoff_claimed_at?: string | null
           handoff_claimed_by?: string | null
