@@ -9760,6 +9760,8 @@ export const es: Dictionary = {
   // Configuración > General: las anulaciones piden motivo (patches/0208).
   voidReason: {
     title: 'Las anulaciones piden un motivo',
+    hubDescription: 'Pedir el motivo en cada anulación, cancelación y borrado — o hacerlo opcional.',
+    hubDetail: 'Quién puede omitirlo: Configuración > Roles',
     bodyOn: 'Cada anulación, cancelación y borrado pregunta por qué. Las personas a quienes les dé "Anular sin motivo" (Configuración > Roles, o Equipo > Qué puede hacer) pueden dejarlo vacío.',
     bodyOff: 'El motivo es opcional para todos: una anulación sin texto queda como "No reason given".',
     on: 'Se pide',

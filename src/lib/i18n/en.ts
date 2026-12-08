@@ -9766,6 +9766,8 @@ export const en = {
   // Settings > General: voids need a reason (patches/0208).
   voidReason: {
     title: 'Voids need a reason',
+    hubDescription: 'Ask why on every void, cancel and delete — or make it optional.',
+    hubDetail: 'Who may skip it: Settings > Roles',
     bodyOn: 'Every void, cancel and delete asks why. People you give "Void without a reason" (Settings > Roles, or Team > What they can do) may leave it empty.',
     bodyOff: 'The reason is optional for everyone: a void with nothing typed is kept as "No reason given".',
     on: 'Asked',

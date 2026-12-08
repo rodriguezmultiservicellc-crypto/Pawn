@@ -33,7 +33,7 @@ export function VoidReasonCard({ required }: { required: boolean }) {
   }
 
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
+    <section id="void-reason" className="scroll-mt-24 rounded-xl border border-border bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="max-w-2xl">
           <h2 className="flex items-center gap-2 text-base font-bold text-foreground">

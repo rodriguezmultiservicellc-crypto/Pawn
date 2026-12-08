@@ -16,6 +16,7 @@ import {
   Clock,
   ArrowRight,
   Buildings,
+  Prohibit,
   Tag,
   UploadSimple,
   Scales,
@@ -366,6 +367,17 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
             description={t.tags.settings.hubDescription}
             status="configured"
             statusDetail={t.tags.settings.hubDetail}
+          />
+        ) : null}
+
+        {isOwner ? (
+          <Card
+            href="/settings/general#void-reason"
+            icon={<Prohibit size={20} weight="regular" />}
+            title={t.voidReason.title}
+            description={t.voidReason.hubDescription}
+            status="configured"
+            statusDetail={t.voidReason.hubDetail}
           />
         ) : null}
 
