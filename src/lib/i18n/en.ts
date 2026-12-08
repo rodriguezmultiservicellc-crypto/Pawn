@@ -3096,6 +3096,7 @@ export const en = {
       savedBody: '{n} photos. Finish the ticket on the computer: Repair > Drafts > Continue.',
       another: 'Next envelope',
       openDrafts: 'Open the drafts',
+      exit: 'Leave quick intake',
       errors: {
         envelope_required: 'Type the envelope number or press "Give me the next number".',
         photos_required: 'Take at least one photo.',

@@ -3085,6 +3085,7 @@ export const es: Dictionary = {
       savedBody: '{n} fotos. Termine la orden en la computadora: Reparación > Borradores > Continuar.',
       another: 'Siguiente sobre',
       openDrafts: 'Ver los borradores',
+      exit: 'Salir de la recepción rápida',
       errors: {
         envelope_required: 'Escriba el número de sobre o toque "Dame el próximo número".',
         photos_required: 'Tome al menos una foto.',

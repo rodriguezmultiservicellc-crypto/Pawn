@@ -8,6 +8,7 @@ import { I18nProvider } from '@/lib/i18n/context'
 import { PermissionsProvider } from '@/lib/permissions/context'
 import { VoidReasonProvider } from '@/lib/voids/context'
 import { productNameFor } from '@/lib/branding/product-name'
+import { STAFF_LAYOUT_ROLES, shopTabTitle } from '@/lib/branding/tab-title-server'
 import { ProductNameSetter } from '@/lib/branding/product-name-client'
 import { ShopTimeZoneProvider } from '@/lib/format/shop-time-context'
 import { isLanguage } from '@/lib/i18n/config'
@@ -31,28 +32,12 @@ import { loadStoreMenu } from '@/lib/nav/store-menu-server'
 import { roleMenuHidden } from '@/lib/permissions/server'
 import { UpdateWatcher } from '@/components/layout/UpdateWatcher'
 
-const STAFF_ROLES = new Set([
-  'owner',
-  'chain_admin',
-  'manager',
-  'pawn_clerk',
-  'repair_tech',
-  'appraiser',
-])
 
 /** One getCtx per request, shared by the tab title and the layout. */
 const loadCtx = cache(getCtx)
 
-/** The browser tab says the product name of the shop's modules (Eddy, 2026-12-08). */
 export async function generateMetadata(): Promise<Metadata> {
-  const ctx = await loadCtx()
-  if (!ctx?.tenantId) return {}
-  const { data } = await ctx.supabase
-    .from('tenants')
-    .select('has_pawn, has_repair, has_retail')
-    .eq('id', ctx.tenantId)
-    .maybeSingle()
-  return data ? { title: productNameFor(data) } : {}
+  return shopTabTitle(await loadCtx())
 }
 
 /**
@@ -68,7 +53,7 @@ export default async function StaffLayout({
 }) {
   const ctx = await loadCtx()
   if (!ctx) redirect('/login')
-  if (!ctx.tenantRole || !STAFF_ROLES.has(ctx.tenantRole)) {
+  if (!ctx.tenantRole || !STAFF_LAYOUT_ROLES.has(ctx.tenantRole)) {
     redirect('/no-tenant')
   }
 

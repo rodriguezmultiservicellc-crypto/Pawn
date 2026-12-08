@@ -181,6 +181,13 @@ export default function QuickIntakeContent({ tenantId }: { tenantId: string }) {
           </Link>
         </div>
       ) : null}
+
+      {/* The page has no menu (a phone task): one quiet way back. */}
+      <div className="text-center">
+        <Link href="/repair" className="text-sm font-semibold text-blue hover:underline">
+          {q.exit}
+        </Link>
+      </div>
     </div>
   )
 }
