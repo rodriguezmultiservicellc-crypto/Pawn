@@ -60,9 +60,14 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 103 (2026-12-08 ~11:40 -> ~15:50 ET), items 889-891.
+  Last session:   Session 104 (2026-12-08 ~15:50 -> ~17:30 ET), items 892-896.
   Context budget: high (start fresh).
-  Last worked on: header product name by modules (done, live 330fdb8).
+  Last worked on: Claim & start opens the weigh-in (live 4f05bb2).
+
+  WHAT SESSION 104 SHIPPED (items 892-896): tab title / footer / store name
+    follow the modules; Gem Solitaire (tools.solitaire); repair quick intake
+    from a phone without menus (patches/0209 APPLIED); weigh-in popup on the
+    ticket page. OPEN: `next dev` reload loop (smoke on next start).
 
   WHAT SESSION 103 SHIPPED (items 889-891):
     - Stale tabs: /api/version + UpdateWatcher reload an old build (b5049a2).
@@ -1338,11 +1343,56 @@ sessions are there.)
        title, sign-in and documents still say Sol Pawn. Commits 5770541,
        330fdb8 (live).
 
+--- Session 104 (2026-12-08) — Name everywhere; Gem Solitaire; repair quick intake (phone); weigh-in on Claim ---
+
+  892. TAB TITLE, FOOTER AND STORE PAGES FOLLOW THE PRODUCT NAME
+       Staff tab title = shopTabTitle (src/lib/branding/tab-title-server.ts,
+       generateMetadata in both staff layouts); footer via ProductNameSetter /
+       useProductName (product-name-client.tsx, the footer sits in the ROOT
+       layout); store "Powered by {name}". Printed documents never said Sol
+       Pawn (they print the shop's name + logo) - only the item-tag PDF's hidden
+       producer did, removed. Commit 6296ce1.
+
+  893. GEM SOLITAIRE (System tools, /tools/solitaire)
+       Rules pure + tested in src/lib/game/solitaire.ts (deal by seed, move,
+       draw 1/3 + recycle, foundation, bestTarget, auto-finish). Board in
+       tools/solitaire/content.tsx: tap = moves where it fits, drag
+       (pointer capture + elementFromPoint on data-drop), double-click up,
+       undo / Ctrl+Z, wins + best time in localStorage. Permission
+       tools.solitaire (catalog 8, ALL). Smoke step "P4 solitaire". 6296ce1.
+
+  894. REPAIR QUICK INTAKE FROM A PHONE (patches/0209, APPLIED)
+       /repair/quick: envelope # (typed or envelope_number_next) -> photos per
+       item -> repair draft with customer_id NULL (saveQuickIntakeAction,
+       insertQuickRepairIntake, quickIntakePayload). Drafts list shows
+       "Quick intake - pick the customer" + envelope + photos; New repair opens
+       it with the picker empty. envelope_number_in_use also skips open drafts.
+       Then (Eddy: "no side or top menu") moved to the (bare) route group: same
+       staff gate, no chrome, a "Leave quick intake" link. CLAUDE.md rule 32.
+       Commits 6296ce1, c412431.
+
+  895. [BUG] CLAIM & START SHOWED "receipt_required"
+       Root cause: rule 35 refuses a claim before the items are weighed in; the
+       ticket page had no weigh-in and printed the raw code. WeighDialog moved
+       out of My jobs to src/components/repair/WeighDialog.tsx (shared); Claim
+       & start opens it when an item has no received_at, then claims. Commit
+       4f05bb2. NOT tried live (RT-000001 is in the real shop).
+
+  896. DEV SERVER RELOAD LOOP (OPEN)
+       `next dev` (turbopack) reloads every page in a loop ("[Fast Refresh]
+       rebuilding" right after HMR connects), also at the pre-session commit;
+       not NEXT_PUBLIC_BUILD_TIME (tried). Production is fine. Smoke was run on
+       `next build && next start -p 3060` instead.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
+    SESSION 104 FIRST - Eddy tries: Claim & start on RT-000001 (weigh-in
+    popup then claim); a quick intake from his phone -> Continue it on the
+    computer (customer picked there); Gem Solitaire. Then fix the dev reload
+    loop (item 896) - bisect the commits since 199e59c with `next dev`.
     SESSION 103 FIRST - Eddy reloads the counter once (UpdateWatcher), then
     retries a reader cancel (should close back to the cart); voids S-000064
     (f539558d, open unpaid from the pre-fix test); tries a void with the
