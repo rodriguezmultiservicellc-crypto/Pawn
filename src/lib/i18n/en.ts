@@ -14,6 +14,8 @@ export const en = {
   common: {
     appName: 'Sol Pawn',
     loading: 'Loading…',
+    updateReady: 'A new version of Sol Pawn is ready.',
+    updateReload: 'Reload now',
     customerPicker: {
       placeholder: 'Search customer by name, phone, or DL #…',
       placeholderWithDl: 'Search by name, phone, DL # — or scan ID →',

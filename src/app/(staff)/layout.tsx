@@ -25,6 +25,7 @@ import { loadPortfolioScope } from '@/lib/portfolio/server'
 import { PORTFOLIO_MIN_STORES } from '@/lib/portfolio/scope'
 import { loadStoreMenu } from '@/lib/nav/store-menu-server'
 import { roleMenuHidden } from '@/lib/permissions/server'
+import { UpdateWatcher } from '@/components/layout/UpdateWatcher'
 
 const STAFF_ROLES = new Set([
   'owner',
@@ -186,6 +187,7 @@ export default async function StaffLayout({
             </div>
           </header>
           <main className="min-w-0 flex-1 overflow-x-auto px-3 py-4 sm:px-6 sm:py-6">
+            <UpdateWatcher />
             <AnnouncementBanner />
             {children}
           </main>

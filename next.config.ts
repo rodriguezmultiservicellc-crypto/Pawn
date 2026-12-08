@@ -62,6 +62,11 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF:
       process.env.VERCEL_GIT_COMMIT_REF || '',
     NEXT_PUBLIC_BUILD_TIME: new Date().toISOString(),
+    // The build's version. /api/version answers the LIVE one; UpdateWatcher
+    // compares them so a counter tab left open all day picks up a new deploy
+    // (Vercel keeps an open tab on the version it loaded — Eddy, 2026-12-08).
+    NEXT_PUBLIC_APP_VERSION:
+      process.env.VERCEL_GIT_COMMIT_SHA || 'dev',
   },
 }
 

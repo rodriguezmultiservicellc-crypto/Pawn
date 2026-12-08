@@ -9,6 +9,8 @@ export const es: Dictionary = {
   common: {
     appName: 'Sol Pawn',
     loading: 'Cargando…',
+    updateReady: 'Hay una nueva versión de Sol Pawn.',
+    updateReload: 'Recargar ahora',
     customerPicker: {
       placeholder: 'Buscar cliente por nombre, teléfono o licencia…',
       placeholderWithDl: 'Buscar por nombre, teléfono, licencia — o escanear ID →',
