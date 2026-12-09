@@ -8,7 +8,7 @@
  *  through to the next than hold the cron. */
 export const SPOT_FETCH_TIMEOUT_MS = 8000
 
-const USER_AGENT = 'pawn-saas/1.0 (+https://pawn-three.vercel.app)'
+const USER_AGENT = 'pawn-saas/1.0 (+https://app.soljewelrysuite.com)'
 
 export type HttpTextResult =
   | { ok: true; text: string }
