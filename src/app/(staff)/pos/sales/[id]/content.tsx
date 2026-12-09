@@ -25,6 +25,7 @@ import { paymentMethodLabel } from '@/lib/pos/payment-method-label'
 import { ClientTime } from '@/components/ClientTime'
 import { cancelReaderChargeAction, readerChargeStatusAction } from '../new/reader-actions'
 import { isTaxExemptReason, type SaleTaxLine } from '@/lib/pos/sales-tax'
+import { isReturnableSaleStatus } from '@/lib/pos/returns'
 import { VoidSaleDialog } from '@/components/pos/VoidSaleDialog'
 import { PrintReceiptDialog } from '@/components/pos/PrintReceiptDialog'
 import { PhotoViewer } from '@/components/uploads/PhotoViewer'
@@ -142,8 +143,11 @@ export default function SaleDetailContent({
   loyalty,
   storeCredit,
   canConfirmCard,
+  canReturn = false,
   paymentTypes = [],
 }: {
+  /** May issue a return: 'pos.sell', or 'pos.layaway_cancel' for a layaway (returnPermission). */
+  canReturn?: boolean
   /** The shop's active payment types (patches/0196): Add payment. */
   paymentTypes?: PaymentType[]
   sale: SaleDetailView
@@ -165,7 +169,6 @@ export default function SaleDetailContent({
 
   const isOpen = sale.status === 'open'
   const isCompleted = sale.status === 'completed'
-  const isFullyReturned = sale.status === 'fully_returned'
   const isVoided = sale.status === 'voided'
 
   function complete() {
@@ -360,7 +363,7 @@ export default function SaleDetailContent({
             {t.pos.sale.importedNote}
           </span>
         ) : null}
-        {isCompleted && !isFullyReturned && !sale.imported ? (
+        {isReturnableSaleStatus(sale.status) && canReturn && !sale.imported ? (
           <Link
             href={`/pos/returns/new?sale=${sale.id}`}
             className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-3 py-2 text-sm font-medium text-foreground hover:bg-background hover:text-foreground"

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import LayawayDetailContent, {
   type LayawayDetailItem,
+  type LayawayRemoval,
   type LayawayDetailPayment,
   type LayawayDetailView,
 } from './content'
@@ -46,7 +47,7 @@ export default async function LayawayDetailPage(props: {
        down_payment, first_payment_due, final_due_date,
        cancellation_fee_pct, cancelled_at, completed_at, notes, created_at,
        tracking_number,
-       sale:sales(sale_number, legacy_ref, discount_amount, tax_amount, tax_rate, tax_breakdown, tax_exempt, total),
+       sale:sales(sale_number, status, legacy_ref, discount_amount, tax_amount, tax_rate, tax_breakdown, tax_exempt, total),
        customer:customers(id, first_name, last_name, phone, email, text_consent)`,
     )
     .eq('id', id)
@@ -68,7 +69,7 @@ export default async function LayawayDetailPage(props: {
     ctx.supabase
       .from('sale_items')
       .select(
-        'id, inventory_item_id, description, quantity, unit_price, line_total, line_discount, position',
+        'id, inventory_item_id, description, quantity, unit_price, line_total, line_discount, position, returned_qty',
       )
       .eq('sale_id', lay.sale_id)
       .is('deleted_at', null)
@@ -99,6 +100,7 @@ export default async function LayawayDetailPage(props: {
     unit_price: Number(it.unit_price),
     line_total: Number(it.line_total ?? 0),
     line_discount: Number(it.line_discount ?? 0),
+    returned_qty: Number(it.returned_qty ?? 0),
     photoUrls: it.inventory_item_id ? photosById.get(it.inventory_item_id) ?? [] : [],
   }))
 
@@ -153,6 +155,35 @@ export default async function LayawayDetailPage(props: {
 
   const canVoid = ctx.can('pos.layaway_void_payment')
 
+  // Items taken off while it was open (patches/0210). The table has no staff
+  // policy: read with the service role for this shop's own layaway only. The
+  // lines are soft-deleted from the sale, so read them by id.
+  const { data: removalRows } = await createAdminClient()
+    .from('layaway_item_removals')
+    .select('id, sale_item_ids, refund, refund_method, created_at')
+    .eq('tenant_id', lay.tenant_id)
+    .eq('layaway_id', lay.id)
+    .order('created_at', { ascending: true })
+  const removedIds = (removalRows ?? []).flatMap((r) => r.sale_item_ids)
+  const { data: removedLines } = removedIds.length
+    ? await ctx.supabase
+        .from('sale_items')
+        .select('id, description, quantity, line_total')
+        .eq('sale_id', lay.sale_id)
+        .in('id', removedIds)
+    : { data: [] }
+  const removals: LayawayRemoval[] = (removalRows ?? []).map((r) => ({
+    id: r.id,
+    at: r.created_at,
+    refund: toMoney(r.refund),
+    refund_method: r.refund_method,
+    lines: r.sale_item_ids.map((sid) => {
+      const l = (removedLines ?? []).find((x) => x.id === sid)
+      return { description: l?.description ?? '—', quantity: Number(l?.quantity ?? 1), amount: toMoney(l?.line_total) }
+    }),
+  }))
+  const storeCreditOn = !!lay.customer_id && (await isStoreCreditEnabled(createAdminClient(), lay.tenant_id))
+
   // The customer's OTHER active layaways: where this one's payments can be
   // moved if they cancel it (patches/0193).
   const { data: otherRows } =
@@ -176,8 +207,7 @@ export default async function LayawayDetailPage(props: {
   // Cancel → store credit (patches/0204): only with a customer and the module
   // on. `settings` is owner-only through RLS (rule 53): read with the service
   // role, this shop's row only.
-  const canCredit =
-    lay.status === 'active' && !!lay.customer_id && (await isStoreCreditEnabled(createAdminClient(), lay.tenant_id))
+  const canCredit = lay.status === 'active' && storeCreditOn
 
   const c = (lay as unknown as {
     customer: {
@@ -191,6 +221,7 @@ export default async function LayawayDetailPage(props: {
   }).customer
   const sale = lay.sale as unknown as {
     sale_number: string | null
+    status: string | null
     legacy_ref: string | null
     discount_amount: number | string | null
     tax_amount: number | string | null
@@ -262,6 +293,10 @@ export default async function LayawayDetailPage(props: {
       items={items}
       payments={payments}
       canVoid={canVoid}
+      canReturn={ctx.can('pos.layaway_cancel')}
+      saleStatus={sale?.status ?? null}
+      storeCreditOn={storeCreditOn}
+      removals={removals}
       customerLink={customerLink}
       autoPrint={autoPrint}
       counterReader={await counterReaderView(ctx.tenantId)}

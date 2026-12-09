@@ -41,6 +41,15 @@ export function isReturnableSaleStatus(status: SaleStatus | string): boolean {
   return status === 'completed' || status === 'partial_returned'
 }
 
+/**
+ * Who may issue a return on this sale. A layaway's return takes the layaway
+ * cancel key (Eddy, 2026-12-09: "same as cancelling a layaway"); any other
+ * sale, selling.
+ */
+export function returnPermission(saleKind: string): 'pos.sell' | 'pos.layaway_cancel' {
+  return saleKind === 'layaway' ? 'pos.layaway_cancel' : 'pos.sell'
+}
+
 export type ReturnSaleTotals = {
   subtotal: Money
   discount_amount: Money

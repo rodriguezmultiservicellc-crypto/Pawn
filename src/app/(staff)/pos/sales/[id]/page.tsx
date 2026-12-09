@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { returnPermission } from '@/lib/pos/returns'
 import { getCtx } from '@/lib/supabase/ctx'
 import { signItemPhotos } from '@/lib/inventory/photos-server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -322,6 +323,7 @@ export default async function SaleDetailPage(props: { params: Params }) {
         loyalty={loyalty}
         storeCredit={storeCredit}
         canConfirmCard={ctx.can('pos.confirm_card')}
+        canReturn={ctx.can(returnPermission(sale.sale_kind))}
         paymentTypes={await loadPaymentTypes(sale.tenant_id, { activeOnly: true })}
       />
       {/* Staff notes (patches/0206). */}

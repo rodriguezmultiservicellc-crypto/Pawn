@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, CaretRight, CashRegister, CheckCircle, Prohibit, Printer, Warning } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowsClockwise, CaretRight, CashRegister, CheckCircle, Prohibit, Printer, Warning } from '@phosphor-icons/react'
 import { PrintReceiptDialog, ReceiptFormatDialog } from '@/components/pos/PrintReceiptDialog'
 import { VoidLayawayPaymentDialog } from '@/components/pos/VoidLayawayPaymentDialog'
 import { CustomerLinkPanel } from '@/components/comms/CustomerLinkPanel'
@@ -18,9 +18,11 @@ import { Modal, Footer } from '@/components/pos/Modal'
 import type { PaymentType } from '@/lib/pos/payment-types'
 import { EnvelopeNumberEditor } from '@/components/envelope/EnvelopeNumberEditor'
 import { CancelLayawayDialog } from '@/components/pos/CancelLayawayDialog'
+import { RemoveLayawayItemsDialog } from '@/components/pos/RemoveLayawayItemsDialog'
+import { isReturnableSaleStatus } from '@/lib/pos/returns'
 import { SendReminderDialog } from '@/components/comms/SendReminderDialog'
 import { manualSendAction } from '@/app/(staff)/settings/communications/actions'
-import { addLayawayPaymentAction, cancelLayawayAction, cancelLayawayToCreditAction, moveLayawayPaymentsAction, startLayawayPaymentOnReaderAction } from './actions'
+import { addLayawayPaymentAction, cancelLayawayAction, cancelLayawayToCreditAction, moveLayawayPaymentsAction, previewRemoveItemsAction, removeLayawayItemsAction, startLayawayPaymentOnReaderAction } from './actions'
 import { paymentMethodLabel } from '@/lib/pos/payment-method-label'
 import { shopDate, shopDateTime } from '@/lib/format/datetime'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
@@ -68,6 +70,8 @@ export type LayawayDetailItem = {
   unit_price: number
   line_total: number
   line_discount: number
+  /** Returned on the paid-off sale (POS return). */
+  returned_qty: number
   /** The inventory item's photos now (signed URLs), main first. */
   photoUrls: string[]
 }
@@ -93,6 +97,15 @@ export type LayawayDetailPayment = {
   reverses_occurred_at: string | null
   /** The other layaways this payment was made together with. */
   paid_with: string[]
+}
+
+/** Items taken off while the layaway was open (patches/0210). */
+export type LayawayRemoval = {
+  id: string
+  at: string
+  refund: number
+  refund_method: string | null
+  lines: Array<{ description: string; quantity: number; amount: number }>
 }
 
 type Consent = 'yes' | 'no' | 'not_asked'
@@ -124,7 +137,18 @@ export default function LayawayDetailContent({
   hasPhone,
   messagesPanel,
   notesPanel,
+  canReturn = false,
+  saleStatus = null,
+  storeCreditOn = false,
+  removals = [],
 }: {
+  /** 'pos.layaway_cancel': may return items (Eddy, 2026-12-09). */
+  canReturn?: boolean
+  /** The layaway's sale status: a paid-off one is returned on the return screen. */
+  saleStatus?: string | null
+  /** A customer + store credit on: the extra may go back as store credit. */
+  storeCreditOn?: boolean
+  removals?: LayawayRemoval[]
   /** Staff notes (patches/0206, server component). */
   notesPanel?: ReactNode
   /** 'pos.layaway_cancel_fee': may change the cancellation fee. */
@@ -185,6 +209,34 @@ export default function LayawayDetailContent({
   }
 
   const open = statusView.kind === 'active' || statusView.kind === 'past_due'
+
+  // Return items (Eddy, 2026-12-09). Open: they come off the layaway and the
+  // payments stay (patches/0210); every item = a cancel. Paid off: the POS
+  // return screen, with the picked lines filled in.
+  const paidOff = !open && layaway.status === 'completed' && saleStatus != null && isReturnableSaleStatus(saleStatus)
+  const returnable = canReturn && (open || paidOff)
+  // An item is a line with a positive quantity (a Lightspeed credit line is not).
+  const canPick = (it: LayawayDetailItem) => it.quantity > 0 && (open || it.returned_qty < it.quantity)
+  const pickable = items.filter(canPick)
+  const [picked, setPicked] = useState<string[]>([])
+  const [showRemove, setShowRemove] = useState(false)
+  const pickedItems = items.filter((it) => picked.includes(it.id))
+  const returnHref = (ids: string[] | 'all') =>
+    `/pos/returns/new?sale=${layaway.sale_id}&layaway=${layaway.id}${ids === 'all' ? '&all=1' : `&items=${ids.join(',')}`}`
+  function returnAll() {
+    if (open) setShowCancel(true)
+    else router.push(returnHref('all'))
+  }
+  function returnPicked() {
+    if (picked.length === 0) return
+    if (open) {
+      if (pickable.every((it) => picked.includes(it.id))) setShowCancel(true)
+      else setShowRemove(true)
+    } else router.push(returnHref(picked))
+  }
+  function togglePick(id: string) {
+    setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))
+  }
 
   // The photo open in the viewer: which line, which of its photos.
   const [viewing, setViewing] = useState<{ item: number; index: number } | null>(null)
@@ -264,10 +316,26 @@ export default function LayawayDetailContent({
 
       {/* 3. Item */}
       <section className="rounded-xl border border-border bg-card">
-        <h2 className="border-b border-border px-5 py-3 text-sm font-bold text-foreground">
-          {items.length > 1 ? td.items : td.item}
-          {open ? <span className="font-normal text-text-secondary"> · {td.held}</span> : null}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3">
+          <h2 className="text-sm font-bold text-foreground">
+            {items.length > 1 ? td.items : td.item}
+            {open ? <span className="font-normal text-text-secondary"> · {td.held}</span> : null}
+          </h2>
+          {returnable && pickable.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {picked.length > 0 ? (
+                <button type="button" onClick={returnPicked} className={SECONDARY}>
+                  <ArrowsClockwise size={14} weight="bold" />
+                  {td.returnSelected.replace('{n}', String(picked.length))}
+                </button>
+              ) : null}
+              <button type="button" onClick={returnAll} className={SECONDARY}>
+                <ArrowsClockwise size={14} weight="bold" />
+                {td.returnAll}
+              </button>
+            </div>
+          ) : null}
+        </div>
         <div className="space-y-1 px-5 py-3 text-sm">
           {items.length > 1 ? (
             <table className="mb-2 w-full">
@@ -276,6 +344,7 @@ export default function LayawayDetailContent({
                   <th className="py-1 pr-2">{t.pos.cart.itemDescription}</th>
                   <th className="px-2 py-1 text-right">{t.pos.cart.qty}</th>
                   <th className="hidden px-2 py-1 text-right sm:table-cell">{t.pos.cart.unitPrice}</th>
+                  {returnable ? <th className="px-2 py-1 text-center">{td.returnCol}</th> : null}
                   <th className="py-1 pl-2 text-right">{td.total}</th>
                 </tr>
               </thead>
@@ -287,6 +356,21 @@ export default function LayawayDetailContent({
                     </td>
                     <td className="px-2 py-1.5 text-right font-mono">{it.quantity}</td>
                     <td className="hidden px-2 py-1.5 text-right font-mono sm:table-cell">{fmtMoney(it.unit_price)}</td>
+                    {returnable ? (
+                      <td className="px-2 py-1.5 text-center">
+                        {canPick(it) ? (
+                          <input
+                            type="checkbox"
+                            checked={picked.includes(it.id)}
+                            onChange={() => togglePick(it.id)}
+                            aria-label={`${td.returnCol}: ${it.description}`}
+                            className="h-5 w-5 rounded border-border"
+                          />
+                        ) : it.quantity > 0 ? (
+                          <span className="text-xs font-semibold text-text-secondary">{td.returned}</span>
+                        ) : null}
+                      </td>
+                    ) : null}
                     <td className="whitespace-nowrap py-1.5 pl-2 text-right font-mono">{fmtMoney(itemMath.lines[i]?.gross ?? 0)}</td>
                   </tr>
                 ))}
@@ -322,6 +406,29 @@ export default function LayawayDetailContent({
             <MathRow label={<span className="font-bold">{td.total}</span>} value={itemMath.total} bold />
           </div>
         </div>
+        {removals.length > 0 ? (
+          <div className="border-t border-border px-5 py-3 text-sm">
+            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">{td.returnedItems}</div>
+            <ul className="space-y-2">
+              {removals.map((r) => (
+                <li key={r.id}>
+                  {r.lines.map((l, j) => (
+                    <div key={j} className="flex justify-between gap-3 text-text-secondary">
+                      <span className="min-w-0 truncate line-through">{l.description}{l.quantity !== 1 ? ` × ${l.quantity}` : ''}</span>
+                      <span className="font-mono">{fmtMoney(l.amount)}</span>
+                    </div>
+                  ))}
+                  <div className="text-xs text-muted">
+                    {td.returnedOn.replace('{date}', shopDate(r.at, timeZone))}
+                    {r.refund > 0 && r.refund_method
+                      ? ` · ${td.returnedBack.replace('{amount}', fmtMoney(r.refund)).replace('{method}', r.refund_method === 'store_credit' ? t.pos.layaway.removeItems.storeCredit : r.refund_method === 'card' ? t.pos.layaway.removeItems.card : t.pos.layaway.removeItems.cash)}`
+                      : ''}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
       {/* 4. Payments */}
@@ -494,6 +601,20 @@ export default function LayawayDetailContent({
           body={tl.printCombined}
           urlFor={(format) => `/api/print/layaway-payments/${groupPrint}?format=${format}`}
           onClose={() => setGroupPrint(null)}
+        />
+      ) : null}
+      {showRemove ? (
+        <RemoveLayawayItemsDialog
+          layawayId={layaway.id}
+          items={pickedItems.map((it) => ({ id: it.id, description: it.description, amount: itemMath.lines[items.indexOf(it)]?.gross ?? it.line_total }))}
+          storeCreditOn={storeCreditOn}
+          onClose={() => {
+            setShowRemove(false)
+            setPicked([])
+            router.refresh()
+          }}
+          onPreview={previewRemoveItemsAction}
+          onSubmit={removeLayawayItemsAction}
         />
       ) : null}
       {showCancel ? (

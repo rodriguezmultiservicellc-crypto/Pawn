@@ -1129,6 +1129,27 @@ Never kill node processes by image name — always by PID.
       2026-12-07). Refund, store credit and move all take the fee through
       `cancelFee()` in the layaway actions: empty / equal to the terms = OK,
       anything else needs the key (`fee_not_allowed`).
+    - **Return items from a layaway** (patches/0210; Eddy, 2026-12-09:
+      "a layaway has 3 items but only 2 are going to get returned"). The
+      layaway page's Item card has "Return all items" and a Return checkbox
+      per item (a Lightspeed credit line has none). Permission
+      `pos.layaway_cancel` — a layaway sale's POS return takes it too
+      (`returnPermission()` in `src/lib/pos/returns.ts`).
+      OPEN layaway: ALL items = the Cancel dialog (fee and all). SOME = ONLY
+      `layaway_remove_items()` (`removeLayawayItemsAction`): the lines are
+      soft-deleted from the sale, pieces back in stock when ticked, the sale
+      priced again on what is left (discount share kept; 'shop' tax from the
+      tax lines the sale KEPT, never today's; flat with its rate; exempt 0),
+      and the money paid STAYS on the layaway. Paid beyond the new total goes
+      back — cash / card (Stripe first, keys that make a retry safe) / store
+      credit (`issue_layaway`, source `layaway_item_return`) — as a negative
+      `layaway_payments` row, and the layaway is paid off. Its `p_dry` is the
+      dialog's preview: never copy that math into TS. Every removal is a
+      `layaway_item_removals` row (append-only, RLS on, NO policy).
+      PAID OFF: the buttons open the POS return screen
+      (`/pos/returns/new?sale=…&layaway=…&items=…|all=1`) with the lines filled.
+      The tax math is `sales_tax_quote_lines(lines, qty, net)`;
+      `sales_tax_quote()` only reads the shop's tax_rates and calls it.
     - **Thermal receipts print each payment's date** (shop's day,
       `shopDate`) and are sized for 42.5 columns
       (`THERMAL_FONT_COLUMNS_EM`) so column 40 is never cut on the printer.

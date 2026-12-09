@@ -29,7 +29,13 @@ export default function NewReturnForm({
   items,
   storeCreditEnabled = false,
   hasCustomer = false,
+  preselect = [],
+  layawayId = null,
 }: {
+  /** Lines picked before arriving (the layaway page): pre-filled. */
+  preselect?: string[]
+  /** Came from this layaway: back and done go there. */
+  layawayId?: string | null
   sale: NewReturnSale
   items: ReturnPickerSaleItem[]
   storeCreditEnabled?: boolean
@@ -52,7 +58,8 @@ export default function NewReturnForm({
         ),
       }
     }
-    if (res.redirectTo) router.push(res.redirectTo)
+    if (layawayId) router.push(`/pos/layaways/${layawayId}`)
+    else if (res.redirectTo) router.push(res.redirectTo)
     return { ok: true }
   }
 
@@ -60,11 +67,11 @@ export default function NewReturnForm({
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <Link
-          href={`/pos/sales/${sale.id}`}
+          href={layawayId ? `/pos/layaways/${layawayId}` : `/pos/sales/${sale.id}`}
           className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
         >
           <ArrowLeft size={14} weight="bold" />
-          {t.pos.return.backToSale}
+          {layawayId ? t.pos.return.backToLayaway : t.pos.return.backToSale}
         </Link>
         <h1 className="text-lg font-semibold text-foreground">
           {t.pos.return.new}
@@ -88,6 +95,7 @@ export default function NewReturnForm({
           onSubmit={onSubmit}
           storeCreditEnabled={storeCreditEnabled}
           hasCustomer={hasCustomer}
+          preselect={preselect}
         />
       ) : (
         <div className="rounded-md border border-border bg-background/40 p-6 text-center text-sm text-muted">

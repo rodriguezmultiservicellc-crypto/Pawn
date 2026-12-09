@@ -36,7 +36,10 @@ export function ReturnPicker({
   onSubmit,
   storeCreditEnabled = false,
   hasCustomer = false,
+  preselect = [],
 }: {
+  /** Lines to start with everything left of them chosen (the layaway page's picks). */
+  preselect?: string[]
   saleId: string
   /** The sale's stored totals — the refund is a share of these. */
   sale: ReturnSaleTotals
@@ -59,7 +62,7 @@ export function ReturnPicker({
     for (const it of saleItems) {
       init[it.id] = {
         sale_item_id: it.id,
-        quantity: '0',
+        quantity: preselect.includes(it.id) ? String(Math.max(0, r4(it.quantity - it.returned_qty))) : '0',
         restock: it.has_inventory,
       }
     }

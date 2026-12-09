@@ -14,7 +14,9 @@ import {
 import { envelopeNumberSchema } from '@/lib/validations/envelope'
 import { logAudit } from '@/lib/audit'
 import { r2, toMoney } from '@/lib/pos/cart'
-import { layawayAddPayment, layawayAddTenders, posErrorKey } from '@/lib/pos/money'
+import { afterSaleCompleted, layawayAddPayment, layawayAddTenders, posErrorKey } from '@/lib/pos/money'
+import { planCardRefund, totalRefundable } from '@/lib/pos/card-refund'
+import { loadRefundableCharges, runCardRefunds } from '@/lib/pos/card-refund-server'
 import { planTenders } from '@/lib/pos/tenders'
 import { afterLayawayPayment } from '@/lib/pos/layaway-payment-after'
 import { defaultCancelFee } from '@/lib/pos/layaway-move'
@@ -534,4 +536,223 @@ export async function moveLayawayPaymentsAction(formData: FormData): Promise<Mov
   revalidatePath('/pos/layaways')
   revalidatePath('/sessions')
   return { ok: true, toLayawayId: toId, fee: toMoney(r.fee), moved: toMoney(r.moved), refund: toMoney(r.refund), toCompleted: !!r.to_completed }
+}
+
+// ── Take items off an open layaway (patches/0210) ──────────────────────────
+
+export type RemoveItemsPreview =
+  | {
+      ok: true
+      merchandise: number
+      taxBefore: number
+      taxAfter: number
+      totalBefore: number
+      totalAfter: number
+      paid: number
+      /** What was paid beyond the new total: goes back to the customer. */
+      refund: number
+      balanceAfter: number
+      completes: boolean
+    }
+  | { ok: false; error: string }
+
+export type RemoveItemsResult =
+  | { ok: true; refund: number; refundMethod: string | null; completed: boolean; customerId: string | null }
+  | { ok: false; error: string; detail?: string }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function itemIdsOf(raw: unknown): string[] | null {
+  const list = Array.isArray(raw) ? raw : null
+  if (!list || list.length === 0 || list.length > 200) return null
+  const ids = [...new Set(list.map(String))]
+  return ids.every((id) => UUID_RE.test(id)) ? ids.sort() : null
+}
+
+/** The errors layaway_remove_items raises that the screen explains. */
+const REMOVE_ERRORS =
+  /(layaway_not_active|layaway_not_found|remove_bad_items|remove_all_use_cancel|remove_total_negative|remove_refund_method|remove_refund_mismatch|store_credit_disabled|store_credit_no_customer|void_reason_required)/
+
+async function removeItemsRpc(args: {
+  tenantId: string
+  userId: string
+  layawayId: string
+  itemIds: string[]
+  reason: string
+  restock: boolean
+  refundMethod: string | null
+  dry: boolean
+  cardRefunded?: number | null
+}): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: string }> {
+  // Guard first (the caller), service role second (rule 10). The function
+  // checks the layaway, the lines and the refund again.
+  const { data, error } = await createAdminClient().rpc('layaway_remove_items', {
+    p_tenant_id: args.tenantId,
+    p_user_id: args.userId,
+    p_layaway_id: args.layawayId,
+    p_sale_item_ids: args.itemIds,
+    p_reason: args.reason,
+    p_restock: args.restock,
+    p_refund_method: args.refundMethod ?? '',
+    p_dry: args.dry,
+    p_card_refunded: args.cardRefunded ?? undefined,
+  })
+  if (error) {
+    const m = REMOVE_ERRORS.exec(error.message)
+    if (!m) console.error('[layaway.remove_items]', error.message)
+    return { ok: false, error: m ? m[1] : 'remove_failed' }
+  }
+  return { ok: true, data: (data ?? {}) as Record<string, unknown> }
+}
+
+/**
+ * The numbers of taking these items off, from the database itself (the
+ * function's dry run): new total and tax, what stays paid, what goes back.
+ * 'pos.layaway_cancel'.
+ */
+export async function previewRemoveItemsAction(layawayId: string, saleItemIds: string[]): Promise<RemoveItemsPreview> {
+  const ids = itemIdsOf(saleItemIds)
+  if (!UUID_RE.test(layawayId) || !ids) return { ok: false, error: 'validation_failed' }
+  const { lay } = await resolveLayawayScope(layawayId)
+  if (lay.status !== 'active') return { ok: false, error: 'layaway_not_active' }
+  const { userId } = await requirePermission(lay.tenant_id, 'pos.layaway_cancel')
+  const r = await removeItemsRpc({
+    tenantId: lay.tenant_id, userId, layawayId: lay.id, itemIds: ids,
+    reason: '', restock: false, refundMethod: null, dry: true,
+  })
+  if (!r.ok) return r
+  const d = r.data
+  return {
+    ok: true,
+    merchandise: toMoney(d.merchandise as number),
+    taxBefore: toMoney(d.tax_before as number),
+    taxAfter: toMoney(d.tax_after as number),
+    totalBefore: toMoney(d.total_before as number),
+    totalAfter: toMoney(d.total_after as number),
+    paid: toMoney(d.paid as number),
+    refund: toMoney(d.refund as number),
+    balanceAfter: toMoney(d.balance_after as number),
+    completes: d.completes === true,
+  }
+}
+
+/**
+ * Take items off an open layaway (Eddy, 2026-12-09): the pieces go back in
+ * stock, the layaway is priced again on what is left, and the money paid
+ * STAYS on it. Paid beyond the new total goes back (cash, card or store
+ * credit) and the layaway is paid off. All in layaway_remove_items; a card
+ * refund goes to Stripe first, with keys that make a retry safe.
+ * 'pos.layaway_cancel'.
+ */
+export async function removeLayawayItemsAction(formData: FormData): Promise<RemoveItemsResult> {
+  // Settings > General / 'settings.void_without_reason' (patches/0208).
+  await fillVoidReason(formData)
+  const parsed = layawayCancelSchema.safeParse({
+    layaway_id: formData.get('layaway_id'),
+    reason: formData.get('reason'),
+    restock_items: formData.get('restock_items'),
+  })
+  let rawIds: unknown = null
+  try {
+    rawIds = JSON.parse(String(formData.get('item_ids') ?? ''))
+  } catch {
+    rawIds = null
+  }
+  const ids = itemIdsOf(rawIds)
+  const methodRaw = String(formData.get('refund_method') ?? '').trim()
+  const method = methodRaw === '' ? null : methodRaw
+  if (!parsed.success || !ids || (method !== null && !['cash', 'card', 'store_credit'].includes(method))) {
+    return { ok: false, error: 'validation_failed' }
+  }
+  const v = parsed.data
+
+  const { lay } = await resolveLayawayScope(v.layaway_id)
+  if (lay.status !== 'active') return { ok: false, error: 'layaway_not_active' }
+  const { supabase, userId } = await requirePermission(lay.tenant_id, 'pos.layaway_cancel')
+  const base = {
+    tenantId: lay.tenant_id, userId, layawayId: lay.id, itemIds: ids,
+    reason: v.reason, restock: v.restock_items, refundMethod: method,
+  }
+
+  // What goes back, from the database's own math.
+  const plan = await removeItemsRpc({ ...base, dry: true })
+  if (!plan.ok) return plan
+  const refund = toMoney(plan.data.refund as number)
+  if (refund > 0 && !method) return { ok: false, error: 'remove_refund_method' }
+
+  let cardRefunded: number | null = null
+  if (refund > 0 && method === 'card') {
+    // Only the layaway's reader (Stripe) charges can be refunded by Sol Pawn.
+    const loaded = await loadRefundableCharges(supabase, lay.tenant_id, lay.sale_id)
+    if (!loaded.ok) return { ok: false, error: 'cardRefundFailed', detail: loaded.error }
+    const available = totalRefundable(loaded.charges)
+    const cardPlan = planCardRefund(loaded.charges, refund)
+    if (available <= 0 || cardPlan.short > 0) {
+      return { ok: false, error: 'cardRefundShort', detail: available.toFixed(2) }
+    }
+    // The same items + amount give the same keys: pressing again after a
+    // failure never refunds a charge twice.
+    const run = await runCardRefunds({
+      supabase,
+      tenantId: lay.tenant_id,
+      allocations: cardPlan.allocations,
+      charges: loaded.charges,
+      keyPrefix: `layaway-items:${lay.id}:${ids.join('.').slice(0, 120)}:${Math.round(refund * 100)}`,
+    })
+    if (run.failed) {
+      await logAudit({
+        tenantId: lay.tenant_id,
+        userId,
+        action: 'card_refund_failed',
+        tableName: 'sale_payments',
+        recordId: run.failed.paymentId,
+        changes: { sale_id: lay.sale_id, layaway_id: lay.id, at: 'layaway_remove_items', message: run.failed.message, refunded_before_failure: run.refunded, refund_ids: run.refundIds },
+      })
+      // Nothing is written on the layaway until the whole refund went back.
+      return {
+        ok: false,
+        error: run.refunded > 0 ? 'cardRefundPartialRetry' : 'cardRefundFailed',
+        detail: run.refunded > 0 ? `${run.refunded.toFixed(2)} / ${refund.toFixed(2)}` : run.failed.message,
+      }
+    }
+    cardRefunded = run.refunded
+  }
+
+  const done = await removeItemsRpc({ ...base, dry: false, cardRefunded })
+  if (!done.ok) {
+    if (cardRefunded) {
+      // The card money already went back: say so, loudly, in the log.
+      await logAudit({
+        tenantId: lay.tenant_id,
+        userId,
+        action: 'stripe_payment_needs_refund',
+        tableName: 'layaways',
+        recordId: lay.id,
+        changes: { at: 'layaway_remove_items', card_refunded: cardRefunded, error: done.error, sale_item_ids: ids },
+      })
+    }
+    return done
+  }
+  const d = done.data
+  const completed = d.completes === true
+
+  if (completed) {
+    await logAudit({
+      tenantId: lay.tenant_id,
+      userId,
+      action: 'layaway_complete',
+      tableName: 'layaways',
+      recordId: lay.id,
+      changes: { total_due: d.total_after, paid_total: toMoney(d.paid as number) - refund, by: 'layaway_remove_items' },
+    })
+    await afterSaleCompleted({ tenantId: lay.tenant_id, saleId: lay.sale_id })
+  }
+
+  const customerId = (d.customer_id as string | null) ?? null
+  revalidatePath(`/pos/layaways/${lay.id}`)
+  revalidatePath('/pos/layaways')
+  revalidatePath(`/pos/sales/${lay.sale_id}`)
+  revalidatePath('/sessions')
+  if (customerId) revalidatePath(`/customers/${customerId}`)
+  return { ok: true, refund, refundMethod: (d.refund_method as string | null) ?? null, completed, customerId }
 }

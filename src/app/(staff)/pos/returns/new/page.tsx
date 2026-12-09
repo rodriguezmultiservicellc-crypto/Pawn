@@ -4,9 +4,16 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import NewReturnForm, { type NewReturnSale } from './form'
 import { toMoney } from '@/lib/pos/cart'
+import { returnPermission } from '@/lib/pos/returns'
 import type { ReturnPickerSaleItem } from '@/components/pos/ReturnPicker'
 
-type SearchParams = Promise<{ sale?: string }>
+/**
+ * ?sale=<id> — the sale to return against.
+ * ?items=<id,id> — lines picked on the layaway page, pre-filled with all that
+ *   is left of each; ?all=1 — every line.
+ * ?layaway=<id> — came from that layaway: "back" and the end go there.
+ */
+type SearchParams = Promise<{ sale?: string; items?: string; all?: string; layaway?: string }>
 
 export default async function NewReturnPage(props: {
   searchParams: SearchParams
@@ -29,7 +36,7 @@ export default async function NewReturnPage(props: {
   const { data: sale } = await ctx.supabase
     .from('sales')
     .select(
-      'id, tenant_id, sale_number, status, subtotal, discount_amount, tax_amount, total, paid_total, returned_total, customer_id, legacy_ref',
+      'id, tenant_id, sale_number, sale_kind, status, subtotal, discount_amount, tax_amount, total, paid_total, returned_total, customer_id, legacy_ref',
     )
     .eq('id', saleId)
     .is('deleted_at', null)
@@ -38,6 +45,13 @@ export default async function NewReturnPage(props: {
   // An imported (Lightspeed) sale is returned in Lightspeed (patches/0145),
   // unless it is a layaway that moved here (patches/0148).
   if (await isLightspeedOwned(ctx.supabase, sale)) redirect(`/pos/sales/${sale.id}`)
+  // A layaway's return takes the layaway cancel key (returnPermission).
+  if (!ctx.can(returnPermission(sale.sale_kind))) redirect(`/pos/sales/${sale.id}`)
+
+  // Back to the layaway only when it IS this sale's layaway.
+  const { data: fromLayaway } = params.layaway && sale.sale_kind === 'layaway'
+    ? await ctx.supabase.from('layaways').select('id').eq('id', params.layaway).eq('sale_id', sale.id).maybeSingle()
+    : { data: null }
 
   const { data: itemsRows } = await ctx.supabase
     .from('sale_items')
@@ -58,6 +72,9 @@ export default async function NewReturnPage(props: {
     returned_qty: Number(it.returned_qty ?? 0),
     has_inventory: !!it.inventory_item_id,
   }))
+  const picked = params.all === '1'
+    ? items.map((it) => it.id)
+    : (params.items ?? '').split(',').filter((id) => items.some((it) => it.id === id))
 
   // Refunding to store credit is only offered when the module is on AND
   // the sale has a customer to credit (patches/0053).
@@ -85,6 +102,8 @@ export default async function NewReturnPage(props: {
       items={items}
       storeCreditEnabled={scSettings?.store_credit_enabled === true}
       hasCustomer={!!sale.customer_id}
+      preselect={picked}
+      layawayId={fromLayaway?.id ?? null}
     />
   )
 }

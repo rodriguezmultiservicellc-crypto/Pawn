@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   computeReturnRefund,
   isReturnableSaleStatus,
+  returnPermission,
   type ReturnLine,
   type ReturnSaleTotals,
 } from './returns'
@@ -234,5 +235,14 @@ describe('computeReturnRefund', () => {
       ],
     })
     expect(r.total).toBe(107)
+  })
+})
+
+describe('returnPermission', () => {
+  it('a layaway return takes the layaway cancel key (Eddy, 2026-12-09)', () => {
+    expect(returnPermission('layaway')).toBe('pos.layaway_cancel')
+  })
+  it('any other sale takes selling', () => {
+    expect(returnPermission('retail')).toBe('pos.sell')
   })
 })

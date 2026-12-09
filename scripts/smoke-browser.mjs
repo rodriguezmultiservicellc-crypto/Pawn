@@ -145,6 +145,19 @@ const ids = {
   quote: await pickId('custom_quotes'),
   receipt: await pickId('inventory_receipts'),
   vendor: await pickId('vendors'),
+  // Layaways for the return-items steps (Eddy, 2026-12-09): an open one with
+  // two or more items, and a paid-off one.
+  openLayawayMulti: await (async () => {
+    const { data } = await admin.from('layaways').select('id, sale_id').eq('tenant_id', tenantId).eq('status', 'active').is('deleted_at', null).limit(200)
+    for (const l of data ?? []) {
+      const { count } = await admin.from('sale_items').select('id', { count: 'exact', head: true }).eq('sale_id', l.sale_id).is('deleted_at', null).gt('quantity', 0)
+      if ((count ?? 0) >= 2) return l.id
+    }
+    return null
+  })(),
+  paidLayaway: (
+    await admin.from('layaways').select('id, sale:sales!inner(status)').eq('tenant_id', tenantId).eq('status', 'completed').eq('sale.status', 'completed').is('deleted_at', null).limit(1)
+  ).data?.[0]?.id ?? null,
   metalSale: (
     await admin.from('sales').select('id').eq('tenant_id', tenantId).eq('sale_kind', 'metal').limit(1)
   ).data?.[0]?.id ?? null,
@@ -185,6 +198,25 @@ const ROUTES = [
   }],
   ['POS layaways', '/pos/layaways'],
   ['POS layaway detail', ids.layaway && `/pos/layaways/${ids.layaway}`],
+  // Return items from an open layaway (patches/0210). Read-only: tick one
+  // item, open the dialog, wait for the database's preview, Cancel.
+  ['layaway return items (open)', ids.openLayawayMulti && `/pos/layaways/${ids.openLayawayMulti}`, async (page) => {
+    await page.getByRole('checkbox', { name: /^Return: / }).first().check()
+    await page.getByRole('button', { name: /^Return selected \(1\)/ }).click()
+    const dialog = page.getByRole('dialog')
+    // exact: 'Working out the new total…' must not count as loaded.
+    await dialog.getByText('New total', { exact: true }).waitFor({ timeout: 20000 })
+    await page.screenshot({ path: resolve(OUT_DIR, 'layaway-return-items-open.png') })
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+  }],
+  // A paid-off layaway: Return all items opens the return screen, filled in.
+  // Read-only: the return is never submitted.
+  ['layaway return items (paid off)', ids.paidLayaway && `/pos/layaways/${ids.paidLayaway}`, async (page) => {
+    await page.getByRole('button', { name: 'Return all items' }).click()
+    await page.waitForURL(/\/pos\/returns\/new/)
+    await page.getByText('Back to layaway').waitFor()
+    await page.screenshot({ path: resolve(OUT_DIR, 'layaway-return-items-paid.png') })
+  }],
   ['POS live sale', '/pos/live'],
   ['admin tenants', '/admin/tenants'],
   ['admin tenants deleted', '/admin/tenants?view=deleted'],

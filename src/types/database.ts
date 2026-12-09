@@ -4724,6 +4724,106 @@ export type Database = {
           },
         ]
       }
+      layaway_item_removals: {
+        Row: {
+          completed: boolean
+          created_at: string
+          id: string
+          layaway_id: string
+          merchandise: number
+          paid_before: number
+          performed_by: string | null
+          reason: string
+          refund: number
+          refund_method: string | null
+          refund_payment_id: string | null
+          restock: boolean
+          sale_id: string
+          sale_item_ids: string[]
+          store_credit_event_id: string | null
+          tenant_id: string
+          total_after: number
+          total_before: number
+        }
+        ComputedFields: never
+        Insert: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          layaway_id: string
+          merchandise: number
+          paid_before: number
+          performed_by?: string | null
+          reason: string
+          refund?: number
+          refund_method?: string | null
+          refund_payment_id?: string | null
+          restock: boolean
+          sale_id: string
+          sale_item_ids: string[]
+          store_credit_event_id?: string | null
+          tenant_id: string
+          total_after: number
+          total_before: number
+        }
+        Update: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          layaway_id?: string
+          merchandise?: number
+          paid_before?: number
+          performed_by?: string | null
+          reason?: string
+          refund?: number
+          refund_method?: string | null
+          refund_payment_id?: string | null
+          restock?: boolean
+          sale_id?: string
+          sale_item_ids?: string[]
+          store_credit_event_id?: string | null
+          tenant_id?: string
+          total_after?: number
+          total_before?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "layaway_item_removals_layaway_id_fkey"
+            columns: ["layaway_id"]
+            isOneToOne: false
+            referencedRelation: "layaways"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "layaway_item_removals_refund_payment_id_fkey"
+            columns: ["refund_payment_id"]
+            isOneToOne: false
+            referencedRelation: "layaway_payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "layaway_item_removals_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "layaway_item_removals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "layaway_item_removals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       layaway_payments: {
         Row: {
           amount: number
@@ -11908,6 +12008,20 @@ export type Database = {
         }
         Returns: Json
       }
+      layaway_remove_items: {
+        Args: {
+          p_card_refunded?: number
+          p_dry?: boolean
+          p_layaway_id: string
+          p_reason: string
+          p_refund_method: string
+          p_restock: boolean
+          p_sale_item_ids: string[]
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       layaways_import_lightspeed: {
         Args: { p_actor: string; p_layaways: Json; p_tenant_id: string }
         Returns: number
@@ -12524,6 +12638,15 @@ export type Database = {
       }
       sales_tax_quote: {
         Args: { p_net: number[]; p_qty: number[]; p_tenant_id: string }
+        Returns: {
+          o_breakdown: Json
+          o_line_tax: number[]
+          o_rate: number
+          o_tax: number
+        }[]
+      }
+      sales_tax_quote_lines: {
+        Args: { p_lines: Json; p_net: number[]; p_qty: number[] }
         Returns: {
           o_breakdown: Json
           o_line_tax: number[]

@@ -11,6 +11,7 @@ import { r4, toMoney } from '@/lib/pos/cart'
 import {
   computeReturnRefund,
   isReturnableSaleStatus,
+  returnPermission,
 } from '@/lib/pos/returns'
 import { randomUUID } from 'node:crypto'
 import { planCardRefund, totalRefundable } from '@/lib/pos/card-refund'
@@ -62,7 +63,7 @@ export async function createReturnAction(
   const { data: sale } = await ctx.supabase
     .from('sales')
     .select(
-      'id, tenant_id, status, subtotal, discount_amount, tax_amount, total, paid_total, returned_total, is_locked, customer_id, legacy_ref',
+      'id, tenant_id, sale_kind, status, subtotal, discount_amount, tax_amount, total, paid_total, returned_total, is_locked, customer_id, legacy_ref',
     )
     .eq('id', v.sale_id)
     .is('deleted_at', null)
@@ -72,9 +73,10 @@ export async function createReturnAction(
   // unless it is a layaway that moved here (patches/0148).
   if (await isLightspeedOwned(ctx.supabase, sale)) return { error: 'importedSale' }
 
+  // A layaway's return needs what its cancel needs (Eddy, 2026-12-09).
   const { supabase, userId } = await requirePermission(
     sale.tenant_id,
-    'pos.sell',
+    returnPermission(sale.sale_kind),
   )
   const tenantId = sale.tenant_id
 
