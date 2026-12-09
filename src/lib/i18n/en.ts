@@ -10432,6 +10432,8 @@ export const en = {
       discontinued: 'Quality Gold marks this item discontinued.',
       images: 'Image links (one per line)',
       save: 'Save item',
+      edit: 'Edit',
+      picture: 'Picture',
       saved: 'Saved {style}.',
       clear: 'Clear',
       errors: {

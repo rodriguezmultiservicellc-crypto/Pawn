@@ -36,6 +36,8 @@ export default function SupplierCatalog({ connections, vendors }: { connections:
   const ts = t.supplierCatalog
   const [activeId, setActiveId] = useState(connections[0]?.id ?? null)
   const [adding, setAdding] = useState(connections.length === 0)
+  // A saved item opened again in Add one item (Eddy, 2026-12-09: "I can't edit the cost").
+  const [editing, setEditing] = useState<{ draft: CatalogItemDraft; seq: number } | null>(null)
   const active = connections.find((c) => c.id === activeId) ?? connections[0] ?? null
 
   return (
@@ -84,8 +86,15 @@ export default function SupplierCatalog({ connections, vendors }: { connections:
       {active && !adding ? (
         <>
           <ConnectionCard key={`c-${active.id}`} connection={active} vendors={vendors} />
-          <AddItem key={`a-${active.id}`} connection={active} />
-          <Lookup key={`l-${active.id}`} connection={active} />
+          <AddItem key={`a-${active.id}-${editing?.seq ?? 0}`} connection={active} initial={editing?.draft} />
+          <Lookup
+            key={`l-${active.id}`}
+            connection={active}
+            onEdit={(draft) => {
+              setEditing((e) => ({ draft, seq: (e?.seq ?? 0) + 1 }))
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          />
           <ImportCard key={`i-${active.id}`} connection={active} />
           <History connection={active} />
         </>
@@ -500,7 +509,7 @@ function History({ connection }: { connection: SupplierConnectionView }) {
 
 // ── Look up ────────────────────────────────────────────────────────────────
 
-function Lookup({ connection }: { connection: SupplierConnectionView }) {
+function Lookup({ connection, onEdit }: { connection: SupplierConnectionView; onEdit: (draft: CatalogItemDraft) => void }) {
   const { t } = useI18n()
   const tl = t.supplierCatalog.lookup
   const [q, setQ] = useState('')
@@ -591,7 +600,12 @@ function Lookup({ connection }: { connection: SupplierConnectionView }) {
                 <tbody>
                   {rows.map((h) => (
                     <tr key={h.id} className="border-b border-border last:border-b-0">
-                      <td className="px-3 py-2 font-mono font-semibold text-foreground">{h.styleNumber}</td>
+                      <td className="px-3 py-2 font-mono font-semibold text-foreground">
+                        {h.styleNumber}
+                        <button type="button" onClick={() => onEdit(draftFromHit(h))} className="block font-sans text-xs font-semibold text-blue hover:underline">
+                          {t.supplierCatalog.addItem.edit}
+                        </button>
+                      </td>
                       <td className="px-3 py-2 text-foreground">
                         {h.description ?? '—'}
                         <span className="block text-xs text-text-secondary">
@@ -621,7 +635,7 @@ function Lookup({ connection }: { connection: SupplierConnectionView }) {
                             {/* The supplier's link, never a copy (rule 60). */}
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={thumb(h.imageUrls[0])} alt="" loading="lazy" className="h-12 w-12 rounded-md border border-border bg-background object-contain" />
-                            <ArrowSquareOut size={14} />
+                            {h.imageUrls.length > 1 ? <span className="text-xs font-semibold">+{h.imageUrls.length - 1}</span> : <ArrowSquareOut size={14} />}
                           </a>
                         ) : (
                           '—'
@@ -652,17 +666,37 @@ function thumb(url: string): string {
   return url.startsWith('https://images.jewelers.services/') && !url.includes('?') ? `${url}?w=300&h=300` : url
 }
 
+/** A saved item back into the form, to change it (cost, stock…). */
+function draftFromHit(h: CatalogHit): CatalogItemDraft {
+  const txt = (v: string | number | null) => (v == null ? '' : String(v))
+  return {
+    style_number: h.styleNumber,
+    description: txt(h.description),
+    category: txt(h.category),
+    metal: txt(h.metal),
+    karat: txt(h.karat),
+    weight_grams: txt(h.weightGrams),
+    dimensions: txt(h.dimensions),
+    cost: txt(h.cost),
+    msrp: txt(h.msrp),
+    stock_qty: txt(h.stockQty),
+    in_stock: h.inStock == null ? '' : h.inStock ? 'yes' : 'no',
+    images: h.imageUrls.join('\n'),
+  }
+}
+
 const EMPTY_DRAFT: CatalogItemDraft = {
   style_number: '', description: '', category: '', metal: '', karat: '', weight_grams: '',
   dimensions: '', cost: '', msrp: '', stock_qty: '', in_stock: '', images: '',
 }
 
-function AddItem({ connection }: { connection: SupplierConnectionView }) {
+function AddItem({ connection, initial }: { connection: SupplierConnectionView; initial?: CatalogItemDraft }) {
   const { t } = useI18n()
   const ta = t.supplierCatalog.addItem
   const tf = t.supplierCatalog.fields
   const router = useRouter()
-  const [draft, setDraft] = useState<CatalogItemDraft>(EMPTY_DRAFT)
+  const [draft, setDraft] = useState<CatalogItemDraft>(initial ?? EMPTY_DRAFT)
+  const [shown, setShown] = useState(0)
   const [discontinued, setDiscontinued] = useState(false)
   const [filled, setFilled] = useState(false)
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
@@ -716,7 +750,8 @@ function AddItem({ connection }: { connection: SupplierConnectionView }) {
       />
     </label>
   )
-  const firstImage = draft.images.split(/\s+/).find((u) => /^https?:\/\//i.test(u))
+  const images = draft.images.split(/\s+/).filter((u) => /^https?:\/\//i.test(u))
+  const bigImage = images[Math.min(shown, images.length - 1)]
 
   return (
     <section className="space-y-3 rounded-xl border border-border bg-card p-4">
@@ -758,10 +793,31 @@ function AddItem({ connection }: { connection: SupplierConnectionView }) {
 
       {draft.style_number.trim() ? (
         <div className="flex flex-wrap gap-4">
-          {firstImage ? (
-            // A link to the supplier's image, never a copy (rule 60).
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumb(firstImage)} alt={draft.description || draft.style_number} className="h-40 w-40 rounded-xl border border-border bg-background object-contain" />
+          {bigImage ? (
+            // Links to the supplier's images, never copies (rule 60). Every
+            // picture: click a small one to see it large.
+            <div className="w-64 space-y-2">
+              <a href={bigImage} target="_blank" rel="noopener noreferrer">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={thumb(bigImage)} alt={draft.description || draft.style_number} className="h-64 w-64 rounded-xl border border-border bg-background object-contain" />
+              </a>
+              {images.length > 1 ? (
+                <div className="flex flex-wrap gap-2">
+                  {images.map((u, i) => (
+                    <button
+                      key={u}
+                      type="button"
+                      onClick={() => setShown(i)}
+                      aria-label={`${ta.picture} ${i + 1}`}
+                      className={`rounded-md border ${i === shown ? 'border-blue ring-2 ring-blue/30' : 'border-border'}`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={thumb(u)} alt="" loading="lazy" className="h-14 w-14 rounded-md bg-background object-contain" />
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           ) : null}
           <div className="grid min-w-[18rem] flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
             {field('description', false, true)}

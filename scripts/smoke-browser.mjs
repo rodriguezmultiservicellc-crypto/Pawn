@@ -234,6 +234,16 @@ const ROUTES = [
   // Supplier catalog (patches/0217): read-only, the page opens.
   // Fill ONE item from Quality Gold's public page (rule 60), then Clear: nothing saved.
   ['supplier catalog', '/inventory/supplier-catalog', async (page) => {
+    // A saved item opens again with Edit (all its pictures); nothing is saved.
+    const edit = page.getByRole('button', { name: 'Edit', exact: true }).nth(1)
+    if (await edit.count()) {
+      await edit.click()
+      await page.getByRole('button', { name: /^Picture 2$/ }).waitFor({ timeout: 20000 })
+      await page.getByRole('button', { name: /^Picture 2$/ }).click()
+      await page.waitForTimeout(1500)
+      await page.screenshot({ path: resolve(OUT_DIR, 'supplier-catalog-edit.png') })
+      await page.getByRole('button', { name: 'Clear', exact: true }).click()
+    }
     const style = page.getByLabel('Style number', { exact: true })
     if (!(await style.count())) return
     await style.fill('Y4479CAM')

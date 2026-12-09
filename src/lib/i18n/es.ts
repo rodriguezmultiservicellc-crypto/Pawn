@@ -10420,6 +10420,8 @@ export const es: Dictionary = {
       discontinued: 'Quality Gold marca este artículo como descontinuado.',
       images: 'Enlaces de imagen (uno por línea)',
       save: 'Guardar artículo',
+      edit: 'Editar',
+      picture: 'Imagen',
       saved: 'Se guardó {style}.',
       clear: 'Limpiar',
       errors: {
