@@ -60,9 +60,17 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 105 (2026-12-09), items 897-900.
+  Last session:   Session 106 (2026-12-09), items 901-903.
   Context budget: high (start fresh).
-  Last worked on: sign-in emails off spam (links on our domain; DNS pending).
+  Last worked on: layaway page - return all items / pick items to return.
+
+  WHAT SESSION 106 SHIPPED: mail DNS for soljewelrysuite.com DONE (Titan
+    mailbox at the root; checked on both Hostinger servers). Layaway page:
+    "Return all items" + a Return checkbox per item (patches/0210 APPLIED,
+    layaway_remove_items; CLAUDE.md rule 47 "Return items from a layaway").
+    Permission pos.layaway_cancel. NOT tried for real: a removal / return
+    pressed in the app (only a rolled-back DB test + the preview in a
+    browser) - Eddy tries it once on a TEST layaway.
 
   WHAT SESSION 105 SHIPPED: production = https://app.soljewelrysuite.com
     (pawn-three.vercel.app still works); sign-in emails via Resend from
@@ -1424,14 +1432,67 @@ sessions are there.)
        Sent via Resend API, delivered, landed in the INBOX (checked Gmail).
        Muun "verify email" Eddy got is NOT ours (Resend log has nothing).
 
+--- Session 106 (2026-12-09) — Mail DNS done; layaway return items ---
+
+  901. MAIL DNS FOR soljewelrysuite.com - DONE (other session's lane)
+       Hostinger served the parked set (MX 0 ".", v=spf1 -all) whatever the API
+       said, until a mail service existed. Eddy turned on Titan (mailbox
+       eddy@ + aliases postmaster@ / abuse@ / no-reply@ / support@). Checked
+       on aster + helios.dns-parking.com: MX titan, ONE SPF
+       include:spf.titan.email (Hostinger generates it; Resend's SPF is on
+       send.), _dmarc p=reject and resend._domainkey back (Titan had deleted
+       them). Reset + test email landed in the Gmail INBOX. CLAUDE.md rule 17
+       note (7d0505f): if mail goes to spam, check those two records first.
+
+  902. LAYAWAY PAGE: RETURN ALL ITEMS / PICK ITEMS TO RETURN (patches/0210)
+       Eddy: "a layaway has 3 items but only 2 are going to get returned";
+       chose "payments stay on the layaway" and pos.layaway_cancel.
+       - Item card: "Return all items" + "Return selected (n)" in the header,
+         a Return checkbox per item (none on a Lightspeed credit line; one
+         item = Return all only).
+       - OPEN layaway: all items -> Cancel dialog. Some -> new
+         RemoveLayawayItemsDialog -> removeLayawayItemsAction ->
+         layaway_remove_items(): lines soft-deleted, pieces back in stock,
+         sale priced again on what is left (discount share; 'shop' tax from
+         the tax lines the sale KEPT via the new sales_tax_quote_lines;
+         flat; exempt), payments stay; paid beyond the new total goes back
+         (cash / card via Stripe, retry-safe keys / store credit
+         issue_layaway source layaway_item_return) as a negative
+         layaway_payments row and the layaway is paid off (sale_complete +
+         afterSaleCompleted). p_dry = the dialog's preview. Every removal =
+         layaway_item_removals row (append-only, RLS on, NO policy). Refused:
+         every item, a credit line, total below 0.
+       - PAID-OFF layaway: the buttons open /pos/returns/new with
+         &layaway=&items= / &all=1 (lines pre-filled, Back to layaway).
+       - sales_tax_quote() now reads tax_rates and calls
+         sales_tax_quote_lines(): 12 sample quotes identical before / after.
+       Verified: rolled-back DB test (cash refund, store credit + paid off,
+       restock, refusals); tsc, eslint, vitest 1,842; next build + smoke
+       steps "layaway return items (open|paid off)" (read-only; the open
+       preview on L-000076: $344.00 new total, $144 left). Commit 91f5bd2.
+       Smoke lesson: getByText('…') is case-insensitive substring - use
+       { exact: true } ("Working out the new total…" matched "New total").
+
+  903. RETURN PERMISSION + SALE PAGE ISSUE RETURN
+       returnPermission(saleKind) in src/lib/pos/returns.ts (tested): a
+       layaway sale's POS return needs pos.layaway_cancel (action, page,
+       button). [BUG] the sale page hid Issue return after a first partial
+       return (it checked status 'completed' only) - now
+       isReturnableSaleStatus.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    SESSION 105 FIRST - when Eddy says "mail DNS done": check root MX / SPF
-    (nslookup), send a real password reset, confirm it lands in the INBOX
-    with the bilingual subject. Swap the Resend key when Eddy rotates it
+    SESSION 106 FIRST - Eddy tries on a TEST layaway (restore the TEST shop
+    or a layaway he can spare): tick one item on an OPEN layaway -> Return
+    selected -> check the preview -> Return items (cash, and once where the
+    paid covers the new total -> refund); on a PAID-OFF layaway -> Return
+    all items -> the return screen -> Issue return. Check the register close
+    counts the cash refund. Then the Resend key rotation (Supabase SMTP AND
+    Vercel together) when Eddy changes it.
+    SESSION 105 FIRST - mail DNS DONE (item 901). Swap the Resend key when Eddy rotates it
     (Supabase SMTP AND Vercel RESEND_API_KEY together). Optional: Stripe
     own-key webhook to the new address (Settings > Card reader > Set up
     again). Then Session 104's live tries.
