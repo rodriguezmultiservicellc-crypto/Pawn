@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 106 (2026-12-09), items 901-904.
+  Last session:   Session 106 (2026-12-09), items 901-905.
   Context budget: high (start fresh).
   Last worked on: layaway page - return all items / pick items to return.
 
@@ -1495,6 +1495,13 @@ sessions are there.)
        refundDue / submitAmount (EN + ES). Checked in a production build
        (smoke "layaway return items (paid off)"), no return issued.
        Commit f845079 (pushed).
+
+  905. RETURN SCREEN: THE BAR STAYS AT THE BOTTOM OF THE SCREEN
+       Eddy: "that section, can we keep it on the bottom of the screen".
+       ReturnPicker root = flex column min-h-[calc(100dvh-8rem)] (like
+       Cart.tsx), the reason / refund / Issue return bar mt-auto + sticky
+       bottom-0 (a long list scrolls behind it). Checked at 1440x900 in a
+       production build: flush with the bottom. Commit 35eb2b8 (pushed).
 
 ================================================================================
 PENDING — NEXT UP
