@@ -158,6 +158,10 @@ const ids = {
   paidLayaway: (
     await admin.from('layaways').select('id, sale:sales!inner(status)').eq('tenant_id', tenantId).eq('status', 'completed').eq('sale.status', 'completed').is('deleted_at', null).limit(1)
   ).data?.[0]?.id ?? null,
+  // A sale with a return (patches/0212): the Returns panel + Undo dialog.
+  returnSale: (
+    await admin.from('returns').select('sale_id').eq('tenant_id', tenantId).is('deleted_at', null).order('created_at', { ascending: false }).limit(1)
+  ).data?.[0]?.sale_id ?? null,
   metalSale: (
     await admin.from('sales').select('id').eq('tenant_id', tenantId).eq('sale_kind', 'metal').limit(1)
   ).data?.[0]?.id ?? null,
@@ -220,6 +224,14 @@ const ROUTES = [
     await page.getByRole('button', { name: 'Split refund' }).click()
     await page.getByRole('button', { name: 'Remove' }).first().waitFor()
     await page.screenshot({ path: resolve(OUT_DIR, 'layaway-return-split.png') })
+  }],
+  // Undo a return (patches/0212). Read-only: open the dialog, Cancel.
+  ['sale returns + undo dialog', ids.returnSale && `/pos/sales/${ids.returnSale}`, async (page) => {
+    await page.getByRole('button', { name: 'Undo return' }).first().click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByText('Take back from the customer', { exact: true }).or(dialog.getByText('Nothing to take back from the customer.')).first().waitFor()
+    await page.screenshot({ path: resolve(OUT_DIR, 'sale-return-undo.png') })
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
   }],
   ['POS live sale', '/pos/live'],
   ['admin tenants', '/admin/tenants'],

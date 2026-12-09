@@ -15,9 +15,9 @@ import {
   returnPermission,
 } from '@/lib/pos/returns'
 import { randomUUID } from 'node:crypto'
-import { checkRefundLines, refundOn, singleRefund, withCardRefunded } from '@/lib/pos/refund-lines'
-import { planCardRefund, totalRefundable } from '@/lib/pos/card-refund'
-import { loadRefundableCharges, runCardRefunds, type RefundRun } from '@/lib/pos/card-refund-server'
+import { checkRefundLines, refundOn, singleRefund } from '@/lib/pos/refund-lines'
+import { totalRefundable } from '@/lib/pos/card-refund'
+import { loadRefundableCharges } from '@/lib/pos/card-refund-server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { recordEarnClawback } from '@/lib/loyalty/events'
 import {
@@ -167,7 +167,7 @@ export async function createReturnAction(
   const rawLines = readRefundLines(formData)
   const checked = checkRefundLines(rawLines === undefined ? singleRefund(v.refund_method, returnTotal) : rawLines, returnTotal)
   if (!checked.ok) return { error: checked.error }
-  let refundLines = checked.lines
+  const refundLines = checked.lines
   const storeCreditAmount = refundOn(refundLines, 'store_credit')
   const cardAmount = refundOn(refundLines, 'card')
 
@@ -182,50 +182,40 @@ export async function createReturnAction(
     }
   }
 
-  // ── Card refund FIRST, before anything is written ──────────────────────
-  // Only reader (Stripe) charges are refunded by Pawn; what is left on each
-  // is what Stripe says. If Stripe refuses, nothing is recorded and the
-  // clerk sees why. A sale paid on the card machine (0085) has nothing for
-  // Stripe to refund: that refund is done on the machine.
+  // ── The card part: checked now, sent at the end of the day ─────────────
+  // (patches/0212; Eddy, 2026-12-09: "leave it to the end of the day in case
+  // we need to cancel the return"). Only reader (Stripe) charges are
+  // refunded by Sol; what is left on each is what Stripe says NOW, so a
+  // refund Stripe cannot cover is split on the screen before anything is
+  // written. The hourly job sends it after the shop's day ends; undoing the
+  // return before then cancels it. A sale paid on the card machine (0085)
+  // has nothing for Stripe to refund: that refund is done on the machine.
   const returnId = randomUUID()
-  let cardRun: RefundRun | null = null
+  let cardScheduled = false
   let cardManual = false
   if (cardAmount > 0) {
     const loaded = await loadRefundableCharges(supabase, tenantId, sale.id)
     if (!loaded.ok) return { error: 'cardRefundFailed', detail: loaded.error }
-    const available = totalRefundable(loaded.charges)
-    if (available <= 0 && refundLines.length === 1) {
-      // Paid on the card machine (0085): nothing for Stripe to refund — the
-      // clerk refunds it on the machine.
+    // Stripe still counts a card refund that is waiting for tonight as
+    // refundable: take those off, or two returns could promise the same money.
+    const { data: waiting, error: waitErr } = await createAdminClient()
+      .from('return_card_refunds')
+      .select('amount')
+      .eq('tenant_id', tenantId)
+      .eq('sale_id', sale.id)
+      .in('status', ['scheduled', 'sending'])
+    if (waitErr) return { error: 'cardRefundFailed', detail: waitErr.message }
+    const promised = (waiting ?? []).reduce((s, w) => r4(s + toMoney(w.amount)), 0)
+    const stripeLeft = totalRefundable(loaded.charges)
+    const available = Math.max(0, r4(stripeLeft - promised))
+    if (stripeLeft <= 0 && refundLines.length === 1) {
       cardManual = true
     } else {
-      const plan = planCardRefund(loaded.charges, cardAmount)
       // Stripe cannot give all of it back: the screen splits the rest.
-      if (plan.short > 0) return { error: 'cardRefundShort', detail: available.toFixed(2), cardAvailable: available }
-      cardRun = await runCardRefunds({
-        supabase,
-        tenantId,
-        allocations: plan.allocations,
-        charges: loaded.charges,
-        keyPrefix: `return:${returnId}`,
-      })
-      if (cardRun.failed) {
-        await logAudit({
-          tenantId,
-          userId,
-          action: 'card_refund_failed',
-          tableName: 'sale_payments',
-          recordId: cardRun.failed.paymentId,
-          changes: { sale_id: sale.id, at: 'return', message: cardRun.failed.message, refunded_before_failure: cardRun.refunded },
-        })
-        // Nothing went back yet → record nothing.
-        if (cardRun.refunded === 0) return { error: 'cardRefundFailed', detail: cardRun.failed.message }
-      }
+      if (cardAmount > available + 0.0001) return { error: 'cardRefundShort', detail: available.toFixed(2), cardAvailable: available }
+      cardScheduled = true
     }
   }
-  // What actually went back to the customer (a card run that failed part
-  // way records only what Stripe refunded).
-  if (cardRun?.failed) refundLines = withCardRefunded(refundLines, cardRun.refunded)
   const refundedTotal = refundLines.reduce((s, l) => r4(s + l.amount), 0)
 
   // Insert returns row.
@@ -253,10 +243,30 @@ export async function createReturnAction(
   if (retErr || !ret) {
     // Keep the detail in the log (a card refund may already have gone out
     // above); the screen shows its generic message either way.
-    console.error('[pos.return] return insert failed', sale.id, retErr?.message, {
-      card_refunded: cardRun?.refunded ?? null,
-    })
+    console.error('[pos.return] return insert failed', sale.id, retErr?.message)
     return { error: 'generic' }
+  }
+
+  // The card part waits for the end of the shop's day (send_after is set by
+  // the database from the shop's timezone). return_card_refunds has no
+  // policy: service role, after the permission check above.
+  if (cardScheduled) {
+    const { error: schedErr } = await createAdminClient()
+      .from('return_card_refunds')
+      .insert({ tenant_id: tenantId, return_id: ret.id, sale_id: sale.id, amount: cardAmount, created_by: userId })
+    if (schedErr) {
+      // The return is written but its card part is not waiting anywhere:
+      // say so loudly — staff refund it by hand.
+      console.error('[pos.return] card refund not scheduled', ret.id, schedErr.message)
+      await logAudit({
+        tenantId,
+        userId,
+        action: 'stripe_payment_needs_refund',
+        tableName: 'returns',
+        recordId: ret.id,
+        changes: { at: 'return_card_schedule', amount: cardAmount, error: schedErr.message },
+      })
+    }
   }
 
   // Insert return_items + bump sale_items.returned_qty + restock as needed.
@@ -339,8 +349,7 @@ export async function createReturnAction(
       refund_method: refundLines[0].method,
       refunds: refundLines,
       item_count: v.items.length,
-      card_refunded: cardRun?.refunded ?? null,
-      card_refund_ids: cardRun?.refundIds ?? null,
+      card_refund_scheduled: cardScheduled ? cardAmount : null,
       card_refund_manual: cardManual || null,
     },
   })
@@ -375,14 +384,5 @@ export async function createReturnAction(
 
   revalidatePath(`/pos/sales/${sale.id}`)
   revalidatePath('/sessions')
-  // Recorded, but Stripe refunded only part of it: say so plainly — the
-  // rest must go back another way.
-  if (cardRun?.failed) {
-    return {
-      error: 'cardRefundPartial',
-      detail: `${cardRun.refunded.toFixed(2)} / ${cardAmount.toFixed(2)}`,
-      redirectTo: `/pos/sales/${sale.id}`,
-    }
-  }
   return { ok: true, redirectTo: `/pos/sales/${sale.id}` }
 }

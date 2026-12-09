@@ -137,6 +137,7 @@ export default function LayawayDetailContent({
   hasPhone,
   messagesPanel,
   notesPanel,
+  returnsPanel,
   canReturn = false,
   saleStatus = null,
   storeCreditOn = false,
@@ -151,6 +152,8 @@ export default function LayawayDetailContent({
   removals?: LayawayRemoval[]
   /** Staff notes (patches/0206, server component). */
   notesPanel?: ReactNode
+  /** The sale's returns + Undo (patches/0212, server component). */
+  returnsPanel?: ReactNode
   /** 'pos.layaway_cancel_fee': may change the cancellation fee. */
   canEditFee?: boolean
   /** The customer's other active layaways (patches/0193: move payments on cancel). */
@@ -430,6 +433,8 @@ export default function LayawayDetailContent({
           </div>
         ) : null}
       </section>
+
+      {returnsPanel}
 
       {/* 4. Payments */}
       <section className="rounded-xl border border-border bg-card">

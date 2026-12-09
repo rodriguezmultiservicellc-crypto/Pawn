@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkRefundLines, refundLeft, refundOn, singleRefund, splitWithCard, withCardRefunded } from './refund-lines'
+import { checkRefundLines, refundLeft, refundOn, singleRefund, splitWithCard } from './refund-lines'
 
 describe('checkRefundLines', () => {
   it('accepts the Lightspeed layaway split: $143.50 card + $50 other', () => {
@@ -41,12 +41,5 @@ describe('helpers', () => {
     expect(refundLeft(10, [11])).toBe(-1)
     expect(refundOn([{ method: 'card', amount: 5 }], 'card')).toBe(5)
     expect(refundOn([{ method: 'card', amount: 5 }], 'cash')).toBe(0)
-  })
-  it('withCardRefunded keeps what Stripe really refunded', () => {
-    expect(withCardRefunded([{ method: 'card', amount: 100 }, { method: 'cash', amount: 10 }], 60)).toEqual([
-      { method: 'card', amount: 60 },
-      { method: 'cash', amount: 10 },
-    ])
-    expect(withCardRefunded([{ method: 'card', amount: 100 }, { method: 'cash', amount: 10 }], 0)).toEqual([{ method: 'cash', amount: 10 }])
   })
 })

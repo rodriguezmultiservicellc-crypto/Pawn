@@ -240,6 +240,31 @@ describe('returns', () => {
     expect(r.lines[0]).toMatchObject({ flat: true, rate: 0.07, tax: 7, tax_refunded: 7, net_tax: 0, net_taxable: 0 })
   })
 
+  it('an undone return (patches/0212) nets to zero when both days are in the dates', () => {
+    const r = build([s()], [ret({ undone_at: '2026-11-14T15:00:00Z' })], items)
+    expect(r.totals).toMatchObject({ tax_collected: 15, returns: 0, tax_refunded: 0, net_tax: 15 })
+    const docs = r.documents.map((d) => [d.kind, d.tax])
+    expect(docs).toHaveLength(3)
+    expect(docs).toEqual(expect.arrayContaining([['return', -15], ['return_undo', 15], ['sale', 15]]))
+  })
+
+  it('an undone return counts its undo the day it was undone, never in the earlier period', () => {
+    // Returned in October, undone in November: October already gave the tax back.
+    const old = sale({ id: 'sr', completed_at: '2026-10-05T15:00:00Z' })
+    const r = build([old], [ret({ created_at: '2026-10-09T15:00:00Z', undone_at: '2026-11-03T15:00:00Z' })], items)
+    expect(r.totals).toMatchObject({ tax_collected: 0, tax_refunded: -15, net_tax: 15 })
+    expect(r.lines.map((l) => [l.name, l.tax_refunded])).toEqual([
+      ['State', -12],
+      ['County', -3],
+    ])
+  })
+
+  it('a void after an undone return gives back the whole sale', () => {
+    const old = sale({ id: 'sr', status: 'voided', completed_at: '2026-10-05T15:00:00Z', voided_at: '2026-11-08T15:00:00Z' })
+    const r = build([old], [ret({ created_at: '2026-10-09T15:00:00Z', undone_at: '2026-10-10T15:00:00Z' })], items)
+    expect(r.totals).toMatchObject({ tax_refunded: 15, net_tax: -15 })
+  })
+
   it('counts the return of an exempt sale as a return with no tax', () => {
     const ex = sale({ id: 'sr', base: 80, tax: 0, tax_rate: 0, parts: [], exempt: { reason: 'resale', certificate: null } })
     const r = build([ex], [ret({ subtotal: 80, tax: 0 })], [{ id: 'i1', sale_id: 'sr', quantity: 1, line_total: 80, position: 0 }])

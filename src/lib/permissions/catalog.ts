@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 8
+export const CATALOG_VERSION = 9
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -100,6 +100,7 @@ export const PERMISSIONS = {
   // Change the cancellation fee on Cancel layaway (refund, store credit or
   // move) — without it the fee is the layaway's terms (Eddy, 2026-12-07).
   'pos.layaway_cancel_fee': { group: 'pos', defaults: M, grant: 'any', since: 5 },
+  'pos.return_undo': { group: 'pos', defaults: M, grant: 'any', since: 9 }, // undo a return (patches/0212, Eddy 2026-12-09)
   'pos.layaway_void_payment': any('pos', M), // LAYAWAY_VOID_ROLES
   'pos.out_of_stock': any('pos', M), // OUT_OF_STOCK_ADD_ROLES
   'pos.see_cost': any('pos', M), // ITEM_COST_ROLES

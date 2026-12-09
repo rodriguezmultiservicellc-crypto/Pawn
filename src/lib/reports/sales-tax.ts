@@ -59,6 +59,9 @@ export type TaxReturnInput = {
   sale_id: string
   return_number: string | null
   created_at: string
+  /** Undone (patches/0212): the return counts the day it was issued, and
+   *  its undo gives the tax back the day it was undone. */
+  undone_at?: string | null
   /** Refund before tax. */
   subtotal: number
   tax: number
@@ -87,7 +90,7 @@ export type SalesTaxDocPart = { key: string; name: string; rate: number; taxable
 
 /** One sale, return or void that feeds the report. A return or void carries negative amounts. */
 export type SalesTaxDoc = {
-  kind: 'sale' | 'return' | 'void'
+  kind: 'sale' | 'return' | 'void' | 'return_undo'
   sale_id: string
   tenant_id: string
   /** The return number for a return; the sale number otherwise. */
@@ -285,7 +288,7 @@ export function buildSalesTaxReport(input: {
   }
 
   const giveBack = (
-    kind: 'return' | 'void',
+    kind: 'return' | 'void' | 'return_undo',
     sale: TaxSaleInput,
     number: string,
     at: string,
@@ -330,6 +333,16 @@ export function buildSalesTaxReport(input: {
     giveBack('return', sale, r.return_number ?? '', r.created_at, cents(r.subtotal), cents(r.tax), returnParts(sale, r))
   }
 
+  // An undone return (patches/0212) is the same return the other way, the
+  // day it was undone: periods already counted never change.
+  for (const r of input.returns) {
+    if (!r.undone_at || !inRange(r.undone_at)) continue
+    const sale = saleById.get(r.sale_id)
+    if (!sale || leftOut.has(sale.id)) continue
+    const parts = returnParts(sale, r).map(([k, n, rate, taxable, tax]) => [k, n, rate, -taxable, -tax] as [string, string, number, number, number])
+    giveBack('return_undo', sale, r.return_number ?? '', r.undone_at, -cents(r.subtotal), -cents(r.tax), parts)
+  }
+
   // A void in the dates of a sale counted in an earlier period gives back
   // whatever its returns had not already given back.
   for (const s of input.sales) {
@@ -344,7 +357,8 @@ export function buildSalesTaxReport(input: {
     let base = cents(s.base)
     let tax = cents(s.tax)
     for (const r of input.returns) {
-      if (r.sale_id !== s.id) continue
+      // An undone return gave nothing back in the end (patches/0212).
+      if (r.sale_id !== s.id || r.undone_at) continue
       base -= cents(r.subtotal)
       tax -= cents(r.tax)
       for (const [key, , , taxable, t] of returnParts(s, r)) {
@@ -466,11 +480,11 @@ export async function getSalesTaxReport(args: {
   const returns = () =>
     supabase
       .from('returns')
-      .select('id, sale_id, return_number, created_at, subtotal, tax_amount')
+      .select('id, sale_id, return_number, created_at, voided_at, subtotal, tax_amount')
       .in('tenant_id', tenantIds)
       .is('deleted_at', null)
-      .eq('status', 'issued')
-  type ReturnRow = { id: string; sale_id: string; return_number: string | null; created_at: string; subtotal: number | string; tax_amount: number | string }
+      .in('status', ['issued', 'voided'])
+  type ReturnRow = { id: string; sale_id: string; return_number: string | null; created_at: string; voided_at: string | null; subtotal: number | string; tax_amount: number | string }
 
   const [completed, voided, returnedNow] = await Promise.all([
     all<SaleRow>('sales', (a, b) =>
@@ -509,6 +523,12 @@ export async function getSalesTaxReport(args: {
   // Every return of a sale voided in the dates, whenever it was issued: the
   // void gives back only what those returns had not.
   const returnRows = new Map<string, ReturnRow>(returnedNow.map((r) => [r.id, r]))
+  // Returns undone in the dates (patches/0212), whenever they were issued.
+  for (const r of await all<ReturnRow>('undone_returns', (a, b) =>
+    returns().eq('status', 'voided').gte('voided_at', fromIso).lt('voided_at', toExclusiveIso).order('id', { ascending: true }).range(a, b),
+  )) {
+    returnRows.set(r.id, r)
+  }
   for (const ids of chunks(voided.map((s) => s.id))) {
     for (const r of await all<ReturnRow>('void_returns', (a, b) => returns().in('sale_id', ids).order('id', { ascending: true }).range(a, b))) {
       returnRows.set(r.id, r)
@@ -571,6 +591,7 @@ export async function getSalesTaxReport(args: {
       sale_id: r.sale_id,
       return_number: r.return_number,
       created_at: r.created_at,
+      undone_at: r.voided_at,
       subtotal: Number(r.subtotal),
       tax: Number(r.tax_amount),
       items: returnItems

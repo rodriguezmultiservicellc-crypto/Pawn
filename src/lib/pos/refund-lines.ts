@@ -72,16 +72,6 @@ export function refundLeft(total: number, amounts: ReadonlyArray<number>): numbe
   return money(cents(total) - amounts.reduce((s, a) => s + cents(Number.isFinite(a) ? a : 0), 0))
 }
 
-/**
- * The lines that really went back when Stripe stopped part way: the card
- * line becomes what it refunded (dropped at 0); the others stay.
- */
-export function withCardRefunded(lines: ReadonlyArray<RefundLine>, cardRefunded: number): RefundLine[] {
-  return lines
-    .map((l) => (l.method === 'card' ? { method: l.method, amount: money(cents(cardRefunded)) } : l))
-    .filter((l) => l.amount > 0)
-}
-
 /** The amount on one way (0 when it is not used). */
 export function refundOn(lines: ReadonlyArray<RefundLine>, method: RefundMethod): number {
   return lines.find((l) => l.method === method)?.amount ?? 0

@@ -75,7 +75,7 @@ export default function SalesTaxReportContent({
   const givenBack = report.documents.filter((d) => d.kind !== 'sale')
   const givenBackColumns: ReportColumn<SalesTaxDoc>[] = [
     { key: 'when', header: c.when, render: (d) => <ClientTime iso={d.at} /> },
-    { key: 'type', header: c.type, render: (d) => (d.kind === 'void' ? r.kinds.void : r.kinds.return) },
+    { key: 'type', header: c.type, render: (d) => (d.kind === 'void' ? r.kinds.void : d.kind === 'return_undo' ? r.kinds.return_undo : r.kinds.return) },
     { key: 'number', header: c.number, mono: true, render: (d) => d.number || '—' },
     { key: 'sale', header: c.sale, mono: true, render: saleLink },
     { key: 'cust', header: c.customer, render: (d) => d.customer_name ?? '—' },

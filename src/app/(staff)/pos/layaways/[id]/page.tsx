@@ -18,6 +18,7 @@ import { loadPaymentTypes, paymentTypeNames } from '@/lib/pos/payment-types-serv
 import { isStoreCreditEnabled } from '@/lib/store-credit/events'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { RecordNotes } from '@/components/notes/RecordNotes'
+import { SaleReturns } from '@/components/pos/SaleReturns'
 import { cancellationSummary, downPaymentId, lastPaymentAt, layawayItemMath, layawayStatusView } from '@/lib/pos/layaway-detail'
 import type {
   LayawayScheduleKind,
@@ -310,6 +311,7 @@ export default async function LayawayDetailPage(props: {
       downPaymentId={downId}
       consent={consent}
       hasPhone={!!c?.phone}
+      returnsPanel={<SaleReturns supabase={ctx.supabase} tenantId={lay.tenant_id} saleId={lay.sale_id} can={ctx.can} />}
       notesPanel={<RecordNotes tenantId={ctx.tenantId} kind="layaway" recordId={lay.id} userId={ctx.userId} can={ctx.can} />}
       messagesPanel={
         <TransactionMessages

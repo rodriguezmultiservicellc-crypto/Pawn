@@ -10,6 +10,7 @@ import {
 const none: DrawerCashInput = {
   salePayments: [],
   cashReturns: [],
+  returnRepaid: [],
   layawayRefunds: [],
   voidedSales: [],
   loanPayments: [],

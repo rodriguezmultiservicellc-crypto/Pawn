@@ -8466,6 +8466,90 @@ export type Database = {
           },
         ]
       }
+      return_card_refunds: {
+        Row: {
+          amount: number
+          canceled_at: string | null
+          canceled_by: string | null
+          created_at: string
+          created_by: string | null
+          error: string | null
+          id: string
+          refunded: number
+          return_id: string
+          sale_id: string
+          send_after: string | null
+          sent_at: string | null
+          status: string
+          stripe_refund_ids: string[]
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          canceled_at?: string | null
+          canceled_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          id?: string
+          refunded?: number
+          return_id: string
+          sale_id: string
+          send_after?: string | null
+          sent_at?: string | null
+          status?: string
+          stripe_refund_ids?: string[]
+          tenant_id: string
+        }
+        Update: {
+          amount?: number
+          canceled_at?: string | null
+          canceled_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          id?: string
+          refunded?: number
+          return_id?: string
+          sale_id?: string
+          send_after?: string | null
+          sent_at?: string | null
+          status?: string
+          stripe_refund_ids?: string[]
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "return_card_refunds_return_id_fkey"
+            columns: ["return_id"]
+            isOneToOne: true
+            referencedRelation: "returns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "return_card_refunds_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "return_card_refunds_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "return_card_refunds_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       return_items: {
         Row: {
           created_at: string
@@ -8547,6 +8631,7 @@ export type Database = {
           refunded_at: string | null
           refunded_total: number
           refunds: NonNullable<Json>
+          repaid: NonNullable<Json>
           return_number: string | null
           sale_id: string
           status: Database["public"]["Enums"]["return_status"]
@@ -8555,6 +8640,9 @@ export type Database = {
           tenant_id: string
           total: number
           updated_at: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
         }
         ComputedFields: never
         Insert: {
@@ -8568,6 +8656,7 @@ export type Database = {
           refunded_at?: string | null
           refunded_total?: number
           refunds: NonNullable<Json>
+          repaid?: NonNullable<Json>
           return_number?: string | null
           sale_id: string
           status?: Database["public"]["Enums"]["return_status"]
@@ -8576,6 +8665,9 @@ export type Database = {
           tenant_id: string
           total?: number
           updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
         }
         Update: {
           created_at?: string
@@ -8588,6 +8680,7 @@ export type Database = {
           refunded_at?: string | null
           refunded_total?: number
           refunds?: NonNullable<Json>
+          repaid?: NonNullable<Json>
           return_number?: string | null
           sale_id?: string
           status?: Database["public"]["Enums"]["return_status"]
@@ -8596,6 +8689,9 @@ export type Database = {
           tenant_id?: string
           total?: number
           updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
         }
         Relationships: [
           {
@@ -12530,6 +12626,16 @@ export type Database = {
       }
       repair_public_ticket: { Args: { p_token: string }; Returns: Json }
       repair_public_token: { Args: Record<PropertyKey, never>; Returns: string }
+      return_undo: {
+        Args: {
+          p_reason: string
+          p_repaid: Json
+          p_return_id: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       sale_add_external_card_payment: {
         Args: {
           p_amount: number

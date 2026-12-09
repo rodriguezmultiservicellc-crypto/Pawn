@@ -74,12 +74,14 @@ export function expectedDrawerCash(openingCash: number | string | null, l: Drawe
 export type DrawerCashInput = {
   salePayments: Array<{ amount: number | string }>
   cashReturns: Array<{ total: number | string }>
+  /** An undone return's money coming back (returns.repaid, patches/0212), on the day of the undo. */
+  returnRepaid: Array<{ amount: number | string }>
   layawayRefunds: Array<{ amount: number | string }>
   /** Sales voided in the window, with ALL their payments and returns. */
   voidedSales: Array<{
     sale_payments: Array<{ amount: number | string; payment_method: string; deleted_at: string | null }> | null
     /** refunds = how each return went back (returns.refunds, patches/0211). */
-    returns: Array<{ refunds: unknown; deleted_at: string | null }> | null
+    returns: Array<{ refunds: unknown; repaid?: unknown; deleted_at: string | null }> | null
   }>
   loanPayments: Array<{ amount: number | string | null }>
   loansWritten: Array<{ principal: number | string }>
@@ -110,14 +112,18 @@ export function summarizeDrawerCash(i: DrawerCashInput, tender: DrawerTender = '
       .reduce((a, p) => a + n(p.amount), 0)
     const returned = (s.returns ?? [])
       .filter((r) => r.deleted_at == null)
-      .reduce((a, r) => a + refundOn(refundLinesOf(r.refunds), tender as RefundMethod), 0)
+      .reduce(
+        (a, r) =>
+          a + refundOn(refundLinesOf(r.refunds), tender as RefundMethod) - refundOn(refundLinesOf(r.repaid ?? []), tender as RefundMethod),
+        0,
+      )
     return Math.max(0, took - returned)
   })
 
   return {
     posSales: sum(i.salePayments, (p) => n(p.amount)),
     posRefunds: r4(
-      sum(i.cashReturns, (r) => n(r.total)) + sum(i.layawayRefunds, (p) => -n(p.amount)) + voidedOut,
+      sum(i.cashReturns, (r) => n(r.total)) - sum(i.returnRepaid, (r) => n(r.amount)) + sum(i.layawayRefunds, (p) => -n(p.amount)) + voidedOut,
     ),
     pawnPayments: sum(i.loanPayments, (e) => n(e.amount)),
     pawnLoans: sum(i.loansWritten, (l) => n(l.principal)),
@@ -140,6 +146,8 @@ export type DrawerRawRows = {
   salePayments: Array<{ amount: number | string; payment_method: string; card_present_status: string; card_entry: string | null }>
   /** returns.refunds: one return may go back several ways (patches/0211). */
   returns: Array<{ refunds: unknown }>
+  /** Returns undone in the window (patches/0212): how the money came back. */
+  returnRepaid: Array<{ repaid: unknown }>
   layawayRefunds: Array<{ amount: number | string; payment_method: string }>
   voidedSales: DrawerCashInput['voidedSales']
   loanPayments: Array<{ amount: number | string | null; payment_method: string | null; stripe_session_id: string | null }>
@@ -162,7 +170,7 @@ export type DrawerRawRows = {
  */
 export function splitDrawerRows(raw: DrawerRawRows): Record<DrawerTender, DrawerCashInput> {
   const empty = (): DrawerCashInput => ({
-    salePayments: [], cashReturns: [], layawayRefunds: [], voidedSales: raw.voidedSales,
+    salePayments: [], cashReturns: [], returnRepaid: [], layawayRefunds: [], voidedSales: raw.voidedSales,
     loanPayments: [], loansWritten: [], loansVoided: [], repairPayments: [], buyPayouts: [],
     consignmentPayouts: [], vendorPaymentsPaid: [], vendorPaymentsVoided: [],
   })
@@ -176,6 +184,11 @@ export function splitDrawerRows(raw: DrawerRawRows): Record<DrawerTender, Drawer
   // Each way a return went back counts on its own payment type (0211).
   for (const r of raw.returns) {
     for (const l of refundLinesOf(r.refunds)) if (isTender(l.method)) out[l.method].cashReturns.push({ total: l.amount })
+  }
+  // An undone return: its money back in, each way on its own payment type —
+  // a card refund canceled before it was sent nets the card line out (0212).
+  for (const r of raw.returnRepaid) {
+    for (const l of refundLinesOf(r.repaid)) if (isTender(l.method)) out[l.method].returnRepaid.push({ amount: l.amount })
   }
   for (const p of raw.layawayRefunds) if (isTender(p.payment_method)) out[p.payment_method].layawayRefunds.push({ amount: p.amount })
   for (const e of raw.loanPayments) {
@@ -232,6 +245,7 @@ export async function loadDrawerTenders(args: {
   const [
     salePayments,
     returns,
+    returnRepaid,
     layawayRefunds,
     voidedSales,
     loanPayments,
@@ -257,6 +271,12 @@ export async function loadDrawerTenders(args: {
         .is('deleted_at', null)
         .gte('created_at', from).lt('created_at', to).order('id').range(a, b),
     ),
+    // Returns undone in the window: their money came back (patches/0212).
+    allRows<DrawerRawRows['returnRepaid'][number]>('drawer_return_repaid', (a, b) =>
+      supabase.from('returns').select('repaid, id').eq('tenant_id', tenantId)
+        .is('deleted_at', null).eq('status', 'voided')
+        .gte('voided_at', from).lt('voided_at', to).order('id').range(a, b),
+    ),
     allRows<DrawerRawRows['layawayRefunds'][number]>('drawer_layaway_refunds', (a, b) =>
       supabase.from('layaway_payments').select('amount, payment_method, id').eq('tenant_id', tenantId)
         .lt('amount', 0).is('deleted_at', null).is('legacy_ref', null)
@@ -264,7 +284,7 @@ export async function loadDrawerTenders(args: {
     ),
     allRows<DrawerCashInput['voidedSales'][number]>('drawer_voided_sales', (a, b) =>
       supabase.from('sales')
-        .select('id, sale_payments(amount, payment_method, deleted_at), returns(refunds, deleted_at)')
+        .select('id, sale_payments(amount, payment_method, deleted_at), returns(refunds, repaid, deleted_at)')
         .eq('tenant_id', tenantId).eq('status', 'voided').neq('channel', 'online').is('legacy_ref', null)
         .gte('voided_at', from).lt('voided_at', to).order('id').range(a, b),
     ),
@@ -311,6 +331,7 @@ export async function loadDrawerTenders(args: {
   return summarizeDrawerTenders({
     salePayments,
     returns,
+    returnRepaid,
     layawayRefunds,
     voidedSales,
     loanPayments,

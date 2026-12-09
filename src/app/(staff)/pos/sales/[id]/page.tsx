@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { returnPermission } from '@/lib/pos/returns'
+import { SaleReturns } from '@/components/pos/SaleReturns'
 import { getCtx } from '@/lib/supabase/ctx'
 import { signItemPhotos } from '@/lib/inventory/photos-server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -326,6 +327,8 @@ export default async function SaleDetailPage(props: { params: Params }) {
         canReturn={ctx.can(returnPermission(sale.sale_kind))}
         paymentTypes={await loadPaymentTypes(sale.tenant_id, { activeOnly: true })}
       />
+      {/* Returns + Undo (patches/0212). */}
+      <SaleReturns supabase={ctx.supabase} tenantId={sale.tenant_id} saleId={sale.id} can={ctx.can} />
       {/* Staff notes (patches/0206). */}
       <RecordNotes tenantId={sale.tenant_id} kind="sale" recordId={sale.id} userId={ctx.userId} can={ctx.can} />
     </div>

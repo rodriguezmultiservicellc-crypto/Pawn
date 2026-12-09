@@ -450,6 +450,32 @@ Never kill node processes by image name — always by PID.
       `src/lib/pos/refund-lines.ts` (tested). On the return screen Stripe
       short = the picker splits: what Stripe can refund on the card, the rest
       the way the clerk picks ("Other" = refunded outside Sol).
+    - **A return's card part goes to the card at the END OF THE SHOP'S DAY**
+      (patches/0212; Eddy, 2026-12-09: "in case we need to cancel the
+      return"). Issuing the return checks what Stripe can still refund (less
+      card parts already waiting) and writes a `return_card_refunds` row
+      (scheduled, `send_after` = the shop's midnight, set by trigger); the
+      hourly cron `/api/cron/return-card-refunds` (src/lib/pos/
+      return-card-refunds-server.ts) claims each due row (scheduled → sending)
+      and refunds it: sent, or failed with what Stripe refunded. A row left
+      'sending' 30 min is marked failed ("check Stripe") — never retried
+      blind. RLS on, NO policy. Never refund a return's card part in the
+      request again.
+    - **A return is undone ONLY by `return_undo()`** (Sale page / layaway page
+      → Returns → Undo return, `undoReturnAction`, permission
+      `pos.return_undo`, managers by default). The return becomes 'voided'
+      (voided_at / _by, void_reason) with `repaid` = how the money came back;
+      a card part still waiting is CANCELED (never reaches the card — a
+      `{"method":"card","canceled":true}` line nets it out of the drawer);
+      store credit is clawed back (refused if spent); everything else that
+      went out is collected again by the clerk's lines (each way once,
+      adding up exactly). Pieces back to 'sold', returned_qty / returned_total
+      / status back. Refused: consignment reversal, loyalty clawback, a
+      restocked piece no longer available. The math the dialog shows is
+      `undoPlan()` (src/lib/pos/return-undo.ts, tested) — the database works
+      it out again. The drawer counts `repaid` on the day of the undo; the
+      sales tax report counts the return on its day and a "Return undone"
+      document on the undo's day (periods already filed never change).
     - Never sum `sale_payments` + `layaway_payments`: every layaway payment
       is ALREADY in `sale_payments`. Only a layaway cancellation refund (a
       negative `layaway_payments` row) is not.

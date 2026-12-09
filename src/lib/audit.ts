@@ -88,6 +88,8 @@ export type AuditAction =
   | 'sale_void'
   | 'sale_payment_add'
   | 'return_create'
+  | 'return_undo' // written by return_undo() (patches/0212)
+  | 'return_card_refund_sent' // the card part of a return, sent at the end of the day (0212)
   | 'return_void'
   | 'layaway_create'
   | 'layaway_payment_add'

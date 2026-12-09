@@ -80,6 +80,10 @@
     {
       "path": "/api/cron/data-exports",
       "schedule": "*/10 * * * *"
+    },
+    {
+      "path": "/api/cron/return-card-refunds",
+      "schedule": "7 * * * *"
     }
   ]
 }

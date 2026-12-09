@@ -27,7 +27,7 @@ const REASONS: Record<string, string> = {
 const reasonName = (reason: string | null) => (reason == null ? 'No reason recorded' : (REASONS[reason] ?? reason))
 
 export type SalesTaxCsvRow = {
-  type: 'sale' | 'return' | 'void'
+  type: 'sale' | 'return' | 'void' | 'return_undo'
   date: string
   number: string
   sale_number: string

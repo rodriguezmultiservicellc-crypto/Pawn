@@ -16,6 +16,7 @@ import { BIG_LINE } from './receipt-thermal'
 const raw = (over: Partial<DrawerRawRows> = {}): DrawerRawRows => ({
   salePayments: [],
   returns: [],
+  returnRepaid: [],
   layawayRefunds: [],
   voidedSales: [],
   loanPayments: [],
