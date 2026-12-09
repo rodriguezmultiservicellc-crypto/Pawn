@@ -20,6 +20,7 @@ import type { SupplierFileReply } from './read-file.worker'
 import {
   finishImportAction,
   loadBatchAction,
+  addCatalogItemToInventoryAction,
   fillFromQualityGoldAction,
   saveCatalogItemAction,
   saveConnectionAction,
@@ -605,6 +606,7 @@ function Lookup({ connection, onEdit }: { connection: SupplierConnectionView; on
                         <button type="button" onClick={() => onEdit(draftFromHit(h))} className="block font-sans text-xs font-semibold text-blue hover:underline">
                           {t.supplierCatalog.addItem.edit}
                         </button>
+                        <AddToInventory hit={h} />
                       </td>
                       <td className="px-3 py-2 text-foreground">
                         {h.description ?? '—'}
@@ -866,5 +868,63 @@ function AddItem({ connection, initial }: { connection: SupplierConnectionView; 
         </div>
       ) : null}
     </section>
+  )
+}
+
+// ── Add to inventory (Eddy, 2026-12-09) ─────────────────────────────────────
+
+/** One piece of this catalog item into store inventory: asks once, then
+ *  links to the new piece. A cost is needed first (Edit → Your cost). */
+function AddToInventory({ hit }: { hit: CatalogHit }) {
+  const { t } = useI18n()
+  const tv = t.supplierCatalog.toInventory
+  const [asking, setAsking] = useState(false)
+  const [pending, startTransition] = useTransition()
+  const [added, setAdded] = useState<{ id: string; sku: string } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  if (added) {
+    return (
+      <a href={`/inventory/${added.id}`} className="block font-sans text-xs font-semibold text-success hover:underline">
+        {tv.added.replace('{sku}', added.sku)}
+      </a>
+    )
+  }
+  if (hit.cost == null) return <span className="block font-sans text-xs font-normal text-text-secondary">{tv.needCost}</span>
+  return (
+    <span className="block font-sans text-xs">
+      {asking ? (
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-foreground">{tv.confirm}</span>
+          <button
+            type="button"
+            disabled={pending}
+            className="font-semibold text-blue hover:underline"
+            onClick={() =>
+              startTransition(async () => {
+                setError(null)
+                const res = await addCatalogItemToInventoryAction(hit.id)
+                if (!res.ok) {
+                  setError(tv.errors[res.error])
+                  setAsking(false)
+                  return
+                }
+                setAdded({ id: res.inventoryId, sku: res.sku })
+              })
+            }
+          >
+            {tv.yes}
+          </button>
+          <button type="button" disabled={pending} className="text-text-secondary hover:underline" onClick={() => setAsking(false)}>
+            {tv.no}
+          </button>
+        </span>
+      ) : (
+        <button type="button" className="font-semibold text-blue hover:underline" onClick={() => setAsking(true)}>
+          {tv.button}
+        </button>
+      )}
+      {error ? <span className="block text-danger">{error}</span> : null}
+    </span>
   )
 }

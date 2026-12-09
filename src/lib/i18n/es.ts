@@ -10433,6 +10433,20 @@ export const es: Dictionary = {
         failed: 'No se pudo guardar. Intente de nuevo.',
       },
     },
+    toInventory: {
+      button: 'Agregar al inventario',
+      confirm: '¿Agregar una pieza al inventario?',
+      yes: 'Sí, agregar',
+      no: 'Cancelar',
+      added: 'Agregado — {sku}',
+      needCost: 'Escriba un costo (Editar) para agregarlo al inventario',
+      errors: {
+        not_found: 'Este artículo ya no está en el catálogo.',
+        no_cost: 'Escriba el costo primero (Editar).',
+        invalid: 'Este artículo no puede ser una pieza así: revíselo con Editar.',
+        failed: 'No se pudo agregar. Intente de nuevo.',
+      },
+    },
     history: {
       title: 'Últimas importaciones',
       file: 'Archivo',

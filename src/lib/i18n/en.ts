@@ -10445,6 +10445,20 @@ export const en = {
         failed: 'Could not save. Try again.',
       },
     },
+    toInventory: {
+      button: 'Add to inventory',
+      confirm: 'Add one piece to inventory?',
+      yes: 'Yes, add',
+      no: 'Cancel',
+      added: 'Added — {sku}',
+      needCost: 'Type a cost (Edit) to add it to inventory',
+      errors: {
+        not_found: 'This item is no longer in the catalog.',
+        no_cost: 'Type the cost first (Edit).',
+        invalid: 'This item cannot become a piece as it is: check it with Edit.',
+        failed: 'Could not add it. Try again.',
+      },
+    },
     history: {
       title: 'Last imports',
       file: 'File',

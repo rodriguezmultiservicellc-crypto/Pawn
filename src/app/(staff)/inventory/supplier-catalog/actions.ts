@@ -18,6 +18,9 @@ import { supplierContext, SUPPLIERS } from '@/lib/supplier-catalog/server'
 import { IMPORT_BATCH, mapSupplierRows, SUPPLIER_FIELDS, type SupplierMapping } from '@/lib/supplier-catalog/fields'
 import { customerPrice } from '@/lib/supplier-catalog/pricing'
 import { lookupQgoldPublic } from '@/lib/supplier-catalog/qgold-public'
+import { inventoryFieldsFromCatalog } from '@/lib/supplier-catalog/to-inventory'
+import { inventoryItemCreateSchema } from '@/lib/validations/inventory'
+import { todayInTimezone } from '@/lib/jurisdictions/rules'
 
 const PATH = '/inventory/supplier-catalog'
 
@@ -350,4 +353,110 @@ export async function saveCatalogItemAction(connectionId: string, draft: Catalog
   await logAudit({ tenantId, userId, action: 'update', tableName: 'supplier_catalog_items', recordId: data, changes: { ...mapped.rows[0], via: 'one_item' } })
   revalidatePath(PATH)
   return { ok: true, id: data }
+}
+
+// ── Add to inventory (Eddy, 2026-12-09) ─────────────────────────────────────
+
+export type AddToInventoryResult =
+  | { ok: true; inventoryId: string; sku: string }
+  | { ok: false; error: 'not_found' | 'no_cost' | 'invalid' | 'failed' }
+
+/**
+ * ONE piece of a catalog item into store inventory — the store has it in
+ * hand. Checked by the same inventoryItemCreateSchema as Inventory > New item
+ * and inserted with the clerk's own client (RLS, like New item); the catalog
+ * row itself never becomes inventory (rule 60). A cost is required: it is the
+ * piece's cost basis.
+ */
+export async function addCatalogItemToInventoryAction(itemId: string): Promise<AddToInventoryResult> {
+  const { ctx, tenantId, userId, admin } = await supplierContext()
+  if (!z.string().uuid().safeParse(itemId).success) return { ok: false, error: 'not_found' }
+
+  const { data: item } = await admin
+    .from('supplier_catalog_items')
+    .select('id, connection_id, style_number, description, category, metal, karat, weight_grams, cost, image_urls')
+    .eq('id', itemId)
+    .eq('tenant_id', tenantId)
+    .maybeSingle()
+  if (!item) return { ok: false, error: 'not_found' }
+  if (item.cost == null) return { ok: false, error: 'no_cost' }
+
+  const [{ data: conn }, { data: shop }] = await Promise.all([
+    admin
+      .from('supplier_connections')
+      .select('supplier, markup_pct, vendor:vendors(name)')
+      .eq('id', item.connection_id)
+      .eq('tenant_id', tenantId)
+      .maybeSingle(),
+    admin.from('tenants').select('timezone').eq('id', tenantId).maybeSingle(),
+  ])
+  if (!conn) return { ok: false, error: 'not_found' }
+  const vendorName = (conn.vendor as { name: string } | null)?.name ?? ''
+  const supplierName = conn.supplier === 'quality_gold' ? 'Quality Gold' : vendorName
+  const cost = Number(item.cost)
+
+  const fields = inventoryFieldsFromCatalog(
+    {
+      style_number: item.style_number,
+      description: item.description,
+      category: item.category,
+      metal: item.metal,
+      karat: item.karat,
+      weight_grams: item.weight_grams == null ? null : Number(item.weight_grams),
+      cost,
+      image_urls: item.image_urls ?? [],
+    },
+    {
+      supplierName,
+      vendorName: vendorName || supplierName,
+      price: customerPrice(cost, Number(conn.markup_pct)),
+      today: todayInTimezone(shop?.timezone ?? 'America/New_York'),
+    },
+  )
+  const parsed = inventoryItemCreateSchema.safeParse(fields)
+  if (!parsed.success) return { ok: false, error: 'invalid' }
+  const v = parsed.data
+
+  // The BEFORE INSERT trigger gives the SKU (sku '' → next number), as New item.
+  const { data, error } = await ctx.supabase
+    .from('inventory_items')
+    .insert({
+      tenant_id: tenantId,
+      sku: '',
+      sku_number: 0,
+      description: v.description,
+      category: v.category,
+      brand: v.brand,
+      model: v.model,
+      metal: v.metal ?? null,
+      karat: v.karat,
+      weight_grams: v.weight_grams,
+      cost_basis: v.cost_basis,
+      acquired_cost: v.acquired_cost,
+      list_price: v.list_price,
+      source: v.source,
+      source_vendor: v.source_vendor,
+      acquired_at: v.acquired_at,
+      location: v.location,
+      status: v.status,
+      staff_memo: v.staff_memo,
+      created_by: userId,
+      updated_by: userId,
+    })
+    .select('id, sku')
+    .single()
+  if (error || !data) {
+    console.error('[supplier-catalog] to inventory', error?.message)
+    return { ok: false, error: 'failed' }
+  }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'create',
+    tableName: 'inventory_items',
+    recordId: data.id,
+    changes: { from: 'supplier_catalog', supplier_catalog_item_id: item.id, style: item.style_number, cost_basis: v.cost_basis, list_price: v.list_price },
+  })
+  revalidatePath('/inventory')
+  return { ok: true, inventoryId: data.id, sku: data.sku }
 }
