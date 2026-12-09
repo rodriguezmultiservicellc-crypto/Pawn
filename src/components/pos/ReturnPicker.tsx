@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n/context'
 import { r4 } from '@/lib/pos/cart'
 import {
   computeReturnRefund,
+  isReturnQtyAllowed,
   type ReturnSaleTotals,
 } from '@/lib/pos/returns'
 import { useVoidReasonOptional } from '@/lib/voids/context'
@@ -157,6 +158,10 @@ export function ReturnPicker({
         setError(tr.cantExceed)
         return
       }
+      if (!isReturnQtyAllowed(q, remaining)) {
+        setError(t.pos.errors.returnQtyWhole)
+        return
+      }
       selectedLines.push({
         sale_item_id: it.id,
         quantity: ln.quantity,
@@ -248,7 +253,8 @@ export function ReturnPicker({
                   <td className="px-4 py-3 text-right">
                     <input
                       type="number"
-                      step="0.001"
+                      step={Number.isInteger(remaining) ? 1 : 'any'}
+                      inputMode="numeric"
                       min={0}
                       max={remaining}
                       value={ln?.quantity ?? '0'}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   computeReturnRefund,
   isReturnableSaleStatus,
+  isReturnQtyAllowed,
   returnPermission,
   type ReturnLine,
   type ReturnSaleTotals,
@@ -244,5 +245,28 @@ describe('returnPermission', () => {
   })
   it('any other sale takes selling', () => {
     expect(returnPermission('retail')).toBe('pos.sell')
+  })
+})
+
+describe('isReturnQtyAllowed', () => {
+  it('takes whole pieces up to what is left', () => {
+    expect(isReturnQtyAllowed(1, 1)).toBe(true)
+    expect(isReturnQtyAllowed(2, 3)).toBe(true)
+  })
+  it('refuses fractions of a piece (the 0.001 / 0.998 screen)', () => {
+    expect(isReturnQtyAllowed(0.001, 1)).toBe(false)
+    expect(isReturnQtyAllowed(0.998, 1)).toBe(false)
+    expect(isReturnQtyAllowed(1.5, 3)).toBe(false)
+  })
+  it('refuses zero, negative and more than is left', () => {
+    expect(isReturnQtyAllowed(0, 1)).toBe(false)
+    expect(isReturnQtyAllowed(-1, 1)).toBe(false)
+    expect(isReturnQtyAllowed(2, 1)).toBe(false)
+    expect(isReturnQtyAllowed(NaN, 1)).toBe(false)
+  })
+  it('lets a line whose quantity left is not whole give back exactly that', () => {
+    expect(isReturnQtyAllowed(2.5, 2.5)).toBe(true)
+    expect(isReturnQtyAllowed(2, 2.5)).toBe(true)
+    expect(isReturnQtyAllowed(1.5, 2.5)).toBe(false)
   })
 })

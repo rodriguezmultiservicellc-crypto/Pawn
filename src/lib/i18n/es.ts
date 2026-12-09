@@ -4489,6 +4489,7 @@ export const es: Dictionary = {
       refundExceedsPaid: 'El reembolso no puede exceder el monto pagado.',
       returnQtyExceeds:
         'La cantidad a devolver excede lo devolvible restante.',
+      returnQtyWhole: 'Se devuelven piezas enteras: escribe 1, 2, 3…',
       cardSaleNotOpen:
         'La tarjeta fue aprobada, pero esta venta ya no está abierta, así que el pago no se agregó. Reembolsa la tarjeta o consulta a un gerente.',
       saleNotReturnable:

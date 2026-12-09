@@ -4494,6 +4494,7 @@ export const en = {
       envelopeRequired: 'Every layaway needs an envelope number.',
       refundExceedsPaid: 'Refund cannot exceed amount paid.',
       returnQtyExceeds: 'Return quantity exceeds what remains returnable.',
+      returnQtyWhole: 'Return whole pieces: type 1, 2, 3…',
       cardSaleNotOpen:
         'The card was approved, but this sale is no longer open, so the payment was not added to it. Refund the card or ask a manager.',
       saleNotReturnable:

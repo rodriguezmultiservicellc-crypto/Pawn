@@ -12,6 +12,7 @@ import { r4, toMoney } from '@/lib/pos/cart'
 import {
   computeReturnRefund,
   isReturnableSaleStatus,
+  isReturnQtyAllowed,
   returnPermission,
 } from '@/lib/pos/returns'
 import { randomUUID } from 'node:crypto'
@@ -140,6 +141,7 @@ export async function createReturnAction(
     if (requested.has(ln.sale_item_id)) return { error: 'validation_failed' }
     const remaining = r4(toMoney(live.quantity) - toMoney(live.returned_qty))
     if (ln.quantity > remaining + 0.0001) return { error: 'returnQtyExceeds' }
+    if (!isReturnQtyAllowed(ln.quantity, remaining)) return { error: 'returnQtyWhole' }
     requested.set(ln.sale_item_id, ln.quantity)
   }
 

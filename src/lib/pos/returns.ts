@@ -50,6 +50,17 @@ export function returnPermission(saleKind: string): 'pos.sell' | 'pos.layaway_ca
   return saleKind === 'layaway' ? 'pos.layaway_cancel' : 'pos.sell'
 }
 
+/**
+ * A return quantity is a whole number of pieces (Eddy, 2026-12-09: the box
+ * took 0.001). The one exception: a line whose quantity left is itself not
+ * whole may give back exactly what is left.
+ */
+export function isReturnQtyAllowed(qty: number, remaining: number): boolean {
+  if (!Number.isFinite(qty) || qty <= 0) return false
+  if (qty > remaining + 0.0001) return false
+  return Number.isInteger(qty) || Math.abs(qty - remaining) < 0.0001
+}
+
 export type ReturnSaleTotals = {
   subtotal: Money
   discount_amount: Money
