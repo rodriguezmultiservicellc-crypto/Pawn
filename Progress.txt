@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 106 (2026-12-09 ~16:00), items 901-910.
+  Last session:   Session 106 (2026-12-09 ~16:45), items 901-911.
   Context budget: high (start fresh).
   Last worked on: returns - split refund, undo, card part at midnight, New
     sale Return button, whole-piece quantities, cash sales findable.
@@ -68,7 +68,8 @@ OPERATION IN FLIGHT: none
   SESSION 106 LATER (906-910): split refund (0211), undo a return + card
     part sent by the hourly cron at the shop's midnight (0212, permission
     pos.return_undo), New sale > Return popup (recent sales, 1-char search)
-    and checkout bar docked, return qty whole pieces only. All pushed; none
+    and checkout bar docked, return qty whole pieces only, find the sale by
+    item details - karat / weight / metal / stones (0213, item 911). All pushed; none
     pressed live by Eddy yet - see PENDING IMMEDIATE.
 
   WHAT SESSION 106 SHIPPED: mail DNS for soljewelrysuite.com DONE (Titan
@@ -1558,13 +1559,34 @@ sessions are there.)
        ONE layaways read, then 20 shown; the old list clears while a new
        search runs. Smoke "POS return find" (recent + "7"). Commit b5e3536.
 
+  911. RETURN AN ITEM: FIND THE SALE BY WHAT WAS SOLD (patches/0213 APPLIED)
+       Eddy: "search also through item details karat weight color etc".
+       sale_search_by_items(tenant, terms[], limit) - SQL, service_role only
+       (REVOKE from PUBLIC/anon/authenticated): newest returnable sales with
+       ONE live line matching EVERY word, on the line's description + the
+       piece's SKU / description / karat (+ "14k") / metal ("gold" also
+       "yellow") / category / brand / model / serial / finish / size /
+       coating / stones (type, color, cut, clarity). A weight word ("8g",
+       "8.0g", "8 grams") compares the number +/- 0.05 g. There is NO color
+       column on inventory - color comes through metal, stones, description.
+       Item words are English (data is English); the ES hint says so.
+       findReturnableSalesAction merges it with the number + customer
+       searches (admin client after requirePermission). Tried on real data:
+       "14k 8g" -> S-000023, "5.4g" -> S-000039, "10k ring", "silver",
+       "c/z earring" all right. Types regenerated; CLAUDE.md rule 24 note;
+       smoke step searches "14k 8g". Commit 0c96692.
+       NOTE: tsc / next build now need NODE_OPTIONS=--max-old-space-size=8192
+       on this machine (default heap ran out).
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    SESSION 106 (items 906-910) FIRST - Eddy tries live: a return of a cash
-    walk-in sale from New sale > Return (Recent sales list); a split return
+    SESSION 106 (items 906-911) FIRST - Eddy tries live: a return of a cash
+    walk-in sale from New sale > Return (Recent sales list, and a search by
+    item: "14k ring", "8g"); ask if Spanish item words (anillo, amarillo)
+    are wanted in that search; a split return
     (card + cash); Undo a return issued TODAY (its card part must show
     "canceled", never reach the card); after midnight Eastern check that the
     hourly cron sent a waiting card part (return_card_refunds.status =
