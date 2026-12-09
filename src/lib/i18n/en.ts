@@ -4055,6 +4055,7 @@ export const en = {
       placeholder: 'Sale # or customer',
       searching: 'Searching…',
       none: 'No sale that can still be returned matches.',
+      recent: 'Recent sales',
       layaway: 'Layaway',
       partlyReturned: 'partly returned',
       noCustomer: 'No customer',

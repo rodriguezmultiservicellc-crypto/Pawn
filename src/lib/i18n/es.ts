@@ -4048,6 +4048,7 @@ export const es: Dictionary = {
       placeholder: 'N.º de venta o cliente',
       searching: 'Buscando…',
       none: 'Ninguna venta que aún se pueda devolver coincide.',
+      recent: 'Ventas recientes',
       layaway: 'Apartado',
       partlyReturned: 'devuelta en parte',
       noCustomer: 'Sin cliente',

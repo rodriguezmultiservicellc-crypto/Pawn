@@ -5,7 +5,6 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { requirePermission } from '@/lib/supabase/guards'
 import { customerSearchFilters } from '@/lib/customers/search'
 import { mergeNewest } from '@/lib/search/merge'
-import { isLightspeedOwned } from '@/lib/imports/lightspeed-owned'
 import { returnPermission } from '@/lib/pos/returns'
 import { toMoney } from '@/lib/pos/cart'
 
@@ -43,7 +42,7 @@ type Row = {
 /**
  * New sale → Return (Eddy, 2026-12-09): find the sale to return against by
  * its number, or the customer's name / phone (one filter per word, as Sale
- * history). Only sales that can still be returned (completed / partly
+ * history), or — nothing typed — the most recent. Only sales that can still be returned (completed / partly
  * returned), never one Lightspeed still owns (rule 40). 'pos.sell' to look;
  * the return screen checks the return permission of each sale again.
  */
@@ -54,7 +53,6 @@ export async function findReturnableSalesAction(rawQ: string): Promise<Returnabl
   const { supabase } = await requirePermission(ctx.tenantId, 'pos.sell')
   const tenantId = ctx.tenantId
   const q = String(rawQ ?? '').trim().replace(/[%_,()\\]/g, '').slice(0, 40)
-  if (q.length < 2) return []
 
   const base = (select: string) =>
     supabase
@@ -63,27 +61,51 @@ export async function findReturnableSalesAction(rawQ: string): Promise<Returnabl
       .eq('tenant_id', tenantId)
       .is('deleted_at', null)
       .in('status', ['completed', 'partial_returned'])
-  const nameFilters = customerSearchFilters(q, ['first_name', 'last_name', 'phone'])
-  const byName = () => {
-    let query = base(`${SALE_COLUMNS}, customers!inner(first_name, last_name)`)
-    for (const f of nameFilters) query = query.or(f, { referencedTable: 'customers' })
-    return query
+  // Lightspeed's own sales are dropped after the read: fetch more than shown
+  // so they cannot crowd out the shop's own (a walk-in cash sale has no
+  // customer and is found only by its number or in the recent list).
+  const FETCH = 60
+  const withCustomer = `${SALE_COLUMNS}, customer:customers(first_name, last_name)`
+  let rows: Row[]
+  if (!q) {
+    // Nothing typed yet: the most recent sales that can still be returned.
+    const { data } = await base(withCustomer).order('created_at', { ascending: false }).limit(FETCH)
+    rows = (data ?? []) as unknown as Row[]
+  } else {
+    const nameFilters = customerSearchFilters(q, ['first_name', 'last_name', 'phone'])
+    const byName = () => {
+      let query = base(`${SALE_COLUMNS}, customers!inner(first_name, last_name)`)
+      for (const f of nameFilters) query = query.or(f, { referencedTable: 'customers' })
+      return query
+    }
+    const [numbered, named] = await Promise.all([
+      base(withCustomer).ilike('sale_number', `%${q}%`).order('created_at', { ascending: false }).limit(FETCH),
+      nameFilters.length ? byName().order('created_at', { ascending: false }).limit(FETCH) : Promise.resolve({ data: [] }),
+    ])
+    rows = mergeNewest(
+      ((numbered.data ?? []) as unknown as Row[]),
+      ((named.data ?? []) as unknown as Row[]).map((r) => ({ ...r, customer: r.customers ?? null })),
+    )
   }
-  const [numbered, named] = await Promise.all([
-    base(`${SALE_COLUMNS}, customer:customers(first_name, last_name)`)
-      .ilike('sale_number', `%${q}%`)
-      .order('created_at', { ascending: false })
-      .limit(20),
-    nameFilters.length ? byName().order('created_at', { ascending: false }).limit(20) : Promise.resolve({ data: [] }),
-  ])
-  const rows = mergeNewest(
-    ((numbered.data ?? []) as unknown as Row[]),
-    ((named.data ?? []) as unknown as Row[]).map((r) => ({ ...r, customer: r.customers ?? null })),
-  ).slice(0, 20)
+
+  // An imported sale is the shop's only when it is a layaway that moved here
+  // (rule 40) — one read for all of them, same test as isLightspeedOwned.
+  const imported = rows.filter((r) => r.legacy_ref).map((r) => r.id)
+  const moved = new Set<string>()
+  if (imported.length) {
+    const { data } = await supabase
+      .from('layaways')
+      .select('sale_id')
+      .eq('tenant_id', tenantId)
+      .is('deleted_at', null)
+      .in('sale_id', imported)
+    for (const l of data ?? []) if (l.sale_id) moved.add(l.sale_id)
+  }
 
   const out: ReturnableSale[] = []
   for (const r of rows) {
-    if (await isLightspeedOwned(supabase, r)) continue
+    if (r.legacy_ref && !moved.has(r.id)) continue
+    if (out.length >= 20) break
     out.push({
       id: r.id,
       saleNumber: r.sale_number ?? '',

@@ -25,11 +25,11 @@ export function FindReturnSaleDialog({ onClose }: { onClose: () => void }) {
   const [loading, setLoading] = useState(false)
   const seq = useRef(0)
 
-  // Search as the clerk types, the newest answer wins.
+  // Search as the clerk types, the newest answer wins. Empty = the most recent
+  // sales (a walk-in cash sale has no customer to search by).
   useEffect(() => {
     const term = q.trim()
     const n = ++seq.current
-    if (term.length < 2) return
     const timer = setTimeout(() => {
       setLoading(true)
       findReturnableSalesAction(term).then((found) => {
@@ -37,11 +37,10 @@ export function FindReturnSaleDialog({ onClose }: { onClose: () => void }) {
         setRows(found)
         setLoading(false)
       })
-    }, 250)
+    }, term ? 250 : 0)
     return () => clearTimeout(timer)
   }, [q])
-  // Under two letters nothing is searched or shown.
-  const shown = q.trim().length < 2 ? null : rows
+  const shown = rows
 
   return (
     <Modal title={tf.title} onClose={onClose} size="lg">
@@ -53,13 +52,18 @@ export function FindReturnSaleDialog({ onClose }: { onClose: () => void }) {
             autoFocus
             type="search"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              // The old list goes while the new search runs: never click a stale row.
+              setQ(e.target.value)
+              setRows(null)
+            }}
             placeholder={tf.placeholder}
             aria-label={tf.placeholder}
             className="block h-12 w-full rounded-xl border-2 border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none focus:border-blue"
           />
         </div>
-        {loading && shown == null && q.trim().length >= 2 ? <p className="text-sm text-muted">{tf.searching}</p> : null}
+        {loading && shown == null ? <p className="text-sm text-muted">{tf.searching}</p> : null}
+        {!q.trim() && shown && shown.length > 0 ? <p className="text-xs font-semibold uppercase tracking-wide text-muted">{tf.recent}</p> : null}
         {shown && shown.length === 0 ? <p className="text-sm text-muted">{tf.none}</p> : null}
         {shown && shown.length > 0 ? (
           <ul className="max-h-[50dvh] divide-y divide-border overflow-y-auto rounded-md border border-border">

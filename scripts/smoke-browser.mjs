@@ -204,7 +204,10 @@ const ROUTES = [
   ['POS return find', '/pos/sales/new', async (page) => {
     await page.getByRole('button', { name: 'Return', exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('searchbox').fill('99')
+    // Nothing typed: the recent sales (walk-in cash sales have no customer).
+    await dialog.getByText('Recent sales', { exact: true }).waitFor({ timeout: 20000 })
+    await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-recent.png') })
+    await dialog.getByRole('searchbox').fill('7')
     await dialog.locator('li button').first().or(dialog.getByText('No sale that can still be returned matches.')).first().waitFor({ timeout: 20000 })
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-dialog.png') })
     await dialog.getByRole('button', { name: 'close' }).click()
