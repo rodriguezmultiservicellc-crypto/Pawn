@@ -60,9 +60,16 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 106 (2026-12-09), items 901-905.
+  Last session:   Session 106 (2026-12-09 ~16:00), items 901-910.
   Context budget: high (start fresh).
-  Last worked on: layaway page - return all items / pick items to return.
+  Last worked on: returns - split refund, undo, card part at midnight, New
+    sale Return button, whole-piece quantities, cash sales findable.
+
+  SESSION 106 LATER (906-910): split refund (0211), undo a return + card
+    part sent by the hourly cron at the shop's midnight (0212, permission
+    pos.return_undo), New sale > Return popup (recent sales, 1-char search)
+    and checkout bar docked, return qty whole pieces only. All pushed; none
+    pressed live by Eddy yet - see PENDING IMMEDIATE.
 
   WHAT SESSION 106 SHIPPED: mail DNS for soljewelrysuite.com DONE (Titan
     mailbox at the root; checked on both Hostinger servers). Layaway page:
@@ -1503,12 +1510,68 @@ sessions are there.)
        bottom-0 (a long list scrolls behind it). Checked at 1440x900 in a
        production build: flush with the bottom. Commit 35eb2b8 (pushed).
 
+  906. SPLIT REFUND: A RETURN GOES BACK SEVERAL WAYS (patches/0211 APPLIED)
+       Eddy's L-000004 return: Stripe could give back only $143.50 of the
+       card. returns.refunds jsonb (one line per way, each once, cents, sum =
+       refunded_total; trigger returns_refunds_check). Math
+       src/lib/pos/refund-lines.ts (tested). Return screen: "Split refund"
+       lines; Stripe short -> splitWithCard fills card + the rest. Drawer
+       counts each line on its own type (loadDrawerTenders). Rule 24.
+       Commit a203efd.
+
+  907. UNDO A RETURN + CARD PART WAITS FOR THE SHOP'S MIDNIGHT (patches/0212)
+       Eddy: "leave it to the end of the day in case we need to cancel".
+       return_card_refunds (scheduled -> sending -> sent / failed / canceled,
+       send_after = shop midnight by trigger, RLS on NO policy); hourly cron
+       /api/cron/return-card-refunds (src/lib/pos/return-card-refunds-server.ts,
+       stuck 'sending' 30 min -> failed, never retried blind). return_undo()
+       (permission pos.return_undo, managers, catalog 9): cancels a waiting
+       card part, claws back store credit, the clerk collects the rest.
+       undoPlan() (src/lib/pos/return-undo.ts, tested). Returns panel +
+       Undo dialog on the sale + layaway pages (SaleReturns /
+       SaleReturnsPanel). Drawer nets `repaid`; sales tax report adds a
+       "Return undone" document on the undo's day. Commit df051cd.
+       R-000001's $140 card refund (sent before 0212) cannot be cancelled -
+       an undo of it collects the full $193.50.
+
+  908. NEW SALE: RETURN BUTTON + CHECKOUT BAR DOCKED AT THE BOTTOM
+       Return (next to Add custom line) -> FindReturnSaleDialog ->
+       findReturnableSalesAction (pos.sell; completed / partial_returned;
+       never a sale Lightspeed owns) -> /pos/returns/new?sale=. Cart root
+       min-h-[calc(100dvh-6rem)], bar sticky bottom-0. Commits 5321bef,
+       52fae55 (CLAUDE.md note the shell garbled).
+
+  909. RETURN QTY: WHOLE PIECES ONLY  [BUG]
+       Eddy's S-000023 screen took 0.001 / 0.998. Root cause: the input was
+       step 0.001 and nothing checked whole numbers. isReturnQtyAllowed()
+       (src/lib/pos/returns.ts, tested): whole numbers, or exactly what is
+       left on a line that is itself fractional. Screen (step 1) AND
+       createReturnAction refuse (`returnQtyWhole`, EN + ES). Commit ea8ff50.
+
+  910. RETURN AN ITEM: CASH SALES COULD NOT BE FOUND  [BUG]
+       Eddy: "if it's a cash sale I can't return it". The sales were fine
+       (S-000074 etc. completed). Root cause: the popup ignored searches
+       under 2 characters and showed nothing, and a walk-in cash sale has no
+       customer to search by; Lightspeed sales were dropped AFTER the
+       20-row limit (could crowd out the shop's own). Now: empty box = "Recent
+       sales"; 1 character searches; 60 fetched, Lightspeed ones removed with
+       ONE layaways read, then 20 shown; the old list clears while a new
+       search runs. Smoke "POS return find" (recent + "7"). Commit b5e3536.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    SESSION 106 FIRST - Eddy tries on a TEST layaway (restore the TEST shop
+    SESSION 106 (items 906-910) FIRST - Eddy tries live: a return of a cash
+    walk-in sale from New sale > Return (Recent sales list); a split return
+    (card + cash); Undo a return issued TODAY (its card part must show
+    "canceled", never reach the card); after midnight Eastern check that the
+    hourly cron sent a waiting card part (return_card_refunds.status =
+    'sent'). Offered, no answer yet: a reader charge when an undo collects by
+    card; a "Returned" status on the layaway page (L-000004 still says Paid
+    in full). scripts/tmp-late/ is untracked leftovers - can be deleted.
+    Then (earlier part of 106) Eddy tries on a TEST layaway (restore the TEST shop
     or a layaway he can spare): tick one item on an OPEN layaway -> Return
     selected -> check the preview -> Return items (cash, and once where the
     paid covers the new total -> refund); on a PAID-OFF layaway -> Return
