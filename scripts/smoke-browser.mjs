@@ -218,7 +218,7 @@ const ROUTES = [
     await dialog.locator('li button').first().or(dialog.getByText('No sale that can still be returned matches.')).first().waitFor({ timeout: 20000 })
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-dates.png') })
     await dialog.getByRole('button', { name: 'Clear dates' }).click()
-    await dialog.getByRole('searchbox').fill('7')
+    await dialog.getByRole('searchbox').fill('996')
     await dialog.locator('li button').first().or(dialog.getByText('No sale that can still be returned matches.')).first().waitFor({ timeout: 20000 })
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-dialog.png') })
     await dialog.getByRole('button', { name: 'close' }).click()

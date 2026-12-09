@@ -461,8 +461,8 @@ Never kill node processes by image name — always by PID.
       range (shop's days, on `completed_at`; the function takes p_from / p_to,
       patches/0215);
       service role after the permission check); empty = recent sales;
-      completed / partly returned only, never a sale Lightspeed still owns,
-      dropped before the 20 shown). Return screen and
+      completed / partly returned only, Lightspeed history sales included and
+      tagged — rule 40). Return screen and
       New sale both dock their bar at the bottom of the window (sticky).
     - **A return's card part goes to the card at the END OF THE SHOP'S DAY**
       (patches/0212; Eddy, 2026-12-09: "in case we need to cancel the
@@ -969,7 +969,12 @@ Never kill node processes by image name — always by PID.
     form) prints without it.
     - Never in the drawer: every drawer / open-drawer card query filters
       `legacy_ref IS NULL` (rule 24). Never in market data (rule 36). No void
-      / return here (`importedSale`) — do it in Lightspeed, re-import.
+      here (`importedSale`) — void it in Lightspeed, re-import. **A RETURN of
+      one is done here** (Eddy, 2026-12-09: "not history sales"): its lines
+      point at no inventory (nothing restocks) and its card was never on
+      Stripe (the refund screen moves the card part to another way). A
+      re-import never voids it afterwards — the importer voids only a sale
+      still 'completed'; keep that check if the importer changes.
       They DO count in the sales and sales tax reports.
     - Only an imported payment may be negative (a Lightspeed refund);
       everything rung in Sol Pawn stays `amount > 0`.

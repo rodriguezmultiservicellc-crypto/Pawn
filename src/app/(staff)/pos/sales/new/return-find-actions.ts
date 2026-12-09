@@ -17,6 +17,8 @@ import { toMoney } from '@/lib/pos/cart'
 export type ReturnableSale = {
   id: string
   saleNumber: string
+  /** Imported from Lightspeed (rule 40): returned here, its card part is not on Stripe. */
+  lightspeed: boolean
   kind: string
   status: string
   total: number
@@ -51,7 +53,7 @@ type Row = {
  * history), or what was sold (karat, weight, metal / color, stones, SKU —
  * sale_search_by_items, patches/0213), or — nothing typed — the most
  * recent. Only sales that can still be returned (completed / partly
- * returned), never one Lightspeed still owns (rule 40). 'pos.sell' to look;
+ * returned), Lightspeed's history sales included (rule 40). 'pos.sell' to look;
  * the return screen checks the return permission of each sale again.
  */
 export async function findReturnableSalesAction(
@@ -83,9 +85,7 @@ export async function findReturnableSalesAction(
     if (toIso) query = query.lt('completed_at', toIso)
     return query
   }
-  // Lightspeed's own sales are dropped after the read: fetch more than shown
-  // so they cannot crowd out the shop's own (a walk-in cash sale has no
-  // customer and is found only by its number or in the recent list).
+  // Each search reads up to 60; the merged list shows the newest 20.
   const FETCH = 60
   const withCustomer = `${SALE_COLUMNS}, customer:customers(first_name, last_name)`
   let rows: Row[]
@@ -132,27 +132,14 @@ export async function findReturnableSalesAction(
     )
   }
 
-  // An imported sale is the shop's only when it is a layaway that moved here
-  // (rule 40) — one read for all of them, same test as isLightspeedOwned.
-  const imported = rows.filter((r) => r.legacy_ref).map((r) => r.id)
-  const moved = new Set<string>()
-  if (imported.length) {
-    const { data } = await supabase
-      .from('layaways')
-      .select('sale_id')
-      .eq('tenant_id', tenantId)
-      .is('deleted_at', null)
-      .in('sale_id', imported)
-    for (const l of data ?? []) if (l.sale_id) moved.add(l.sale_id)
-  }
-
+  // Lightspeed's history sales are returned here too (Eddy, 2026-12-09: "it's
+  // only showing the sales done in Sol, not history sales"); they are tagged.
   const out: ReturnableSale[] = []
-  for (const r of rows) {
-    if (r.legacy_ref && !moved.has(r.id)) continue
-    if (out.length >= 20) break
+  for (const r of rows.slice(0, 20)) {
     out.push({
       id: r.id,
       saleNumber: r.sale_number ?? '',
+      lightspeed: r.legacy_ref != null,
       kind: r.sale_kind,
       status: r.status,
       total: toMoney(r.total),

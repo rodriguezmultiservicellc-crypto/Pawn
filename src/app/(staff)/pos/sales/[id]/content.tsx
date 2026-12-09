@@ -363,7 +363,7 @@ export default function SaleDetailContent({
             {t.pos.sale.importedNote}
           </span>
         ) : null}
-        {isReturnableSaleStatus(sale.status) && canReturn && !sale.imported ? (
+        {isReturnableSaleStatus(sale.status) && canReturn ? (
           <Link
             href={`/pos/returns/new?sale=${sale.id}`}
             className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-3 py-2 text-sm font-medium text-foreground hover:bg-background hover:text-foreground"

@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation'
-import { isLightspeedOwned } from '@/lib/imports/lightspeed-owned'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import NewReturnForm, { type NewReturnSale } from './form'
@@ -42,10 +41,8 @@ export default async function NewReturnPage(props: {
     .is('deleted_at', null)
     .maybeSingle()
   if (!sale) redirect('/sessions')
-  // An imported (Lightspeed) sale is returned in Lightspeed (patches/0145),
-  // unless it is a layaway that moved here (patches/0148).
-  if (await isLightspeedOwned(ctx.supabase, sale)) redirect(`/pos/sales/${sale.id}`)
-  // A layaway's return takes the layaway cancel key (returnPermission).
+  // A Lightspeed history sale is returned here too (Eddy, 2026-12-09); only
+  // its VOID stays in Lightspeed (rule 40). A layaway's return takes the layaway cancel key (returnPermission).
   if (!ctx.can(returnPermission(sale.sale_kind))) redirect(`/pos/sales/${sale.id}`)
 
   // Back to the layaway only when it IS this sale's layaway.

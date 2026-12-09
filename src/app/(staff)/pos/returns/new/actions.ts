@@ -1,6 +1,5 @@
 'use server'
 
-import { isLightspeedOwned } from '@/lib/imports/lightspeed-owned'
 import { fillVoidReason } from '@/lib/voids/reason-server'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -99,9 +98,11 @@ export async function createReturnAction(
     .is('deleted_at', null)
     .maybeSingle()
   if (!sale) return { error: 'sale_not_found' }
-  // An imported (Lightspeed) sale is returned in Lightspeed (patches/0145),
-  // unless it is a layaway that moved here (patches/0148).
-  if (await isLightspeedOwned(ctx.supabase, sale)) return { error: 'importedSale' }
+  // A Lightspeed history sale is returned here too (Eddy, 2026-12-09): its
+  // lines point at no inventory (nothing restocks) and its card was never on
+  // Stripe (no card part can go back here — the refund screen splits it). A
+  // re-import never voids it afterwards: the importer voids only a sale still
+  // 'completed'. Its VOID stays in Lightspeed (rule 40).
 
   // A layaway's return needs what its cancel needs (Eddy, 2026-12-09).
   const { supabase, userId } = await requirePermission(

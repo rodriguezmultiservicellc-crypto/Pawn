@@ -119,6 +119,7 @@ export function FindReturnSaleDialog({ onClose }: { onClose: () => void }) {
                 >
                   <span className="min-w-0">
                     <span className="font-mono font-semibold text-foreground">{s.saleNumber}</span>
+                    {s.lightspeed ? <span className="ml-2 rounded bg-background px-1.5 py-0.5 text-xs font-semibold text-text-secondary">{tf.lightspeed}</span> : null}
                     {s.kind === 'layaway' ? <span className="ml-2 rounded bg-blue/10 px-1.5 py-0.5 text-xs font-semibold text-blue">{tf.layaway}</span> : null}
                     {s.status === 'partial_returned' ? <span className="ml-2 text-xs text-warning">{tf.partlyReturned}</span> : null}
                     <span className="block truncate text-text-secondary">
