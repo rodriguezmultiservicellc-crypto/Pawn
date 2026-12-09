@@ -211,6 +211,13 @@ const ROUTES = [
     await dialog.getByRole('searchbox').fill('anillo 14 kilates 8 gramos')
     await dialog.locator('li button').first().or(dialog.getByText('No sale that can still be returned matches.')).first().waitFor({ timeout: 20000 })
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-item.png') })
+    // A date range (patches/0215): 14k sold on 12/04 only.
+    await dialog.getByLabel('From', { exact: true }).fill('2026-12-04')
+    await dialog.getByLabel('To', { exact: true }).fill('2026-12-04')
+    await dialog.getByRole('searchbox').fill('14k')
+    await dialog.locator('li button').first().or(dialog.getByText('No sale that can still be returned matches.')).first().waitFor({ timeout: 20000 })
+    await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-dates.png') })
+    await dialog.getByRole('button', { name: 'Clear dates' }).click()
     await dialog.getByRole('searchbox').fill('7')
     await dialog.locator('li button').first().or(dialog.getByText('No sale that can still be returned matches.')).first().waitFor({ timeout: 20000 })
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-dialog.png') })

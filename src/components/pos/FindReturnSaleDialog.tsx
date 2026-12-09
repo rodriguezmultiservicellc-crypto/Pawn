@@ -21,6 +21,9 @@ export function FindReturnSaleDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter()
   const timeZone = useShopTimeZone()
   const [q, setQ] = useState('')
+  // Date range, the shop's days (Eddy, 2026-12-09); either end may be empty.
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
   const [rows, setRows] = useState<ReturnableSale[] | null>(null)
   const [loading, setLoading] = useState(false)
   const seq = useRef(0)
@@ -32,15 +35,21 @@ export function FindReturnSaleDialog({ onClose }: { onClose: () => void }) {
     const n = ++seq.current
     const timer = setTimeout(() => {
       setLoading(true)
-      findReturnableSalesAction(term).then((found) => {
+      findReturnableSalesAction(term, { from, to }).then((found) => {
         if (n !== seq.current) return
         setRows(found)
         setLoading(false)
       })
     }, term ? 250 : 0)
     return () => clearTimeout(timer)
-  }, [q])
+  }, [q, from, to])
   const shown = rows
+  const dated = Boolean(from || to)
+  // The old list goes while the new search runs: never click a stale row.
+  const change = (set: (v: string) => void) => (v: string) => {
+    set(v)
+    setRows(null)
+  }
 
   return (
     <Modal title={tf.title} onClose={onClose} size="lg">
@@ -52,18 +61,51 @@ export function FindReturnSaleDialog({ onClose }: { onClose: () => void }) {
             autoFocus
             type="search"
             value={q}
-            onChange={(e) => {
-              // The old list goes while the new search runs: never click a stale row.
-              setQ(e.target.value)
-              setRows(null)
-            }}
+            onChange={(e) => change(setQ)(e.target.value)}
             placeholder={tf.placeholder}
             aria-label={tf.placeholder}
             className="block h-12 w-full rounded-xl border-2 border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none focus:border-blue"
           />
         </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="text-xs font-semibold text-text-secondary">
+            {tf.from}
+            <input
+              type="date"
+              value={from}
+              max={to || undefined}
+              onChange={(e) => change(setFrom)(e.target.value)}
+              className="mt-1 block h-10 rounded-xl border border-border bg-background px-3 font-mono text-sm text-foreground outline-none focus:border-blue"
+            />
+          </label>
+          <label className="text-xs font-semibold text-text-secondary">
+            {tf.to}
+            <input
+              type="date"
+              value={to}
+              min={from || undefined}
+              onChange={(e) => change(setTo)(e.target.value)}
+              className="mt-1 block h-10 rounded-xl border border-border bg-background px-3 font-mono text-sm text-foreground outline-none focus:border-blue"
+            />
+          </label>
+          {dated ? (
+            <button
+              type="button"
+              onClick={() => {
+                setFrom('')
+                setTo('')
+                setRows(null)
+              }}
+              className="h-10 text-sm font-semibold text-blue hover:underline"
+            >
+              {tf.clearDates}
+            </button>
+          ) : null}
+        </div>
         {loading && shown == null ? <p className="text-sm text-muted">{tf.searching}</p> : null}
-        {!q.trim() && shown && shown.length > 0 ? <p className="text-xs font-semibold uppercase tracking-wide text-muted">{tf.recent}</p> : null}
+        {!q.trim() && shown && shown.length > 0 ? (
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">{dated ? tf.inDates : tf.recent}</p>
+        ) : null}
         {shown && shown.length === 0 ? <p className="text-sm text-muted">{tf.none}</p> : null}
         {shown && shown.length > 0 ? (
           <ul className="max-h-[50dvh] divide-y divide-border overflow-y-auto rounded-md border border-border">

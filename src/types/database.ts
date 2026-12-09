@@ -12742,7 +12742,13 @@ export type Database = {
         }[]
       }
       sale_search_by_items: {
-        Args: { p_limit?: number; p_tenant_id: string; p_terms: string[] }
+        Args: {
+          p_from?: string
+          p_limit?: number
+          p_tenant_id: string
+          p_terms: string[]
+          p_to?: string
+        }
         Returns: {
           sale_id: string
         }[]

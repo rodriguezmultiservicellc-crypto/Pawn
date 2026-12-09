@@ -8,6 +8,10 @@ import { customerSearchFilters } from '@/lib/customers/search'
 import { mergeNewest } from '@/lib/search/merge'
 import { returnPermission } from '@/lib/pos/returns'
 import { itemSearchTerms } from '@/lib/pos/item-search-words'
+import { dayStartInTimezone } from '@/lib/jurisdictions/rules'
+import { addDaysIso } from '@/lib/pawn/math'
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/
 import { toMoney } from '@/lib/pos/cart'
 
 export type ReturnableSale = {
@@ -50,7 +54,10 @@ type Row = {
  * returned), never one Lightspeed still owns (rule 40). 'pos.sell' to look;
  * the return screen checks the return permission of each sale again.
  */
-export async function findReturnableSalesAction(rawQ: string): Promise<ReturnableSale[]> {
+export async function findReturnableSalesAction(
+  rawQ: string,
+  dates: { from?: string; to?: string } = {},
+): Promise<ReturnableSale[]> {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) return []
@@ -58,13 +65,24 @@ export async function findReturnableSalesAction(rawQ: string): Promise<Returnabl
   const tenantId = ctx.tenantId
   const q = String(rawQ ?? '').trim().replace(/[%_,()\\]/g, '').slice(0, 40)
 
-  const base = (select: string) =>
-    supabase
+  // Date range (Eddy, 2026-12-09): the shop's days, on when the sale was
+  // completed (every returnable sale has completed_at). Either end may be empty.
+  const { data: shop } = await createAdminClient().from('tenants').select('timezone').eq('id', tenantId).maybeSingle()
+  const timezone = shop?.timezone ?? 'America/New_York'
+  const fromIso = dates.from && DAY.test(dates.from) ? dayStartInTimezone(dates.from, timezone) : null
+  const toIso = dates.to && DAY.test(dates.to) ? dayStartInTimezone(addDaysIso(dates.to, 1), timezone) : null
+
+  const base = (select: string) => {
+    let query = supabase
       .from('sales')
       .select(select)
       .eq('tenant_id', tenantId)
       .is('deleted_at', null)
       .in('status', ['completed', 'partial_returned'])
+    if (fromIso) query = query.gte('completed_at', fromIso)
+    if (toIso) query = query.lt('completed_at', toIso)
+    return query
+  }
   // Lightspeed's own sales are dropped after the read: fetch more than shown
   // so they cannot crowd out the shop's own (a walk-in cash sale has no
   // customer and is found only by its number or in the recent list).
@@ -91,6 +109,8 @@ export async function findReturnableSalesAction(rawQ: string): Promise<Returnabl
         // Passed as a parameter, never into a filter string (rule 53).
         p_terms: itemSearchTerms(String(rawQ ?? '').slice(0, 80)),
         p_limit: FETCH,
+        p_from: fromIso ?? undefined,
+        p_to: toIso ?? undefined,
       })
       if (error) throw new Error(error.message)
       const ids = (hits ?? []).map((h) => h.sale_id)

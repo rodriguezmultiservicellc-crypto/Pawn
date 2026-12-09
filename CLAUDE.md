@@ -457,7 +457,9 @@ Never kill node processes by image name — always by PID.
       metal / color, stones, SKU…; "8g" compares the weight as a number;
       the words go through `itemSearchTerms()` (src/lib/pos/item-search-words.ts,
       tested): a Spanish word also searches its English ones ("anillo|ring",
-      patches/0214), "8 gramos" → 8g, "14 kilates" → 14k;
+      patches/0214), "8 gramos" → 8g, "14 kilates" → 14k; a From / To date
+      range (shop's days, on `completed_at`; the function takes p_from / p_to,
+      patches/0215);
       service role after the permission check); empty = recent sales;
       completed / partly returned only, never a sale Lightspeed still owns,
       dropped before the 20 shown). Return screen and
