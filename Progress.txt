@@ -60,9 +60,14 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 104 (2026-12-08 ~15:50 -> ~17:30 ET), items 892-896.
+  Last session:   Session 105 (2026-12-09), items 897-900.
   Context budget: high (start fresh).
-  Last worked on: Claim & start opens the weigh-in (live 4f05bb2).
+  Last worked on: sign-in emails off spam (links on our domain; DNS pending).
+
+  WHAT SESSION 105 SHIPPED: production = https://app.soljewelrysuite.com
+    (pawn-three.vercel.app still works); sign-in emails via Resend from
+    Sol Jewelry Suite <no-reply@soljewelrysuite.com>, EN+ES templates linking
+    to /auth/confirm. OPEN: root mail DNS (handoff), Resend key rotation.
 
   WHAT SESSION 104 SHIPPED (items 892-896): tab title / footer / store name
     follow the modules; Gem Solitaire (tools.solitaire); repair quick intake
@@ -1384,11 +1389,52 @@ sessions are there.)
        not NEXT_PUBLIC_BUILD_TIME (tried). Production is fine. Smoke was run on
        `next build && next start -p 3060` instead.
 
+--- Session 105 (2026-12-09) — app.soljewelrysuite.com; sign-in emails through Resend; spam fixes ---
+
+  897. PRODUCTION ADDRESS = https://app.soljewelrysuite.com
+       Domain added to Vercel project pawn; DNS (A app -> 76.76.21.21) done
+       at Hostinger by another session (handoff). Vercel NEXT_PUBLIC_APP_URL
+       switched + redeploy; Supabase site_url switched with
+       scripts/set-auth-urls.mjs (now dry-run by default, --apply; KEEPS every
+       allowed address, pawn-three.vercel.app stays allowed + live). Root
+       soljewelrysuite.com / www belong to Vercel project "tocoloro".
+       Commit f47d313.
+
+  898. SIGN-IN EMAILS THROUGH RESEND (Supabase built-in mailer = 2/hour)
+       Resend domain soljewelrysuite.com (id aab98ac4..., verified; DNS by the
+       other session). Supabase SMTP smtp.resend.com:465 user resend, from
+       "Sol Jewelry Suite" <no-reply@soljewelrysuite.com>, 100/hour. Vercel
+       RESEND_API_KEY + RESEND_PLATFORM_FROM_EMAIL / _NAME (platform emails
+       only). The Resend ACCOUNT is RMS's shared one (Luna Azul too) - Eddy:
+       "shared account is fine" -> CLAUDE.md rule 17 standing exception.
+
+  899. [BUG] SIGN-IN EMAILS IN SPAM - LINK ON OUR OWN DOMAIN
+       Root cause (part): the button pointed at <ref>.supabase.co, not the
+       sender's domain. New /auth/confirm route (verifyOtp server-side, then
+       confirmLanding() in src/lib/auth/confirm-landing.ts, tested - a path on
+       this site only); /login?error=link_expired (auth.linkExpired EN+ES).
+       Templates EN + ES "Sol Jewelry Suite" for recovery / magic link /
+       invite set ONLY by scripts/set-auth-emails.mjs (applied). Tested: reset
+       email delivered, its link -> /set-password. Commit fed18aa.
+       Other part (OPEN, DNS): root still has Hostinger "parked" mail records
+       (MX 0 ".", v=spf1 -all) - handoff
+       HANDOFF-soljewelrysuite-mail-dns.md (forwarding + SPF) given to Eddy.
+
+  900. TEST EMAIL TO rodriguezmultiservicellc@gmail.com
+       Sent via Resend API, delivered, landed in the INBOX (checked Gmail).
+       Muun "verify email" Eddy got is NOT ours (Resend log has nothing).
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
+    SESSION 105 FIRST - when Eddy says "mail DNS done": check root MX / SPF
+    (nslookup), send a real password reset, confirm it lands in the INBOX
+    with the bilingual subject. Swap the Resend key when Eddy rotates it
+    (Supabase SMTP AND Vercel RESEND_API_KEY together). Optional: Stripe
+    own-key webhook to the new address (Settings > Card reader > Set up
+    again). Then Session 104's live tries.
     SESSION 104 FIRST - Eddy tries: Claim & start on RT-000001 (weigh-in
     popup then claim); a quick intake from his phone -> Continue it on the
     computer (customer picked there); Gem Solitaire. Then fix the dev reload
