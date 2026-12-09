@@ -4057,6 +4057,7 @@ export const en = {
       none: 'No sale that can still be returned matches.',
       recent: 'Recent sales',
       inDates: 'Sales in these dates',
+      showMore: 'Show more',
       lightspeed: 'Lightspeed',
       from: 'From',
       to: 'To',

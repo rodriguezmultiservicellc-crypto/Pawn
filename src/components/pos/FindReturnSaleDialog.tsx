@@ -25,6 +25,9 @@ export function FindReturnSaleDialog({ onClose }: { onClose: () => void }) {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [rows, setRows] = useState<ReturnableSale[] | null>(null)
+  const [more, setMore] = useState(false)
+  // 20 first; "Show more" adds 50 (Eddy, 2026-12-09: "it should have populated more").
+  const [limit, setLimit] = useState(PAGE_FIRST)
   const [loading, setLoading] = useState(false)
   const seq = useRef(0)
 
@@ -35,20 +38,23 @@ export function FindReturnSaleDialog({ onClose }: { onClose: () => void }) {
     const n = ++seq.current
     const timer = setTimeout(() => {
       setLoading(true)
-      findReturnableSalesAction(term, { from, to }).then((found) => {
+      findReturnableSalesAction(term, { from, to }, limit).then((found) => {
         if (n !== seq.current) return
-        setRows(found)
+        setRows(found.sales)
+        setMore(found.more)
         setLoading(false)
       })
-    }, term ? 250 : 0)
+    }, term && limit === PAGE_FIRST ? 250 : 0)
     return () => clearTimeout(timer)
-  }, [q, from, to])
+  }, [q, from, to, limit])
   const shown = rows
   const dated = Boolean(from || to)
   // The old list goes while the new search runs: never click a stale row.
   const change = (set: (v: string) => void) => (v: string) => {
     set(v)
     setRows(null)
+    setMore(false)
+    setLimit(PAGE_FIRST)
   }
 
   return (
@@ -92,9 +98,8 @@ export function FindReturnSaleDialog({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={() => {
-                setFrom('')
+                change(setFrom)('')
                 setTo('')
-                setRows(null)
               }}
               className="h-10 text-sm font-semibold text-blue hover:underline"
             >
@@ -131,12 +136,27 @@ export function FindReturnSaleDialog({ onClose }: { onClose: () => void }) {
                 </button>
               </li>
             ))}
+            {more ? (
+              <li>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => setLimit((l) => l + PAGE_MORE)}
+                  className="w-full px-3 py-2.5 text-center text-sm font-semibold text-blue hover:bg-background disabled:opacity-50"
+                >
+                  {loading ? tf.searching : tf.showMore}
+                </button>
+              </li>
+            ) : null}
           </ul>
         ) : null}
       </div>
     </Modal>
   )
 }
+
+const PAGE_FIRST = 20
+const PAGE_MORE = 50
 
 function fmtMoney(v: number): string {
   if (!isFinite(v)) return '—'

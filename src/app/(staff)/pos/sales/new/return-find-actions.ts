@@ -12,6 +12,8 @@ import { dayStartInTimezone } from '@/lib/jurisdictions/rules'
 import { addDaysIso } from '@/lib/pawn/math'
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
+/** The most one search shows (Show more adds 50 at a time up to here). */
+const MAX_SHOWN = 500
 import { toMoney } from '@/lib/pos/cart'
 
 export type ReturnableSale = {
@@ -59,10 +61,14 @@ type Row = {
 export async function findReturnableSalesAction(
   rawQ: string,
   dates: { from?: string; to?: string } = {},
-): Promise<ReturnableSale[]> {
+  limit = 20,
+): Promise<{ sales: ReturnableSale[]; more: boolean }> {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
-  if (!ctx.tenantId) return []
+  if (!ctx.tenantId) return { sales: [], more: false }
+  // "Show more" asks for more (Eddy, 2026-12-09: "it should have populated
+  // more"); one extra row read tells whether there is more still.
+  const shown = Math.min(Math.max(Math.trunc(Number(limit) || 20), 1), MAX_SHOWN)
   const { supabase } = await requirePermission(ctx.tenantId, 'pos.sell')
   const tenantId = ctx.tenantId
   const q = String(rawQ ?? '').trim().replace(/[%_,()\\]/g, '').slice(0, 40)
@@ -85,8 +91,8 @@ export async function findReturnableSalesAction(
     if (toIso) query = query.lt('completed_at', toIso)
     return query
   }
-  // Each search reads up to 60; the merged list shows the newest 20.
-  const FETCH = 60
+  // Each search reads one more than is shown; the merged list shows the newest.
+  const FETCH = shown + 1
   const withCustomer = `${SALE_COLUMNS}, customer:customers(first_name, last_name)`
   let rows: Row[]
   if (!q) {
@@ -114,9 +120,14 @@ export async function findReturnableSalesAction(
       })
       if (error) throw new Error(error.message)
       const ids = (hits ?? []).map((h) => h.sale_id)
-      if (!ids.length) return []
-      const { data } = await base(withCustomer).in('id', ids)
-      return (data ?? []) as unknown as Row[]
+      // In pieces: hundreds of ids in one address would be too long.
+      const out: Row[] = []
+      for (let i = 0; i < ids.length; i += 100) {
+        const { data, error: readErr } = await base(withCustomer).in('id', ids.slice(i, i + 100))
+        if (readErr) throw new Error(readErr.message)
+        out.push(...((data ?? []) as unknown as Row[]))
+      }
+      return out
     }
     const [numbered, named, items] = await Promise.all([
       base(withCustomer).ilike('sale_number', `%${q}%`).order('created_at', { ascending: false }).limit(FETCH),
@@ -135,7 +146,7 @@ export async function findReturnableSalesAction(
   // Lightspeed's history sales are returned here too (Eddy, 2026-12-09: "it's
   // only showing the sales done in Sol, not history sales"); they are tagged.
   const out: ReturnableSale[] = []
-  for (const r of rows.slice(0, 20)) {
+  for (const r of rows.slice(0, shown)) {
     out.push({
       id: r.id,
       saleNumber: r.sale_number ?? '',
@@ -149,5 +160,5 @@ export async function findReturnableSalesAction(
       allowed: ctx.can(returnPermission(r.sale_kind)),
     })
   }
-  return out
+  return { sales: out, more: rows.length > shown }
 }

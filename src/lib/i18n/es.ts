@@ -4050,6 +4050,7 @@ export const es: Dictionary = {
       none: 'Ninguna venta que aún se pueda devolver coincide.',
       recent: 'Ventas recientes',
       inDates: 'Ventas en estas fechas',
+      showMore: 'Ver más',
       lightspeed: 'Lightspeed',
       from: 'Desde',
       to: 'Hasta',
