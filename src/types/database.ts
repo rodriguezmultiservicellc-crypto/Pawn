@@ -10027,6 +10027,265 @@ export type Database = {
         }
         Relationships: []
       }
+      supplier_catalog_imports: {
+        Row: {
+          connection_id: string
+          cost_changed: number
+          created_by: string | null
+          discontinued: number
+          error: string | null
+          file_name: string
+          finished_at: string | null
+          id: string
+          inserted: number
+          kind: string
+          problems: NonNullable<Json>
+          rejected: number
+          rows_loaded: number
+          started_at: string
+          status: string
+          tenant_id: string
+          updated: number
+        }
+        ComputedFields: never
+        Insert: {
+          connection_id: string
+          cost_changed?: number
+          created_by?: string | null
+          discontinued?: number
+          error?: string | null
+          file_name: string
+          finished_at?: string | null
+          id?: string
+          inserted?: number
+          kind: string
+          problems?: NonNullable<Json>
+          rejected?: number
+          rows_loaded?: number
+          started_at?: string
+          status?: string
+          tenant_id: string
+          updated?: number
+        }
+        Update: {
+          connection_id?: string
+          cost_changed?: number
+          created_by?: string | null
+          discontinued?: number
+          error?: string | null
+          file_name?: string
+          finished_at?: string | null
+          id?: string
+          inserted?: number
+          kind?: string
+          problems?: NonNullable<Json>
+          rejected?: number
+          rows_loaded?: number
+          started_at?: string
+          status?: string
+          tenant_id?: string
+          updated?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_catalog_imports_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_catalog_imports_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_catalog_imports_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_catalog_items: {
+        Row: {
+          category: string | null
+          connection_id: string
+          cost: number | null
+          description: string | null
+          dimensions: string | null
+          discontinued_at: string | null
+          first_seen_at: string
+          id: string
+          image_urls: string[]
+          in_stock: boolean | null
+          karat: string | null
+          last_import_id: string | null
+          last_seen_at: string
+          metal: string | null
+          msrp: number | null
+          search_text: string | null
+          stock_qty: number | null
+          style_number: string
+          tenant_id: string
+          updated_at: string
+          weight_grams: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          connection_id: string
+          cost?: number | null
+          description?: string | null
+          dimensions?: string | null
+          discontinued_at?: string | null
+          first_seen_at?: string
+          id?: string
+          image_urls?: string[]
+          in_stock?: boolean | null
+          karat?: string | null
+          last_import_id?: string | null
+          last_seen_at?: string
+          metal?: string | null
+          msrp?: number | null
+          search_text?: never
+          stock_qty?: number | null
+          style_number: string
+          tenant_id: string
+          updated_at?: string
+          weight_grams?: number | null
+        }
+        Update: {
+          category?: string | null
+          connection_id?: string
+          cost?: number | null
+          description?: string | null
+          dimensions?: string | null
+          discontinued_at?: string | null
+          first_seen_at?: string
+          id?: string
+          image_urls?: string[]
+          in_stock?: boolean | null
+          karat?: string | null
+          last_import_id?: string | null
+          last_seen_at?: string
+          metal?: string | null
+          msrp?: number | null
+          search_text?: never
+          stock_qty?: number | null
+          style_number?: string
+          tenant_id?: string
+          updated_at?: string
+          weight_grams?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_catalog_items_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_catalog_items_last_import_id_fkey"
+            columns: ["last_import_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_catalog_imports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_catalog_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_catalog_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_connections: {
+        Row: {
+          account_number: string | null
+          column_map: NonNullable<Json>
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          id: string
+          is_active: boolean
+          last_import_at: string | null
+          markup_pct: number
+          notes: string | null
+          supplier: string
+          tenant_id: string
+          updated_at: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_number?: string | null
+          column_map?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean
+          last_import_at?: string | null
+          markup_pct?: number
+          notes?: string | null
+          supplier: string
+          tenant_id: string
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          account_number?: string | null
+          column_map?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean
+          last_import_at?: string | null
+          markup_pct?: number
+          notes?: string | null
+          supplier?: string
+          tenant_id?: string
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_connections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_connections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_connections_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tax_rates: {
         Row: {
           created_at: string
@@ -12869,6 +13128,62 @@ export type Database = {
         Returns: {
           o_event_id: string
           o_new_balance: number
+        }[]
+      }
+      supplier_catalog_counts: {
+        Args: { p_connection_id: string; p_tenant_id: string }
+        Returns: Json
+      }
+      supplier_catalog_import_finish: {
+        Args: { p_error?: string; p_import_id: string; p_tenant_id: string }
+        Returns: Json
+      }
+      supplier_catalog_import_start: {
+        Args: {
+          p_connection_id: string
+          p_file_name: string
+          p_kind: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      supplier_catalog_load: {
+        Args: {
+          p_import_id: string
+          p_problems?: Json
+          p_rejected?: number
+          p_rows: Json
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
+      supplier_catalog_search: {
+        Args: {
+          p_connection_id: string
+          p_in_stock_only?: boolean
+          p_limit?: number
+          p_offset?: number
+          p_tenant_id: string
+          p_terms: string[]
+        }
+        Returns: {
+          category: string
+          connection_id: string
+          cost: number
+          description: string
+          dimensions: string
+          discontinued_at: string
+          id: string
+          image_urls: string[]
+          in_stock: boolean
+          karat: string
+          last_seen_at: string
+          metal: string
+          msrp: number
+          stock_qty: number
+          style_number: string
+          weight_grams: number
         }[]
       }
       tenant_buy_hold_days: { Args: { p_tenant_id: string }; Returns: number }

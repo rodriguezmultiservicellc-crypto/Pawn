@@ -231,6 +231,8 @@ const ROUTES = [
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-dialog.png') })
     await dialog.getByRole('button', { name: 'close' }).click()
   }],
+  // Supplier catalog (patches/0217): read-only, the page opens.
+  ['supplier catalog', '/inventory/supplier-catalog'],
   ['POS layaways', '/pos/layaways'],
   ['POS layaway detail', ids.layaway && `/pos/layaways/${ids.layaway}`],
   // Return items from an open layaway (patches/0210). Read-only: tick one

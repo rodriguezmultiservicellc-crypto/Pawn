@@ -24,6 +24,7 @@ export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   'loan_public_links', // live customer-page tokens
   'layaway_public_links',
   'data_export_jobs', // the exports themselves
+  'supplier_catalog_items', // the SUPPLIER's catalog (licensed, 200k+ rows, the supplier sends it again) — patches/0217
 ])
 
 /** A column whose NAME says it holds a secret is left out of every table. */

@@ -48,6 +48,7 @@ import {
   ArrowSquareOut,
   Plus,
   Truck,
+  BookOpenText,
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
@@ -322,6 +323,8 @@ export function Sidebar({
     { href: '/inventory', label: t.nav.inventory, icon: Package, heading: true },
     { href: '/inventory/new', label: t.nav.newItem, icon: Plus },
     { href: '/inventory/receiving', label: t.nav.receiving, icon: Truck, visible: canSeeReceiving },
+    // A supplier's catalog (Quality Gold…), never store inventory (patches/0217).
+    { href: '/inventory/supplier-catalog', label: t.nav.supplierCatalog, icon: BookOpenText, visible: can('inventory.supplier_catalog') },
     { href: '/inventory/counts', label: t.nav.counts, icon: ListChecks, visible: canSeeCounts },
     // Consigned goods ARE inventory, the shop just doesn't own them.
     { href: '/consignors', label: t.nav.consignors, icon: HandCoins, visible: consignmentEnabled },

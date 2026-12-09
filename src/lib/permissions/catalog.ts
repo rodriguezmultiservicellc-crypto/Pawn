@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 9
+export const CATALOG_VERSION = 10
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -127,6 +127,7 @@ export const PERMISSIONS = {
   'inventory.delete': any('inventory', M), // DELETE_ROLES (inventory)
   'inventory.spot_refresh': any('inventory', M), // spot prices "Refresh now"
   'inventory.import': any('inventory', M), // IMPORT_ROLES
+  'inventory.supplier_catalog': { group: 'inventory', defaults: M, grant: 'any', since: 10 }, // supplier catalog (patches/0217, Eddy 2026-12-09)
   'inventory.consignment': any('inventory', MC), // consignors STAFF_ROLES
   'inventory.consignors_manage': any('inventory', M), // consignors MANAGE_ROLES
   // ── Repair ──

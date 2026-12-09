@@ -1604,6 +1604,37 @@ Never kill node processes by image name — always by PID.
     screen does the same. Not for corrections the law wants explained (gun
     log, rule 43).
 
+60. **A supplier's catalog is NOT inventory** (patches/0217; Eddy,
+    2026-12-09, the Quality Gold brief in Downloads). Inventory > Supplier
+    catalog (`/inventory/supplier-catalog`, permission
+    `inventory.supplier_catalog`, managers by default).
+    - `supplier_connections` = a store's account with one supplier, tied to
+      its `vendors` row (rule 38): account number, `markup_pct` (customer
+      price = cost + markup, `customerPrice()` in
+      `src/lib/supplier-catalog/pricing.ts`, never stored), the saved
+      `column_map`. The data is licensed to the STORE: never shared across
+      tenants unless the supplier agrees in writing.
+    - `supplier_catalog_items` (one per connection + style number) and
+      `supplier_catalog_imports` (one per file). All three: RLS on, NO policy
+      — service role after the permission check (`supplierContext`).
+      Written ONLY by `supplier_catalog_import_start` → `supplier_catalog_load`
+      (batches ≤ 5,000, upsert, counts new / updated / cost changes) →
+      `supplier_catalog_import_finish` (a FULL file marks what it did not
+      list `discontinued_at`; a failed run changes nothing more). Read with
+      `supplier_catalog_search` / `supplier_catalog_counts` — 200,000+ rows:
+      never read whole lists through the API.
+    - The importer is generic (CSV / Excel, read in a worker; columns matched
+      on screen, guessed by `guessMapping`, saved per connection). The server
+      checks every batch again with `mapSupplierRows`
+      (`src/lib/supplier-catalog/fields.ts`, tested). The real Quality Gold
+      column layout is NOT known yet — map it when their file arrives.
+    - Images are LINKS, never copies, until the supplier confirms how images
+      may be used. Never scrape the supplier's site or call its private
+      endpoints (the brief: qgold.com / jewelers.services).
+    - A catalog item becomes inventory only when it is ordered and RECEIVED
+      (Receiving) — never copy the catalog into `inventory_items`. Not in the
+      data export (`EXCLUDED_TABLES`), not copied by `tenant_copy_setup`.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN
