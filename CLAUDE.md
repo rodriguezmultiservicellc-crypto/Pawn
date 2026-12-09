@@ -452,8 +452,12 @@ Never kill node processes by image name — always by PID.
       the way the clerk picks ("Other" = refunded outside Sol).
     - **A return starts from its sale**: Sale page → Issue return, the layaway
       page's Return buttons, or New sale → Return (`FindReturnSaleDialog` →
-      `findReturnableSalesAction`: sale # or customer, completed / partly
-      returned only, never a sale Lightspeed still owns). Return screen and
+      `findReturnableSalesAction`: sale #, customer, or what was sold through
+      `sale_search_by_items()` (patches/0213: every word on ONE line — karat,
+      metal / color, stones, SKU…; "8g" compares the weight as a number;
+      service role after the permission check); empty = recent sales;
+      completed / partly returned only, never a sale Lightspeed still owns,
+      dropped before the 20 shown). Return screen and
       New sale both dock their bar at the bottom of the window (sticky).
     - **A return's card part goes to the card at the END OF THE SHOP'S DAY**
       (patches/0212; Eddy, 2026-12-09: "in case we need to cancel the

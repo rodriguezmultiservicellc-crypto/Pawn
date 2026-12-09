@@ -4051,8 +4051,8 @@ export const en = {
     returnFind: {
       button: 'Return',
       title: 'Return an item',
-      help: 'Find the original sale: its number, or the customer’s name or phone.',
-      placeholder: 'Sale # or customer',
+      help: 'Find the original sale: its number, the customer’s name or phone, or what was sold (14k, 8g, yellow, ring, SKU…).',
+      placeholder: 'Sale #, customer or item (14k ring 8g)',
       searching: 'Searching…',
       none: 'No sale that can still be returned matches.',
       recent: 'Recent sales',

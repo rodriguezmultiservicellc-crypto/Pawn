@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { requirePermission } from '@/lib/supabase/guards'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { customerSearchFilters } from '@/lib/customers/search'
 import { mergeNewest } from '@/lib/search/merge'
 import { returnPermission } from '@/lib/pos/returns'
@@ -41,8 +42,10 @@ type Row = {
 
 /**
  * New sale → Return (Eddy, 2026-12-09): find the sale to return against by
- * its number, or the customer's name / phone (one filter per word, as Sale
- * history), or — nothing typed — the most recent. Only sales that can still be returned (completed / partly
+ * its number, the customer's name / phone (one filter per word, as Sale
+ * history), or what was sold (karat, weight, metal / color, stones, SKU —
+ * sale_search_by_items, patches/0213), or — nothing typed — the most
+ * recent. Only sales that can still be returned (completed / partly
  * returned), never one Lightspeed still owns (rule 40). 'pos.sell' to look;
  * the return screen checks the return permission of each sale again.
  */
@@ -78,13 +81,31 @@ export async function findReturnableSalesAction(rawQ: string): Promise<Returnabl
       for (const f of nameFilters) query = query.or(f, { referencedTable: 'customers' })
       return query
     }
-    const [numbered, named] = await Promise.all([
+    // What was sold: karat, weight ("8g"), metal / color, stones, SKU…
+    // (patches/0213). Service role after the permission check, tenant passed.
+    const byItems = async (): Promise<Row[]> => {
+      const { data: hits, error } = await createAdminClient().rpc('sale_search_by_items', {
+        p_tenant_id: tenantId,
+        p_terms: q.split(/\s+/).filter(Boolean),
+        p_limit: FETCH,
+      })
+      if (error) throw new Error(error.message)
+      const ids = (hits ?? []).map((h) => h.sale_id)
+      if (!ids.length) return []
+      const { data } = await base(withCustomer).in('id', ids)
+      return (data ?? []) as unknown as Row[]
+    }
+    const [numbered, named, items] = await Promise.all([
       base(withCustomer).ilike('sale_number', `%${q}%`).order('created_at', { ascending: false }).limit(FETCH),
       nameFilters.length ? byName().order('created_at', { ascending: false }).limit(FETCH) : Promise.resolve({ data: [] }),
+      byItems(),
     ])
     rows = mergeNewest(
-      ((numbered.data ?? []) as unknown as Row[]),
-      ((named.data ?? []) as unknown as Row[]).map((r) => ({ ...r, customer: r.customers ?? null })),
+      mergeNewest(
+        ((numbered.data ?? []) as unknown as Row[]),
+        ((named.data ?? []) as unknown as Row[]).map((r) => ({ ...r, customer: r.customers ?? null })),
+      ),
+      items,
     )
   }
 

@@ -207,6 +207,10 @@ const ROUTES = [
     // Nothing typed: the recent sales (walk-in cash sales have no customer).
     await dialog.getByText('Recent sales', { exact: true }).waitFor({ timeout: 20000 })
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-recent.png') })
+    // What was sold (patches/0213): karat + weight.
+    await dialog.getByRole('searchbox').fill('14k 8g')
+    await dialog.locator('li button').first().or(dialog.getByText('No sale that can still be returned matches.')).first().waitFor({ timeout: 20000 })
+    await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-item.png') })
     await dialog.getByRole('searchbox').fill('7')
     await dialog.locator('li button').first().or(dialog.getByText('No sale that can still be returned matches.')).first().waitFor({ timeout: 20000 })
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-dialog.png') })

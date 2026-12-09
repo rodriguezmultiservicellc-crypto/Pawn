@@ -12741,6 +12741,12 @@ export type Database = {
           o_total: number
         }[]
       }
+      sale_search_by_items: {
+        Args: { p_limit?: number; p_tenant_id: string; p_terms: string[] }
+        Returns: {
+          sale_id: string
+        }[]
+      }
       sales_import_lightspeed: {
         Args: { p_sales: Json; p_tenant_id: string }
         Returns: number
