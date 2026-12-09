@@ -197,6 +197,7 @@ export const en = {
     showPassword: 'Show password',
     hidePassword: 'Hide password',
     sessionExpired: 'Your session expired. Please sign in again.',
+    linkExpired: 'That email link expired or was already used. Ask for a new one.',
     inviteExpired:
       'Your invite link has expired or was already used. Ask an owner to resend it.',
     magicLinkPage: {

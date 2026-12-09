@@ -192,6 +192,7 @@ export const es: Dictionary = {
     showPassword: 'Mostrar contraseña',
     hidePassword: 'Ocultar contraseña',
     sessionExpired: 'Tu sesión expiró. Inicia sesión nuevamente.',
+    linkExpired: 'Ese enlace del correo expiró o ya se usó. Pida uno nuevo.',
     inviteExpired:
       'Tu enlace de invitación expiró o ya fue usado. Pide al dueño que lo reenvíe.',
     magicLinkPage: {

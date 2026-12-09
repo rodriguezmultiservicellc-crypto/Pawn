@@ -29,6 +29,7 @@ const PUBLIC_PATHS = [
   '/onboard',
   '/no-tenant',
   '/auth/callback',
+  '/auth/confirm', // sign-in email links (token checked there)
   '/portal/login',
   '/s', // public tenant landing — /s/<slug>
   '/t', // public repair tracking page — /t/<token> (patches/0061)

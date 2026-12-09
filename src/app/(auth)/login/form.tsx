@@ -26,6 +26,8 @@ export default function LoginForm() {
       ? t.auth.inviteExpired
       : errorParam === 'session_expired'
       ? t.auth.sessionExpired
+      : errorParam === 'link_expired'
+      ? t.auth.linkExpired
       : null,
   )
 

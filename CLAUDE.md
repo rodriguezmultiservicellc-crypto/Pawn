@@ -144,6 +144,23 @@ Never kill node processes by image name — always by PID.
     9ada0b10). TEMPORARY until Eddy's Jewelers' own Twilio + A2P 10DLC
     campaign is approved; then replace it in Settings > Communications and
     remove this note. That token is also on the "change the secrets" list.
+    **STANDING EXCEPTION (2026-12-09, Eddy: "shared account is fine"):
+    Resend is RMS's shared account** (it also sends for Luna Azul,
+    rodriguezmultiservicellc.com, OroCut, Para Cuba). Pawn has its own domain
+    there — `soljewelrysuite.com` (id aab98ac4…, verified) — and sends as
+    "Sol Jewelry Suite" <no-reply@soljewelrysuite.com>: Supabase Auth SMTP
+    (smtp.resend.com:465, user `resend`) and Vercel `RESEND_API_KEY` /
+    `RESEND_PLATFORM_FROM_*` (platform emails only — a shop's own emails use
+    its own Resend login in settings). Never send Pawn mail from another
+    app's domain on that account. The first key was pasted in chat — Eddy
+    rotates it; swap it in Supabase SMTP AND Vercel together.
+    **Sign-in emails link to our own domain** (Eddy, 2026-12-09: they went to
+    spam). Their templates are set ONLY by `scripts/set-auth-emails.mjs`
+    (EN + ES, Sol Jewelry Suite); the button opens `/auth/confirm`
+    (`verifyOtp` on the server, then `confirmLanding()` in
+    `src/lib/auth/confirm-landing.ts` — a path on this site only). The
+    production address is `https://app.soljewelrysuite.com`
+    (`scripts/set-auth-urls.mjs`; pawn-three.vercel.app stays allowed).
     The mailbox folder at
     `C:\ClaudeMemory\Sass Memory Coonection\` is shared across all three
     Claudes — that's the only shared resource. Cross-app data flows
