@@ -1,13 +1,14 @@
 'use client'
 
 import { useMemo, useState, useTransition } from 'react'
-import { ArrowsClockwise } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { r4 } from '@/lib/pos/cart'
 import {
   computeReturnRefund,
   type ReturnSaleTotals,
 } from '@/lib/pos/returns'
+import { useVoidReasonOptional } from '@/lib/voids/context'
+import { voidReasonReady } from '@/lib/voids/reason'
 import type { PaymentMethod } from '@/types/database-aliases'
 
 export type ReturnPickerSaleItem = {
@@ -29,6 +30,13 @@ export type ReturnLineState = {
   restock: boolean
 }
 
+// The New sale screen's look (Cart.tsx): the item table on top, one bar
+// below — reason · refund · total + the button (Eddy, 2026-12-09).
+const FOCUS =
+  'focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue'
+const LABEL = 'text-xs font-semibold uppercase tracking-[0.08em] text-muted'
+const SMALL_INPUT = `h-11 rounded-md border border-border bg-card px-2.5 text-right font-mono text-sm text-foreground outline-none focus:border-blue ${FOCUS}`
+
 export function ReturnPicker({
   saleId,
   sale,
@@ -38,8 +46,6 @@ export function ReturnPicker({
   hasCustomer = false,
   preselect = [],
 }: {
-  /** Lines to start with everything left of them chosen (the layaway page's picks). */
-  preselect?: string[]
   saleId: string
   /** The sale's stored totals — the refund is a share of these. */
   sale: ReturnSaleTotals
@@ -51,8 +57,13 @@ export function ReturnPicker({
   storeCreditEnabled?: boolean
   /** The sale has an identified customer to credit. */
   hasCustomer?: boolean
+  /** Lines to start with everything left of them chosen (the layaway page's picks). */
+  preselect?: string[]
 }) {
   const { t } = useI18n()
+  const tr = t.pos.return
+  // Same rule as a void (patches/0208): the shop may make the reason optional.
+  const reasonOptional = useVoidReasonOptional()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [reason, setReason] = useState<string>('')
@@ -93,6 +104,7 @@ export function ReturnPicker({
   const remainingAny = saleItems.some(
     (it) => r4(it.quantity - it.returned_qty) > 0,
   )
+  const reasonOk = voidReasonReady(reason, reasonOptional, 10)
 
   function update(saleItemId: string, patch: Partial<ReturnLineState>) {
     setLines((cur) => ({
@@ -110,7 +122,7 @@ export function ReturnPicker({
       const remaining = r4(it.quantity - it.returned_qty)
       if (!isFinite(q) || q <= 0) continue
       if (q > remaining + 0.0001) {
-        setError(t.pos.return.cantExceed)
+        setError(tr.cantExceed)
         return
       }
       selectedLines.push({
@@ -123,8 +135,8 @@ export function ReturnPicker({
       setError(t.pos.errors.noEligibleItems)
       return
     }
-    if (reason.trim().length < 10) {
-      setError(t.pos.return.reasonHelp)
+    if (!reasonOk) {
+      setError(tr.reasonHelp)
       return
     }
     const fd = new FormData()
@@ -145,194 +157,157 @@ export function ReturnPicker({
 
   if (!remainingAny) {
     return (
-      <div className="rounded-md border border-border bg-background/40 p-6 text-center text-sm text-muted">
-        {t.pos.return.noEligibleItems}
+      <div className="rounded-lg border border-border bg-card p-6 text-center text-sm text-muted">
+        {tr.noEligibleItems}
       </div>
     )
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {error ? (
         <div className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {error}
         </div>
       ) : null}
 
-      <fieldset className="rounded-xl border border-border bg-card p-4">
-        <legend className="px-1 text-sm font-semibold text-foreground">
-          {t.pos.return.selectItems}
-        </legend>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
-                <th className="px-2 py-2">{t.pos.cart.itemDescription}</th>
-                <th className="px-2 py-2 text-right">{t.pos.cart.qty}</th>
-                <th className="px-2 py-2 text-right">{t.pos.return.quantity}</th>
-                <th className="px-2 py-2 text-right">{t.pos.cart.unitPrice}</th>
-                <th className="px-2 py-2 text-right">{t.pos.cart.lineTotal}</th>
-                <th className="px-2 py-2 text-center">
-                  {t.pos.return.restock}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {saleItems.map((it, idx) => {
-                const remaining = r4(it.quantity - it.returned_qty)
-                const ln = lines[it.id]
-                // Net value coming back on this line (line discount applied).
-                const lineTotal = totals.lineValues[idx] ?? 0
-                return (
-                  <tr key={it.id} className="border-b border-border/60">
-                    <td className="px-2 py-2">
-                      <div className="font-medium text-foreground">
-                        {it.description}
-                      </div>
-                    </td>
-                    <td className="px-2 py-2 text-right font-mono text-foreground">
-                      {it.quantity}
-                      <span className="ml-1 text-xs text-muted">
-                        (−{it.returned_qty})
-                      </span>
-                    </td>
-                    <td className="px-2 py-2 text-right">
-                      <input
-                        type="number"
-                        step="0.001"
-                        min={0}
-                        max={remaining}
-                        value={ln?.quantity ?? '0'}
-                        onChange={(e) =>
-                          update(it.id, { quantity: e.target.value })
-                        }
-                        disabled={remaining <= 0}
-                        className="block w-20 rounded-md border border-border bg-card px-2 py-1 text-right text-sm font-mono text-foreground focus:border-blue focus:outline-none disabled:opacity-50"
-                      />
-                    </td>
-                    <td className="px-2 py-2 text-right font-mono text-foreground">
-                      {fmtMoney(it.unit_price)}
-                    </td>
-                    <td className="px-2 py-2 text-right font-mono text-foreground">
-                      {fmtMoney(lineTotal)}
-                    </td>
-                    <td className="px-2 py-2 text-center">
-                      <input
-                        type="checkbox"
-                        checked={ln?.restock ?? true}
-                        onChange={(e) =>
-                          update(it.id, { restock: e.target.checked })
-                        }
-                        disabled={!it.has_inventory}
-                        className="h-4 w-4 rounded border-border"
-                      />
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      </fieldset>
+      {/* ── Items ──────────────────────────────────────────────────────── */}
+      <div className="overflow-x-auto rounded-lg border border-border bg-card">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border text-left">
+              <th className={`${LABEL} px-4 py-3`}>#</th>
+              <th className={`${LABEL} px-4 py-3`}>{t.pos.cart.itemDescription}</th>
+              <th className={`${LABEL} px-4 py-3 text-right`}>{tr.colSold}</th>
+              <th className={`${LABEL} px-4 py-3 text-right`}>{tr.colReturn}</th>
+              <th className={`${LABEL} px-4 py-3 text-right`}>{t.pos.cart.unitPrice}</th>
+              <th className={`${LABEL} px-4 py-3 text-right`}>{tr.refundMerchandise}</th>
+              <th className={`${LABEL} px-4 py-3 text-center`}>{tr.colRestock}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {saleItems.map((it, idx) => {
+              const remaining = r4(it.quantity - it.returned_qty)
+              const ln = lines[it.id]
+              return (
+                <tr key={it.id} className="border-b border-border last:border-b-0">
+                  <td className="px-4 py-3 font-mono text-muted">{idx + 1}</td>
+                  <td className="px-4 py-3 font-semibold text-foreground">{it.description}</td>
+                  <td className="px-4 py-3 text-right font-mono text-foreground">
+                    {it.quantity}
+                    {it.returned_qty > 0 ? (
+                      <span className="ml-1 text-xs text-muted">(−{it.returned_qty})</span>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <input
+                      type="number"
+                      step="0.001"
+                      min={0}
+                      max={remaining}
+                      value={ln?.quantity ?? '0'}
+                      onChange={(e) => update(it.id, { quantity: e.target.value })}
+                      disabled={remaining <= 0}
+                      aria-label={`${tr.colReturn}: ${it.description}`}
+                      className={`${SMALL_INPUT} w-20 disabled:opacity-45`}
+                    />
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono text-foreground">{fmtMoney(it.unit_price)}</td>
+                  <td className="px-4 py-3 text-right font-mono font-semibold text-foreground">
+                    {fmtMoney(totals.lineValues[idx] ?? 0)}
+                  </td>
+                  <td className="px-4 py-3 text-center">
+                    <input
+                      type="checkbox"
+                      checked={ln?.restock ?? true}
+                      onChange={(e) => update(it.id, { restock: e.target.checked })}
+                      disabled={!it.has_inventory}
+                      aria-label={`${tr.restock}: ${it.description}`}
+                      className={`h-5 w-5 rounded border-border disabled:opacity-45 ${FOCUS}`}
+                    />
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
 
-      <fieldset className="rounded-xl border border-border bg-card p-4">
-        <legend className="px-1 text-sm font-semibold text-foreground">
-          {t.pos.return.refundSummary}
-        </legend>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-foreground">
-              {t.pos.return.refundMethod}
-            </span>
+      {/* ── Return bar: reason · refund · total ────────────────────────── */}
+      <div className="grid grid-cols-1 rounded-lg border border-foreground bg-card md:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_minmax(300px,1.2fr)_minmax(240px,1fr)]">
+        {/* a. Reason */}
+        <div className="space-y-2 p-4">
+          <div className={LABEL}>
+            {tr.reason}
+            {reasonOptional ? ` ${t.common.reasonOptional}` : ''}
+          </div>
+          <textarea
+            rows={3}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            aria-label={tr.reason}
+            className={`block w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-blue ${FOCUS}`}
+          />
+          {reasonOptional ? null : <p className="text-xs text-muted">{tr.reasonHelp}</p>}
+        </div>
+
+        {/* b. What goes back, and how */}
+        <div className="space-y-1 border-t border-border p-4 md:border-l md:border-t-0">
+          <Row label={tr.refundMerchandise} value={fmtMoney(totals.merchandise)} />
+          {totals.discount > 0 ? <Row label={tr.refundDiscount} value={`−${fmtMoney(totals.discount)}`} /> : null}
+          <Row label={tr.refundTax} value={fmtMoney(totals.tax)} />
+          <div className="flex min-h-11 items-center justify-between gap-2 text-sm">
+            <span className="font-semibold text-muted">{tr.refundMethod}</span>
             <select
               value={refundMethod}
-              onChange={(e) =>
-                setRefundMethod(e.target.value as PaymentMethod)
-              }
-              className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue"
+              onChange={(e) => setRefundMethod(e.target.value as PaymentMethod)}
+              aria-label={tr.refundMethod}
+              className={`h-11 min-w-0 rounded-md border border-border bg-card px-2.5 text-sm text-foreground outline-none focus:border-blue ${FOCUS}`}
             >
               <option value="cash">{t.pos.payment.methodCash}</option>
               <option value="card">{t.pos.payment.methodCard}</option>
               <option value="check">{t.pos.payment.methodCheck}</option>
               <option value="other">{t.pos.payment.methodOther}</option>
-              {/* Only offered with an identified customer — there is no
-                  account to credit on an anonymous walk-in sale. */}
+              {/* Only with an identified customer — there is no account to
+                  credit on an anonymous walk-in sale. */}
               {storeCreditEnabled && hasCustomer ? (
-                <option value="store_credit">
-                  {t.storeCredit.refundMethod}
-                </option>
+                <option value="store_credit">{t.storeCredit.refundMethod}</option>
               ) : null}
             </select>
-            {refundMethod === 'store_credit' ? (
-              <span className="block text-xs text-muted">
-                {t.storeCredit.refundMethodHelp}
-              </span>
-            ) : null}
-            {refundMethod === 'card' ? (
-              <span className="block text-xs text-muted">{t.pos.return.cardRefundHelp}</span>
-            ) : null}
-          </label>
-          <div className="rounded-md border border-border bg-background/40 p-3 text-sm">
-            <dl className="space-y-0.5 text-xs text-muted">
-              <div className="flex justify-between gap-3">
-                <dt>{t.pos.return.refundMerchandise}</dt>
-                <dd className="font-mono">{fmtMoney(totals.merchandise)}</dd>
-              </div>
-              {totals.discount > 0 ? (
-                <div className="flex justify-between gap-3">
-                  <dt>{t.pos.return.refundDiscount}</dt>
-                  <dd className="font-mono">−{fmtMoney(totals.discount)}</dd>
-                </div>
-              ) : null}
-              {totals.tax > 0 ? (
-                <div className="flex justify-between gap-3">
-                  <dt>{t.pos.return.refundTax}</dt>
-                  <dd className="font-mono">{fmtMoney(totals.tax)}</dd>
-                </div>
-              ) : null}
-            </dl>
-            <div className="mt-1.5 flex items-baseline justify-between gap-3 border-t border-border pt-1.5">
-              <span className="text-xs font-semibold text-foreground">
-                {t.pos.return.refundTotal}
-              </span>
-              <span className="font-mono text-base font-semibold text-foreground">
-                {fmtMoney(totals.total)}
-              </span>
-            </div>
-            {totals.capped ? (
-              <p className="mt-1 text-xs text-warning">
-                {t.pos.return.refundCapped}
-              </p>
-            ) : null}
           </div>
+          {refundMethod === 'store_credit' ? (
+            <p className="text-xs text-muted">{t.storeCredit.refundMethodHelp}</p>
+          ) : refundMethod === 'card' ? (
+            <p className="text-xs text-muted">{tr.cardRefundHelp}</p>
+          ) : null}
+          {totals.capped ? <p className="text-xs text-warning">{tr.refundCapped}</p> : null}
         </div>
-        <label className="mt-3 block space-y-1">
-          <span className="text-sm font-medium text-foreground">
-            {t.pos.return.reason}
-          </span>
-          <textarea
-            rows={3}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue"
-          />
-          <span className="block text-xs text-muted">
-            {t.pos.return.reasonHelp}
-          </span>
-        </label>
-      </fieldset>
 
-      <div className="flex items-center justify-end gap-2">
-        <button
-          type="button"
-          disabled={pending || totals.total <= 0}
-          onClick={submit}
-          className="inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50"
-        >
-          <ArrowsClockwise size={14} weight="bold" />
-          {pending ? t.pos.return.submitting : t.pos.return.submit}
-        </button>
+        {/* c. Total + the button */}
+        <div className="space-y-2 border-t border-border p-4 md:col-span-2 xl:col-span-1 xl:border-l xl:border-t-0">
+          <div className={LABEL}>{tr.refundDue}</div>
+          <div className="font-mono text-[40px] font-bold leading-none tabular-nums text-foreground">
+            {fmtMoney(totals.total)}
+          </div>
+          <button
+            type="button"
+            disabled={pending || totals.total <= 0 || !reasonOk}
+            onClick={submit}
+            className={`flex h-14 w-full items-center justify-center rounded-md bg-gold text-[17px] font-bold text-navy transition-colors hover:bg-gold-2 disabled:cursor-not-allowed disabled:opacity-45 ${FOCUS}`}
+          >
+            {pending ? tr.submitting : tr.submitAmount.replace('{amount}', fmtMoney(totals.total))}
+          </button>
+        </div>
       </div>
+    </div>
+  )
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between text-sm">
+      <span className="font-semibold text-muted">{label}</span>
+      <span className="shrink-0 whitespace-nowrap font-mono font-semibold text-foreground">{value}</span>
     </div>
   )
 }

@@ -4025,6 +4025,11 @@ export const es: Dictionary = {
       refundDiscount: 'Parte del descuento',
       refundTax: 'Impuesto',
       refundCapped: 'Limitado a lo pagado que aún no se ha reembolsado.',
+      colSold: 'Vendido',
+      colReturn: 'Devolver',
+      colRestock: 'Reingresar',
+      refundDue: 'Reembolso',
+      submitAmount: 'Emitir devolución {amount}',
     },
     layaway: {
       title: 'Apartados',

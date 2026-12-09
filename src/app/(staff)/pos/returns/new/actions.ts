@@ -1,6 +1,7 @@
 'use server'
 
 import { isLightspeedOwned } from '@/lib/imports/lightspeed-owned'
+import { fillVoidReason } from '@/lib/voids/reason-server'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
@@ -45,6 +46,9 @@ function readReturnLines(fd: FormData): IncomingLine[] {
 export async function createReturnAction(
   formData: FormData,
 ): Promise<ReturnActionResult> {
+  // The reason works like a void's (Settings > General, patches/0208): an
+  // empty one becomes "No reason given" when this person may skip it.
+  await fillVoidReason(formData)
   const items = readReturnLines(formData)
 
   const parsed = returnCreateSchema.safeParse({

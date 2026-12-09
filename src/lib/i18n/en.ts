@@ -4032,6 +4032,11 @@ export const en = {
       refundDiscount: 'Discount share',
       refundTax: 'Tax',
       refundCapped: 'Limited to what was paid and not already refunded.',
+      colSold: 'Sold',
+      colReturn: 'Return',
+      colRestock: 'Restock',
+      refundDue: 'Refund',
+      submitAmount: 'Issue return {amount}',
     },
     layaway: {
       title: 'Layaways',

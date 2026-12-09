@@ -64,8 +64,8 @@ export default function NewReturnForm({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href={layawayId ? `/pos/layaways/${layawayId}` : `/pos/sales/${sale.id}`}
           className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
@@ -73,18 +73,12 @@ export default function NewReturnForm({
           <ArrowLeft size={14} weight="bold" />
           {layawayId ? t.pos.return.backToLayaway : t.pos.return.backToSale}
         </Link>
-        <h1 className="text-lg font-semibold text-foreground">
+        {/* One line, like New sale: no big header cards (Eddy, 2026-12-09). */}
+        <h1 className="text-base font-semibold text-foreground">
           {t.pos.return.new}
+          <span className="font-normal text-text-secondary"> · {t.pos.return.saleLookup} </span>
+          <span className="font-mono">{sale.sale_number}</span>
         </h1>
-      </div>
-
-      <div className="rounded-xl border border-border bg-card p-4">
-        <div className="text-xs uppercase tracking-wide text-muted">
-          {t.pos.return.saleLookup}
-        </div>
-        <div className="mt-1 font-mono text-base font-semibold text-foreground">
-          {sale.sale_number}
-        </div>
       </div>
 
       {isReturnableSaleStatus(sale.status) ? (
