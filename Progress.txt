@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 106 (2026-12-09 ~16:45), items 901-911.
+  Last session:   Session 106 (2026-12-09 ~18:00), items 901-915.
   Context budget: high (start fresh).
   Last worked on: returns - split refund, undo, card part at midnight, New
     sale Return button, whole-piece quantities, cash sales findable.
@@ -69,7 +69,9 @@ OPERATION IN FLIGHT: none
     part sent by the hourly cron at the shop's midnight (0212, permission
     pos.return_undo), New sale > Return popup (recent sales, 1-char search)
     and checkout bar docked, return qty whole pieces only, find the sale by
-    item details - karat / weight / metal / stones (0213, item 911). All pushed; none
+    item details - karat / weight / metal / stones (0213, item 911), Spanish
+    item words (0214), date range (0215), Lightspeed history sales returnable
+    here (rule 40 changed), Show more (0216). All pushed; none
     pressed live by Eddy yet - see PENDING IMMEDIATE.
 
   WHAT SESSION 106 SHIPPED: mail DNS for soljewelrysuite.com DONE (Titan
@@ -1578,15 +1580,50 @@ sessions are there.)
        NOTE: tsc / next build now need NODE_OPTIONS=--max-old-space-size=8192
        on this machine (default heap ran out).
 
+  912. RETURN AN ITEM: SPANISH ITEM WORDS (patches/0214 APPLIED)
+       itemSearchTerms() (src/lib/pos/item-search-words.ts, 7 tests): a
+       Spanish word also searches its English ones (anillo|ring, oro|gold,
+       amarillo|yellow, aretes|earring, circonia|cz|c/z…), gender / plural /
+       accents forgiven, English plural -> singular, "8 gramos" / "8,5g" ->
+       weight, "14 kilates" / "14kt" -> 14k. 0214: a term holds "|"
+       alternatives. "anillo 14 kilates 8 gramos" -> S-000023. Commit 0b61745.
+
+  913. RETURN AN ITEM: FROM / TO DATE RANGE (patches/0215 APPLIED)
+       Shop's days on completed_at (all 19,280 returnable sales have it);
+       every search + the plain list ("Sales in these dates"); Clear dates.
+       0215 adds p_from / p_to to sale_search_by_items (old signature
+       dropped; grants re-locked, checked). Commit 2c8c0a8.
+
+  914. LIGHTSPEED HISTORY SALES CAN BE RETURNED HERE (rule 40 changed)
+       Eddy: "it's only showing the sales done in Sol, not history sales".
+       Find list includes them (tag "Lightspeed"); return screen + action no
+       longer refuse them; sale page shows Issue return (void stays in
+       Lightspeed, importedSale / importedNote reworded). No restock (lines
+       have no inventory); card part can't go to Stripe -> split to cash /
+       other. Importer voids only a sale still 'completed', so a returned
+       one is never voided on re-import. Rolled-back DB test of a return's
+       writes on sale 9968: all accepted. Commit bb9f1fd.
+
+  915. RETURN AN ITEM: SHOW MORE (patches/0216 APPLIED)  [BUG]
+       Eddy: "is there a line limit". Root cause: the list was cut at 20.
+       findReturnableSalesAction(q, dates, limit) -> { sales, more }; 20
+       first, Show more +50, max 500; each source reads limit+1; item-search
+       ids read 100 at a time; 0216 raises the function's cap 200 -> 1000.
+       9/7-10/14 loads 70 and still offers more. Commit 20a6018.
+       The list is ordered by when the sale was rung (created_at).
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    SESSION 106 (items 906-911) FIRST - Eddy tries live: a return of a cash
-    walk-in sale from New sale > Return (Recent sales list, and a search by
-    item: "14k ring", "8g"); ask if Spanish item words (anillo, amarillo)
-    are wanted in that search; a split return
+    SESSION 106 (items 906-915) FIRST - Eddy sends the path of
+    quality-gold-catalog-import-brief.md (not found under C:\Users\rodri,
+    C:\ClaudeMemory, C:\tmp) and we read it. Eddy tries live: a return of a
+    Lightspeed history sale on one he can spare (cash out, nothing restocks;
+    do NOT also return it in Lightspeed); a cash walk-in return from New
+    sale > Return (Recent sales, item search in EN/ES, a date range, Show
+    more); a split return
     (card + cash); Undo a return issued TODAY (its card part must show
     "canceled", never reach the card); after midnight Eastern check that the
     hourly cron sent a waiting card part (return_card_refunds.status =
