@@ -455,6 +455,9 @@ Never kill node processes by image name — always by PID.
       `findReturnableSalesAction`: sale #, customer, or what was sold through
       `sale_search_by_items()` (patches/0213: every word on ONE line — karat,
       metal / color, stones, SKU…; "8g" compares the weight as a number;
+      the words go through `itemSearchTerms()` (src/lib/pos/item-search-words.ts,
+      tested): a Spanish word also searches its English ones ("anillo|ring",
+      patches/0214), "8 gramos" → 8g, "14 kilates" → 14k;
       service role after the permission check); empty = recent sales;
       completed / partly returned only, never a sale Lightspeed still owns,
       dropped before the 20 shown). Return screen and

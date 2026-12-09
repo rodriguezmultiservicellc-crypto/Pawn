@@ -7,6 +7,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { customerSearchFilters } from '@/lib/customers/search'
 import { mergeNewest } from '@/lib/search/merge'
 import { returnPermission } from '@/lib/pos/returns'
+import { itemSearchTerms } from '@/lib/pos/item-search-words'
 import { toMoney } from '@/lib/pos/cart'
 
 export type ReturnableSale = {
@@ -86,7 +87,9 @@ export async function findReturnableSalesAction(rawQ: string): Promise<Returnabl
     const byItems = async (): Promise<Row[]> => {
       const { data: hits, error } = await createAdminClient().rpc('sale_search_by_items', {
         p_tenant_id: tenantId,
-        p_terms: q.split(/\s+/).filter(Boolean),
+        // From the raw text: the number filter's clean-up drops commas ("8,5g").
+        // Passed as a parameter, never into a filter string (rule 53).
+        p_terms: itemSearchTerms(String(rawQ ?? '').slice(0, 80)),
         p_limit: FETCH,
       })
       if (error) throw new Error(error.message)

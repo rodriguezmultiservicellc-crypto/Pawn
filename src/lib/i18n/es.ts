@@ -4044,8 +4044,8 @@ export const es: Dictionary = {
     returnFind: {
       button: 'Devolución',
       title: 'Devolver un artículo',
-      help: 'Busque la venta original: su número, el nombre o teléfono del cliente, o lo que se vendió (14k, 8g, 925, SKU…; las palabras del artículo van en inglés: ring, yellow).',
-      placeholder: 'N.º de venta, cliente o artículo (14k ring 8g)',
+      help: 'Busque la venta original: su número, el nombre o teléfono del cliente, o lo que se vendió (14k, 8 gramos, oro amarillo, anillo, SKU…).',
+      placeholder: 'N.º de venta, cliente o artículo (anillo 14k 8g)',
       searching: 'Buscando…',
       none: 'Ninguna venta que aún se pueda devolver coincide.',
       recent: 'Ventas recientes',
