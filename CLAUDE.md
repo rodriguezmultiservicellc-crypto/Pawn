@@ -1629,8 +1629,20 @@ Never kill node processes by image name — always by PID.
       (`src/lib/supplier-catalog/fields.ts`, tested). The real Quality Gold
       column layout is NOT known yet — map it when their file arrives.
     - Images are LINKS, never copies, until the supplier confirms how images
-      may be used. Never scrape the supplier's site or call its private
-      endpoints (the brief: qgold.com / jewelers.services).
+      may be used (the screen asks Quality Gold's image server for a small
+      size, `?w=300&h=300`; the saved link stays plain).
+    - **One item at a time from Quality Gold's PUBLIC page** (patches/0218;
+      Eddy, 2026-12-09, changing his own brief: "I did it from the open page
+      without being logged in"). "Add one item": the clerk types the style
+      number from the book → "Fill from Quality Gold" → `lookupQgoldPublic`
+      (`src/lib/supplier-catalog/qgold-public.ts`) makes the SAME two
+      requests the open qgold.com page makes for a visitor (`ps/<style>`,
+      then `pd/<name>/<style>` on jewelers.services) — no cookie, no login,
+      no account data — and `qgoldItemFromDetail` (qgold-parse.ts, tested on
+      the captured answer) fills the form. Nothing is saved until Save
+      (`supplier_catalog_item_save`). The public page has NO dealer cost:
+      the clerk types it from the book. Never call it in a loop, for a list,
+      or logged in — the whole catalog still comes from Quality Gold's file.
     - A catalog item becomes inventory only when it is ordered and RECEIVED
       (Receiving) — never copy the catalog into `inventory_items`. Not in the
       data export (`EXCLUDED_TABLES`), not copied by `tenant_copy_setup`.

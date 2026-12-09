@@ -13148,6 +13148,10 @@ export type Database = {
         }
         Returns: string
       }
+      supplier_catalog_item_save: {
+        Args: { p_connection_id: string; p_row: Json; p_tenant_id: string }
+        Returns: string
+      }
       supplier_catalog_load: {
         Args: {
           p_import_id: string

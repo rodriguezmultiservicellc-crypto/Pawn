@@ -20,10 +20,13 @@ import type { SupplierFileReply } from './read-file.worker'
 import {
   finishImportAction,
   loadBatchAction,
+  fillFromQualityGoldAction,
+  saveCatalogItemAction,
   saveConnectionAction,
   searchCatalogAction,
   startImportAction,
   type CatalogHit,
+  type CatalogItemDraft,
 } from './actions'
 
 type Vendor = { id: string; name: string }
@@ -81,6 +84,7 @@ export default function SupplierCatalog({ connections, vendors }: { connections:
       {active && !adding ? (
         <>
           <ConnectionCard key={`c-${active.id}`} connection={active} vendors={vendors} />
+          <AddItem key={`a-${active.id}`} connection={active} />
           <Lookup key={`l-${active.id}`} connection={active} />
           <ImportCard key={`i-${active.id}`} connection={active} />
           <History connection={active} />
@@ -613,8 +617,10 @@ function Lookup({ connection }: { connection: SupplierConnectionView }) {
                       </td>
                       <td className="px-3 py-2">
                         {h.imageUrls[0] ? (
-                          <a href={h.imageUrls[0]} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-blue hover:underline">
-                            {tl.image}
+                          <a href={h.imageUrls[0]} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-blue hover:underline" aria-label={tl.image}>
+                            {/* The supplier's link, never a copy (rule 60). */}
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={thumb(h.imageUrls[0])} alt="" loading="lazy" className="h-12 w-12 rounded-md border border-border bg-background object-contain" />
                             <ArrowSquareOut size={14} />
                           </a>
                         ) : (
@@ -634,6 +640,175 @@ function Lookup({ connection }: { connection: SupplierConnectionView }) {
           ) : null}
         </>
       )}
+    </section>
+  )
+}
+
+// ── Add one item (patches/0218; Eddy, 2026-12-09) ──────────────────────────
+
+/** Quality Gold's image server sizes on request: a small one for the screen
+ *  (the full file is over 1 MB). The saved link stays the plain one. */
+function thumb(url: string): string {
+  return url.startsWith('https://images.jewelers.services/') && !url.includes('?') ? `${url}?w=300&h=300` : url
+}
+
+const EMPTY_DRAFT: CatalogItemDraft = {
+  style_number: '', description: '', category: '', metal: '', karat: '', weight_grams: '',
+  dimensions: '', cost: '', msrp: '', stock_qty: '', in_stock: '', images: '',
+}
+
+function AddItem({ connection }: { connection: SupplierConnectionView }) {
+  const { t } = useI18n()
+  const ta = t.supplierCatalog.addItem
+  const tf = t.supplierCatalog.fields
+  const router = useRouter()
+  const [draft, setDraft] = useState<CatalogItemDraft>(EMPTY_DRAFT)
+  const [discontinued, setDiscontinued] = useState(false)
+  const [filled, setFilled] = useState(false)
+  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
+  const [pending, startTransition] = useTransition()
+  const isQgold = connection.supplier === 'quality_gold'
+  const set = (k: keyof CatalogItemDraft) => (v: string) => setDraft((d) => ({ ...d, [k]: v }))
+
+  const fill = () => {
+    setMessage(null)
+    startTransition(async () => {
+      const res = await fillFromQualityGoldAction(connection.id, draft.style_number)
+      if (!res.ok) {
+        setMessage({ tone: 'error', text: ta.errors[res.error] })
+        return
+      }
+      // Keep a cost the clerk already typed: the public page has none.
+      setDraft((d) => ({ ...res.item, cost: res.item.cost || d.cost }))
+      setDiscontinued(res.discontinued)
+      setFilled(true)
+    })
+  }
+
+  const save = () => {
+    setMessage(null)
+    startTransition(async () => {
+      const res = await saveCatalogItemAction(connection.id, draft)
+      if (!res.ok) {
+        const problems = (res.problems ?? [])
+          .map((p) => t.supplierCatalog.problems[p as keyof typeof t.supplierCatalog.problems] ?? p)
+          .join(', ')
+        setMessage({ tone: 'error', text: res.error === 'invalid' ? ta.errors.invalid.replace('{problems}', problems || '—') : ta.errors.failed })
+        return
+      }
+      setMessage({ tone: 'ok', text: ta.saved.replace('{style}', draft.style_number.trim().toUpperCase()) })
+      setDraft(EMPTY_DRAFT)
+      setFilled(false)
+      setDiscontinued(false)
+      router.refresh()
+    })
+  }
+
+  const field = (k: Exclude<keyof CatalogItemDraft, 'in_stock' | 'images' | 'style_number'>, mono = false, wide = false) => (
+    <label className={`text-sm font-semibold text-foreground ${wide ? 'sm:col-span-2' : ''}`}>
+      {tf[k]}
+      <input
+        className={`${INPUT} mt-1 ${mono ? 'font-mono' : ''}`}
+        inputMode={mono ? 'decimal' : undefined}
+        value={draft[k]}
+        disabled={pending}
+        onChange={(e) => set(k)(e.target.value)}
+      />
+    </label>
+  )
+  const firstImage = draft.images.split(/\s+/).find((u) => /^https?:\/\//i.test(u))
+
+  return (
+    <section className="space-y-3 rounded-xl border border-border bg-card p-4">
+      <div>
+        <div className={LABEL}>{ta.title}</div>
+        <p className="text-sm text-text-secondary">{ta.help}</p>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="text-sm font-semibold text-foreground">
+          {ta.style}
+          <input
+            className={`${INPUT} mt-1 w-56 font-mono uppercase`}
+            value={draft.style_number}
+            maxLength={80}
+            disabled={pending}
+            onChange={(e) => set('style_number')(e.target.value.toUpperCase())}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && isQgold && draft.style_number.trim()) {
+                e.preventDefault()
+                fill()
+              }
+            }}
+          />
+        </label>
+        {isQgold ? (
+          <button type="button" className={`${OUTLINE_BTN} h-11`} disabled={pending || !draft.style_number.trim()} onClick={fill}>
+            <MagnifyingGlass size={16} weight="bold" />
+            {pending && !filled ? ta.filling : ta.fill}
+          </button>
+        ) : null}
+      </div>
+
+      {message ? (
+        <p className={`rounded-md border px-3 py-2 text-sm ${message.tone === 'error' ? 'border-danger/30 bg-danger/5 text-danger' : 'border-success/30 bg-success/5 text-foreground'}`}>
+          {message.text}
+        </p>
+      ) : null}
+      {discontinued ? <p className="text-sm text-warning">{ta.discontinued}</p> : null}
+
+      {draft.style_number.trim() ? (
+        <div className="flex flex-wrap gap-4">
+          {firstImage ? (
+            // A link to the supplier's image, never a copy (rule 60).
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={thumb(firstImage)} alt={draft.description || draft.style_number} className="h-40 w-40 rounded-xl border border-border bg-background object-contain" />
+          ) : null}
+          <div className="grid min-w-[18rem] flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+            {field('description', false, true)}
+            {field('category')}
+            {field('metal')}
+            {field('karat')}
+            {field('weight_grams', true)}
+            {field('dimensions', false, true)}
+            <div>
+              {field('cost', true)}
+              {isQgold ? <span className="mt-1 block text-xs text-text-secondary">{ta.costHint}</span> : null}
+            </div>
+            {field('msrp', true)}
+            {field('stock_qty', true)}
+            <label className="text-sm font-semibold text-foreground">
+              {tf.in_stock}
+              <select className={`${INPUT} mt-1`} value={draft.in_stock} disabled={pending} onChange={(e) => set('in_stock')(e.target.value)}>
+                <option value="">—</option>
+                <option value="yes">{t.supplierCatalog.lookup.yes}</option>
+                <option value="no">{t.supplierCatalog.lookup.no}</option>
+              </select>
+            </label>
+            <label className="text-sm font-semibold text-foreground sm:col-span-2">
+              {ta.images}
+              <textarea className={`${INPUT} mt-1 h-20 font-mono text-xs`} value={draft.images} disabled={pending} onChange={(e) => set('images')(e.target.value)} />
+            </label>
+            <div className="flex gap-2 sm:col-span-2">
+              <button type="button" className={`${PRIMARY_BTN} h-11`} disabled={pending} onClick={save}>
+                {ta.save}
+              </button>
+              <button
+                type="button"
+                className={OUTLINE_BTN}
+                disabled={pending}
+                onClick={() => {
+                  setDraft(EMPTY_DRAFT)
+                  setFilled(false)
+                  setDiscontinued(false)
+                  setMessage(null)
+                }}
+              >
+                {ta.clear}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }

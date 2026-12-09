@@ -1,0 +1,166 @@
+{
+ "ps": {
+  "IndexedProducts": {
+   "Results": [
+    {
+     "Style": "Y4479CAM",
+     "Description": "14k White Gold Cameo Ring",
+     "URLDescription": "14k-White-Gold-Cameo-Ring",
+     "MSRP": 1531.08,
+     "WholesalePrice": null,
+     "InStock": 2,
+     "MetalDescription": "14k White Gold",
+     "Image": "Y4479CAM.jpg",
+     "IsDiscontinued": false
+    }
+   ]
+  }
+ },
+ "pd": {
+  "Product": {
+   "Style": "Y4479CAM",
+   "Description": "14k White Gold Cameo Ring",
+   "MSRP": 1531.08,
+   "WholesalePrice": null,
+   "MetalDescription": "14k White Gold",
+   "AvgWeight": 4.27,
+   "ProductLength": null,
+   "ProductWidth": null,
+   "Length": null,
+   "Size": 6,
+   "IsDiscontinued": false,
+   "Status": "Active"
+  },
+  "AvailableStock": 2,
+  "Images": [
+   {
+    "FileName": "Y4479CAM.jpg",
+    "SortOrder": 2,
+    "DisplayImage": "Y"
+   },
+   {
+    "FileName": "Y4479CAM--2.jpg",
+    "SortOrder": 3,
+    "DisplayImage": "Y"
+   },
+   {
+    "FileName": "Y4479CAM--3.jpg",
+    "SortOrder": 4,
+    "DisplayImage": "Y"
+   },
+   {
+    "FileName": "Y4479CAM--8.jpg",
+    "SortOrder": 5,
+    "DisplayImage": "Y"
+   },
+   {
+    "FileName": "Y4479CAM--4.jpg",
+    "SortOrder": 6,
+    "DisplayImage": "Y"
+   },
+   {
+    "FileName": "Y4479CAM--11.jpg",
+    "SortOrder": 7,
+    "DisplayImage": "Y"
+   }
+  ],
+  "Specifications": [
+   {
+    "Specification": "Product Type",
+    "Value": "Jewelry"
+   },
+   {
+    "Specification": "Jewelry Type",
+    "Value": "Rings"
+   },
+   {
+    "Specification": "Ring Type",
+    "Value": "Rings with Stones"
+   },
+   {
+    "Specification": "Material: Primary",
+    "Value": "Gold"
+   },
+   {
+    "Specification": "Material: Primary - Color",
+    "Value": "White"
+   },
+   {
+    "Specification": "Material: Primary - Purity",
+    "Value": "14K"
+   },
+   {
+    "Specification": "Plating",
+    "Value": "Rhodium"
+   },
+   {
+    "Specification": "Sold By Unit",
+    "Value": "Each"
+   },
+   {
+    "Specification": "Band Width",
+    "Value": "2 mm"
+   },
+   {
+    "Specification": "Completeness",
+    "Value": "Complete (all stones included)"
+   },
+   {
+    "Specification": "Feature",
+    "Value": "Solid"
+   },
+   {
+    "Specification": "Finish",
+    "Value": "Polished"
+   },
+   {
+    "Specification": "Gender",
+    "Value": "Women's"
+   },
+   {
+    "Specification": "Item Weight U/M",
+    "Value": "gm"
+   },
+   {
+    "Specification": "Ring Top Length",
+    "Value": "21 mm"
+   },
+   {
+    "Specification": "Sizeable",
+    "Value": "Yes"
+   },
+   {
+    "Specification": "Stone Type (Other)",
+    "Value": "Shell"
+   },
+   {
+    "Specification": "Stone Shape",
+    "Value": "Oval"
+   },
+   {
+    "Specification": "Stone Creation Method",
+    "Value": "Natural"
+   },
+   {
+    "Specification": "Stone Treatment",
+    "Value": "Dyeing"
+   },
+   {
+    "Specification": "Stone Color",
+    "Value": "White"
+   },
+   {
+    "Specification": "Stone Size",
+    "Value": "16.00 x 12.00 mm"
+   },
+   {
+    "Specification": "Stone Quantity",
+    "Value": "1"
+   },
+   {
+    "Specification": "Stone Weight",
+    "Value": " ct"
+   }
+  ]
+ }
+}

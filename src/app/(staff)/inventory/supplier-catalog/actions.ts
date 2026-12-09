@@ -17,6 +17,7 @@ import { logAudit } from '@/lib/audit'
 import { supplierContext, SUPPLIERS } from '@/lib/supplier-catalog/server'
 import { IMPORT_BATCH, mapSupplierRows, SUPPLIER_FIELDS, type SupplierMapping } from '@/lib/supplier-catalog/fields'
 import { customerPrice } from '@/lib/supplier-catalog/pricing'
+import { lookupQgoldPublic } from '@/lib/supplier-catalog/qgold-public'
 
 const PATH = '/inventory/supplier-catalog'
 
@@ -238,4 +239,115 @@ export async function searchCatalogAction(
       }
     }),
   }
+}
+
+// ── One item at a time (patches/0218; Eddy, 2026-12-09: "1 by 1, I give you
+//    the catalog number in the book") ─────────────────────────────────────────
+
+export type QgoldFillResult =
+  | { ok: true; item: CatalogItemDraft; discontinued: boolean }
+  | { ok: false; error: 'not_quality_gold' | 'bad_style' | 'not_found' | 'unavailable' }
+
+/** What the Add one item form holds: every field as typed text. */
+export type CatalogItemDraft = {
+  style_number: string
+  description: string
+  category: string
+  metal: string
+  karat: string
+  weight_grams: string
+  dimensions: string
+  cost: string
+  msrp: string
+  stock_qty: string
+  in_stock: '' | 'yes' | 'no'
+  images: string
+}
+
+const draftText = (v: string | number | null | undefined) => (v == null ? '' : String(v))
+
+/** Fill the form from Quality Gold's PUBLIC page data for ONE style (rule 60):
+ *  no login, nothing saved — the clerk checks it and types the cost. */
+export async function fillFromQualityGoldAction(connectionId: string, style: string): Promise<QgoldFillResult> {
+  const { tenantId, admin } = await supplierContext()
+  if (!z.string().uuid().safeParse(connectionId).success) return { ok: false, error: 'not_quality_gold' }
+  const { data: conn } = await admin
+    .from('supplier_connections')
+    .select('supplier')
+    .eq('id', connectionId)
+    .eq('tenant_id', tenantId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (conn?.supplier !== 'quality_gold') return { ok: false, error: 'not_quality_gold' }
+  const found = await lookupQgoldPublic(String(style ?? '').slice(0, 60))
+  if (!found.ok) return found
+  const r = found.row
+  return {
+    ok: true,
+    discontinued: found.discontinued,
+    item: {
+      style_number: r.style_number,
+      description: draftText(r.description),
+      category: draftText(r.category),
+      metal: draftText(r.metal),
+      karat: draftText(r.karat),
+      weight_grams: draftText(r.weight_grams),
+      dimensions: draftText(r.dimensions),
+      cost: draftText(r.cost),
+      msrp: draftText(r.msrp),
+      stock_qty: draftText(r.stock_qty),
+      in_stock: r.in_stock == null ? '' : r.in_stock ? 'yes' : 'no',
+      images: r.image_urls.join('\n'),
+    },
+  }
+}
+
+const draftSchema = z.object({
+  style_number: z.string().max(80),
+  description: z.string().max(2000),
+  category: z.string().max(120),
+  metal: z.string().max(120),
+  karat: z.string().max(40),
+  weight_grams: z.string().max(40),
+  dimensions: z.string().max(255),
+  cost: z.string().max(40),
+  msrp: z.string().max(40),
+  stock_qty: z.string().max(20),
+  in_stock: z.enum(['', 'yes', 'no']),
+  images: z.string().max(12000),
+})
+
+export type SaveItemResult =
+  | { ok: true; id: string }
+  | { ok: false; error: 'invalid' | 'failed'; problems?: string[] }
+
+/** Save ONE item to the connection's catalog — checked by the same
+ *  mapSupplierRows the file import uses; a bad number is refused, not blanked. */
+export async function saveCatalogItemAction(connectionId: string, draft: CatalogItemDraft): Promise<SaveItemResult> {
+  const { tenantId, userId, admin } = await supplierContext()
+  const parsed = draftSchema.safeParse(draft)
+  if (!parsed.success || !z.string().uuid().safeParse(connectionId).success) return { ok: false, error: 'invalid' }
+  const d = parsed.data
+  const cells: Record<string, string> = { ...d, image_1: d.images.replace(/\s+/g, ' ') }
+  const identity: SupplierMapping = {
+    style_number: 'style_number', description: 'description', category: 'category', metal: 'metal', karat: 'karat',
+    weight_grams: 'weight_grams', dimensions: 'dimensions', cost: 'cost', msrp: 'msrp',
+    in_stock: 'in_stock', stock_qty: 'stock_qty', image_1: 'image_1',
+  }
+  const mapped = mapSupplierRows([cells], identity)
+  if (mapped.rows.length !== 1 || mapped.problems.length > 0) {
+    return { ok: false, error: 'invalid', problems: mapped.problems.map((p) => p.reason) }
+  }
+  const { data, error } = await admin.rpc('supplier_catalog_item_save', {
+    p_tenant_id: tenantId,
+    p_connection_id: connectionId,
+    p_row: mapped.rows[0],
+  })
+  if (error || !data) {
+    console.error('[supplier-catalog] item save', error?.message)
+    return { ok: false, error: 'failed' }
+  }
+  await logAudit({ tenantId, userId, action: 'update', tableName: 'supplier_catalog_items', recordId: data, changes: { ...mapped.rows[0], via: 'one_item' } })
+  revalidatePath(PATH)
+  return { ok: true, id: data }
 }

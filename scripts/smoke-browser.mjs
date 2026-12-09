@@ -232,7 +232,18 @@ const ROUTES = [
     await dialog.getByRole('button', { name: 'close' }).click()
   }],
   // Supplier catalog (patches/0217): read-only, the page opens.
-  ['supplier catalog', '/inventory/supplier-catalog'],
+  // Fill ONE item from Quality Gold's public page (rule 60), then Clear: nothing saved.
+  ['supplier catalog', '/inventory/supplier-catalog', async (page) => {
+    const style = page.getByLabel('Style number', { exact: true })
+    if (!(await style.count())) return
+    await style.fill('Y4479CAM')
+    await page.getByRole('button', { name: 'Fill from Quality Gold' }).click()
+    await page.getByLabel('Description', { exact: true }).and(page.locator('input')).first().waitFor({ timeout: 20000 })
+    await page.waitForFunction(() => [...document.querySelectorAll('input')].some((i) => i.value.includes('Cameo')), null, { timeout: 20000 })
+    await page.locator('section img').first().evaluate((img) => img.complete || new Promise((r) => img.addEventListener('load', r, { once: true }))).catch(() => {})
+    await page.screenshot({ path: resolve(OUT_DIR, 'supplier-catalog-fill.png'), fullPage: true })
+    await page.getByRole('button', { name: 'Clear', exact: true }).click()
+  }],
   ['POS layaways', '/pos/layaways'],
   ['POS layaway detail', ids.layaway && `/pos/layaways/${ids.layaway}`],
   // Return items from an open layaway (patches/0210). Read-only: tick one
