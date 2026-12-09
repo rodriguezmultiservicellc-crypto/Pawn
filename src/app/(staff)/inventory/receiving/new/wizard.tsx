@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowRight, Plus, Trash } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowRight, MagnifyingGlass, Plus, Trash } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { FOCUS, INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { formatMoney } from '@/lib/format/money'
@@ -22,7 +22,8 @@ import {
   type ReceiptPricing,
   type Vendor,
 } from '@/lib/inventory/receiving'
-import { receiveInventoryAction, type ReceiveError, type ReceiveInput } from '../actions'
+import { receiveInventoryAction, receivingItemByNumberAction, type ReceiveError, type ReceiveInput } from '../actions'
+import type { ReceivingDraft } from '@/lib/supplier-catalog/to-inventory'
 import { DrawerCheckbox, TermsPicker, termsOf, useTermsText, type TermsValue } from '@/components/inventory/Payables'
 import { PAYMENT_METHODS, dueDateFor, type VendorPaymentMethod } from '@/lib/inventory/payables'
 
@@ -134,6 +135,21 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
         pieces: [newPiece(last?.pieces[last.pieces.length - 1]?.category ?? 'other')],
       },
     ])
+  }
+  /** A supplier item by its number → its own per-piece group (Eddy,
+   *  2026-12-09). An untouched blank group is replaced, not kept. */
+  function addFromCatalog(d: ReceivingDraft) {
+    const group: Group = {
+      key: nextKey++,
+      pricing: 'piece',
+      rate: d.rate,
+      groupGrams: '',
+      metal: d.metal,
+      karat: d.karat,
+      label: d.label,
+      pieces: [{ ...newPiece(d.category), description: d.description, weight: d.weight, qty: '1', listPrice: d.listPrice }],
+    }
+    setGroups((gs) => [...gs.filter((g) => !isBlankGroup(g)), group])
   }
   const patchGroup = (key: number, patch: Partial<Group>) =>
     setGroups((gs) => gs.map((g) => (g.key === key ? { ...g, ...patch } : g)))
@@ -327,6 +343,7 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
       {/* ── 2. Items, in cost groups ─────────────────────────────────────── */}
       {step === 1 ? (
         <div className="space-y-4">
+          <ItemNumberBar vendorId={vendorId || null} onFound={addFromCatalog} />
           {groups.map((g, gi) => {
             const c = costed[gi]
             const costs = rowCosts(g, c)
@@ -698,6 +715,69 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
             setVendorDialog(false)
           }}
         />
+      ) : null}
+    </div>
+  )
+}
+
+/** "Add by item number" (Eddy, 2026-12-09): the supplier's style number →
+ *  one per-piece group, from the store's supplier catalog, else ONE item from
+ *  Quality Gold's public page (rule 60). The cost is typed when the catalog
+ *  has none. */
+function ItemNumberBar({ vendorId, onFound }: { vendorId: string | null; onFound: (d: ReceivingDraft) => void }) {
+  const { t } = useI18n()
+  const tn = t.inventory.receiving.byNumber
+  const [style, setStyle] = useState('')
+  const [pending, start] = useTransition()
+  const [note, setNote] = useState<{ tone: 'ok' | 'warn' | 'error'; text: string } | null>(null)
+
+  const find = () => {
+    if (!style.trim()) return
+    setNote(null)
+    start(async () => {
+      const res = await receivingItemByNumberAction(style, vendorId)
+      if (!res.ok) {
+        setNote({ tone: 'error', text: tn.errors[res.error] })
+        return
+      }
+      onFound(res.draft)
+      setStyle('')
+      setNote(
+        res.hasCost
+          ? { tone: 'ok', text: (res.from === 'catalog' ? tn.addedCatalog : tn.addedQgold).replace('{style}', style.trim().toUpperCase()) }
+          : { tone: 'warn', text: tn.typeCost.replace('{style}', style.trim().toUpperCase()) },
+      )
+    })
+  }
+
+  return (
+    <div className="space-y-2 rounded-xl border border-border bg-card px-4 py-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="block">
+          <span className={`block ${LABEL}`}>{tn.label}</span>
+          <input
+            value={style}
+            maxLength={80}
+            disabled={pending}
+            onChange={(e) => setStyle(e.target.value.toUpperCase())}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                find()
+              }
+            }}
+            placeholder="Y4479CAM"
+            className={`${INPUT} mt-1 w-56 font-mono uppercase`}
+          />
+        </label>
+        <button type="button" onClick={find} disabled={pending || !style.trim()} className={`${OUTLINE_BTN} h-11`}>
+          <MagnifyingGlass size={16} weight="bold" />
+          {pending ? tn.finding : tn.add}
+        </button>
+        <span className="text-sm text-text-secondary">{tn.help}</span>
+      </div>
+      {note ? (
+        <p className={`text-sm ${note.tone === 'error' ? 'text-danger' : note.tone === 'warn' ? 'text-warning' : 'text-success'}`}>{note.text}</p>
       ) : null}
     </div>
   )

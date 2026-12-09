@@ -82,3 +82,37 @@ export function inventoryFieldsFromCatalog(
     staff_memo: memo.slice(0, 2000),
   }
 }
+
+/** What Receive inventory fills from a catalog item ("add by item number",
+ *  Eddy 2026-12-09): ONE per-piece group — rate = the catalog cost, the
+ *  item's metal + purity (bare, as the purity box takes it: "14", "925"),
+ *  one piece. Every value stays editable on the screen; the server prices
+ *  the receipt again as for any typed group (rule 38). */
+export type ReceivingDraft = {
+  metal: string
+  karat: string
+  rate: string
+  label: string
+  description: string
+  category: string
+  weight: string
+  listPrice: string
+}
+
+export function receivingDraftFromCatalog(
+  item: Omit<CatalogForInventory, 'image_urls'>,
+  opts: { supplierName: string; price: number | null; purityOf: (metal: string, raw: string | null) => string },
+): ReceivingDraft {
+  const metal = inventoryMetalOf(item.metal) ?? 'other'
+  const desc = item.description || item.style_number
+  return {
+    metal,
+    karat: opts.purityOf(metal, item.karat),
+    rate: item.cost == null ? '' : String(item.cost),
+    label: `${opts.supplierName} ${item.style_number}`.slice(0, 200),
+    description: `${desc} (${item.style_number})`.slice(0, 500),
+    category: inventoryCategoryOf(item.category, item.description),
+    weight: item.weight_grams == null ? '' : String(item.weight_grams),
+    listPrice: opts.price == null ? '' : String(opts.price),
+  }
+}

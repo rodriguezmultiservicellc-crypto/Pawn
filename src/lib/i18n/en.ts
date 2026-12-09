@@ -1473,6 +1473,21 @@ export const en = {
     transferringBadgeHelp:
       'This item is part of a pending transfer and is locked until the receiving shop accepts or rejects.',
     receiving: {
+      // Add by item number (supplier catalog / Quality Gold, Eddy 2026-12-09).
+      byNumber: {
+        label: 'Add by item number',
+        add: 'Add item',
+        finding: 'Looking it up…',
+        help: 'The supplier’s style number: from your supplier catalog, else Quality Gold’s public page.',
+        addedCatalog: '{style} added from your supplier catalog. Check it below.',
+        addedQgold: '{style} added from Quality Gold. Check it below.',
+        typeCost: '{style} added — type its cost (Cost per piece): Quality Gold does not show it without logging in.',
+        errors: {
+          bad_style: 'Type one item number (no spaces).',
+          not_found: 'No item with that number in your supplier catalog or at Quality Gold.',
+          unavailable: 'Quality Gold did not answer. Try again, or type the item by hand.',
+        },
+      },
       title: 'Receiving',
       subtitle: 'Stock that came in from a vendor: who sold it, the invoice, and what each piece cost.',
       receive: 'Receive inventory',

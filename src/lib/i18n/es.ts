@@ -1467,6 +1467,21 @@ export const es: Dictionary = {
     transferringBadgeHelp:
       'Este artículo es parte de una transferencia pendiente y está bloqueado hasta que la tienda receptora lo acepte o rechace.',
     receiving: {
+      // Agregar por número de artículo (catálogo de proveedor / Quality Gold, Eddy 2026-12-09).
+      byNumber: {
+        label: 'Agregar por número de artículo',
+        add: 'Agregar artículo',
+        finding: 'Buscando…',
+        help: 'El número de estilo del proveedor: de su catálogo de proveedor, o de la página pública de Quality Gold.',
+        addedCatalog: '{style} agregado desde su catálogo de proveedor. Revíselo abajo.',
+        addedQgold: '{style} agregado desde Quality Gold. Revíselo abajo.',
+        typeCost: '{style} agregado — escriba su costo (Costo por pieza): Quality Gold no lo muestra sin iniciar sesión.',
+        errors: {
+          bad_style: 'Escriba un solo número de artículo (sin espacios).',
+          not_found: 'No hay un artículo con ese número en su catálogo de proveedor ni en Quality Gold.',
+          unavailable: 'Quality Gold no respondió. Intente de nuevo o escriba el artículo a mano.',
+        },
+      },
       title: 'Recepción',
       subtitle: 'Mercancía que llegó de un proveedor: quién la vendió, la factura y lo que costó cada pieza.',
       receive: 'Recibir inventario',

@@ -254,6 +254,18 @@ const ROUTES = [
     await page.screenshot({ path: resolve(OUT_DIR, 'supplier-catalog-fill.png'), fullPage: true })
     await page.getByRole('button', { name: 'Clear', exact: true }).click()
   }],
+  // Receive inventory → Add by item number (supplier catalog / Quality Gold). Read-only: never received.
+  ['receiving by item number', '/inventory/receiving/new', async (page) => {
+    const vendor = page.locator('select').first()
+    const qg = await vendor.locator('option', { hasText: /quality ?gold/i }).first().getAttribute('value').catch(() => null)
+    if (!qg) return
+    await vendor.selectOption(qg)
+    await page.getByRole('button', { name: 'Next' }).click()
+    await page.getByLabel('Add by item number').fill('Y4479CAM')
+    await page.getByRole('button', { name: 'Add item', exact: true }).click()
+    await page.getByText(/Y4479CAM added/).waitFor({ timeout: 20000 })
+    await page.screenshot({ path: resolve(OUT_DIR, 'receiving-by-number.png'), fullPage: true })
+  }],
   ['POS layaways', '/pos/layaways'],
   ['POS layaway detail', ids.layaway && `/pos/layaways/${ids.layaway}`],
   // Return items from an open layaway (patches/0210). Read-only: tick one

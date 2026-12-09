@@ -1643,9 +1643,18 @@ Never kill node processes by image name — always by PID.
       (`supplier_catalog_item_save`). The public page has NO dealer cost:
       the clerk types it from the book. Never call it in a loop, for a list,
       or logged in — the whole catalog still comes from Quality Gold's file.
-    - A catalog item becomes inventory only when it is ordered and RECEIVED
-      (Receiving) — never copy the catalog into `inventory_items`. Not in the
-      data export (`EXCLUDED_TABLES`), not copied by `tenant_copy_setup`.
+    - A catalog item becomes inventory only as a piece the store HOLDS — never
+      copy the catalog into `inventory_items`. Two ways (Eddy, 2026-12-09),
+      both from `src/lib/supplier-catalog/to-inventory.ts` (tested):
+      Look up → **Add to inventory** (`addCatalogItemToInventoryAction`: ONE
+      piece, cost required, checked by `inventoryItemCreateSchema` like New
+      item, inserted with the clerk's client; brand = supplier, model = style),
+      and Receive inventory → **Add by item number**
+      (`receivingItemByNumberAction`, 'inventory.receiving': the store's
+      catalog first, else ONE item from Quality Gold's public page → one
+      per-piece group the clerk checks; the receipt prices it again, rule 38,
+      and it goes on the vendor's bill). Not in the data export
+      (`EXCLUDED_TABLES`), not copied by `tenant_copy_setup`.
 
 ---
 

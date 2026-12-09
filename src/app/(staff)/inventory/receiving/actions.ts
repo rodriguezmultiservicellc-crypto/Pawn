@@ -19,8 +19,12 @@ import { logAudit } from '@/lib/audit'
 import { Constants } from '@/types/database'
 import { cleanNumber, costGroup, RECEIPT_MAX_ITEMS, RECEIPT_PRICINGS, type Vendor } from '@/lib/inventory/receiving'
 import { receivingContext } from '@/lib/inventory/receiving-server'
-import { isValidPurity, purityForInventory, purityScaleOf } from '@/lib/spot-prices/purity'
+import { isValidPurity, purityForInventory, purityFromWords, purityScaleOf } from '@/lib/spot-prices/purity'
 import { PAYMENT_METHODS, RECEIPT_TERMS, dueDateFor } from '@/lib/inventory/payables'
+import { escapeIlikeLiteral } from '@/lib/tenant-resolver'
+import { customerPrice } from '@/lib/supplier-catalog/pricing'
+import { lookupQgoldPublic } from '@/lib/supplier-catalog/qgold-public'
+import { receivingDraftFromCatalog, type ReceivingDraft } from '@/lib/supplier-catalog/to-inventory'
 
 const opt = (max: number) =>
   z
@@ -380,4 +384,81 @@ export async function setReceiptTermsAction(
   })
   revalidatePath('/inventory/receiving')
   return { ok: true }
+}
+
+// ── Add by item number (Eddy, 2026-12-09: "there should be a place to import
+//    from item number") ─────────────────────────────────────────────────────
+
+export type ReceivingItemResult =
+  | { ok: true; draft: ReceivingDraft; from: 'catalog' | 'quality_gold'; hasCost: boolean }
+  | { ok: false; error: 'bad_style' | 'not_found' | 'unavailable' }
+
+/**
+ * A supplier item number → one per-piece group for the receipt. The store's
+ * supplier catalog first (the vendor picked first, then any); not there and
+ * the store has a Quality Gold connection → that ONE item from Quality Gold's
+ * public page (rule 60; no login, nothing saved, no cost — the clerk types
+ * it). 'inventory.receiving' (receivingContext): it only reads.
+ */
+export async function receivingItemByNumberAction(rawStyle: string, vendorId: string | null): Promise<ReceivingItemResult> {
+  const { tenantId, admin } = await receivingContext()
+  const style = String(rawStyle ?? '').trim().slice(0, 80)
+  if (!style || /[\s,()]/.test(style)) return { ok: false, error: 'bad_style' }
+
+  const { data: conns } = await admin
+    .from('supplier_connections')
+    .select('id, supplier, vendor_id, markup_pct, vendor:vendors(name)')
+    .eq('tenant_id', tenantId)
+    .is('deleted_at', null)
+    .eq('is_active', true)
+  const connections = conns ?? []
+  const nameOf = (c: (typeof connections)[number]) =>
+    c.supplier === 'quality_gold' ? 'Quality Gold' : ((c.vendor as { name: string } | null)?.name ?? '')
+  const purityOf = (metal: string, raw: string | null) => purityFromWords(metal, raw)
+
+  if (connections.length > 0) {
+    const { data: hits } = await admin
+      .from('supplier_catalog_items')
+      .select('connection_id, style_number, description, category, metal, karat, weight_grams, cost')
+      .eq('tenant_id', tenantId)
+      .in('connection_id', connections.map((c) => c.id))
+      .ilike('style_number', escapeIlikeLiteral(style))
+      .limit(10)
+    const list = hits ?? []
+    const preferred =
+      list.find((h) => connections.find((c) => c.id === h.connection_id)?.vendor_id === vendorId) ?? list[0]
+    if (preferred) {
+      const conn = connections.find((c) => c.id === preferred.connection_id)!
+      const cost = preferred.cost == null ? null : Number(preferred.cost)
+      return {
+        ok: true,
+        from: 'catalog',
+        hasCost: cost != null,
+        draft: receivingDraftFromCatalog(
+          {
+            style_number: preferred.style_number,
+            description: preferred.description,
+            category: preferred.category,
+            metal: preferred.metal,
+            karat: preferred.karat,
+            weight_grams: preferred.weight_grams == null ? null : Number(preferred.weight_grams),
+            cost,
+          },
+          { supplierName: nameOf(conn), price: customerPrice(cost, Number(conn.markup_pct)), purityOf },
+        ),
+      }
+    }
+  }
+
+  const qg = connections.find((c) => c.supplier === 'quality_gold')
+  if (!qg) return { ok: false, error: 'not_found' }
+  const found = await lookupQgoldPublic(style)
+  if (!found.ok) return { ok: false, error: found.error === 'bad_style' ? 'bad_style' : found.error }
+  const r = found.row
+  return {
+    ok: true,
+    from: 'quality_gold',
+    hasCost: r.cost != null,
+    draft: receivingDraftFromCatalog(r, { supplierName: 'Quality Gold', price: customerPrice(r.cost, Number(qg.markup_pct)), purityOf }),
+  }
 }

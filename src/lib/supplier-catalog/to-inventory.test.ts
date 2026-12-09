@@ -62,3 +62,35 @@ describe('inventoryFieldsFromCatalog', () => {
     expect(fields.staff_memo).toBe('Quality Gold Y4479CAM · https://images.jewelers.services/qgrepo/Y4479CAM.jpg')
   })
 })
+
+describe('receivingDraftFromCatalog', () => {
+  it('fills one per-piece group from the catalog item', async () => {
+    const { receivingDraftFromCatalog } = await import('./to-inventory')
+    const { purityFromWords } = await import('@/lib/spot-prices/purity')
+    const d = receivingDraftFromCatalog(
+      { style_number: 'Y4479CAM', description: '14k White Gold Cameo Ring', category: 'Rings', metal: '14k White Gold', karat: '14K', weight_grams: 4.27, cost: 600 },
+      { supplierName: 'Quality Gold', price: 1200, purityOf: (m, k) => purityFromWords(m, k) },
+    )
+    expect(d).toEqual({
+      metal: 'white_gold',
+      karat: '14',
+      rate: '600',
+      label: 'Quality Gold Y4479CAM',
+      description: '14k White Gold Cameo Ring (Y4479CAM)',
+      category: 'ring',
+      weight: '4.27',
+      listPrice: '1200',
+    })
+  })
+
+  it('leaves the cost empty when the catalog has none', async () => {
+    const { receivingDraftFromCatalog } = await import('./to-inventory')
+    const d = receivingDraftFromCatalog(
+      { style_number: 'X1', description: null, category: null, metal: null, karat: null, weight_grams: null, cost: null },
+      { supplierName: 'Quality Gold', price: null, purityOf: () => '' },
+    )
+    expect(d.rate).toBe('')
+    expect(d.metal).toBe('other')
+    expect(d.description).toBe('X1 (X1)')
+  })
+})
