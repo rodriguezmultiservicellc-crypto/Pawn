@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 106 (2026-12-09), items 901-903.
+  Last session:   Session 106 (2026-12-09), items 901-904.
   Context budget: high (start fresh).
   Last worked on: layaway page - return all items / pick items to return.
 
@@ -68,7 +68,8 @@ OPERATION IN FLIGHT: none
     mailbox at the root; checked on both Hostinger servers). Layaway page:
     "Return all items" + a Return checkbox per item (patches/0210 APPLIED,
     layaway_remove_items; CLAUDE.md rule 47 "Return items from a layaway").
-    Permission pos.layaway_cancel. NOT tried for real: a removal / return
+    Permission pos.layaway_cancel. Return screen redone in the New sale
+    layout; its reason follows the void-reason switch (904). NOT tried for real: a removal / return
     pressed in the app (only a rolled-back DB test + the preview in a
     browser) - Eddy tries it once on a TEST layaway.
 
@@ -1479,6 +1480,21 @@ sessions are there.)
        button). [BUG] the sale page hid Issue return after a first partial
        return (it checked status 'completed' only) - now
        isReturnableSaleStatus.
+
+  904. RETURN SCREEN IN THE NEW SALE LAYOUT; REASON LIKE A VOID
+       Eddy: "needs to look like the pos screen, it's too much in the
+       screen; the reason needs to be like the reason when voiding".
+       src/components/pos/ReturnPicker.tsx rewritten: Cart.tsx's ledger table
+       (# / Item / Sold / Return / Unit / Items returned / Restock) and its
+       checkout bar (reason | refund lines + method | big Refund total + gold
+       "Issue return $X"). form.tsx: the two header cards -> one line.
+       Reason: useVoidReasonOptional + voidReasonReady on screen,
+       fillVoidReason in createReturnAction (rule 59) - Eddy's Jewelers has
+       voids-need-a-reason OFF, so it shows "(optional)" and saves "No reason
+       given". New keys pos.return.colSold / colReturn / colRestock /
+       refundDue / submitAmount (EN + ES). Checked in a production build
+       (smoke "layaway return items (paid off)"), no return issued.
+       Commit f845079 (pushed).
 
 ================================================================================
 PENDING — NEXT UP
