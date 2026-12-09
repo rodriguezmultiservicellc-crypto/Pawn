@@ -4040,6 +4040,19 @@ export const es: Dictionary = {
         refund_lines_sum: 'Las líneas de reembolso deben sumar el reembolso.',
       },
     },
+    // Nueva venta → Devolución: buscar la venta original (Eddy, 2026-12-09).
+    returnFind: {
+      button: 'Devolución',
+      title: 'Devolver un artículo',
+      help: 'Busque la venta original: su número, o el nombre o teléfono del cliente.',
+      placeholder: 'N.º de venta o cliente',
+      searching: 'Buscando…',
+      none: 'Ninguna venta que aún se pueda devolver coincide.',
+      layaway: 'Apartado',
+      partlyReturned: 'devuelta en parte',
+      noCustomer: 'Sin cliente',
+      notAllowed: 'requiere el permiso de cancelar apartados',
+    },
     // Sección Devoluciones de una venta + Deshacer (patches/0212).
     saleReturns: {
       title: 'Devoluciones',

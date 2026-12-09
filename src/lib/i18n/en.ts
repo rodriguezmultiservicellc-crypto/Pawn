@@ -4047,6 +4047,19 @@ export const en = {
         refund_lines_sum: 'The refund lines must add up to the refund.',
       },
     },
+    // New sale → Return: find the original sale (Eddy, 2026-12-09).
+    returnFind: {
+      button: 'Return',
+      title: 'Return an item',
+      help: 'Find the original sale: its number, or the customer’s name or phone.',
+      placeholder: 'Sale # or customer',
+      searching: 'Searching…',
+      none: 'No sale that can still be returned matches.',
+      layaway: 'Layaway',
+      partlyReturned: 'partly returned',
+      noCustomer: 'No customer',
+      notAllowed: 'needs the layaway cancel permission',
+    },
     // The Returns section of a sale + Undo (patches/0212).
     saleReturns: {
       title: 'Returns',

@@ -1,0 +1,97 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { MagnifyingGlass } from '@phosphor-icons/react'
+import { useI18n } from '@/lib/i18n/context'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
+import { shopDate } from '@/lib/format/datetime'
+import { findReturnableSalesAction, type ReturnableSale } from '@/app/(staff)/pos/sales/new/return-find-actions'
+import { Modal } from './Modal'
+
+/**
+ * New sale → Return (Eddy, 2026-12-09): find the original sale by its number
+ * or the customer, then open its return screen. Only sales that can still be
+ * returned are listed; one the person may not return (a layaway needs the
+ * cancel permission) is shown but not clickable.
+ */
+export function FindReturnSaleDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n()
+  const tf = t.pos.returnFind
+  const router = useRouter()
+  const timeZone = useShopTimeZone()
+  const [q, setQ] = useState('')
+  const [rows, setRows] = useState<ReturnableSale[] | null>(null)
+  const [loading, setLoading] = useState(false)
+  const seq = useRef(0)
+
+  // Search as the clerk types, the newest answer wins.
+  useEffect(() => {
+    const term = q.trim()
+    const n = ++seq.current
+    if (term.length < 2) return
+    const timer = setTimeout(() => {
+      setLoading(true)
+      findReturnableSalesAction(term).then((found) => {
+        if (n !== seq.current) return
+        setRows(found)
+        setLoading(false)
+      })
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [q])
+  // Under two letters nothing is searched or shown.
+  const shown = q.trim().length < 2 ? null : rows
+
+  return (
+    <Modal title={tf.title} onClose={onClose} size="lg">
+      <div className="space-y-3">
+        <p className="text-sm text-text-secondary">{tf.help}</p>
+        <div className="relative">
+          <MagnifyingGlass size={16} weight="bold" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            autoFocus
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={tf.placeholder}
+            aria-label={tf.placeholder}
+            className="block h-12 w-full rounded-xl border-2 border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none focus:border-blue"
+          />
+        </div>
+        {loading && shown == null && q.trim().length >= 2 ? <p className="text-sm text-muted">{tf.searching}</p> : null}
+        {shown && shown.length === 0 ? <p className="text-sm text-muted">{tf.none}</p> : null}
+        {shown && shown.length > 0 ? (
+          <ul className="max-h-[50dvh] divide-y divide-border overflow-y-auto rounded-md border border-border">
+            {shown.map((s) => (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  disabled={!s.allowed}
+                  onClick={() => router.push(`/pos/returns/new?sale=${s.id}`)}
+                  className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <span className="min-w-0">
+                    <span className="font-mono font-semibold text-foreground">{s.saleNumber}</span>
+                    {s.kind === 'layaway' ? <span className="ml-2 rounded bg-blue/10 px-1.5 py-0.5 text-xs font-semibold text-blue">{tf.layaway}</span> : null}
+                    {s.status === 'partial_returned' ? <span className="ml-2 text-xs text-warning">{tf.partlyReturned}</span> : null}
+                    <span className="block truncate text-text-secondary">
+                      {s.customer ?? tf.noCustomer} · {shopDate(s.at, timeZone)}
+                      {!s.allowed ? ` · ${tf.notAllowed}` : ''}
+                    </span>
+                  </span>
+                  <span className="shrink-0 font-mono font-semibold text-foreground">{fmtMoney(s.total)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </Modal>
+  )
+}
+
+function fmtMoney(v: number): string {
+  if (!isFinite(v)) return '—'
+  return v.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
+}

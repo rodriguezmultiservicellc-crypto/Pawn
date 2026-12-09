@@ -200,6 +200,15 @@ const ROUTES = [
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-charge-popup-split.png') })
     await dialog.getByRole('button', { name: 'Cancel' }).click()
   }],
+  // New sale → Return: find the sale (Eddy, 2026-12-09). Read-only: search, close.
+  ['POS return find', '/pos/sales/new', async (page) => {
+    await page.getByRole('button', { name: 'Return', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('searchbox').fill('99')
+    await dialog.locator('li button').first().or(dialog.getByText('No sale that can still be returned matches.')).first().waitFor({ timeout: 20000 })
+    await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-dialog.png') })
+    await dialog.getByRole('button', { name: 'close' }).click()
+  }],
   ['POS layaways', '/pos/layaways'],
   ['POS layaway detail', ids.layaway && `/pos/layaways/${ids.layaway}`],
   // Return items from an open layaway (patches/0210). Read-only: tick one

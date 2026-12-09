@@ -450,6 +450,11 @@ Never kill node processes by image name — always by PID.
       `src/lib/pos/refund-lines.ts` (tested). On the return screen Stripe
       short = the picker splits: what Stripe can refund on the card, the rest
       the way the clerk picks ("Other" = refunded outside Sol).
+    - **A return starts from its sale**: Sale page → Issue return, the layaway
+      page's Return buttons, or New sale → Return ( →
+      : sale # or customer, completed / partly
+      returned only, never a sale Lightspeed still owns). Return screen and
+      New sale both dock their bar at the bottom of the window (sticky).
     - **A return's card part goes to the card at the END OF THE SHOP'S DAY**
       (patches/0212; Eddy, 2026-12-09: "in case we need to cancel the
       return"). Issuing the return checks what Stripe can still refund (less

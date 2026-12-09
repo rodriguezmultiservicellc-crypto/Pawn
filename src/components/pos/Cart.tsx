@@ -2,7 +2,8 @@
 
 import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { CreditCard, MagnifyingGlass, Minus, Plus, Trash } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, CreditCard, MagnifyingGlass, Minus, Plus, Trash } from '@phosphor-icons/react'
+import { FindReturnSaleDialog } from './FindReturnSaleDialog'
 import { useI18n } from '@/lib/i18n/context'
 import { computeLineTotal, computeSubtotal, r4 } from '@/lib/pos/cart'
 import {
@@ -150,6 +151,8 @@ export function Cart({
   // "+" beside the customer search: add a walk-in without leaving the sale.
   const customerPickerRef = useRef<CustomerPickerHandle>(null)
   const [showCustomerModal, setShowCustomerModal] = useState(false)
+  // Return → find the original sale (Eddy, 2026-12-09).
+  const [showReturnFind, setShowReturnFind] = useState(false)
   const [notes, setNotes] = useState<string>('')
   const [showNote, setShowNote] = useState(false)
   // Charge → the payment popup (Eddy, 2026-12-08: like the layaway's).
@@ -499,7 +502,9 @@ export function Cart({
   ) : null
 
   return (
-    <div className="flex min-h-[calc(100dvh-11rem)] flex-col gap-4">
+    // As tall as the window, the checkout bar docked at the bottom (sticky:
+    // a long cart scrolls behind it) — Eddy, 2026-12-09.
+    <div className="flex min-h-[calc(100dvh-6rem)] flex-col gap-4">
       {error ? (
         <div className="rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {error}
@@ -545,10 +550,15 @@ export function Cart({
           <Plus size={16} weight="bold" />
           {ts.addCustomLine}
         </button>
+        <button type="button" onClick={() => setShowReturnFind(true)} className={`${OUTLINE_BTN} text-foreground`}>
+          <ArrowCounterClockwise size={16} weight="bold" />
+          {t.pos.returnFind.button}
+        </button>
         <button type="button" onClick={clearCart} className={`${OUTLINE_BTN} text-danger`}>
           {ts.clear}
         </button>
       </div>
+      {showReturnFind ? <FindReturnSaleDialog onClose={() => setShowReturnFind(false)} /> : null}
       {scanMsg ? (
         <p className="-mt-2 text-xs font-medium text-danger">{scanMsg}</p>
       ) : null}
@@ -708,6 +718,7 @@ export function Cart({
       </div>
 
       {/* ── Checkout bar ───────────────────────────────────────────────── */}
+      <div className="sticky bottom-0 z-10 mt-auto bg-background pb-2 pt-2">
       <div className="grid grid-cols-1 rounded-lg border border-foreground bg-card md:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_minmax(340px,1.4fr)_minmax(240px,1fr)]">
         {/* a. Customer */}
         <div className="space-y-2 border-border p-4">
@@ -905,6 +916,7 @@ export function Cart({
             </button>
           </div>
         </div>
+      </div>
       </div>
 
       {chargeAsk ? (
