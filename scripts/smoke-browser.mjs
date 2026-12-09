@@ -216,6 +216,10 @@ const ROUTES = [
     await page.waitForURL(/\/pos\/returns\/new/)
     await page.getByText('Back to layaway').waitFor()
     await page.screenshot({ path: resolve(OUT_DIR, 'layaway-return-items-paid.png') })
+    // Split refund (patches/0211): a second way takes the rest. Read-only.
+    await page.getByRole('button', { name: 'Split refund' }).click()
+    await page.getByRole('button', { name: 'Remove' }).first().waitFor()
+    await page.screenshot({ path: resolve(OUT_DIR, 'layaway-return-split.png') })
   }],
   ['POS live sale', '/pos/live'],
   ['admin tenants', '/admin/tenants'],

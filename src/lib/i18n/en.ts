@@ -4037,6 +4037,15 @@ export const en = {
       colRestock: 'Restock',
       refundDue: 'Refund',
       submitAmount: 'Issue return {amount}',
+      // Split refund (patches/0211).
+      splitAdd: 'Split refund',
+      splitRemove: 'Remove',
+      cardShortSplit: 'Stripe can give back {amount} on the card. Choose how the rest goes back.',
+      otherHelp: 'Other = refunded outside Sol (for example in Lightspeed). No drawer cash, nothing sent to Stripe.',
+      errors: {
+        refund_lines_bad: 'Check the refund lines: each way once, amounts above $0.',
+        refund_lines_sum: 'The refund lines must add up to the refund.',
+      },
     },
     layaway: {
       title: 'Layaways',

@@ -46,13 +46,16 @@ export default function NewReturnForm({
 
   async function onSubmit(
     fd: FormData,
-  ): Promise<{ error?: string; ok?: boolean }> {
+  ): Promise<{ error?: string; ok?: boolean; cardAvailable?: number }> {
     const res = await createReturnAction(fd)
+    // Stripe can give back only part of it: the picker splits the rest.
+    if (res.error === 'cardRefundShort' && res.cardAvailable != null) return { cardAvailable: res.cardAvailable }
     if (res.error) {
       const errors = t.pos.errors as Record<string, string>
       const storeCreditErrors = t.storeCredit.errors as Record<string, string>
+      const returnErrors = t.pos.return.errors as Record<string, string>
       return {
-        error: (errors[res.error] ?? storeCreditErrors[res.error] ?? errors.generic).replace(
+        error: (errors[res.error] ?? storeCreditErrors[res.error] ?? returnErrors[res.error] ?? errors.generic).replace(
           '{detail}',
           res.detail ?? '',
         ),

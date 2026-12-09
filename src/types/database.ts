@@ -8546,6 +8546,7 @@ export type Database = {
           refund_method: Database["public"]["Enums"]["payment_method"]
           refunded_at: string | null
           refunded_total: number
+          refunds: NonNullable<Json>
           return_number: string | null
           sale_id: string
           status: Database["public"]["Enums"]["return_status"]
@@ -8566,6 +8567,7 @@ export type Database = {
           refund_method?: Database["public"]["Enums"]["payment_method"]
           refunded_at?: string | null
           refunded_total?: number
+          refunds: NonNullable<Json>
           return_number?: string | null
           sale_id: string
           status?: Database["public"]["Enums"]["return_status"]
@@ -8585,6 +8587,7 @@ export type Database = {
           refund_method?: Database["public"]["Enums"]["payment_method"]
           refunded_at?: string | null
           refunded_total?: number
+          refunds?: NonNullable<Json>
           return_number?: string | null
           sale_id?: string
           status?: Database["public"]["Enums"]["return_status"]

@@ -30,6 +30,15 @@ const raw = (over: Partial<DrawerRawRows> = {}): DrawerRawRows => ({
 })
 
 describe('summarizeDrawerTenders', () => {
+  it('a return refunded two ways counts each way on its own payment type (patches/0211)', () => {
+    const t = summarizeDrawerTenders(
+      raw({ returns: [{ refunds: [{ method: 'card', amount: 143.5 }, { method: 'other', amount: 50 }] }] }),
+    )
+    expect(t.card.posRefunds).toBe(143.5)
+    expect(t.other.posRefunds).toBe(50)
+    expect(t.cash.posRefunds).toBe(0)
+  })
+
   it('splits by payment type; card only what the counter took', () => {
     const t = summarizeDrawerTenders(
       raw({

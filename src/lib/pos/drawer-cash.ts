@@ -48,6 +48,7 @@ import type { Database } from '@/types/database'
 import { allRows } from '@/lib/reports/all-rows'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { DRAWER_TENDERS, drawerCashNet, type DrawerCashLines, type DrawerTender, type DrawerTenders } from './drawer-cash-lines'
+import { refundLinesOf, refundOn, type RefundMethod } from './refund-lines'
 
 // The lines and their net live in drawer-cash-lines.ts (no database import),
 // so the browser's DrawerCashBreakdown can take them without this file's
@@ -77,7 +78,8 @@ export type DrawerCashInput = {
   /** Sales voided in the window, with ALL their payments and returns. */
   voidedSales: Array<{
     sale_payments: Array<{ amount: number | string; payment_method: string; deleted_at: string | null }> | null
-    returns: Array<{ total: number | string; refund_method: string; deleted_at: string | null }> | null
+    /** refunds = how each return went back (returns.refunds, patches/0211). */
+    returns: Array<{ refunds: unknown; deleted_at: string | null }> | null
   }>
   loanPayments: Array<{ amount: number | string | null }>
   loansWritten: Array<{ principal: number | string }>
@@ -107,8 +109,8 @@ export function summarizeDrawerCash(i: DrawerCashInput, tender: DrawerTender = '
       .filter((p) => p.payment_method === tender && p.deleted_at == null)
       .reduce((a, p) => a + n(p.amount), 0)
     const returned = (s.returns ?? [])
-      .filter((r) => r.refund_method === tender && r.deleted_at == null)
-      .reduce((a, r) => a + n(r.total), 0)
+      .filter((r) => r.deleted_at == null)
+      .reduce((a, r) => a + refundOn(refundLinesOf(r.refunds), tender as RefundMethod), 0)
     return Math.max(0, took - returned)
   })
 
@@ -136,7 +138,8 @@ const isTender = (m: string | null | undefined): m is DrawerTender =>
 /** The rows as the loader reads them: every payment type, with its type. */
 export type DrawerRawRows = {
   salePayments: Array<{ amount: number | string; payment_method: string; card_present_status: string; card_entry: string | null }>
-  returns: Array<{ total: number | string; refund_method: string }>
+  /** returns.refunds: one return may go back several ways (patches/0211). */
+  returns: Array<{ refunds: unknown }>
   layawayRefunds: Array<{ amount: number | string; payment_method: string }>
   voidedSales: DrawerCashInput['voidedSales']
   loanPayments: Array<{ amount: number | string | null; payment_method: string | null; stripe_session_id: string | null }>
@@ -170,7 +173,10 @@ export function splitDrawerRows(raw: DrawerRawRows): Record<DrawerTender, Drawer
     if (p.payment_method === 'card' && (p.card_entry == null || !CARD_TOOK_MONEY.has(p.card_present_status))) continue
     out[p.payment_method].salePayments.push({ amount: p.amount })
   }
-  for (const r of raw.returns) if (isTender(r.refund_method)) out[r.refund_method].cashReturns.push({ total: r.total })
+  // Each way a return went back counts on its own payment type (0211).
+  for (const r of raw.returns) {
+    for (const l of refundLinesOf(r.refunds)) if (isTender(l.method)) out[l.method].cashReturns.push({ total: l.amount })
+  }
   for (const p of raw.layawayRefunds) if (isTender(p.payment_method)) out[p.payment_method].layawayRefunds.push({ amount: p.amount })
   for (const e of raw.loanPayments) {
     if (!isTender(e.payment_method)) continue
@@ -247,7 +253,7 @@ export async function loadDrawerTenders(args: {
         .gte('occurred_at', from).lt('occurred_at', to).order('id').range(a, b),
     ),
     allRows<DrawerRawRows['returns'][number]>('drawer_returns', (a, b) =>
-      supabase.from('returns').select('total, refund_method, id').eq('tenant_id', tenantId)
+      supabase.from('returns').select('refunds, id').eq('tenant_id', tenantId)
         .is('deleted_at', null)
         .gte('created_at', from).lt('created_at', to).order('id').range(a, b),
     ),
@@ -258,7 +264,7 @@ export async function loadDrawerTenders(args: {
     ),
     allRows<DrawerCashInput['voidedSales'][number]>('drawer_voided_sales', (a, b) =>
       supabase.from('sales')
-        .select('id, sale_payments(amount, payment_method, deleted_at), returns(total, refund_method, deleted_at)')
+        .select('id, sale_payments(amount, payment_method, deleted_at), returns(refunds, deleted_at)')
         .eq('tenant_id', tenantId).eq('status', 'voided').neq('channel', 'online').is('legacy_ref', null)
         .gte('voided_at', from).lt('voided_at', to).order('id').range(a, b),
     ),

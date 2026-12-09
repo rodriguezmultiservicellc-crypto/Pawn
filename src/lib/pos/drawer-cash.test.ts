@@ -70,11 +70,24 @@ describe('summarizeDrawerCash', () => {
             { amount: 50, payment_method: 'card', deleted_at: null },
             { amount: 20, payment_method: 'cash', deleted_at: '2026-11-24T10:00:00Z' },
           ],
-          returns: [{ total: 30, refund_method: 'cash', deleted_at: null }],
+          returns: [{ refunds: [{ method: 'cash', amount: 30 }], deleted_at: null }],
         },
       ],
     })
     expect(l.posRefunds).toBe(50)
+  })
+
+  it('a split return (patches/0211) takes back only its cash part from a voided sale', () => {
+    const l = summarizeDrawerCash({
+      ...none,
+      voidedSales: [
+        {
+          sale_payments: [{ amount: 100, payment_method: 'cash', deleted_at: null }],
+          returns: [{ refunds: [{ method: 'card', amount: 40 }, { method: 'cash', amount: 10 }], deleted_at: null }],
+        },
+      ],
+    })
+    expect(l.posRefunds).toBe(90)
   })
 
   it('every other line, in and out', () => {

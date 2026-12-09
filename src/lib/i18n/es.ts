@@ -4030,6 +4030,15 @@ export const es: Dictionary = {
       colRestock: 'Reingresar',
       refundDue: 'Reembolso',
       submitAmount: 'Emitir devolución {amount}',
+      // Reembolso dividido (patches/0211).
+      splitAdd: 'Dividir reembolso',
+      splitRemove: 'Quitar',
+      cardShortSplit: 'Stripe puede devolver {amount} a la tarjeta. Elija cómo se devuelve el resto.',
+      otherHelp: 'Otro = reembolsado fuera de Sol (por ejemplo en Lightspeed). No sale efectivo de la caja ni se envía nada a Stripe.',
+      errors: {
+        refund_lines_bad: 'Revise las líneas de reembolso: cada forma una vez, montos mayores de $0.',
+        refund_lines_sum: 'Las líneas de reembolso deben sumar el reembolso.',
+      },
     },
     layaway: {
       title: 'Apartados',

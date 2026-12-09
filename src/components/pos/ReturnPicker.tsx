@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, useTransition } from 'react'
+import { X } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { r4 } from '@/lib/pos/cart'
 import {
@@ -9,7 +10,7 @@ import {
 } from '@/lib/pos/returns'
 import { useVoidReasonOptional } from '@/lib/voids/context'
 import { voidReasonReady } from '@/lib/voids/reason'
-import type { PaymentMethod } from '@/types/database-aliases'
+import { refundLeft, splitWithCard, type RefundMethod } from '@/lib/pos/refund-lines'
 
 export type ReturnPickerSaleItem = {
   id: string
@@ -50,9 +51,11 @@ export function ReturnPicker({
   /** The sale's stored totals — the refund is a share of these. */
   sale: ReturnSaleTotals
   saleItems: ReturnPickerSaleItem[]
+  /** cardAvailable: Stripe can give back only that much on the card — the
+   *  picker splits the rest (patches/0211). */
   onSubmit: (
     formData: FormData,
-  ) => Promise<{ error?: string; ok?: boolean }>
+  ) => Promise<{ error?: string; ok?: boolean; cardAvailable?: number }>
   /** Tenant has store credit switched on (settings.store_credit_enabled). */
   storeCreditEnabled?: boolean
   /** The sale has an identified customer to credit. */
@@ -67,7 +70,10 @@ export function ReturnPicker({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [reason, setReason] = useState<string>('')
-  const [refundMethod, setRefundMethod] = useState<PaymentMethod>('cash')
+  // How the refund goes back: one way, or split (patches/0211). Every way but
+  // the last is typed; the last takes what is left.
+  const [ways, setWays] = useState<Array<{ method: RefundMethod; amount: string }>>([{ method: 'cash', amount: '' }])
+  const [note, setNote] = useState<string | null>(null)
   const [lines, setLines] = useState<Record<string, ReturnLineState>>(() => {
     const init: Record<string, ReturnLineState> = {}
     for (const it of saleItems) {
@@ -106,6 +112,32 @@ export function ReturnPicker({
   )
   const reasonOk = voidReasonReady(reason, reasonOptional, 10)
 
+  const methods: RefundMethod[] = ['cash', 'card', 'check', 'other', ...(storeCreditEnabled && hasCustomer ? (['store_credit'] as const) : [])]
+  const methodLabel = (m: RefundMethod): string =>
+    m === 'cash' ? t.pos.payment.methodCash
+    : m === 'card' ? t.pos.payment.methodCard
+    : m === 'check' ? t.pos.payment.methodCheck
+    : m === 'other' ? t.pos.payment.methodOther
+    : t.storeCredit.refundMethod
+  const typed = ways.slice(0, -1).map((w) => parseFloat(w.amount))
+  const lastAmount = refundLeft(totals.total, typed)
+  const wayAmounts = [...typed, lastAmount]
+  const waysOk = wayAmounts.every((a) => Number.isFinite(a) && a > 0)
+  const usedMethods = new Set(ways.map((w) => w.method))
+
+  function setWay(i: number, patch: Partial<{ method: RefundMethod; amount: string }>) {
+    setWays((cur) => cur.map((w, j) => (j === i ? { ...w, ...patch } : w)))
+  }
+  function addWay() {
+    const next = methods.find((m) => !usedMethods.has(m))
+    if (!next) return
+    // The way being split keeps nothing typed yet; the new one takes the rest.
+    setWays((cur) => [...cur.slice(0, -1), { ...cur[cur.length - 1], amount: '' }, { method: next, amount: '' }])
+  }
+  function removeWay(i: number) {
+    setWays((cur) => (cur.length > 1 ? cur.filter((_, j) => j !== i) : cur))
+  }
+
   function update(saleItemId: string, patch: Partial<ReturnLineState>) {
     setLines((cur) => ({
       ...cur,
@@ -142,7 +174,8 @@ export function ReturnPicker({
     const fd = new FormData()
     fd.set('sale_id', saleId)
     fd.set('reason', reason)
-    fd.set('refund_method', refundMethod)
+    fd.set('refund_method', ways[0].method)
+    fd.set('refunds', JSON.stringify(ways.map((w, i) => ({ method: w.method, amount: wayAmounts[i] }))))
     fd.set('items_count', String(selectedLines.length))
     selectedLines.forEach((ln, i) => {
       fd.set(`item_${i}_sale_item_id`, ln.sale_item_id)
@@ -151,6 +184,16 @@ export function ReturnPicker({
     })
     startTransition(async () => {
       const res = await onSubmit(fd)
+      if (res.cardAvailable != null) {
+        // Stripe can give back only part of it on the card: that much on the
+        // card, the rest another way the clerk picks (cash to start).
+        const rest = ways.find((w) => w.method !== 'card')?.method
+        const split = splitWithCard(totals.total, res.cardAvailable, rest && rest !== 'card' ? rest : 'cash')
+        setWays(split.map((l, i) => ({ method: l.method, amount: i < split.length - 1 ? l.amount.toFixed(2) : '' })))
+        setNote(tr.cardShortSplit.replace('{amount}', fmtMoney(res.cardAvailable)))
+        setError(null)
+        return
+      }
       if (res.error) setError(res.error)
     })
   }
@@ -260,30 +303,72 @@ export function ReturnPicker({
           <Row label={tr.refundMerchandise} value={fmtMoney(totals.merchandise)} />
           {totals.discount > 0 ? <Row label={tr.refundDiscount} value={`−${fmtMoney(totals.discount)}`} /> : null}
           <Row label={tr.refundTax} value={fmtMoney(totals.tax)} />
-          <div className="flex min-h-11 items-center justify-between gap-2 text-sm">
-            <span className="font-semibold text-muted">{tr.refundMethod}</span>
-            <select
-              value={refundMethod}
-              onChange={(e) => setRefundMethod(e.target.value as PaymentMethod)}
-              aria-label={tr.refundMethod}
-              className={`h-11 min-w-0 rounded-md border border-border bg-card px-2.5 text-sm text-foreground outline-none focus:border-blue ${FOCUS}`}
+          {note ? <p className="rounded-md border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-foreground">{note}</p> : null}
+          <div className="pt-1 text-sm font-semibold text-muted">{tr.refundMethod}</div>
+          {ways.map((w, i) => {
+            const last = i === ways.length - 1
+            return (
+              <div key={i} className="flex min-h-11 items-center gap-2 text-sm">
+                <span className="flex w-full min-w-0 items-center gap-2">
+                  {/* Store credit only with an identified customer — there is
+                      no account to credit on an anonymous walk-in sale. */}
+                  <select
+                    value={w.method}
+                    onChange={(e) => setWay(i, { method: e.target.value as RefundMethod })}
+                    aria-label={tr.refundMethod}
+                    className={`h-11 min-w-0 flex-1 rounded-md border border-border bg-card px-2.5 text-sm text-foreground outline-none focus:border-blue ${FOCUS}`}
+                  >
+                    {methods
+                      .filter((m) => m === w.method || !usedMethods.has(m))
+                      .map((m) => (
+                        <option key={m} value={m}>{methodLabel(m)}</option>
+                      ))}
+                  </select>
+                  {ways.length > 1 ? (
+                    last ? (
+                      <span className={`w-24 text-right font-mono font-semibold ${lastAmount > 0 ? 'text-foreground' : 'text-danger'}`}>
+                        {fmtMoney(lastAmount)}
+                      </span>
+                    ) : (
+                      <input
+                        type="number"
+                        step="0.01"
+                        min={0}
+                        inputMode="decimal"
+                        value={w.amount}
+                        onChange={(e) => setWay(i, { amount: e.target.value })}
+                        aria-label={`${tr.refundMethod}: ${methodLabel(w.method)}`}
+                        className={`${SMALL_INPUT} w-24`}
+                      />
+                    )
+                  ) : null}
+                  {ways.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => removeWay(i)}
+                      aria-label={tr.splitRemove}
+                      title={tr.splitRemove}
+                      className={`grid h-11 w-9 shrink-0 place-items-center rounded-md text-muted hover:bg-danger/10 hover:text-danger ${FOCUS}`}
+                    >
+                      <X size={14} weight="bold" />
+                    </button>
+                  ) : null}
+                </span>
+              </div>
+            )
+          })}
+          {ways.length < methods.length ? (
+            <button
+              type="button"
+              onClick={addWay}
+              className={`inline-flex h-11 items-center text-sm font-semibold text-blue hover:text-blue-2 hover:underline ${FOCUS}`}
             >
-              <option value="cash">{t.pos.payment.methodCash}</option>
-              <option value="card">{t.pos.payment.methodCard}</option>
-              <option value="check">{t.pos.payment.methodCheck}</option>
-              <option value="other">{t.pos.payment.methodOther}</option>
-              {/* Only with an identified customer — there is no account to
-                  credit on an anonymous walk-in sale. */}
-              {storeCreditEnabled && hasCustomer ? (
-                <option value="store_credit">{t.storeCredit.refundMethod}</option>
-              ) : null}
-            </select>
-          </div>
-          {refundMethod === 'store_credit' ? (
-            <p className="text-xs text-muted">{t.storeCredit.refundMethodHelp}</p>
-          ) : refundMethod === 'card' ? (
-            <p className="text-xs text-muted">{tr.cardRefundHelp}</p>
+              {tr.splitAdd}
+            </button>
           ) : null}
+          {usedMethods.has('store_credit') ? <p className="text-xs text-muted">{t.storeCredit.refundMethodHelp}</p> : null}
+          {usedMethods.has('card') ? <p className="text-xs text-muted">{tr.cardRefundHelp}</p> : null}
+          {usedMethods.has('other') ? <p className="text-xs text-muted">{tr.otherHelp}</p> : null}
           {totals.capped ? <p className="text-xs text-warning">{tr.refundCapped}</p> : null}
         </div>
 
@@ -295,7 +380,7 @@ export function ReturnPicker({
           </div>
           <button
             type="button"
-            disabled={pending || totals.total <= 0 || !reasonOk}
+            disabled={pending || totals.total <= 0 || !reasonOk || !waysOk}
             onClick={submit}
             className={`flex h-14 w-full items-center justify-center rounded-md bg-gold text-[17px] font-bold text-navy transition-colors hover:bg-gold-2 disabled:cursor-not-allowed disabled:opacity-45 ${FOCUS}`}
           >

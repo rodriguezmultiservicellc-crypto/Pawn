@@ -15,6 +15,7 @@ import {
   returnPermission,
 } from '@/lib/pos/returns'
 import { randomUUID } from 'node:crypto'
+import { checkRefundLines, refundOn, singleRefund, withCardRefunded } from '@/lib/pos/refund-lines'
 import { planCardRefund, totalRefundable } from '@/lib/pos/card-refund'
 import { loadRefundableCharges, runCardRefunds, type RefundRun } from '@/lib/pos/card-refund-server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -25,7 +26,31 @@ import {
 } from '@/lib/store-credit/events'
 import type { PaymentMethod, SaleStatus } from '@/types/database-aliases'
 
-export type ReturnActionResult = { error?: string; ok?: boolean; redirectTo?: string; detail?: string }
+export type ReturnActionResult = {
+  error?: string
+  ok?: boolean
+  redirectTo?: string
+  detail?: string
+  /** cardRefundShort: what Stripe can still give back on the card (the screen splits the rest). */
+  cardAvailable?: number
+}
+
+/**
+ * The ways the refund goes back (patches/0211): the `refunds` field (JSON
+ * [{method, amount}]) or, from an older screen, one `refund_method` for all
+ * of it. Read raw here; checked against the refund once it is known.
+ */
+function readRefundLines(fd: FormData): unknown {
+  const raw = fd.get('refunds')
+  if (typeof raw === 'string' && raw.trim() !== '') {
+    try {
+      return JSON.parse(raw)
+    } catch {
+      return null
+    }
+  }
+  return undefined
+}
 
 type IncomingLine = { sale_item_id: string; quantity: string; restock: boolean }
 
@@ -91,17 +116,6 @@ export async function createReturnAction(
     return { error: 'saleNotReturnable' }
   }
 
-  // Refunding to store credit needs someone to credit, and the module has
-  // to be on. Checked BEFORE the return row is written — a return that
-  // records a store-credit refund but issues none is money the customer
-  // never gets back.
-  if (v.refund_method === 'store_credit') {
-    if (!sale.customer_id) return { error: 'store_credit_no_customer' }
-    if (!(await isStoreCreditEnabled(createAdminClient(), tenantId))) {
-      return { error: 'store_credit_disabled' }
-    }
-  }
-
   // Pull EVERY live line of the sale: the refund is a share of the whole
   // sale (discounts and tax travel with the goods), and we need all lines
   // to know whether this return takes back the last of it.
@@ -148,6 +162,26 @@ export async function createReturnAction(
   const returnTotal = refund.total
   if (returnTotal <= 0) return { error: 'nothingToRefund' }
 
+  // How it goes back: one way or several (patches/0211), adding up to the
+  // refund worked out above — never what the browser added up.
+  const rawLines = readRefundLines(formData)
+  const checked = checkRefundLines(rawLines === undefined ? singleRefund(v.refund_method, returnTotal) : rawLines, returnTotal)
+  if (!checked.ok) return { error: checked.error }
+  let refundLines = checked.lines
+  const storeCreditAmount = refundOn(refundLines, 'store_credit')
+  const cardAmount = refundOn(refundLines, 'card')
+
+  // Refunding to store credit needs someone to credit, and the module has
+  // to be on. Checked BEFORE the return row is written — a return that
+  // records a store-credit refund but issues none is money the customer
+  // never gets back.
+  if (storeCreditAmount > 0) {
+    if (!sale.customer_id) return { error: 'store_credit_no_customer' }
+    if (!(await isStoreCreditEnabled(createAdminClient(), tenantId))) {
+      return { error: 'store_credit_disabled' }
+    }
+  }
+
   // ── Card refund FIRST, before anything is written ──────────────────────
   // Only reader (Stripe) charges are refunded by Pawn; what is left on each
   // is what Stripe says. If Stripe refuses, nothing is recorded and the
@@ -156,15 +190,18 @@ export async function createReturnAction(
   const returnId = randomUUID()
   let cardRun: RefundRun | null = null
   let cardManual = false
-  if (v.refund_method === 'card') {
+  if (cardAmount > 0) {
     const loaded = await loadRefundableCharges(supabase, tenantId, sale.id)
     if (!loaded.ok) return { error: 'cardRefundFailed', detail: loaded.error }
     const available = totalRefundable(loaded.charges)
-    if (available <= 0) {
+    if (available <= 0 && refundLines.length === 1) {
+      // Paid on the card machine (0085): nothing for Stripe to refund — the
+      // clerk refunds it on the machine.
       cardManual = true
     } else {
-      const plan = planCardRefund(loaded.charges, returnTotal)
-      if (plan.short > 0) return { error: 'cardRefundShort', detail: available.toFixed(2) }
+      const plan = planCardRefund(loaded.charges, cardAmount)
+      // Stripe cannot give all of it back: the screen splits the rest.
+      if (plan.short > 0) return { error: 'cardRefundShort', detail: available.toFixed(2), cardAvailable: available }
       cardRun = await runCardRefunds({
         supabase,
         tenantId,
@@ -188,7 +225,8 @@ export async function createReturnAction(
   }
   // What actually went back to the customer (a card run that failed part
   // way records only what Stripe refunded).
-  const refundedTotal = cardRun?.failed ? cardRun.refunded : returnTotal
+  if (cardRun?.failed) refundLines = withCardRefunded(refundLines, cardRun.refunded)
+  const refundedTotal = refundLines.reduce((s, l) => r4(s + l.amount), 0)
 
   // Insert returns row.
   const { data: ret, error: retErr } = await supabase
@@ -203,7 +241,9 @@ export async function createReturnAction(
       tax_amount: refund.tax,
       total: returnTotal,
       refunded_total: refundedTotal,
-      refund_method: v.refund_method as PaymentMethod,
+      // The first way; the money is read from `refunds` (patches/0211).
+      refund_method: refundLines[0].method as PaymentMethod,
+      refunds: refundLines,
       refunded_at: new Date().toISOString(),
       performed_by: userId,
       created_by: userId,
@@ -264,13 +304,13 @@ export async function createReturnAction(
 
   // Refund issued as store credit: write the ledger row. Idempotent per
   // return id, so a double-submitted form cannot credit twice.
-  if (v.refund_method === 'store_credit' && sale.customer_id) {
+  if (storeCreditAmount > 0 && sale.customer_id) {
     const issued = await issueStoreCreditForReturn({
       admin: createAdminClient(),
       tenantId,
       customerId: sale.customer_id,
       returnId: ret.id,
-      amount: returnTotal,
+      amount: storeCreditAmount,
       performedBy: userId,
     })
     if (issued.ok === false) {
@@ -296,7 +336,8 @@ export async function createReturnAction(
       return_number: ret.return_number,
       sale_id: sale.id,
       total: returnTotal,
-      refund_method: v.refund_method,
+      refund_method: refundLines[0].method,
+      refunds: refundLines,
       item_count: v.items.length,
       card_refunded: cardRun?.refunded ?? null,
       card_refund_ids: cardRun?.refundIds ?? null,
@@ -339,7 +380,7 @@ export async function createReturnAction(
   if (cardRun?.failed) {
     return {
       error: 'cardRefundPartial',
-      detail: `${cardRun.refunded.toFixed(2)} / ${returnTotal.toFixed(2)}`,
+      detail: `${cardRun.refunded.toFixed(2)} / ${cardAmount.toFixed(2)}`,
       redirectTo: `/pos/sales/${sale.id}`,
     }
   }

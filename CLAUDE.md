@@ -439,6 +439,17 @@ Never kill node processes by image name — always by PID.
     (expected cash), the open-drawer card on POS and the Daily register
     report (screen, CSV, PDF) all call it — never add up drawer cash
     anywhere else.
+    - **A return's money is its refund lines** (`returns.refunds`,
+      patches/0211; Eddy, 2026-12-09: a layaway moved from Lightspeed — $50
+      paid there, $143.50 on the reader — can only get the $143.50 back on
+      Stripe). One line per way (cash / card / check / other / store_credit,
+      each once, cents, > 0), adding up to `refunded_total`; a trigger
+      (`returns_refunds_check`) refuses anything else. `refund_method` is only
+      the first line. The drawer counts each line on its own payment type —
+      never `refund_method` + `total` again. The math is
+      `src/lib/pos/refund-lines.ts` (tested). On the return screen Stripe
+      short = the picker splits: what Stripe can refund on the card, the rest
+      the way the clerk picks ("Other" = refunded outside Sol).
     - Never sum `sale_payments` + `layaway_payments`: every layaway payment
       is ALREADY in `sale_payments`. Only a layaway cancellation refund (a
       negative `layaway_payments` row) is not.
