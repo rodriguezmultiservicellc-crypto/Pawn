@@ -163,8 +163,11 @@ export function ReturnPicker({
     )
   }
 
+  // As tall as the window, like New sale (Cart.tsx), so the bar sits at the
+  // bottom of the screen; sticky so a long list never pushes it off (Eddy,
+  // 2026-12-09).
   return (
-    <div className="space-y-4">
+    <div className="flex min-h-[calc(100dvh-8rem)] flex-col gap-4">
       {error ? (
         <div className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {error}
@@ -234,6 +237,7 @@ export function ReturnPicker({
       </div>
 
       {/* ── Return bar: reason · refund · total ────────────────────────── */}
+      <div className="sticky bottom-0 z-10 mt-auto bg-background pb-2 pt-2">
       <div className="grid grid-cols-1 rounded-lg border border-foreground bg-card md:grid-cols-2 xl:grid-cols-[minmax(240px,1fr)_minmax(300px,1.2fr)_minmax(240px,1fr)]">
         {/* a. Reason */}
         <div className="space-y-2 p-4">
@@ -298,6 +302,7 @@ export function ReturnPicker({
             {pending ? tr.submitting : tr.submitAmount.replace('{amount}', fmtMoney(totals.total))}
           </button>
         </div>
+      </div>
       </div>
     </div>
   )
