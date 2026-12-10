@@ -150,11 +150,12 @@ const STATUS_CLASS: Record<InvoiceStatus, string> = {
   open: 'bg-info/15 text-foreground',
   partial: 'bg-warning/15 text-foreground',
   overdue: 'bg-danger/15 text-danger',
+  voided: 'bg-muted/15 text-text-secondary line-through',
 }
 
 export function InvoiceStatusBadge({ invoice, today }: { invoice: InvoiceView; today: string }) {
   const { t } = useI18n()
-  const s = invoiceStatus({ total: invoice.total, paid: invoice.paid, dueOn: invoice.due_on }, today)
+  const s = invoiceStatus({ total: invoice.total, paid: invoice.paid, dueOn: invoice.due_on, voided: invoice.voided_at != null }, today)
   return (
     <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_CLASS[s]}`}>
       {t.inventory.receiving.pay.statuses[s]}
@@ -191,7 +192,7 @@ export function VendorPaymentDialog({
   const open = useMemo(
     () =>
       invoices
-        .filter((i) => invoiceBalance(i.total, i.paid) > 0)
+        .filter((i) => invoiceBalance(i.total, i.paid, i.voided_at != null) > 0)
         .sort((a, b) =>
           a.due_on === b.due_on ? a.received_on.localeCompare(b.received_on) : a.due_on.localeCompare(b.due_on),
         ),
@@ -199,13 +200,13 @@ export function VendorPaymentDialog({
   )
   const startWith = (): Record<string, string> => {
     const only = open.find((i) => i.id === focusReceiptId)
-    if (only) return { [only.id]: invoiceBalance(only.total, only.paid).toFixed(2) }
+    if (only) return { [only.id]: invoiceBalance(only.total, only.paid, only.voided_at != null).toFixed(2) }
     return {}
   }
   const [apply, setApply] = useState<Record<string, string>>(startWith)
   const [amount, setAmount] = useState(() => {
     const only = open.find((i) => i.id === focusReceiptId)
-    return only ? invoiceBalance(only.total, only.paid).toFixed(2) : ''
+    return only ? invoiceBalance(only.total, only.paid, only.voided_at != null).toFixed(2) : ''
   })
   const [paidOn, setPaidOn] = useState(today)
   const [method, setMethod] = useState<VendorPaymentMethod>('check')
@@ -222,7 +223,7 @@ export function VendorPaymentDialog({
   function applyOldest() {
     const { allocations } = allocateOldestFirst(
       amountNum,
-      open.map((i) => ({ id: i.id, balance: invoiceBalance(i.total, i.paid) })),
+      open.map((i) => ({ id: i.id, balance: invoiceBalance(i.total, i.paid, i.voided_at != null) })),
     )
     setApply(Object.fromEntries(allocations.map((a) => [a.receiptId, a.amount.toFixed(2)])))
   }
@@ -330,7 +331,7 @@ export function VendorPaymentDialog({
                       {i.invoice_number ? <span className="ml-2 text-text-secondary">#{i.invoice_number}</span> : null}
                     </td>
                     <td className={`px-3 py-1.5 ${i.due_on < today ? 'font-semibold text-danger' : ''}`}>{i.due_on}</td>
-                    <td className="px-3 py-1.5 text-right font-mono">{formatMoney(invoiceBalance(i.total, i.paid))}</td>
+                    <td className="px-3 py-1.5 text-right font-mono">{formatMoney(invoiceBalance(i.total, i.paid, i.voided_at != null))}</td>
                     <td className="px-3 py-1">
                       <input
                         inputMode="decimal"

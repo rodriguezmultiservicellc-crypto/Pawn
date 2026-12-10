@@ -393,7 +393,9 @@ export async function restoreInventoryItemAction(
     return {
       error: error.message.includes('inventory_restore_firearm')
         ? 'restore_blocked:firearm'
-        : error.message,
+        : error.message.includes('inventory_restore_receipt_voided')
+          ? 'restore_blocked:receipt_voided'
+          : error.message,
     }
   }
 

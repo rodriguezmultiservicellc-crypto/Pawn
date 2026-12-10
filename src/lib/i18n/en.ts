@@ -1474,6 +1474,25 @@ export const en = {
       'This item is part of a pending transfer and is locked until the receiving shop accepts or rejects.',
     receiving: {
       // Add by item number (supplier catalog / Quality Gold, Eddy 2026-12-09).
+      // Void a receipt (patches/0220).
+      voidReceipt: {
+        button: 'Void receipt',
+        title: 'Void {number}',
+        help: 'The receipt will owe nothing and its pieces still in stock are removed (entered in error). Only while nothing is paid on it and every piece is still in stock.',
+        reason: 'Reason',
+        confirm: 'Void receipt',
+        cancel: 'Cancel',
+        banner: 'Voided.',
+        bannerHelp: 'It owes nothing; its pieces were removed from stock and cannot be restored.',
+        errors: {
+          invalid: 'This receipt cannot be voided.',
+          reason: 'Type a reason.',
+          paid: 'Something was paid on this receipt: void those payments first.',
+          moved: '{n} piece(s) on this receipt are no longer in stock (sold, held, on layaway…): it cannot be voided.',
+          already: 'This receipt is already voided.',
+          failed: 'Could not void it. Try again.',
+        },
+      },
       byNumber: {
         label: 'Add by item number',
         add: 'Add item',
@@ -1596,7 +1615,7 @@ export const en = {
         colDue: 'Due',
         colPaid: 'Paid',
         colBalance: 'Balance',
-        statuses: { paid: 'Paid', open: 'Open', partial: 'Partly paid', overdue: 'Overdue' },
+        statuses: { paid: 'Paid', open: 'Open', partial: 'Partly paid', overdue: 'Overdue', voided: 'Voided' },
         filters: { all: 'All', unpaid: 'Unpaid', overdue: 'Overdue', paid: 'Paid' },
         title: 'Payment',
         recordPayment: 'Record payment',
@@ -5682,6 +5701,7 @@ export const en = {
       firearm: 'A firearm on the gun log cannot be deleted. Use the gun log.',
     },
     restoreBlocked: {
+      receipt_voided: 'This piece came on a voided receipt: it was never received, so it is not restored.',
       firearm: 'A firearm comes back only through the gun log.',
       merged: 'This customer was merged into another. Their records live on that customer.',
       duplicate:

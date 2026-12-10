@@ -19,7 +19,7 @@ export type ReceiptTerms = (typeof RECEIPT_TERMS)[number]
 /** The net-days choices offered first; any 1-365 may be typed. */
 export const NET_DAY_CHOICES = [15, 30, 60, 90] as const
 
-export type InvoiceStatus = 'paid' | 'open' | 'partial' | 'overdue'
+export type InvoiceStatus = 'paid' | 'open' | 'partial' | 'overdue' | 'voided'
 
 /** A receipt as an invoice to pay (what the pages show). */
 export type InvoiceView = {
@@ -35,6 +35,9 @@ export type InvoiceView = {
   total: number
   paid: number
   item_count: number
+  /** Voided (patches/0220): owes nothing, takes no payment. */
+  voided_at: string | null
+  void_reason: string | null
 }
 
 export type PaymentView = {
@@ -59,17 +62,20 @@ export function dueDateFor(receivedOn: string, terms: ReceiptTerms, netDays: num
   return terms === 'net' && netDays ? addDaysIso(receivedOn, netDays) : receivedOn
 }
 
-/** What is left to pay on an invoice, in dollars (never below 0). */
-export function invoiceBalance(total: number, paid: number): number {
+/** What is left to pay on an invoice, in dollars (never below 0; a voided
+ *  invoice owes nothing, patches/0220). */
+export function invoiceBalance(total: number, paid: number, voided = false): number {
+  if (voided) return 0
   return Math.max(0, cents(total) - cents(paid)) / 100
 }
 
 /** paid · overdue (something left, due date passed in the shop's day) ·
  *  partial (something paid, something left) · open. */
 export function invoiceStatus(
-  inv: { total: number; paid: number; dueOn: string },
+  inv: { total: number; paid: number; dueOn: string; voided?: boolean },
   today: string,
 ): InvoiceStatus {
+  if (inv.voided) return 'voided'
   if (cents(inv.total) - cents(inv.paid) <= 0) return 'paid'
   if (inv.dueOn < today) return 'overdue'
   return cents(inv.paid) > 0 ? 'partial' : 'open'
@@ -85,13 +91,14 @@ export type OwedSummary = {
 /** What is owed and overdue, in all and per vendor, from invoices' totals
  *  and paid_total (cents, so it adds up exactly). */
 export function summarizeOwed(
-  invoices: ReadonlyArray<{ vendorId: string; total: number; paid: number; dueOn: string }>,
+  invoices: ReadonlyArray<{ vendorId: string; total: number; paid: number; dueOn: string; voided?: boolean }>,
   today: string,
 ): { all: OwedSummary; byVendor: Record<string, OwedSummary> } {
   const blank = (): OwedSummary => ({ owed: 0, overdue: 0, openCount: 0, overdueCount: 0 })
   const all = blank()
   const byVendor: Record<string, OwedSummary> = {}
   for (const inv of invoices) {
+    if (inv.voided) continue
     const left = cents(inv.total) - cents(inv.paid)
     if (left <= 0) continue
     const v = (byVendor[inv.vendorId] ??= blank())

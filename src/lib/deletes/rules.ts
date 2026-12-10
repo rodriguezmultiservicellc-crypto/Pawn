@@ -102,7 +102,7 @@ export function inventoryDeleteDbError(message: string): InventoryDeleteBlock | 
   return null
 }
 
-export type RestoreBlock = 'firearm' | 'merged' | 'duplicate'
+export type RestoreBlock = 'firearm' | 'merged' | 'duplicate' | 'receipt_voided'
 
 /** A firearm comes back only through the gun log (rule 43). */
 export function inventoryRestoreBlock(item: { is_firearm: boolean }): RestoreBlock | null {

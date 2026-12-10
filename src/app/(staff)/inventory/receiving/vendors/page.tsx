@@ -12,7 +12,7 @@ export default async function VendorsPage() {
     shopToday(ctx, tenantId),
   ])
   const { byVendor } = summarizeOwed(
-    invoices.map((i) => ({ vendorId: i.vendor_id, total: i.total, paid: i.paid, dueOn: i.due_on })),
+    invoices.map((i) => ({ vendorId: i.vendor_id, total: i.total, paid: i.paid, dueOn: i.due_on, voided: i.voided_at != null })),
     today,
   )
   return <VendorsContent vendors={vendors} owed={byVendor} />

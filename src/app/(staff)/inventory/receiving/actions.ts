@@ -495,3 +495,52 @@ export async function receivingItemByNumberAction(rawStyle: string, vendorId: st
     draft: receivingDraftFromCatalog(r, { supplierName: 'Quality Gold', price: customerPrice(r.cost, Number(qg.markup_pct)), purityOf }),
   }
 }
+
+// ── Void a receipt (patches/0220; Eddy, 2026-12-09) ─────────────────────────
+
+export type VoidReceiptError = 'invalid' | 'reason' | 'paid' | 'moved' | 'already' | 'failed'
+
+/**
+ * inventory_receipt_void(): only while nothing is paid on it and every piece
+ * on it is still in stock; its live pieces are removed (entered in error) and
+ * it owes nothing. 'inventory.receiving' (receivingContext). The reason
+ * follows the shop's "voids need a reason" switch (rule 59).
+ */
+export async function voidReceiptAction(
+  receiptId: string,
+  rawReason: string,
+): Promise<{ ok: true; removed: number } | { ok: false; error: VoidReceiptError; count?: number }> {
+  const { tenantId, userId, admin } = await receivingContext()
+  if (!z.string().uuid().safeParse(receiptId).success) return { ok: false, error: 'invalid' }
+  const reason = voidReasonOrDefault(rawReason, await voidReasonOptionalAt(tenantId))
+  if (!reason) return { ok: false, error: 'reason' }
+
+  const { data, error } = await admin.rpc('inventory_receipt_void', {
+    p_tenant_id: tenantId,
+    p_actor: userId,
+    p_receipt_id: receiptId,
+    p_reason: reason.slice(0, 500),
+  })
+  if (error) {
+    const m = error.message
+    const moved = /receipt_void_items_moved:(\d+)/.exec(m)
+    if (moved) return { ok: false, error: 'moved', count: Number(moved[1]) }
+    if (m.includes('receipt_void_paid')) return { ok: false, error: 'paid' }
+    if (m.includes('receipt_already_voided')) return { ok: false, error: 'already' }
+    console.error('[receiving] void', m)
+    return { ok: false, error: 'failed' }
+  }
+  const d = (data ?? {}) as { receipt_number?: string; pieces_removed?: number; total?: number }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'void',
+    tableName: 'inventory_receipts',
+    recordId: receiptId,
+    changes: { reason, receipt_number: d.receipt_number, pieces_removed: d.pieces_removed, total: d.total },
+  })
+  revalidatePath('/inventory')
+  revalidatePath('/inventory/receiving')
+  revalidatePath(`/inventory/receiving/${receiptId}`)
+  return { ok: true, removed: d.pieces_removed ?? 0 }
+}

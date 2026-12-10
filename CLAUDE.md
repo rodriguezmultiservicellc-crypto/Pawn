@@ -864,6 +864,17 @@ Never kill node processes by image name — always by PID.
       (`from_drawer`, Eddy: ask each time). Only those are drawer cash: the
       `vendorPayments` line of `loadDrawerCash` (rule 24), a void counting
       back on its own day.
+    - **A receipt is voided ONLY by `inventory_receipt_void()`** (patches/0220;
+      Eddy, 2026-12-09 — the cameo RCV-000006): receipt page → Void receipt,
+      `voidReceiptAction`, 'inventory.receiving', reason per rule 59. Refused
+      while anything is paid on it (void the payments first) or a piece on it
+      is no longer in stock (not available / held for an order / a firearm).
+      It soft-deletes its live pieces ('entered_in_error'), sets voided_at /
+      voided_by / void_reason (guard flag `app.receipt_void`), and is then
+      FROZEN: no update, no payment (trigger on vendor_payment_allocations),
+      its pieces never restored (trigger, `restore_blocked:receipt_voided`).
+      Owed math skips it: `invoiceStatus` 'voided', `invoiceBalance(…, voided)`
+      = 0, `summarizeOwed` leaves it out — every caller passes `voided_at`.
 
 39. **No text without the customer's yes; automatic messages stop per
     ticket** (patches/0142-0143; Eddy, 2026-11-30, after the Twilio test

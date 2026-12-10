@@ -59,3 +59,20 @@ describe('allocateOldestFirst', () => {
     expect(allocateOldestFirst(2000, invoices).left).toBe(349.5)
   })
 })
+
+describe('a voided invoice (patches/0220)', () => {
+  it('owes nothing, shows Voided, and is left out of what is owed', async () => {
+    const { invoiceBalance, invoiceStatus, summarizeOwed } = await import('./payables')
+    expect(invoiceBalance(50, 0, true)).toBe(0)
+    expect(invoiceBalance(50, 0)).toBe(50)
+    expect(invoiceStatus({ total: 50, paid: 0, dueOn: '2026-01-01', voided: true }, '2026-12-09')).toBe('voided')
+    const s = summarizeOwed(
+      [
+        { vendorId: 'qg', total: 50, paid: 0, dueOn: '2026-12-09', voided: true },
+        { vendorId: 'qg', total: 30, paid: 0, dueOn: '2026-12-09' },
+      ],
+      '2026-12-10',
+    )
+    expect(s.all).toEqual({ owed: 30, overdue: 30, openCount: 1, overdueCount: 1 })
+  })
+})

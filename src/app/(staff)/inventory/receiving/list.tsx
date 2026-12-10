@@ -136,7 +136,7 @@ export default function ReceivingList({
             </thead>
             <tbody>
               {rows.map((r) => {
-                const balance = invoiceBalance(r.total, r.paid)
+                const balance = invoiceBalance(r.total, r.paid, r.voided_at != null)
                 return (
                   <tr key={r.id} className="border-t border-border hover:bg-background">
                     <td className="px-4 py-2">

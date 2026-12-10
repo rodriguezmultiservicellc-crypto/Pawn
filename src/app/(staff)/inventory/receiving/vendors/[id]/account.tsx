@@ -93,7 +93,7 @@ export default function VendorAccount({
               </thead>
               <tbody>
                 {invoices.map((i) => {
-                  const balance = invoiceBalance(i.total, i.paid)
+                  const balance = invoiceBalance(i.total, i.paid, i.voided_at != null)
                   return (
                     <tr key={i.id} className="border-t border-border">
                       <td className="px-4 py-2">

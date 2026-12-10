@@ -1,10 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { useVoidReasonOptional } from '@/lib/voids/context'
+import { voidReasonReady } from '@/lib/voids/reason'
+import { Footer, Modal } from '@/components/pawn/RecordPaymentDialog'
+import { voidReceiptAction } from '../actions'
 import Link from 'next/link'
 import { ArrowLeft } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
-import { LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
+import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import {
   ChangeTermsDialog,
   InvoiceStatusBadge,
@@ -78,7 +83,8 @@ export default function ReceiptView({
   const tp = tr.pay
   const termsText = useTermsText()
   const [dialog, setDialog] = useState<'pay' | 'terms' | null>(null)
-  const balance = invoiceBalance(invoice.total, invoice.paid)
+  const voided = invoice.voided_at != null
+  const balance = invoiceBalance(invoice.total, invoice.paid, voided)
   const categories = inventoryCategoryOptions(t.inventory)
   const metals = inventoryMetalOptions(t.inventory)
   const ids = groups.flatMap((g) => g.items.map((i) => i.id))
@@ -132,8 +138,19 @@ export default function ReceiptView({
           </h1>
           {receipt.notes ? <p className="mt-1 max-w-3xl text-sm text-text-secondary">{receipt.notes}</p> : null}
         </div>
-        {!justReceived && ids.length > 0 ? <div className="flex flex-wrap items-center gap-2">{printButtons}</div> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {!justReceived && !voided && ids.length > 0 ? printButtons : null}
+          {/* Void (patches/0220): only while nothing is paid on it. */}
+          {!voided && invoice.paid === 0 ? <VoidReceiptButton receiptId={invoice.id} receiptNumber={receipt.receipt_number} /> : null}
+        </div>
       </header>
+
+      {voided ? (
+        <div className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-foreground">
+          <span className="font-semibold text-danger">{tr.voidReceipt.banner}</span> {invoice.void_reason}
+          <span className="block text-text-secondary">{tr.voidReceipt.bannerHelp}</span>
+        </div>
+      ) : null}
 
       <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4 text-sm sm:grid-cols-5">
         <div>
@@ -166,9 +183,11 @@ export default function ReceiptView({
             <InvoiceStatusBadge invoice={invoice} today={today} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => setDialog('terms')} className={`${OUTLINE_BTN} h-9 px-3`}>
-              {tp.changeTerms}
-            </button>
+            {!voided ? (
+              <button type="button" onClick={() => setDialog('terms')} className={`${OUTLINE_BTN} h-9 px-3`}>
+                {tp.changeTerms}
+              </button>
+            ) : null}
             {balance > 0 ? (
               <button type="button" onClick={() => setDialog('pay')} className={`${PRIMARY_BTN} h-9 px-3`}>
                 {tp.recordPayment}
@@ -262,5 +281,71 @@ export default function ReceiptView({
         </section>
       ))}
     </div>
+  )
+}
+
+/** Void this receipt (patches/0220): asks for a reason (optional when the
+ *  shop allows it, rule 59); the database refuses one with a payment or a
+ *  piece that is no longer in stock. */
+function VoidReceiptButton({ receiptId, receiptNumber }: { receiptId: string; receiptNumber: string }) {
+  const { t } = useI18n()
+  const tv = t.inventory.receiving.voidReceipt
+  const router = useRouter()
+  const reasonOptional = useVoidReasonOptional()
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [pending, start] = useTransition()
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(true)
+          setReason('')
+          setError(null)
+        }}
+        className={`${OUTLINE_BTN} h-11 text-danger`}
+      >
+        {tv.button}
+      </button>
+      {open ? (
+        <Modal title={tv.title.replace('{number}', receiptNumber)} onClose={() => setOpen(false)}>
+          <p className="mb-3 text-sm text-text-secondary">{tv.help}</p>
+          <label className="block">
+            <span className={`block ${LABEL}`}>
+              {tv.reason}
+              {reasonOptional ? ` ${t.common.reasonOptional}` : ''}
+            </span>
+            <input autoFocus value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} className={`${INPUT} mt-1`} />
+          </label>
+          {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+          <Footer>
+            <button type="button" onClick={() => setOpen(false)} className={OUTLINE_BTN}>
+              {tv.cancel}
+            </button>
+            <button
+              type="button"
+              disabled={pending || !voidReasonReady(reason, reasonOptional, 1)}
+              onClick={() =>
+                start(async () => {
+                  const r = await voidReceiptAction(receiptId, reason)
+                  if (!r.ok) {
+                    setError(r.error === 'moved' ? tv.errors.moved.replace('{n}', String(r.count ?? 0)) : tv.errors[r.error])
+                    return
+                  }
+                  setOpen(false)
+                  router.refresh()
+                })
+              }
+              className={`${PRIMARY_BTN} h-11`}
+            >
+              {tv.confirm}
+            </button>
+          </Footer>
+        </Modal>
+      ) : null}
+    </>
   )
 }

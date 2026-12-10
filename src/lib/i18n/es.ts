@@ -1468,6 +1468,25 @@ export const es: Dictionary = {
       'Este artículo es parte de una transferencia pendiente y está bloqueado hasta que la tienda receptora lo acepte o rechace.',
     receiving: {
       // Agregar por número de artículo (catálogo de proveedor / Quality Gold, Eddy 2026-12-09).
+      // Anular una recepción (patches/0220).
+      voidReceipt: {
+        button: 'Anular recepción',
+        title: 'Anular {number}',
+        help: 'La recepción no deberá nada y sus piezas aún en existencia se quitan (ingresadas por error). Solo si no hay nada pagado y todas las piezas siguen en existencia.',
+        reason: 'Motivo',
+        confirm: 'Anular recepción',
+        cancel: 'Cancelar',
+        banner: 'Anulada.',
+        bannerHelp: 'No debe nada; sus piezas se quitaron de la existencia y no se pueden restaurar.',
+        errors: {
+          invalid: 'Esta recepción no se puede anular.',
+          reason: 'Escriba un motivo.',
+          paid: 'Hay pagos en esta recepción: anule esos pagos primero.',
+          moved: '{n} pieza(s) de esta recepción ya no están en existencia (vendidas, apartadas…): no se puede anular.',
+          already: 'Esta recepción ya está anulada.',
+          failed: 'No se pudo anular. Intente de nuevo.',
+        },
+      },
       byNumber: {
         label: 'Agregar por número de artículo',
         add: 'Agregar artículo',
@@ -1590,7 +1609,7 @@ export const es: Dictionary = {
         colDue: 'Vence',
         colPaid: 'Pagado',
         colBalance: 'Saldo',
-        statuses: { paid: 'Pagada', open: 'Abierta', partial: 'Pago parcial', overdue: 'Vencida' },
+        statuses: { paid: 'Pagada', open: 'Abierta', partial: 'Pago parcial', overdue: 'Vencida', voided: 'Anulada' },
         filters: { all: 'Todas', unpaid: 'Sin pagar', overdue: 'Vencidas', paid: 'Pagadas' },
         title: 'Pago',
         recordPayment: 'Registrar pago',
@@ -5680,6 +5699,7 @@ export const es: Dictionary = {
       firearm: 'Un arma de fuego en el libro de armas no se puede eliminar. Usa el libro de armas.',
     },
     restoreBlocked: {
+      receipt_voided: 'Esta pieza vino en una recepción anulada: nunca se recibió, así que no se restaura.',
       firearm: 'Un arma de fuego solo vuelve por el libro de armas.',
       merged: 'Este cliente se fusionó con otro. Sus registros están en ese cliente.',
       duplicate:

@@ -19,13 +19,13 @@ export default async function ReceivingPage(props: { searchParams: Promise<{ ven
     shopToday(ctx, tenantId),
   ])
   const owed = summarizeOwed(
-    invoices.map((i) => ({ vendorId: i.vendor_id, total: i.total, paid: i.paid, dueOn: i.due_on })),
+    invoices.map((i) => ({ vendorId: i.vendor_id, total: i.total, paid: i.paid, dueOn: i.due_on, voided: i.voided_at != null })),
     today,
   ).all
   const rows = invoices.filter((i) => {
     if (statusFilter === 'all') return true
-    const s = invoiceStatus({ total: i.total, paid: i.paid, dueOn: i.due_on }, today)
-    return statusFilter === 'paid' ? s === 'paid' : statusFilter === 'overdue' ? s === 'overdue' : s !== 'paid'
+    const s = invoiceStatus({ total: i.total, paid: i.paid, dueOn: i.due_on, voided: i.voided_at != null }, today)
+    return statusFilter === 'paid' ? s === 'paid' : statusFilter === 'overdue' ? s === 'overdue' : s !== 'paid' && s !== 'voided'
   })
 
   return (

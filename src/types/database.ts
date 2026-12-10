@@ -4085,6 +4085,9 @@ export type Database = {
           terms: string
           total_cost: number
           vendor_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
         }
         ComputedFields: never
         Insert: {
@@ -4104,6 +4107,9 @@ export type Database = {
           terms?: string
           total_cost: number
           vendor_id: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
         }
         Update: {
           created_at?: string
@@ -4122,6 +4128,9 @@ export type Database = {
           terms?: string
           total_cost?: number
           vendor_id?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
         }
         Relationships: [
           {
@@ -12210,6 +12219,15 @@ export type Database = {
       inventory_receipt_create: {
         Args: { p_actor: string; p_receipt: Json; p_tenant_id: string }
         Returns: string
+      }
+      inventory_receipt_void: {
+        Args: {
+          p_actor: string
+          p_reason: string
+          p_receipt_id: string
+          p_tenant_id: string
+        }
+        Returns: Json
       }
       jurisdiction_max_rate: {
         Args: { p_code: string; p_principal: number }
