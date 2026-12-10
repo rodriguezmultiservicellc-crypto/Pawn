@@ -62,7 +62,7 @@ OPERATION IN FLIGHT: none
 
   Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~13:00), items 916-930.
   Context budget: high (start fresh).
-  Last worked on: item detail page redesign (two columns, pinned Save).
+  Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New.
 
   WHAT SESSION 107 SHIPPED (all pushed, migrations 0217-0220 APPLIED):
     Supplier catalog (Quality Gold; rule 60): catalog apart from inventory,
