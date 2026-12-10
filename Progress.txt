@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~09:50), items 916-925.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~10:30), items 916-926.
   Context budget: high (start fresh).
   Last worked on: item detail page redesign (two columns, pinned Save).
 
@@ -75,7 +75,9 @@ OPERATION IN FLIGHT: none
     margin line, below-melt notice, drag photos (reorderInventoryPhotosAction).
     Then: grams <-> dwt fill each other (ccd5088); online store description
     (patches/0221 APPLIED, own tab on the item page, store page only;
-    99f1049). main == feature/sol-pawn-brief (Eddy: "merge to main").
+    99f1049). Inventory list "Qty available" (9e969c3). main ==
+    feature/sol-pawn-brief (Eddy: "merge to main"). Eddy confirmed live:
+    online description works; RCV-000006 voided + cameo re-received.
 
   ACTIVE FILE(S) (107):
     - src/app/(staff)/inventory/[id]/{content.tsx,actions.ts}
@@ -1712,19 +1714,28 @@ sessions are there.)
        description + JSON-LD description from it. PUBLIC_CATALOG_ONLINE_
        COLUMNS (allowlist test). scripts/db-types.mjs moved to Supabase CLI
        v3 (--lang=typescript --remote=<ref> --yes; npx had pulled 3.6.0).
-       NOT tried: a saved description seen on the store. Commit 99f1049.
+       Eddy: "the online description is working". Commit 99f1049.
+
+  926. INVENTORY LIST: QTY AVAILABLE
+       Eddy (after voiding RCV-000006 and re-receiving the cameo): show the
+       qty available. Every piece stays its own row; the column counts the
+       shop's AVAILABLE pieces of the same item: same brand + model when
+       the piece has a model, else same description (case / spaces
+       ignored) - src/lib/inventory/qty-available.ts (tested). Page reads
+       them per page (.in model / description, 100 a chunk, allRows,
+       deduped by id). Smoke on Eddy's Jewelers: the two clone bracelets
+       show 2. Offered, no answer: one row per item instead. Commit 9e969c3.
 
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    SESSION 107 FIRST - Eddy saves an item on the new detail page and drags
-    a photo; voids RCV-000006 then receives the cameo again by item number
-    (pictures should land on the piece); tries Add to inventory from the
+    SESSION 107 FIRST - Eddy drags a photo on the item page (saving and
+    the receipt void + re-receive are DONE live); tries Add to inventory from the
     supplier catalog; maps Quality Gold's file when it arrives (column
-    layout unknown). Also: write an online description on the cameo,
-    save, open its store page ("About this piece").
+    layout unknown). Ask whether the inventory list should group one
+    row per item (offered with Qty available).
     SESSION 106 (items 906-915) - Eddy tries live: a return of a
     Lightspeed history sale on one he can spare (cash out, nothing restocks;
     do NOT also return it in Lightspeed); a cash walk-in return from New
