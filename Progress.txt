@@ -1703,10 +1703,8 @@ PENDING — NEXT UP
     a photo; voids RCV-000006 then receives the cameo again by item number
     (pictures should land on the piece); tries Add to inventory from the
     supplier catalog; maps Quality Gold's file when it arrives (column
-    layout unknown). The QG brief path question below is answered (read).
-    SESSION 106 (items 906-915) - Eddy sends the path of - Eddy sends the path of
-    quality-gold-catalog-import-brief.md (not found under C:\Users\rodri,
-    C:\ClaudeMemory, C:\tmp) and we read it. Eddy tries live: a return of a
+    layout unknown).
+    SESSION 106 (items 906-915) - Eddy tries live: a return of a
     Lightspeed history sale on one he can spare (cash out, nothing restocks;
     do NOT also return it in Lightspeed); a cash walk-in return from New
     sale > Return (Recent sales, item search in EN/ES, a date range, Show
