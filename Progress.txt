@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~09:30), items 916-923.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~09:50), items 916-925.
   Context budget: high (start fresh).
   Last worked on: item detail page redesign (two columns, pinned Save).
 
@@ -73,6 +73,9 @@ OPERATION IN FLIGHT: none
     two columns, header pinned by script (CSS sticky fails: <main> has
     overflow-x-auto), one Cost field saving cost_basis + acquired_cost,
     margin line, below-melt notice, drag photos (reorderInventoryPhotosAction).
+    Then: grams <-> dwt fill each other (ccd5088); online store description
+    (patches/0221 APPLIED, own tab on the item page, store page only;
+    99f1049). main == feature/sol-pawn-brief (Eddy: "merge to main").
 
   ACTIVE FILE(S) (107):
     - src/app/(staff)/inventory/[id]/{content.tsx,actions.ts}
@@ -1692,7 +1695,24 @@ sessions are there.)
        photo_reorder). Smoke step "item detail layout" (SMOKE_ITEM_ID,
        SMOKE_TENANT_ID): RNG-WG-003381 margin $50.00 · 50%, below melt
        $204.57, Save pinned, phone width - clean. New item form unchanged.
-       Commit 654f058.
+       Commit 654f058. Eddy: "merge to main" -> main fast-forwarded.
+
+  924. GRAMS AND DWT FILL EACH OTHER
+       linkedWeight() in src/lib/bench/weight.ts (tested): typing one fills
+       the other, 1 dwt = 1.55517384 g, 4 dp; a piece saved with grams
+       only opens with its dwt worked out. Item page + New item.
+       Commit ccd5088.
+
+  925. ONLINE STORE DESCRIPTION (patches/0221 APPLIED)
+       inventory_items.online_description (<= 5,000, CHECK), appended to
+       public_catalog_items. Item page: Description card tabs Details |
+       Online store (both panels mounted; an empty required field on the
+       hidden Details tab flips back via onInvalidCapture + flushSync).
+       Store item page: "About this piece" (whitespace-pre-line), meta
+       description + JSON-LD description from it. PUBLIC_CATALOG_ONLINE_
+       COLUMNS (allowlist test). scripts/db-types.mjs moved to Supabase CLI
+       v3 (--lang=typescript --remote=<ref> --yes; npx had pulled 3.6.0).
+       NOT tried: a saved description seen on the store. Commit 99f1049.
 
 ================================================================================
 PENDING — NEXT UP
@@ -1703,7 +1723,8 @@ PENDING — NEXT UP
     a photo; voids RCV-000006 then receives the cameo again by item number
     (pictures should land on the piece); tries Add to inventory from the
     supplier catalog; maps Quality Gold's file when it arrives (column
-    layout unknown).
+    layout unknown). Also: write an online description on the cameo,
+    save, open its store page ("About this piece").
     SESSION 106 (items 906-915) - Eddy tries live: a return of a
     Lightspeed history sale on one he can spare (cash out, nothing restocks;
     do NOT also return it in Lightspeed); a cash walk-in return from New
