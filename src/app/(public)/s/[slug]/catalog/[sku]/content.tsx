@@ -172,6 +172,16 @@ export default function CatalogItemContent({
               {dict.specs.sku}: {item.sku}
             </p>
 
+            {/* The shop's own text for shoppers (patches/0221): store only. */}
+            {item.online_description ? (
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">{dict.aboutThisPiece}</p>
+                <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+                  {item.online_description}
+                </p>
+              </div>
+            ) : null}
+
             {/* Spec table */}
             <SpecTable item={item} dict={dict} />
 

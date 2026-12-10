@@ -152,6 +152,7 @@ type ItemRecord = {
   status: InventoryStatus
   notes: string | null
   staff_memo: string | null
+  online_description: string | null
   tags: string[] | null
   tiktok_url: string | null
   instagram_url: string | null
@@ -235,6 +236,7 @@ function echoToInventoryFieldValues(
     status: ((echo.status || fallback.status) as InventoryStatus),
     notes: s('notes'),
     staff_memo: s('staff_memo'),
+    online_description: s('online_description'),
     tags:
       typeof echo.tags === 'string' && echo.tags.trim() !== ''
         ? echo.tags.split(',').map((t) => t.trim()).filter(Boolean)
@@ -340,6 +342,7 @@ export default function InventoryDetail({
     status: item.status,
     notes: item.notes,
     staff_memo: item.staff_memo,
+    online_description: item.online_description,
     tags: item.tags ?? [],
     tiktok_url: item.tiktok_url,
     instagram_url: item.instagram_url,

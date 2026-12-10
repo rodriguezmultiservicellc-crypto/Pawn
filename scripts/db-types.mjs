@@ -74,7 +74,9 @@ console.log(`[db:types] generating types for project ${projectId}…`)
 
 const result = spawnSync(
   'npx',
-  ['supabase', 'gen', 'types', 'typescript', '--project-id', projectId],
+  // CLI v3 (2026-12-10): --remote=<ref>, and --yes for its target prompt
+  // (read-only: generating types changes nothing on the project).
+  ['supabase', 'gen', 'types', '--lang=typescript', `--remote=${projectId}`, '--yes'],
   {
     encoding: 'utf8',
     env: { ...process.env, SUPABASE_ACCESS_TOKEN: accessToken },
@@ -90,6 +92,7 @@ if (result.error) {
 if (result.status !== 0) {
   console.error('[db:types] supabase CLI exited with code', result.status)
   if (result.stderr) console.error(result.stderr.toString())
+  if (result.stdout) console.error(result.stdout.toString().slice(-800))
   process.exit(1)
 }
 

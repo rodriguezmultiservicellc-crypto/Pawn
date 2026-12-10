@@ -67,6 +67,7 @@ export default async function PublicCatalogItemPage({
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: item.description,
+    ...(item.online_description ? { description: item.online_description } : {}),
     sku: item.sku,
     url,
     ...(photos.length ? { image: photos.slice(0, 10).map((p) => imageUrl(base, p.id)) } : {}),
@@ -121,8 +122,9 @@ export async function generateMetadata({
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   })}`
-  const description =
-    item.brand && item.model
+  const description = item.online_description
+    ? item.online_description.replace(/\s+/g, ' ').slice(0, 160)
+    : item.brand && item.model
       ? `${item.brand} ${item.model} · ${priceStr}`
       : item.metal && item.karat && item.weight_grams != null
       ? `${item.karat} ${item.metal} · ${item.weight_grams}g · ${priceStr}`

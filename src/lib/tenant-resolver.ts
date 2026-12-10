@@ -278,6 +278,9 @@ export const PUBLIC_CATALOG_COLUMNS =
 /** Read on the item page only (patches/0168): the shop's own public posts. */
 export const PUBLIC_CATALOG_SOCIAL_COLUMNS = 'tiktok_url, instagram_url'
 
+/** Read on the item page only (patches/0221): the shop's text for shoppers. */
+export const PUBLIC_CATALOG_ONLINE_COLUMNS = 'online_description'
+
 /**
  * Escape `%`, `_`, and `\` for use in a Postgres ILIKE pattern. The
  * caller wraps the result in `%...%`. Same shape as the staff inventory
@@ -409,6 +412,8 @@ export type PublicCatalogItem = {
   /** The shop's TikTok / Instagram post of this piece (patches/0167-0168). */
   tiktok_url?: string | null
   instagram_url?: string | null
+  /** The shop's own text for the store page (patches/0221). */
+  online_description?: string | null
 }
 
 export type PublicCatalogListItem = PublicCatalogItem & {
@@ -540,7 +545,7 @@ export async function fetchPublicCatalogItem(args: {
 
   const { data: rawRow } = await supabase
     .from('public_catalog_items')
-    .select(`${PUBLIC_CATALOG_COLUMNS}, ${PUBLIC_CATALOG_SOCIAL_COLUMNS}` as const)
+    .select(`${PUBLIC_CATALOG_COLUMNS}, ${PUBLIC_CATALOG_SOCIAL_COLUMNS}, ${PUBLIC_CATALOG_ONLINE_COLUMNS}` as const)
     .eq('tenant_id', args.tenantId)
     .eq('sku', args.sku)
     .maybeSingle()
@@ -617,6 +622,7 @@ export async function fetchPublicCatalogItem(args: {
     tiktok_url: rawRow?.tiktok_url && socialLinkHost(rawRow.tiktok_url, 'tiktok.com') ? rawRow.tiktok_url : null,
     instagram_url:
       rawRow?.instagram_url && socialLinkHost(rawRow.instagram_url, 'instagram.com') ? rawRow.instagram_url : null,
+    online_description: rawRow?.online_description?.trim() || null,
   }
 }
 

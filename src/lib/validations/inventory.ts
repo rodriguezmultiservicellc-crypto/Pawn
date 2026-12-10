@@ -245,6 +245,12 @@ const inventoryItemBaseSchema = z.object({
   notes: optionalTrimmedString,
   staff_memo: optionalTrimmedString,
   tags: tagsSchema,
+  /** patches/0221 — shown on the online store only. Line breaks kept. */
+  online_description: z
+    .preprocess(
+      (v) => (typeof v === 'string' ? (v.trim() === '' ? null : v.trim()) : v),
+      z.string().max(5000, 'too_long').nullable().optional(),
+    ),
 
   // patches/0167 — the post / video showing this piece.
   tiktok_url: optionalSocialLink('tiktok.com'),

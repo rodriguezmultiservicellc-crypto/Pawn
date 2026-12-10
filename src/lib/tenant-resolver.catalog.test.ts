@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   PUBLIC_CATALOG_COLUMNS,
+  PUBLIC_CATALOG_ONLINE_COLUMNS,
   PUBLIC_CATALOG_SOCIAL_COLUMNS,
   catalogSearchLiteral,
   escapeIlikeLiteral,
@@ -38,6 +39,10 @@ describe('PUBLIC_CATALOG_COLUMNS', () => {
 
   it('the item page adds only the two social links', () => {
     expect(PUBLIC_CATALOG_SOCIAL_COLUMNS.split(',').map((c) => c.trim())).toEqual(['tiktok_url', 'instagram_url'])
+  })
+
+  it('the item page adds only the online description (patches/0221)', () => {
+    expect(PUBLIC_CATALOG_ONLINE_COLUMNS.split(',').map((c) => c.trim())).toEqual(['online_description'])
   })
 
   it('includes the columns the catalog renders', () => {

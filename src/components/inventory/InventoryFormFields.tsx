@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Sparkle, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { CommissionField } from '@/components/consignment/CommissionField'
@@ -82,6 +83,8 @@ export type InventoryFieldValues = {
   status: InventoryStatus
   notes: string | null
   staff_memo: string | null
+  /** patches/0221 — shown on the online store only. */
+  online_description: string | null
   tags: string[]
   /** patches/0167 */
   tiktok_url: string | null
@@ -125,6 +128,7 @@ export function emptyInventoryItem(): InventoryFieldValues {
     status: 'available',
     notes: null,
     staff_memo: null,
+    online_description: null,
     tags: [],
     tiktok_url: null,
     instagram_url: null,
@@ -227,6 +231,9 @@ export function InventoryFormFields({
   // and the item page can show the margin / below-melt lines as they change.
   const [costBasis, setCostBasis] = useState(v.cost_basis)
   const [listPrice, setListPrice] = useState(v.list_price ?? '')
+  // Description card tabs (item page): the piece's details | its online text.
+  const [descTab, setDescTab] = useState<'details' | 'online'>('details')
+  const [onlineDesc, setOnlineDesc] = useState(v.online_description ?? '')
   const costNum = parseFloat(costBasis)
   const suggested =
     Number.isFinite(costNum) && costNum > 0 ? priceFromCost(costNum, targetMarginPct) : null
@@ -706,8 +713,68 @@ export function InventoryFormFields({
           {/* Left column: takes the spare width; the rail wraps below it. */}
           <div className="min-w-0 flex-[999_1_560px] space-y-5">
             {detail.photos}
-            <Section label={t.inventory.sectionDescription}>
-              <div className={DETAIL_GRID}>
+            <Section
+              label={t.inventory.sectionDescription}
+              tabs={
+                <div role="tablist" className="flex gap-1 rounded-xl border border-border bg-background p-1">
+                  {(['details', 'online'] as const).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      role="tab"
+                      id={`desc-tab-${k}`}
+                      aria-selected={descTab === k}
+                      aria-controls={`desc-panel-${k}`}
+                      onClick={() => setDescTab(k)}
+                      className={`min-h-9 rounded-lg px-3 text-sm font-semibold ${
+                        descTab === k ? 'bg-card text-foreground shadow-sm' : 'text-muted hover:text-foreground'
+                      }`}
+                    >
+                      {k === 'details' ? d.tabDetails : d.tabOnline}
+                    </button>
+                  ))}
+                </div>
+              }
+            >
+              {/* Both panels stay mounted: a hidden one still saves. A required
+                  field left empty while the Online tab is open brings Details
+                  back before the browser points at it. */}
+              <div
+                id="desc-panel-online"
+                role="tabpanel"
+                aria-labelledby="desc-tab-online"
+                hidden={descTab !== 'online'}
+              >
+                <label className="block space-y-1">
+                  <span className="flex items-baseline justify-between gap-2 text-xs font-semibold text-text-secondary">
+                    {d.onlineDescription}
+                    <span className="font-mono font-normal text-muted">{onlineDesc.length} / 5000</span>
+                  </span>
+                  <textarea
+                    name="online_description"
+                    rows={8}
+                    maxLength={5000}
+                    value={onlineDesc}
+                    onChange={(e) => setOnlineDesc(e.target.value)}
+                    placeholder={d.onlineDescriptionPlaceholder}
+                    className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue"
+                  />
+                  <span className="block text-xs text-muted">{d.onlineDescriptionHelp}</span>
+                  {fieldError?.('online_description') ? (
+                    <span className="block text-xs text-danger">{d.onlineDescriptionTooLong}</span>
+                  ) : null}
+                </label>
+              </div>
+              <div
+                id="desc-panel-details"
+                role="tabpanel"
+                aria-labelledby="desc-tab-details"
+                hidden={descTab !== 'details'}
+                onInvalidCapture={() => {
+                  if (descTab !== 'details') flushSync(() => setDescTab('details'))
+                }}
+                className={DETAIL_GRID}
+              >
                 {descriptionEl}
                 {categoryEl}
                 {conditionEl}
@@ -892,11 +959,14 @@ export function InventoryFormFields({
 function Section({
   label,
   note,
+  tabs,
   children,
 }: {
   label: string
   /** Small text at the right of the card's title (detail layout). */
   note?: string
+  /** Tab buttons at the right of the card's title (detail layout). */
+  tabs?: React.ReactNode
   children: React.ReactNode
 }) {
   const look = useContext(LookContext)
@@ -906,6 +976,7 @@ function Section({
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-[15px] font-bold text-foreground">{label}</h2>
           {note ? <span className="text-xs text-muted">{note}</span> : null}
+          {tabs}
         </div>
         {children}
       </section>

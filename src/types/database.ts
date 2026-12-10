@@ -3783,6 +3783,7 @@ export type Database = {
           metal: Database["public"]["Enums"]["metal_type"] | null
           model: string | null
           notes: string | null
+          online_description: string | null
           receipt_id: string | null
           receipt_line_id: string | null
           released_from_hold_at: string | null
@@ -3850,6 +3851,7 @@ export type Database = {
           metal?: Database["public"]["Enums"]["metal_type"] | null
           model?: string | null
           notes?: string | null
+          online_description?: string | null
           receipt_id?: string | null
           receipt_line_id?: string | null
           released_from_hold_at?: string | null
@@ -3916,6 +3918,7 @@ export type Database = {
           metal?: Database["public"]["Enums"]["metal_type"] | null
           model?: string | null
           notes?: string | null
+          online_description?: string | null
           receipt_id?: string | null
           receipt_line_id?: string | null
           released_from_hold_at?: string | null
@@ -11738,6 +11741,7 @@ export type Database = {
           list_price: number | null
           metal: Database["public"]["Enums"]["metal_type"] | null
           model: string | null
+          online_description: string | null
           serial_number: string | null
           sku: string | null
           tenant_id: string | null
