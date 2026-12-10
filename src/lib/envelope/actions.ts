@@ -6,8 +6,9 @@ import { requireAnyPermission } from '@/lib/supabase/guards'
 import { QUICK_INTAKE_KEYS } from '@/lib/permissions/catalog'
 
 /**
- * The next envelope number of the ACTIVE shop (patches/0188): four digits,
- * one counter for repairs and layaways, never one already on an open repair
+ * The next envelope number of the ACTIVE shop (patches/0188, 0227): it
+ * continues the highest number on file (at least four digits), one counter
+ * for repairs and layaways, never one already on an open repair
  * or an active layaway. Asked for by the envelope popup when the clerk has no
  * envelope number; a number handed out and never saved is simply skipped.
  */

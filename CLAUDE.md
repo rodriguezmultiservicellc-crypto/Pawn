@@ -1158,8 +1158,13 @@ Never kill node processes by image name — always by PID.
       `envelope_required`) and the page editors refuse clearing it.
       Generated numbers come ONLY from `envelope_number_next()` (via
       `nextEnvelopeNumberAction`): ONE counter for both (`tenant_counters`
-      'envelope'), always four digits 0001-9999 then back to 0001, skipping a
-      number on an open repair or an active layaway (typed "42" blocks 0042).
+      'envelope'). It CONTINUES the shop's own numbers (patches/0227; Eddy,
+      2026-12-10: typed 41133, got 2): one more than the higher of the counter
+      and the highest whole number (≤ 8 digits) ever on a repair ticket,
+      layaway or repair draft (`envelope_number_highest`), never wrapping, at
+      least four digits (0002), skipping a number on an open repair, an
+      active layaway or a repair draft (typed "42" blocks 0042). Never `lpad`
+      a number that may be longer than its width — Postgres CUTS it.
       A new layaway's number is written by `setNewLayawayEnvelope`
       (`src/lib/envelope/save.ts`). Edited on the ticket / layaway page with
       `EnvelopeNumberEditor` (audited); shown and searched on the Repair and
