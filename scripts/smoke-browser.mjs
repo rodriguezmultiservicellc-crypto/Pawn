@@ -274,6 +274,16 @@ const ROUTES = [
     }
     await page.keyboard.press('Escape')
   }],
+  // Employee page (Eddy, 2026-12-10): Team → Edit opens the person's page
+  // with their sign-in and PIN. Read-only: nothing is saved.
+  ['employee page', '/team', async (page) => {
+    await page.getByRole('link', { name: 'Edit', exact: true }).first().click()
+    await page.waitForURL(/\/team\/[0-9a-f-]{36}$/)
+    await page.getByRole('heading', { name: 'Sign-in and PIN' }).waitFor({ timeout: 15000 })
+    await page.getByRole('button', { name: 'Set PIN' }).waitFor()
+    await page.getByRole('heading', { name: 'Role' }).waitFor()
+    await page.screenshot({ path: resolve(OUT_DIR, 'employee-page.png') })
+  }],
   // Customer alerts (patches/0222): the Alerts section and its add form open.
   // Read-only: the form is cancelled, nothing is saved.
   ['customer alerts panel', ids.customer && `/customers/${ids.customer}`, async (page) => {

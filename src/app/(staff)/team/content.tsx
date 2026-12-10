@@ -24,32 +24,13 @@ import type { PermissionKey } from '@/lib/permissions/catalog'
 import type { ShopRoleView } from '@/lib/permissions/roles-server'
 import { PermissionTree } from '@/components/permissions/PermissionTree'
 import { Footer, Modal } from '@/components/pos/Modal'
-import { CounterPinSwitch, MemberLoginDialog } from '@/components/team/LoginDialogs'
+import { CounterPinSwitch } from '@/components/team/LoginDialogs'
+import Link from 'next/link'
+import type { TeamMemberRow } from '@/lib/team/members'
 import { shortDate } from '@/lib/format/money'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
-export type TeamMemberRow = {
-  id: string
-  userId: string
-  email: string | null
-  fullName: string | null
-  role: TenantRole
-  /** owner / chain_admin, base:<role> or shop:<uuid> (patches/0191). */
-  roleChoice: string
-  /** Powers given to this person on top of their role. */
-  extras: PermissionKey[]
-  isActive: boolean
-  lastSignInAt: string | null
-  memberSince: string
-  isYou: boolean
-  /** Sign-in (patches/0195). */
-  username: string | null
-  /** No real email: signs in with the username only. */
-  usernameOnly: boolean
-  /** Also a member of another shop: the owner never edits their username / password. */
-  otherShops: boolean
-  hasPin: boolean
-}
+export type { TeamMemberRow }
 
 const STAFF_ROLES: StaffRole[] = [
   'owner',
@@ -458,7 +439,6 @@ function MemberRow({
   const { t } = useI18n()
   const tp = t.permissions
   const [accessOpen, setAccessOpen] = useState(false)
-  const [loginOpen, setLoginOpen] = useState(false)
   const tl = t.logins
   const shopRole = roles.find((r) => r.choice === member.roleChoice) ?? null
   const roleLabel = shopRole ? (shopRole.name ?? tp.baseRoles[shopRole.base]) : ROLE_LABELS[member.role]
@@ -466,14 +446,14 @@ function MemberRow({
     <tr className={member.isActive ? '' : 'bg-background/30 text-muted'}>
       <td className="px-3 py-2">
         <div className="flex flex-col">
-          <span className="text-sm font-medium text-foreground">
-            {member.fullName ?? '—'}
+          <Link href={`/team/${member.userId}`} className="text-sm font-medium text-blue hover:underline">
+            {member.fullName ?? member.username ?? member.email ?? '—'}
             {member.isYou ? (
               <span className="ml-2 rounded-full bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted">
                 you
               </span>
             ) : null}
-          </span>
+          </Link>
           <span className="font-mono text-[11px] text-muted">
             {member.usernameOnly ? tl.usernameOnly : (member.email ?? '(no email)')}
           </span>
@@ -481,25 +461,11 @@ function MemberRow({
             {member.username ? <span className="font-mono text-foreground">@{member.username}</span> : null}
             {member.hasPin ? <span className="rounded-full bg-background px-1.5 py-0.5 font-semibold">{tl.hasPin}</span> : null}
             {canManage && member.isActive ? (
-              <button type="button" onClick={() => setLoginOpen(true)} className="font-semibold text-blue hover:underline">
-                {tl.signIn}
-              </button>
+              <Link href={`/team/${member.userId}`} className="font-semibold text-blue hover:underline">
+                {tl.editEmployee}
+              </Link>
             ) : null}
           </span>
-          {loginOpen ? (
-            <MemberLoginDialog
-              member={{
-                userId: member.userId,
-                name: member.fullName ?? member.username ?? member.email ?? '—',
-                username: member.username,
-                hasPin: member.hasPin,
-                usernameOnly: member.usernameOnly,
-                otherShops: member.otherShops,
-                isYou: member.isYou,
-              }}
-              onClose={() => setLoginOpen(false)}
-            />
-          ) : null}
         </div>
       </td>
       <td className="px-3 py-2">
@@ -547,7 +513,7 @@ function MemberRow({
   )
 }
 
-function RoleSelector({ member, roles }: { member: TeamMemberRow; roles: ShopRoleView[] }) {
+export function RoleSelector({ member, roles }: { member: TeamMemberRow; roles: ShopRoleView[] }) {
   const [state, formAction, pending] = useActionState<
     ChangeRoleState,
     FormData
@@ -579,7 +545,7 @@ function RoleSelector({ member, roles }: { member: TeamMemberRow; roles: ShopRol
   )
 }
 
-function ToggleActiveButton({ member }: { member: TeamMemberRow }) {
+export function ToggleActiveButton({ member }: { member: TeamMemberRow }) {
   const [state, formAction, pending] = useActionState<
     { ok?: boolean; error?: string },
     FormData
@@ -665,7 +631,7 @@ function RoleOptions({ roles }: { roles: ShopRoleView[] }) {
  * "What they can do": their role's powers (ticked, greyed) and the extras
  * given to this one person (patches/0191).
  */
-function MemberAccessDialog({ member, role, onClose }: { member: TeamMemberRow; role: ShopRoleView; onClose: () => void }) {
+export function MemberAccessDialog({ member, role, onClose }: { member: TeamMemberRow; role: ShopRoleView; onClose: () => void }) {
   const { t } = useI18n()
   const tp = t.permissions
   const router = useRouter()

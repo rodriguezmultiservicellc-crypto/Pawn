@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~13:00), items 916-932.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~13:00), items 916-933.
   Context budget: high (start fresh).
   Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug.
 
@@ -1779,6 +1779,16 @@ sessions are there.)
        handed over is kept as typed). Smoke "layaway payment keeps amount"
        fails on the old code (299.88 instead of 50), passes on the new.
        The other payment popups never reset it (checked).
+
+  933. EMPLOYEE PAGE /team/[userId] + PINS SET
+       Eddy: "I need to be able to adjust those myself … I want a user /
+       employee page". Team names (and an Edit link) open the person: Sign-in
+       and PIN (MemberLoginForm, was the Team row popup), Role + What they can
+       do, last sign-in / joined, Deactivate. Same rules as Team (team.view
+       sees, owner / chain_admin change). Members load through ONE loader,
+       src/lib/team/members-server.ts. On Eddy's request (counter PIN switch
+       already ON): PIN 0929 for @eduardo, 1234 for Blanca LLanes
+       (eddydidier613@gmail.com) - staff_pin_set, actor Eddy, audited.
 
 ================================================================================
 PENDING — NEXT UP

@@ -16,7 +16,7 @@ import { setMyPinAction, setMyUsernameAction, switchClerkAction } from '@/app/(s
 /**
  * Sign-in by username and the counter's PIN switch (patches/0195):
  *   CounterPinSwitch   Team, owner — the shop's switch
- *   MemberLoginDialog  Team, owner — a member's username, PIN, password
+ *   MemberLoginForm    employee page (/team/[userId]), owner — a member's username, PIN, password
  *   MyLoginDialog      top bar — your own username and PIN
  *   SwitchClerkDialog  top bar — type a PIN, become that person
  */
@@ -107,7 +107,8 @@ export type LoginMember = {
   isYou: boolean
 }
 
-export function MemberLoginDialog({ member, onClose }: { member: LoginMember; onClose: () => void }) {
+/** A person's username / PIN / password, on their employee page (/team/[userId]). */
+export function MemberLoginForm({ member }: { member: LoginMember }) {
   const { t } = useI18n()
   const tl = t.logins
   const router = useRouter()
@@ -132,7 +133,6 @@ export function MemberLoginDialog({ member, onClose }: { member: LoginMember; on
     })
 
   return (
-    <Modal title={`${tl.signIn} — ${member.name}`} onClose={onClose}>
       <div className="space-y-5">
         <section className="space-y-1">
           <span className="text-sm font-semibold text-foreground">{tl.username}</span>
@@ -220,12 +220,6 @@ export function MemberLoginDialog({ member, onClose }: { member: LoginMember; on
 
         <Note ok={msg.ok} text={msg.text} />
       </div>
-      <Footer>
-        <button type="button" onClick={onClose} className={btn}>
-          {tl.close}
-        </button>
-      </Footer>
-    </Modal>
   )
 }
 
