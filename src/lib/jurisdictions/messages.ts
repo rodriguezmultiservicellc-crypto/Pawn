@@ -29,6 +29,9 @@ export function ruleErrorText(t: Dictionary, raw: string): string {
     )
   }
 
+  // A customer alert that blocks this transaction (patches/0222).
+  if (raw === 'customer_alert_blocked') return t.common.customerAlerts.blockedError
+
   // An item's photo list the server could not confirm (lib/uploads/intake-photos-server).
   if (raw === 'photos_missing') return t.common.photoStrip.missing
 

@@ -19,13 +19,12 @@ import { templateChoices } from '@/lib/labels/templates'
 import {
   INVENTORY_PAGE_SIZE,
   inventorySearchFilters,
+  inventoryWordSpecs,
 } from '@/lib/inventory/search'
-import {
-  countAvailableByKey,
-  sameItemKey,
-  type SameItemFields,
-} from '@/lib/inventory/qty-available'
 import { allRows, chunks } from '@/lib/reports/all-rows'
+
+const LIST_COLUMNS =
+  'id, sku, sku_number, description, category, brand, model, serial_number, source, status, list_price, sale_price, created_at, coating, condition, legacy_code, shelf_location, tag_printed_at, karat, weight_grams, same_item_key'
 
 type SearchParams = Promise<{
   q?: string
@@ -36,6 +35,10 @@ type SearchParams = Promise<{
   coating?: string
   tag?: string
   page?: string
+  /** '1' = one row per piece instead of one per item. */
+  pieces?: string
+  /** One item's pieces (its same_item_key, patches/0223). */
+  item?: string
 }>
 
 export default async function InventoryPage(props: {
@@ -57,19 +60,21 @@ export default async function InventoryPage(props: {
   const needsTag = params.tag === 'needed'
   const page = Math.max(1, Math.floor(Number(params.page)) || 1)
   const from = (page - 1) * INVENTORY_PAGE_SIZE
+  // One row per ITEM (Eddy, 2026-12-10: "not one per piece") unless the clerk
+  // asks for every piece, or opens one item's pieces.
+  const itemKey = (params.item ?? '').slice(0, 600)
+  const everyPiece = params.pieces === '1' || itemKey !== ''
 
   // One page at a time, with the total for the pager.
   let query = ctx.supabase
     .from('inventory_items')
-    .select(
-      'id, sku, sku_number, description, category, brand, model, serial_number, source, status, list_price, sale_price, created_at, coating, condition, legacy_code, shelf_location, tag_printed_at, karat, weight_grams',
-      { count: 'exact' },
-    )
+    .select(LIST_COLUMNS, { count: 'exact' })
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
     .order('sku_number', { ascending: false })
     .range(from, from + INVENTORY_PAGE_SIZE - 1)
 
+  if (itemKey) query = query.eq('same_item_key', itemKey)
   if (statusFilter) query = query.eq('status', statusFilter)
   if (sourceFilter) query = query.eq('source', sourceFilter)
   if (categoryFilter) query = query.eq('category', categoryFilter)
@@ -87,11 +92,43 @@ export default async function InventoryPage(props: {
 
   // The list, the import role and the tag templates don't depend on each
   // other: fetch them together.
-  const [{ data: items, count }, tagTemplates] = await Promise.all([
-    query,
+  // Grouped: the database groups the matching pieces by item and returns the
+  // page's newest piece of each (inventory_list_groups, patches/0223).
+  const loadGrouped = async () => {
+    const { data: groups, error } = await ctx.supabase.rpc('inventory_list_groups', {
+      p_tenant: tenantId,
+      p_words: inventoryWordSpecs(q),
+      p_status: statusFilter,
+      p_source: sourceFilter,
+      p_category: categoryFilter,
+      p_condition: conditionFilter,
+      p_coating: coatingFilter,
+      p_needs_tag: needsTag,
+      p_limit: INVENTORY_PAGE_SIZE,
+      p_offset: from,
+    })
+    if (error) throw new Error(`inventory_list_groups: ${error.message}`)
+    const heads = groups ?? []
+    if (heads.length === 0) return { data: [], count: 0, pieces: new Map<string, number>() }
+    const { data, error: rErr } = await ctx.supabase
+      .from('inventory_items')
+      .select(LIST_COLUMNS)
+      .eq('tenant_id', tenantId)
+      .in('id', heads.map((h) => h.head_id))
+    if (rErr) throw new Error(`inventory_list_heads: ${rErr.message}`)
+    const byId = new Map((data ?? []).map((r) => [r.id, r]))
+    return {
+      data: heads.map((h) => byId.get(h.head_id)).filter((r): r is NonNullable<typeof r> => !!r),
+      count: Number(heads[0].total_groups),
+      pieces: new Map(heads.map((h) => [h.head_id, h.pieces])),
+    }
+  }
+  const [listed, tagTemplates] = await Promise.all([
+    everyPiece ? query.then((r) => ({ data: r.data ?? [], count: r.count ?? 0, pieces: null })) : loadGrouped(),
     loadTagTemplates(ctx.supabase, tenantId),
   ])
-  const itemRows = items ?? []
+  const itemRows = listed.data
+  const count = listed.count
 
   // Thumbnails: the page's photos in one query, signed in one request.
   const thumbsByItem = new Map<string, string>()
@@ -121,31 +158,22 @@ export default async function InventoryPage(props: {
   }
 
   // Qty available: the shop's available pieces of the same item as each row
-  // (same brand + model, else same description — lib/inventory/qty-available).
-  const models = [...new Set(itemRows.map((r) => r.model?.trim()).filter((m): m is string => !!m))]
-  const descriptions = [
-    ...new Set(itemRows.filter((r) => !r.model?.trim()).map((r) => r.description)),
-  ]
-  // By id: a piece may come back from both reads.
-  const availableById = new Map<string, SameItemFields>()
-  const readAvailable = async (column: 'model' | 'description', values: string[]) => {
-    for (const part of chunks(values, 100)) {
-      const got = await allRows<SameItemFields & { id: string }>('inventory_qty_available', (lo, hi) =>
-          ctx.supabase
-            .from('inventory_items')
-            .select('id, brand, model, description')
-            .eq('tenant_id', tenantId)
-            .eq('status', 'available')
-            .is('deleted_at', null)
-            .in(column, part)
-            .order('id')
-            .range(lo, hi),
-      )
-      for (const r of got) availableById.set(r.id, r)
-    }
+  // (inventory_items.same_item_key — brand + model, else description; 0223).
+  const availableByKey = new Map<string, number>()
+  for (const part of chunks([...new Set(itemRows.map((r) => r.same_item_key ?? ''))], 100)) {
+    const got = await allRows<{ id: string; same_item_key: string }>('inventory_qty_available', (lo, hi) =>
+      ctx.supabase
+        .from('inventory_items')
+        .select('id, same_item_key')
+        .eq('tenant_id', tenantId)
+        .eq('status', 'available')
+        .is('deleted_at', null)
+        .in('same_item_key', part)
+        .order('id')
+        .range(lo, hi),
+    )
+    for (const r of got) availableByKey.set(r.same_item_key, (availableByKey.get(r.same_item_key) ?? 0) + 1)
   }
-  await Promise.all([readAvailable('model', models), readAvailable('description', descriptions)])
-  const availableByKey = countAvailableByKey([...availableById.values()])
 
   const rows: InventoryListRow[] = itemRows.map((r) => ({
     id: r.id,
@@ -168,13 +196,17 @@ export default async function InventoryPage(props: {
     tag_printed_at: r.tag_printed_at,
     karat: r.karat,
     weight_grams: r.weight_grams,
-    qty_available: availableByKey.get(sameItemKey(r)) ?? 0,
+    qty_available: availableByKey.get(r.same_item_key ?? '') ?? 0,
+    item_key: r.same_item_key ?? '',
+    pieces: listed.pieces?.get(r.id) ?? null,
   }))
 
   return (
     <InventoryContent
       items={rows}
-      total={count ?? rows.length}
+      total={count}
+      grouped={!everyPiece}
+      itemKey={itemKey}
       page={page}
       pageSize={INVENTORY_PAGE_SIZE}
       query={q}

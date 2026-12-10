@@ -726,6 +726,7 @@ export function Cart({
           <CustomerPicker
             ref={customerPickerRef}
             name="customer_id"
+            alertKind={['sale', 'layaway']}
             initialCustomerId={initialCustomerId ?? null}
             onChange={(c) => setCustomerId(c?.id ?? null)}
             // Their purchases and layaways, under the picked customer.

@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { customerAlertGate, markOverrideUsed } from '@/lib/customers/alerts-server'
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { requirePermission } from '@/lib/supabase/guards'
@@ -265,6 +266,11 @@ export async function liveToLayawayAction(
   if (!d.tracking_number) return { ok: false, error: 'envelopeRequired' }
   const { tenantId, userId, registerSessionId } = c.c
 
+  // Customer alerts (patches/0222): a blocking alert or the ban is refused
+  // unless someone allowed to override approved it on the picker's popup.
+  const alertGate = await customerAlertGate({ tenantId, customerId: d.customerId, kind: 'layaway', userId })
+  if (!alertGate.ok) return { ok: false, error: alertGate.error }
+
   const admin = createAdminClient()
   // A down payment of tenders (patches/0198): planned against the down
   // payment, which they must cover exactly (cash beyond it is change).
@@ -306,6 +312,8 @@ export async function liveToLayawayAction(
     const live = liveFinishError(error?.message)
     return { ok: false, error: live !== 'generic' ? live : posErrorKey(saleMoneyError(error?.message)) }
   }
+
+  await markOverrideUsed(tenantId, alertGate.overrideId, row.o_layaway_id)
 
   const envelope = await setNewLayawayEnvelope({
     supabase: admin,

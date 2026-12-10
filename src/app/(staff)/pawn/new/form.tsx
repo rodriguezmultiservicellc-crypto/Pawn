@@ -539,6 +539,7 @@ export default function NewPawnLoanForm({
           name="customer_id"
           required
           enableDlScan
+          alertKind={isPurchase ? 'buy' : 'pawn'}
           onAddFromScan={(scan) => {
             setCustomerScan(scan)
             setShowCustomerModal(true)

@@ -10,6 +10,7 @@ import { buyOutrightSchema } from '@/lib/validations/buy-outright'
 import { intakePhotoMime } from '@/lib/uploads/intake-photos'
 import { confirmIntakePhotos } from '@/lib/uploads/intake-photos-server'
 import { intakeGate } from '@/lib/compliance/ofac/screen'
+import { customerAlertGate, markOverrideUsed } from '@/lib/customers/alerts-server'
 import { doNotBuyGate } from '@/lib/leadsonline/do-not-buy'
 import { isStoreCreditEnabled } from '@/lib/store-credit/events'
 import { meltValueAtBuy, recordBuy } from '@/lib/buy/record'
@@ -213,7 +214,12 @@ export async function createBuyOutrightAction(
     }
   }
 
-  // Banned list + OFAC SDN screening (patches/0051).
+  // Customer alerts (patches/0222): a blocking alert or the ban is refused
+  // unless someone allowed to override approved it on the picker's popup.
+  const alertGate = await customerAlertGate({ tenantId, customerId: v.customer_id, kind: 'buy', userId })
+  if (!alertGate.ok) return { error: alertGate.error, values: echo }
+
+  // OFAC SDN screening (patches/0051).
   const gate = await intakeGate({
     admin: createAdminClient(),
     tenantId,
@@ -410,6 +416,7 @@ export async function createBuyOutrightAction(
 
   revalidatePath('/inventory')
   revalidatePath('/buy')
+  await markOverrideUsed(tenantId, alertGate.overrideId, inserted[0].id)
   redirect(`/buy/${inserted[0].id}?print=1`)
 }
 

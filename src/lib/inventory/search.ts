@@ -58,35 +58,61 @@ export function searchWords(q: string): string[] {
     .slice(0, MAX_WORDS)
 }
 
-/** One `or` filter for one word. */
-export function wordFilter(word: string): string {
-  const like = word.replace(/[%_]/g, (m) => '\\' + m)
-  const parts: string[] = TEXT_FIELDS.map((f) => `${f}.ilike.%${like}%`)
+/**
+ * What one word matches: the text fields as a substring (`like`, an ILIKE
+ * pattern), these metals / categories, this weight. The per-piece list turns
+ * it into a PostgREST `or` (wordFilter); the grouped list sends it to
+ * inventory_list_groups() (patches/0223), which applies the same rules.
+ */
+export type WordSpec = {
+  like: string
+  metals: string[]
+  categories: string[]
+  grams?: string
+  dwt?: string
+}
 
+export function wordSpec(word: string): WordSpec {
+  const spec: WordSpec = {
+    like: `%${word.replace(/[%_]/g, (m) => '\\' + m)}%`,
+    metals: [],
+    categories: [],
+  }
   const folded = fold(word)
   if (folded.length >= 3) {
-    const metals = Constants.public.Enums.metal_type.filter(
+    spec.metals = Constants.public.Enums.metal_type.filter(
       (m) => labelHit(metalLabel(m, en), folded) || labelHit(metalLabel(m, es), folded),
     )
-    if (metals.length) parts.push(`metal.in.(${metals.join(',')})`)
-    const categories = Constants.public.Enums.inventory_category.filter(
+    spec.categories = Constants.public.Enums.inventory_category.filter(
       (c) => labelHit(categoryLabel(c, en), folded) || labelHit(categoryLabel(c, es), folded),
     )
-    if (categories.length) parts.push(`category.in.(${categories.join(',')})`)
   }
-
   const weight = WEIGHT.exec(word)
   if (weight) {
-    const n = weight[1]
     const unit = weight[2]?.toLowerCase()
-    if (unit !== 'dwt') parts.push(`weight_grams.eq.${n}`)
-    if (!unit || unit === 'dwt') parts.push(`weight_dwt.eq.${n}`)
+    if (unit !== 'dwt') spec.grams = weight[1]
+    if (!unit || unit === 'dwt') spec.dwt = weight[1]
   }
+  return spec
+}
 
+/** One `or` filter for one word. */
+export function wordFilter(word: string): string {
+  const s = wordSpec(word)
+  const parts: string[] = TEXT_FIELDS.map((f) => `${f}.ilike.${s.like}`)
+  if (s.metals.length) parts.push(`metal.in.(${s.metals.join(',')})`)
+  if (s.categories.length) parts.push(`category.in.(${s.categories.join(',')})`)
+  if (s.grams) parts.push(`weight_grams.eq.${s.grams}`)
+  if (s.dwt) parts.push(`weight_dwt.eq.${s.dwt}`)
   return parts.join(',')
 }
 
 /** The filters for a whole search: apply each with `.or()`. */
 export function inventorySearchFilters(q: string): string[] {
   return searchWords(q).map(wordFilter)
+}
+
+/** The same search for the grouped list (inventory_list_groups, patches/0223). */
+export function inventoryWordSpecs(q: string): WordSpec[] {
+  return searchWords(q).map(wordSpec)
 }

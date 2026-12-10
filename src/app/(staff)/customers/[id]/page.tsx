@@ -12,6 +12,7 @@ import type { OfacScreeningView } from '@/components/customers/OfacPanel'
 import type { OfacMatch } from '@/lib/compliance/ofac/match'
 import { loadConsentHistory, loadTextConsent } from '@/lib/comms/messages-panel'
 import { TEXT_CONSENT_PERMISSION } from '@/lib/comms/message-roles'
+import { loadCustomerAlerts } from '@/lib/customers/alerts-server'
 import type {
   LayawayStatus,
   Language,
@@ -362,6 +363,11 @@ export default async function CustomerDetailPage(props: {
       canDelete={ctx.can('customers.delete')}
       canMerge={ctx.can('customers.merge')}
       justMerged={justMerged}
+      alerts={{
+        list: (await loadCustomerAlerts(ctx.tenantId, customer.id)).alerts,
+        canAdd: ctx.can('customers.alerts'),
+        canRemove: ctx.can('customers.alerts_remove'),
+      }}
       hasPawn={hasPawn}
       hasRepair={hasRepair}
       hasRetail={hasRetail}

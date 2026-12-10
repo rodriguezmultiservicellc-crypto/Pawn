@@ -75,6 +75,8 @@ export function inventoryFieldsFromCatalog(
     acquired_cost: item.cost == null ? '' : String(item.cost),
     list_price: opts.price == null ? '' : String(opts.price),
     source: 'new_stock',
+    // A catalog item is the supplier's new stock (Eddy, 2026-12-10).
+    condition: 'new',
     source_vendor: opts.vendorName,
     acquired_at: opts.today,
     location: 'case',

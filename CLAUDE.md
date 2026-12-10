@@ -1675,6 +1675,46 @@ Never kill node processes by image name — always by PID.
       per-piece group the clerk checks; the receipt prices it again, rule 38,
       and it goes on the vendor's bill). Not in the data export
       (`EXCLUDED_TABLES`), not copied by `tenant_copy_setup`.
+    - **Vendor stock comes in as New** (Eddy, 2026-12-10): Add to inventory
+      sends `condition: 'new'`; a receipt piece with no condition gets 'new'
+      from the trigger `inventory_receipt_piece_condition` (patches/0223).
+
+61. **Customer alerts: a message on the customer that comes up when the
+    customer is picked — and a blocking one stops the transaction until
+    someone allowed overrides it** (patches/0222; Eddy, 2026-12-10).
+    - `customer_alerts` (body, `blocks`, `applies_to` ⊆ pawn | buy | layaway |
+      sale | repair — `ALERT_KINDS` in `src/lib/customers/alerts.ts` AND a
+      CHECK in 0222, change both). Append-only: never edited, REMOVED once;
+      a merge moves them to the kept customer (trigger on
+      customers.merged_into_id). The ban (`is_banned`) counts as a blocking
+      alert on EVERY kind — it is no longer a hard refusal in `intakeGate`
+      (OFAC still is, and is never overridable).
+    - Permissions: `customers.alerts` (add; manager + clerk + tech),
+      `customers.alerts_remove` (manager), `customers.alert_override`
+      (manager). Customer page → Alerts (`CustomerAlertsPanel`).
+    - `CustomerPicker alertKind=…` brings up `CustomerAlertDialog` when the
+      picked customer has alerts for that kind (New sale passes
+      ['sale','layaway']); a picker with an alertKind also finds banned
+      customers. Override = the person signed in with the key, or someone
+      with the key typing their counter PIN (`matchPin`) on the clerk's
+      screen → a `customer_alert_overrides` row per blocked kind (who asked,
+      who approved, why, which alerts). RLS on, NO policy on both tables.
+    - **Every server action that writes a pawn, buy, layaway, sale or repair
+      ticket for a customer calls `customerAlertGate`** (alerts-server.ts)
+      before it writes and `markOverrideUsed` after: blocked unless an
+      unused override asked by THAT person for that customer + kind, under
+      30 minutes old, covers every alert blocking now (`overrideCovers`,
+      tested). The form carries nothing. A new transaction screen does both.
+
+62. **The inventory list is one row per ITEM** (patches/0223; Eddy,
+    2026-12-10: "not one per piece"). `inventory_items.same_item_key`
+    (generated: brand + model, else description, lowercased) is the ONE
+    definition of "the same item" — the grouping and "Qty available" both
+    use it. `inventory_list_groups()` (SECURITY INVOKER) applies the list's
+    filters + search and returns each item's newest matching piece; the
+    search words go to it as `inventoryWordSpecs` — the same `wordSpec` the
+    per-piece PostgREST filter is built from: change one, the SQL follows.
+    "N pieces" opens `?item=<key>`, "Every piece" is `?pieces=1`.
 
 ---
 

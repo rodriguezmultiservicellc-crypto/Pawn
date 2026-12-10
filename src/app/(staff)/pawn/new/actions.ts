@@ -20,6 +20,7 @@ import { prepareUpload } from '@/lib/uploads/convert'
 import { logAudit } from '@/lib/audit'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { intakeGate } from '@/lib/compliance/ofac/screen'
+import { customerAlertGate, markOverrideUsed } from '@/lib/customers/alerts-server'
 import { doNotBuyGate } from '@/lib/leadsonline/do-not-buy'
 import {
   hasUnconfirmedItems,
@@ -316,8 +317,13 @@ export async function createLoanAction(
   const missing = missingPledgorFields(customer, issueDate)
   if (missing.length > 0) return { error: pledgorIncompleteError(missing) }
 
-  // Banned list + OFAC SDN screening (patches/0051). Refuses the intake on
-  // a ban, an unreviewed potential match, or a confirmed match.
+  // Customer alerts (patches/0222): a blocking alert or the ban is refused
+  // unless someone allowed to override approved it on the picker's popup.
+  const alertGate = await customerAlertGate({ tenantId, customerId: v.customer_id, kind: 'pawn', userId })
+  if (!alertGate.ok) return { error: alertGate.error }
+
+  // OFAC SDN screening (patches/0051). Refuses the intake on an unreviewed
+  // potential match or a confirmed match.
   const gate = await intakeGate({
     admin: createAdminClient(),
     tenantId,
@@ -374,6 +380,7 @@ export async function createLoanAction(
   }
 
   const loanId = loanRow.id
+  await markOverrideUsed(tenantId, alertGate.overrideId, loanId)
 
   // Upload signature, if provided. Bucket: customer-documents (same RLS as
   // ID scans). Path: <tenantId>/<customerId>/loans/<loanId>/signature_<uuid>.<ext>

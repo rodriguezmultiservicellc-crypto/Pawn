@@ -19,6 +19,7 @@ import { loadShopReader } from '@/lib/pos/reader-server'
 import { tenantStripeReady } from '@/lib/stripe/terminal'
 import type { PaymentMethod } from '@/types/database-aliases'
 import { setNewLayawayEnvelope } from '@/lib/envelope/save'
+import { customerAlertGate, markOverrideUsed } from '@/lib/customers/alerts-server'
 import {
   counterContext,
   createRetailSale,
@@ -154,6 +155,16 @@ async function createLayawayInternal(args: {
   // popup asks for one or generates one, so none here is a stale screen.
   if (!v.tracking_number) return { error: 'envelopeRequired' }
 
+  // Customer alerts (patches/0222): a blocking alert or the ban is refused
+  // unless someone allowed to override approved it on the picker's popup.
+  const alertGate = await customerAlertGate({
+    tenantId: args.tenantId,
+    customerId: v.customer_id,
+    kind: 'layaway',
+    userId: args.userId,
+  })
+  if (!alertGate.ok) return { error: alertGate.error }
+
   // Sale, lines, stock hold, layaway row and down payment in one database
   // transaction (patches/0076). A down payment at the layaway counter is
   // money in hand — a card here is run on the shop's own terminal, so it
@@ -208,6 +219,7 @@ async function createLayawayInternal(args: {
           downMethod: (onReader ? 'cash' : v.down_payment_method) as PaymentMethod,
         })
   if (!r.ok) return { error: posErrorKey(r.error) }
+  await markOverrideUsed(args.tenantId, alertGate.overrideId, r.data.layawayId)
 
   const trackingNumber = await setNewLayawayEnvelope({
     supabase: args.supabase,

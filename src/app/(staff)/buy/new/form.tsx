@@ -327,6 +327,7 @@ export default function BuyForm({
                 name="customer_id"
                 required
                 enableDlScan
+                alertKind="buy"
                 error={fieldError('customer_id')}
                 initialCustomerId={state.values?.customer_id ?? null}
                 onChange={(c) => setSellerId(c?.id ?? null)}

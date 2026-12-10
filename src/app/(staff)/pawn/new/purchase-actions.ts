@@ -9,6 +9,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { missingPledgorFields, pledgorIncompleteError } from '@/lib/customers/pledgor-record'
 import { PLEDGOR_SNAPSHOT_COLUMNS } from '@/lib/compliance/pledgor-snapshot'
 import { intakeGate } from '@/lib/compliance/ofac/screen'
+import { customerAlertGate, markOverrideUsed } from '@/lib/customers/alerts-server'
 import { doNotBuyGate } from '@/lib/leadsonline/do-not-buy'
 import { meltValueAtBuy, recordBuy } from '@/lib/buy/record'
 import { purchaseOnFormSchema } from '@/lib/validations/buy-outright'
@@ -146,6 +147,11 @@ export async function createPurchaseAction(
       return { error: 'store_credit_disabled' }
     }
   }
+
+  // Customer alerts (patches/0222): a blocking alert or the ban is refused
+  // unless someone allowed to override approved it on the picker's popup.
+  const alertGate = await customerAlertGate({ tenantId, customerId: v.customer_id, kind: 'buy', userId })
+  if (!alertGate.ok) return { error: alertGate.error }
 
   const gate = await intakeGate({
     admin: createAdminClient(),
@@ -324,5 +330,6 @@ export async function createPurchaseAction(
   revalidatePath('/buy')
   // ?print=1: the page asks to print the form at once — the seller signs it
   // before leaving the counter.
+  await markOverrideUsed(tenantId, alertGate.overrideId, written[0].id)
   redirect(`/buy/${written[0].id}?print=1`)
 }

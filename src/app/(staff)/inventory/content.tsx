@@ -51,8 +51,12 @@ export type InventoryListRow = {
   tag_printed_at: string | null
   karat: string | null
   weight_grams: number | string | null
-  /** Available pieces of the same item (lib/inventory/qty-available). */
+  /** Available pieces of the same item (inventory_items.same_item_key, 0223). */
   qty_available: number
+  /** The item this piece is (same_item_key) — opens the item's pieces. */
+  item_key: string
+  /** Grouped list: how many pieces of this item matched the filters. */
+  pieces: number | null
 }
 
 const STATUS_BADGE: Record<InventoryStatus, { bg: string; text: string }> = {
@@ -82,7 +86,13 @@ export default function InventoryContent({
   needsTag,
   tagChoices,
   canSeeDeleted = false,
+  grouped,
+  itemKey,
 }: {
+  /** One row per item (default) vs one per piece (patches/0223). */
+  grouped: boolean
+  /** Showing one item's pieces (?item=). */
+  itemKey: string
   items: InventoryListRow[]
   /** Rows matching the filters, all pages. */
   total: number
@@ -192,6 +202,40 @@ export default function InventoryContent({
           </Link>
         </div>
       </div>
+
+      {itemKey ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue/30 bg-blue/5 px-4 py-3 text-sm">
+          <span className="font-semibold text-foreground">
+            {t.inventory.itemPiecesTitle.replace('{n}', String(total))}
+          </span>
+          <button
+            type="button"
+            onClick={() => pushParams({ item: null })}
+            className="rounded-md border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:border-blue"
+          >
+            {t.inventory.backToItems}
+          </button>
+        </div>
+      ) : (
+        <div className="inline-flex rounded-md border border-border bg-card p-0.5 text-sm" role="group">
+          <button
+            type="button"
+            aria-pressed={grouped}
+            onClick={() => pushParams({ pieces: null })}
+            className={`rounded px-3 py-1.5 ${grouped ? 'bg-navy font-semibold text-white' : 'text-foreground hover:bg-background'}`}
+          >
+            {t.inventory.viewByItem}
+          </button>
+          <button
+            type="button"
+            aria-pressed={!grouped}
+            onClick={() => pushParams({ pieces: '1' })}
+            className={`rounded px-3 py-1.5 ${!grouped ? 'bg-navy font-semibold text-white' : 'text-foreground hover:bg-background'}`}
+          >
+            {t.inventory.viewEveryPiece}
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
         <form
@@ -471,6 +515,18 @@ export default function InventoryContent({
                           <Tag size={10} weight="bold" />
                           {t.tags.needsTag}
                         </span>
+                      ) : null}
+                      {it.pieces != null && it.pieces > 1 ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            pushParams({ item: it.item_key, pieces: null })
+                          }}
+                          className="mt-1 flex w-fit items-center rounded-full border border-blue/30 bg-blue/5 px-2 py-0.5 font-sans text-[10px] font-semibold text-blue hover:bg-blue/10"
+                        >
+                          {t.inventory.piecesLink.replace('{n}', String(it.pieces))}
+                        </button>
                       ) : null}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-foreground">

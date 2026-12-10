@@ -2116,6 +2116,139 @@ export type Database = {
           },
         ]
       }
+      customer_alert_overrides: {
+        Row: {
+          alert_ids: string[]
+          approved_by: string
+          banned: boolean
+          created_at: string
+          customer_id: string
+          id: string
+          kind: string
+          reason: string | null
+          record_id: string | null
+          requested_by: string
+          tenant_id: string
+          used_at: string | null
+          via: string
+        }
+        ComputedFields: never
+        Insert: {
+          alert_ids?: string[]
+          approved_by: string
+          banned?: boolean
+          created_at?: string
+          customer_id: string
+          id?: string
+          kind: string
+          reason?: string | null
+          record_id?: string | null
+          requested_by: string
+          tenant_id: string
+          used_at?: string | null
+          via: string
+        }
+        Update: {
+          alert_ids?: string[]
+          approved_by?: string
+          banned?: boolean
+          created_at?: string
+          customer_id?: string
+          id?: string
+          kind?: string
+          reason?: string | null
+          record_id?: string | null
+          requested_by?: string
+          tenant_id?: string
+          used_at?: string | null
+          via?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_alert_overrides_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_alert_overrides_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_alert_overrides_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_alerts: {
+        Row: {
+          applies_to: string[]
+          blocks: boolean
+          body: string
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          id: string
+          removed_at: string | null
+          removed_by: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          applies_to?: string[]
+          blocks?: boolean
+          body: string
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          id?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          tenant_id: string
+        }
+        Update: {
+          applies_to?: string[]
+          blocks?: boolean
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          id?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_alerts_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_alerts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_alerts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_documents: {
         Row: {
           byte_size: number | null
@@ -3789,6 +3922,7 @@ export type Database = {
           released_from_hold_at: string | null
           reserved_order_id: string | null
           sale_price: number | null
+          same_item_key: string | null
           serial_number: string | null
           shelf_location: string | null
           sku: string
@@ -3857,6 +3991,7 @@ export type Database = {
           released_from_hold_at?: string | null
           reserved_order_id?: string | null
           sale_price?: number | null
+          same_item_key?: never
           serial_number?: string | null
           shelf_location?: string | null
           sku: string
@@ -3924,6 +4059,7 @@ export type Database = {
           released_from_hold_at?: string | null
           reserved_order_id?: string | null
           sale_price?: number | null
+          same_item_key?: never
           serial_number?: string | null
           shelf_location?: string | null
           sku?: string
@@ -12219,6 +12355,25 @@ export type Database = {
       get_tenant_secret: {
         Args: { p_kind: string; p_tenant_id: string }
         Returns: string
+      }
+      inventory_list_groups: {
+        Args: {
+          p_category: string
+          p_coating: string
+          p_condition: string
+          p_limit: number
+          p_needs_tag: boolean
+          p_offset: number
+          p_source: string
+          p_status: string
+          p_tenant: string
+          p_words: Json
+        }
+        Returns: {
+          head_id: string
+          pieces: number
+          total_groups: number
+        }[]
       }
       inventory_receipt_create: {
         Args: { p_actor: string; p_receipt: Json; p_tenant_id: string }

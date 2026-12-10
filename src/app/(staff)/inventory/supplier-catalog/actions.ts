@@ -436,6 +436,7 @@ export async function addCatalogItemToInventoryAction(itemId: string): Promise<A
       acquired_cost: v.acquired_cost,
       list_price: v.list_price,
       source: v.source,
+      condition: v.condition ?? null,
       source_vendor: v.source_vendor,
       acquired_at: v.acquired_at,
       location: v.location,

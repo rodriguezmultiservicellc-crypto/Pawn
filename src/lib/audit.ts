@@ -68,6 +68,10 @@ export type AuditAction =
   | 'return_from_qa'
   | 'add_note'
   | 'remove_note'
+  // Customer alerts (patches/0222)
+  | 'customer_alert_add'
+  | 'customer_alert_remove'
+  | 'customer_alert_override'
   // Text consent + per-transaction message stop (patches/0142)
   | 'text_consent_set'
   | 'auto_messages_stop'

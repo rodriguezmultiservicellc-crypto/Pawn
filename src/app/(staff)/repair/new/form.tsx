@@ -370,7 +370,9 @@ export default function NewRepairTicketForm({
               ? tn.approvedAtDropoffNeedsPrices
               : state.error === 'envelope_required'
                 ? t.envelope.required
-                : state.error}
+                : state.error === 'customer_alert_blocked'
+                  ? t.common.customerAlerts.blockedError
+                  : state.error}
         </div>
       ) : state.fieldErrors && Object.keys(state.fieldErrors).length > 0 ? (
         <div className="mb-6 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
@@ -521,6 +523,7 @@ export default function NewRepairTicketForm({
             name="customer_id"
             required
             enableDlScan
+            alertKind="repair"
             onAddFromScan={(scan) => {
               setCustomerScan(scan)
               setShowCustomerModal(true)

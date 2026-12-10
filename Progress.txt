@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~10:30), items 916-926.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~13:00), items 916-930.
   Context budget: high (start fresh).
   Last worked on: item detail page redesign (two columns, pinned Save).
 
@@ -1726,16 +1726,49 @@ sessions are there.)
        deduped by id). Smoke on Eddy's Jewelers: the two clone bracelets
        show 2. Offered, no answer: one row per item instead. Commit 9e969c3.
 
+  927. ITEM PHOTOS DRAG WITH POINTER EVENTS (commit 1ac7128)
+       HTML5 drag-and-drop does nothing on touch. Rebuilt on pointer events
+       (mouse AND finger), drop on the large photo = main photo. Eddy:
+       "works now". Add to inventory from the catalog: "1 worked"
+       (PND-AU-003382, 4 photos).
+
+  928. CUSTOMER ALERTS (patches/0222 APPLIED; rule 61)
+       Eddy: a warning on the customer that comes up when the customer is
+       picked for a layaway / pawn / repair / sale and blocks the
+       transaction unless an owner / manager / someone with the privilege
+       overrides it. customer_alerts (warning or blocking, which
+       transactions) + customer_alert_overrides; customer page > Alerts;
+       CustomerPicker alertKind -> CustomerAlertDialog (Override, or a
+       manager's counter PIN on the clerk's screen); customerAlertGate in
+       pawn, FL purchase, buy, repair, sale (counter + reader), layaway
+       (New sale + Live sale). The ban is now a blocking alert (overridable);
+       OFAC stays hard. Keys customers.alerts (M+C+T), .alerts_remove (M),
+       .alert_override (M), catalog 11. SQL rules dry-run OK (rolled
+       back); smoke: panel + add form open. NOT tried live: the popup (no
+       banned customer / alert in the real shop; no test writes there).
+
+  929. INVENTORY LIST ONE ROW PER ITEM (patches/0223 APPLIED; rule 62)
+       Eddy: "not one per piece". same_item_key (generated column) +
+       inventory_list_groups() (filters + search in SQL, word specs from
+       search.ts). "N pieces" -> ?item=, "Every piece" -> ?pieces=1.
+       Checked: sum of group pieces = per-piece count for 7 searches
+       (3,368 pieces -> 2,308 items). qty-available.ts removed.
+
+  930. CATALOG / RECEIPT PIECES COME IN AS NEW (0223)
+       Eddy: catalog Add to inventory went in with a blank condition. Fixed
+       (condition 'new'), receipt pieces default 'new' by trigger, 33 blank
+       receipt / catalog pieces back-filled to New.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    SESSION 107 FIRST - Eddy drags a photo on the item page (saving and
-    the receipt void + re-receive are DONE live); tries Add to inventory from the
-    supplier catalog; maps Quality Gold's file when it arrives (column
-    layout unknown). Ask whether the inventory list should group one
-    row per item (offered with Qty available).
+    SESSION 108 FIRST - Eddy tries a customer alert live: add a blocking
+    alert on a customer, pick them on New sale / New pawn, override (and
+    with a manager PIN as a clerk); then remove it. Check the grouped
+    inventory list ("N pieces", Every piece). Map Quality Gold's file
+    when it arrives (column layout unknown).
     SESSION 106 (items 906-915) - Eddy tries live: a return of a
     Lightspeed history sale on one he can spare (cash out, nothing restocks;
     do NOT also return it in Lightspeed); a cash walk-in return from New

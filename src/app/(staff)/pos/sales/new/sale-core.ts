@@ -1,4 +1,5 @@
 import 'server-only'
+import { customerAlertGate, markOverrideUsed } from '@/lib/customers/alerts-server'
 
 import { redirect } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -103,6 +104,15 @@ export async function createRetailSale(
   c: CounterContext,
   v: SaleCreateInput,
 ): Promise<{ ok: true; sale: CreatedSale } | { ok: false; error: string }> {
+  // Customer alerts (patches/0222): a blocking alert or the ban is refused
+  // unless someone allowed to override approved it on the picker's popup.
+  const alertGate = await customerAlertGate({
+    tenantId: c.tenantId,
+    customerId: v.customer_id,
+    kind: 'sale',
+    userId: c.userId,
+  })
+  if (!alertGate.ok) return { ok: false, error: alertGate.error }
   const r = await saleCreate({
     tenantId: c.tenantId,
     userId: c.userId,
@@ -116,6 +126,7 @@ export async function createRetailSale(
     items: toLines(v.items),
   })
   if (!r.ok) return { ok: false, error: posErrorKey(r.error) }
+  await markOverrideUsed(c.tenantId, alertGate.overrideId, r.data.saleId)
 
   await logAudit({
     tenantId: c.tenantId,

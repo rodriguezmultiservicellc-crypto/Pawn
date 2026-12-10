@@ -1,6 +1,8 @@
 'use client'
 
 import { useActionState, useRef, useState, useTransition } from 'react'
+import CustomerAlertsPanel from '@/components/customers/CustomerAlertsPanel'
+import type { CustomerAlert } from '@/lib/customers/alerts'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -287,7 +289,10 @@ export default function CustomerDetail({
   canDelete = false,
   canMerge = false,
   justMerged = false,
+  alerts,
 }: {
+  /** Customer alerts (patches/0222) + who may add / remove them. */
+  alerts: { list: CustomerAlert[]; canAdd: boolean; canRemove: boolean }
   customer: CustomerRecord
   documents: CustomerDocumentItem[]
   /** 'customers.documents_delete': may remove an ID scan or signature. */
@@ -491,6 +496,14 @@ export default function CustomerDetail({
           {customer.banned_reason ? ` — ${customer.banned_reason}` : ''}
         </div>
       ) : null}
+
+      <CustomerAlertsPanel
+        customerId={customer.id}
+        alerts={alerts.list}
+        canAdd={alerts.canAdd}
+        canRemove={alerts.canRemove}
+        timeZone={timeZone}
+      />
 
       {state.error ? (
         <div className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">

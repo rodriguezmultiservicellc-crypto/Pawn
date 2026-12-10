@@ -216,6 +216,7 @@ export function SimpleRepairTicketView({
                     ref={customerPickerRef}
                     name="customer_id"
                     required
+                    alertKind="repair"
                     error={customerError}
                     onChange={onCustomerChange}
                   />

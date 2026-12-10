@@ -7,14 +7,16 @@ export type PickerCustomerResult = {
   id: string
   /** Display label: "Lastname, Firstname · phone". */
   label: string
+  /** On the banned list (shown only where the picker checks alerts). */
+  banned?: boolean
 }
 
 /**
  * Server-side typeahead for the customer picker. Returns up to 20 matches
  * for the given query. Searches across last_name, first_name, phone, and
  * id_number (driver's license / state ID) via ilike. Banned customers
- * are excluded — staff intent on banned-list lookup uses
- * /customers?banned=1.
+ * are left out unless `includeBanned` — a picker that checks customer
+ * alerts (patches/0222) shows them, and picking one brings up the ban.
  *
  * Returns empty array if not signed in, no tenant context, or query too
  * short. RLS scopes results to the caller's tenant — no explicit tenant_id
@@ -22,6 +24,7 @@ export type PickerCustomerResult = {
  */
 export async function searchCustomersForPicker(
   query: string,
+  opts: { includeBanned?: boolean } = {},
 ): Promise<PickerCustomerResult[]> {
   const ctx = await getCtx()
   if (!ctx || !ctx.tenantId) return []
@@ -40,16 +43,17 @@ export async function searchCustomersForPicker(
 
   let sel = ctx.supabase
     .from('customers')
-    .select('id, first_name, last_name, phone')
+    .select('id, first_name, last_name, phone, is_banned')
     .eq('tenant_id', ctx.tenantId)
     .is('deleted_at', null)
-    .eq('is_banned', false)
+  if (!opts.includeBanned) sel = sel.eq('is_banned', false)
   for (const f of filters) sel = sel.or(f)
   const { data } = await sel.order('last_name', { ascending: true }).limit(20)
 
   return (data ?? []).map((c) => ({
     id: c.id,
     label: `${c.last_name}, ${c.first_name}${c.phone ? ` · ${c.phone}` : ''}`,
+    ...(c.is_banned ? { banned: true } : {}),
   }))
 }
 

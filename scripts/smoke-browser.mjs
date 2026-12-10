@@ -236,6 +236,37 @@ const ROUTES = [
   }],
   // Supplier catalog (patches/0217): read-only, the page opens.
   // Fill ONE item from Quality Gold's public page (rule 60), then Clear: nothing saved.
+  // Inventory by item (patches/0223; Eddy, 2026-12-10). Read-only: the list is
+  // one row per item, "N pieces" opens that item's pieces, "Every piece" shows
+  // one row per piece.
+  ['inventory by item', '/inventory', async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const byItem = page.getByRole('button', { name: 'By item' })
+    if ((await byItem.getAttribute('aria-pressed')) !== 'true') fail('not grouped by default')
+    const piecesBtn = page.getByRole('button', { name: /^\d+ pieces$/ }).first()
+    await piecesBtn.waitFor({ timeout: 15000 })
+    const n = Number((await piecesBtn.innerText()).match(/\d+/)[0])
+    await piecesBtn.click()
+    await page.getByText(`All ${n} pieces of this item`).waitFor({ timeout: 15000 })
+    const rows = await page.locator('tbody tr').count()
+    console.log(`   item with ${n} pieces → ${rows} rows`)
+    if (n <= 50 && rows !== n) fail(`expected ${n} rows, got ${rows}`)
+    await page.screenshot({ path: resolve(OUT_DIR, 'inventory-item-pieces.png') })
+    await page.getByRole('button', { name: 'Back to the list' }).click()
+    await byItem.waitFor()
+    await page.getByRole('button', { name: 'Every piece' }).click()
+    await page.waitForURL(/pieces=1/)
+    if (await page.getByRole('button', { name: /^\d+ pieces$/ }).count()) fail('every-piece view still grouped')
+  }],
+  // Customer alerts (patches/0222): the Alerts section and its add form open.
+  // Read-only: the form is cancelled, nothing is saved.
+  ['customer alerts panel', ids.customer && `/customers/${ids.customer}`, async (page) => {
+    await page.getByRole('heading', { name: 'Alerts' }).waitFor({ timeout: 15000 })
+    await page.getByRole('button', { name: 'Add alert' }).click()
+    await page.getByText('Block the transaction until someone allowed to override approves it').waitFor()
+    await page.screenshot({ path: resolve(OUT_DIR, 'customer-alerts-form.png') })
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  }],
   // Item detail redesign (Eddy, 2026-12-10): margin line, below-melt notice,
   // pinned header, phone width. Read-only: nothing is saved.
   ['item detail layout', ids.item && `/inventory/${ids.item}`, async (page) => {

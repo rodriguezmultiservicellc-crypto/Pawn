@@ -166,7 +166,7 @@ export type IntakeGateResult =
   | { ok: true; screeningId: string | null }
   | { ok: false; code: 'customer_banned' | 'ofac_review_required' | 'ofac_confirmed_match' }
 
-/** Pawn / buy intake check. Call after the role guard. */
+/** Pawn / buy intake OFAC check. Call after the role guard and customerAlertGate. */
 export async function intakeGate(args: {
   admin: Admin
   tenantId: string
@@ -177,7 +177,8 @@ export async function intakeGate(args: {
   const { admin, tenantId, customerId } = args
   const customer = await loadCustomer(admin, tenantId, customerId)
   if (!customer) return { ok: true, screeningId: null } // caller reports not-found
-  if (customer.is_banned) return { ok: false, code: 'customer_banned' }
+  // The ban is checked by customerAlertGate (patches/0222): a blocking alert
+  // that someone allowed to override may let through. OFAC is the law: never.
 
   const { data: settings } = await admin
     .from('settings')

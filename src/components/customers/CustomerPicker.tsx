@@ -9,7 +9,7 @@ import {
   useTransition,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { MagnifyingGlass, X, CaretDown, UserPlus, IdentificationCard } from '@phosphor-icons/react'
+import { MagnifyingGlass, X, CaretDown, UserPlus, IdentificationCard, Warning, Prohibit, ShieldCheck } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import DlScanner from '@/components/customers/DlScanner'
 import type { DLInfo } from '@/lib/dl-parser'
@@ -24,6 +24,12 @@ import {
 import { findSisterCustomersAction } from '@/app/(staff)/customers/sister-actions'
 import type { SisterMatch } from '@/lib/customers/sister-store-server'
 import { SisterStoreMatches } from '@/components/customers/SisterStoreMatches'
+import CustomerAlertDialog from '@/components/customers/CustomerAlertDialog'
+import type { AlertKind } from '@/lib/customers/alerts'
+import {
+  alertsForPickedCustomerAction,
+  type PickedCustomerAlerts,
+} from '@/app/(staff)/customers/alert-actions'
 
 const DEBOUNCE_MS = 250
 const MIN_QUERY_LEN = 2
@@ -86,6 +92,10 @@ const CustomerPicker = forwardRef<
      *  the page can open New customer filled from the license. Without it,
      *  the picker only shows an inline notice. */
     onAddFromScan?: (scan: CustomerScan) => void
+    /** The transaction this picker is for. A picked customer with alerts for
+     *  it (or banned) brings up the alert popup; a blocking one needs an
+     *  override before the transaction's action accepts it (patches/0222). */
+    alertKind?: AlertKind | AlertKind[]
   }
 >(function CustomerPicker(
   {
@@ -101,6 +111,7 @@ const CustomerPicker = forwardRef<
     trailing = null,
     afterSelected = null,
     onAddFromScan,
+    alertKind,
   },
   ref,
 ) {
@@ -145,6 +156,31 @@ const CustomerPicker = forwardRef<
       setRenewal({ ...r, status: 'ok' in res ? 'saved' : 'failed' })
     })
   }
+  // Customer alerts for the picked customer (patches/0222).
+  // Each is kept with the customer + kinds it was for ("id|kinds"); a stale
+  // one (another customer, New pawn switched to Purchase) is simply not shown.
+  const [alertInfo, setAlertInfo] = useState<{ key: string; info: PickedCustomerAlerts | null } | null>(null)
+  const [alertOpenFor, setAlertOpenFor] = useState<string | null>(null)
+  const [overridden, setOverridden] = useState<{ key: string; approvedBy: string | null } | null>(null)
+  const selectedId = selected?.id ?? null
+  const alertKinds = alertKind ? (Array.isArray(alertKind) ? alertKind : [alertKind]) : []
+  const alertKindsKey = alertKinds.join(',')
+  const alertKey = selectedId && alertKindsKey ? `${selectedId}|${alertKindsKey}` : null
+  const currentAlerts = alertKey && alertInfo?.key === alertKey ? alertInfo.info : null
+  useEffect(() => {
+    if (!alertKindsKey || !selectedId) return
+    const key = `${selectedId}|${alertKindsKey}`
+    let cancelled = false
+    void (async () => {
+      const info = await alertsForPickedCustomerAction(selectedId, alertKindsKey.split(',') as AlertKind[])
+      if (cancelled) return
+      setAlertInfo({ key, info })
+      setAlertOpenFor(info ? key : null)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [selectedId, alertKindsKey])
   const containerRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -219,7 +255,7 @@ const CustomerPicker = forwardRef<
     }
     debounceRef.current = setTimeout(() => {
       startTransition(async () => {
-        const matches = await searchCustomersForPicker(value)
+        const matches = await searchCustomersForPicker(value, { includeBanned: !!alertKind })
         setResults(matches)
         setHighlightIndex(0)
       })
@@ -355,6 +391,26 @@ const CustomerPicker = forwardRef<
             {trailing}
           </>
         )}
+        {currentAlerts && alertKey ? (
+          <AlertChip
+            info={currentAlerts}
+            overridden={overridden?.key === alertKey ? overridden : null}
+            onOpen={() => setAlertOpenFor(alertKey)}
+          />
+        ) : null}
+        {currentAlerts && alertKey && alertOpenFor === alertKey ? (
+          <CustomerAlertDialog
+            customerId={selected.id}
+            customerLabel={selected.label}
+            kinds={alertKinds}
+            info={currentAlerts}
+            onContinue={(o) => {
+              setAlertOpenFor(null)
+              if (o) setOverridden({ key: alertKey, approvedBy: o.approvedBy })
+            }}
+            onPickAnother={clearSelection}
+          />
+        ) : null}
         {renewal && renewal.customerId === selected.id ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-foreground">
             <span>
@@ -488,6 +544,11 @@ const CustomerPicker = forwardRef<
                       }`}
                     >
                       {c.label}
+                      {c.banned ? (
+                        <span className="ml-2 rounded-full bg-danger px-2 py-0.5 text-xs font-bold text-white">
+                          {t.common.customerAlerts.banned}
+                        </span>
+                      ) : null}
                     </button>
                   </li>
                 )
@@ -503,6 +564,43 @@ const CustomerPicker = forwardRef<
 })
 
 export default CustomerPicker
+
+/** The picked customer's alerts, under the name: reopens the popup. */
+function AlertChip({
+  info,
+  overridden,
+  onOpen,
+}: {
+  info: PickedCustomerAlerts
+  overridden: { approvedBy: string | null } | null
+  onOpen: () => void
+}) {
+  const { t } = useI18n()
+  const ca = t.common.customerAlerts
+  const n = info.alerts.length + (info.banned ? 1 : 0)
+  const tone = overridden
+    ? 'border-success/40 bg-success/5 text-success'
+    : info.blocked
+      ? 'border-danger/40 bg-danger/5 text-danger'
+      : 'border-warning/40 bg-warning/5 text-warning'
+  const text = overridden
+    ? overridden.approvedBy
+      ? ca.overriddenBy.replace('{name}', overridden.approvedBy)
+      : ca.overridden
+    : info.blocked
+      ? ca.chipBlocked
+      : ca.chip.replace('{n}', String(n))
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`inline-flex w-fit items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-bold ${tone}`}
+    >
+      {overridden ? <ShieldCheck size={14} weight="bold" /> : info.blocked ? <Prohibit size={14} weight="bold" /> : <Warning size={14} weight="bold" />}
+      {text}
+    </button>
+  )
+}
 
 /**
  * "No customer with this license" — the two ways on: add the customer from

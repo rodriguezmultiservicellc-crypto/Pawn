@@ -14,6 +14,7 @@ import { logAudit } from '@/lib/audit'
 import { applyRepairQuote, approveRepairQuote } from '@/lib/repair/quote'
 import { r4 } from '@/lib/repair/billing'
 import { envelopeNumberSchema } from '@/lib/validations/envelope'
+import { customerAlertGate, markOverrideUsed } from '@/lib/customers/alerts-server'
 
 export type CreateRepairTicketState = {
   error?: string
@@ -174,6 +175,11 @@ export async function createRepairTicketAction(
     .maybeSingle()
   if (!customer) return { error: 'customer_not_found' }
 
+  // Customer alerts (patches/0222): a blocking alert or the ban is refused
+  // unless someone allowed to override approved it on the picker's popup.
+  const alertGate = await customerAlertGate({ tenantId, customerId: v.customer_id, kind: 'repair', userId })
+  if (!alertGate.ok) return { error: alertGate.error }
+
   // 1. Insert the ticket. Trigger assigns ticket_number.
   const { data: ticket, error: tErr } = await supabase
     .from('repair_tickets')
@@ -196,6 +202,7 @@ export async function createRepairTicketAction(
     .single()
   if (tErr || !ticket) return { error: tErr?.message ?? 'insert_failed' }
   const ticketId = ticket.id
+  await markOverrideUsed(tenantId, alertGate.overrideId, ticketId)
 
   // 2. Insert line items (one row per customer item).
   let lineItemIds: string[] = []

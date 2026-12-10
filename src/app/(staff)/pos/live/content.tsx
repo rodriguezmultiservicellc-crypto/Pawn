@@ -346,6 +346,7 @@ export default function LiveSaleContent({
             ref={layawayPickerRef}
             name="customer_id"
             required
+            alertKind="layaway"
             autoFocus
             initialCustomer={layawayCustomer}
             onChange={setLayawayCustomer}
