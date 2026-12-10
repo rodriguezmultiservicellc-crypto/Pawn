@@ -124,7 +124,7 @@ export function emptyInventoryItem(): InventoryFieldValues {
     tiktok_url: null,
     instagram_url: null,
     is_hidden_from_catalog: false,
-    layaway_allowed: false,
+    layaway_allowed: true, // new pieces start "Layaway OK" (patches/0219)
     consignor_id: null,
     consignment_commission_pct: null,
     consignment_min_price: null,
