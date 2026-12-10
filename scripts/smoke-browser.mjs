@@ -273,6 +273,33 @@ const ROUTES = [
     await page.screenshot({ path: resolve(OUT_DIR, 'item-detail-phone.png'), fullPage: true })
     await page.setViewportSize({ width: 1440, height: 900 })
   }],
+  // Photo drag on the item page (Eddy, 2026-12-10: "doesn't work"). WRITES:
+  // moves photo 2 to first, then puts it back.
+  ['item photo drag', ids.item && `/inventory/${ids.item}`, async (page) => {
+    const thumbs = page.locator('[aria-label="Show this photo large"]')
+    console.log('   thumbs:', await thumbs.count())
+    const srcs = async () => page.locator('[aria-label="Show this photo large"] img').evaluateAll((els) => els.map((e) => e.getAttribute('src').split('?')[0].slice(-12)))
+    console.log('   before:', (await srcs()).join(' '))
+    // Mouse: photo 2 onto photo 1.
+    await thumbs.nth(1).dragTo(thumbs.nth(0))
+    await page.waitForTimeout(3000)
+    console.log('   mouse :', (await srcs()).join(' '))
+    // A finger (touch events through CDP): photo 2 onto the large photo.
+    const cdp = await page.context().newCDPSession(page)
+    const from = await thumbs.nth(1).boundingBox()
+    const to = await page.locator('[data-photo-drop="__main__"]').boundingBox()
+    const pt = (b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 })
+    const p0 = pt(from), p1 = pt(to)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p0] })
+    for (let i = 1; i <= 10; i++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p0.x + ((p1.x - p0.x) * i) / 10, y: p0.y + ((p1.y - p0.y) * i) / 10 }] })
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await page.waitForTimeout(3000)
+    console.log('   touch :', (await srcs()).join(' '))
+    console.log('   error :', await page.getByText(/not saved/).count())
+    await page.screenshot({ path: resolve(OUT_DIR, 'item-photo-drag.png') })
+  }],
   ['supplier catalog', '/inventory/supplier-catalog', async (page) => {
     // A saved item opens again with Edit (all its pictures); nothing is saved.
     const edit = page.getByRole('button', { name: 'Edit', exact: true }).nth(1)

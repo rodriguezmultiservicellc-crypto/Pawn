@@ -1374,7 +1374,7 @@ export const es: Dictionary = {
       ebay: 'eBay',
       ebayNoListing: 'No está anunciado en eBay',
       ebayManage: 'Administrar el anuncio de eBay',
-      photoDragHint: 'Arrastra una foto para cambiar el orden. La primera es la foto principal.',
+      photoDragHint: 'Arrastra una foto (con el mouse o el dedo) para cambiar el orden, o sobre la foto grande para hacerla la principal. La primera es la foto principal.',
       showLarge: 'Ver esta foto en grande',
       openLink: 'Abrir enlace',
       reorderFailed: 'El nuevo orden no se guardó. Inténtalo de nuevo.',

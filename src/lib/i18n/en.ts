@@ -1380,7 +1380,7 @@ export const en = {
       ebay: 'eBay',
       ebayNoListing: 'Not listed on eBay',
       ebayManage: 'Manage the eBay listing',
-      photoDragHint: 'Drag a photo to change the order. The first one is the main photo.',
+      photoDragHint: 'Drag a photo (mouse or finger) to change the order, or onto the large photo to make it the main one. The first one is the main photo.',
       showLarge: 'Show this photo large',
       openLink: 'Open link',
       reorderFailed: 'The new order was not saved. Try again.',

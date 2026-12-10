@@ -72,6 +72,9 @@ import type {
 } from '@/types/database-aliases'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
+/** Drop target id of the large photo: dropped there = the main photo. */
+const MAIN_DROP = '__main__'
+
 /** The edit form's id: the pinned header's Save button submits it from outside. */
 const FORM_ID = 'inventory-item-form'
 
@@ -786,7 +789,11 @@ function PhotosPanel({
   const [error, setError] = useState<string | null>(null)
   // The order shown while a drag is being saved; null = the saved order.
   const [order, setOrder] = useState<string[] | null>(null)
-  const [dragId, setDragId] = useState<string | null>(null)
+  // Drag with pointer events, not HTML5 drag-and-drop: the same code works
+  // with a mouse and a finger (HTML5 DnD does nothing on a touch screen).
+  const [drag, setDrag] = useState<{ id: string; overId: string | null } | null>(null)
+  const pointer = useRef<{ id: string; x: number; y: number; active: boolean; over: string | null } | null>(null)
+  const suppressClick = useRef(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const byId = new Map(photos.map((p) => [p.id, p]))
@@ -819,8 +826,9 @@ function PhotosPanel({
     if (fromId === toId) return
     const ids = list.map((p) => p.id)
     const from = ids.indexOf(fromId)
-    const to = ids.indexOf(toId)
-    if (from < 0 || to < 0) return
+    // Dropped on the large photo = make it the main (first) photo.
+    const to = toId === MAIN_DROP ? 0 : ids.indexOf(toId)
+    if (from < 0 || to < 0 || from === to) return
     ids.splice(from, 1)
     ids.splice(to, 0, fromId)
     setOrder(ids)
@@ -831,6 +839,43 @@ function PhotosPanel({
       setOrder(null)
     })
   }
+
+  /** The photo (or MAIN_DROP) under the pointer, from data-photo-drop. */
+  const dropUnder = (x: number, y: number): string | null =>
+    (document.elementFromPoint(x, y)?.closest('[data-photo-drop]') as HTMLElement | null)
+      ?.dataset.photoDrop ?? null
+
+  const thumbPointer = (id: string) => ({
+    onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+      if (pending || list.length < 2 || e.button !== 0) return
+      // Star / remove keep their own clicks.
+      if ((e.target as HTMLElement).closest('[data-thumb-action]')) return
+      pointer.current = { id, x: e.clientX, y: e.clientY, active: false, over: null }
+      e.currentTarget.setPointerCapture(e.pointerId)
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+      const p = pointer.current
+      if (!p) return
+      if (!p.active) {
+        if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6) return
+        p.active = true
+      }
+      p.over = dropUnder(e.clientX, e.clientY)
+      setDrag({ id: p.id, overId: p.over })
+    },
+    onPointerUp: () => {
+      const p = pointer.current
+      pointer.current = null
+      if (!p?.active) return
+      suppressClick.current = true // the click that ends a drag is not a select
+      setDrag(null)
+      if (p.over) moveTo(p.id, p.over)
+    },
+    onPointerCancel: () => {
+      pointer.current = null
+      setDrag(null)
+    },
+  })
 
   // The photo open in the viewer (its place in `list`), or null.
   const [viewing, setViewing] = useState<number | null>(null)
@@ -862,7 +907,12 @@ function PhotosPanel({
       </h2>
       {selected ? (
         <div className="grid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-md border border-border bg-background">
+          <div
+            data-photo-drop={MAIN_DROP}
+            className={`relative aspect-[4/3] overflow-hidden rounded-md border bg-background ${
+              drag?.overId === MAIN_DROP ? 'border-gold ring-2 ring-gold' : 'border-border'
+            }`}
+          >
             {selected.signed_url ? (
               <button
                 type="button"
@@ -893,29 +943,23 @@ function PhotosPanel({
             {list.map((p, i) => (
               <div
                 key={p.id}
-                draggable={!pending}
-                onDragStart={(e) => {
-                  setDragId(p.id)
-                  e.dataTransfer.effectAllowed = 'move'
-                }}
-                onDragEnd={() => setDragId(null)}
-                onDragOver={(e) => {
-                  if (dragId) e.preventDefault()
-                }}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  if (dragId) moveTo(dragId, p.id)
-                  setDragId(null)
-                }}
-                className={`relative aspect-square overflow-hidden rounded-md bg-background ${
+                data-photo-drop={p.id}
+                {...thumbPointer(p.id)}
+                className={`relative aspect-square touch-none select-none overflow-hidden rounded-md bg-background ${
                   i === 0 ? 'border-2 border-gold' : 'border border-border'
                 } ${p.id === selected.id ? 'ring-2 ring-blue ring-offset-1' : ''} ${
-                  dragId === p.id ? 'opacity-40' : ''
-                }`}
+                  drag?.id === p.id ? 'opacity-40' : ''
+                } ${drag && drag.overId === p.id && drag.id !== p.id ? 'ring-2 ring-gold' : ''}`}
               >
                 <button
                   type="button"
-                  onClick={() => setSelectedId(p.id)}
+                  onClick={() => {
+                    if (suppressClick.current) {
+                      suppressClick.current = false
+                      return
+                    }
+                    setSelectedId(p.id)
+                  }}
                   title={d.showLarge}
                   aria-label={d.showLarge}
                   aria-pressed={p.id === selected.id}
@@ -1009,7 +1053,7 @@ function ThumbActions({
     return fd
   }
   return (
-    <div className="absolute right-1 top-1 flex flex-col gap-1">
+    <div data-thumb-action className="absolute right-1 top-1 flex flex-col gap-1">
       {!isMain ? (
         <button
           type="button"
