@@ -23,4 +23,6 @@ export type TeamMemberRow = {
   /** Also a member of another shop: the owner never edits their username / password. */
   otherShops: boolean
   hasPin: boolean
+  /** May stay signed in on several devices while the shop allows one (patches/0225). */
+  severalDevices: boolean
 }

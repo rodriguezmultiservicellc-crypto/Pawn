@@ -9,6 +9,8 @@ import { shortDate } from '@/lib/format/money'
 import type { TeamMemberRow } from '@/lib/team/members'
 import type { ShopRoleView } from '@/lib/permissions/roles-server'
 import { MemberLoginForm } from '@/components/team/LoginDialogs'
+import { MemberDevices } from '@/components/team/SignInDevices'
+import type { SignInDevice } from '@/lib/auth/sign-in-devices'
 import { MemberAccessDialog, RoleSelector, ToggleActiveButton } from '../content'
 
 /** One employee: sign-in + PIN, role + what they can do, active. */
@@ -17,11 +19,16 @@ export default function EmployeeContent({
   roles,
   canManage,
   counterPinEnabled,
+  oneDeviceEnabled,
+  devices,
 }: {
   member: TeamMemberRow
   roles: ShopRoleView[]
   canManage: boolean
   counterPinEnabled: boolean
+  oneDeviceEnabled: boolean
+  /** Their open sign-ins; null = not yours to see. */
+  devices: SignInDevice[] | null
 }) {
   const { t } = useI18n()
   const tl = t.logins
@@ -83,6 +90,22 @@ export default function EmployeeContent({
           </div>
         )}
       </section>
+
+      {devices ? (
+        <section className={card}>
+          <h2 className="mb-2 text-sm font-semibold text-foreground">{tl.devicesTitle}</h2>
+          <MemberDevices
+            userId={member.userId}
+            name={name}
+            devices={devices}
+            isYou={member.isYou}
+            otherShops={member.otherShops}
+            canManage={canManage}
+            oneDeviceEnabled={oneDeviceEnabled}
+            severalDevices={member.severalDevices}
+          />
+        </section>
+      ) : null}
 
       <section className={card}>
         <h2 className="mb-3 text-sm font-semibold text-foreground">{tl.employeeRole}</h2>

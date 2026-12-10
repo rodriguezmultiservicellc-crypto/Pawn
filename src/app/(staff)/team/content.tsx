@@ -25,6 +25,7 @@ import type { ShopRoleView } from '@/lib/permissions/roles-server'
 import { PermissionTree } from '@/components/permissions/PermissionTree'
 import { Footer, Modal } from '@/components/pos/Modal'
 import { CounterPinSwitch } from '@/components/team/LoginDialogs'
+import { OneDeviceSwitch } from '@/components/team/SignInDevices'
 import Link from 'next/link'
 import type { TeamMemberRow } from '@/lib/team/members'
 import { shortDate } from '@/lib/format/money'
@@ -67,6 +68,7 @@ export default function TeamContent({
   canManage,
   currentUserId,
   counterPinEnabled,
+  oneDeviceEnabled,
 }: {
   roles: ShopRoleView[]
   tenantId: string
@@ -74,6 +76,7 @@ export default function TeamContent({
   canManage: boolean
   currentUserId: string
   counterPinEnabled: boolean
+  oneDeviceEnabled: boolean
 }) {
   // tenantId / currentUserId currently informational only — server
   // actions re-resolve the active tenant from getCtx() so we can't be
@@ -102,6 +105,7 @@ export default function TeamContent({
       </header>
 
       {canManage ? <CounterPinSwitch enabled={counterPinEnabled} /> : null}
+      {canManage ? <OneDeviceSwitch enabled={oneDeviceEnabled} /> : null}
 
       {canManage ? <InvitePanel roles={roles} /> : null}
 

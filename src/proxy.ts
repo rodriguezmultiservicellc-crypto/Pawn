@@ -170,6 +170,16 @@ export async function proxy(request: NextRequest) {
     // The query too (a QR handoff link carries ?draft=&handoff=).
     url.search = ''
     url.searchParams.set('next', pathname + request.nextUrl.search)
+    // The browser still holds a sign-in the auth server refused: it was ended
+    // (another device, Sign out everywhere, the owner — patches/0225). Say so.
+    if (
+      url.pathname === '/login' &&
+      request.cookies
+        .getAll()
+        .some((c) => c.name.startsWith('sb-') && c.name.includes('-auth-token') && !c.name.endsWith('-code-verifier'))
+    ) {
+      url.searchParams.set('ended', 'gone')
+    }
     return NextResponse.redirect(url)
   }
 

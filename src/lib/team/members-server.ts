@@ -15,12 +15,12 @@ export async function loadTeamMembers(
   tenantId: string,
   currentUserId: string,
   onlyUserId?: string,
-): Promise<{ members: TeamMemberRow[]; counterPinEnabled: boolean }> {
+): Promise<{ members: TeamMemberRow[]; counterPinEnabled: boolean; oneDeviceEnabled: boolean }> {
   const admin = createAdminClient()
 
   let q = admin
     .from('user_tenants')
-    .select('id, user_id, role, is_active, created_at, shop_role_id, extra_permissions')
+    .select('id, user_id, role, is_active, created_at, shop_role_id, extra_permissions, several_devices')
     .eq('tenant_id', tenantId)
     .order('created_at', { ascending: true })
   if (onlyUserId) q = q.eq('user_id', onlyUserId)
@@ -54,10 +54,15 @@ export async function loadTeamMembers(
     }),
   )
 
-  const pins = await loadPinState(tenantId)
+  const [pins, devices] = await Promise.all([
+    loadPinState(tenantId),
+    admin.from('settings').select('one_device_sign_in').eq('tenant_id', tenantId).maybeSingle(),
+  ])
+  if (devices.error) console.error('[team] device switch read failed', devices.error.message)
 
   return {
     counterPinEnabled: pins.enabled,
+    oneDeviceEnabled: devices.data?.one_device_sign_in === true,
     members: (members ?? []).map((m) => {
       const profile = profileMap.get(m.user_id) ?? null
       const auth = authMap.get(m.user_id) ?? null
@@ -77,6 +82,7 @@ export async function loadTeamMembers(
         usernameOnly: isStaffOnlyEmail(auth?.email),
         otherShops: elsewhere.has(m.user_id),
         hasPin: pins.withPin.has(m.user_id),
+        severalDevices: m.several_devices === true,
       }
     }),
   }

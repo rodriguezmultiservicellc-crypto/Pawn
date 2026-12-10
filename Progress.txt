@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~13:00), items 916-933.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~15:00), items 916-934.
   Context budget: high (start fresh).
   Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug.
 
@@ -1789,6 +1789,24 @@ sessions are there.)
        src/lib/team/members-server.ts. On Eddy's request (counter PIN switch
        already ON): PIN 0929 for @eduardo, 1234 for Blanca LLanes
        (eddydidier613@gmail.com) - staff_pin_set, actor Eddy, audited.
+
+  934. SIGN OUT EVERYWHERE + ONE DEVICE PER PERSON (patches/0225, rule 63)
+       Eddy: "build the sign out everywhere button and 1 device per person
+       like in luna azul". Luna Azul stamps a device id cookie + profile column
+       and checks it on render; here the sign-in itself (auth.sessions) is
+       ended instead: deleting the row = the auth server refuses it at once
+       (tested before building). Team: "One device per person" switch (owner,
+       OFF). Employee page: Devices card (where signed in, this device marked,
+       Sign out everywhere, "may stay signed in on several devices").
+       My sign-in: your devices + Sign out everywhere. Trigger on auth.sessions
+       ends the other sign-ins (superadmin exempt; errors only warn). Deactivate
+       ends open sign-ins (staff nowhere else). SessionWatcher + /api route +
+       proxy ?ended= -> the sign-in page says why. Server client forwards the
+       browser's User-Agent (was "node" on 112 of 114 sign-ins). Switch clerk
+       ends the leaving clerk's sign-in. Smoke: "sign-in devices", "sign-in
+       ended" (watcher, ~11 s), "sign-out: next click" pass; the run now signs
+       itself out. NOT tried live: two real devices with the switch ON (Eddy's
+       Jewelers is the only live shop; dry run proved the trigger in SQL).
 
 ================================================================================
 PENDING — NEXT UP

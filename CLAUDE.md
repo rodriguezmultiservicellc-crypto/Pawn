@@ -1734,6 +1734,34 @@ Never kill node processes by image name — always by PID.
     per-piece PostgREST filter is built from: change one, the SQL follows.
     "N pieces" opens `?item=<key>`, "Every piece" is `?pieces=1`.
 
+63. **A sign-in is a row in `auth.sessions`; ending one = deleting it**
+    (patches/0225; Eddy, 2026-12-10, modeled on Luna Azul's single device).
+    The auth server then refuses that sign-in at once and its refresh token
+    is gone (tested 2026-12-10). Everything goes through
+    `src/lib/auth/sign-in-devices-server.ts` → `sessions_end` /
+    `sessions_list` / `session_status` (service role, after the check).
+    Every ended sign-in gets a `session_ends` row saying why (other_device |
+    everywhere | by_owner | deactivated; RLS on, NO policy).
+    - **One device per person**: `settings.one_device_sign_in` (Team, owner;
+      off by default), exception per person `user_tenants.several_devices`
+      (employee page). The trigger `sessions_one_device` AFTER INSERT on
+      auth.sessions ends the person's other sign-ins — every way of signing
+      in, Switch clerk included. Never the superadmin. The trigger turns ANY
+      error into a warning: it must never block a sign-in.
+    - **Sign out everywhere**: yourself (My sign-in, employee page); someone
+      else = owner / chain_admin on their employee page, never a person who
+      also works at another shop (`onlyMemberHere`). Deactivate ends the
+      sign-ins of a person who is staff nowhere else.
+    - A screen left open finds out through `SessionWatcher` (staff layout,
+      30 s + focus) asking `/api/auth/sign-in-status` — an /api route because
+      the proxy redirects any page request of an ended sign-in; the proxy then
+      sends `/login?ended=gone`, the watcher `?ended=<reason>`.
+    - The server Supabase client forwards the browser's User-Agent and
+      X-Forwarded-For, so a sign-in made on the server (sign-in link,
+      username, Switch clerk) is named by the person's device, not "node".
+      Switch clerk ends the leaving clerk's sign-in on that device, only
+      after the new one worked. The smoke run signs itself out at the end.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

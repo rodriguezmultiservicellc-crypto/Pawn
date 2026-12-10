@@ -25,7 +25,7 @@ export default async function TeamPage() {
   }
   const canManage = TEAM_MANAGE_ROLES.has(ctx.tenantRole)
 
-  const { members: rows, counterPinEnabled } = await loadTeamMembers(ctx.tenantId, ctx.userId)
+  const { members: rows, counterPinEnabled, oneDeviceEnabled } = await loadTeamMembers(ctx.tenantId, ctx.userId)
 
   // Its roles, for the Role picker and "What they can do" (patches/0191).
   const roles = await loadShopRoles(ctx.tenantId)
@@ -38,6 +38,7 @@ export default async function TeamPage() {
       canManage={canManage}
       currentUserId={ctx.userId}
       counterPinEnabled={counterPinEnabled}
+      oneDeviceEnabled={oneDeviceEnabled}
     />
   )
 }

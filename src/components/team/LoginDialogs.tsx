@@ -12,10 +12,11 @@ import {
   setMemberUsernameAction,
 } from '@/app/(staff)/team/login-actions'
 import { setMyPinAction, setMyUsernameAction, switchClerkAction } from '@/app/(staff)/login-actions'
+import { MyDevices } from './SignInDevices'
 
 /**
  * Sign-in by username and the counter's PIN switch (patches/0195):
- *   CounterPinSwitch   Team, owner — the shop's switch
+ *   CounterPinSwitch   Team, owner — the shop's switch (ShopLoginSwitch)
  *   MemberLoginForm    employee page (/team/[userId]), owner — a member's username, PIN, password
  *   MyLoginDialog      top bar — your own username and PIN
  *   SwitchClerkDialog  top bar — type a PIN, become that person
@@ -57,6 +58,32 @@ function PinField({ value, onChange, autoFocus }: { value: string; onChange: (v:
 
 export function CounterPinSwitch({ enabled }: { enabled: boolean }) {
   const { t } = useI18n()
+  return (
+    <ShopLoginSwitch
+      icon={<UserSwitch size={16} weight="bold" />}
+      title={t.logins.counterTitle}
+      help={t.logins.counterHelp}
+      enabled={enabled}
+      save={setCounterPinEnabledAction}
+    />
+  )
+}
+
+/** One of the shop's sign-in switches on Team (owner). */
+export function ShopLoginSwitch({
+  icon,
+  title,
+  help,
+  enabled,
+  save,
+}: {
+  icon: React.ReactNode
+  title: string
+  help: string
+  enabled: boolean
+  save: (enabled: boolean) => Promise<{ ok: true } | { error: string }>
+}) {
+  const { t } = useI18n()
   const tl = t.logins
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -67,10 +94,10 @@ export function CounterPinSwitch({ enabled }: { enabled: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <UserSwitch size={16} weight="bold" />
-            {tl.counterTitle}
+            {icon}
+            {title}
           </h2>
-          <p className="mt-1 max-w-2xl text-xs text-muted">{tl.counterHelp}</p>
+          <p className="mt-1 max-w-2xl text-xs text-muted">{help}</p>
         </div>
         <button
           type="button"
@@ -80,7 +107,7 @@ export function CounterPinSwitch({ enabled }: { enabled: boolean }) {
           onClick={() =>
             start(async () => {
               setErr(null)
-              const r = await setCounterPinEnabledAction(!enabled)
+              const r = await save(!enabled)
               if ('error' in r) setErr(errText(r.error))
               else router.refresh()
             })
@@ -305,6 +332,7 @@ export function MyLoginDialog({
           <p className="text-xs text-muted">{tl.pinHelp}</p>
         </section>
         <Note ok={msg.ok} text={msg.text} />
+        <MyDevices />
       </div>
       <Footer>
         <button type="button" onClick={onClose} className={btn}>

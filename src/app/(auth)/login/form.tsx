@@ -16,6 +16,8 @@ export default function LoginForm() {
   // Only a path on this site ("/pawn/new?draft=…"), never another site.
   const next = safeNextPath(params.get('next'), '/')
   const errorParam = params.get('error')
+  // Why this device's sign-in ended (patches/0225).
+  const ended = params.get('ended')
   const { t, lang, setLang } = useLangLocal()
 
   const [email, setEmail] = useState('')
@@ -28,6 +30,16 @@ export default function LoginForm() {
       ? t.auth.sessionExpired
       : errorParam === 'link_expired'
       ? t.auth.linkExpired
+      : ended === 'other_device'
+      ? t.auth.endedOtherDevice
+      : ended === 'everywhere'
+      ? t.auth.endedEverywhere
+      : ended === 'by_owner'
+      ? t.auth.endedByOwner
+      : ended === 'deactivated'
+      ? t.auth.endedDeactivated
+      : ended
+      ? t.auth.endedGone
       : null,
   )
 

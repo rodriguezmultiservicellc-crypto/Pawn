@@ -9436,6 +9436,52 @@ export type Database = {
           },
         ]
       }
+      session_ends: {
+        Row: {
+          by_user_id: string | null
+          created_at: string
+          id: string
+          reason: string
+          session_id: string
+          tenant_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          by_user_id?: string | null
+          created_at?: string
+          id?: string
+          reason: string
+          session_id: string
+          tenant_id?: string | null
+          user_id: string
+        }
+        Update: {
+          by_user_id?: string | null
+          created_at?: string
+          id?: string
+          reason?: string
+          session_id?: string
+          tenant_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_ends_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_ends_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       settings: {
         Row: {
           abandoned_repair_days: number
@@ -9477,6 +9523,7 @@ export type Database = {
           loyalty_referral_bonus: number
           min_loan_amount: number | null
           ofac_screening_enabled: boolean
+          one_device_sign_in: boolean
           online_checkout_enabled: boolean
           online_order_max: number
           online_pickup_enabled: boolean
@@ -9569,6 +9616,7 @@ export type Database = {
           loyalty_referral_bonus?: number
           min_loan_amount?: number | null
           ofac_screening_enabled?: boolean
+          one_device_sign_in?: boolean
           online_checkout_enabled?: boolean
           online_order_max?: number
           online_pickup_enabled?: boolean
@@ -9660,6 +9708,7 @@ export type Database = {
           loyalty_referral_bonus?: number
           min_loan_amount?: number | null
           ofac_screening_enabled?: boolean
+          one_device_sign_in?: boolean
           online_checkout_enabled?: boolean
           online_order_max?: number
           online_pickup_enabled?: boolean
@@ -11491,6 +11540,7 @@ export type Database = {
           is_active: boolean
           permissions: Json | null
           role: Database["public"]["Enums"]["tenant_role"]
+          several_devices: boolean
           shop_role_id: string | null
           tenant_id: string
           user_id: string
@@ -11503,6 +11553,7 @@ export type Database = {
           is_active?: boolean
           permissions?: Json | null
           role?: Database["public"]["Enums"]["tenant_role"]
+          several_devices?: boolean
           shop_role_id?: string | null
           tenant_id: string
           user_id: string
@@ -11514,6 +11565,7 @@ export type Database = {
           is_active?: boolean
           permissions?: Json | null
           role?: Database["public"]["Enums"]["tenant_role"]
+          several_devices?: boolean
           shop_role_id?: string | null
           tenant_id?: string
           user_id?: string
@@ -13013,6 +13065,7 @@ export type Database = {
           version_id: string
         }[]
       }
+      one_device_applies: { Args: { p_user: string }; Returns: boolean }
       online_order_advance: {
         Args: {
           p_carrier?: string
@@ -13476,6 +13529,27 @@ export type Database = {
       seed_repair_tracking_templates: {
         Args: { p_tenant_id: string }
         Returns: undefined
+      }
+      session_status: { Args: { p_session: string }; Returns: string }
+      sessions_end: {
+        Args: {
+          p_by?: string
+          p_keep?: string
+          p_reason: string
+          p_tenant?: string
+          p_user: string
+        }
+        Returns: number
+      }
+      sessions_list: {
+        Args: { p_user: string }
+        Returns: {
+          id: string
+          ip: string
+          last_active_at: string
+          signed_in_at: string
+          user_agent: string
+        }[]
       }
       set_tenant_secret: {
         Args: { p_kind: string; p_tenant_id: string; p_value: string }

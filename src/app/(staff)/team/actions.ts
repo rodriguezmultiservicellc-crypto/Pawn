@@ -15,6 +15,7 @@ import { isBaseRole } from '@/lib/permissions/catalog'
 import type { TenantRole } from '@/types/database-aliases'
 import { isValidUsername, newStaffOnlyEmail, normalizeUsername } from '@/lib/auth/username'
 import { setUsername } from '@/lib/auth/staff-logins-server'
+import { endSignIns } from '@/lib/auth/sign-in-devices-server'
 
 /**
  * Team-management server actions: invite a new staff member, change
@@ -359,13 +360,33 @@ export async function setMemberActiveAction(
     .eq('tenant_id', ctx.tenantId)
   if (error) return { error: error.message }
 
+  // Deactivated and staff nowhere else: their open sign-ins end now
+  // (patches/0225), so a screen left open does not stay up until a click.
+  let signInsEnded: number | null = null
+  if (!targetActive && userIdTarget !== actorId) {
+    const { count, error: oErr } = await admin
+      .from('user_tenants')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userIdTarget)
+      .eq('is_active', true)
+      .neq('role', 'client')
+    if (!oErr && (count ?? 0) === 0) {
+      signInsEnded = await endSignIns({
+        userId: userIdTarget,
+        reason: 'deactivated',
+        byUserId: actorId,
+        tenantId: ctx.tenantId,
+      })
+    }
+  }
+
   await logAudit({
     tenantId: ctx.tenantId,
     userId: actorId,
     action: 'update',
     tableName: 'user_tenants',
     recordId: userIdTarget,
-    changes: { is_active: targetActive },
+    changes: { is_active: targetActive, ...(signInsEnded != null ? { sign_ins_ended: signInsEnded } : {}) },
   })
 
   revalidatePath('/team')

@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
 import type { Database } from '@/types/database'
 
@@ -14,11 +14,21 @@ import type { Database } from '@/types/database'
  */
 export async function createClient() {
   const cookieStore = await cookies()
+  // A sign-in made here (a sign-in link, a username, Switch clerk) is
+  // recorded with the person's browser, not "node" — the devices list
+  // (patches/0225) names it from this.
+  const h = await headers()
+  const forwarded: Record<string, string> = {}
+  const ua = h.get('user-agent')
+  if (ua) forwarded['User-Agent'] = ua
+  const ip = h.get('x-forwarded-for')
+  if (ip) forwarded['X-Forwarded-For'] = ip
 
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { headers: forwarded },
       cookies: {
         getAll() {
           return cookieStore.getAll()

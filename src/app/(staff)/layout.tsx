@@ -18,6 +18,7 @@ import {
 } from '@/components/layout/TenantSwitcher'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { StaffTopBarActions } from '@/components/layout/StaffTopBarActions'
+import { SessionWatcher } from '@/components/layout/SessionWatcher'
 import { loadPinState } from '@/lib/auth/staff-logins-server'
 import { GlobalSearch } from '@/components/layout/GlobalSearch'
 import {
@@ -193,6 +194,7 @@ export default async function StaffLayout({
           </header>
           <main className="min-w-0 flex-1 overflow-x-auto px-3 py-4 sm:px-6 sm:py-6">
             <UpdateWatcher />
+            <SessionWatcher />
             <ProductNameSetter name={productNameFor(modules)} />
             <AnnouncementBanner />
             {children}

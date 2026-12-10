@@ -7,6 +7,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { isStaffOnlyEmail } from '@/lib/auth/username'
 import { clearPin, onlyMemberHere, setPin, setUsername } from '@/lib/auth/staff-logins-server'
+import { endSignIns } from '@/lib/auth/sign-in-devices-server'
 
 /**
  * The owner's side of sign-in on Team (patches/0195): the shop's PIN switch,
@@ -126,5 +127,87 @@ export async function setMemberPasswordAction(memberUserId: string, password: st
     recordId: memberUserId,
     changes: { kind: 'password_set_by_owner' },
   })
+  return { ok: true }
+}
+
+// ── Devices (patches/0225) ──────────────────────────────────────────────────
+
+/** The shop's "one device per person" switch. From each person's next sign-in. */
+export async function setOneDeviceAction(enabled: boolean): Promise<LoginEditResult> {
+  const { tenantId, userId } = await ownerCtx()
+  const { error } = await createAdminClient()
+    .from('settings')
+    .update({ one_device_sign_in: enabled === true })
+    .eq('tenant_id', tenantId)
+  if (error) {
+    console.error('[team.devices] switch save failed', error.message)
+    return { error: 'generic' }
+  }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'settings',
+    recordId: tenantId,
+    changes: { one_device_sign_in: enabled === true },
+  })
+  revalidatePath('/team')
+  return { ok: true }
+}
+
+/** This person may stay signed in on several devices here (the exception). */
+export async function setMemberSeveralDevicesAction(memberUserId: string, allowed: boolean): Promise<LoginEditResult> {
+  const { tenantId, userId } = await ownerCtx()
+  const { data, error } = await createAdminClient()
+    .from('user_tenants')
+    .update({ several_devices: allowed === true })
+    .eq('tenant_id', tenantId)
+    .eq('user_id', memberUserId)
+    .select('id')
+  if (error) {
+    console.error('[team.devices] exception save failed', error.message)
+    return { error: 'generic' }
+  }
+  if (!data?.length) return { error: 'not_member' }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'user_tenants',
+    recordId: memberUserId,
+    changes: { kind: 'several_devices', user_id: memberUserId, several_devices: allowed === true },
+  })
+  revalidatePath(`/team/${memberUserId}`)
+  return { ok: true }
+}
+
+/**
+ * Sign a member out on every device (a lost phone, someone leaving). Not a
+ * person who also works at another shop — that would sign them out there
+ * too (`onlyMemberHere`, as for their username).
+ */
+export async function signOutMemberEverywhereAction(memberUserId: string): Promise<LoginEditResult> {
+  const { tenantId, userId } = await ownerCtx()
+  if (!(await isMember(tenantId, memberUserId))) return { error: 'not_member' }
+  const admin = createAdminClient()
+  if (memberUserId !== userId && !(await onlyMemberHere(admin, memberUserId, tenantId))) {
+    return { error: 'other_shops' }
+  }
+  const n = await endSignIns({
+    userId: memberUserId,
+    reason: memberUserId === userId ? 'everywhere' : 'by_owner',
+    byUserId: userId,
+    tenantId,
+  })
+  if (n == null) return { error: 'generic' }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'user_tenants',
+    recordId: memberUserId,
+    changes: { kind: 'signed_out_everywhere', user_id: memberUserId, sign_ins_ended: n },
+  })
+  revalidatePath(`/team/${memberUserId}`)
   return { ok: true }
 }

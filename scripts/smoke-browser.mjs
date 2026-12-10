@@ -128,6 +128,10 @@ await ssr.auth.setSession({
   refresh_token: otp.session.refresh_token,
 })
 jar.set('pawn-active-tenant', tenantId)
+// This run's own sign-in (the "sign-in ended" step ends it, and only it).
+const userId = target.id
+const smokeAccessToken = otp.session.access_token
+const smokeSessionId = JSON.parse(Buffer.from(smokeAccessToken.split('.')[1], 'base64url').toString()).session_id
 
 // ── real record ids for the detail routes ──────────────────────────────────
 const pickId = async (table) => {
@@ -277,12 +281,49 @@ const ROUTES = [
   // Employee page (Eddy, 2026-12-10): Team → Edit opens the person's page
   // with their sign-in and PIN. Read-only: nothing is saved.
   ['employee page', '/team', async (page) => {
-    await page.getByRole('link', { name: 'Edit', exact: true }).first().click()
+    await page.getByRole('link', { name: /^(Edit|Editar)$/ }).first().click()
     await page.waitForURL(/\/team\/[0-9a-f-]{36}$/)
-    await page.getByRole('heading', { name: 'Sign-in and PIN' }).waitFor({ timeout: 15000 })
-    await page.getByRole('button', { name: 'Set PIN' }).waitFor()
-    await page.getByRole('heading', { name: 'Role' }).waitFor()
+    await page.getByRole('heading', { name: /^(Sign-in and PIN|Acceso y PIN)$/ }).waitFor({ timeout: 15000 })
+    await page.getByRole('button', { name: /^(Set PIN|Poner PIN)$/ }).waitFor()
+    await page.getByRole('heading', { name: /^(Role|Rol)$/ }).waitFor()
     await page.screenshot({ path: resolve(OUT_DIR, 'employee-page.png') })
+  }],
+  // Devices (patches/0225): your employee page and My sign-in list where you
+  // are signed in, this device marked. Read-only: nothing is signed out.
+  ['sign-in devices', `/team/${userId}`, async (page) => {
+    await page.getByRole('heading', { name: /^(Signed in on|Sesiones abiertas en)$/ }).waitFor({ timeout: 15000 })
+    await page.getByText(/^(This device|Este dispositivo)$/).first().waitFor()
+    await page.getByRole('button', { name: /^(Sign out everywhere|Cerrar sesión en todos)$/ }).first().waitFor()
+    console.log('   devices:', await page.locator('li').filter({ hasText: /Entró|Signed in/ }).count())
+    await page.screenshot({ path: resolve(OUT_DIR, 'sign-in-devices.png') })
+    await page.getByTitle(/^(My sign-in|Mi acceso)$/).click()
+    await page.getByRole('dialog').getByText(/^(This device|Este dispositivo)$/).waitFor({ timeout: 15000 })
+    await page.screenshot({ path: resolve(OUT_DIR, 'my-sign-in-devices.png') })
+  }],
+  // A screen left open after its sign-in was ended goes to the sign-in page
+  // and says why (SessionWatcher). Ends ONLY this smoke run's own sign-in —
+  // run it alone or last: every step after it is signed out.
+  ['sign-in ended', '/dashboard', async (page) => {
+    const { error: eErr } = await admin.from('session_ends').insert({
+      user_id: userId, session_id: smokeSessionId, reason: 'everywhere',
+    })
+    if (eErr) throw new Error('session_ends: ' + eErr.message)
+    const { error: oErr } = await admin.auth.admin.signOut(smokeAccessToken, 'local')
+    if (oErr) throw new Error('signOut: ' + oErr.message)
+    // The window "comes back" — the watcher asks at once.
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await page.waitForURL(/\/login\?ended=everywhere/, { timeout: 45000 })
+    await page.getByText(/You were signed out on every device|Se cerró su sesión en todos/).waitFor()
+    await page.screenshot({ path: resolve(OUT_DIR, 'sign-in-ended.png') })
+  }],
+  // The same through a click: the proxy finds the sign-in refused and the
+  // sign-in page says it ended. Ends ONLY this run's sign-in — alone or last.
+  ['sign-out: next click', '/dashboard', async (page) => {
+    const { error: oErr } = await admin.auth.admin.signOut(smokeAccessToken, 'local')
+    if (oErr) throw new Error('signOut: ' + oErr.message)
+    await page.goto(`${BASE}/customers`)
+    await page.waitForURL(/\/login\?.*ended=gone/, { timeout: 15000 })
+    await page.getByText(/Your sign-in on this device ended|Su sesión en este dispositivo terminó/).waitFor()
   }],
   // Customer alerts (patches/0222): the Alerts section and its add form open.
   // Read-only: the form is cancelled, nothing is saved.
@@ -698,6 +739,9 @@ try {
   }
 } finally {
   await browser.close()
+  // This run's sign-in ends with it — it would sit on the account's list of
+  // devices (patches/0225). Already gone after "sign-in ended": ignored.
+  await admin.auth.admin.signOut(smokeAccessToken, 'local').catch(() => {})
   if (WITH_GATES) {
     await admin.from('settings')
       .update({

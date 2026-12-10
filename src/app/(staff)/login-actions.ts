@@ -7,6 +7,12 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { logAudit } from '@/lib/audit'
 import { clearPin, matchPin, setPin, setUsername, type PinResult, type UsernameResult } from '@/lib/auth/staff-logins-server'
+import {
+  currentSessionId,
+  endSignIns,
+  listSignIns,
+} from '@/lib/auth/sign-in-devices-server'
+import type { SignInDevice } from '@/lib/auth/sign-in-devices'
 
 /**
  * The signed-in person's own sign-in (username, PIN at this shop) and the
@@ -49,10 +55,18 @@ export async function switchClerkAction(pin: string): Promise<SwitchResult> {
     return { error: 'generic' }
   }
   const supabase = await createClient()
+  const leaving = (await supabase.auth.getSession()).data.session?.access_token ?? null
   const { error: vErr } = await supabase.auth.verifyOtp({ type: 'magiclink', token_hash: tokenHash })
   if (vErr) {
     console.error('[switchClerk] sign-in failed', vErr.message)
     return { error: 'generic' }
+  }
+  // The clerk leaving: their sign-in on THIS device ends (patches/0225) — it
+  // would stay open, unused, on their list of devices. Only once the new
+  // one worked, so a failed switch never leaves the counter signed out.
+  if (leaving) {
+    const { error: oErr } = await admin.auth.admin.signOut(leaving, 'local')
+    if (oErr) console.error('[switchClerk] old sign-in not ended', oErr.message)
   }
 
   await logAudit({
@@ -110,4 +124,35 @@ export async function setMyPinAction(pin: string | null): Promise<PinResult> {
     revalidatePath('/team')
   }
   return r
+}
+
+// ── Your devices (patches/0225) ─────────────────────────────────────────────
+
+export type MySignIns = { devices: SignInDevice[] } | { error: 'generic' }
+
+/** Where you are signed in right now. */
+export async function mySignInsAction(): Promise<MySignIns> {
+  const ctx = await getCtx()
+  if (!ctx?.tenantId) return { error: 'generic' }
+  await requireStaff(ctx.tenantId)
+  const current = await currentSessionId(ctx.supabase)
+  return { devices: await listSignIns(ctx.userId, current) }
+}
+
+/** Sign yourself out on every device, this one too. */
+export async function signOutEverywhereAction(): Promise<{ ok: true } | { error: 'generic' }> {
+  const ctx = await getCtx()
+  if (!ctx?.tenantId) return { error: 'generic' }
+  await requireStaff(ctx.tenantId)
+  const n = await endSignIns({ userId: ctx.userId, reason: 'everywhere', byUserId: ctx.userId, tenantId: ctx.tenantId })
+  if (n == null) return { error: 'generic' }
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: 'update',
+    tableName: 'profiles',
+    recordId: ctx.userId,
+    changes: { kind: 'signed_out_everywhere', user_id: ctx.userId, sign_ins_ended: n },
+  })
+  return { ok: true }
 }
