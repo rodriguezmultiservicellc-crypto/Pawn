@@ -52,6 +52,8 @@ export function PhotoStrip({
   onChange,
   label,
   large = false,
+  moveTargets,
+  onMove,
 }: {
   tenantId: string
   bucket: IntakePhotoBucket
@@ -63,6 +65,13 @@ export function PhotoStrip({
   label: string
   /** Big tiles showing the whole photo (the pawn item popup's Photos step). */
   large?: boolean
+  /** Where a photo may be moved (the ticket's other items, "a new item"):
+   *  each tile then gets a "Move to…" list. `full` items are shown but
+   *  cannot take one more. Left out = no moving. */
+  moveTargets?: ReadonlyArray<{ key: string; label: string; full?: boolean }>
+  /** The photo at `path` goes to the target `key`; the parent takes it off
+   *  this item and puts it on the other one. */
+  onMove?: (path: string, key: string) => void
 }) {
   const { t } = useI18n()
   const tp = t.common.photoStrip
@@ -214,6 +223,25 @@ export function PhotoStrip({
             >
               <X size={12} weight="bold" />
             </button>
+            {moveTargets && moveTargets.length > 0 && onMove ? (
+              <select
+                value=""
+                onChange={(e) => {
+                  const key = e.currentTarget.value
+                  if (key) onMove(p.path, key)
+                }}
+                title={tp.moveToLabel}
+                aria-label={tp.moveToLabel}
+                className={`absolute inset-x-1 bottom-1 h-8 rounded bg-white/90 px-2 text-xs font-semibold text-navy hover:bg-white ${FOCUS}`}
+              >
+                <option value="">{tp.moveTo}</option>
+                {moveTargets.map((m) => (
+                  <option key={m.key} value={m.key} disabled={m.full}>
+                    {m.full ? `${m.label} ${tp.moveFull}` : m.label}
+                  </option>
+                ))}
+              </select>
+            ) : null}
           </div>
         ))}
         {uploading > 0

@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~15:00), items 916-935.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~15:00), items 916-937.
   Context budget: high (start fresh).
   Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug.
 
@@ -1825,6 +1825,22 @@ sessions are there.)
        straight to Quick intake, 13 other paths all land back there.
        Database reads (RLS my_is_staff) still treat it as staff - closing that
        is an RLS helper change (rule 1), not done; asked Eddy.
+
+  936. ENVELOPE NUMBERS CONTINUE THE SHOP'S OWN (patches/0227, 7614e74)
+       Eddy typed 41133, "give me the next number" gave 2 (the counter ran
+       0001-9999 on its own). envelope_number_next now gives one more than
+       the higher of the counter and envelope_number_highest (any repair,
+       layaway, repair draft; whole numbers <= 8 digits), never wraps, at
+       least 4 digits; lpad no longer cuts 41173 to "4117". Next = 41173
+       (an open draft holds 41172).
+
+  937. MOVE A REPAIR PHOTO TO ANOTHER ITEM
+       Eddy (screenshot of a quick-intake draft): one photo belonged to
+       another item. Each photo in the repair item popup has "Move to…":
+       the ticket's other items (a full one disabled) or "A new item".
+       PhotoStrip moveTargets / onMove (pawn + buy pass none);
+       form.tsx movePhoto = one setItems. Smoke step "repair photo move"
+       (read-only, opens a draft with 2+ photos, never saves): clean.
 
 ================================================================================
 PENDING — NEXT UP

@@ -26,6 +26,7 @@ import {
   type LineItem,
 } from '@/components/repair/RepairItemsList'
 import type { StripPhoto } from '@/components/uploads/PhotoStrip'
+import { INTAKE_PHOTO_MAX } from '@/lib/uploads/intake-photos'
 import {
   createRepairTicketAction,
   type CreateRepairTicketState,
@@ -245,6 +246,23 @@ export default function NewRepairTicketForm({
   }
   function removeItem(uid: string) {
     setItems((prev) => prev.filter((it) => it.uid !== uid))
+  }
+  /** A photo taken for the wrong item moves to another one (or a new one).
+   *  The file stays where it was uploaded; only the item it belongs to
+   *  changes. A full item takes nothing (the list shows it disabled). */
+  function movePhoto(fromUid: string, path: string, toUid: string | null) {
+    setItems((prev) => {
+      const photo = prev.find((it) => it.uid === fromUid)?.photos.find((p) => p.path === path)
+      if (!photo) return prev
+      const target = toUid ? prev.find((it) => it.uid === toUid) : null
+      if (toUid && (!target || target.photos.length >= INTAKE_PHOTO_MAX)) return prev
+      const next = prev.map((it) => {
+        if (it.uid === fromUid) return { ...it, photos: it.photos.filter((p) => p.path !== path) }
+        if (it.uid === toUid) return { ...it, photos: [...it.photos, photo] }
+        return it
+      })
+      return toUid ? next : [...next, { ...newLineItem(), photos: [photo] }]
+    })
   }
 
   function addStone() {
@@ -569,6 +587,7 @@ export default function NewRepairTicketForm({
             onAdd={addItem}
             onPatch={patchItem}
             onRemove={removeItem}
+            onMovePhoto={movePhoto}
           />
 
           {showStones ? (

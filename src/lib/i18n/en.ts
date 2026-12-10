@@ -170,6 +170,11 @@ export const en = {
       viewerTitle: 'Photo {n} of {total}',
       replace: 'Replace photo',
       max: 'An item can have up to {n} photos.',
+      moveTo: 'Move to…',
+      moveToLabel: 'Move this photo to another item',
+      moveToItem: 'Item {n}',
+      moveToNew: 'A new item',
+      moveFull: '(full)',
       failed: 'A photo could not be uploaded. Try again.',
       missing:
         'A photo of an item could not be found in storage. Remove it from the item, add it again, and save.',

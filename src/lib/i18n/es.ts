@@ -165,6 +165,11 @@ export const es: Dictionary = {
       viewerTitle: 'Foto {n} de {total}',
       replace: 'Cambiar foto',
       max: 'Un artículo puede tener hasta {n} fotos.',
+      moveTo: 'Mover a…',
+      moveToLabel: 'Mover esta foto a otro artículo',
+      moveToItem: 'Artículo {n}',
+      moveToNew: 'Un artículo nuevo',
+      moveFull: '(lleno)',
       failed: 'No se pudo subir una foto. Intente de nuevo.',
       missing:
         'No se encontró una foto de un artículo. Quítela del artículo, agréguela de nuevo y guarde.',

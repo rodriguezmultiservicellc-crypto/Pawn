@@ -188,6 +188,11 @@ const ids = {
   consignor: await pickId('consignors'),
   // SMOKE_LAYAWAY_ID=<uuid> checks one layaway instead of any.
   layaway: process.env.SMOKE_LAYAWAY_ID ?? (await pickId('layaways')),
+  // An open repair draft whose first item has 2+ photos (photo move step).
+  repairDraftPhotos: await (async () => {
+    const { data } = await admin.from('repair_drafts').select('id, payload').eq('tenant_id', tenantId).is('deleted_at', null).limit(50)
+    return (data ?? []).find((d) => (d.payload?.line_items?.[0]?.photos?.length ?? 0) >= 2)?.id ?? null
+  })(),
   quote: await pickId('custom_quotes'),
   receipt: await pickId('inventory_receipts'),
   vendor: await pickId('vendors'),
@@ -410,6 +415,30 @@ const ROUTES = [
     if (wide > 400) fail('page wider than the phone: ' + wide)
     await page.screenshot({ path: resolve(OUT_DIR, 'item-detail-phone.png'), fullPage: true })
     await page.setViewportSize({ width: 1440, height: 900 })
+  }],
+  // A photo taken for the wrong repair item moves to a new item (Eddy,
+  // 2026-12-10). Read-only: the draft is opened, never saved.
+  ['repair photo move', ids.repairDraftPhotos && `/repair/new?draft=${ids.repairDraftPhotos}`, async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const rows = page.locator('table tbody tr')
+    const before = await rows.count()
+    await page.locator('table button', { hasText: T('Edit') }).first().click()
+    await page.locator('dialog[open] nav button').first().click()
+    const moves = page.locator(`dialog[open] select[aria-label="${EN_DICT.common.photoStrip.moveToLabel}"], dialog[open] select[aria-label="${ES_DICT.common.photoStrip.moveToLabel}"]`)
+    const photos = await moves.count()
+    console.log('   photos on item 1:', photos, '| rows before:', before)
+    if (photos < 2) fail('no Move to… list on the photos')
+    await moves.last().selectOption({ index: (await moves.last().locator('option').count()) - 1 })
+    await page.waitForTimeout(500)
+    const left = await moves.count()
+    // The clerk stays on this item's photos to keep sorting.
+    if ((await page.locator('dialog[open]').count()) !== 1) fail('the popup closed on the move')
+    await page.screenshot({ path: resolve(OUT_DIR, 'repair-photo-move.png') })
+    await page.keyboard.press('Escape')
+    const after = await rows.count()
+    console.log('   photos left:', left, '| rows after:', after)
+    if (left !== photos - 1) fail('the photo did not leave item 1')
+    if (after !== before + 1) fail('no new item for the photo')
   }],
   // Photo drag on the item page (Eddy, 2026-12-10: "doesn't work"). WRITES:
   // moves photo 2 to first, then puts it back.

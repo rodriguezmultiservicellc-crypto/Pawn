@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Plus, X } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { PhotoStrip, type StripPhoto } from '@/components/uploads/PhotoStrip'
+import { INTAKE_PHOTO_MAX } from '@/lib/uploads/intake-photos'
 import { FOCUS, INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import {
   ITEM_TYPES,
@@ -94,6 +95,9 @@ function fmtPrice(v: string): string {
     : '—'
 }
 
+/** The "Move to…" choice that makes a new item for the photo. */
+const NEW_ITEM = '__new__'
+
 type Step = 'photos' | 'item' | 'service'
 const STEPS: ReadonlyArray<Step> = ['photos', 'item', 'service']
 
@@ -105,6 +109,7 @@ export function RepairItemsList({
   onAdd,
   onPatch,
   onRemove,
+  onMovePhoto,
 }: {
   /** "2 · Items" */
   title: string
@@ -115,10 +120,14 @@ export function RepairItemsList({
   onAdd: (itemType: string) => string
   onPatch: (uid: string, patch: Partial<LineItem>) => void
   onRemove: (uid: string) => void
+  /** A photo taken for the wrong item (Eddy, 2026-12-10): off `fromUid`, on
+   *  `toUid` — or on a new item when `toUid` is null. One update. */
+  onMovePhoto: (fromUid: string, path: string, toUid: string | null) => void
 }) {
   const { t } = useI18n()
   const tn = t.repair.new_
   const tl = tn.list
+  const tp = t.common.photoStrip
   const [popup, setPopup] = useState<{ uid: string; adding: boolean } | null>(null)
   const TH = 'px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.08em] text-muted'
 
@@ -174,6 +183,24 @@ export function RepairItemsList({
                 onOpen={() => setPopup({ uid: item.uid, adding: false })}
                 onClose={() => setPopup((p) => (p?.uid === item.uid ? null : p))}
                 onChange={(patch) => onPatch(item.uid, patch)}
+                moveTargets={[
+                  ...items.flatMap((other, j) => {
+                    if (other.uid === item.uid) return []
+                    const name = lineItemTitle(other)
+                    const label = tp.moveToItem.replace('{n}', String(j + 1))
+                    return [
+                      {
+                        key: other.uid,
+                        label: name ? `${label} · ${name}` : label,
+                        full: other.photos.length >= INTAKE_PHOTO_MAX,
+                      },
+                    ]
+                  }),
+                  { key: NEW_ITEM, label: tp.moveToNew },
+                ]}
+                onMovePhoto={(path, key) =>
+                  onMovePhoto(item.uid, path, key === NEW_ITEM ? null : key)
+                }
                 onRemove={() => {
                   setPopup((p) => (p?.uid === item.uid ? null : p))
                   onRemove(item.uid)
@@ -196,11 +223,15 @@ function ItemRow({
   onOpen,
   onClose,
   onChange,
+  moveTargets,
+  onMovePhoto,
   onRemove,
 }: {
   index: number
   item: LineItem
   tenantId: string
+  moveTargets: ReadonlyArray<{ key: string; label: string; full?: boolean }>
+  onMovePhoto: (path: string, key: string) => void
   /** This item's popup is the one showing. */
   open: boolean
   /** A pill just started this item: leaving without "Add item" removes it. */
@@ -401,6 +432,8 @@ function ItemRow({
                       onChange={(photos) => onChange({ photos })}
                       label={tl.photosLabel}
                       large
+                      moveTargets={moveTargets}
+                      onMove={onMovePhoto}
                     />
                     <p className="text-[13px] text-muted">{tn.photosHelp}</p>
                   </div>
