@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, CheckCircle, Envelope, Plus, Sparkle, Trash } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { useCan } from '@/lib/permissions/context'
 import { PhotoStrip, type StripPhoto } from '@/components/uploads/PhotoStrip'
 import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { nextEnvelopeNumberAction } from '@/lib/envelope/actions'
@@ -20,6 +21,9 @@ type Step = 'envelope' | 'photos' | 'saved'
 export default function QuickIntakeContent({ tenantId }: { tenantId: string }) {
   const { t } = useI18n()
   const q = t.repair.quick
+  // A phone signed in for quick intake only ('repair.quick_intake') has no
+  // Drafts or Repair page to go to: those links show only with the rest of repair.
+  const fullRepair = useCan()('repair.tickets')
   const [step, setStep] = useState<Step>('envelope')
   const [envelope, setEnvelope] = useState('')
   const [items, setItems] = useState<StripPhoto[][]>([[]])
@@ -176,18 +180,22 @@ export default function QuickIntakeContent({ tenantId }: { tenantId: string }) {
             <Plus size={16} weight="bold" />
             {q.another}
           </button>
-          <Link href="/repair/drafts" className={`${OUTLINE_BTN} w-full`}>
-            {q.openDrafts}
-          </Link>
+          {fullRepair ? (
+            <Link href="/repair/drafts" className={`${OUTLINE_BTN} w-full`}>
+              {q.openDrafts}
+            </Link>
+          ) : null}
         </div>
       ) : null}
 
       {/* The page has no menu (a phone task): one quiet way back. */}
-      <div className="text-center">
-        <Link href="/repair" className="text-sm font-semibold text-blue hover:underline">
-          {q.exit}
-        </Link>
-      </div>
+      {fullRepair ? (
+        <div className="text-center">
+          <Link href="/repair" className="text-sm font-semibold text-blue hover:underline">
+            {q.exit}
+          </Link>
+        </div>
+      ) : null}
     </div>
   )
 }

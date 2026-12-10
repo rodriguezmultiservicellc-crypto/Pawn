@@ -53,7 +53,7 @@ import {
 import type { Icon } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { TenantRole, TenantType } from '@/types/database-aliases'
-import { canOpenSettings, type PermissionKey } from '@/lib/permissions/catalog'
+import { canOpenSettings, mayQuickIntake, type PermissionKey } from '@/lib/permissions/catalog'
 import { isMenuLinkHidden } from '@/lib/nav/menu-links'
 import { menuLabel, menuRows, resolveMenuLayout } from '@/lib/nav/menu-layout'
 
@@ -356,7 +356,7 @@ export function Sidebar({
     { href: '#repair', label: t.nav.repair, icon: Wrench, visible: modules.has_repair, heading: true },
     { href: '/repair/new', label: t.nav.newRepair, icon: Plus, visible: modules.has_repair },
     // Phone: envelope number + photos, finished on the computer (patches/0209).
-    { href: '/repair/quick', label: t.nav.quickIntake, icon: DeviceMobile, visible: modules.has_repair && can('repair.tickets') },
+    { href: '/repair/quick', label: t.nav.quickIntake, icon: DeviceMobile, visible: modules.has_repair && mayQuickIntake(can) },
     { href: '/repair', label: t.nav.repairs, icon: Wrench, visible: modules.has_repair },
     // The technician's bench: their jobs + Start / Stop timer.
     { href: '/repair/my-jobs', label: t.nav.myJobs, icon: Timer, visible: modules.has_repair && canSeeMyJobs },

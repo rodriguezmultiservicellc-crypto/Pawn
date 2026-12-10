@@ -2,7 +2,8 @@
 
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requirePermission } from '@/lib/supabase/guards'
+import { requireAnyPermission } from '@/lib/supabase/guards'
+import { QUICK_INTAKE_KEYS } from '@/lib/permissions/catalog'
 
 /**
  * The next envelope number of the ACTIVE shop (patches/0188): four digits,
@@ -16,7 +17,8 @@ export async function nextEnvelopeNumberAction(): Promise<
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  const { supabase } = await requirePermission(ctx.tenantId, 'repair.tickets')
+  // 'repair.tickets', or the phone's quick intake key (QUICK_INTAKE_KEYS).
+  const { supabase } = await requireAnyPermission(ctx.tenantId, QUICK_INTAKE_KEYS)
 
   const { data, error } = await supabase.rpc('envelope_number_next', { p_tenant_id: ctx.tenantId })
   if (error || typeof data !== 'string') {

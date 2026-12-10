@@ -115,6 +115,18 @@ export async function requirePermission(tenantId: string, key: PermissionKey) {
 }
 
 /**
+ * requirePermission for a power more than one key grants (e.g.
+ * QUICK_INTAKE_KEYS): passes when the person holds ANY of them.
+ */
+export async function requireAnyPermission(tenantId: string, keys: ReadonlyArray<PermissionKey>) {
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  const { role, permissions } = await permissionsAt(ctx.supabase, ctx.userId, tenantId)
+  if (!role || !keys.some((k) => permissions.has(k))) redirect('/no-tenant')
+  return { supabase: ctx.supabase, userId: ctx.userId, role: role as TenantRole, permissions }
+}
+
+/**
  * The same check without redirecting: for an action that answers an error
  * instead (or a second, optional power such as "Principal first").
  */

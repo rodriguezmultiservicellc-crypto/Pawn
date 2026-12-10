@@ -5,6 +5,7 @@ import { repairDraftScope } from '@/lib/repair/draft-scope'
 import { insertQuickRepairIntake } from '@/lib/repair/draft-save'
 import { confirmIntakePhotos } from '@/lib/uploads/intake-photos-server'
 import { envelopeNumberSchema } from '@/lib/validations/envelope'
+import { QUICK_INTAKE_KEYS } from '@/lib/permissions/catalog'
 
 export type QuickIntakeResult =
   | { ok: true; draftId: string }
@@ -13,15 +14,15 @@ export type QuickIntakeResult =
 /**
  * Repair quick intake from a phone (Eddy, 2026-12-08; patches/0209): the
  * envelope number and the items' photos, saved as a repair draft with no
- * customer. Permission 'repair.tickets' (the same as opening a repair
- * ticket, via repairDraftScope). The photos were uploaded by the browser
- * (rule 28) and are checked here before anything is written.
+ * customer. Permission: QUICK_INTAKE_KEYS ('repair.quick_intake', or
+ * 'repair.tickets'). The photos were uploaded by the browser (rule 28) and
+ * are checked here before anything is written.
  */
 export async function saveQuickIntakeAction(input: {
   trackingNumber: string
   items: string[][]
 }): Promise<QuickIntakeResult> {
-  const scope = await repairDraftScope()
+  const scope = await repairDraftScope(QUICK_INTAKE_KEYS)
   if (!scope) return { ok: false, error: 'not_allowed' }
 
   const env = envelopeNumberSchema.safeParse(input.trackingNumber)

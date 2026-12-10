@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 12
+export const CATALOG_VERSION = 13
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -141,6 +141,10 @@ export const PERMISSIONS = {
   'inventory.consignors_manage': any('inventory', M), // consignors MANAGE_ROLES
   // ── Repair ──
   'repair.tickets': any('repair', MCT), // STAFF_REPAIR_ROLES, REPAIR_DRAFT_ROLES, ENVELOPE_ROLES, ASSIGNABLE_ROLES
+  // Quick intake from a phone ONLY (/repair/quick: envelope number + photos),
+  // without the rest of repair (Eddy, 2026-12-10: a phone kept signed in for
+  // it). 'repair.tickets' includes it — see QUICK_INTAKE_KEYS.
+  'repair.quick_intake': { group: 'repair', defaults: MCT, grant: 'any', since: 13 },
   'repair.bench': any('repair', MT), // TECH_ROLES, MY_JOBS_ROLES
   'repair.manage': any('repair', M), // MANAGER_ROLES, LEAD_ROLES, BENCH_STOCK_ROLES
   'repair.closed_parts': any('repair', M), // CLOSED_PARTS_ROLES
@@ -218,4 +222,16 @@ export function defaultPermissions(base: BaseRole): PermissionKey[] {
  */
 export function canOpenSettings(has: (k: PermissionKey) => boolean): boolean {
   return groupKeys('settings').some(has)
+}
+
+/**
+ * Who may use Repair quick intake (/repair/quick): the narrow key for a
+ * phone kept signed in for it, or anyone who writes repair tickets (the
+ * intake is part of that). Page, menu link, save and envelope number all
+ * check through this list.
+ */
+export const QUICK_INTAKE_KEYS: ReadonlyArray<PermissionKey> = ['repair.quick_intake', 'repair.tickets']
+
+export function mayQuickIntake(has: (k: PermissionKey) => boolean): boolean {
+  return QUICK_INTAKE_KEYS.some(has)
 }

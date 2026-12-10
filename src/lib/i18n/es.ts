@@ -10748,6 +10748,7 @@ export const es: Dictionary = {
       'inventory.consignment': 'Artículos en consignación',
       'inventory.consignors_manage': 'Manejar consignadores y pagarles',
       'repair.tickets': 'Hacer y trabajar boletos de reparación',
+      'repair.quick_intake': 'Solo entrada rápida desde un teléfono (número de sobre + fotos)',
       'repair.bench': 'Mis trabajos: cronómetros, pesar, terminar',
       'repair.manage': 'Tablero de reparaciones, asignar trabajo, material de banco',
       'repair.closed_parts': 'Cambiar piezas de un boleto cerrado',

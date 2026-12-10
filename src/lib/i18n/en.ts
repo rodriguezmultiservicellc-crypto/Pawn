@@ -10760,6 +10760,7 @@ export const en = {
       'inventory.consignment': 'Consigned items',
       'inventory.consignors_manage': 'Manage consignors and pay them',
       'repair.tickets': 'Write and work repair tickets',
+      'repair.quick_intake': 'Quick intake from a phone only (envelope number + photos)',
       'repair.bench': 'My jobs: timers, weigh in, finish',
       'repair.manage': 'Repair board, assign work, bench stock',
       'repair.closed_parts': 'Change parts on a closed ticket',
