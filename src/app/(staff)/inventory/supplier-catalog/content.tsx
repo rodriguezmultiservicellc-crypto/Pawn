@@ -880,13 +880,13 @@ function AddToInventory({ hit }: { hit: CatalogHit }) {
   const tv = t.supplierCatalog.toInventory
   const [asking, setAsking] = useState(false)
   const [pending, startTransition] = useTransition()
-  const [added, setAdded] = useState<{ id: string; sku: string } | null>(null)
+  const [added, setAdded] = useState<{ id: string; sku: string; photos: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   if (added) {
     return (
       <a href={`/inventory/${added.id}`} className="block font-sans text-xs font-semibold text-success hover:underline">
-        {tv.added.replace('{sku}', added.sku)}
+        {(added.photos > 0 ? tv.addedPhotos.replace('{n}', String(added.photos)) : tv.added).replace('{sku}', added.sku)}
       </a>
     )
   }
@@ -909,7 +909,7 @@ function AddToInventory({ hit }: { hit: CatalogHit }) {
                   setAsking(false)
                   return
                 }
-                setAdded({ id: res.inventoryId, sku: res.sku })
+                setAdded({ id: res.inventoryId, sku: res.sku, photos: res.photos })
               })
             }
           >

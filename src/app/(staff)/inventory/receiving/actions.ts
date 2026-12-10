@@ -25,6 +25,7 @@ import { escapeIlikeLiteral } from '@/lib/tenant-resolver'
 import { customerPrice } from '@/lib/supplier-catalog/pricing'
 import { lookupQgoldPublic } from '@/lib/supplier-catalog/qgold-public'
 import { receivingDraftFromCatalog, type ReceivingDraft } from '@/lib/supplier-catalog/to-inventory'
+import { copySupplierPictures } from '@/lib/supplier-catalog/copy-images-server'
 
 const opt = (max: number) =>
   z
@@ -112,6 +113,10 @@ const groupSchema = z.object({
   karat: z.string().max(10),
   label: z.string().max(200),
   pieces: z.array(pieceSchema).min(1).max(RECEIPT_MAX_ITEMS),
+  // A supplier item's pictures (Add by item number): copied onto the group's
+  // pieces after the receipt is written. Only Quality Gold's image server is
+  // ever fetched (copyableImageUrl).
+  imageUrls: z.array(z.string().max(1000)).max(10).optional(),
 })
 const receiptSchema = z.object({
   vendorId: z.string().uuid(),
@@ -231,6 +236,28 @@ export async function receiveInventoryAction(input: ReceiveInput): Promise<Recei
       paid_now: r.payNow ? r.payNow.method : null,
     },
   })
+  // Supplier pictures → the pieces of their group (receipt lines keep the
+  // groups' order in `position`).
+  const withPictures = r.groups.map((g, i) => ({ i, urls: g.imageUrls ?? [] })).filter((g) => g.urls.length > 0)
+  if (withPictures.length > 0) {
+    const { data: recLines } = await admin
+      .from('inventory_receipt_lines')
+      .select('id, position')
+      .eq('tenant_id', tenantId)
+      .eq('receipt_id', data)
+      .order('position')
+    for (const g of withPictures) {
+      const line = recLines?.[g.i]
+      if (!line) continue
+      const { data: items } = await admin
+        .from('inventory_items')
+        .select('id')
+        .eq('tenant_id', tenantId)
+        .eq('receipt_line_id', line.id)
+      await copySupplierPictures({ tenantId, userId, itemIds: (items ?? []).map((x) => x.id), urls: g.urls })
+    }
+  }
+
   revalidatePath('/inventory')
   revalidatePath('/inventory/receiving')
   return { ok: true, receiptId: data }
@@ -422,7 +449,7 @@ export async function receivingItemByNumberAction(rawStyle: string, vendorId: st
     const find = (pattern: string) =>
       admin
         .from('supplier_catalog_items')
-        .select('connection_id, style_number, description, category, metal, karat, weight_grams, cost')
+        .select('connection_id, style_number, description, category, metal, karat, weight_grams, cost, image_urls')
         .eq('tenant_id', tenantId)
         .in('connection_id', connections.map((c) => c.id))
         .ilike('style_number', pattern)
@@ -448,6 +475,7 @@ export async function receivingItemByNumberAction(rawStyle: string, vendorId: st
             karat: preferred.karat,
             weight_grams: preferred.weight_grams == null ? null : Number(preferred.weight_grams),
             cost,
+            image_urls: preferred.image_urls ?? [],
           },
           { supplierName: nameOf(conn), price: customerPrice(cost, Number(conn.markup_pct)), purityOf },
         ),

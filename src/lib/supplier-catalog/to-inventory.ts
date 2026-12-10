@@ -97,10 +97,13 @@ export type ReceivingDraft = {
   category: string
   weight: string
   listPrice: string
+  /** The item's picture links: copied onto every piece of the group after
+   *  the receipt is written (copySupplierPictures). */
+  imageUrls: string[]
 }
 
 export function receivingDraftFromCatalog(
-  item: Omit<CatalogForInventory, 'image_urls'>,
+  item: Omit<CatalogForInventory, 'image_urls'> & { image_urls?: string[] },
   opts: { supplierName: string; price: number | null; purityOf: (metal: string, raw: string | null) => string },
 ): ReceivingDraft {
   const metal = inventoryMetalOf(item.metal) ?? 'other'
@@ -114,5 +117,6 @@ export function receivingDraftFromCatalog(
     category: inventoryCategoryOf(item.category, item.description),
     weight: item.weight_grams == null ? '' : String(item.weight_grams),
     listPrice: opts.price == null ? '' : String(opts.price),
+    imageUrls: (item.image_urls ?? []).slice(0, 10),
   }
 }

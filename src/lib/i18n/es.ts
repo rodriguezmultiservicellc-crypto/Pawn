@@ -1475,6 +1475,7 @@ export const es: Dictionary = {
         help: 'El número de estilo del proveedor: de su catálogo de proveedor, o de la página pública de Quality Gold.',
         addedCatalog: '{style} agregado desde su catálogo de proveedor. Revíselo abajo.',
         addedQgold: '{style} agregado desde Quality Gold. Revíselo abajo.',
+        pictures: '{n} imágenes — se copian a las piezas al recibirlas',
         typeCost: '{style} agregado — escriba su costo (Costo por pieza): Quality Gold no lo muestra sin iniciar sesión.',
         errors: {
           bad_style: 'Escriba un solo número de artículo (sin espacios).',
@@ -10454,6 +10455,7 @@ export const es: Dictionary = {
       yes: 'Sí, agregar',
       no: 'Cancelar',
       added: 'Agregado — {sku}',
+      addedPhotos: 'Agregado — {sku} · {n} imágenes',
       needCost: 'Escriba un costo (Editar) para agregarlo al inventario',
       errors: {
         not_found: 'Este artículo ya no está en el catálogo.',

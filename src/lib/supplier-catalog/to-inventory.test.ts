@@ -80,6 +80,7 @@ describe('receivingDraftFromCatalog', () => {
       category: 'ring',
       weight: '4.27',
       listPrice: '1200',
+      imageUrls: [],
     })
   })
 

@@ -28,7 +28,13 @@ import { DrawerCheckbox, TermsPicker, termsOf, useTermsText, type TermsValue } f
 import { PAYMENT_METHODS, dueDateFor, type VendorPaymentMethod } from '@/lib/inventory/payables'
 
 type Piece = ReceiptPieceInput & { key: number }
-type Group = Omit<ReceiptGroupInput, 'pieces'> & { key: number; label: string; pieces: Piece[] }
+type Group = Omit<ReceiptGroupInput, 'pieces'> & {
+  key: number
+  label: string
+  pieces: Piece[]
+  /** A supplier item's pictures (Add by item number): copied onto the pieces. */
+  imageUrls?: string[]
+}
 
 let nextKey = 1
 const newPiece = (category = 'other'): Piece => ({
@@ -148,6 +154,7 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
       karat: d.karat,
       label: d.label,
       pieces: [{ ...newPiece(d.category), description: d.description, weight: d.weight, qty: '1', listPrice: d.listPrice }],
+      imageUrls: d.imageUrls,
     }
     setGroups((gs) => [...gs.filter((g) => !isBlankGroup(g)), group])
   }
@@ -195,6 +202,7 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
           metal: g.metal as ReceiveInput['groups'][number]['metal'],
           karat: g.karat,
           label: g.label,
+          imageUrls: g.imageUrls,
           pieces: g.pieces.map((p) => ({
             description: p.description,
             category: p.category as ReceiveInput['groups'][number]['pieces'][number]['category'],
@@ -389,6 +397,16 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
 
                 <div className="space-y-3 px-4 py-3">
                   <p className="text-sm text-text-secondary">{tr.pricingHelp[g.pricing]}</p>
+                  {g.imageUrls && g.imageUrls.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {g.imageUrls.slice(0, 6).map((u) => (
+                        // The supplier's picture, shown small; copied onto the pieces when received.
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={u} src={u.startsWith('https://images.jewelers.services/') && !u.includes('?') ? `${u}?w=120&h=120` : u} alt="" className="h-12 w-12 rounded-md border border-border bg-background object-contain" />
+                      ))}
+                      <span className="text-sm text-text-secondary">{tr.byNumber.pictures.replace('{n}', String(Math.min(g.imageUrls.length, 6)))}</span>
+                    </div>
+                  ) : null}
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     <label className="block">
                       <span className={LBL}>{g.pricing === 'piece' ? tr.ratePiece : tr.rateGram}</span>

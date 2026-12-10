@@ -91,3 +91,24 @@ export function qgoldItemFromDetail(pd: unknown): { row: CatalogRow; discontinue
     },
   }
 }
+
+/** Hosts a supplier picture may be COPIED from (into the store's own photos,
+ *  Eddy 2026-12-09: "the pictures didn't get imported"). Anything else is
+ *  never fetched by the server — a typed link must not make it call out. */
+const COPYABLE_IMAGE_HOSTS = new Set(['images.jewelers.services'])
+
+/** The address to fetch a supplier picture from, sized for a store photo,
+ *  or null when it may not be copied. Pure. */
+export function copyableImageUrl(raw: string, size = 1000): string | null {
+  let u: URL
+  try {
+    u = new URL(String(raw ?? '').trim())
+  } catch {
+    return null
+  }
+  if (u.protocol !== 'https:' || !COPYABLE_IMAGE_HOSTS.has(u.hostname) || u.username || u.password || u.port) return null
+  if (!/\.(jpe?g|png|webp)$/i.test(u.pathname)) return null
+  u.search = `?w=${size}&h=${size}`
+  u.hash = ''
+  return u.toString()
+}

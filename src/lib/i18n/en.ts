@@ -1481,6 +1481,7 @@ export const en = {
         help: 'The supplier’s style number: from your supplier catalog, else Quality Gold’s public page.',
         addedCatalog: '{style} added from your supplier catalog. Check it below.',
         addedQgold: '{style} added from Quality Gold. Check it below.',
+        pictures: '{n} pictures — copied onto the pieces when you receive them',
         typeCost: '{style} added — type its cost (Cost per piece): Quality Gold does not show it without logging in.',
         errors: {
           bad_style: 'Type one item number (no spaces).',
@@ -10466,6 +10467,7 @@ export const en = {
       yes: 'Yes, add',
       no: 'Cancel',
       added: 'Added — {sku}',
+      addedPhotos: 'Added — {sku} · {n} pictures',
       needCost: 'Type a cost (Edit) to add it to inventory',
       errors: {
         not_found: 'This item is no longer in the catalog.',

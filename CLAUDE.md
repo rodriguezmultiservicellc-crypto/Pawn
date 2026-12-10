@@ -1628,9 +1628,18 @@ Never kill node processes by image name — always by PID.
       checks every batch again with `mapSupplierRows`
       (`src/lib/supplier-catalog/fields.ts`, tested). The real Quality Gold
       column layout is NOT known yet — map it when their file arrives.
-    - Images are LINKS, never copies, until the supplier confirms how images
-      may be used (the screen asks Quality Gold's image server for a small
-      size, `?w=300&h=300`; the saved link stays plain).
+    - In the CATALOG images are links (the screen asks Quality Gold's image
+      server for a small size, `?w=300&h=300`; the saved link stays plain).
+      When a catalog item becomes a PIECE (Add to inventory, or received by
+      item number) its pictures are COPIED into the piece's own photos (Eddy,
+      2026-12-09: "the pictures didn't get imported") by
+      `copySupplierPictures` (`copy-images-server.ts`): only hosts
+      `copyableImageUrl` allows (images.jewelers.services — the server never
+      fetches a typed link elsewhere), 1000 px, JPG / PNG / WebP under
+      MAX_PHOTO_BYTES, at most 6, first = main photo, same bucket / path /
+      row as an uploaded photo. In Receiving the pictures ride on the GROUP
+      (`imageUrls`) and go to every piece of its receipt line (lines keep the
+      groups' order in `position`).
     - **One item at a time from Quality Gold's PUBLIC page** (patches/0218;
       Eddy, 2026-12-09, changing his own brief: "I did it from the open page
       without being logged in"). "Add one item": the clerk types the style

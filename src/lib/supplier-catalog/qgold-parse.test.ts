@@ -49,3 +49,17 @@ describe('Quality Gold public answer', () => {
     expect(cleanQgoldStyle('')).toBeNull()
   })
 })
+
+describe('copyableImageUrl', () => {
+  it('copies only from Quality Gold’s image server, sized', async () => {
+    const { copyableImageUrl } = await import('./qgold-parse')
+    expect(copyableImageUrl('https://images.jewelers.services/qgrepo/Y4479CAM.jpg')).toBe('https://images.jewelers.services/qgrepo/Y4479CAM.jpg?w=1000&h=1000')
+    expect(copyableImageUrl('https://images.jewelers.services/qgrepo/Y4479CAM--2.jpg?w=10')).toBe('https://images.jewelers.services/qgrepo/Y4479CAM--2.jpg?w=1000&h=1000')
+    expect(copyableImageUrl('http://images.jewelers.services/qgrepo/a.jpg')).toBeNull()
+    expect(copyableImageUrl('https://example.com/a.jpg')).toBeNull()
+    expect(copyableImageUrl('https://images.jewelers.services.evil.com/a.jpg')).toBeNull()
+    expect(copyableImageUrl('https://user:pw@images.jewelers.services/a.jpg')).toBeNull()
+    expect(copyableImageUrl('https://images.jewelers.services/a.svg')).toBeNull()
+    expect(copyableImageUrl('not a url')).toBeNull()
+  })
+})

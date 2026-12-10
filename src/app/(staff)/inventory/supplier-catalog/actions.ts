@@ -19,6 +19,7 @@ import { IMPORT_BATCH, mapSupplierRows, SUPPLIER_FIELDS, type SupplierMapping } 
 import { customerPrice } from '@/lib/supplier-catalog/pricing'
 import { lookupQgoldPublic } from '@/lib/supplier-catalog/qgold-public'
 import { inventoryFieldsFromCatalog } from '@/lib/supplier-catalog/to-inventory'
+import { copySupplierPictures } from '@/lib/supplier-catalog/copy-images-server'
 import { inventoryItemCreateSchema } from '@/lib/validations/inventory'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 
@@ -358,7 +359,7 @@ export async function saveCatalogItemAction(connectionId: string, draft: Catalog
 // ── Add to inventory (Eddy, 2026-12-09) ─────────────────────────────────────
 
 export type AddToInventoryResult =
-  | { ok: true; inventoryId: string; sku: string }
+  | { ok: true; inventoryId: string; sku: string; photos: number }
   | { ok: false; error: 'not_found' | 'no_cost' | 'invalid' | 'failed' }
 
 /**
@@ -457,6 +458,8 @@ export async function addCatalogItemToInventoryAction(itemId: string): Promise<A
     recordId: data.id,
     changes: { from: 'supplier_catalog', supplier_catalog_item_id: item.id, style: item.style_number, cost_basis: v.cost_basis, list_price: v.list_price },
   })
+  // The supplier's pictures become the piece's own photos (Eddy, 2026-12-09).
+  const photos = await copySupplierPictures({ tenantId, userId, itemIds: [data.id], urls: item.image_urls ?? [] })
   revalidatePath('/inventory')
-  return { ok: true, inventoryId: data.id, sku: data.sku }
+  return { ok: true, inventoryId: data.id, sku: data.sku, photos }
 }
