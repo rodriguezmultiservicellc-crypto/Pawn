@@ -60,8 +60,34 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 106 (2026-12-09 ~18:00), items 901-915.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~09:30), items 916-923.
   Context budget: high (start fresh).
+  Last worked on: item detail page redesign (two columns, pinned Save).
+
+  WHAT SESSION 107 SHIPPED (all pushed, migrations 0217-0220 APPLIED):
+    Supplier catalog (Quality Gold; rule 60): catalog apart from inventory,
+    CSV/Excel importer, one item at a time from Quality Gold's PUBLIC page,
+    Edit, Add to inventory, Receive by item number (sized-style fallback),
+    pictures copied onto the piece. New pieces default Layaway OK (0219).
+    Void a receipt (0220, rule 38). Item detail page redesign (654f058):
+    two columns, header pinned by script (CSS sticky fails: <main> has
+    overflow-x-auto), one Cost field saving cost_basis + acquired_cost,
+    margin line, below-melt notice, drag photos (reorderInventoryPhotosAction).
+
+  ACTIVE FILE(S) (107):
+    - src/app/(staff)/inventory/[id]/{content.tsx,actions.ts}
+    - src/components/inventory/InventoryFormFields.tsx (layout="detail")
+    - src/lib/supplier-catalog/*, src/app/(staff)/inventory/supplier-catalog/*
+    - src/app/(staff)/inventory/receiving/{actions.ts,new/wizard.tsx,[id]/view.tsx}
+
+  RESUME POINT (107): nothing half-built. Eddy tries live: save an item on
+    the new page (any field) and drag one photo; void RCV-000006 then
+    re-receive the cameo by item number (first live test of picture copy
+    on receipt); Add to inventory from the catalog. NOT tried live: a Save
+    through the new page, photo drag, catalog file import.
+
+  (Session 106, items 901-915, below.)
+  Session 106 ended 2026-12-09 ~18:00.
   Last worked on: returns - split refund, undo, card part at midnight, New
     sale Return button, whole-piece quantities, cash sales findable.
 
@@ -1612,12 +1638,73 @@ sessions are there.)
        9/7-10/14 loads 70 and still offers more. Commit 20a6018.
        The list is ordered by when the sale was rung (created_at).
 
+--- Session 107 (2026-12-09 -> 2026-12-10) — Quality Gold supplier catalog; void a receipt; item page redesign ---
+
+  916. SUPPLIER CATALOG GROUNDWORK (patches/0217 APPLIED)
+       From quality-gold-catalog-import-brief.md (Downloads). Tables
+       supplier_connections / supplier_catalog_items / supplier_catalog_imports
+       (RLS on, no policy), import_start -> load -> finish functions, generic
+       CSV/Excel importer (worker, column map saved per connection), Look up.
+       Permission inventory.supplier_catalog (CATALOG_VERSION 10). Rule 60.
+       Commit b438a2a.
+
+  917. ONE ITEM FROM QUALITY GOLD'S PUBLIC PAGE (patches/0218 APPLIED)
+       Eddy changed his own brief: the HAR had no login. lookupQgoldPublic
+       (ps + pd on jewelers.services, no cookies), qgoldItemFromDetail
+       (tested on the captured answer), supplier_catalog_item_save. Edit a
+       saved item (cost, every picture, +N). Commits 3e7016b, 0f2d498.
+
+  918. ADD TO INVENTORY FROM THE CATALOG
+       addCatalogItemToInventoryAction: one piece, cost required, checked
+       by inventoryItemCreateSchema. Commit 8545f39.
+
+  919. RECEIVE INVENTORY: ADD BY ITEM NUMBER
+       receivingItemByNumberAction: store catalog, else Quality Gold public
+       page -> one per-piece group. [BUG] QR7649 not found: Quality Gold
+       lists sized styles -> prefix fallback (QR7649 -> QR7649-6).
+       Commits 67d4123, 9fd8694.
+
+  920. SUPPLIER PICTURES BECOME THE PIECE'S PHOTOS  [BUG]
+       Eddy: "the pictures didn't get imported" - only links were kept.
+       copySupplierPictures (images.jewelers.services only, 1000 px, max 6,
+       first = main) on Add to inventory and on receipt (per group).
+       Commit 4235c94.
+
+  921. NEW PIECES DEFAULT LAYAWAY OK (patches/0219 APPLIED)
+       Column default TRUE + emptyInventoryItem. Commit cabc628.
+
+  922. VOID A RECEIPT (patches/0220 APPLIED; rule 38)
+       inventory_receipt_void(): refused while paid or a piece out of stock;
+       soft-deletes its pieces, frozen, owes nothing, pieces never restored.
+       voidReceiptAction (inventory.receiving). Rolled-back DB test on
+       RCV-000006 passed every refusal. Commit 57ad76d.
+
+  923. ITEM DETAIL PAGE REDESIGN
+       Brief "Item detail page redesign - build brief.md" (Downloads). Eddy:
+       merge cost, melt notice whenever melt is known, rail order OK.
+       InventoryFormFields layout="detail" (same fields / names, slots for
+       photos, stones, melt, eBay row); one Cost (cost_basis + hidden
+       acquired_cost; data: 0 of 3,368 had both set and different); margin
+       hidden when cost is 0; PinnedHeader turns fixed when scrolled (CSS
+       sticky cannot: staff <main> is overflow-x-auto); More -> Delete;
+       stones add row has no <form> (inside the edit form); photos large +
+       3-col grid, drag reorder (reorderInventoryPhotosAction, audit
+       photo_reorder). Smoke step "item detail layout" (SMOKE_ITEM_ID,
+       SMOKE_TENANT_ID): RNG-WG-003381 margin $50.00 · 50%, below melt
+       $204.57, Save pinned, phone width - clean. New item form unchanged.
+       Commit 654f058.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    SESSION 106 (items 906-915) FIRST - Eddy sends the path of
+    SESSION 107 FIRST - Eddy saves an item on the new detail page and drags
+    a photo; voids RCV-000006 then receives the cameo again by item number
+    (pictures should land on the piece); tries Add to inventory from the
+    supplier catalog; maps Quality Gold's file when it arrives (column
+    layout unknown). The QG brief path question below is answered (read).
+    SESSION 106 (items 906-915) - Eddy sends the path of - Eddy sends the path of
     quality-gold-catalog-import-brief.md (not found under C:\Users\rodri,
     C:\ClaudeMemory, C:\tmp) and we read it. Eddy tries live: a return of a
     Lightspeed history sale on one he can spare (cash out, nothing restocks;
