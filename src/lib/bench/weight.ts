@@ -45,3 +45,14 @@ export function convertWeight(value: number, unit: WeightUnit): WeightAll | null
 function r4(n: number): number {
   return Math.round(n * 10000) / 10000
 }
+
+/**
+ * The other weight field's text when one is typed (grams <-> pennyweight on
+ * the inventory form, Eddy 2026-12-10), 4 decimals. Empty or not a valid
+ * weight clears the other field.
+ */
+export function linkedWeight(text: string, from: WeightUnit, to: WeightUnit): string {
+  const n = Number(text)
+  if (text.trim() === '' || !Number.isFinite(n) || n < 0) return ''
+  return String(fromGrams(toGrams(n, from), to))
+}

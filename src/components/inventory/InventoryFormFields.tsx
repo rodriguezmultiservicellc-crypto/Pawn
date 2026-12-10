@@ -18,6 +18,7 @@ import {
   inventoryMetalOptions,
 } from './options'
 import { formatMoney } from '@/lib/format/money'
+import { linkedWeight } from '@/lib/bench/weight'
 import type {
   InventoryCategory,
   InventoryLocation,
@@ -216,6 +217,12 @@ export function InventoryFormFields({
   // silver…); a new metal brings its own purity.
   const [metal, setMetal] = useState<string>(v.metal ?? '')
   const [karat, setKarat] = useState<string>(v.karat ?? '')
+  // Grams and pennyweight fill each other (Eddy, 2026-12-10). A piece saved
+  // with grams only opens with its dwt worked out.
+  const [weightG, setWeightG] = useState(v.weight_grams ?? '')
+  const [weightDwt, setWeightDwt] = useState(
+    v.weight_dwt ?? linkedWeight(v.weight_grams ?? '', 'g', 'dwt'),
+  )
   // Cost + list price are controlled so "Suggest price" can fill the list
   // and the item page can show the margin / below-melt lines as they change.
   const [costBasis, setCostBasis] = useState(v.cost_basis)
@@ -346,14 +353,22 @@ export function InventoryFormFields({
         name="weight_grams"
         type="number"
         step="0.0001"
-        defaultValue={v.weight_grams ?? ''}
+        value={weightG}
+        onChange={(next) => {
+          setWeightG(next)
+          setWeightDwt(linkedWeight(next, 'g', 'dwt'))
+        }}
       />
       <Field
         label={t.inventory.weightDwt}
         name="weight_dwt"
         type="number"
         step="0.0001"
-        defaultValue={v.weight_dwt ?? ''}
+        value={weightDwt}
+        onChange={(next) => {
+          setWeightDwt(next)
+          setWeightG(linkedWeight(next, 'dwt', 'g'))
+        }}
       />
       <Select
         label={t.inventory.coating}
