@@ -1308,6 +1308,8 @@ export const es: Dictionary = {
     sourceColumn: 'Origen',
     statusColumn: 'Estado',
     priceColumn: 'Precio',
+    qtyAvailableColumn: 'Cant. disponible',
+    qtyAvailableHelp: 'Piezas de este artículo en existencia (disponibles): misma marca + modelo, o la misma descripción si no tiene modelo.',
     addedColumn: 'Agregado',
     backToList: 'Volver al inventario',
     sectionDescription: 'Descripción',

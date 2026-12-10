@@ -20,6 +20,12 @@ import {
   INVENTORY_PAGE_SIZE,
   inventorySearchFilters,
 } from '@/lib/inventory/search'
+import {
+  countAvailableByKey,
+  sameItemKey,
+  type SameItemFields,
+} from '@/lib/inventory/qty-available'
+import { allRows, chunks } from '@/lib/reports/all-rows'
 
 type SearchParams = Promise<{
   q?: string
@@ -114,6 +120,33 @@ export default async function InventoryPage(props: {
     }
   }
 
+  // Qty available: the shop's available pieces of the same item as each row
+  // (same brand + model, else same description — lib/inventory/qty-available).
+  const models = [...new Set(itemRows.map((r) => r.model?.trim()).filter((m): m is string => !!m))]
+  const descriptions = [
+    ...new Set(itemRows.filter((r) => !r.model?.trim()).map((r) => r.description)),
+  ]
+  // By id: a piece may come back from both reads.
+  const availableById = new Map<string, SameItemFields>()
+  const readAvailable = async (column: 'model' | 'description', values: string[]) => {
+    for (const part of chunks(values, 100)) {
+      const got = await allRows<SameItemFields & { id: string }>('inventory_qty_available', (lo, hi) =>
+          ctx.supabase
+            .from('inventory_items')
+            .select('id, brand, model, description')
+            .eq('tenant_id', tenantId)
+            .eq('status', 'available')
+            .is('deleted_at', null)
+            .in(column, part)
+            .order('id')
+            .range(lo, hi),
+      )
+      for (const r of got) availableById.set(r.id, r)
+    }
+  }
+  await Promise.all([readAvailable('model', models), readAvailable('description', descriptions)])
+  const availableByKey = countAvailableByKey([...availableById.values()])
+
   const rows: InventoryListRow[] = itemRows.map((r) => ({
     id: r.id,
     sku: r.sku,
@@ -135,6 +168,7 @@ export default async function InventoryPage(props: {
     tag_printed_at: r.tag_printed_at,
     karat: r.karat,
     weight_grams: r.weight_grams,
+    qty_available: availableByKey.get(sameItemKey(r)) ?? 0,
   }))
 
   return (

@@ -1314,6 +1314,8 @@ export const en = {
     sourceColumn: 'Source',
     statusColumn: 'Status',
     priceColumn: 'List price',
+    qtyAvailableColumn: 'Qty available',
+    qtyAvailableHelp: 'Pieces of this item in stock (available): same brand + model, or the same description when there is no model.',
     addedColumn: 'Added',
     backToList: 'Back to inventory',
     sectionDescription: 'Description',

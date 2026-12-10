@@ -51,6 +51,8 @@ export type InventoryListRow = {
   tag_printed_at: string | null
   karat: string | null
   weight_grams: number | string | null
+  /** Available pieces of the same item (lib/inventory/qty-available). */
+  qty_available: number
 }
 
 const STATUS_BADGE: Record<InventoryStatus, { bg: string; text: string }> = {
@@ -417,6 +419,9 @@ export default function InventoryContent({
                 <th className="px-4 py-3 font-medium">
                   {t.inventory.statusColumn}
                 </th>
+                <th className="px-4 py-3 text-right font-medium">
+                  {t.inventory.qtyAvailableColumn}
+                </th>
                 <th className="px-4 py-3 font-medium">
                   {t.inventory.priceColumn}
                 </th>
@@ -507,6 +512,14 @@ export default function InventoryContent({
                       >
                         {inventoryStatusLabel(it.status, t)}
                       </span>
+                    </td>
+                    <td
+                      className={`px-4 py-3 text-right font-mono text-sm font-semibold ${
+                        it.qty_available > 0 ? 'text-foreground' : 'text-muted'
+                      }`}
+                      title={t.inventory.qtyAvailableHelp}
+                    >
+                      {it.qty_available}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-foreground">
                       {price != null ? formatMoney(price) : '—'}
