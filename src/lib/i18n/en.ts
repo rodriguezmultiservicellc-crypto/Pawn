@@ -3253,6 +3253,8 @@ export const en = {
       step1: 'Step 1 · Envelope number',
       step2: 'Step 2 · Photos',
       envelopeLabel: 'Envelope number',
+      keypadClear: 'Clear',
+      keypadBackspace: 'Delete the last digit',
       generate: 'Give me the next number',
       next: 'Next: photos',
       itemN: 'Item {n}',

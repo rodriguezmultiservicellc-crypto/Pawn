@@ -42,6 +42,45 @@ const ERR_CHARS = process.argv.includes('--verbose') ? 4000 : 220
 const REPEAT = Number((process.argv.find((a) => a.startsWith('--repeat=')) ?? '').slice(9)) || 1
 const OUT_DIR = process.env.SMOKE_OUT ?? resolve(projectRoot, '.smoke')
 
+// ── words on the screen, in English OR Spanish ─────────────────────────────
+// The screen speaks the signed-in person's language (profiles.language), so a
+// selector names the ENGLISH text and these helpers match it in either
+// language, straight from the dictionaries: a changed translation never
+// breaks the run, and a text that is not in en.ts fails loudly.
+const { en: EN_DICT } = await import('../src/lib/i18n/en.ts')
+const { es: ES_DICT } = await import('../src/lib/i18n/es.ts')
+const PAIRS = []
+;(function pairs(e, s) {
+  for (const k of Object.keys(e)) {
+    if (typeof e[k] === 'string' && typeof s?.[k] === 'string') PAIRS.push([e[k], s[k]])
+    else if (e[k] && typeof e[k] === 'object') pairs(e[k], s?.[k] ?? {})
+  }
+})(EN_DICT, ES_DICT)
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** The text and its Spanish translation(s). */
+function words(text) {
+  const out = new Set([text])
+  for (const [e, s] of PAIRS) if (e === text) out.add(s)
+  if (!PAIRS.some(([e]) => e === text)) throw new Error(`smoke: "${text}" is not a text in en.ts`)
+  return [...out]
+}
+/** EN or ES, anywhere in the text, any case (how Playwright matches a string). */
+const T = (text) => new RegExp(words(text).map(esc).join('|'), 'i')
+/** EN or ES, the whole text (a string with exact: true). */
+const TX = (text) => new RegExp(`^(?:${words(text).map(esc).join('|')})$`)
+/** A dictionary template ('Charge {amount}') in either language; each {x} is
+ *  the regex source in `vars` (default: anything). `whole` anchors it. */
+function TP(template, vars = {}, whole = false) {
+  const alts = words(template).map((w) =>
+    w.split(/(\{[a-zA-Z_]+\})/).map((part) => {
+      const m = /^\{([a-zA-Z_]+)\}$/.exec(part)
+      return m ? (vars[m[1]] ?? '.*?') : esc(part)
+    }).join(''))
+  return new RegExp(whole ? `^(?:${alts.join('|')})$` : alts.join('|'))
+}
+/** A CSS selector for an aria-label in either language (+ what is inside it). */
+const ARIA = (text, inside = '') => words(text).map((w) => `[aria-label="${w}"]${inside}`).join(', ')
+
 // ── env ────────────────────────────────────────────────────────────────────
 const envFile = resolve(projectRoot, '.env.local')
 if (existsSync(envFile)) {
@@ -196,47 +235,47 @@ const ROUTES = [
     const quick = page.getByRole('button', { name: /·\s*\$[1-9]/ }).first()
     if ((await quick.count()) === 0) return
     await quick.click()
-    await page.getByRole('button', { name: /^Charge \$/ }).click()
+    await page.getByRole('button', { name: TP('Charge {amount}', { amount: '\\$' }) }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('radio', { name: 'Cash' }).waitFor()
-    await dialog.getByLabel('Cash received').fill('100')
-    await dialog.getByText('Change', { exact: true }).waitFor()
+    await dialog.getByRole('radio', { name: T('Cash') }).waitFor()
+    await dialog.getByLabel(T('Cash received')).fill('100')
+    await dialog.getByText(TX('Change')).waitFor()
     await page.waitForTimeout(300)
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-charge-popup-cash.png') })
-    await dialog.getByRole('radio', { name: 'Split payment' }).click()
+    await dialog.getByRole('radio', { name: T('Split payment') }).click()
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-charge-popup-split.png') })
-    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await dialog.getByRole('button', { name: T('Cancel') }).click()
   }],
   // New sale → Return: find the sale (Eddy, 2026-12-09). Read-only: search, close.
   ['POS return find', '/pos/sales/new', async (page) => {
-    await page.getByRole('button', { name: 'Return', exact: true }).click()
+    await page.getByRole('button', { name: TX('Return') }).click()
     const dialog = page.getByRole('dialog')
     // Nothing typed: the recent sales (walk-in cash sales have no customer).
-    await dialog.getByText('Recent sales', { exact: true }).waitFor({ timeout: 20000 })
+    await dialog.getByText(TX('Recent sales')).waitFor({ timeout: 20000 })
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-recent.png') })
     // What was sold (patches/0213): karat + weight.
     await dialog.getByRole('searchbox').fill('anillo 14 kilates 8 gramos')
-    await dialog.locator('li button').first().or(dialog.getByText('No sale that can still be returned matches.')).first().waitFor({ timeout: 20000 })
+    await dialog.locator('li button').first().or(dialog.getByText(T('No sale that can still be returned matches.'))).first().waitFor({ timeout: 20000 })
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-item.png') })
     // A date range (patches/0215): 14k sold on 12/04 only.
-    await dialog.getByLabel('From', { exact: true }).fill('2026-12-04')
-    await dialog.getByLabel('To', { exact: true }).fill('2026-12-04')
+    await dialog.getByLabel(TX('From')).fill('2026-12-04')
+    await dialog.getByLabel(TX('To')).fill('2026-12-04')
     await dialog.getByRole('searchbox').fill('14k')
-    await dialog.locator('li button').first().or(dialog.getByText('No sale that can still be returned matches.')).first().waitFor({ timeout: 20000 })
+    await dialog.locator('li button').first().or(dialog.getByText(T('No sale that can still be returned matches.'))).first().waitFor({ timeout: 20000 })
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-dates.png') })
     // A wide range lists more than 20: Show more adds 50.
-    await dialog.getByLabel('From', { exact: true }).fill('2026-09-07')
-    await dialog.getByLabel('To', { exact: true }).fill('2026-10-14')
+    await dialog.getByLabel(TX('From')).fill('2026-09-07')
+    await dialog.getByLabel(TX('To')).fill('2026-10-14')
     await dialog.getByRole('searchbox').fill('')
-    await dialog.getByRole('button', { name: 'Show more' }).click()
+    await dialog.getByRole('button', { name: T('Show more') }).click()
     await dialog.locator('li button').nth(40).waitFor({ timeout: 20000 })
-    await dialog.getByRole('button', { name: 'Show more' }).scrollIntoViewIfNeeded()
+    await dialog.getByRole('button', { name: T('Show more') }).scrollIntoViewIfNeeded()
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-more.png') })
-    await dialog.getByRole('button', { name: 'Clear dates' }).click()
+    await dialog.getByRole('button', { name: T('Clear dates') }).click()
     await dialog.getByRole('searchbox').fill('996')
-    await dialog.locator('li button').first().or(dialog.getByText('No sale that can still be returned matches.')).first().waitFor({ timeout: 20000 })
+    await dialog.locator('li button').first().or(dialog.getByText(T('No sale that can still be returned matches.'))).first().waitFor({ timeout: 20000 })
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-return-find-dialog.png') })
-    await dialog.getByRole('button', { name: 'close' }).click()
+    await dialog.getByRole('button', { name: T('Close') }).click()
   }],
   // Supplier catalog (patches/0217): read-only, the page opens.
   // Fill ONE item from Quality Gold's public page (rule 60), then Clear: nothing saved.
@@ -245,34 +284,35 @@ const ROUTES = [
   // one row per piece.
   ['inventory by item', '/inventory', async (page) => {
     const fail = (m) => { throw new Error(m) }
-    const byItem = page.getByRole('button', { name: 'By item' })
+    const byItem = page.getByRole('button', { name: T('By item') })
     if ((await byItem.getAttribute('aria-pressed')) !== 'true') fail('not grouped by default')
-    const piecesBtn = page.getByRole('button', { name: /^\d+ pieces$/ }).first()
+    const PIECES = TP('{n} pieces', { n: '\\d+' }, true)
+    const piecesBtn = page.getByRole('button', { name: PIECES }).first()
     await piecesBtn.waitFor({ timeout: 15000 })
     const n = Number((await piecesBtn.innerText()).match(/\d+/)[0])
     await piecesBtn.click()
-    await page.getByText(`All ${n} pieces of this item`).waitFor({ timeout: 15000 })
+    await page.getByText(TP('All {n} pieces of this item', { n: String(n) })).waitFor({ timeout: 15000 })
     const rows = await page.locator('tbody tr').count()
     console.log(`   item with ${n} pieces → ${rows} rows`)
     if (n <= 50 && rows !== n) fail(`expected ${n} rows, got ${rows}`)
     await page.screenshot({ path: resolve(OUT_DIR, 'inventory-item-pieces.png') })
-    await page.getByRole('button', { name: 'Back to the list' }).click()
+    await page.getByRole('button', { name: T('Back to the list') }).click()
     await byItem.waitFor()
-    await page.getByRole('button', { name: 'Every piece' }).click()
+    await page.getByRole('button', { name: T('Every piece') }).click()
     await page.waitForURL(/pieces=1/)
-    if (await page.getByRole('button', { name: /^\d+ pieces$/ }).count()) fail('every-piece view still grouped')
+    if (await page.getByRole('button', { name: PIECES }).count()) fail('every-piece view still grouped')
   }],
   // Layaway payment: the amount typed STAYS when the method changes (Eddy,
   // 2026-12-10, layaway 45). Read-only: the popup is closed, nothing recorded.
   ['layaway payment keeps amount', ids.openLayawayMulti && `/pos/layaways/${ids.openLayawayMulti}`, async (page) => {
     const fail = (m) => { throw new Error(m) }
-    await page.getByRole('button', { name: 'Take payment' }).first().click()
+    await page.getByRole('button', { name: T('Take payment') }).first().click()
     const dialog = page.getByRole('dialog')
-    const amount = dialog.locator('label', { has: page.locator('input[inputmode="decimal"]') }).filter({ hasText: /^(Amount|Apply)/ }).locator('input').first()
-    await dialog.getByRole('radio', { name: 'Check' }).click()
+    const amount = dialog.locator('label', { has: page.locator('input[inputmode="decimal"]') }).filter({ hasText: new RegExp(`^(?:${[...words('Amount'), ...words('Apply')].map(esc).join('|')})`) }).locator('input').first()
+    await dialog.getByRole('radio', { name: T('Check') }).click()
     await amount.fill('50')
     for (const m of ['Cash', 'Other', 'Check']) {
-      await dialog.getByRole('radio', { name: m, exact: true }).click()
+      await dialog.getByRole('radio', { name: TX(m) }).click()
       const v = await amount.inputValue()
       if (v !== '50') fail(`after ${m} the amount is ${v}, not 50`)
     }
@@ -328,11 +368,11 @@ const ROUTES = [
   // Customer alerts (patches/0222): the Alerts section and its add form open.
   // Read-only: the form is cancelled, nothing is saved.
   ['customer alerts panel', ids.customer && `/customers/${ids.customer}`, async (page) => {
-    await page.getByRole('heading', { name: 'Alerts' }).waitFor({ timeout: 15000 })
-    await page.getByRole('button', { name: 'Add alert' }).click()
-    await page.getByText('Block the transaction until someone allowed to override approves it').waitFor()
+    await page.getByRole('heading', { name: T('Alerts') }).waitFor({ timeout: 15000 })
+    await page.getByRole('button', { name: T('Add alert') }).click()
+    await page.getByText(T('Block the transaction until someone allowed to override approves it')).waitFor()
     await page.screenshot({ path: resolve(OUT_DIR, 'customer-alerts-form.png') })
-    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await page.getByRole('button', { name: TX('Cancel') }).click()
   }],
   // Item detail redesign (Eddy, 2026-12-10): margin line, below-melt notice,
   // pinned header, phone width. Read-only: nothing is saved.
@@ -342,26 +382,26 @@ const ROUTES = [
     const body = await page.locator('body').innerText()
     console.log('   margin:', body.match(/Margin at list\s*\n?\s*([^\n]+)/)?.[1] ?? '(none)')
     console.log('   below melt:', body.match(/Below melt[^\n]*/)?.[0] ?? '(none)')
-    const list = page.getByLabel('List price', { exact: true })
+    const list = page.getByLabel(TX('List price'))
     const before = await list.inputValue()
     await list.fill('99999')
-    if (await page.getByText(/^Below melt/).count()) fail('below-melt notice stayed above melt')
+    if (await page.getByText(TP('Below melt. List price is {amount} under the full melt value.')).count()) fail('below-melt notice stayed above melt')
     await list.fill(before)
-    await page.getByRole('tab', { name: 'Online store' }).click()
-    if (await page.getByLabel('Description', { exact: true }).isVisible()) fail('Details panel still shown on the Online store tab')
+    await page.getByRole('tab', { name: T('Online store') }).click()
+    if (await page.getByLabel(TX('Description')).isVisible()) fail('Details panel still shown on the Online store tab')
     await page.locator('textarea[name=online_description]').fill('Test text, not saved.')
     await page.screenshot({ path: resolve(OUT_DIR, 'item-detail-online-tab.png') })
     await page.locator('textarea[name=online_description]').fill('')
-    await page.getByRole('tab', { name: 'Details' }).click()
+    await page.getByRole('tab', { name: T('Details') }).click()
     await page.mouse.move(800, 500)
     await page.mouse.wheel(0, 1600)
     await page.waitForTimeout(400)
-    const save = page.getByRole('button', { name: 'Save changes' })
+    const save = page.getByRole('button', { name: T('Save changes') })
     const box = await save.boundingBox()
     if (!box || box.y < 0 || box.y > 120) fail('Save is not pinned at the top: ' + JSON.stringify(box))
     await page.screenshot({ path: resolve(OUT_DIR, 'item-detail-scrolled.png') })
     await page.mouse.wheel(0, -5000)
-    await page.getByRole('button', { name: 'More' }).click()
+    await page.getByRole('button', { name: T('More') }).click()
     await page.screenshot({ path: resolve(OUT_DIR, 'item-detail-more.png') })
     await page.keyboard.press('Escape')
     await page.setViewportSize({ width: 390, height: 844 })
@@ -374,9 +414,9 @@ const ROUTES = [
   // Photo drag on the item page (Eddy, 2026-12-10: "doesn't work"). WRITES:
   // moves photo 2 to first, then puts it back.
   ['item photo drag', ids.item && `/inventory/${ids.item}`, async (page) => {
-    const thumbs = page.locator('[aria-label="Show this photo large"]')
+    const thumbs = page.locator(ARIA('Show this photo large'))
     console.log('   thumbs:', await thumbs.count())
-    const srcs = async () => page.locator('[aria-label="Show this photo large"] img').evaluateAll((els) => els.map((e) => e.getAttribute('src').split('?')[0].slice(-12)))
+    const srcs = async () => page.locator(ARIA('Show this photo large', ' img')).evaluateAll((els) => els.map((e) => e.getAttribute('src').split('?')[0].slice(-12)))
     console.log('   before:', (await srcs()).join(' '))
     // Mouse: photo 2 onto photo 1.
     await thumbs.nth(1).dragTo(thumbs.nth(0))
@@ -400,24 +440,25 @@ const ROUTES = [
   }],
   ['supplier catalog', '/inventory/supplier-catalog', async (page) => {
     // A saved item opens again with Edit (all its pictures); nothing is saved.
-    const edit = page.getByRole('button', { name: 'Edit', exact: true }).nth(1)
+    const edit = page.getByRole('button', { name: TX('Edit') }).nth(1)
     if (await edit.count()) {
       await edit.click()
-      await page.getByRole('button', { name: /^Picture 2$/ }).waitFor({ timeout: 20000 })
-      await page.getByRole('button', { name: /^Picture 2$/ }).click()
+      const pic2 = new RegExp(`^(?:${words('Picture').map(esc).join('|')}) 2$`)
+      await page.getByRole('button', { name: pic2 }).waitFor({ timeout: 20000 })
+      await page.getByRole('button', { name: pic2 }).click()
       await page.waitForTimeout(1500)
       await page.screenshot({ path: resolve(OUT_DIR, 'supplier-catalog-edit.png') })
-      await page.getByRole('button', { name: 'Clear', exact: true }).click()
+      await page.getByRole('button', { name: TX('Clear') }).click()
     }
-    const style = page.getByLabel('Style number', { exact: true })
+    const style = page.getByLabel(TX('Style number'))
     if (!(await style.count())) return
     await style.fill('Y4479CAM')
-    await page.getByRole('button', { name: 'Fill from Quality Gold' }).click()
-    await page.getByLabel('Description', { exact: true }).and(page.locator('input')).first().waitFor({ timeout: 20000 })
+    await page.getByRole('button', { name: T('Fill from Quality Gold') }).click()
+    await page.getByLabel(TX('Description')).and(page.locator('input')).first().waitFor({ timeout: 20000 })
     await page.waitForFunction(() => [...document.querySelectorAll('input')].some((i) => i.value.includes('Cameo')), null, { timeout: 20000 })
     await page.locator('section img').first().evaluate((img) => img.complete || new Promise((r) => img.addEventListener('load', r, { once: true }))).catch(() => {})
     await page.screenshot({ path: resolve(OUT_DIR, 'supplier-catalog-fill.png'), fullPage: true })
-    await page.getByRole('button', { name: 'Clear', exact: true }).click()
+    await page.getByRole('button', { name: TX('Clear') }).click()
   }],
   // Receive inventory → Add by item number (supplier catalog / Quality Gold). Read-only: never received.
   ['receiving by item number', '/inventory/receiving/new', async (page) => {
@@ -425,10 +466,14 @@ const ROUTES = [
     const qg = await vendor.locator('option', { hasText: /quality ?gold/i }).first().getAttribute('value').catch(() => null)
     if (!qg) return
     await vendor.selectOption(qg)
-    await page.getByRole('button', { name: 'Next' }).click()
-    await page.getByLabel('Add by item number').fill('Y4479CAM')
-    await page.getByRole('button', { name: 'Add item', exact: true }).click()
-    await page.getByText(/Y4479CAM added/).waitFor({ timeout: 20000 })
+    await page.getByRole('button', { name: T('Next') }).click()
+    await page.getByLabel(T('Add by item number')).fill('Y4479CAM')
+    await page.getByRole('button', { name: TX('Add item') }).click()
+    const added = [
+      TP('{style} added from Quality Gold. Check it below.', { style: 'Y4479CAM' }),
+      TP('{style} added from your supplier catalog. Check it below.', { style: 'Y4479CAM' }),
+    ]
+    await page.getByText(new RegExp(added.map((r) => r.source).join('|'))).waitFor({ timeout: 20000 })
     await page.screenshot({ path: resolve(OUT_DIR, 'receiving-by-number.png'), fullPage: true })
   }],
   ['POS layaways', '/pos/layaways'],
@@ -436,33 +481,33 @@ const ROUTES = [
   // Return items from an open layaway (patches/0210). Read-only: tick one
   // item, open the dialog, wait for the database's preview, Cancel.
   ['layaway return items (open)', ids.openLayawayMulti && `/pos/layaways/${ids.openLayawayMulti}`, async (page) => {
-    await page.getByRole('checkbox', { name: /^Return: / }).first().check()
-    await page.getByRole('button', { name: /^Return selected \(1\)/ }).click()
+    await page.getByRole('checkbox', { name: new RegExp(`^(?:${words('Return').map(esc).join('|')}): `) }).first().check()
+    await page.getByRole('button', { name: TP('Return selected ({n})', { n: '1' }) }).click()
     const dialog = page.getByRole('dialog')
     // exact: 'Working out the new total…' must not count as loaded.
-    await dialog.getByText('New total', { exact: true }).waitFor({ timeout: 20000 })
+    await dialog.getByText(TX('New total')).waitFor({ timeout: 20000 })
     await page.screenshot({ path: resolve(OUT_DIR, 'layaway-return-items-open.png') })
-    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await dialog.getByRole('button', { name: T('Cancel') }).click()
   }],
   // A paid-off layaway: Return all items opens the return screen, filled in.
   // Read-only: the return is never submitted.
   ['layaway return items (paid off)', ids.paidLayaway && `/pos/layaways/${ids.paidLayaway}`, async (page) => {
-    await page.getByRole('button', { name: 'Return all items' }).click()
+    await page.getByRole('button', { name: T('Return all items') }).click()
     await page.waitForURL(/\/pos\/returns\/new/)
-    await page.getByText('Back to layaway').waitFor()
+    await page.getByText(T('Back to layaway')).waitFor()
     await page.screenshot({ path: resolve(OUT_DIR, 'layaway-return-items-paid.png') })
     // Split refund (patches/0211): a second way takes the rest. Read-only.
-    await page.getByRole('button', { name: 'Split refund' }).click()
-    await page.getByRole('button', { name: 'Remove' }).first().waitFor()
+    await page.getByRole('button', { name: T('Split refund') }).click()
+    await page.getByRole('button', { name: T('Remove') }).first().waitFor()
     await page.screenshot({ path: resolve(OUT_DIR, 'layaway-return-split.png') })
   }],
   // Undo a return (patches/0212). Read-only: open the dialog, Cancel.
   ['sale returns + undo dialog', ids.returnSale && `/pos/sales/${ids.returnSale}`, async (page) => {
-    await page.getByRole('button', { name: 'Undo return' }).first().click()
+    await page.getByRole('button', { name: T('Undo return') }).first().click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByText('Take back from the customer', { exact: true }).or(dialog.getByText('Nothing to take back from the customer.')).first().waitFor()
+    await dialog.getByText(TX('Take back from the customer')).or(dialog.getByText(T('Nothing to take back from the customer.'))).first().waitFor()
     await page.screenshot({ path: resolve(OUT_DIR, 'sale-return-undo.png') })
-    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await dialog.getByRole('button', { name: T('Cancel') }).click()
   }],
   ['POS live sale', '/pos/live'],
   ['admin tenants', '/admin/tenants'],
@@ -490,20 +535,20 @@ const ROUTES = [
   // be refused by the database (vendor_payment_record rolls back — nothing
   // is written). Skipped when the vendor owes nothing.
   ['receiving pay dialog', ids.vendor && `/inventory/receiving/vendors/${ids.vendor}`, async (page) => {
-    const pay = page.getByRole('button', { name: 'Pay vendor' })
+    const pay = page.getByRole('button', { name: T('Pay vendor') })
     if ((await pay.count()) === 0) return
     await pay.click()
     const dialog = page.getByRole('dialog')
     const owedCell = dialog.locator('tbody tr').first().locator('td').nth(2)
     const owed = Number((await owedCell.innerText()).replace(/[$,]/g, ''))
-    await dialog.getByLabel('Amount', { exact: true }).fill(String(owed))
-    await dialog.getByRole('button', { name: 'Apply oldest first' }).click()
+    await dialog.getByLabel(TX('Amount')).fill(String(owed))
+    await dialog.getByRole('button', { name: T('Apply oldest first') }).click()
     await page.screenshot({ path: resolve(OUT_DIR, 'receiving-pay-dialog.png') })
     const over = (owed + 1).toFixed(2)
-    await dialog.getByLabel('Amount', { exact: true }).fill(over)
+    await dialog.getByLabel(TX('Amount')).fill(over)
     await dialog.locator('tbody input').first().fill(over)
-    await dialog.getByRole('button', { name: 'Record payment' }).click()
-    await dialog.getByText('more than what is left').waitFor({ timeout: 15000 })
+    await dialog.getByRole('button', { name: T('Record payment') }).click()
+    await dialog.getByText(T('That is more than what is left on an invoice.')).waitFor({ timeout: 15000 })
   }],
   // Eddy's case (2026-11-29): group by gram, "1.2g" typed with its unit, a
   // spare empty row. Read-only: stops on the Items step (needs a vendor).
@@ -511,14 +556,14 @@ const ROUTES = [
     const vendor = page.locator('select').first()
     if ((await vendor.locator('option').count()) < 2) return
     await vendor.selectOption({ index: 1 })
-    await page.getByRole('button', { name: /^Next/ }).click()
-    await page.getByRole('radio', { name: 'Group by gram' }).click()
+    await page.getByRole('button', { name: T('Next') }).click()
+    await page.getByRole('radio', { name: T('Group by gram') }).click()
     await page.getByPlaceholder('0.00').fill('70.00')
-    await page.getByLabel('Group weight (g)').fill('800')
-    await page.getByLabel('Description', { exact: true }).fill('Diamond Ring')
-    await page.getByLabel('Weight (g)', { exact: true }).fill('1.2g')
-    await page.getByLabel('List price', { exact: true }).fill('200.00')
-    await page.getByRole('button', { name: 'Add piece' }).click()
+    await page.getByLabel(T('Group weight (g)')).fill('800')
+    await page.getByLabel(TX('Description')).fill('Diamond Ring')
+    await page.getByLabel(TX('Weight (g)')).fill('1.2g')
+    await page.getByLabel(TX('List price')).fill('200.00')
+    await page.getByRole('button', { name: T('Add piece') }).click()
     await page.getByText('$56,000.00').first().waitFor()
   }],
   // The metal calculator opens at the buying rates; type 1 oz t of 14K.

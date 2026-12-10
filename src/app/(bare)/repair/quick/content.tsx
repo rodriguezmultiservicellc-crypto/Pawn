@@ -2,15 +2,23 @@
 
 import { useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, CheckCircle, Envelope, Plus, Sparkle, Trash } from '@phosphor-icons/react'
+import { ArrowRight, Backspace, CheckCircle, Envelope, Plus, Sparkle, Trash } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { useCan } from '@/lib/permissions/context'
 import { PhotoStrip, type StripPhoto } from '@/components/uploads/PhotoStrip'
-import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
+import { FOCUS, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { nextEnvelopeNumberAction } from '@/lib/envelope/actions'
 import { saveQuickIntakeAction } from './actions'
 
 type Step = 'envelope' | 'photos' | 'saved'
+
+/** envelopeNumberSchema's limit. */
+const ENVELOPE_MAX = 40
+
+/** A number-pad key: big enough for a thumb. */
+const KEY = `h-16 rounded-xl border border-border bg-background text-foreground active:bg-border/60 ${FOCUS}`
+/** A digit key. */
+const DIGIT = `${KEY} font-mono text-3xl font-bold`
 
 /**
  * Repair quick intake on a phone: 1) the envelope number (typed, or the
@@ -33,6 +41,12 @@ export default function QuickIntakeContent({ tenantId }: { tenantId: string }) {
   const formRef = useRef<HTMLFormElement>(null)
 
   const photoCount = items.reduce((n, g) => n + g.length, 0)
+
+  /** A digit from the number pad, on the end of the envelope number. */
+  function press(d: string) {
+    setError(null)
+    setEnvelope((v) => (v.length < ENVELOPE_MAX ? v + d : v))
+  }
 
   async function generate() {
     setBusy(true)
@@ -98,13 +112,38 @@ export default function QuickIntakeContent({ tenantId }: { tenantId: string }) {
             <input
               value={envelope}
               onChange={(e) => setEnvelope(e.target.value)}
-              maxLength={40}
-              autoFocus
-              inputMode="text"
+              maxLength={ENVELOPE_MAX}
+              // The number pad below types it (Eddy, 2026-12-10): the phone's
+              // own keyboard stays closed so it never covers the pad. A
+              // computer's keyboard still types into it.
+              inputMode="none"
               autoComplete="off"
-              className={`${INPUT} h-14 font-mono text-2xl`}
+              // Its own size, not INPUT's: INPUT's text-sm won over text-2xl.
+              // Envelope numbers run to 8 digits; 48px mono fits them on a phone.
+              className={`block h-20 w-full rounded-xl border-2 border-border bg-card px-3 text-center font-mono text-5xl font-bold tracking-wider text-foreground outline-none focus:border-blue ${FOCUS}`}
             />
           </label>
+          <div className="grid grid-cols-3 gap-2">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+              <button key={d} type="button" onClick={() => press(d)} className={DIGIT}>
+                {d}
+              </button>
+            ))}
+            <button type="button" onClick={() => setEnvelope('')} className={`${KEY} text-base font-semibold`}>
+              {q.keypadClear}
+            </button>
+            <button type="button" onClick={() => press('0')} className={DIGIT}>
+              0
+            </button>
+            <button
+              type="button"
+              aria-label={q.keypadBackspace}
+              onClick={() => setEnvelope((v) => v.slice(0, -1))}
+              className={KEY}
+            >
+              <Backspace size={28} weight="bold" className="mx-auto" />
+            </button>
+          </div>
           <button type="button" onClick={generate} disabled={busy} className={`${OUTLINE_BTN} w-full`}>
             <Sparkle size={16} weight="bold" />
             {q.generate}

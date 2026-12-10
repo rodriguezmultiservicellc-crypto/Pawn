@@ -3242,6 +3242,8 @@ export const es: Dictionary = {
       step1: 'Paso 1 · Número de sobre',
       step2: 'Paso 2 · Fotos',
       envelopeLabel: 'Número de sobre',
+      keypadClear: 'Borrar',
+      keypadBackspace: 'Borrar el último dígito',
       generate: 'Dame el próximo número',
       next: 'Siguiente: fotos',
       itemN: 'Artículo {n}',
