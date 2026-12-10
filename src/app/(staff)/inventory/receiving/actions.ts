@@ -417,14 +417,19 @@ export async function receivingItemByNumberAction(rawStyle: string, vendorId: st
   const purityOf = (metal: string, raw: string | null) => purityFromWords(metal, raw)
 
   if (connections.length > 0) {
-    const { data: hits } = await admin
-      .from('supplier_catalog_items')
-      .select('connection_id, style_number, description, category, metal, karat, weight_grams, cost')
-      .eq('tenant_id', tenantId)
-      .in('connection_id', connections.map((c) => c.id))
-      .ilike('style_number', escapeIlikeLiteral(style))
-      .limit(10)
-    const list = hits ?? []
+    // Exactly this number, else its sized version ("QR7649" → "QR7649-6"),
+    // as the Quality Gold lookup does (qgoldSearchHit).
+    const find = (pattern: string) =>
+      admin
+        .from('supplier_catalog_items')
+        .select('connection_id, style_number, description, category, metal, karat, weight_grams, cost')
+        .eq('tenant_id', tenantId)
+        .in('connection_id', connections.map((c) => c.id))
+        .ilike('style_number', pattern)
+        .order('style_number')
+        .limit(10)
+    const exact = (await find(escapeIlikeLiteral(style))).data ?? []
+    const list = exact.length > 0 ? exact : ((await find(`${escapeIlikeLiteral(style)}-%`)).data ?? [])
     const preferred =
       list.find((h) => connections.find((c) => c.id === h.connection_id)?.vendor_id === vendorId) ?? list[0]
     if (preferred) {

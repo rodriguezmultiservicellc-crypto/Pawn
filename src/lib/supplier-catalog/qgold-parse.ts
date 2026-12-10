@@ -34,10 +34,15 @@ type PdAnswer = {
   Specifications?: Spec[] | null
 }
 
-/** The search answer's hit for exactly this style (case does not matter). */
+/** The search answer's hit for this style (case does not matter): exactly it,
+ *  else its sized version — the book prints "QR7649", Quality Gold lists the
+ *  stocked size "QR7649-6" (Eddy, 2026-12-09). Never a different style
+ *  ("QR76" does not take "QR7649-6"). */
 export function qgoldSearchHit(ps: unknown, style: string): { style: string; urlDescription: string } | null {
   const results = (ps as { IndexedProducts?: { Results?: PsResult[] } } | null)?.IndexedProducts?.Results ?? []
-  const hit = results.find((r) => String(r.Style ?? '').toUpperCase() === style.toUpperCase())
+  const want = style.toUpperCase()
+  const styleOf = (r: PsResult) => String(r.Style ?? '').toUpperCase()
+  const hit = results.find((r) => styleOf(r) === want) ?? results.find((r) => styleOf(r).startsWith(`${want}-`))
   if (!hit?.Style || !hit.URLDescription) return null
   return { style: hit.Style, urlDescription: hit.URLDescription }
 }

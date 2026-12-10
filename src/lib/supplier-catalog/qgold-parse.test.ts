@@ -10,6 +10,14 @@ describe('Quality Gold public answer', () => {
     expect(qgoldSearchHit(null, 'Y4479CAM')).toBeNull()
   })
 
+  it('takes the sized version when the book number has no size (QR7649 → QR7649-6)', () => {
+    const ps = { IndexedProducts: { Results: [{ Style: 'QR7649-6', URLDescription: 'Sterling-Silver-Ring' }] } }
+    expect(qgoldSearchHit(ps, 'qr7649')).toEqual({ style: 'QR7649-6', urlDescription: 'Sterling-Silver-Ring' })
+    expect(qgoldSearchHit(ps, 'QR76')).toBeNull()
+    const both = { IndexedProducts: { Results: [{ Style: 'QR7649-6', URLDescription: 'a' }, { Style: 'QR7649', URLDescription: 'b' }] } }
+    expect(qgoldSearchHit(both, 'QR7649')?.style).toBe('QR7649')
+  })
+
   it('turns the detail answer into a catalog row, cost left empty', () => {
     const item = qgoldItemFromDetail(fixture.pd)
     expect(item?.discontinued).toBe(false)

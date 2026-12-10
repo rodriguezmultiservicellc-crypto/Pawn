@@ -261,9 +261,9 @@ const ROUTES = [
     if (!qg) return
     await vendor.selectOption(qg)
     await page.getByRole('button', { name: 'Next' }).click()
-    await page.getByLabel('Add by item number').fill('Y4479CAM')
+    await page.getByLabel('Add by item number').fill('QR7649')
     await page.getByRole('button', { name: 'Add item', exact: true }).click()
-    await page.getByText(/Y4479CAM added/).waitFor({ timeout: 20000 })
+    await page.getByText(/QR7649 added/).waitFor({ timeout: 20000 })
     await page.screenshot({ path: resolve(OUT_DIR, 'receiving-by-number.png'), fullPage: true })
   }],
   ['POS layaways', '/pos/layaways'],
