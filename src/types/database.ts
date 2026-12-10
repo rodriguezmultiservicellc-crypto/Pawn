@@ -708,6 +708,228 @@ export type Database = {
           },
         ]
       }
+      chain_customer_flag_acks: {
+        Row: {
+          acknowledged_at: string
+          acknowledged_by: string
+          customer_id: string
+          flag_id: string
+          id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledged_at?: string
+          acknowledged_by: string
+          customer_id: string
+          flag_id: string
+          id?: string
+          tenant_id: string
+        }
+        Update: {
+          acknowledged_at?: string
+          acknowledged_by?: string
+          customer_id?: string
+          flag_id?: string
+          id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chain_customer_flag_acks_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chain_customer_flag_acks_flag_id_fkey"
+            columns: ["flag_id"]
+            isOneToOne: false
+            referencedRelation: "chain_customer_flags"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chain_customer_flag_acks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chain_customer_flag_acks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chain_customer_flag_reviews: {
+        Row: {
+          created_at: string
+          flag_id: string
+          id: string
+          notes: string
+          requested_by: string
+          requesting_tenant_id: string
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          flag_id: string
+          id?: string
+          notes: string
+          requested_by: string
+          requesting_tenant_id: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          flag_id?: string
+          id?: string
+          notes?: string
+          requested_by?: string
+          requesting_tenant_id?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chain_customer_flag_reviews_flag_id_fkey"
+            columns: ["flag_id"]
+            isOneToOne: false
+            referencedRelation: "chain_customer_flags"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chain_customer_flag_reviews_requesting_tenant_id_fkey"
+            columns: ["requesting_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chain_customer_flag_reviews_requesting_tenant_id_fkey"
+            columns: ["requesting_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chain_customer_flags: {
+        Row: {
+          chain_id: string
+          created_at: string
+          date_of_birth: string | null
+          email: string | null
+          flagged_by: string
+          full_name: string
+          id: string
+          id_number: string | null
+          phone: string | null
+          reason: string
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revoke_notes: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          source_customer_id: string | null
+          source_tenant_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          chain_id: string
+          created_at?: string
+          date_of_birth?: string | null
+          email?: string | null
+          flagged_by: string
+          full_name: string
+          id?: string
+          id_number?: string | null
+          phone?: string | null
+          reason: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revoke_notes?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          source_customer_id?: string | null
+          source_tenant_id: string
+          status?: string
+        }
+        Update: {
+          chain_id?: string
+          created_at?: string
+          date_of_birth?: string | null
+          email?: string | null
+          flagged_by?: string
+          full_name?: string
+          id?: string
+          id_number?: string | null
+          phone?: string | null
+          reason?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revoke_notes?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          source_customer_id?: string | null
+          source_tenant_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chain_customer_flags_chain_id_fkey"
+            columns: ["chain_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chain_customer_flags_chain_id_fkey"
+            columns: ["chain_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chain_customer_flags_source_customer_id_fkey"
+            columns: ["source_customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chain_customer_flags_source_tenant_id_fkey"
+            columns: ["source_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chain_customer_flags_source_tenant_id_fkey"
+            columns: ["source_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comm_automation_sends: {
         Row: {
           automation_key: string

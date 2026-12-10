@@ -369,8 +369,15 @@ export function LayawayPaymentDialog({
                 role="radio"
                 aria-checked={methodKey === m.key}
                 onClick={() => {
+                  // The amount on screen STAYS when the method changes (Eddy,
+                  // 2026-12-10: a clerk typed $50, tapped Zelle, the amount went
+                  // back to the whole balance and layaway 45 was paid in full).
+                  // An amount worked out from the cash handed over is kept as
+                  // typed too, since "cash received" goes away with cash.
+                  if (amountTyped === null && hasReceived && Number.isFinite(amountCents)) {
+                    setAmountTyped((amountCents / 100).toFixed(2))
+                  }
                   setMethodKey(m.key)
-                  setAmountTyped(null)
                 }}
                 className={`min-h-11 rounded-xl border-2 px-4 text-sm font-bold transition-colors ${
                   methodKey === m.key

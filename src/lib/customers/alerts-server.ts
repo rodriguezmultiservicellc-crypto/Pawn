@@ -6,7 +6,9 @@
 
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { chainFlagsForCustomer, type ChainFlagView } from '@/lib/customers/chain-flags-server'
 import {
+  ALERT_KINDS,
   ALERT_OVERRIDE_MINUTES,
   blockingFor,
   isBlocked,
@@ -17,9 +19,12 @@ import {
 } from '@/lib/customers/alerts'
 
 export type CustomerAlertState = {
+  /** The store's own alerts, then the chain warnings (chain set). */
   alerts: CustomerAlert[]
   banned: boolean
   bannedReason: string | null
+  /** Chain warnings (patches/0224): null for a standalone store. */
+  chain: { chainId: string; approved: ChainFlagView[]; filedHere: ChainFlagView[] } | null
 }
 
 /** A customer's standing alerts + ban. A failed read throws — never "no alerts". */
@@ -41,22 +46,35 @@ export async function loadCustomerAlerts(tenantId: string, customerId: string): 
       .maybeSingle(),
   ])
   if (error || cErr) throw new Error(`customer_alerts_read: ${(error ?? cErr)!.message}`)
+  const chain = await chainFlagsForCustomer(tenantId, customerId)
   const ids = [...new Set((rows ?? []).map((r) => r.created_by).filter((v): v is string => !!v))]
   const { data: people } = ids.length
     ? await admin.from('profiles').select('id, full_name, username, email').in('id', ids)
     : { data: [] }
   const name = new Map((people ?? []).map((p) => [p.id, p.full_name || p.username || p.email || null]))
   return {
-    alerts: (rows ?? []).map((r) => ({
-      id: r.id,
-      body: r.body,
-      blocks: r.blocks,
-      applies_to: r.applies_to ?? [],
-      created_at: r.created_at,
-      created_by_name: r.created_by ? (name.get(r.created_by) ?? null) : null,
-    })),
+    alerts: [
+      ...(rows ?? []).map((r) => ({
+        id: r.id,
+        body: r.body,
+        blocks: r.blocks,
+        applies_to: r.applies_to ?? [],
+        created_at: r.created_at,
+        created_by_name: r.created_by ? (name.get(r.created_by) ?? null) : null,
+      })),
+      ...chain.approved.map((f) => ({
+        id: f.id,
+        body: f.reason,
+        blocks: true,
+        applies_to: [...ALERT_KINDS],
+        created_at: f.created_at,
+        created_by_name: f.flagged_by_name,
+        chain: { store: f.source_store },
+      })),
+    ],
     banned: cust?.is_banned === true,
     bannedReason: cust?.banned_reason ?? null,
+    chain: chain.chainId ? { chainId: chain.chainId, approved: chain.approved, filedHere: chain.filedHere } : null,
   }
 }
 

@@ -258,6 +258,22 @@ const ROUTES = [
     await page.waitForURL(/pieces=1/)
     if (await page.getByRole('button', { name: /^\d+ pieces$/ }).count()) fail('every-piece view still grouped')
   }],
+  // Layaway payment: the amount typed STAYS when the method changes (Eddy,
+  // 2026-12-10, layaway 45). Read-only: the popup is closed, nothing recorded.
+  ['layaway payment keeps amount', ids.openLayawayMulti && `/pos/layaways/${ids.openLayawayMulti}`, async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    await page.getByRole('button', { name: 'Take payment' }).first().click()
+    const dialog = page.getByRole('dialog')
+    const amount = dialog.locator('label', { has: page.locator('input[inputmode="decimal"]') }).filter({ hasText: /^(Amount|Apply)/ }).locator('input').first()
+    await dialog.getByRole('radio', { name: 'Check' }).click()
+    await amount.fill('50')
+    for (const m of ['Cash', 'Other', 'Check']) {
+      await dialog.getByRole('radio', { name: m, exact: true }).click()
+      const v = await amount.inputValue()
+      if (v !== '50') fail(`after ${m} the amount is ${v}, not 50`)
+    }
+    await page.keyboard.press('Escape')
+  }],
   // Customer alerts (patches/0222): the Alerts section and its add form open.
   // Read-only: the form is cancelled, nothing is saved.
   ['customer alerts panel', ids.customer && `/customers/${ids.customer}`, async (page) => {

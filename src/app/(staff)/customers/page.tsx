@@ -1,4 +1,6 @@
 import { redirect } from 'next/navigation'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { chainOf } from '@/lib/customers/chain-flags-server'
 import { getCtx } from '@/lib/supabase/ctx'
 import { customerSearchFilters } from '@/lib/customers/search'
 import CustomersContent, { type CustomerListRow } from './content'
@@ -43,6 +45,27 @@ export default async function CustomersPage(props: {
 
   const { data: customers } = await query
 
+  // Chain warnings (patches/0224): the chain owner's queue, with what waits.
+  let chainWarnings: number | null = null
+  if (ctx.globalRole === 'superadmin' || ctx.tenantRole === 'chain_admin') {
+    const chainId = await chainOf(ctx.tenantId)
+    if (chainId) {
+      const admin = createAdminClient()
+      const [{ count: flags }, { data: ids }] = await Promise.all([
+        admin.from('chain_customer_flags').select('id', { count: 'exact', head: true }).eq('chain_id', chainId).eq('status', 'pending'),
+        admin.from('chain_customer_flags').select('id').eq('chain_id', chainId).eq('status', 'approved'),
+      ])
+      const { count: reviews } = ids?.length
+        ? await admin
+            .from('chain_customer_flag_reviews')
+            .select('id', { count: 'exact', head: true })
+            .eq('status', 'pending')
+            .in('flag_id', ids.map((r) => r.id))
+        : { count: 0 }
+      chainWarnings = (flags ?? 0) + (reviews ?? 0)
+    }
+  }
+
   return (
     <CustomersContent
       customers={(customers ?? []) as CustomerListRow[]}
@@ -50,6 +73,7 @@ export default async function CustomersPage(props: {
       onlyBanned={onlyBanned}
       canMerge={ctx.can('customers.merge')}
       canSeeDeleted={ctx.can('customers.delete')}
+      chainWarnings={chainWarnings}
     />
   )
 }

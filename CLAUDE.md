@@ -1705,6 +1705,24 @@ Never kill node processes by image name — always by PID.
       unused override asked by THAT person for that customer + kind, under
       30 minutes old, covers every alert blocking now (`overrideCovers`,
       tested). The form carries nothing. A new transaction screen does both.
+    - **Chain warnings** (patches/0224; Eddy, 2026-12-10: Luna Azul's
+      multi-agency warning, "same chain only"). A store of a chain files a
+      warning about its customer ('customers.chain_flag', manager): reason +
+      identity frozen and normalized (`src/lib/customers/chain-flags.ts`,
+      tested: ID upper-case no spaces/dashes, phone's last 10 digits, email
+      lower-case). The chain's **chain_admin** (their role at the active
+      store) or the superadmin approves / rejects / revokes it and decides
+      review requests on `/customers/chain-warnings` — a chain power, not a
+      key. APPROVED = a blocking alert on every kind at every store of the
+      SAME chain (`parent_tenant_id`, `chainOf`) whose customer matches by ID,
+      either phone or email — never by name; `loadCustomerAlerts` adds it
+      (`chain` set, its id = the flag's, never removable from the store). A
+      store marks it seen (`chain_customer_flag_acks`) or asks for a review
+      (one open per store). The filing never changes; status moves only
+      pending → approved | rejected, approved → revoked (trigger). The three
+      tables: RLS on, NO policy, service role after the check
+      (`chain-flags-server.ts`); a store sees another store's customer ONLY
+      as an approved flag's frozen identity + reason.
 
 62. **The inventory list is one row per ITEM** (patches/0223; Eddy,
     2026-12-10: "not one per piece"). `inventory_items.same_item_key`

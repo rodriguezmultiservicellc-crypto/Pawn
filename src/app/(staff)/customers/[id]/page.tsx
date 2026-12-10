@@ -363,11 +363,16 @@ export default async function CustomerDetailPage(props: {
       canDelete={ctx.can('customers.delete')}
       canMerge={ctx.can('customers.merge')}
       justMerged={justMerged}
-      alerts={{
-        list: (await loadCustomerAlerts(ctx.tenantId, customer.id)).alerts,
-        canAdd: ctx.can('customers.alerts'),
-        canRemove: ctx.can('customers.alerts_remove'),
-      }}
+      alerts={await (async () => {
+        const s = await loadCustomerAlerts(ctx.tenantId!, customer.id)
+        return {
+          list: s.alerts.filter((a) => !a.chain),
+          canAdd: ctx.can('customers.alerts'),
+          canRemove: ctx.can('customers.alerts_remove'),
+          chain: s.chain ? { approved: s.chain.approved, filedHere: s.chain.filedHere } : null,
+          canFlag: ctx.can('customers.chain_flag'),
+        }
+      })()}
       hasPawn={hasPawn}
       hasRepair={hasRepair}
       hasRetail={hasRetail}

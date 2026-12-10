@@ -2,6 +2,8 @@
 
 import { useActionState, useRef, useState, useTransition } from 'react'
 import CustomerAlertsPanel from '@/components/customers/CustomerAlertsPanel'
+import ChainWarningsSection from '@/components/customers/ChainWarningsSection'
+import type { ChainFlagView } from '@/lib/customers/chain-flags-server'
 import type { CustomerAlert } from '@/lib/customers/alerts'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -292,7 +294,15 @@ export default function CustomerDetail({
   alerts,
 }: {
   /** Customer alerts (patches/0222) + who may add / remove them. */
-  alerts: { list: CustomerAlert[]; canAdd: boolean; canRemove: boolean }
+  alerts: {
+    list: CustomerAlert[]
+    canAdd: boolean
+    canRemove: boolean
+    /** Chain warnings (patches/0224): null when the store is not in a chain. */
+    chain: { approved: ChainFlagView[]; filedHere: ChainFlagView[] } | null
+    /** 'customers.chain_flag'. */
+    canFlag: boolean
+  }
   customer: CustomerRecord
   documents: CustomerDocumentItem[]
   /** 'customers.documents_delete': may remove an ID scan or signature. */
@@ -504,6 +514,16 @@ export default function CustomerDetail({
         canRemove={alerts.canRemove}
         timeZone={timeZone}
       />
+
+      {alerts.chain ? (
+        <ChainWarningsSection
+          customerId={customer.id}
+          approved={alerts.chain.approved}
+          filedHere={alerts.chain.filedHere}
+          canFlag={alerts.canFlag}
+          timeZone={timeZone}
+        />
+      ) : null}
 
       {state.error ? (
         <div className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">

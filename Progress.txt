@@ -60,9 +60,9 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~13:00), items 916-930.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~13:00), items 916-932.
   Context budget: high (start fresh).
-  Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New.
+  Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug.
 
   WHAT SESSION 107 SHIPPED (all pushed, migrations 0217-0220 APPLIED):
     Supplier catalog (Quality Gold; rule 60): catalog apart from inventory,
@@ -1759,12 +1759,34 @@ sessions are there.)
        (condition 'new'), receipt pieces default 'new' by trigger, 33 blank
        receipt / catalog pieces back-filled to New.
 
+  931. CHAIN WARNINGS (patches/0224 APPLIED; rule 61)
+       Eddy: Luna Azul's multi-agency warning, "same chain only, build it".
+       A store files a warning on its customer (customers.chain_flag, M);
+       the chain's chain_admin / superadmin approves on
+       /customers/chain-warnings (link on Customers with the count waiting);
+       approved = blocking alert at every store of the chain where a
+       customer matches by ID / phone / email. Mark as seen, ask for a
+       review, revoke. SQL rules dry-run OK (rolled back). NOT tried live:
+       Eddy's Jewelers is a standalone store (no chain) - the section only
+       shows in a chain.
+
+  932. [BUG] LAYAWAY PAYMENT: SWITCHING THE METHOD RESET THE AMOUNT
+       Eddy: clerk typed $50, tapped Zelle, the amount went back to the
+       whole balance; layaway L-000045 was paid $1,267.80 (voided at the
+       counter, $50 recorded again - nothing left to fix). Root cause:
+       LayawayPaymentDialog's method buttons called setAmountTyped(null).
+       Now the amount on screen stays (an amount worked out from cash
+       handed over is kept as typed). Smoke "layaway payment keeps amount"
+       fails on the old code (299.88 instead of 50), passes on the new.
+       The other payment popups never reset it (checked).
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    SESSION 108 FIRST - Eddy tries a customer alert live: add a blocking
+    SESSION 108 FIRST - Chain warnings need a chain to try (Eddy's
+    Jewelers is standalone). Eddy tries a customer alert live: add a blocking
     alert on a customer, pick them on New sale / New pawn, override (and
     with a manager PIN as a clerk); then remove it. Check the grouped
     inventory list ("N pieces", Every piece). Map Quality Gold's file

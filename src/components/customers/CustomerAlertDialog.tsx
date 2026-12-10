@@ -131,7 +131,11 @@ export default function CustomerAlertDialog({
                   a.blocks ? 'bg-danger text-white' : 'bg-warning text-navy'
                 }`}
               >
-                {a.blocks ? ca.blocking : ca.warning}
+                {a.chain
+                  ? t.common.chainFlags.badge.replace('{store}', a.chain.store)
+                  : a.blocks
+                    ? ca.blocking
+                    : ca.warning}
               </span>
               <span className="whitespace-pre-line text-foreground">{a.body}</span>
             </li>

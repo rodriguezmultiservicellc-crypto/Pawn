@@ -3,7 +3,8 @@
  * that come up when the customer is picked for a transaction. A BLOCKING
  * alert refuses the transaction unless someone holding
  * 'customers.alert_override' overrides it. The banned flag counts as a
- * blocking alert on every transaction.
+ * blocking alert on every transaction, and so does an approved chain warning
+ * that matches the customer (patches/0224, chain-flags.ts).
  *
  * Pure rules, shared by the picker's popup and every server action that
  * writes a transaction (alerts-server.ts `customerAlertGate`).
@@ -28,6 +29,9 @@ export type CustomerAlert = {
   applies_to: string[]
   created_at: string
   created_by_name: string | null
+  /** A chain warning (patches/0224): approved, from this store of the chain.
+   *  Its id is the flag's; it blocks every kind and is never removed here. */
+  chain?: { store: string }
 }
 
 /** The alerts that come up for this kind of transaction. */

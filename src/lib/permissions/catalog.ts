@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 11
+export const CATALOG_VERSION = 12
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -124,6 +124,10 @@ export const PERMISSIONS = {
   'customers.alerts': { group: 'customers', defaults: MCT, grant: 'any', since: 11 },
   'customers.alerts_remove': { group: 'customers', defaults: M, grant: 'any', since: 11 },
   'customers.alert_override': { group: 'customers', defaults: M, grant: 'any', since: 11 },
+  // Chain warnings (patches/0224): warn the other stores of the chain about a
+  // customer, and ask for one to be looked at again. Approval is the chain's
+  // chain_admin (or the superadmin), not a key.
+  'customers.chain_flag': { group: 'customers', defaults: M, grant: 'any', since: 12 },
   // ── Inventory ──
   'inventory.transfer': any('inventory', MC), // TRANSFER_ROLES, transfers STAFF_ROLES
   'inventory.receiving': any('inventory', M), // RECEIVING_ROLES

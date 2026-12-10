@@ -31,7 +31,10 @@ export default function CustomersContent({
   onlyBanned,
   canMerge = false,
   canSeeDeleted = false,
+  chainWarnings = null,
 }: {
+  /** The chain owner's queue (patches/0224): how many wait; null = no link. */
+  chainWarnings?: number | null
   customers: CustomerListRow[]
   query: string
   onlyBanned: boolean
@@ -100,6 +103,16 @@ export default function CustomersContent({
       <div className="flex items-center justify-between">
         <h1 className="font-display text-2xl font-bold">{t.customers.title}</h1>
         <div className="flex items-center gap-2">
+          {chainWarnings != null ? (
+            <Link
+              href="/customers/chain-warnings"
+              className={`inline-flex items-center gap-1 rounded-md border px-4 py-2 font-medium hover:border-blue ${
+                chainWarnings > 0 ? 'border-danger/40 bg-danger/5 text-danger' : 'border-border bg-card text-foreground'
+              }`}
+            >
+              {t.common.chainFlags.link.replace('{n}', String(chainWarnings))}
+            </Link>
+          ) : null}
           {canSeeDeleted ? (
             <Link
               href="/customers/deleted"

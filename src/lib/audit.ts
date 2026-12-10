@@ -72,6 +72,13 @@ export type AuditAction =
   | 'customer_alert_add'
   | 'customer_alert_remove'
   | 'customer_alert_override'
+  // Chain warnings (patches/0224)
+  | 'chain_flag_file'
+  | 'chain_flag_review'
+  | 'chain_flag_revoke'
+  | 'chain_flag_ack'
+  | 'chain_flag_review_request'
+  | 'chain_flag_review_decide'
   // Text consent + per-transaction message stop (patches/0142)
   | 'text_consent_set'
   | 'auto_messages_stop'
