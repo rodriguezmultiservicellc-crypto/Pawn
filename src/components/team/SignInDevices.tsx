@@ -11,6 +11,7 @@ import type { SignInDevice } from '@/lib/auth/sign-in-devices'
 import { mySignInsAction, signOutEverywhereAction } from '@/app/(staff)/login-actions'
 import {
   setMemberSeveralDevicesAction,
+  setMemberQuickIntakeOnlyAction,
   setOneDeviceAction,
   signOutMemberEverywhereAction,
 } from '@/app/(staff)/team/login-actions'
@@ -103,6 +104,8 @@ export function MemberDevices({
   canManage,
   oneDeviceEnabled,
   severalDevices,
+  quickIntakeOnly,
+  lockable,
 }: {
   userId: string
   name: string
@@ -112,6 +115,10 @@ export function MemberDevices({
   canManage: boolean
   oneDeviceEnabled: boolean
   severalDevices: boolean
+  /** Locked to Repair quick intake here (patches/0226). */
+  quickIntakeOnly: boolean
+  /** Not you, not an owner / chain admin. */
+  lockable: boolean
 }) {
   const { t } = useI18n()
   const tl = t.logins
@@ -141,6 +148,14 @@ export function MemberDevices({
       else router.refresh()
     })
 
+  const toggleQuickIntake = () =>
+    start(async () => {
+      setMsg(null)
+      const r = await setMemberQuickIntakeOnlyAction(userId, !quickIntakeOnly)
+      if ('error' in r) setMsg({ ok: false, text: errText(r.error) })
+      else router.refresh()
+    })
+
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted">{tl.devicesHelp}</p>
@@ -165,6 +180,15 @@ export function MemberDevices({
         ) : (
           <p className="text-xs text-muted">{tl.oneDeviceOff}</p>
         )
+      ) : null}
+      {canManage && (lockable || quickIntakeOnly) ? (
+        <label className="flex items-start gap-2 pt-1 text-sm">
+          <input type="checkbox" checked={quickIntakeOnly} disabled={pending} onChange={toggleQuickIntake} className="mt-1" />
+          <span>
+            <span className="font-medium text-foreground">{tl.quickIntakeOnly}</span>
+            <span className="block text-xs text-muted">{tl.quickIntakeOnlyHelp}</span>
+          </span>
+        </label>
       ) : null}
       {msg ? <p className={`text-xs ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</p> : null}
     </div>

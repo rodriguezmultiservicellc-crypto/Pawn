@@ -103,6 +103,8 @@ export default function EmployeeContent({
             canManage={canManage}
             oneDeviceEnabled={oneDeviceEnabled}
             severalDevices={member.severalDevices}
+            quickIntakeOnly={member.quickIntakeOnly}
+            lockable={!member.isYou && member.role !== 'owner' && member.role !== 'chain_admin'}
           />
         </section>
       ) : null}

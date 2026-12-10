@@ -1,8 +1,8 @@
 import { cookies } from 'next/headers'
 import { createClient } from './server'
-import { firstMembershipTenant, resolveTenantRole } from './tenant-role'
+import { firstMembershipTenant, resolveTenantAccess } from './tenant-role'
 import { permissionsFor } from '@/lib/permissions/server'
-import type { PermissionKey } from '@/lib/permissions/catalog'
+import { QUICK_INTAKE_KEYS, type PermissionKey } from '@/lib/permissions/catalog'
 import type { GlobalRole, TenantRole } from '@/types/database-aliases'
 
 export const ACTIVE_TENANT_COOKIE = 'pawn-active-tenant'
@@ -21,6 +21,10 @@ export type UserCtx = {
   permissions: ReadonlySet<PermissionKey>
   /** ctx.can('pos.see_cost') — one permission at the active shop. */
   can: (key: PermissionKey) => boolean
+  /** This person opens nothing but /repair/quick at the active shop
+   *  (user_tenants.quick_intake_only, patches/0226). Their permissions are
+   *  cut to QUICK_INTAKE_KEYS whatever their role or extras say. */
+  quickIntakeOnly: boolean
 }
 
 /**
@@ -56,13 +60,16 @@ export async function getCtx(): Promise<UserCtx | null> {
   const tenantId =
     cookieTenantId ?? (profile?.tenant_id as string | null) ?? (await firstMembershipTenant(supabase, user.id))
 
-  // Own membership, else chain_admin at the shop's HQ (resolveTenantRole).
-  const tenantRole: TenantRole | null = tenantId
-    ? await resolveTenantRole(supabase, user.id, tenantId)
-    : null
-  const permissions = tenantId && tenantRole
+  // Own membership, else chain_admin at the shop's HQ (resolveTenantAccess).
+  const { role: tenantRole, quickIntakeOnly } = tenantId
+    ? await resolveTenantAccess(supabase, user.id, tenantId)
+    : { role: null as TenantRole | null, quickIntakeOnly: false }
+  const held = tenantId && tenantRole
     ? await permissionsFor(user.id, tenantId, tenantRole)
     : new Set<PermissionKey>()
+  const permissions = quickIntakeOnly
+    ? new Set([...held].filter((k) => QUICK_INTAKE_KEYS.includes(k)))
+    : held
 
   return {
     userId: user.id,
@@ -73,5 +80,6 @@ export async function getCtx(): Promise<UserCtx | null> {
     supabase,
     permissions,
     can: (key) => permissions.has(key),
+    quickIntakeOnly,
   }
 }

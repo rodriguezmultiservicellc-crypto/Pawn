@@ -11539,6 +11539,7 @@ export type Database = {
           id: string
           is_active: boolean
           permissions: Json | null
+          quick_intake_only: boolean
           role: Database["public"]["Enums"]["tenant_role"]
           several_devices: boolean
           shop_role_id: string | null
@@ -11552,6 +11553,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           permissions?: Json | null
+          quick_intake_only?: boolean
           role?: Database["public"]["Enums"]["tenant_role"]
           several_devices?: boolean
           shop_role_id?: string | null
@@ -11564,6 +11566,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           permissions?: Json | null
+          quick_intake_only?: boolean
           role?: Database["public"]["Enums"]["tenant_role"]
           several_devices?: boolean
           shop_role_id?: string | null

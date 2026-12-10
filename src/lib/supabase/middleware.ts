@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import type { Database } from '@/types/database'
 import type { GlobalRole, TenantRole } from '@/types/database-aliases'
-import { firstMembershipTenant, resolveTenantRole } from './tenant-role'
+import { firstMembershipTenant, resolveTenantAccess } from './tenant-role'
 
 export const ACTIVE_TENANT_COOKIE = 'pawn-active-tenant'
 
@@ -19,6 +19,8 @@ export async function updateSession(request: NextRequest): Promise<{
   globalRole: GlobalRole
   tenantRole: TenantRole | null
   activeTenantId: string | null
+  /** Opens nothing but /repair/quick at the active shop (patches/0226). */
+  quickIntakeOnly: boolean
 }> {
   let response = NextResponse.next({ request })
 
@@ -54,6 +56,7 @@ export async function updateSession(request: NextRequest): Promise<{
       globalRole: null,
       tenantRole: null,
       activeTenantId: null,
+      quickIntakeOnly: false,
     }
   }
 
@@ -74,10 +77,10 @@ export async function updateSession(request: NextRequest): Promise<{
   const activeTenantId =
     cookieTenantId ?? (profile?.tenant_id as string | null) ?? (await firstMembershipTenant(supabase, user.id))
 
-  // Own membership, else chain_admin at the shop's HQ (resolveTenantRole).
-  const tenantRole: TenantRole | null = activeTenantId
-    ? await resolveTenantRole(supabase, user.id, activeTenantId)
-    : null
+  // Own membership, else chain_admin at the shop's HQ (resolveTenantAccess).
+  const { role: tenantRole, quickIntakeOnly } = activeTenantId
+    ? await resolveTenantAccess(supabase, user.id, activeTenantId)
+    : { role: null, quickIntakeOnly: false }
 
-  return { response, userId: user.id, globalRole, tenantRole, activeTenantId }
+  return { response, userId: user.id, globalRole, tenantRole, activeTenantId, quickIntakeOnly }
 }

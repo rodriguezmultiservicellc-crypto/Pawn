@@ -57,6 +57,9 @@ export default async function StaffLayout({
   if (!ctx.tenantRole || !STAFF_LAYOUT_ROLES.has(ctx.tenantRole)) {
     redirect('/no-tenant')
   }
+  // Locked to Repair quick intake (patches/0226): no staff page but that one,
+  // which lives outside this layout. The proxy sends them first; this backs it.
+  if (ctx.quickIntakeOnly) redirect('/repair/quick')
 
   // Accessible tenants for the switcher. RLS filters to direct memberships
   // + chain-admin children. We also need the active tenant's module flags

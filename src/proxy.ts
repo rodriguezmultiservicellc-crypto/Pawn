@@ -69,6 +69,9 @@ const STAFF_PATH_PREFIXES = [
   '/tools',
 ]
 
+/** The only page a quick-intake-only person opens (patches/0226). */
+const QUICK_INTAKE_PATH = '/repair/quick'
+
 const STAFF_ROLES = new Set([
   'owner',
   'chain_admin',
@@ -152,7 +155,7 @@ export async function proxy(request: NextRequest) {
     return response
   }
 
-  const { response, userId, globalRole, tenantRole, activeTenantId } =
+  const { response, userId, globalRole, tenantRole, activeTenantId, quickIntakeOnly } =
     await updateSession(request)
 
   // Unauthenticated → sign-in page (preserve the original destination
@@ -180,6 +183,17 @@ export async function proxy(request: NextRequest) {
     ) {
       url.searchParams.set('ended', 'gone')
     }
+    return NextResponse.redirect(url)
+  }
+
+  // A person locked to Repair quick intake (patches/0226; a phone kept signed
+  // in for it) opens nothing else: every other page — staff, admin, portal,
+  // the home page — goes to /repair/quick. Its server actions post to that
+  // same path, so they still reach it.
+  if (quickIntakeOnly && pathname !== QUICK_INTAKE_PATH && !pathname.startsWith(`${QUICK_INTAKE_PATH}/`)) {
+    const url = request.nextUrl.clone()
+    url.pathname = QUICK_INTAKE_PATH
+    url.search = ''
     return NextResponse.redirect(url)
   }
 

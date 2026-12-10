@@ -25,4 +25,6 @@ export type TeamMemberRow = {
   hasPin: boolean
   /** May stay signed in on several devices while the shop allows one (patches/0225). */
   severalDevices: boolean
+  /** Opens nothing but Repair quick intake here (patches/0226). */
+  quickIntakeOnly: boolean
 }

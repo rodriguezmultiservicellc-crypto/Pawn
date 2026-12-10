@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~15:00), items 916-934.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~15:00), items 916-935.
   Context budget: high (start fresh).
   Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug.
 
@@ -1807,6 +1807,24 @@ sessions are there.)
        ended" (watcher, ~11 s), "sign-out: next click" pass; the run now signs
        itself out. NOT tried live: two real devices with the switch ON (Eddy's
        Jewelers is the only live shop; dry run proved the trigger in SQL).
+  935. REPAIR PHONE: ONE ACCOUNT, QUICK INTAKE ONLY (catalog 13, patches/0226, rule 64)
+       Eddy: "a user that is exempt from this rules he is always logged in ...
+       for the phone only for the repair /repair/quick". Always signed in was
+       already true (Supabase: no time box, no inactivity timeout; refresh
+       tokens last). New permission repair.quick_intake (quick intake page,
+       save, envelope number, menu link; repair.tickets still includes it).
+       Found: list pages (customers, pawns, sales, repair) are not permission-
+       gated, so a phone left signed in could browse them -> user_tenants.
+       quick_intake_only: proxy + staff layout send every page to
+       /repair/quick, requireRoleInTenant refuses, permissions cut to
+       QUICK_INTAKE_KEYS. Employee page checkbox (owner; never yourself /
+       owner / chain admin). Created at Eddy's Jewelers: role "Phone intake"
+       (repair_tech base, only repair.quick_intake, menu all hidden but Quick
+       intake), user phone (username-only, Spanish, several_devices,
+       quick_intake_only). Checked on a local build at phone size: signs in
+       straight to Quick intake, 13 other paths all land back there.
+       Database reads (RLS my_is_staff) still treat it as staff - closing that
+       is an RLS helper change (rule 1), not done; asked Eddy.
 
 ================================================================================
 PENDING — NEXT UP

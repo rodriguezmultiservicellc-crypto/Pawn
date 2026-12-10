@@ -59,11 +59,15 @@ export async function requireRoleInTenant(
   // Direct membership check first.
   const { data: direct } = await supabase
     .from('user_tenants')
-    .select('role')
+    .select('role, quick_intake_only')
     .eq('user_id', ctx.userId)
     .eq('tenant_id', tenantId)
     .eq('is_active', true)
     .maybeSingle()
+
+  // Locked to Repair quick intake (patches/0226): no role check passes —
+  // quick intake itself is gated by permission (QUICK_INTAKE_KEYS).
+  if (direct?.quick_intake_only) redirect('/repair/quick')
 
   if (direct?.role && allowed.includes(direct.role as TenantRole)) {
     return { supabase, userId: ctx.userId, role: direct.role as TenantRole }

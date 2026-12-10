@@ -10349,7 +10349,10 @@ export const es: Dictionary = {
     severalDevices: "Puede tener la sesión abierta en varios dispositivos",
     severalDevicesHelp: "La excepción a \"Un dispositivo por persona\" para esta persona.",
     oneDeviceOff: "Un dispositivo por persona está apagado en esta tienda: actívelo en la página Equipo.",
+    quickIntakeOnly: "Teléfono solo para la entrada rápida de reparaciones",
+    quickIntakeOnlyHelp: "Esta sesión no abre nada más que Reparaciones > Entrada rápida (número de sobre + fotos). Para un teléfono que se queda con la sesión abierta en el taller. Su rol debe tener \"Solo entrada rápida desde un teléfono\".",
     errors: {
+      not_lockable: 'Un dueño, un administrador de cadena o usted mismo no se puede limitar a la entrada rápida.',
       wrong: 'Ese PIN no es correcto.',
       locked: 'Demasiados PIN equivocados. Intente de nuevo en 10 minutos.',
       off: 'El cambio con PIN está apagado en esta tienda.',

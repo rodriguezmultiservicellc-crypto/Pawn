@@ -20,7 +20,7 @@ export async function loadTeamMembers(
 
   let q = admin
     .from('user_tenants')
-    .select('id, user_id, role, is_active, created_at, shop_role_id, extra_permissions, several_devices')
+    .select('id, user_id, role, is_active, created_at, shop_role_id, extra_permissions, several_devices, quick_intake_only')
     .eq('tenant_id', tenantId)
     .order('created_at', { ascending: true })
   if (onlyUserId) q = q.eq('user_id', onlyUserId)
@@ -83,6 +83,7 @@ export async function loadTeamMembers(
         otherShops: elsewhere.has(m.user_id),
         hasPin: pins.withPin.has(m.user_id),
         severalDevices: m.several_devices === true,
+        quickIntakeOnly: m.quick_intake_only === true,
       }
     }),
   }

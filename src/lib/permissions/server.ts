@@ -3,9 +3,9 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { resolveTenantRole } from '@/lib/supabase/tenant-role'
+import { resolveTenantAccess } from '@/lib/supabase/tenant-role'
 import { cleanHiddenLinks } from '@/lib/nav/menu-links'
-import { isBaseRole, type BaseRole, type PermissionKey } from './catalog'
+import { isBaseRole, QUICK_INTAKE_KEYS, type BaseRole, type PermissionKey } from './catalog'
 import { effectivePermissions, type StoredRole } from './effective'
 
 /**
@@ -68,14 +68,16 @@ export async function roleMenuHidden(userId: string, tenantId: string, role: str
   return cleanHiddenLinks(own.row?.menu_hidden_links)
 }
 
-/** Role + permissions of the signed-in user at a shop. */
+/** Role + permissions of the signed-in user at a shop. A person locked to
+ *  quick intake (patches/0226) keeps only QUICK_INTAKE_KEYS, like getCtx(). */
 export async function permissionsAt(
   supabase: SupabaseClient<Database>,
   userId: string,
   tenantId: string,
 ): Promise<{ role: string | null; permissions: Set<PermissionKey> }> {
-  const role = await resolveTenantRole(supabase, userId, tenantId)
-  return { role, permissions: await permissionsFor(userId, tenantId, role) }
+  const { role, quickIntakeOnly } = await resolveTenantAccess(supabase, userId, tenantId)
+  const held = await permissionsFor(userId, tenantId, role)
+  return { role, permissions: quickIntakeOnly ? new Set([...held].filter((k) => QUICK_INTAKE_KEYS.includes(k))) : held }
 }
 
 /**

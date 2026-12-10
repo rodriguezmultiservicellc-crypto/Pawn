@@ -1762,6 +1762,20 @@ Never kill node processes by image name — always by PID.
       Switch clerk ends the leaving clerk's sign-in on that device, only
       after the new one worked. The smoke run signs itself out at the end.
 
+64. **A phone can be locked to Repair quick intake** (catalog 13, patches/0226;
+    Eddy, 2026-12-10: "a user ... always logged in ... for the phone only for
+    /repair/quick"). Permission `repair.quick_intake` opens quick intake alone;
+    `repair.tickets` includes it — check through `QUICK_INTAKE_KEYS` /
+    `mayQuickIntake` / `requireAnyPermission`, never one key.
+    `user_tenants.quick_intake_only` (employee page, owner; never yourself, an
+    owner or a chain admin) LOCKS a person: the proxy and the staff layout send
+    every page to /repair/quick, `requireRoleInTenant` refuses, and getCtx /
+    `permissionsAt` cut their permissions to QUICK_INTAKE_KEYS — all read in
+    `resolveTenantAccess` (`src/lib/supabase/tenant-role.ts`). A new page or
+    route outside the proxy's reach that is gated only by role must check
+    `ctx.quickIntakeOnly` too. RLS still treats a locked person as staff.
+    Eddy's Jewelers: user `phone`, role "Phone intake".
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

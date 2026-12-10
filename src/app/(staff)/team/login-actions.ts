@@ -182,6 +182,45 @@ export async function setMemberSeveralDevicesAction(memberUserId: string, allowe
 }
 
 /**
+ * Lock a member to Repair quick intake at this shop (patches/0226): a phone
+ * kept signed in for it opens nothing else. Never yourself, never an owner /
+ * chain admin (they would lock the shop out of its own setup).
+ */
+export async function setMemberQuickIntakeOnlyAction(memberUserId: string, on: boolean): Promise<LoginEditResult> {
+  const { tenantId, userId } = await ownerCtx()
+  if (memberUserId === userId) return { error: 'not_lockable' }
+  const admin = createAdminClient()
+  const { data: row, error: readErr } = await admin
+    .from('user_tenants')
+    .select('role')
+    .eq('tenant_id', tenantId)
+    .eq('user_id', memberUserId)
+    .maybeSingle()
+  if (readErr) return { error: 'generic' }
+  if (!row) return { error: 'not_member' }
+  if (on && (row.role === 'owner' || row.role === 'chain_admin' || row.role === 'client')) return { error: 'not_lockable' }
+  const { error } = await admin
+    .from('user_tenants')
+    .update({ quick_intake_only: on === true })
+    .eq('tenant_id', tenantId)
+    .eq('user_id', memberUserId)
+  if (error) {
+    console.error('[team.quick-intake-only] save failed', error.message)
+    return { error: 'generic' }
+  }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'user_tenants',
+    recordId: memberUserId,
+    changes: { kind: 'quick_intake_only', user_id: memberUserId, quick_intake_only: on === true },
+  })
+  revalidatePath(`/team/${memberUserId}`)
+  return { ok: true }
+}
+
+/**
  * Sign a member out on every device (a lost phone, someone leaving). Not a
  * person who also works at another shop — that would sign them out there
  * too (`onlyMemberHere`, as for their username).

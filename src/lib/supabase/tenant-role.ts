@@ -18,14 +18,37 @@ export async function resolveTenantRole(
   userId: string,
   tenantId: string,
 ): Promise<TenantRole | null> {
+  return (await resolveTenantAccess(supabase, userId, tenantId)).role
+}
+
+/**
+ * resolveTenantRole + whether the person may open nothing but Repair quick
+ * intake at the shop (`user_tenants.quick_intake_only`, patches/0226). The
+ * proxy and getCtx() read both in one query. A chain admin (no row of their
+ * own at the shop) is never locked.
+ */
+export async function resolveTenantAccess(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  tenantId: string,
+): Promise<{ role: TenantRole | null; quickIntakeOnly: boolean }> {
   const { data: direct } = await supabase
     .from('user_tenants')
-    .select('role')
+    .select('role, quick_intake_only')
     .eq('user_id', userId)
     .eq('tenant_id', tenantId)
     .eq('is_active', true)
     .maybeSingle()
-  if (direct?.role) return direct.role as TenantRole
+  if (direct?.role) return { role: direct.role as TenantRole, quickIntakeOnly: direct.quick_intake_only === true }
+  return { role: await chainAdminRole(supabase, userId, tenantId), quickIntakeOnly: false }
+}
+
+/** 'chain_admin' when the person is chain_admin at the shop's HQ. */
+async function chainAdminRole(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  tenantId: string,
+): Promise<TenantRole | null> {
 
   const { data: tenant } = await supabase
     .from('tenants')

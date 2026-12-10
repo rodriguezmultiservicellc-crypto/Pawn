@@ -10356,7 +10356,10 @@ export const en = {
     severalDevices: "May stay signed in on several devices",
     severalDevicesHelp: "The exception to \"One device per person\" for this person.",
     oneDeviceOff: "One device per person is off in this shop: turn it on on the Team page.",
+    quickIntakeOnly: "Phone for Repair quick intake only",
+    quickIntakeOnlyHelp: "This sign-in opens nothing but Repair > Quick intake (envelope number + photos). For a phone kept signed in at the bench. Its role should have \"Quick intake from a phone only\".",
     errors: {
+      not_lockable: 'An owner, a chain admin or yourself cannot be locked to quick intake.',
       wrong: 'That PIN is not right.',
       locked: 'Too many wrong PINs. Try again in 10 minutes.',
       off: 'Switching with a PIN is off in this shop.',

@@ -664,7 +664,12 @@ try {
     })),
   )
 
-  for (const [label, path, act] of ROUTES) {
+  // The steps that END this run's sign-in go last: every step after them
+  // would run signed out (the 2026-12-10 full run redirected every later
+  // route to /login).
+  const SIGNS_OUT = new Set(['sign-in ended', 'sign-out: next click'])
+  const ordered = [...ROUTES.filter(([l]) => !SIGNS_OUT.has(l)), ...ROUTES.filter(([l]) => SIGNS_OUT.has(l))]
+  for (const [label, path, act] of ordered) {
     const consoleErrors = []
     const pageErrors = []
     const badRequests = []
