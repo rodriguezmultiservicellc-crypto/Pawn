@@ -38,6 +38,18 @@ export function inventoryStatusLabel(ti: Inv, status: string): string {
   return key ? ti[key] : status
 }
 
+export function inventoryLocationOptions(ti: Inv): Array<{ value: string; label: string }> {
+  return [
+    { value: 'case', label: ti.locCase },
+    { value: 'safe', label: ti.locSafe },
+    { value: 'vault', label: ti.locVault },
+    { value: 'display', label: ti.locDisplay },
+    { value: 'workshop', label: ti.locWorkshop },
+    { value: 'offsite', label: ti.locOffsite },
+    { value: 'transfer', label: ti.locTransfer },
+  ]
+}
+
 /** First choice is '' (no metal). */
 export function inventoryMetalOptions(ti: Inv): Array<{ value: string; label: string }> {
   return [

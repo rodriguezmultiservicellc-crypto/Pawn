@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { createContext, useContext, useState } from 'react'
 import { Sparkle, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { CommissionField } from '@/components/consignment/CommissionField'
@@ -12,7 +12,11 @@ import {
   type Coating,
 } from '@/lib/spot-prices/purity'
 import { PurityField } from '@/components/pawn/PurityField'
-import { inventoryCategoryOptions, inventoryMetalOptions } from './options'
+import {
+  inventoryCategoryOptions,
+  inventoryLocationOptions,
+  inventoryMetalOptions,
+} from './options'
 import { formatMoney } from '@/lib/format/money'
 import type {
   InventoryCategory,
@@ -134,6 +138,44 @@ export function emptyInventoryItem(): InventoryFieldValues {
 
 export type ConsignorOption = { id: string; label: string }
 
+/** What only the item page's two-column layout needs (`layout="detail"`). */
+export type InventoryDetailSlots = {
+  /** Photos card (left column, first). Holds no <form> and no named input. */
+  photos: React.ReactNode
+  /** Stones list + add row, under the metal fields. Holds no <form>. */
+  stones: React.ReactNode
+  /** Full melt (USD) of the SAVED item, or null when it cannot be worked out. */
+  meltFullValue: number | null
+  /** The melt value block at the foot of Pricing. */
+  meltBlock: React.ReactNode
+  /** The eBay row, last in Selling channels. */
+  ebayRow: React.ReactNode
+}
+
+/** Margin at list in whole cents; null unless list and cost are both above 0. */
+export function marginAtList(list: string, cost: string): { cents: number; pct: number } | null {
+  const l = Math.round(parseFloat(list) * 100)
+  const c = Math.round(parseFloat(cost) * 100)
+  if (!Number.isFinite(l) || !Number.isFinite(c) || l <= 0 || c <= 0) return null
+  return { cents: l - c, pct: Math.round(((l - c) / l) * 100) }
+}
+
+/** How far (whole cents) the list price is under the full melt; null when it is not. */
+export function belowMeltBy(list: string, fullMelt: number | null): number | null {
+  if (fullMelt == null || !(fullMelt > 0)) return null
+  const l = Math.round(parseFloat(list) * 100)
+  if (!Number.isFinite(l) || l <= 0) return null
+  const m = Math.round(fullMelt * 100)
+  return l < m ? m - l : null
+}
+
+type Look = 'stack' | 'detail'
+const LookContext = createContext<Look>('stack')
+
+/** Field grid of the detail layout: as many 200 px+ columns as fit. */
+const DETAIL_GRID =
+  'grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-4 gap-y-3.5'
+
 export function InventoryFormFields({
   initial,
   fieldError,
@@ -142,6 +184,8 @@ export function InventoryFormFields({
   consignors = [],
   defaultCommissionPct = 0.2,
   targetMarginPct = 0.5,
+  layout = 'stack',
+  detail,
 }: {
   initial?: InventoryFieldValues
   fieldError?: (key: string) => string | undefined
@@ -153,9 +197,14 @@ export function InventoryFormFields({
   defaultCommissionPct?: number
   /** settings.inventory_target_margin_pct, as a fraction — "Suggest price". */
   targetMarginPct?: number
+  /** 'stack' = one column (new item); 'detail' = the item page's two columns. */
+  layout?: Look
+  /** Required with layout="detail". */
+  detail?: InventoryDetailSlots
 }) {
   const { t } = useI18n()
   const v = initial ?? emptyInventoryItem()
+  const isDetail = layout === 'detail' && detail != null
 
   const [tags, setTags] = useState<string[]>(v.tags)
   const [tagInput, setTagInput] = useState('')
@@ -167,7 +216,8 @@ export function InventoryFormFields({
   // silver…); a new metal brings its own purity.
   const [metal, setMetal] = useState<string>(v.metal ?? '')
   const [karat, setKarat] = useState<string>(v.karat ?? '')
-  // Cost + list price are controlled so "Suggest price" can fill the list.
+  // Cost + list price are controlled so "Suggest price" can fill the list
+  // and the item page can show the margin / below-melt lines as they change.
   const [costBasis, setCostBasis] = useState(v.cost_basis)
   const [listPrice, setListPrice] = useState(v.list_price ?? '')
   const costNum = parseFloat(costBasis)
@@ -188,150 +238,578 @@ export function InventoryFormFields({
     setTags(tags.filter((tt) => tt !== tag))
   }
 
+  // ── The fields, one element each; the two layouts place them. ──────────
+  const skuEl = (
+    <Field
+      label={t.inventory.sku}
+      name="sku"
+      defaultValue={v.sku ?? ''}
+      placeholder={isEdit ? '' : t.inventory.skuAuto}
+      help={isEdit ? undefined : t.inventory.skuHelp}
+      error={fieldError?.('sku')}
+      readOnly={isEdit}
+    />
+  )
+  const categoryEl = (
+    <Select
+      label={t.inventory.category}
+      name="category"
+      defaultValue={v.category}
+      error={fieldError?.('category')}
+      // A firearm stays a firearm (it is on the gun log); nothing else
+      // may become one here — guns enter by buy, forfeit or transfer in.
+      options={
+        v.category === 'firearm'
+          ? [{ value: 'firearm', label: t.inventory.catFirearm }]
+          : inventoryCategoryOptions(t.inventory)
+      }
+    />
+  )
+  const descriptionEl = (
+    <Field
+      label={t.inventory.description}
+      name="description"
+      required
+      defaultValue={v.description}
+      error={fieldError?.('description')}
+      className={isDetail ? 'col-span-full' : 'md:col-span-2'}
+    />
+  )
+  const brandEl = <Field label={t.inventory.brand} name="brand" defaultValue={v.brand ?? ''} />
+  const modelEl = <Field label={t.inventory.model} name="model" defaultValue={v.model ?? ''} />
+  const serialEl = (
+    <Field
+      label={t.inventory.serialNumber}
+      name="serial_number"
+      defaultValue={v.serial_number ?? ''}
+    />
+  )
+  const legacyEl = (
+    <Field
+      label={t.inventory.legacyCode}
+      name="legacy_code"
+      defaultValue={v.legacy_code ?? ''}
+      help={t.inventory.legacyCodeHelp}
+    />
+  )
+  const conditionEl = (
+    <Select
+      label={t.inventory.condition}
+      name="condition"
+      defaultValue={v.condition ?? ''}
+      error={fieldError?.('condition')}
+      options={[
+        { value: '', label: '—' },
+        ...INVENTORY_CONDITIONS.map((c) => ({
+          value: c,
+          label: t.inventory.conditions[c],
+        })),
+      ]}
+    />
+  )
+  const sizeEl = (
+    <Field
+      label={t.inventory.jewelrySize}
+      name="jewelry_size"
+      defaultValue={v.jewelry_size ?? ''}
+      placeholder={t.inventory.jewelrySizePlaceholder}
+      error={fieldError?.('jewelry_size')}
+    />
+  )
+
+  const metalEls = (
+    <>
+      <Select
+        label={t.inventory.metal}
+        name="metal"
+        value={metal}
+        onChange={(next) => {
+          setKarat((k) => purityAfterMetalChange(metal, next, k))
+          setMetal(next)
+        }}
+        error={fieldError?.('metal')}
+        options={inventoryMetalOptions(t.inventory)}
+      />
+      <PurityField
+        metal={metal}
+        name="karat"
+        value={karat}
+        onChange={setKarat}
+        labelClassName={
+          isDetail
+            ? 'block text-xs font-semibold text-text-secondary'
+            : 'block text-sm font-medium text-foreground'
+        }
+      />
+      <Field
+        label={t.inventory.weightGrams}
+        name="weight_grams"
+        type="number"
+        step="0.0001"
+        defaultValue={v.weight_grams ?? ''}
+      />
+      <Field
+        label={t.inventory.weightDwt}
+        name="weight_dwt"
+        type="number"
+        step="0.0001"
+        defaultValue={v.weight_dwt ?? ''}
+      />
+      <Select
+        label={t.inventory.coating}
+        name="coating"
+        value={coating}
+        onChange={(next) => setCoating(next as Coating)}
+        error={fieldError?.('coating')}
+        options={COATINGS.map((c) => ({ value: c, label: t.inventory.coatings[c] }))}
+        className={isDetail ? undefined : 'md:col-span-2'}
+      />
+      <Field
+        label={t.inventory.finish}
+        name="finish"
+        defaultValue={v.finish ?? ''}
+        list="inventory-finish-suggestions"
+        placeholder={t.inventory.finishPlaceholder}
+        className={isDetail ? undefined : 'md:col-span-2'}
+      />
+      <datalist id="inventory-finish-suggestions">
+        {FINISH_SUGGESTIONS.map((f) => (
+          <option key={f} value={f} />
+        ))}
+      </datalist>
+      {!isSolidMetal(coating) ? (
+        <p
+          role="status"
+          className={`${isDetail ? 'col-span-full' : 'md:col-span-4'} inline-flex items-start gap-2 rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-foreground`}
+        >
+          <Warning size={14} weight="bold" className="mt-0.5 shrink-0 text-warning" />
+          <span>{t.inventory.coatingWarning}</span>
+        </p>
+      ) : null}
+    </>
+  )
+
+  const listPriceEl = (
+    <div className={`block space-y-1 ${isDetail ? 'col-span-2' : ''}`}>
+      <Field
+        label={t.inventory.listPrice}
+        name="list_price"
+        type="number"
+        step="0.01"
+        value={listPrice}
+        onChange={setListPrice}
+        big={isDetail}
+      />
+      <button
+        type="button"
+        onClick={() => suggested != null && setListPrice((Math.round(suggested * 100) / 100).toFixed(2))}
+        disabled={suggested == null}
+        title={t.inventory.suggestPriceHelp.replace(
+          '{pct}',
+          String(Math.round(targetMarginPct * 100)),
+        )}
+        className="inline-flex items-center gap-1 text-xs font-medium text-gold hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <Sparkle size={12} weight="bold" />
+        {t.inventory.suggestPrice}
+        {suggested != null ? (
+          <span className="font-mono text-muted">({formatMoney(suggested)})</span>
+        ) : null}
+      </button>
+    </div>
+  )
+  const wholesaleEl = (
+    <Field
+      label={t.inventory.wholesalePrice}
+      name="wholesale_price"
+      type="number"
+      step="0.01"
+      defaultValue={v.wholesale_price ?? ''}
+    />
+  )
+  const salePriceEl = isEdit ? (
+    <Field
+      label={t.inventory.salePrice}
+      name="sale_price"
+      type="number"
+      step="0.01"
+      defaultValue={v.sale_price ?? ''}
+    />
+  ) : null
+
+  const sourceEl = (
+    <Select
+      label={t.inventory.source}
+      name="source"
+      value={source}
+      onChange={(next) => setSource(next as InventorySource)}
+      error={fieldError?.('source')}
+      options={[
+        { value: 'bought', label: t.inventory.sourceBought },
+        { value: 'pawn_forfeit', label: t.inventory.sourcePawnForfeit },
+        { value: 'consigned', label: t.inventory.sourceConsigned },
+        { value: 'new_stock', label: t.inventory.sourceNewStock },
+        { value: 'repair_excess', label: t.inventory.sourceRepairExcess },
+        { value: 'abandoned_repair', label: t.inventory.sourceAbandonedRepair },
+      ]}
+    />
+  )
+  const vendorEl = (
+    <Field
+      label={t.inventory.sourceVendor}
+      name="source_vendor"
+      defaultValue={v.source_vendor ?? ''}
+    />
+  )
+  const acquiredAtEl = (
+    <Field
+      label={t.inventory.acquiredAt}
+      name="acquired_at"
+      type="date"
+      required
+      defaultValue={v.acquired_at}
+    />
+  )
+  const holdUntilEl = (
+    <Field
+      label={t.inventory.holdUntil}
+      name="hold_until"
+      type="date"
+      defaultValue={v.hold_until ?? ''}
+      help={t.inventory.holdUntilHelp}
+      className={isDetail ? undefined : 'md:col-span-2'}
+    />
+  )
+
+  // Consignment — only for goods the shop does not own. The fields are
+  // unmounted for any other source so a stale consignor cannot ride
+  // along on a sourcing change; the schema clears them server-side too.
+  const consignmentSection =
+    consignmentEnabled && source === 'consigned' ? (
+      <Section label={t.consignment.item.sectionLabel}>
+        <div className={isDetail ? DETAIL_GRID : 'grid grid-cols-1 gap-3 md:grid-cols-2'}>
+          <Select
+            label={t.consignment.item.consignor}
+            name="consignor_id"
+            defaultValue={v.consignor_id ?? ''}
+            help={t.consignment.item.consignorHelp}
+            error={
+              fieldError?.('consignor_id')
+                ? t.consignment.errors.consignor_required
+                : undefined
+            }
+            options={[
+              { value: '', label: '—' },
+              ...consignors.map((c) => ({ value: c.id, label: c.label })),
+            ]}
+          />
+          <CommissionField
+            name="consignment_commission_pct"
+            label={t.consignment.item.commission}
+            defaultFraction={
+              v.consignment_commission_pct == null
+                ? defaultCommissionPct
+                : Number(v.consignment_commission_pct)
+            }
+            error={
+              fieldError?.('consignment_commission_pct')
+                ? t.consignment.errors.commission_required
+                : undefined
+            }
+          />
+          <Field
+            label={t.consignment.item.minPrice}
+            name="consignment_min_price"
+            type="number"
+            step="0.01"
+            defaultValue={v.consignment_min_price ?? ''}
+            help={t.consignment.item.minPriceHelp}
+          />
+          <Field
+            label={t.consignment.item.expiresOn}
+            name="consignment_expires_on"
+            type="date"
+            defaultValue={v.consignment_expires_on ?? ''}
+            help={t.consignment.item.expiresOnHelp}
+          />
+        </div>
+      </Section>
+    ) : null
+
+  const locationEl = (
+    <Select
+      label={t.inventory.location}
+      name="location"
+      defaultValue={v.location}
+      error={fieldError?.('location')}
+      options={inventoryLocationOptions(t.inventory)}
+    />
+  )
+  const shelfEl = (
+    <Field
+      label={t.inventory.shelfLocation}
+      name="shelf_location"
+      defaultValue={v.shelf_location ?? ''}
+      placeholder={t.inventory.shelfLocationPlaceholder}
+    />
+  )
+  const statusEl = (
+    <Select
+      label={t.inventory.status}
+      name="status"
+      defaultValue={v.status}
+      error={fieldError?.('status')}
+      options={[
+        { value: 'available', label: t.inventory.statusAvailable },
+        { value: 'held', label: t.inventory.statusHeld },
+        { value: 'sold', label: t.inventory.statusSold },
+        { value: 'scrapped', label: t.inventory.statusScrapped },
+        { value: 'transferred', label: t.inventory.statusTransferred },
+        { value: 'returned', label: t.inventory.statusReturned },
+        // Only shown on an item a repair part took: the status is
+        // the part's to change (add / remove the part), never here.
+        ...(v.status === 'used_in_repair'
+          ? [{ value: 'used_in_repair', label: t.inventory.statusUsedInRepair }]
+          : []),
+      ]}
+    />
+  )
+
+  const tiktokEl = (
+    <Field
+      label={t.inventory.tiktokUrl}
+      name="tiktok_url"
+      defaultValue={v.tiktok_url ?? ''}
+      placeholder={t.inventory.tiktokUrlPlaceholder}
+      error={fieldError?.('tiktok_url') ? t.inventory.tiktokUrlInvalid : undefined}
+      openLink={isDetail ? v.tiktok_url : null}
+    />
+  )
+  const instagramEl = (
+    <Field
+      label={t.inventory.instagramUrl}
+      name="instagram_url"
+      defaultValue={v.instagram_url ?? ''}
+      placeholder={t.inventory.instagramUrlPlaceholder}
+      error={fieldError?.('instagram_url') ? t.inventory.instagramUrlInvalid : undefined}
+      openLink={isDetail ? v.instagram_url : null}
+    />
+  )
+
+  const notesEl = (
+    <Textarea label={t.inventory.notes} name="notes" rows={3} defaultValue={v.notes ?? ''} />
+  )
+  const memoEl = (
+    <Textarea
+      label={t.inventory.staffMemo}
+      name="staff_memo"
+      rows={2}
+      defaultValue={v.staff_memo ?? ''}
+      help={t.inventory.staffMemoHelp}
+    />
+  )
+  const hiddenEl = (
+    <CheckRow
+      name="is_hidden_from_catalog"
+      defaultChecked={v.is_hidden_from_catalog}
+      label={t.inventory.hideFromCatalog}
+      help={t.inventory.hideFromCatalogHelp}
+    />
+  )
+  const layawayEl = (
+    <CheckRow
+      name="layaway_allowed"
+      defaultChecked={v.layaway_allowed}
+      label={t.inventory.layawayAllowed}
+      help={t.inventory.layawayAllowedHelp}
+    />
+  )
+  const tagsEl = (
+    <div className="mt-3">
+      <span
+        className={
+          isDetail
+            ? 'block text-xs font-semibold text-text-secondary'
+            : 'block text-sm font-medium text-foreground'
+        }
+      >
+        {t.inventory.tags}
+      </span>
+      <p className="mb-1 text-xs text-muted">{t.inventory.tagsHelp}</p>
+      <div className="flex min-h-11 flex-wrap items-center gap-2 rounded-md border border-border bg-card p-2">
+        {tags.map((tag) => (
+          <span
+            key={tag}
+            className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-xs text-foreground"
+          >
+            {tag}
+            <button
+              type="button"
+              onClick={() => removeTag(tag)}
+              className="text-muted hover:text-foreground"
+              aria-label={`${t.common.remove} ${tag}`}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+        <input
+          type="text"
+          aria-label={t.inventory.tags}
+          value={tagInput}
+          onChange={(e) => setTagInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              addTag()
+            } else if (e.key === 'Backspace' && !tagInput && tags.length > 0) {
+              setTags(tags.slice(0, -1))
+            }
+          }}
+          onBlur={addTag}
+          className="min-w-[80px] flex-1 bg-transparent px-1 py-0.5 text-sm text-foreground outline-none"
+        />
+      </div>
+      <input type="hidden" name="tags" value={tags.join(',')} />
+    </div>
+  )
+
+  if (isDetail) {
+    const d = t.inventory.detail
+    const margin = marginAtList(listPrice, costBasis)
+    const below = belowMeltBy(listPrice, detail.meltFullValue)
+    // One Cost on this page (Eddy, 2026-12-10): it saves to cost_basis AND
+    // acquired_cost. A piece that never had an acquired cost keeps none
+    // while its cost stays 0.
+    const acquiredCost =
+      costBasis.trim() !== '' && (parseFloat(costBasis) > 0 || v.acquired_cost != null)
+        ? costBasis
+        : ''
+    return (
+      <LookContext.Provider value="detail">
+        <div className="flex flex-wrap items-start gap-5">
+          {/* Left column: takes the spare width; the rail wraps below it. */}
+          <div className="min-w-0 flex-[999_1_560px] space-y-5">
+            {detail.photos}
+            <Section label={t.inventory.sectionDescription}>
+              <div className={DETAIL_GRID}>
+                {descriptionEl}
+                {categoryEl}
+                {conditionEl}
+                {sizeEl}
+                {brandEl}
+                {modelEl}
+                {serialEl}
+                {skuEl}
+                {legacyEl}
+              </div>
+            </Section>
+            <Section label={d.sectionMetalStones}>
+              <div className={DETAIL_GRID}>{metalEls}</div>
+              <div className="mt-5 border-t border-border pt-4">
+                <h3 className="mb-2 text-xs font-semibold text-text-secondary">
+                  {t.inventory.sectionStones}
+                </h3>
+                {detail.stones}
+              </div>
+            </Section>
+            <Section label={t.inventory.sectionSourcing}>
+              <div className={DETAIL_GRID}>
+                {sourceEl}
+                {vendorEl}
+                {acquiredAtEl}
+                {holdUntilEl}
+              </div>
+            </Section>
+            {consignmentSection}
+            <Section label={t.inventory.sectionStaffOnly} note={d.staffOnlyNote}>
+              {notesEl}
+              {memoEl}
+              {tagsEl}
+            </Section>
+          </div>
+
+          {/* Right rail. */}
+          <div className="min-w-0 flex-[1_1_340px] space-y-5">
+            <Section label={t.inventory.sectionPricing}>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-3.5">
+                {listPriceEl}
+                {below != null ? (
+                  <p
+                    role="status"
+                    className="col-span-2 flex items-start gap-2 rounded-md border border-warning bg-warning/10 px-3 py-2 text-sm text-foreground"
+                  >
+                    <Warning size={16} weight="bold" className="mt-0.5 shrink-0 text-warning" />
+                    <span>{d.belowMelt.replace('{amount}', formatMoney(below / 100))}</span>
+                  </p>
+                ) : null}
+                <Field
+                  label={d.cost}
+                  name="cost_basis"
+                  type="number"
+                  step="0.01"
+                  required
+                  value={costBasis}
+                  onChange={setCostBasis}
+                />
+                <input type="hidden" name="acquired_cost" value={acquiredCost} />
+                {salePriceEl}
+                {wholesaleEl}
+                {margin ? (
+                  <p className="col-span-2 flex items-baseline justify-between gap-2 border-t border-border pt-3 text-sm">
+                    <span className="text-text-secondary">{d.marginAtList}</span>
+                    <span
+                      className={`font-mono font-semibold ${margin.cents < 0 ? 'text-danger' : 'text-foreground'}`}
+                    >
+                      {formatMoney(margin.cents / 100)} · {margin.pct}%
+                    </span>
+                  </p>
+                ) : null}
+                {detail.meltBlock ? <div className="col-span-2">{detail.meltBlock}</div> : null}
+              </div>
+            </Section>
+            <Section label={t.inventory.sectionLocationStatus}>
+              <div className="grid gap-y-3.5">
+                {statusEl}
+                {locationEl}
+                {shelfEl}
+              </div>
+            </Section>
+            <Section label={d.sectionChannels}>
+              <div className="space-y-1">
+                {hiddenEl}
+                {layawayEl}
+              </div>
+              <div className="mt-3 grid gap-y-3.5">
+                {tiktokEl}
+                {instagramEl}
+              </div>
+              <div className="mt-4 border-t border-border pt-3">{detail.ebayRow}</div>
+            </Section>
+          </div>
+        </div>
+      </LookContext.Provider>
+    )
+  }
+
   return (
     <div className="space-y-6">
       <Section label={t.inventory.sectionDescription}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Field
-            label={t.inventory.sku}
-            name="sku"
-            defaultValue={v.sku ?? ''}
-            placeholder={isEdit ? '' : t.inventory.skuAuto}
-            help={isEdit ? undefined : t.inventory.skuHelp}
-            error={fieldError?.('sku')}
-            readOnly={isEdit}
-          />
-          <Select
-            label={t.inventory.category}
-            name="category"
-            defaultValue={v.category}
-            error={fieldError?.('category')}
-            // A firearm stays a firearm (it is on the gun log); nothing else
-            // may become one here — guns enter by buy, forfeit or transfer in.
-            options={
-              v.category === 'firearm'
-                ? [{ value: 'firearm', label: t.inventory.catFirearm }]
-                : inventoryCategoryOptions(t.inventory)
-            }
-          />
-          <Field
-            label={t.inventory.description}
-            name="description"
-            required
-            defaultValue={v.description}
-            error={fieldError?.('description')}
-            className="md:col-span-2"
-          />
-          <Field
-            label={t.inventory.brand}
-            name="brand"
-            defaultValue={v.brand ?? ''}
-          />
-          <Field
-            label={t.inventory.model}
-            name="model"
-            defaultValue={v.model ?? ''}
-          />
-          <Field
-            label={t.inventory.serialNumber}
-            name="serial_number"
-            defaultValue={v.serial_number ?? ''}
-          />
-          <Field
-            label={t.inventory.legacyCode}
-            name="legacy_code"
-            defaultValue={v.legacy_code ?? ''}
-            help={t.inventory.legacyCodeHelp}
-          />
-          <Select
-            label={t.inventory.condition}
-            name="condition"
-            defaultValue={v.condition ?? ''}
-            error={fieldError?.('condition')}
-            options={[
-              { value: '', label: '—' },
-              ...INVENTORY_CONDITIONS.map((c) => ({
-                value: c,
-                label: t.inventory.conditions[c],
-              })),
-            ]}
-          />
-          <Field
-            label={t.inventory.jewelrySize}
-            name="jewelry_size"
-            defaultValue={v.jewelry_size ?? ''}
-            placeholder={t.inventory.jewelrySizePlaceholder}
-            error={fieldError?.('jewelry_size')}
-          />
+          {skuEl}
+          {categoryEl}
+          {descriptionEl}
+          {brandEl}
+          {modelEl}
+          {serialEl}
+          {legacyEl}
+          {conditionEl}
+          {sizeEl}
         </div>
       </Section>
 
       <Section label={t.inventory.sectionMetal}>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-          <Select
-            label={t.inventory.metal}
-            name="metal"
-            value={metal}
-            onChange={(next) => {
-              setKarat((k) => purityAfterMetalChange(metal, next, k))
-              setMetal(next)
-            }}
-            error={fieldError?.('metal')}
-            options={inventoryMetalOptions(t.inventory)}
-          />
-          <PurityField
-            metal={metal}
-            name="karat"
-            value={karat}
-            onChange={setKarat}
-            labelClassName="block text-sm font-medium text-foreground"
-          />
-          <Field
-            label={t.inventory.weightGrams}
-            name="weight_grams"
-            type="number"
-            step="0.0001"
-            defaultValue={v.weight_grams ?? ''}
-          />
-          <Field
-            label={t.inventory.weightDwt}
-            name="weight_dwt"
-            type="number"
-            step="0.0001"
-            defaultValue={v.weight_dwt ?? ''}
-          />
-          <Select
-            label={t.inventory.coating}
-            name="coating"
-            value={coating}
-            onChange={(next) => setCoating(next as Coating)}
-            error={fieldError?.('coating')}
-            options={COATINGS.map((c) => ({ value: c, label: t.inventory.coatings[c] }))}
-            className="md:col-span-2"
-          />
-          <Field
-            label={t.inventory.finish}
-            name="finish"
-            defaultValue={v.finish ?? ''}
-            list="inventory-finish-suggestions"
-            placeholder={t.inventory.finishPlaceholder}
-            className="md:col-span-2"
-          />
-          <datalist id="inventory-finish-suggestions">
-            {FINISH_SUGGESTIONS.map((f) => (
-              <option key={f} value={f} />
-            ))}
-          </datalist>
-          {!isSolidMetal(coating) ? (
-            <p
-              role="status"
-              className="md:col-span-4 inline-flex items-start gap-2 rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-foreground"
-            >
-              <Warning size={14} weight="bold" className="mt-0.5 shrink-0 text-warning" />
-              <span>{t.inventory.coatingWarning}</span>
-            </p>
-          ) : null}
-        </div>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">{metalEls}</div>
       </Section>
 
       <Section label={t.inventory.sectionPricing}>
@@ -345,86 +823,17 @@ export function InventoryFormFields({
             value={costBasis}
             onChange={setCostBasis}
           />
-          <Field
-            label={t.inventory.wholesalePrice}
-            name="wholesale_price"
-            type="number"
-            step="0.01"
-            defaultValue={v.wholesale_price ?? ''}
-          />
-          <div className="block space-y-1">
-            <Field
-              label={t.inventory.listPrice}
-              name="list_price"
-              type="number"
-              step="0.01"
-              value={listPrice}
-              onChange={setListPrice}
-            />
-            <button
-              type="button"
-              onClick={() => suggested != null && setListPrice((Math.round(suggested * 100) / 100).toFixed(2))}
-              disabled={suggested == null}
-              title={t.inventory.suggestPriceHelp.replace(
-                '{pct}',
-                String(Math.round(targetMarginPct * 100)),
-              )}
-              className="inline-flex items-center gap-1 text-xs font-medium text-gold hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Sparkle size={12} weight="bold" />
-              {t.inventory.suggestPrice}
-              {suggested != null ? (
-                <span className="font-mono text-muted">({formatMoney(suggested)})</span>
-              ) : null}
-            </button>
-          </div>
-          {isEdit ? (
-            <Field
-              label={t.inventory.salePrice}
-              name="sale_price"
-              type="number"
-              step="0.01"
-              defaultValue={v.sale_price ?? ''}
-            />
-          ) : null}
+          {wholesaleEl}
+          {listPriceEl}
+          {salePriceEl}
         </div>
       </Section>
 
       <Section label={t.inventory.sectionSourcing}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Select
-            label={t.inventory.source}
-            name="source"
-            value={source}
-            onChange={(next) => setSource(next as InventorySource)}
-            error={fieldError?.('source')}
-            options={[
-              { value: 'bought', label: t.inventory.sourceBought },
-              { value: 'pawn_forfeit', label: t.inventory.sourcePawnForfeit },
-              { value: 'consigned', label: t.inventory.sourceConsigned },
-              { value: 'new_stock', label: t.inventory.sourceNewStock },
-              {
-                value: 'repair_excess',
-                label: t.inventory.sourceRepairExcess,
-              },
-              {
-                value: 'abandoned_repair',
-                label: t.inventory.sourceAbandonedRepair,
-              },
-            ]}
-          />
-          <Field
-            label={t.inventory.sourceVendor}
-            name="source_vendor"
-            defaultValue={v.source_vendor ?? ''}
-          />
-          <Field
-            label={t.inventory.acquiredAt}
-            name="acquired_at"
-            type="date"
-            required
-            defaultValue={v.acquired_at}
-          />
+          {sourceEl}
+          {vendorEl}
+          {acquiredAtEl}
           <Field
             label={t.inventory.acquiredCost}
             name="acquired_cost"
@@ -432,224 +841,34 @@ export function InventoryFormFields({
             step="0.01"
             defaultValue={v.acquired_cost ?? ''}
           />
-          <Field
-            label={t.inventory.holdUntil}
-            name="hold_until"
-            type="date"
-            defaultValue={v.hold_until ?? ''}
-            help={t.inventory.holdUntilHelp}
-            className="md:col-span-2"
-          />
+          {holdUntilEl}
         </div>
       </Section>
 
-      {/* Consignment — only for goods the shop does not own. The fields are
-          unmounted for any other source so a stale consignor cannot ride
-          along on a sourcing change; the schema clears them server-side too. */}
-      {consignmentEnabled && source === 'consigned' ? (
-        <Section label={t.consignment.item.sectionLabel}>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <Select
-              label={t.consignment.item.consignor}
-              name="consignor_id"
-              defaultValue={v.consignor_id ?? ''}
-              help={t.consignment.item.consignorHelp}
-              error={
-                fieldError?.('consignor_id')
-                  ? t.consignment.errors.consignor_required
-                  : undefined
-              }
-              options={[
-                { value: '', label: '—' },
-                ...consignors.map((c) => ({ value: c.id, label: c.label })),
-              ]}
-            />
-            <CommissionField
-              name="consignment_commission_pct"
-              label={t.consignment.item.commission}
-              defaultFraction={
-                v.consignment_commission_pct == null
-                  ? defaultCommissionPct
-                  : Number(v.consignment_commission_pct)
-              }
-              error={
-                fieldError?.('consignment_commission_pct')
-                  ? t.consignment.errors.commission_required
-                  : undefined
-              }
-            />
-            <Field
-              label={t.consignment.item.minPrice}
-              name="consignment_min_price"
-              type="number"
-              step="0.01"
-              defaultValue={v.consignment_min_price ?? ''}
-              help={t.consignment.item.minPriceHelp}
-            />
-            <Field
-              label={t.consignment.item.expiresOn}
-              name="consignment_expires_on"
-              type="date"
-              defaultValue={v.consignment_expires_on ?? ''}
-              help={t.consignment.item.expiresOnHelp}
-            />
-          </div>
-        </Section>
-      ) : null}
+      {consignmentSection}
 
       <Section label={t.inventory.sectionLocationStatus}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Select
-            label={t.inventory.location}
-            name="location"
-            defaultValue={v.location}
-            error={fieldError?.('location')}
-            options={[
-              { value: 'case', label: t.inventory.locCase },
-              { value: 'safe', label: t.inventory.locSafe },
-              { value: 'vault', label: t.inventory.locVault },
-              { value: 'display', label: t.inventory.locDisplay },
-              { value: 'workshop', label: t.inventory.locWorkshop },
-              { value: 'offsite', label: t.inventory.locOffsite },
-              { value: 'transfer', label: t.inventory.locTransfer },
-            ]}
-          />
-          <Field
-            label={t.inventory.shelfLocation}
-            name="shelf_location"
-            defaultValue={v.shelf_location ?? ''}
-            placeholder={t.inventory.shelfLocationPlaceholder}
-          />
-          <Select
-            label={t.inventory.status}
-            name="status"
-            defaultValue={v.status}
-            error={fieldError?.('status')}
-            options={[
-              { value: 'available', label: t.inventory.statusAvailable },
-              { value: 'held', label: t.inventory.statusHeld },
-              { value: 'sold', label: t.inventory.statusSold },
-              { value: 'scrapped', label: t.inventory.statusScrapped },
-              { value: 'transferred', label: t.inventory.statusTransferred },
-              { value: 'returned', label: t.inventory.statusReturned },
-              // Only shown on an item a repair part took: the status is
-              // the part's to change (add / remove the part), never here.
-              ...(v.status === 'used_in_repair'
-                ? [{ value: 'used_in_repair', label: t.inventory.statusUsedInRepair }]
-                : []),
-            ]}
-          />
+          {locationEl}
+          {shelfEl}
+          {statusEl}
         </div>
       </Section>
 
       <Section label={t.inventory.sectionSocial}>
         <p className="mb-2 text-xs text-muted">{t.inventory.socialHelp}</p>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Field
-            label={t.inventory.tiktokUrl}
-            name="tiktok_url"
-            defaultValue={v.tiktok_url ?? ''}
-            placeholder={t.inventory.tiktokUrlPlaceholder}
-            error={fieldError?.('tiktok_url') ? t.inventory.tiktokUrlInvalid : undefined}
-          />
-          <Field
-            label={t.inventory.instagramUrl}
-            name="instagram_url"
-            defaultValue={v.instagram_url ?? ''}
-            placeholder={t.inventory.instagramUrlPlaceholder}
-            error={fieldError?.('instagram_url') ? t.inventory.instagramUrlInvalid : undefined}
-          />
+          {tiktokEl}
+          {instagramEl}
         </div>
       </Section>
 
       <Section label={t.inventory.sectionStaffOnly}>
-        <Textarea
-          label={t.inventory.notes}
-          name="notes"
-          rows={3}
-          defaultValue={v.notes ?? ''}
-        />
-        <Textarea
-          label={t.inventory.staffMemo}
-          name="staff_memo"
-          rows={2}
-          defaultValue={v.staff_memo ?? ''}
-          help={t.inventory.staffMemoHelp}
-        />
-        <label className="mt-3 flex items-start gap-3 text-sm">
-          <input
-            type="checkbox"
-            name="is_hidden_from_catalog"
-            value="on"
-            defaultChecked={v.is_hidden_from_catalog}
-            className="mt-0.5 h-4 w-4 rounded border-border text-gold focus:ring-gold"
-          />
-          <span className="flex flex-col gap-0.5">
-            <span className="font-medium text-foreground">Hide from public catalog</span>
-            <span className="text-xs text-muted">
-              When the tenant catalog is published, this item still won&apos;t
-              appear on the public surface. Use for consigned items under
-              negotiation, photo retakes pending, or back-room stock.
-            </span>
-          </span>
-        </label>
-        <label className="mt-3 flex items-start gap-3 text-sm">
-          <input
-            type="checkbox"
-            name="layaway_allowed"
-            value="on"
-            defaultChecked={v.layaway_allowed}
-            className="mt-0.5 h-4 w-4 rounded border-border text-gold focus:ring-gold"
-          />
-          <span className="flex flex-col gap-0.5">
-            <span className="font-medium text-foreground">{t.inventory.layawayAllowed}</span>
-            <span className="text-xs text-muted">{t.inventory.layawayAllowedHelp}</span>
-          </span>
-        </label>
-        <div className="mt-3">
-          <span className="block text-sm font-medium text-foreground">
-            {t.inventory.tags}
-          </span>
-          <p className="mb-1 text-xs text-muted">{t.inventory.tagsHelp}</p>
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-card p-2">
-            {tags.map((tag) => (
-              <span
-                key={tag}
-                className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-xs text-foreground"
-              >
-                {tag}
-                <button
-                  type="button"
-                  onClick={() => removeTag(tag)}
-                  className="text-muted hover:text-foreground"
-                  aria-label={`remove ${tag}`}
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-            <input
-              type="text"
-              value={tagInput}
-              onChange={(e) => setTagInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  addTag()
-                } else if (
-                  e.key === 'Backspace' &&
-                  !tagInput &&
-                  tags.length > 0
-                ) {
-                  setTags(tags.slice(0, -1))
-                }
-              }}
-              onBlur={addTag}
-              className="min-w-[80px] flex-1 bg-transparent px-1 py-0.5 text-sm text-foreground outline-none"
-            />
-          </div>
-          <input type="hidden" name="tags" value={tags.join(',')} />
-        </div>
+        {notesEl}
+        {memoEl}
+        {hiddenEl}
+        {layawayEl}
+        {tagsEl}
       </Section>
     </div>
   )
@@ -657,16 +876,65 @@ export function InventoryFormFields({
 
 function Section({
   label,
+  note,
   children,
 }: {
   label: string
+  /** Small text at the right of the card's title (detail layout). */
+  note?: string
   children: React.ReactNode
 }) {
+  const look = useContext(LookContext)
+  if (look === 'detail') {
+    return (
+      <section className="rounded-xl border border-border bg-card px-6 pb-6 pt-5">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-[15px] font-bold text-foreground">{label}</h2>
+          {note ? <span className="text-xs text-muted">{note}</span> : null}
+        </div>
+        {children}
+      </section>
+    )
+  }
   return (
     <fieldset className="rounded-xl border border-border bg-card p-4">
       <legend className="px-1 text-sm font-semibold text-foreground">{label}</legend>
       <div className="mt-2">{children}</div>
     </fieldset>
+  )
+}
+
+function labelClass(look: Look): string {
+  return look === 'detail'
+    ? 'text-xs font-semibold text-text-secondary'
+    : 'text-sm font-medium text-foreground'
+}
+
+function CheckRow({
+  name,
+  defaultChecked,
+  label,
+  help,
+}: {
+  name: string
+  defaultChecked: boolean
+  label: string
+  help: string
+}) {
+  return (
+    <label className="mt-3 flex min-h-11 items-start gap-3 text-sm">
+      <input
+        type="checkbox"
+        name={name}
+        value="on"
+        defaultChecked={defaultChecked}
+        className="mt-0.5 h-4 w-4 rounded border-border text-gold focus:ring-gold"
+      />
+      <span className="flex flex-col gap-0.5">
+        <span className="font-medium text-foreground">{label}</span>
+        <span className="text-xs text-muted">{help}</span>
+      </span>
+    </label>
   )
 }
 
@@ -685,6 +953,8 @@ function Field({
   readOnly,
   className,
   list,
+  big = false,
+  openLink = null,
 }: {
   label: string
   name: string
@@ -702,11 +972,29 @@ function Field({
   className?: string
   /** id of a <datalist> for suggestions. */
   list?: string
+  /** The large List price input of the item page. */
+  big?: boolean
+  /** A saved link to open next to the label. */
+  openLink?: string | null
 }) {
+  const look = useContext(LookContext)
+  const { t } = useI18n()
   const controlled = value !== undefined && onChange !== undefined
   return (
     <label className={`block space-y-1 ${className ?? ''}`}>
-      <span className="text-sm font-medium text-foreground">{label}</span>
+      <span className={`flex items-center justify-between gap-2 ${labelClass(look)}`}>
+        {label}
+        {openLink ? (
+          <a
+            href={openLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-semibold text-blue hover:underline"
+          >
+            {t.inventory.detail.openLink} ↗
+          </a>
+        ) : null}
+      </span>
       <input
         type={type}
         name={name}
@@ -721,14 +1009,16 @@ function Field({
         min={type === 'number' ? '0' : undefined}
         readOnly={readOnly}
         list={list}
-        className={`block w-full rounded-md border bg-card px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue/10 ${
+        className={`block w-full rounded-md border bg-card px-3 text-foreground focus:outline-none focus:ring-2 focus:ring-blue/10 ${
+          big ? 'h-14 font-mono text-[26px] font-bold' : 'min-h-11 py-2'
+        } ${
           error
             ? 'border-danger focus:border-danger'
             : 'border-border focus:border-blue'
         } ${readOnly ? 'bg-background text-muted' : ''}`}
       />
-      {help ? <span className="text-xs text-muted">{help}</span> : null}
-      {error ? <span className="text-xs text-danger">{error}</span> : null}
+      {help ? <span className="block text-xs text-muted">{help}</span> : null}
+      {error ? <span className="block text-xs text-danger">{error}</span> : null}
     </label>
   )
 }
@@ -755,16 +1045,17 @@ function Select({
   help?: string
   className?: string
 }) {
+  const look = useContext(LookContext)
   const controlled = value !== undefined && onChange !== undefined
   return (
     <label className={`block space-y-1 ${className ?? ''}`}>
-      <span className="text-sm font-medium text-foreground">{label}</span>
+      <span className={`block ${labelClass(look)}`}>{label}</span>
       <select
         name={name}
         {...(controlled
           ? { value, onChange: (e) => onChange(e.target.value) }
           : { defaultValue })}
-        className={`block w-full rounded-md border bg-card px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue/10 ${
+        className={`block min-h-11 w-full rounded-md border bg-card px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue/10 ${
           error
             ? 'border-danger focus:border-danger'
             : 'border-border focus:border-blue'
@@ -776,8 +1067,8 @@ function Select({
           </option>
         ))}
       </select>
-      {help ? <span className="text-xs text-muted">{help}</span> : null}
-      {error ? <span className="text-xs text-danger">{error}</span> : null}
+      {help ? <span className="block text-xs text-muted">{help}</span> : null}
+      {error ? <span className="block text-xs text-danger">{error}</span> : null}
     </label>
   )
 }
@@ -795,16 +1086,17 @@ function Textarea({
   defaultValue?: string
   help?: string
 }) {
+  const look = useContext(LookContext)
   return (
     <label className="mb-3 block space-y-1 last:mb-0">
-      <span className="text-sm font-medium text-foreground">{label}</span>
+      <span className={`block ${labelClass(look)}`}>{label}</span>
       <textarea
         name={name}
         rows={rows}
         defaultValue={defaultValue}
         className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue"
       />
-      {help ? <span className="text-xs text-muted">{help}</span> : null}
+      {help ? <span className="block text-xs text-muted">{help}</span> : null}
     </label>
   )
 }

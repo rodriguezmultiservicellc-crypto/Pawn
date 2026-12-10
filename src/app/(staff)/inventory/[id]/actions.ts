@@ -841,3 +841,56 @@ export async function deleteInventoryStoneAction(
 
   revalidatePath(`/inventory/${itemId}`)
 }
+
+/**
+ * Puts the item's photos in the order given (drag on the item page). The
+ * first one becomes the main photo — the BEFORE trigger on is_primary
+ * demotes the old one. The list must be exactly the item's live photos.
+ */
+export async function reorderInventoryPhotosAction(
+  itemId: string,
+  photoIds: string[],
+): Promise<{ error?: string }> {
+  if (!itemId || !Array.isArray(photoIds) || photoIds.length === 0) {
+    return { error: 'bad_request' }
+  }
+  const { tenantId, supabase, userId } = await resolveItemTenant(itemId)
+
+  const { data: current, error: readErr } = await supabase
+    .from('inventory_item_photos')
+    .select('id')
+    .eq('item_id', itemId)
+    .eq('tenant_id', tenantId)
+    .is('deleted_at', null)
+  if (readErr) return { error: readErr.message }
+  const have = new Set((current ?? []).map((p) => p.id))
+  if (
+    have.size !== photoIds.length ||
+    new Set(photoIds).size !== photoIds.length ||
+    photoIds.some((id) => !have.has(id))
+  ) {
+    return { error: 'photos_changed' }
+  }
+
+  for (const [position, id] of photoIds.entries()) {
+    const { error } = await supabase
+      .from('inventory_item_photos')
+      .update(position === 0 ? { position, is_primary: true } : { position })
+      .eq('id', id)
+      .eq('item_id', itemId)
+      .eq('tenant_id', tenantId)
+    if (error) return { error: error.message }
+  }
+
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'photo_reorder',
+    tableName: 'inventory_item_photos',
+    recordId: photoIds[0],
+    changes: { item_id: itemId, order: photoIds },
+  })
+
+  revalidatePath(`/inventory/${itemId}`)
+  return {}
+}

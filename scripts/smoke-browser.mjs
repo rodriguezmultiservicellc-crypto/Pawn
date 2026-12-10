@@ -96,7 +96,9 @@ const { data: liveStores } = await admin
   .in('id', (memberships ?? []).map((m) => m.tenant_id))
   .eq('is_active', true).is('deleted_at', null)
 const live = new Set((liveStores ?? []).map((s) => s.id))
+// SMOKE_TENANT_ID=<uuid> acts in that shop (one the user belongs to).
 const tenantId =
+  process.env.SMOKE_TENANT_ID ??
   memberships?.find((m) => m.role === 'owner' && live.has(m.tenant_id))?.tenant_id ?? profs[0].tenant_id
 if (!tenantId) throw new Error('no tenant to act in')
 
@@ -136,7 +138,8 @@ const ids = {
   customer: await pickId('customers'),
   sale: await pickId('sales'),
   loan: await pickId('loans'),
-  item: await pickId('inventory_items'),
+  // SMOKE_ITEM_ID=<uuid> checks one inventory item instead of any.
+  item: process.env.SMOKE_ITEM_ID ?? (await pickId('inventory_items')),
   // SMOKE_REPAIR_ID=<uuid> checks one ticket (its PDFs and label) instead of any.
   repair: process.env.SMOKE_REPAIR_ID ?? (await pickId('repair_tickets')),
   consignor: await pickId('consignors'),
@@ -233,6 +236,37 @@ const ROUTES = [
   }],
   // Supplier catalog (patches/0217): read-only, the page opens.
   // Fill ONE item from Quality Gold's public page (rule 60), then Clear: nothing saved.
+  // Item detail redesign (Eddy, 2026-12-10): margin line, below-melt notice,
+  // pinned header, phone width. Read-only: nothing is saved.
+  ['item detail layout', ids.item && `/inventory/${ids.item}`, async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    await page.screenshot({ path: resolve(OUT_DIR, 'item-detail-top.png') })
+    const body = await page.locator('body').innerText()
+    console.log('   margin:', body.match(/Margin at list\s*\n?\s*([^\n]+)/)?.[1] ?? '(none)')
+    console.log('   below melt:', body.match(/Below melt[^\n]*/)?.[0] ?? '(none)')
+    const list = page.getByLabel('List price', { exact: true })
+    const before = await list.inputValue()
+    await list.fill('99999')
+    if (await page.getByText(/^Below melt/).count()) fail('below-melt notice stayed above melt')
+    await list.fill(before)
+    await page.mouse.move(800, 500)
+    await page.mouse.wheel(0, 1600)
+    await page.waitForTimeout(400)
+    const save = page.getByRole('button', { name: 'Save changes' })
+    const box = await save.boundingBox()
+    if (!box || box.y < 0 || box.y > 120) fail('Save is not pinned at the top: ' + JSON.stringify(box))
+    await page.screenshot({ path: resolve(OUT_DIR, 'item-detail-scrolled.png') })
+    await page.mouse.wheel(0, -5000)
+    await page.getByRole('button', { name: 'More' }).click()
+    await page.screenshot({ path: resolve(OUT_DIR, 'item-detail-more.png') })
+    await page.keyboard.press('Escape')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForTimeout(400)
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth)
+    if (wide > 400) fail('page wider than the phone: ' + wide)
+    await page.screenshot({ path: resolve(OUT_DIR, 'item-detail-phone.png'), fullPage: true })
+    await page.setViewportSize({ width: 1440, height: 900 })
+  }],
   ['supplier catalog', '/inventory/supplier-catalog', async (page) => {
     // A saved item opens again with Edit (all its pictures); nothing is saved.
     const edit = page.getByRole('button', { name: 'Edit', exact: true }).nth(1)

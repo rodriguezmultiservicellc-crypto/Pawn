@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useRef, useState, useTransition } from 'react'
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { DeleteWithReason } from '@/components/deletes/DeleteWithReason'
@@ -8,18 +8,15 @@ import { INVENTORY_DELETE_REASONS } from '@/lib/deletes/rules'
 import { deleteErrorText } from '@/lib/deletes/messages'
 import {
   ArrowLeft,
+  DotsThree,
   HandCoins,
   Image as ImageIcon,
   Plus,
   Star,
-  StarFour,
   Storefront,
   Trash,
   Upload,
   UploadSimple,
-  TiktokLogo,
-  InstagramLogo,
-  Warning,
   X,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
@@ -27,18 +24,23 @@ import { fitPhotoForUpload } from '@/lib/uploads/fit-photo'
 import { formatMoney, shortDateTime } from '@/lib/format/money'
 import { r2 } from '@/lib/money'
 import { splitConsignment, toMoney } from '@/lib/consignment/math'
-import { isSolidMetal } from '@/lib/spot-prices/purity'
 import {
   InventoryFormFields,
   type ConsignorOption,
   type InventoryFieldValues,
 } from '@/components/inventory/InventoryFormFields'
 import {
+  inventoryCategoryOptions,
+  inventoryLocationOptions,
+  inventoryStatusLabel,
+} from '@/components/inventory/options'
+import {
   addInventoryStoneAction,
   deleteInventoryItemAction,
   deleteInventoryPhotoAction,
   deleteInventoryStoneAction,
   makePhotoPrimaryAction,
+  reorderInventoryPhotosAction,
   replaceInventoryPhotoAction,
   updateInventoryItemAction,
   uploadInventoryPhotoAction,
@@ -59,6 +61,7 @@ import type { TemplateChoice } from '@/lib/labels/templates'
 import InventoryEbayPanel, {
   type EbayPanelListing,
 } from '@/components/ebay/InventoryEbayPanel'
+import { EbayStatusPill } from '@/components/ebay/StatusPill'
 import type {
   InventoryCategory,
   InventoryLocation,
@@ -68,6 +71,9 @@ import type {
   MetalType,
 } from '@/types/database-aliases'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
+
+/** The edit form's id: the pinned header's Save button submits it from outside. */
+const FORM_ID = 'inventory-item-form'
 
 export type InventoryPhotoItem = {
   id: string
@@ -244,6 +250,14 @@ function echoToInventoryFieldValues(
   }
 }
 
+/** Status pill tone: a dot in the status color, the words in ink (contrast). */
+const STATUS_TONE: Partial<Record<InventoryStatus, { pill: string; dot: string }>> = {
+  available: { pill: 'bg-success/15 border-success/30', dot: 'bg-success' },
+  held: { pill: 'bg-warning/15 border-warning/30', dot: 'bg-warning' },
+  sold: { pill: 'bg-info/10 border-info/30', dot: 'bg-info' },
+  used_in_repair: { pill: 'bg-info/10 border-info/30', dot: 'bg-info' },
+}
+
 export default function InventoryDetail({
   item,
   photos,
@@ -352,27 +366,109 @@ export default function InventoryDetail({
     if (state.values) setFormGen((g) => g + 1)
   }
 
+  // Header summary: the SAVED values, read-only.
+  const categoryLabel =
+    item.category === 'firearm'
+      ? t.inventory.catFirearm
+      : (inventoryCategoryOptions(t.inventory).find((o) => o.value === item.category)?.label ??
+        item.category)
+  const locationLabel =
+    inventoryLocationOptions(t.inventory).find((o) => o.value === item.location)?.label ??
+    item.location
+  const grams = item.weight_grams == null ? null : Number(item.weight_grams)
+  const summary = [
+    locationLabel,
+    categoryLabel,
+    grams != null && grams > 0 ? `${grams} g` : null,
+  ].filter(Boolean)
+  const tone = STATUS_TONE[item.status] ?? { pill: 'bg-background border-border', dot: 'bg-muted' }
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <Link
-          href="/inventory"
-          className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
-        >
-          <ArrowLeft size={14} weight="bold" />
-          {t.inventory.backToList}
-        </Link>
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-xs text-muted">{item.sku}</span>
-          <PrintTagsMenu
-            kind="inventory"
-            target={{ ids: item.id }}
-            choices={tagChoices}
-            label={t.tags.print}
-            compact
-          />
-        </div>
-      </div>
+    <div className="mx-auto max-w-[1360px] space-y-5">
+      <Link
+        href="/inventory"
+        className="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-foreground"
+      >
+        <ArrowLeft size={14} weight="bold" />
+        {t.inventory.backToList}
+      </Link>
+
+      <PinnedHeader
+        title={item.description}
+        chips={
+          <>
+            <span className="font-mono text-sm text-muted">{item.sku}</span>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold text-foreground ${tone.pill}`}
+            >
+              <span aria-hidden className={`h-2 w-2 rounded-full ${tone.dot}`} />
+              {inventoryStatusLabel(t.inventory, item.status)}
+            </span>
+            {storeUrl ? (
+              <a
+                href={storeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-blue hover:underline"
+              >
+                <Storefront size={14} weight="bold" />
+                {t.inventory.onlineStoreLink}
+              </a>
+            ) : null}
+            {/* Consigned goods are not the shop's property, and the register
+                refuses a line under the agreed floor. Say both here, where a
+                clerk looks before quoting a price. */}
+            {item.consignor_id ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/30 bg-gold/10 px-2.5 py-0.5 text-xs text-foreground">
+                <HandCoins size={14} weight="bold" className="text-gold" />
+                {t.consignment.item.badge}
+                {item.consignment_commission_pct != null ? (
+                  <span className="font-mono text-muted">
+                    {t.consignment.item.badgeOwed.replace(
+                      '{amount}',
+                      consignedPayoutPreview(item),
+                    )}
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+            {imported ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-info/30 bg-info/5 px-2.5 py-0.5 text-xs text-foreground">
+                <UploadSimple size={14} weight="bold" className="text-info" />
+                {t.inventory.importedBadge
+                  .replace('{source}', IMPORT_SOURCE_NAMES[imported.source] ?? imported.source)
+                  .replace('{date}', imported.date)}
+              </span>
+            ) : null}
+            {summary.length > 0 ? (
+              <span className="text-sm text-muted">{summary.join(' · ')}</span>
+            ) : null}
+          </>
+        }
+        actions={
+          <>
+            <PrintTagsMenu
+              kind="inventory"
+              target={{ ids: item.id }}
+              choices={tagChoices}
+              label={t.tags.print}
+            />
+            {canDelete ? (
+              <MoreMenu>
+                <DeleteItemButton itemId={item.id} status={item.status} />
+              </MoreMenu>
+            ) : null}
+            <button
+              type="submit"
+              form={FORM_ID}
+              disabled={pending}
+              className="inline-flex h-11 items-center rounded-xl bg-gold px-5 font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg disabled:opacity-50"
+            >
+              {pending ? t.common.saving : t.inventory.submitUpdate}
+            </button>
+          </>
+        }
+      />
 
       {showSavedPrompt ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/30 bg-success/5 px-4 py-3">
@@ -396,70 +492,8 @@ export default function InventoryDetail({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-2xl font-bold">{item.description}</h1>
-        {/* Consigned goods are not the shop's property, and the register
-            refuses a line under the agreed floor. Say both here, where a
-            clerk looks before quoting a price. */}
-        {item.consignor_id ? (
-          <span className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-3 py-1 text-xs text-foreground">
-            <HandCoins size={14} weight="bold" className="text-gold" />
-            {t.consignment.item.badge}
-            {item.consignment_commission_pct != null ? (
-              <span className="font-mono text-muted">
-                {t.consignment.item.badgeOwed.replace(
-                  '{amount}',
-                  consignedPayoutPreview(item),
-                )}
-              </span>
-            ) : null}
-          </span>
-        ) : null}
-        {imported ? (
-          <span className="inline-flex items-center gap-2 rounded-full border border-info/30 bg-info/5 px-3 py-1 text-xs text-foreground">
-            <UploadSimple size={14} weight="bold" className="text-info" />
-            {t.inventory.importedBadge
-              .replace('{source}', IMPORT_SOURCE_NAMES[imported.source] ?? imported.source)
-              .replace('{date}', imported.date)}
-          </span>
-        ) : null}
-        {storeUrl ? (
-          <a
-            href={storeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-blue hover:underline"
-          >
-            <Storefront size={14} weight="bold" />
-            {t.inventory.onlineStoreLink}
-          </a>
-        ) : null}
-        {item.tiktok_url ? (
-          <a
-            href={item.tiktok_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-blue hover:underline"
-          >
-            <TiktokLogo size={14} weight="bold" />
-            {t.inventory.tiktokUrl}
-          </a>
-        ) : null}
-        {item.instagram_url ? (
-          <a
-            href={item.instagram_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-blue hover:underline"
-          >
-            <InstagramLogo size={14} weight="bold" />
-            {t.inventory.instagramUrl}
-          </a>
-        ) : null}
-      </div>
-
       {item.status === 'used_in_repair' ? (
-        <p className="rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground">
+        <p className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
           {t.inventory.usedInRepairNote}{' '}
           {usedOnRepair ? (
             <Link
@@ -469,18 +503,6 @@ export default function InventoryDetail({
               {usedOnRepair.ticket_number}
             </Link>
           ) : null}
-        </p>
-      ) : null}
-
-      {firearm}
-
-      <PhotosPanel itemId={item.id} photos={photos} />
-
-      {melt ? <MeltPanel melt={melt} /> : null}
-      {!isSolidMetal(item.coating) ? (
-        <p className="inline-flex items-start gap-2 rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-foreground">
-          <Warning size={14} weight="bold" className="mt-0.5 shrink-0 text-warning" />
-          <span>{t.inventory.coatingWarning}</span>
         </p>
       ) : null}
 
@@ -499,13 +521,14 @@ export default function InventoryDetail({
         </div>
       ) : null}
 
-      <form action={formAction} className="space-y-6">
+      {/* Has forms of its own: outside the edit form. */}
+      {firearm}
+
+      {/* Everything inside is the edit form — the photo, stone and eBay
+          pieces in it hold no <form> and no named input of their own. */}
+      <form id={FORM_ID} action={formAction}>
         <input type="hidden" name="id" value={item.id} />
-        <input
-          type="hidden"
-          name="__current_sold_at"
-          value={item.sold_at ?? ''}
-        />
+        <input type="hidden" name="__current_sold_at" value={item.sold_at ?? ''} />
         <InventoryFormFields
           key={formGen}
           initial={initial}
@@ -515,68 +538,237 @@ export default function InventoryDetail({
           consignors={consignors}
           defaultCommissionPct={defaultCommissionPct}
           targetMarginPct={targetMarginPct}
+          layout="detail"
+          detail={{
+            photos: <PhotosPanel itemId={item.id} photos={photos} />,
+            stones: <StonesPanel itemId={item.id} stones={stones} />,
+            meltFullValue: melt?.full_value ?? null,
+            meltBlock: melt ? <MeltBlock melt={melt} /> : null,
+            ebayRow: <EbayRow connected={ebayConnected} listing={ebayListing} />,
+          }}
         />
-
-        <div className="flex items-center justify-end gap-3">
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded-md bg-gold px-4 py-2 text-navy font-medium hover:bg-gold-2 disabled:opacity-50"
-          >
-            {pending ? t.common.saving : t.inventory.submitUpdate}
-          </button>
-        </div>
       </form>
 
-      {/* Outside the edit form: the delete dialog has a form of its own. */}
-      {canDelete ? (
-        <div className="flex justify-end">
-          <DeleteItemButton itemId={item.id} status={item.status} />
+      {/* The eBay listing editor (has its own buttons and inputs): below the
+          form, reached from the Selling channels row. */}
+      {ebayConnected ? (
+        <div id="ebay" className="scroll-mt-24">
+          <InventoryEbayPanel
+            inventoryItemId={item.id}
+            ebayConnected={ebayConnected}
+            listing={ebayListing}
+            photoChoices={photos
+              .filter((p): p is InventoryPhotoItem & { signed_url: string } =>
+                !!p.signed_url,
+              )
+              .map((p) => ({
+                id: p.id,
+                url: p.signed_url,
+                is_primary: p.is_primary,
+              }))}
+            defaultDraft={{
+              title: item.description.slice(0, 80),
+              condition_id: '3000', // 'Used' — operator overrides per item
+              category_id: '',
+              format: 'FIXED_PRICE',
+              list_price:
+                item.list_price != null ? String(item.list_price) : '0',
+              currency: 'USD',
+              quantity: '1',
+              description: item.description,
+              marketing_message: null,
+              photo_urls: photos
+                .filter((p) => !!p.signed_url)
+                .map((p) => p.signed_url as string),
+            }}
+            createDraftAction={createEbayDraftAction}
+            updateListingAction={updateEbayDraftAction}
+            publishListingAction={publishEbayListingAction}
+            endListingAction={endEbayListingAction}
+            syncListingAction={syncEbayListingAction}
+          />
         </div>
       ) : null}
+    </div>
+  )
+}
 
-      <StonesPanel itemId={item.id} stones={stones} />
+/**
+ * The title row stays at the top of the window while the page scrolls.
+ * CSS `sticky` cannot do it here: the staff layout's <main> scrolls sideways
+ * (overflow-x: auto), which makes it the sticky box. So once the header's
+ * slot leaves the top, the header turns `fixed` over the slot's own left
+ * and width, and the slot keeps its height so nothing jumps.
+ */
+function PinnedHeader({
+  title,
+  chips,
+  actions,
+}: {
+  title: string
+  chips: React.ReactNode
+  actions: React.ReactNode
+}) {
+  const slotRef = useRef<HTMLDivElement>(null)
+  const headerRef = useRef<HTMLDivElement>(null)
+  const [pin, setPin] = useState<{ left: number; width: number; height: number } | null>(null)
 
-      <div id="ebay">
-        <InventoryEbayPanel
-          inventoryItemId={item.id}
-          ebayConnected={ebayConnected}
-          listing={ebayListing}
-          photoChoices={photos
-            .filter((p): p is InventoryPhotoItem & { signed_url: string } =>
-              !!p.signed_url,
-            )
-            .map((p) => ({
-              id: p.id,
-              url: p.signed_url,
-              is_primary: p.is_primary,
-            }))}
-          defaultDraft={{
-            title: item.description.slice(0, 80),
-            condition_id: '3000', // 'Used' — operator overrides per item
-            category_id: '',
-            format: 'FIXED_PRICE',
-            list_price:
-              item.list_price != null ? String(item.list_price) : '0',
-            currency: 'USD',
-            quantity: '1',
-            description: item.description,
-            marketing_message: null,
-            photo_urls: photos
-              .filter((p) => !!p.signed_url)
-              .map((p) => p.signed_url as string),
-          }}
-          createDraftAction={createEbayDraftAction}
-          updateListingAction={updateEbayDraftAction}
-          publishListingAction={publishEbayListingAction}
-          endListingAction={endEbayListingAction}
-          syncListingAction={syncEbayListingAction}
-        />
+  useEffect(() => {
+    const slot = slotRef.current
+    if (!slot) return
+    let frame = 0
+    const update = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const r = slot.getBoundingClientRect()
+        if (r.top < 0) {
+          setPin((p) => ({
+            left: r.left,
+            width: r.width,
+            // Keep the height the header had in place (unpinned it is the slot).
+            height: p?.height ?? headerRef.current?.offsetHeight ?? r.height,
+          }))
+        } else {
+          setPin(null)
+        }
+      })
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true, capture: true })
+    window.addEventListener('resize', update)
+    const ro = new ResizeObserver(update)
+    ro.observe(slot)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', update, { capture: true })
+      window.removeEventListener('resize', update)
+      ro.disconnect()
+    }
+  }, [])
+
+  return (
+    <div ref={slotRef} style={pin ? { height: pin.height } : undefined}>
+      <div
+        ref={headerRef}
+        style={pin ? { left: pin.left, width: pin.width } : undefined}
+        className={
+          pin
+            ? 'fixed top-0 z-30 rounded-b-xl border border-t-0 border-border bg-card/95 px-4 py-2 shadow-lg backdrop-blur'
+            : ''
+        }
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h1
+              className={`font-display font-bold text-foreground ${
+                pin ? 'truncate text-xl' : 'text-3xl'
+              }`}
+            >
+              {title}
+            </h1>
+            {pin ? null : (
+              <div className="mt-2 flex flex-wrap items-center gap-2">{chips}</div>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        </div>
       </div>
     </div>
   )
 }
 
+/** "More" — today only Delete. Stays open while its delete dialog is open. */
+function MoreMenu({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      // The delete <dialog> is inside `ref`, so a click in it keeps the menu.
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !ref.current?.querySelector('dialog[open]')) setOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className={`inline-flex h-11 items-center gap-1 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground hover:bg-background ${FOCUS}`}
+      >
+        <DotsThree size={18} weight="bold" />
+        {t.inventory.detail.more}
+      </button>
+      {open ? (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-40 mt-1 min-w-48 rounded-xl border border-border bg-card p-2 shadow-lg"
+        >
+          {children}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function EbayRow({
+  connected,
+  listing,
+}: {
+  connected: boolean
+  listing: EbayPanelListing | null
+}) {
+  const { t } = useI18n()
+  const d = t.inventory.detail
+  return (
+    <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 text-sm">
+      <span className="font-semibold text-foreground">{d.ebay}</span>
+      {!connected ? (
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-muted">{t.ebay.notConnected}</span>
+          <a
+            href="/settings/integrations/ebay"
+            className="font-semibold text-blue hover:underline"
+          >
+            {t.ebay.connectCta} →
+          </a>
+        </span>
+      ) : (
+        <span className="flex flex-wrap items-center gap-2">
+          {listing ? (
+            <EbayStatusPill status={listing.status} />
+          ) : (
+            <span className="text-muted">{d.ebayNoListing}</span>
+          )}
+          <a href="#ebay" className="font-semibold text-blue hover:underline">
+            {d.ebayManage} ↓
+          </a>
+        </span>
+      )}
+    </div>
+  )
+}
+
+/**
+ * One large photo (4:3) and a 3-column grid of every photo beside it, the
+ * last cell "+ Add". A thumbnail shows that photo large; the large one opens
+ * the viewer. Drag thumbnails to change the order — the first is the main
+ * photo (reorderInventoryPhotosAction). Lives inside the edit form: buttons
+ * only, and the file input has no name.
+ */
 function PhotosPanel({
   itemId,
   photos,
@@ -585,9 +777,21 @@ function PhotosPanel({
   photos: InventoryPhotoItem[]
 }) {
   const { t } = useI18n()
+  const d = t.inventory.detail
   const ref = useRef<HTMLInputElement>(null)
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  // The order shown while a drag is being saved; null = the saved order.
+  const [order, setOrder] = useState<string[] | null>(null)
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+
+  const byId = new Map(photos.map((p) => [p.id, p]))
+  const list =
+    order && order.length === photos.length && order.every((id) => byId.has(id))
+      ? order.map((id) => byId.get(id) as InventoryPhotoItem)
+      : photos
+  const selected = list.find((p) => p.id === selectedId) ?? list[0] ?? null
 
   function onPick() {
     setError(null)
@@ -608,7 +812,24 @@ function PhotosPanel({
     })
   }
 
-  // The photo open in the viewer (its place in `photos`), or null.
+  function moveTo(fromId: string, toId: string) {
+    if (fromId === toId) return
+    const ids = list.map((p) => p.id)
+    const from = ids.indexOf(fromId)
+    const to = ids.indexOf(toId)
+    if (from < 0 || to < 0) return
+    ids.splice(from, 1)
+    ids.splice(to, 0, fromId)
+    setOrder(ids)
+    setError(null)
+    startTransition(async () => {
+      const res = await reorderInventoryPhotosAction(itemId, ids)
+      if (res.error) setError(d.reorderFailed)
+      setOrder(null)
+    })
+  }
+
+  // The photo open in the viewer (its place in `list`), or null.
   const [viewing, setViewing] = useState<number | null>(null)
   const [viewerPending, startViewer] = useTransition()
   const [viewerError, setViewerError] = useState<string | null>(null)
@@ -619,45 +840,121 @@ function PhotosPanel({
     return fd
   }
 
+  const addCell = (
+    <button
+      type="button"
+      onClick={onPick}
+      disabled={pending}
+      className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border bg-card text-sm font-medium text-foreground hover:bg-background disabled:opacity-50 ${FOCUS}`}
+    >
+      {pending ? <Upload size={18} weight="bold" /> : <Plus size={18} weight="bold" />}
+      <span>{pending ? t.common.uploading : t.inventory.addPhoto}</span>
+    </button>
+  )
+
   return (
-    <fieldset className="rounded-xl border border-border bg-card p-4">
-      <legend className="px-1 text-sm font-semibold text-foreground">
+    <section className="rounded-xl border border-border bg-card px-6 pb-6 pt-5">
+      <h2 className="mb-4 text-[15px] font-bold text-foreground">
         {t.inventory.sectionPhotos}
-      </legend>
-      <div className="mt-2 space-y-3">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-          {photos.map((p, i) => (
-            <PhotoTile
-              key={p.id}
-              itemId={itemId}
-              photo={p}
-              onOpen={() => {
-                setViewerError(null)
-                setViewing(i)
-              }}
-            />
-          ))}
-          <button
-            type="button"
-            onClick={onPick}
-            disabled={pending}
-            className="flex aspect-square flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border bg-card text-sm font-medium text-foreground hover:bg-background hover:text-foreground disabled:opacity-50"
-          >
-            <Upload size={20} weight="bold" />
-            <span>{pending ? t.common.uploading : t.inventory.addPhoto}</span>
-          </button>
-          <input
-            ref={ref}
-            type="file"
-            accept={PHOTO_ACCEPT}
-            onChange={onChange}
-            className="sr-only"
-          />
+      </h2>
+      {selected ? (
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-md border border-border bg-background">
+            {selected.signed_url ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setViewerError(null)
+                  setViewing(list.indexOf(selected))
+                }}
+                title={t.common.photoStrip.view}
+                aria-label={t.common.photoStrip.view}
+                className={`absolute inset-0 cursor-zoom-in ${FOCUS}`}
+              >
+                <Image
+                  src={selected.signed_url}
+                  alt={selected.caption ?? ''}
+                  fill
+                  sizes="(max-width: 640px) 100vw, 40vw"
+                  unoptimized
+                  className="object-contain"
+                />
+              </button>
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-muted">
+                <ImageIcon size={32} />
+              </div>
+            )}
+          </div>
+          <div className="grid grid-cols-3 content-start gap-2">
+            {list.map((p, i) => (
+              <div
+                key={p.id}
+                draggable={!pending}
+                onDragStart={(e) => {
+                  setDragId(p.id)
+                  e.dataTransfer.effectAllowed = 'move'
+                }}
+                onDragEnd={() => setDragId(null)}
+                onDragOver={(e) => {
+                  if (dragId) e.preventDefault()
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  if (dragId) moveTo(dragId, p.id)
+                  setDragId(null)
+                }}
+                className={`relative aspect-square overflow-hidden rounded-md bg-background ${
+                  i === 0 ? 'border-2 border-gold' : 'border border-border'
+                } ${p.id === selected.id ? 'ring-2 ring-blue ring-offset-1' : ''} ${
+                  dragId === p.id ? 'opacity-40' : ''
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(p.id)}
+                  title={d.showLarge}
+                  aria-label={d.showLarge}
+                  aria-pressed={p.id === selected.id}
+                  className={`absolute inset-0 cursor-grab ${FOCUS}`}
+                >
+                  {p.signed_url ? (
+                    <Image
+                      src={p.signed_url}
+                      alt={p.caption ?? ''}
+                      fill
+                      sizes="120px"
+                      unoptimized
+                      draggable={false}
+                      className="object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center text-muted">
+                      <ImageIcon size={20} />
+                    </span>
+                  )}
+                </button>
+                <ThumbActions itemId={itemId} photo={p} isMain={i === 0} />
+              </div>
+            ))}
+            {addCell}
+          </div>
         </div>
-        {error ? <div className="text-xs text-danger">{error}</div> : null}
-      </div>
+      ) : (
+        <div className="grid max-w-xs grid-cols-3 gap-2">{addCell}</div>
+      )}
+      <input
+        ref={ref}
+        type="file"
+        accept={PHOTO_ACCEPT}
+        onChange={onChange}
+        className="sr-only"
+        tabIndex={-1}
+      />
+      {list.length > 1 ? <p className="mt-2 text-xs text-muted">{d.photoDragHint}</p> : null}
+      {error ? <div className="mt-2 text-xs text-danger">{error}</div> : null}
       <PhotoViewer
-        photos={photos.map((p) => ({ path: p.id, url: p.signed_url, name: p.caption ?? '' }))}
+        photos={list.map((p) => ({ path: p.id, url: p.signed_url, name: p.caption ?? '' }))}
         index={viewing}
         onIndex={setViewing}
         edit={{
@@ -673,7 +970,7 @@ function PhotosPanel({
           onRemove: (id, i) =>
             startViewer(async () => {
               await deleteInventoryPhotoAction(photoForm(id))
-              const left = photos.length - 1
+              const left = list.length - 1
               setViewing(left === 0 ? null : Math.min(i, left - 1))
             }),
           onReplace: (id, picked) =>
@@ -686,96 +983,57 @@ function PhotosPanel({
             }),
         }}
       />
-    </fieldset>
+    </section>
   )
 }
 
-function PhotoTile({
+/** Star (make main) and remove, on a thumbnail. */
+function ThumbActions({
   itemId,
   photo,
-  onOpen,
+  isMain,
 }: {
   itemId: string
   photo: InventoryPhotoItem
-  /** Opens this photo big in the viewer. */
-  onOpen: () => void
+  isMain: boolean
 }) {
   const { t } = useI18n()
   const [pending, startTransition] = useTransition()
-
-  function makePrimary() {
+  const form = () => {
     const fd = new FormData()
     fd.set('photo_id', photo.id)
     fd.set('item_id', itemId)
-    startTransition(() => {
-      makePhotoPrimaryAction(fd)
-    })
+    return fd
   }
-  function remove() {
-    const fd = new FormData()
-    fd.set('photo_id', photo.id)
-    fd.set('item_id', itemId)
-    startTransition(() => {
-      deleteInventoryPhotoAction(fd)
-    })
-  }
-
   return (
-    <div className="relative aspect-square overflow-hidden rounded-md border border-border bg-background">
-      {photo.signed_url ? (
+    <div className="absolute right-1 top-1 flex flex-col gap-1">
+      {!isMain ? (
         <button
           type="button"
-          onClick={onOpen}
-          title={t.common.photoStrip.view}
-          aria-label={t.common.photoStrip.view}
-          className={`absolute inset-0 cursor-zoom-in ${FOCUS}`}
-        >
-          <Image
-            src={photo.signed_url}
-            alt={photo.caption ?? ''}
-            fill
-            sizes="(max-width: 640px) 50vw, 25vw"
-            unoptimized
-            className="object-cover"
-          />
-        </button>
-      ) : (
-        <div className="flex h-full w-full items-center justify-center text-muted">
-          <ImageIcon size={24} />
-        </div>
-      )}
-      {photo.is_primary ? (
-        <span className="pointer-events-none absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-gold px-2 py-0.5 text-xs font-medium text-navy">
-          <StarFour size={10} weight="fill" />
-          {t.inventory.primary}
-        </span>
-      ) : null}
-      <div className="absolute right-1 top-1 flex flex-col gap-1">
-        {!photo.is_primary ? (
-          <button
-            type="button"
-            onClick={makePrimary}
-            disabled={pending}
-            className="rounded-md bg-card/90 p-1 text-foreground hover:bg-card disabled:opacity-50"
-            title={t.inventory.makePrimary}
-          >
-            <Star size={14} weight="bold" />
-          </button>
-        ) : null}
-        <button
-          type="button"
-          onClick={remove}
+          onClick={() => startTransition(() => makePhotoPrimaryAction(form()))}
           disabled={pending}
-          className="rounded-md bg-card/90 p-1 text-danger hover:bg-card disabled:opacity-50"
-          title={t.common.remove}
+          className="rounded-md bg-card/90 p-1 text-foreground hover:bg-card disabled:opacity-50"
+          title={t.inventory.makePrimary}
+          aria-label={t.inventory.makePrimary}
         >
-          <X size={14} weight="bold" />
+          <Star size={14} weight="bold" />
         </button>
-      </div>
+      ) : null}
+      <button
+        type="button"
+        onClick={() => startTransition(() => deleteInventoryPhotoAction(form()))}
+        disabled={pending}
+        className="rounded-md bg-card/90 p-1 text-danger hover:bg-card disabled:opacity-50"
+        title={t.common.remove}
+        aria-label={t.common.remove}
+      >
+        <X size={14} weight="bold" />
+      </button>
     </div>
   )
 }
 
+/** The stones list and the add row. Inside the edit form: no <form>, no named input. */
 function StonesPanel({
   itemId,
   stones,
@@ -786,26 +1044,18 @@ function StonesPanel({
   const { t } = useI18n()
 
   return (
-    <fieldset className="rounded-xl border border-border bg-card p-4">
-      <legend className="px-1 text-sm font-semibold text-foreground">
-        {t.inventory.sectionStones}
-      </legend>
-      <div className="mt-2 space-y-3">
-        {stones.length === 0 ? (
-          <p className="text-sm text-muted">—</p>
-        ) : (
+    <div className="overflow-x-auto">
+      <div className="min-w-[680px] space-y-3">
+        {stones.length === 0 ? null : (
           <ul className="divide-y divide-border rounded-md border border-border">
             {stones.map((s) => (
               <li
                 key={s.id}
                 className="flex items-start justify-between gap-2 px-3 py-2 text-sm"
               >
-                <div className="min-w-0 flex-1 grid grid-cols-2 gap-x-3 md:grid-cols-6">
+                <div className="grid min-w-0 flex-1 grid-cols-6 gap-x-3">
                   <Cell label={t.inventory.stoneCount} value={String(s.count)} />
-                  <Cell
-                    label={t.inventory.stoneType}
-                    value={s.stone_type ?? '—'}
-                  />
+                  <Cell label={t.inventory.stoneType} value={s.stone_type ?? '—'} />
                   <Cell label={t.inventory.stoneCut} value={s.cut ?? '—'} />
                   <Cell
                     label={
@@ -815,23 +1065,17 @@ function StonesPanel({
                     }
                     value={s.carat == null ? '—' : String(s.carat)}
                   />
-                  <Cell
-                    label={t.inventory.stoneColor}
-                    value={s.color ?? '—'}
-                  />
-                  <Cell
-                    label={t.inventory.stoneClarity}
-                    value={s.clarity ?? '—'}
-                  />
+                  <Cell label={t.inventory.stoneColor} value={s.color ?? '—'} />
+                  <Cell label={t.inventory.stoneClarity} value={s.clarity ?? '—'} />
                 </div>
                 <DeleteStoneButton stoneId={s.id} itemId={itemId} />
               </li>
             ))}
           </ul>
         )}
-        <AddStoneForm itemId={itemId} />
+        <AddStoneRow itemId={itemId} />
       </div>
-    </fieldset>
+    </div>
   )
 }
 
@@ -851,6 +1095,7 @@ function DeleteStoneButton({
   stoneId: string
   itemId: string
 }) {
+  const { t } = useI18n()
   const [pending, startTransition] = useTransition()
   function onClick() {
     const fd = new FormData()
@@ -866,110 +1111,122 @@ function DeleteStoneButton({
       onClick={onClick}
       disabled={pending}
       className="shrink-0 rounded-md border border-border bg-card px-2 py-1 text-xs text-muted hover:text-danger disabled:opacity-50"
-      aria-label="delete"
+      aria-label={t.common.remove}
+      title={t.common.remove}
     >
       <Trash size={12} weight="bold" />
     </button>
   )
 }
 
-function AddStoneForm({ itemId }: { itemId: string }) {
+const EMPTY_STONE = {
+  count: '1',
+  stone_type: '',
+  cut: '',
+  carat: '',
+  color: '',
+  clarity: '',
+  is_total_carat: false,
+}
+
+/**
+ * The add-stone row. It sits inside the item's edit form, so it is NOT a
+ * form: its inputs have no name (Save never sends them) and Enter adds the
+ * stone instead of saving the item.
+ */
+function AddStoneRow({ itemId }: { itemId: string }) {
   const { t } = useI18n()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const formRef = useRef<HTMLFormElement>(null)
+  const [s, setS] = useState(EMPTY_STONE)
+  const set = (k: keyof typeof EMPTY_STONE) => (value: string) =>
+    setS((cur) => ({ ...cur, [k]: value }))
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
+  function add() {
     setError(null)
-    const fd = new FormData(e.currentTarget)
+    const fd = new FormData()
     fd.set('item_id', itemId)
+    fd.set('count', s.count)
+    fd.set('stone_type', s.stone_type)
+    fd.set('cut', s.cut)
+    fd.set('carat', s.carat)
+    fd.set('color', s.color)
+    fd.set('clarity', s.clarity)
+    if (s.is_total_carat) fd.set('is_total_carat', 'on')
     startTransition(async () => {
       const res = await addInventoryStoneAction(fd)
-      if (res.error) {
-        setError(res.error)
-      } else {
-        formRef.current?.reset()
-      }
+      if (res.error) setError(res.error)
+      else setS(EMPTY_STONE)
     })
+  }
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      add()
+    }
   }
 
   return (
-    <form
-      ref={formRef}
-      onSubmit={onSubmit}
-      className="grid grid-cols-2 gap-2 rounded-md border border-dashed border-border bg-background p-3 md:grid-cols-7"
-    >
-      <SmallField
-        label={t.inventory.stoneCount}
-        name="count"
-        type="number"
-        defaultValue="1"
-        min="1"
-      />
-      <SmallField label={t.inventory.stoneType} name="stone_type" />
-      <SmallField label={t.inventory.stoneCut} name="cut" />
-      <SmallField
-        label={t.inventory.stoneCarat}
-        name="carat"
-        type="number"
-        step="0.0001"
-      />
-      <SmallField label={t.inventory.stoneColor} name="color" />
-      <SmallField label={t.inventory.stoneClarity} name="clarity" />
-      <div className="col-span-2 flex items-end justify-between gap-2 md:col-span-1">
+    <div className="grid grid-cols-7 gap-2 rounded-md border border-dashed border-border bg-background p-3">
+      <SmallField label={t.inventory.stoneCount} value={s.count} onChange={set('count')} onKeyDown={onKeyDown} type="number" min="1" />
+      <SmallField label={t.inventory.stoneType} value={s.stone_type} onChange={set('stone_type')} onKeyDown={onKeyDown} />
+      <SmallField label={t.inventory.stoneCut} value={s.cut} onChange={set('cut')} onKeyDown={onKeyDown} />
+      <SmallField label={t.inventory.stoneCarat} value={s.carat} onChange={set('carat')} onKeyDown={onKeyDown} type="number" step="0.0001" />
+      <SmallField label={t.inventory.stoneColor} value={s.color} onChange={set('color')} onKeyDown={onKeyDown} />
+      <SmallField label={t.inventory.stoneClarity} value={s.clarity} onChange={set('clarity')} onKeyDown={onKeyDown} />
+      <div className="flex flex-col justify-end gap-1">
         <label className="flex items-center gap-1 text-xs text-foreground">
           <input
             type="checkbox"
-            name="is_total_carat"
-            value="on"
+            checked={s.is_total_carat}
+            onChange={(e) => setS((cur) => ({ ...cur, is_total_carat: e.target.checked }))}
             className="h-3 w-3 rounded border-border"
           />
           {t.inventory.stoneIsTotalCarat}
         </label>
         <button
-          type="submit"
+          type="button"
+          onClick={add}
           disabled={pending}
-          className="inline-flex items-center gap-1 rounded-md bg-navy px-2 py-1 text-xs text-white hover:opacity-90 disabled:opacity-50"
+          className="inline-flex min-h-9 items-center justify-center gap-1 rounded-md bg-navy px-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
         >
           <Plus size={10} weight="bold" />
           {pending ? t.common.saving : t.inventory.addStone}
         </button>
       </div>
-      {error ? (
-        <div className="col-span-full text-xs text-danger">{error}</div>
-      ) : null}
-    </form>
+      {error ? <div className="col-span-full text-xs text-danger">{error}</div> : null}
+    </div>
   )
 }
 
 function SmallField({
   label,
-  name,
+  value,
+  onChange,
+  onKeyDown,
   type = 'text',
-  defaultValue,
   step,
   min,
 }: {
   label: string
-  name: string
+  value: string
+  onChange: (value: string) => void
+  onKeyDown: (e: React.KeyboardEvent) => void
   type?: string
-  defaultValue?: string
   step?: string
   min?: string
 }) {
   return (
     <label className="block space-y-0.5">
-      <span className="block text-[10px] uppercase tracking-wide text-muted">
-        {label}
-      </span>
+      <span className="block text-[10px] uppercase tracking-wide text-muted">{label}</span>
       <input
         type={type}
-        name={name}
-        defaultValue={defaultValue}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
         step={step}
         min={min}
-        className="block w-full rounded border border-border bg-card px-2 py-1 text-sm text-foreground focus:border-blue focus:outline-none"
+        className="block min-h-9 w-full rounded border border-border bg-card px-2 py-1 text-sm text-foreground focus:border-blue focus:outline-none"
       />
     </label>
   )
@@ -1011,54 +1268,42 @@ function DeleteItemButton({
   )
 }
 
-function MeltPanel({ melt }: { melt: InventoryMeltSummary }) {
+/** The melt value block at the foot of Pricing (rail). */
+function MeltBlock({ melt }: { melt: InventoryMeltSummary }) {
   const timeZone = useShopTimeZone()
   const { t } = useI18n()
-  const formatUsd = (n: number) =>
-    n.toLocaleString('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })
   return (
-    <fieldset className="rounded-xl border border-border bg-card p-4">
-      <legend className="px-1 text-sm font-semibold text-foreground">
+    <div className="rounded-md border border-border bg-background p-3 text-sm">
+      <div className="mb-2 text-xs font-semibold text-text-secondary">
         {t.spotPrices.meltPanelTitle}
-      </legend>
-      <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div>
-          <div className="text-xs text-muted">{t.spotPrices.estimatedMelt}</div>
-          <div className="font-mono text-lg font-semibold text-foreground">
-            {formatUsd(melt.full_value)}
-          </div>
-        </div>
-        <div>
-          <div className="text-xs text-muted">{t.spotPrices.youPay}</div>
-          <div className="font-mono text-lg font-semibold text-foreground">
-            {formatUsd(melt.value)}
-          </div>
-          <div className="font-mono text-xs text-muted">
-            {t.spotPrices.payRateBadge.replace('{pct}', String(r2(melt.multiplier * 100)))}
-          </div>
-        </div>
-        <div>
-          <div className="text-xs text-muted">{t.spotPrices.spotPerGramLabel}</div>
-          <div className="font-mono text-sm text-foreground">
-            {formatUsd(melt.spot_per_gram)}
-          </div>
-        </div>
-        <div>
-          <div className="text-xs text-muted">{t.spotPrices.purityResolved}</div>
-          <div className="font-mono text-sm text-foreground">
-            {t.spotPrices.purities[melt.purity] ?? melt.purity}
-          </div>
-        </div>
       </div>
+      <dl className="space-y-1.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <dt className="text-muted">{t.spotPrices.estimatedMelt}</dt>
+          <dd className="font-mono text-base font-semibold text-foreground">
+            {formatMoney(melt.full_value)}
+          </dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-2">
+          <dt className="text-muted">
+            {t.spotPrices.youPay}{' '}
+            <span className="font-mono text-xs">
+              ({t.spotPrices.payRateBadge.replace('{pct}', String(r2(melt.multiplier * 100)))})
+            </span>
+          </dt>
+          <dd className="font-mono font-semibold text-foreground">{formatMoney(melt.value)}</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-2">
+          <dt className="text-muted">{t.spotPrices.spotPerGramLabel}</dt>
+          <dd className="font-mono text-foreground">
+            {formatMoney(melt.spot_per_gram)} · {t.spotPrices.purities[melt.purity] ?? melt.purity}
+          </dd>
+        </div>
+      </dl>
       <div className="mt-2 text-xs text-muted">
         {t.spotPrices.lastFetched}: {shortDateTime(melt.fetched_at, timeZone)}
         <span className="ml-2 font-mono text-muted/80">({melt.source})</span>
       </div>
-    </fieldset>
+    </div>
   )
 }

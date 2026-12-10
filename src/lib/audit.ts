@@ -41,6 +41,7 @@ export type AuditAction =
   | 'photo_upload'
   | 'photo_delete'
   | 'photo_set_primary'
+  | 'photo_reorder'
   | 'photo_replace'
   | 'stone_add'
   | 'stone_delete'
