@@ -308,7 +308,7 @@ const ROUTES = [
     const fail = (m) => { throw new Error(m) }
     await page.getByRole('button', { name: T('Take payment') }).first().click()
     const dialog = page.getByRole('dialog')
-    const amount = dialog.locator('label', { has: page.locator('input[inputmode="decimal"]') }).filter({ hasText: new RegExp(`^(?:${[...words('Amount'), ...words('Apply')].map(esc).join('|')})`) }).locator('input').first()
+    const amount = dialog.locator('label', { has: page.locator('input[inputmode="decimal"]') }).filter({ hasText: new RegExp(`^(?:${[...words('Amount'), ...words('Apply to the layaway')].map(esc).join('|')})`) }).locator('input').first()
     await dialog.getByRole('radio', { name: T('Check') }).click()
     await amount.fill('50')
     for (const m of ['Cash', 'Other', 'Check']) {
@@ -415,7 +415,10 @@ const ROUTES = [
   // moves photo 2 to first, then puts it back.
   ['item photo drag', ids.item && `/inventory/${ids.item}`, async (page) => {
     const thumbs = page.locator(ARIA('Show this photo large'))
-    console.log('   thumbs:', await thumbs.count())
+    const count = await thumbs.count()
+    console.log('   thumbs:', count)
+    // Nothing to drag on an item with fewer than two photos.
+    if (count < 2) return
     const srcs = async () => page.locator(ARIA('Show this photo large', ' img')).evaluateAll((els) => els.map((e) => e.getAttribute('src').split('?')[0].slice(-12)))
     console.log('   before:', (await srcs()).join(' '))
     // Mouse: photo 2 onto photo 1.
