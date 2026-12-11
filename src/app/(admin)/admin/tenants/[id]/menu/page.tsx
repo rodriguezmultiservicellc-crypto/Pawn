@@ -22,7 +22,7 @@ export default async function AdminTenantMenuPage(props: { params: Promise<{ id:
     admin
       .from('tenants')
       .select(
-        'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, menu_hidden_links, menu_layout, store_type_id',
+        'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, menu_hidden_links, menu_layout, store_type_id, settings_hidden_cards',
       )
       .eq('id', id)
       .maybeSingle(),
@@ -50,6 +50,7 @@ export default async function AdminTenantMenuPage(props: { params: Promise<{ id:
       storeType={menu.storeType}
       hidden={menu.storeType ? menu.hidden : cleanHiddenLinks(tenant.menu_hidden_links)}
       layout={resolveMenuLayout(menu.layout)}
+      hiddenCards={menu.hiddenCards}
     />
   )
 }

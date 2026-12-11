@@ -34,6 +34,7 @@ import { roleMenuHidden } from '@/lib/permissions/server'
 import { UpdateWatcher } from '@/components/layout/UpdateWatcher'
 import { hasUnseenWhatsNew } from '@/lib/help/whats-new'
 import { hasUnreadAnswer } from '@/lib/help/tickets-server'
+import { ReportProblemButton } from '@/components/help/ReportProblemButton'
 
 
 /** One getCtx per request, shared by the tab title and the layout. */
@@ -190,6 +191,8 @@ export default async function StaffLayout({
                     <span className="hidden sm:inline">Console</span>
                   </Link>
                 ) : null}
+                {/* Screen picture → Report a problem (Help & updates, 0229). */}
+                {ctx.can('help.report_problem') ? <ReportProblemButton /> : null}
                 <AnnouncementBell />
                 <StaffTopBarActions
                   userName={profile?.full_name ?? profile?.username ?? ctx.email ?? ''}

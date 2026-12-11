@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { requireSuperAdmin } from '@/lib/supabase/guards'
 import { cleanHiddenLinks } from '@/lib/nav/menu-links'
 import { resolveMenuLayout } from '@/lib/nav/menu-layout'
+import { cleanHiddenCards } from '@/lib/settings/hub-cards'
 import StoreTypeMenuContent from './content'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +19,7 @@ export default async function AdminStoreTypeMenuPage(props: { params: Promise<{ 
   const [{ data: type }, { data: stores }] = await Promise.all([
     admin
       .from('store_types')
-      .select('id, name, description, menu_hidden_links, menu_layout')
+      .select('id, name, description, menu_hidden_links, menu_layout, settings_hidden_cards')
       .eq('id', id)
       .is('deleted_at', null)
       .maybeSingle(),
@@ -34,6 +35,7 @@ export default async function AdminStoreTypeMenuPage(props: { params: Promise<{ 
       stores={(stores ?? []).map((s) => s.dba?.trim() || s.name)}
       hidden={cleanHiddenLinks(type.menu_hidden_links)}
       layout={resolveMenuLayout(type.menu_layout)}
+      hiddenCards={cleanHiddenCards(type.settings_hidden_cards)}
     />
   )
 }

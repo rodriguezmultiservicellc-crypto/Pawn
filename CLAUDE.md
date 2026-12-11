@@ -1391,6 +1391,16 @@ Never kill node processes by image name — always by PID.
       its spot in MENU_LINKS. "All stores" stays first and "View inventory"
       stays under Inventory; neither is per store. The one editor is
       `src/components/admin/MenuEditor.tsx`.
+    - **The Settings page's cards are set the same way** (patches/0230; Eddy,
+      2026-12-10). Below the menu editor (store page and store type page):
+      `SettingsCardsEditor`, a Show box per card. `tenants` /
+      `store_types.settings_hidden_cards` hold the UNTICKED keys; a store
+      with a type shows the TYPE's (`loadStoreMenu` returns `hiddenCards`),
+      leaving a type copies them. The list is `SETTINGS_CARDS`
+      (`src/lib/settings/hub-cards.ts`), each key = the card's `card="…"` on
+      the Settings page — **a card added to the Settings page is added there
+      too** (hub-cards.test.ts reads the page and fails otherwise); its icon
+      lives once in `SETTINGS_CARD_ICON`. Display only, like the menu.
     - **Store types** (patches/0180; Eddy, 2026-12-02: "a store type called
       tiktoker … in the future it also changes other features"). Admin >
       Store types: `store_types` (name, description, `menu_hidden_links`,
@@ -1816,6 +1826,14 @@ Never kill node processes by image name — always by PID.
       reporter's reply → Sol Pawn's contact email (Admin > Contact); an answer
       → the reporter, EN + ES, never to a username-only (`.invalid`) email.
       A reply to a resolved ticket reopens it; a closed one takes no replies.
+    - **The header's bug button** (`ReportProblemButton`, shown with
+      `help.report_problem`): asks first, then takes ONE picture of the tab
+      with the browser's own `getDisplayMedia` (no library; the person picks
+      this tab and presses Share) and opens `/help?tab=report&r=…` with it
+      attached and the page noted (`src/lib/help/pending-report.ts`, browser
+      memory). Nothing is sent until the form's Send. A device that cannot
+      capture (most phones) just opens the form. The smoke run's Chrome has
+      `--auto-accept-this-tab-capture` for it.
 
 ---
 

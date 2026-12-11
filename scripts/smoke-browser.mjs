@@ -554,6 +554,47 @@ const ROUTES = [
     for (const r of await page.locator('main a[href^="/help/tickets/"]').allInnerTexts()) console.log('   report:', r.replace(/\s+/g, ' '))
   }],
   ['admin tickets', '/admin/tickets'],
+  // The header button: a picture of the page, then the form with it attached.
+  // Writes nothing (the form is not sent).
+  ['report problem button', '/dashboard', async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    await page.locator(ARIA('Report a problem')).first().click()
+    await page.locator('dialog[open] button', { hasText: T('Take the picture') }).click()
+    await page.waitForURL(/\/help\?tab=report/, { timeout: 30000 })
+    await page.locator('main section img').first().waitFor({ timeout: 15000 })
+    const pics = await page.locator('main section img').count()
+    console.log('   pictures on the form:', pics)
+    if (pics !== 1) fail('the screen picture is not on the form')
+    await page.screenshot({ path: resolve(OUT_DIR, 'report-problem-button.png') })
+  }],
+  // Admin > Tenants > Menu: the Settings page cards control. Read-only.
+  ['admin settings cards', `/admin/tenants/${tenantId}/menu`, async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const boxes = await page.locator('input[id^="card-"]').count()
+    console.log('   cards:', boxes)
+    if (boxes < 20) fail('the Settings cards control is missing')
+  }],
+  // SMOKE_SETTINGS_CARDS=1 WRITES then puts it back: hide Tags, check the
+  // Settings page, Show all again.
+  ['settings cards hide + restore', process.env.SMOKE_SETTINGS_CARDS === '1' && `/admin/tenants/${tenantId}/menu`, async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const box = page.locator('input[id="card-/settings/tags"]')
+    await box.uncheck()
+    await page.locator('button', { hasText: T('Save cards') }).click()
+    await page.locator('[role=status]', { hasText: T('Settings cards saved.') }).waitFor({ timeout: 15000 })
+    await page.goto(`${BASE}/settings`)
+    const hidden = await page.locator('main a[href="/settings/tags"]').count()
+    await page.screenshot({ path: resolve(OUT_DIR, 'settings-cards-hidden.png') })
+    await page.goto(`${BASE}/admin/tenants/${tenantId}/menu`)
+    await page.locator('section:has(input[id^="card-"]) button', { hasText: T('Show all') }).click()
+    await page.locator('button', { hasText: T('Save cards') }).click()
+    await page.locator('[role=status]', { hasText: T('Settings cards saved.') }).waitFor({ timeout: 15000 })
+    await page.goto(`${BASE}/settings`)
+    const back = await page.locator('main a[href="/settings/tags"]').count()
+    console.log('   tags card hidden:', hidden, '| back:', back)
+    if (hidden !== 0) fail('the Tags card still showed')
+    if (back !== 1) fail('the Tags card did not come back')
+  }],
   // SMOKE_HELP_TICKET=1 WRITES + EMAILS: files a report, answers it on Admin >
   // Tickets, checks the reporter sees the answer, then closes it.
   ['help ticket round trip', process.env.SMOKE_HELP_TICKET === '1' && '/help?tab=report', async (page) => {
@@ -781,7 +822,9 @@ if (WITH_GATES) {
 mkdirSync(OUT_DIR, { recursive: true })
 
 const results = []
-const browser = await chromium.launch({ executablePath: exe, headless: !HEADED })
+// --auto-accept-this-tab-capture: the header's Report a problem picture
+// (getDisplayMedia) is accepted without the share prompt.
+const browser = await chromium.launch({ executablePath: exe, headless: !HEADED, args: ['--auto-accept-this-tab-capture'] })
 try {
   // SMOKE_WIDTH=390 checks phone width.
   const context = await browser.newContext({ viewport: { width: Number(process.env.SMOKE_WIDTH) || 1440, height: 900 } })

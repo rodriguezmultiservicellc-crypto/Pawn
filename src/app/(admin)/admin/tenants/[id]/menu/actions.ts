@@ -8,6 +8,8 @@ import { cleanHiddenLinks } from '@/lib/nav/menu-links'
 import { cleanMenuLayout } from '@/lib/nav/menu-layout'
 import type { MenuSaveResult } from '@/components/admin/MenuEditor'
 import type { Json } from '@/types/database'
+import { cleanHiddenCards } from '@/lib/settings/hub-cards'
+import type { CardsSaveResult } from '@/components/admin/SettingsCardsEditor'
 
 /**
  * A store's side menu (patches/0178-0180, Admin > Tenants > Menu).
@@ -89,7 +91,12 @@ export async function setTenantStoreTypeAction(tenantId: string, storeTypeId: st
   if (!tenant) return { ok: false, error: 'not_found' }
   if (tenant.store_type_id === storeTypeId) return { ok: true, leftType: null }
 
-  let update: { store_type_id: string | null; menu_hidden_links?: string[]; menu_layout?: Json } = {
+  let update: {
+    store_type_id: string | null
+    menu_hidden_links?: string[]
+    menu_layout?: Json
+    settings_hidden_cards?: string[]
+  } = {
     store_type_id: storeTypeId,
   }
   let leftType: string | null = null
@@ -103,10 +110,10 @@ export async function setTenantStoreTypeAction(tenantId: string, storeTypeId: st
       .maybeSingle()
     if (!type) return { ok: false, error: 'type_not_found' }
   } else if (tenant.store_type_id) {
-    // Leaving a type: keep its menu as the store's own.
+    // Leaving a type: keep its menu (and Settings cards) as the store's own.
     const { data: old, error: typeError } = await admin
       .from('store_types')
-      .select('name, menu_hidden_links, menu_layout')
+      .select('name, menu_hidden_links, menu_layout, settings_hidden_cards')
       .eq('id', tenant.store_type_id)
       .maybeSingle()
     if (typeError) {
@@ -119,6 +126,8 @@ export async function setTenantStoreTypeAction(tenantId: string, storeTypeId: st
         store_type_id: null,
         menu_hidden_links: cleanHiddenLinks(old.menu_hidden_links),
         menu_layout: cleanMenuLayout(old.menu_layout) as unknown as Json,
+        // …and its Settings page cards (patches/0230).
+        settings_hidden_cards: cleanHiddenCards(old.settings_hidden_cards),
       }
     }
   }
@@ -145,4 +154,45 @@ export async function setTenantStoreTypeAction(tenantId: string, storeTypeId: st
   revalidatePath('/admin/store-types')
   revalidatePath('/', 'layout')
   return { ok: true, leftType }
+}
+
+/** Save the store's OWN Settings page cards (patches/0230). Display only. */
+export async function saveTenantSettingsCardsAction(tenantId: string, hiddenCards: unknown): Promise<CardsSaveResult> {
+  const { admin, userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(tenantId).success || !Array.isArray(hiddenCards)) return { ok: false, error: 'invalid' }
+  const hidden = cleanHiddenCards(hiddenCards)
+
+  const { data: before, error: readError } = await admin
+    .from('tenants')
+    .select('id, settings_hidden_cards, store_type_id')
+    .eq('id', tenantId)
+    .maybeSingle()
+  if (readError) {
+    console.error('[admin.tenant-cards] read failed', readError.message)
+    return { ok: false, error: 'failed' }
+  }
+  if (!before) return { ok: false, error: 'not_found' }
+  // A store with a type shows the type's cards (edited on the type).
+  if (before.store_type_id) return { ok: false, error: 'invalid' }
+
+  const { data: saved, error } = await admin
+    .from('tenants')
+    .update({ settings_hidden_cards: hidden })
+    .eq('id', tenantId)
+    .select('id')
+  if (error || !saved?.length) {
+    console.error('[admin.tenant-cards] save failed', error?.message ?? 'no row changed')
+    return { ok: false, error: 'failed' }
+  }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'tenants',
+    recordId: tenantId,
+    changes: { settings_hidden_cards: { from: before.settings_hidden_cards ?? [], to: hidden } },
+  })
+  revalidatePath(`/admin/tenants/${tenantId}/menu`)
+  revalidatePath('/settings')
+  return { ok: true, hidden }
 }

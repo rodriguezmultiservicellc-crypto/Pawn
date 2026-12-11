@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-939.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-941.
   Context budget: high (start fresh).
   Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug; then the repair phone (0226, rule 64), quick-intake keypad, envelope numbers continue (0227), move a repair photo to another item (62a7a9c).
 
@@ -1874,6 +1874,22 @@ sessions are there.)
        closes). Ran it 3 times on a local build: tickets #1-#3 exist, all
        closed (smoke tests, kept: tickets are never deleted). Emails failed
        locally only (no RESEND_API_KEY on this machine; Vercel has it).
+
+  940. SETTINGS PAGE CARDS SET IN THE ADMIN (patches/0230 APPLIED, rule 52)
+       Eddy: "a control that displays the settings cards like the tool in the
+       admin that displays the menu buttons". Admin > Tenants > Menu and Admin
+       > Store types: "Settings page cards" below the menu editor, a Show box
+       per card (27). Smoke: "admin settings cards" (read-only) and
+       SMOKE_SETTINGS_CARDS=1 "settings cards hide + restore" (hid Tags, the
+       Settings page lost it, Show all brought it back). Eddy's Jewelers left
+       with nothing hidden (first run stopped halfway; put back by SQL).
+
+  941. HEADER "REPORT A PROBLEM" BUTTON WITH A SCREEN PICTURE (rule 65)
+       Eddy: "a button on the header ... takes a screen shot of the page and
+       opens report a problem with the image, ask first". Bug icon (label on
+       2xl screens), confirm dialog, getDisplayMedia one frame -> JPEG ->
+       /help?tab=report with it attached + the page noted. Smoke "report
+       problem button": 1 picture on the form. What's new entry added.
 
 ================================================================================
 PENDING — NEXT UP

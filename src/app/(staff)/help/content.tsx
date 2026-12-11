@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { CaretRight, Lifebuoy, PaperPlaneTilt, Sparkle } from '@phosphor-icons/react'
@@ -21,6 +21,7 @@ import {
 } from '@/lib/help/tickets'
 import { ScreenshotPicker, uploadScreenshots } from '@/components/help/ScreenshotPicker'
 import { FOCUS, INPUT, LABEL, PRIMARY_BTN } from '@/lib/ui/ledger'
+import { clearPendingReport, peekPendingReport } from '@/lib/help/pending-report'
 import { attachMyTicketAction, fileTicketAction, markWhatsNewSeenAction } from './actions'
 
 type Tab = 'new' | 'report'
@@ -173,11 +174,21 @@ function ReportForm() {
   const [severity, setSeverity] = useState<TicketSeverity>('normal')
   const [subject, setSubject] = useState('')
   const [description, setDescription] = useState('')
-  const [files, setFiles] = useState<File[]>([])
+  // The header's Report a problem button may have left a screen picture and
+  // the page it was pressed on (lib/help/pending-report); taken once.
+  const [left] = useState(() => peekPendingReport())
+  const [files, setFiles] = useState<File[]>(() => (left?.file ? [left.file] : []))
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
   // The page the person came from, so we can see where it happened.
-  const [pageUrl] = useState(() => (typeof document !== 'undefined' ? document.referrer : ''))
+  const [pageUrl] = useState(() => left?.pageUrl ?? (typeof document !== 'undefined' ? document.referrer : ''))
+  const subjectRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!peekPendingReport()) return
+    clearPendingReport()
+    subjectRef.current?.scrollIntoView({ block: 'center' })
+    subjectRef.current?.focus()
+  }, [])
 
   const errorText = (code: string) =>
     (t.help.errors as Record<string, string>)[code] ?? t.help.errors.generic
@@ -236,6 +247,7 @@ function ReportForm() {
       <label className="block">
         <span className={`mb-1 block ${LABEL}`}>{r.subject}</span>
         <input
+          ref={subjectRef}
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
           maxLength={SUBJECT_MAX}

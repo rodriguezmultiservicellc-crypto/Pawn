@@ -11,12 +11,12 @@ import HelpContent from './content'
  * default). Their own reports are listed even without it, so an answer to
  * one filed earlier is never lost.
  */
-export default async function HelpPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function HelpPage({ searchParams }: { searchParams: Promise<{ tab?: string; r?: string }> }) {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
   await requireStaff(ctx.tenantId)
-  const { tab } = await searchParams
+  const { tab, r } = await searchParams
 
   const [{ data: profile }, tickets] = await Promise.all([
     createAdminClient().from('profiles').select('whats_new_seen').eq('id', ctx.userId).maybeSingle(),
@@ -25,6 +25,8 @@ export default async function HelpPage({ searchParams }: { searchParams: Promise
 
   return (
     <HelpContent
+      // The header button adds r= so a picture it took opens a fresh form.
+      key={r ?? 'help'}
       initialTab={tab === 'report' ? 'report' : 'new'}
       seen={profile?.whats_new_seen ?? null}
       canReport={ctx.can('help.report_problem')}

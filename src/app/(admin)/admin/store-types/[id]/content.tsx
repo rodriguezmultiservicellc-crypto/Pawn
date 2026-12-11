@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/context'
 import { MenuEditor } from '@/components/admin/MenuEditor'
 import type { MenuLayout } from '@/lib/nav/menu-layout'
-import { saveStoreTypeMenuAction } from '../actions'
+import { SettingsCardsEditor } from '@/components/admin/SettingsCardsEditor'
+import { saveStoreTypeMenuAction, saveStoreTypeSettingsCardsAction } from '../actions'
 
 // A type is not one store: preview it with every module on (a store of the
 // type still only sees the modules it has).
@@ -19,6 +20,7 @@ export default function StoreTypeMenuContent({
   stores,
   hidden,
   layout,
+  hiddenCards,
 }: {
   typeId: string
   typeName: string
@@ -26,6 +28,7 @@ export default function StoreTypeMenuContent({
   stores: string[]
   hidden: string[]
   layout: MenuLayout
+  hiddenCards: string[]
 }) {
   const { t } = useI18n()
   const ts = t.admin.storeTypes
@@ -54,6 +57,13 @@ export default function StoreTypeMenuContent({
         showModuleBadges={false}
         onSave={(h, l) => saveStoreTypeMenuAction(typeId, h, l)}
       />
+      <div className="border-t border-border pt-6">
+        <SettingsCardsEditor
+          initialHidden={hiddenCards}
+          intro={tm.cards.introType}
+          onSave={(h) => saveStoreTypeSettingsCardsAction(typeId, h)}
+        />
+      </div>
     </div>
   )
 }

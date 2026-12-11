@@ -1,13 +1,8 @@
 'use client'
 
+import { createContext, useContext } from 'react'
 import Link from 'next/link'
 import {
-  Barcode,
-  ShoppingBag,
-  ChatCircleText,
-  CreditCard,
-  Percent,
-  Plug,
   Coins,
   Wrench,
   CashRegister,
@@ -15,24 +10,9 @@ import {
   WarningCircle,
   Clock,
   ArrowRight,
-  Buildings,
-  Prohibit,
-  Tag,
-  UploadSimple,
-  Scales,
-  Wallet,
-  HandCoins,
-  ListChecks,
-  Sparkle,
-  Lightning,
-  Trophy,
-  CalendarCheck,
-  Bank,
-  Hash,
-  UserGear,
-  DownloadSimple,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { SETTINGS_CARD_ICON } from '@/components/settings/settings-card-icons'
 import { useCan } from '@/lib/permissions/context'
 import { fractionToPercent } from '@/lib/format/money'
 
@@ -70,7 +50,13 @@ export type SettingsHubView = {
   consignment: { enabled: boolean; defaultCommissionPct: number }
   /** Paired Stripe Terminal reader (patches/0086), or null. */
   cardReader: { label: string | null } | null
+  /** Cards the platform operator unticked for this store (patches/0230,
+   *  Admin > Tenants > Menu). Display only. */
+  hiddenCards: string[]
 }
+
+/** The store's unticked cards (patches/0230): a card in it is not drawn. */
+const HiddenCards = createContext<ReadonlySet<string>>(new Set())
 
 type CardStatus = 'configured' | 'needs_setup' | 'partial'
 
@@ -137,11 +123,12 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         </p>
       </header>
 
+      <HiddenCards.Provider value={new Set(view.hiddenCards)}>
       <section className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
         {can('settings.automations') ? (
           <Card
             href="/settings/communications"
-            icon={<ChatCircleText size={20} weight="regular" />}
+            card="/settings/communications"
             title={h.communications.title}
             description={h.communications.description}
             status={
@@ -162,7 +149,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {can('settings.view') ? (
           <Card
             href="/settings/integrations"
-            icon={<Plug size={20} weight="regular" />}
+            card="/settings/integrations"
             title={h.integrations.title}
             description={h.integrations.description}
             status={integrationsConfigured > 0 ? 'configured' : 'needs_setup'}
@@ -175,7 +162,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {canImport ? (
           <Card
             href="/settings/import"
-            icon={<UploadSimple size={20} weight="regular" />}
+            card="/settings/import"
             title={h.dataImport.title}
             description={h.dataImport.description}
             status="configured"
@@ -186,7 +173,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {isOwner ? (
           <Card
             href="/settings/roles"
-            icon={<UserGear size={20} weight="regular" />}
+            card="/settings/roles"
             title={t.permissions.title}
             description={t.permissions.description}
             status="configured"
@@ -197,7 +184,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {isOwner ? (
           <Card
             href="/billing"
-            icon={<CreditCard size={20} weight="regular" />}
+            card="/billing"
             title={h.billing.title}
             description={h.billing.description}
             status={
@@ -212,7 +199,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
 
         <Card
           href="/inventory/spot-prices"
-          icon={<Coins size={20} weight="regular" />}
+          card="/inventory/spot-prices"
           title={h.spotPrices.title}
           description={h.spotPrices.description}
           status="configured"
@@ -222,7 +209,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {view.modules.pawn && can('settings.loan_rates') ? (
           <Card
             href="/settings/loan-rates"
-            icon={<Percent size={20} weight="regular" />}
+            card="/settings/loan-rates"
             title={h.loanRates.title}
             description={h.loanRates.description}
             status="configured"
@@ -233,7 +220,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {can('settings.registers') ? (
           <Card
             href="/settings/registers"
-            icon={<CashRegister size={20} weight="regular" />}
+            card="/settings/registers"
             title={t.registers.settingsTitle}
             description={t.registers.settingsDescription}
             status="configured"
@@ -244,7 +231,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {view.modules.pawn && canSetTicketNumbers ? (
           <Card
             href="/settings/ticket-numbers"
-            icon={<Hash size={20} weight="regular" />}
+            card="/settings/ticket-numbers"
             title={h.ticketNumbers.title}
             description={h.ticketNumbers.description}
             status="configured"
@@ -255,7 +242,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {view.modules.pawn && can('settings.pawn_categories') ? (
           <Card
             href="/settings/pawn-categories"
-            icon={<Tag size={20} weight="regular" />}
+            card="/settings/pawn-categories"
             title={h.pawnCategories.title}
             description={h.pawnCategories.description}
             status="configured"
@@ -266,7 +253,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {view.modules.repair && can('settings.repair_stages') ? (
           <Card
             href="/settings/repair-stages"
-            icon={<ListChecks size={20} weight="regular" />}
+            card="/settings/repair-stages"
             title={t.settingsRepairStages.hubTitle}
             description={t.settingsRepairStages.hubDescription}
             status="configured"
@@ -277,7 +264,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {view.modules.repair && can('settings.custom_quotes') ? (
           <Card
             href="/settings/custom-quotes"
-            icon={<Sparkle size={20} weight="regular" />}
+            card="/settings/custom-quotes"
             title={t.settingsCustomQuotes.hubTitle}
             description={t.settingsCustomQuotes.hubDescription}
             status="configured"
@@ -288,7 +275,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {view.modules.retail && can('settings.view') ? (
           <Card
             href="/settings/store"
-            icon={<ShoppingBag size={20} weight="regular" />}
+            card="/settings/store"
             title={t.storeSettings.title}
             description={t.storeSettings.hubDescription}
             status="configured"
@@ -299,7 +286,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {view.modules.retail && canEditQuickSale ? (
           <Card
             href="/settings/quick-sale"
-            icon={<Lightning size={20} weight="regular" />}
+            card="/settings/quick-sale"
             title={t.quickSale.title}
             description={t.quickSale.hubDescription}
             status="configured"
@@ -310,7 +297,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {view.modules.retail && canEditSalesTax ? (
           <Card
             href="/settings/sales-tax"
-            icon={<Bank size={20} weight="regular" />}
+            card="/settings/sales-tax"
             title={t.salesTax.title}
             description={t.salesTax.hubDescription}
             status={view.salesTax.rate > 0 ? 'configured' : 'needs_setup'}
@@ -325,7 +312,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {view.modules.retail && canEditLayawayTerms ? (
           <Card
             href="/settings/layaway-terms"
-            icon={<CalendarCheck size={20} weight="regular" />}
+            card="/settings/layaway-terms"
             title={t.layawayTerms.title}
             description={t.layawayTerms.hubDescription}
             status="configured"
@@ -336,7 +323,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {can('settings.payment_types') ? (
           <Card
             href="/settings/payment-types"
-            icon={<Wallet size={20} weight="regular" />}
+            card="/settings/payment-types"
             title={t.paymentTypes.title}
             description={t.paymentTypes.hubDescription}
             status="configured"
@@ -347,7 +334,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {view.modules.retail && can('settings.card_reader') ? (
           <Card
             href="/settings/card-reader"
-            icon={<CreditCard size={20} weight="regular" />}
+            card="/settings/card-reader"
             title={t.cardReader.title}
             description={t.cardReader.hubDescription}
             status={view.cardReader ? 'configured' : 'needs_setup'}
@@ -362,7 +349,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {can('settings.tags') ? (
           <Card
             href="/settings/tags"
-            icon={<Barcode size={20} weight="regular" />}
+            card="/settings/tags"
             title={t.tags.settings.hubTitle}
             description={t.tags.settings.hubDescription}
             status="configured"
@@ -373,7 +360,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {isOwner ? (
           <Card
             href="/settings/general#void-reason"
-            icon={<Prohibit size={20} weight="regular" />}
+            card="/settings/general#void-reason"
             title={t.voidReason.title}
             description={t.voidReason.hubDescription}
             status="configured"
@@ -384,7 +371,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {isOwner ? (
           <Card
             href="/settings/general"
-            icon={<Buildings size={20} weight="regular" />}
+            card="/settings/general"
             title={h.tenantInfo.title}
             description={h.tenantInfo.description}
             status={tenantInfoStatus}
@@ -392,7 +379,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
           />
         ) : (
           <SectionCard
-            icon={<Buildings size={20} weight="regular" />}
+            card="/settings/general"
             title={h.tenantInfo.title}
             status={tenantInfoStatus}
             statusDetail={tenantInfoDetail}
@@ -412,7 +399,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {can('settings.compliance') ? (
           <Card
             href="/settings/compliance"
-            icon={<Scales size={20} weight="regular" />}
+            card="/settings/compliance"
             title={t.jurisdiction.settings.title}
             description={t.jurisdiction.settings.cardDescription}
             status={view.legalRules.jurisdictionName ? 'configured' : 'needs_setup'}
@@ -430,7 +417,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {isOwner && (
           <Card
             href="/settings/loyalty"
-            icon={<Trophy size={20} weight="regular" />}
+            card="/settings/loyalty"
             title={h.loyalty.title}
             description={h.loyalty.description}
             status={view.loyalty.enabled ? 'configured' : 'needs_setup'}
@@ -443,7 +430,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {isOwner && (
           <Card
             href="/settings/store-credit"
-            icon={<Wallet size={20} weight="regular" />}
+            card="/settings/store-credit"
             title={t.storeCredit.settings.title}
             description={t.storeCredit.settings.subtitle}
             status={view.storeCredit.enabled ? 'configured' : 'needs_setup'}
@@ -458,7 +445,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {isOwner ? (
           <Card
             href="/settings/data"
-            icon={<DownloadSimple size={20} weight="regular" />}
+            card="/settings/data"
             title={t.dataExport.title}
             description={t.dataExport.hubDescription}
             status="configured"
@@ -469,7 +456,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         {isOwner && (
           <Card
             href="/settings/consignment"
-            icon={<HandCoins size={20} weight="regular" />}
+            card="/settings/consignment"
             title={t.consignment.settings.title}
             description={t.consignment.settings.subtitle}
             status={view.consignment.enabled ? 'configured' : 'needs_setup'}
@@ -482,7 +469,7 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
         )}
 
         <SectionCard
-          icon={<Wrench size={20} weight="regular" />}
+          card="#modules"
           title={h.modules.title}
           status={enabledModules.length > 0 ? 'configured' : 'needs_setup'}
           statusDetail={h.modules.enabledCount
@@ -509,32 +496,37 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
           <p className="mt-2 text-[11px] text-muted">{h.modules.note}</p>
         </SectionCard>
       </section>
+      </HiddenCards.Provider>
     </div>
   )
 }
 
 function Card({
+  card,
   href,
-  icon,
   title,
   description,
   status,
   statusDetail,
 }: {
+  /** Its key in SETTINGS_CARDS (lib/settings/hub-cards). */
+  card: string
   href: string
-  icon: React.ReactNode
   title: string
   description: string
   status: CardStatus
   statusDetail: string
 }) {
+  if (useContext(HiddenCards).has(card)) return null
   return (
     <Link
       href={href}
       className="group flex flex-col rounded-xl border border-border bg-card p-4 transition hover:bg-background hover:text-foreground/30 hover:shadow-sm"
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-foreground">{icon}</span>
+        <span className="text-foreground">
+          <CardIcon card={card} />
+        </span>
         <StatusPill status={status} />
       </div>
       <h2 className="mt-3 flex items-center justify-between gap-1 text-sm font-semibold text-foreground">
@@ -554,22 +546,25 @@ function Card({
 }
 
 function SectionCard({
-  icon,
+  card,
   title,
   status,
   statusDetail,
   children,
 }: {
-  icon: React.ReactNode
+  card: string
   title: string
   status: CardStatus
   statusDetail: string
   children: React.ReactNode
 }) {
+  if (useContext(HiddenCards).has(card)) return null
   return (
     <article className="flex flex-col rounded-xl border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-foreground">{icon}</span>
+        <span className="text-foreground">
+          <CardIcon card={card} />
+        </span>
         <StatusPill status={status} />
       </div>
       <h2 className="mt-3 text-sm font-semibold text-foreground">{title}</h2>
@@ -577,6 +572,12 @@ function SectionCard({
       <div className="flex-1">{children}</div>
     </article>
   )
+}
+
+/** The card's icon, shared with Admin > Settings page cards. */
+function CardIcon({ card }: { card: string }) {
+  const I = SETTINGS_CARD_ICON[card] ?? Wrench
+  return <I size={20} weight="regular" />
 }
 
 function StatusPill({ status }: { status: CardStatus }) {

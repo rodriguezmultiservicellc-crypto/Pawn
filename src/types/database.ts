@@ -10167,6 +10167,7 @@ export type Database = {
           menu_hidden_links: string[]
           menu_layout: Json | null
           name: string
+          settings_hidden_cards: string[]
           updated_at: string
         }
         ComputedFields: never
@@ -10179,6 +10180,7 @@ export type Database = {
           menu_hidden_links?: string[]
           menu_layout?: Json | null
           name: string
+          settings_hidden_cards?: string[]
           updated_at?: string
         }
         Update: {
@@ -10190,6 +10192,7 @@ export type Database = {
           menu_hidden_links?: string[]
           menu_layout?: Json | null
           name?: string
+          settings_hidden_cards?: string[]
           updated_at?: string
         }
         Relationships: []
@@ -11531,6 +11534,7 @@ export type Database = {
           public_hours: Json | null
           public_landing_enabled: boolean
           public_slug: string | null
+          settings_hidden_cards: string[]
           share_market_data: boolean
           state: string | null
           store_type_id: string | null
@@ -11579,6 +11583,7 @@ export type Database = {
           public_hours?: Json | null
           public_landing_enabled?: boolean
           public_slug?: string | null
+          settings_hidden_cards?: string[]
           share_market_data?: boolean
           state?: string | null
           store_type_id?: string | null
@@ -11626,6 +11631,7 @@ export type Database = {
           public_hours?: Json | null
           public_landing_enabled?: boolean
           public_slug?: string | null
+          settings_hidden_cards?: string[]
           share_market_data?: boolean
           state?: string | null
           store_type_id?: string | null

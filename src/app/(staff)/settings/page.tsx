@@ -6,6 +6,7 @@ import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { deriveConnectStatus } from '@/lib/stripe/connect-status'
 import SettingsContent, { type SettingsHubView } from './content'
 import { canOpenSettings } from '@/lib/permissions/catalog'
+import { loadStoreMenu } from '@/lib/nav/store-menu-server'
 
 /**
  * Settings landing page. Hub of links to each settings subsection,
@@ -31,7 +32,7 @@ export default async function SettingsPage() {
     admin
       .from('tenants')
       .select(
-        'id, name, dba, address, city, state, zip, phone, email, has_pawn, has_repair, has_retail, tenant_type, parent_tenant_id',
+        'id, name, dba, address, city, state, zip, phone, email, has_pawn, has_repair, has_retail, tenant_type, parent_tenant_id, store_type_id, menu_hidden_links, menu_layout, settings_hidden_cards',
       )
       .eq('id', ctx.tenantId)
       .maybeSingle(),
@@ -72,6 +73,8 @@ export default async function SettingsPage() {
   const sub = subRes.data
 
   if (!tenant) redirect('/no-tenant')
+  // The cards the admin unticked for this store or its store type (0230).
+  const { hiddenCards } = await loadStoreMenu(tenant)
 
   // Roll up plan name when subscription exists.
   let planName: string | null = null
@@ -140,6 +143,7 @@ export default async function SettingsPage() {
     cardReader: settings?.stripe_terminal_reader_id
       ? { label: settings.stripe_terminal_reader_label }
       : null,
+    hiddenCards,
   }
 
   return <SettingsContent view={view} />

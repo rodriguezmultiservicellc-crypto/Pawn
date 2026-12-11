@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-10-report-button',
+    date: '2026-12-10',
+    en: {
+      title: 'Report a problem from any page',
+      body: 'The bug button at the top of every page takes a picture of the screen (it asks first; choose this tab and press Share) and opens Report a problem with the picture already attached and the page noted. Fill in what happened and press Send.',
+    },
+    es: {
+      title: 'Reportar un problema desde cualquier página',
+      body: 'El botón del insecto arriba en cada página toma una imagen de la pantalla (pregunta primero; elija esta pestaña y pulse Compartir) y abre Reportar un problema con la imagen ya adjunta y la página anotada. Escriba qué pasó y pulse Enviar.',
+    },
+  },
+  {
     id: '2026-12-10-help-updates',
     date: '2026-12-10',
     en: {

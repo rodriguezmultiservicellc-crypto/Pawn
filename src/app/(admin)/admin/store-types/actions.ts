@@ -8,6 +8,8 @@ import { cleanHiddenLinks } from '@/lib/nav/menu-links'
 import { cleanMenuLayout } from '@/lib/nav/menu-layout'
 import type { MenuSaveResult } from '@/components/admin/MenuEditor'
 import type { Json } from '@/types/database'
+import { cleanHiddenCards } from '@/lib/settings/hub-cards'
+import type { CardsSaveResult } from '@/components/admin/SettingsCardsEditor'
 
 /**
  * Store types (patches/0180, Admin > Store types). Platform data:
@@ -154,4 +156,53 @@ export async function saveStoreTypeMenuAction(id: string, hiddenLinks: unknown, 
   revalidatePath(`/admin/store-types/${id}`)
   revalidatePath('/', 'layout')
   return { ok: true, hidden, layout }
+}
+
+/** The Settings page cards every store of the type shows (patches/0230). */
+export async function saveStoreTypeSettingsCardsAction(id: string, hiddenCards: unknown): Promise<CardsSaveResult> {
+  const { admin, userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(id).success || !Array.isArray(hiddenCards)) return { ok: false, error: 'invalid' }
+  const hidden = cleanHiddenCards(hiddenCards)
+
+  const { data: before, error: readError } = await admin
+    .from('store_types')
+    .select('id, name, settings_hidden_cards')
+    .eq('id', id)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (readError) {
+    console.error('[admin.store-types] cards read failed', readError.message)
+    return { ok: false, error: 'failed' }
+  }
+  if (!before) return { ok: false, error: 'not_found' }
+
+  const { data: saved, error } = await admin
+    .from('store_types')
+    .update({ settings_hidden_cards: hidden })
+    .eq('id', id)
+    .select('id')
+  if (error || !saved?.length) {
+    console.error('[admin.store-types] cards save failed', error?.message ?? 'no row changed')
+    return { ok: false, error: 'failed' }
+  }
+
+  const { data: stores } = await admin.from('tenants').select('id').eq('store_type_id', id)
+  await Promise.all(
+    (stores ?? []).map((s) =>
+      logAudit({
+        tenantId: s.id,
+        userId,
+        action: 'update',
+        tableName: 'store_types',
+        recordId: id,
+        changes: {
+          store_type: before.name,
+          settings_hidden_cards: { from: before.settings_hidden_cards ?? [], to: hidden },
+        },
+      }),
+    ),
+  )
+  revalidatePath(`/admin/store-types/${id}`)
+  revalidatePath('/settings')
+  return { ok: true, hidden }
 }

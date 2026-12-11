@@ -9,7 +9,8 @@ import { MenuEditor } from '@/components/admin/MenuEditor'
 import type { MenuLayout } from '@/lib/nav/menu-layout'
 import { PERMISSION_KEYS } from '@/lib/permissions/catalog'
 import type { TenantType } from '@/types/database-aliases'
-import { saveTenantMenuAction, setTenantStoreTypeAction } from './actions'
+import { SettingsCardsEditor } from '@/components/admin/SettingsCardsEditor'
+import { saveTenantMenuAction, saveTenantSettingsCardsAction, setTenantStoreTypeAction } from './actions'
 
 type Modules = { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean }
 
@@ -28,6 +29,7 @@ export default function TenantMenuContent({
   storeType,
   hidden,
   layout,
+  hiddenCards,
 }: {
   tenantId: string
   tenantName: string
@@ -38,6 +40,8 @@ export default function TenantMenuContent({
   storeType: { id: string; name: string } | null
   hidden: string[]
   layout: MenuLayout
+  /** The Settings page cards it shows today: its type's, or its own (0230). */
+  hiddenCards: string[]
 }) {
   const { t } = useI18n()
   const tm = t.admin.tenants.menuPage
@@ -135,6 +139,24 @@ export default function TenantMenuContent({
           onSave={(h, l) => saveTenantMenuAction(tenantId, h, l)}
         />
       )}
+
+      {/* Which cards the store's Settings page shows (patches/0230). */}
+      <div className="border-t border-border pt-6">
+        {storeType ? (
+          <SettingsCardsEditor
+            key={`${tenantId}-type-${storeType.id}`}
+            initialHidden={hiddenCards}
+            intro={tm.cards.typeFollows.replace('{type}', storeType.name)}
+          />
+        ) : (
+          <SettingsCardsEditor
+            key={`${tenantId}-own`}
+            initialHidden={hiddenCards}
+            intro={tm.cards.intro}
+            onSave={(h) => saveTenantSettingsCardsAction(tenantId, h)}
+          />
+        )}
+      </div>
     </div>
   )
 }
