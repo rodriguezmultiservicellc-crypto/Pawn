@@ -9,12 +9,13 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { runSunbizSync } from '@/lib/sunbiz/sync'
+import { withCronLog } from '@/lib/cron/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
-export async function GET(req: NextRequest) {
+async function handle(req: NextRequest) {
   const auth = req.headers.get('authorization')
   const expected = process.env.CRON_SECRET
   if (!auth || !expected || auth !== `Bearer ${expected}`) {
@@ -23,3 +24,6 @@ export async function GET(req: NextRequest) {
   const result = await runSunbizSync({ maxFiles: 10, budgetMs: 240_000 })
   return NextResponse.json(result, { status: result.ok ? 200 : 500 })
 }
+
+// Every run is logged for Admin > System health (patches/0234).
+export const GET = withCronLog('sunbiz-sync', handle)

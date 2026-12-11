@@ -31,11 +31,12 @@ import {
   type RefreshSummary,
 } from '@/lib/spot-prices/refresh'
 import { clearSpotPriceCache } from '@/lib/spot-prices/lookup'
+import { withCronLog } from '@/lib/cron/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-export async function GET(req: NextRequest) {
+async function handle(req: NextRequest) {
   if (!authorizeCron(req)) {
     return new NextResponse('unauthorized', { status: 401 })
   }
@@ -93,3 +94,6 @@ async function logCronAudit(summary: RefreshSummary): Promise<void> {
     console.error('[cron:spot-prices] audit unexpected error', err)
   }
 }
+
+// Every run is logged for Admin > System health (patches/0234).
+export const GET = withCronLog('refresh-spot-prices', handle)

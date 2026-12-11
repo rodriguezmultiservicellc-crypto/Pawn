@@ -1,0 +1,242 @@
+import 'server-only'
+
+import { createAdminClient } from '@/lib/supabase/admin'
+import { sendOperatorEmail } from '@/lib/email/platform'
+import { getPlatformContact } from '@/lib/platform/contact-server'
+import { appBaseUrl } from '@/lib/store/orders'
+import { CRON_JOBS, jobState, type JobState } from './jobs'
+
+/**
+ * Admin > System health (patches/0234): the checks, run live by the page and
+ * once a day by /api/cron/health-check (which keeps them in health_runs and
+ * emails Sol Pawn's contact when one is critical). Service role: call only
+ * after requireSuperAdmin() or the cron secret. A check that cannot read its
+ * table says so (`unknown`) — it never reports "ok" on a failed read.
+ */
+
+export type CheckStatus = 'ok' | 'warning' | 'critical' | 'unknown'
+export type CheckKey =
+  | 'database'
+  | 'email_setup'
+  | 'email_failed'
+  | 'text_failed'
+  | 'jobs'
+  | 'card_refunds'
+  | 'reader_charges'
+  | 'leadsonline'
+  | 'data_exports'
+  | 'urgent_tickets'
+  | 'hosting'
+
+export type HealthCheck = { key: CheckKey; status: CheckStatus; count?: number; ms?: number; detail?: string }
+
+export type JobRow = {
+  job: string
+  state: JobState
+  lastOkAt: string | null
+  lastRunAt: string | null
+  lastError: string | null
+  runs24h: number
+  fails24h: number
+}
+
+const DAY = 24 * 3_600_000
+
+export async function runHealthChecks(): Promise<{ checks: HealthCheck[]; jobs: JobRow[] }> {
+  const admin = createAdminClient()
+  const now = Date.now()
+  const since24 = new Date(now - DAY).toISOString()
+  const since3d = new Date(now - 3 * DAY).toISOString()
+  const since7d = new Date(now - 7 * DAY).toISOString()
+  const since30d = new Date(now - 30 * DAY).toISOString()
+
+  const count = async (
+    run: () => PromiseLike<{ count: number | null; error: { message: string } | null }>,
+  ): Promise<number | null> => {
+    const { count: n, error } = await run()
+    if (error) {
+      console.error('[health] count', error.message)
+      return null
+    }
+    return n ?? 0
+  }
+  const byCount = (key: CheckKey, n: number | null, warnAt: number, critAt: number | null): HealthCheck =>
+    n === null
+      ? { key, status: 'unknown' }
+      : { key, count: n, status: critAt !== null && n >= critAt ? 'critical' : n >= warnAt ? 'warning' : 'ok' }
+
+  // Database: answers, and how fast.
+  const t0 = Date.now()
+  const db = await admin.from('tenants').select('id', { count: 'exact', head: true })
+  const database: HealthCheck = db.error
+    ? { key: 'database', status: 'critical', detail: db.error.message }
+    : { key: 'database', status: Date.now() - t0 > 1500 ? 'warning' : 'ok', ms: Date.now() - t0 }
+
+  // Names of what is missing (never the values).
+  const missing = [
+    process.env.RESEND_API_KEY ? null : 'RESEND_API_KEY',
+    process.env.RESEND_PLATFORM_FROM_EMAIL || process.env.RESEND_FROM_EMAIL ? null : 'RESEND_PLATFORM_FROM_EMAIL',
+  ].filter((x): x is string => !!x)
+  const emailSetup: HealthCheck = missing.length
+    ? { key: 'email_setup', status: 'critical', detail: missing.join(', ') }
+    : { key: 'email_setup', status: 'ok' }
+
+  const [emailFailed, textFailed, refunds, charges, leads, exportsFailed, urgent] = await Promise.all([
+    count(() =>
+      admin.from('message_log').select('id', { count: 'exact', head: true }).eq('channel', 'email').eq('status', 'failed').gte('created_at', since24),
+    ),
+    count(() =>
+      admin.from('message_log').select('id', { count: 'exact', head: true }).in('channel', ['sms', 'whatsapp']).eq('status', 'failed').gte('created_at', since24),
+    ),
+    // A card part of a return Stripe did not refund: a customer is owed money.
+    count(() =>
+      admin.from('return_card_refunds').select('id', { count: 'exact', head: true }).eq('status', 'failed').gte('created_at', since30d),
+    ),
+    // A reader charge that took the card but booked nothing (rule 55).
+    count(() =>
+      admin.from('reader_charges').select('id', { count: 'exact', head: true }).eq('status', 'not_booked').gte('created_at', since30d),
+    ),
+    count(() =>
+      admin.from('leadsonline_submissions').select('id', { count: 'exact', head: true }).eq('ok', false).eq('environment', 'production').gte('created_at', since3d),
+    ),
+    count(() =>
+      admin.from('data_export_jobs').select('id', { count: 'exact', head: true }).eq('status', 'failed').gte('requested_at', since7d),
+    ),
+    count(() =>
+      admin.from('support_tickets').select('id', { count: 'exact', head: true }).eq('severity', 'high').in('status', ['open', 'in_progress']),
+    ),
+  ])
+
+  const jobs = await jobRows(now)
+  const late = jobs.filter((j) => j.state === 'late').length
+  const failing = jobs.filter((j) => j.state === 'failing').length
+  const jobsCheck: HealthCheck = {
+    key: 'jobs',
+    status: late > 0 ? 'critical' : failing > 0 ? 'warning' : 'ok',
+    count: late + failing,
+  }
+
+  return {
+    checks: [
+      database,
+      emailSetup,
+      byCount('email_failed', emailFailed, 1, 10),
+      byCount('text_failed', textFailed, 1, 10),
+      jobsCheck,
+      byCount('card_refunds', refunds, 1, 1),
+      byCount('reader_charges', charges, 1, null),
+      byCount('leadsonline', leads, 1, 5),
+      byCount('data_exports', exportsFailed, 1, null),
+      byCount('urgent_tickets', urgent, 1, null),
+      await hostingCheck(),
+    ],
+    jobs,
+  }
+}
+
+/** Each job's last success / last run in the log (kept 14 days). */
+async function jobRows(now: number): Promise<JobRow[]> {
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('cron_runs')
+    .select('job, started_at, ok, error')
+    .gte('started_at', new Date(now - 14 * DAY).toISOString())
+    .order('started_at', { ascending: false })
+    .limit(20000)
+  if (error) console.error('[health] cron_runs', error.message)
+  const runs = data ?? []
+  // When logging began (the oldest row kept, else now): a job is only "late"
+  // once it has had a full gap to run since then.
+  const since = runs.length ? Date.parse(runs[runs.length - 1].started_at) : now
+  return Object.keys(CRON_JOBS).map((job) => {
+    const mine = runs.filter((r) => r.job === job)
+    const lastOk = mine.find((r) => r.ok === true) ?? null
+    const lastDone = mine.find((r) => r.ok !== null) ?? null
+    const day = mine.filter((r) => Date.parse(r.started_at) >= now - DAY)
+    return {
+      job,
+      state: jobState(job, lastOk ? Date.parse(lastOk.started_at) : null, lastDone ? lastDone.ok : null, now, since),
+      lastOkAt: lastOk?.started_at ?? null,
+      lastRunAt: mine[0]?.started_at ?? null,
+      lastError: lastDone && lastDone.ok === false ? lastDone.error : null,
+      runs24h: day.length,
+      fails24h: day.filter((r) => r.ok === false).length,
+    }
+  })
+}
+
+/**
+ * Vercel's latest production deploy, when VERCEL_API_TOKEN (read-only),
+ * VERCEL_PROJECT_ID and VERCEL_TEAM_ID are set; else "unknown" (not set up).
+ */
+async function hostingCheck(): Promise<HealthCheck> {
+  const token = process.env.VERCEL_API_TOKEN
+  const project = process.env.VERCEL_PROJECT_ID
+  const team = process.env.VERCEL_TEAM_ID
+  if (!token || !project || !team) return { key: 'hosting', status: 'unknown', detail: 'not_set_up' }
+  try {
+    const res = await fetch(
+      `https://api.vercel.com/v6/deployments?projectId=${encodeURIComponent(project)}&teamId=${encodeURIComponent(team)}&target=production&limit=10`,
+      { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(8000) },
+    )
+    if (!res.ok) return { key: 'hosting', status: 'unknown', detail: `HTTP ${res.status}` }
+    const body = (await res.json()) as { deployments?: Array<{ state?: string; readyState?: string }> }
+    const list = body.deployments ?? []
+    const state = list[0]?.readyState ?? list[0]?.state ?? 'UNKNOWN'
+    const failed = list.filter((d) => (d.readyState ?? d.state) === 'ERROR').length
+    return {
+      key: 'hosting',
+      status: state === 'READY' ? (failed > 0 ? 'warning' : 'ok') : state === 'ERROR' ? 'critical' : 'warning',
+      count: failed,
+      detail: state,
+    }
+  } catch (err) {
+    return { key: 'hosting', status: 'unknown', detail: err instanceof Error ? err.message : 'error' }
+  }
+}
+
+/**
+ * One checkup kept in health_runs; Sol Pawn's contact is emailed when a check
+ * is critical (cron only). Old cron_runs rows (> 14 days) are removed here.
+ */
+export async function recordHealthRun(source: 'cron' | 'manual'): Promise<{ critical: number; warning: number }> {
+  const admin = createAdminClient()
+  const { checks, jobs } = await runHealthChecks()
+  const critical = checks.filter((c) => c.status === 'critical').length
+  const warning = checks.filter((c) => c.status === 'warning').length
+
+  let alerted = false
+  if (source === 'cron' && critical > 0) {
+    try {
+      const contact = await getPlatformContact()
+      if (contact.email) {
+        const bad = checks.filter((c) => c.status === 'critical').map((c) => c.key)
+        const lateJobs = jobs.filter((j) => j.state === 'late').map((j) => j.job)
+        const url = `${appBaseUrl()}/admin/health`
+        const lines = [...bad.map((k) => `• ${k}`), ...(lateJobs.length ? [`Late jobs: ${lateJobs.join(', ')}`] : [])]
+        const r = await sendOperatorEmail({
+          to: contact.email,
+          subject: `[Sol Pawn health] ${critical} critical`,
+          html: `<p><strong>Sol Pawn daily checkup: ${critical} critical, ${warning} warning.</strong></p><p>${lines.join('<br>')}</p><p><a href="${url}">${url}</a></p>`,
+          text: `Sol Pawn daily checkup: ${critical} critical, ${warning} warning.\n\n${lines.join('\n')}\n\n${url}`,
+        })
+        alerted = r.ok
+      }
+    } catch (err) {
+      console.error('[health] alert', err)
+    }
+  }
+
+  const { error } = await admin.from('health_runs').insert({
+    source,
+    critical,
+    warning,
+    results: JSON.parse(JSON.stringify({ checks, jobs })),
+    alerted,
+  })
+  if (error) console.error('[health] record', error.message)
+  const cut = new Date(Date.now() - 14 * DAY).toISOString()
+  const pruned = await admin.from('cron_runs').delete().lt('started_at', cut)
+  if (pruned.error) console.error('[health] prune', pruned.error.message)
+  return { critical, warning }
+}

@@ -19,13 +19,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { embedPendingMarketData } from '@/lib/market-data/embed'
+import { withCronLog } from '@/lib/cron/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 /** The embed loop stops itself at ~45 s. */
 export const maxDuration = 60
 
-export async function GET(req: NextRequest) {
+async function handle(req: NextRequest) {
   if (!authorizeCron(req)) {
     return new NextResponse('unauthorized', { status: 401 })
   }
@@ -77,3 +78,6 @@ async function logCronAudit(summary: {
     console.error('[cron:embed-market-data] audit unexpected error', err)
   }
 }
+
+// Every run is logged for Admin > System health (patches/0234).
+export const GET = withCronLog('embed-market-data', handle)

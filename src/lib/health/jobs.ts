@@ -1,0 +1,73 @@
+/**
+ * The scheduled jobs and how long each may go without a successful run before
+ * Admin > System health calls it late (patches/0234). Pure.
+ *
+ * The keys are the route folder names under src/app/api/cron (the name
+ * withCronLog writes) and MUST match vercel.json — jobs.test.ts fails when a
+ * job is added there and not here, or the other way round. `maxGapHours` is
+ * the schedule's own gap plus slack; a job that only runs on weekdays
+ * (`weekdays`) is never late across a weekend.
+ */
+export const CRON_JOBS: Record<string, { maxGapHours: number; weekdays?: true }> = {
+  'refresh-spot-prices': { maxGapHours: 2 },
+  'refresh-ofac': { maxGapHours: 26 },
+  'maturity-reminders': { maxGapHours: 26 },
+  'layaway-reminders': { maxGapHours: 26 },
+  'repair-ready-reminders': { maxGapHours: 26 },
+  'lifecycle-messages': { maxGapHours: 26 },
+  'release-buy-holds': { maxGapHours: 26 },
+  'release-online-orders': { maxGapHours: 1 },
+  'leadsonline-export': { maxGapHours: 26 },
+  'purge-customer-files': { maxGapHours: 26 },
+  'leadsonline-send-tickets': { maxGapHours: 26 },
+  'leadsonline-no-transactions': { maxGapHours: 26 },
+  'ebay-sync': { maxGapHours: 2, weekdays: true },
+  'refresh-google-reviews': { maxGapHours: 7 },
+  'send-email-campaigns': { maxGapHours: 1 },
+  'embed-market-data': { maxGapHours: 1 },
+  'sunbiz-sync': { maxGapHours: 26 },
+  'sync-laser-orders': { maxGapHours: 1 },
+  'data-exports': { maxGapHours: 1 },
+  'return-card-refunds': { maxGapHours: 2 },
+  'health-check': { maxGapHours: 26 },
+}
+
+export type JobState = 'ok' | 'late' | 'failing' | 'not_seen'
+
+/**
+ * A job's state from its last successful run and its last run (ms since
+ * epoch, null = none since logging began at `since`):
+ *   late     — no success for longer than its gap (weekday jobs: weekdays only)
+ *   failing  — its LAST run failed (it may still be within its gap)
+ *   not_seen — no run at all yet, and logging began less than a gap ago
+ */
+export function jobState(
+  job: string,
+  lastOkMs: number | null,
+  lastRunOk: boolean | null,
+  nowMs: number,
+  sinceMs: number,
+): JobState {
+  const def = CRON_JOBS[job]
+  if (!def) return 'ok'
+  const gapMs = def.maxGapHours * 3_600_000
+  const from = lastOkMs ?? sinceMs
+  const waited = def.weekdays ? weekdayMs(from, nowMs) : nowMs - from
+  if (waited > gapMs) return lastOkMs === null && nowMs - sinceMs <= gapMs ? 'not_seen' : 'late'
+  if (lastRunOk === false) return 'failing'
+  return lastOkMs === null ? 'not_seen' : 'ok'
+}
+
+/** Milliseconds between two instants that fall on Monday–Friday (UTC). */
+function weekdayMs(from: number, to: number): number {
+  let total = 0
+  let t = from
+  while (t < to) {
+    const d = new Date(t)
+    const next = Math.min(to, Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1))
+    const day = d.getUTCDay()
+    if (day !== 0 && day !== 6) total += next - t
+    t = next
+  }
+  return total
+}

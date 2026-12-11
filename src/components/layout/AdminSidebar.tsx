@@ -21,6 +21,7 @@ import {
   Lifebuoy,
   SignIn,
   VideoCamera,
+  Heartbeat,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 
@@ -76,6 +77,7 @@ export function AdminSidebar() {
     {
       label: n.platform,
       items: [
+        { href: '/admin/health', label: n.health, icon: Heartbeat },
         { href: '/admin/login-history', label: n.loginHistory, icon: SignIn },
         { href: '/admin/settings', label: n.settings, icon: Gear },
       ],

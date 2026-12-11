@@ -2106,6 +2106,40 @@ export type Database = {
           },
         ]
       }
+      cron_runs: {
+        Row: {
+          duration_ms: number | null
+          error: string | null
+          finished_at: string | null
+          http_status: number | null
+          id: string
+          job: string
+          ok: boolean | null
+          started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          duration_ms?: number | null
+          error?: string | null
+          finished_at?: string | null
+          http_status?: number | null
+          id?: string
+          job: string
+          ok?: boolean | null
+          started_at?: string
+        }
+        Update: {
+          duration_ms?: number | null
+          error?: string | null
+          finished_at?: string | null
+          http_status?: number | null
+          id?: string
+          job?: string
+          ok?: boolean | null
+          started_at?: string
+        }
+        Relationships: []
+      }
       custom_quote_lines: {
         Row: {
           cost_total: number
@@ -3938,6 +3972,37 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      health_runs: {
+        Row: {
+          alerted: boolean
+          critical: number
+          id: string
+          ran_at: string
+          results: NonNullable<Json>
+          source: string
+          warning: number
+        }
+        ComputedFields: never
+        Insert: {
+          alerted?: boolean
+          critical?: number
+          id?: string
+          ran_at?: string
+          results: NonNullable<Json>
+          source: string
+          warning?: number
+        }
+        Update: {
+          alerted?: boolean
+          critical?: number
+          id?: string
+          ran_at?: string
+          results?: NonNullable<Json>
+          source?: string
+          warning?: number
+        }
+        Relationships: []
       }
       inventory_item_photos: {
         Row: {

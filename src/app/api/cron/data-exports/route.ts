@@ -9,12 +9,13 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { runDueExports } from '@/lib/data-export/server'
+import { withCronLog } from '@/lib/cron/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
-export async function GET(req: NextRequest) {
+async function handle(req: NextRequest) {
   const expected = process.env.CRON_SECRET
   if (!expected || req.headers.get('authorization') !== `Bearer ${expected}`) {
     return new NextResponse('unauthorized', { status: 401 })
@@ -22,3 +23,6 @@ export async function GET(req: NextRequest) {
   const summary = await runDueExports()
   return NextResponse.json(summary)
 }
+
+// Every run is logged for Admin > System health (patches/0234).
+export const GET = withCronLog('data-exports', handle)

@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-945.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-946.
   Context budget: high (start fresh).
   Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug; then the repair phone (0226, rule 64), quick-intake keypad, envelope numbers continue (0227), move a repair photo to another item (62a7a9c).
 
@@ -1918,6 +1918,16 @@ sessions are there.)
        /help/videos with topic buttons, menu link "How-to videos", tab on
        Help. Smoke "help videos", "admin tutorials", SMOKE_TUTORIAL=1 round
        trip (adds, plays, removes). No videos yet: Eddy adds them.
+
+  946. ADMIN > SYSTEM HEALTH + EVERY CRON RUN LOGGED (patches/0234 APPLIED, rule 66)
+       Eddy: Luna Azul's /admin/health "create your version". All 20 cron
+       routes wrapped by withCronLog (cron_runs); new daily health-check job
+       (vercel.json, 9:30 UTC) keeps health_runs + emails Sol Pawn's contact
+       on critical (sendOperatorEmail, shares the Resend call with
+       sendPlatformEmail). 11 checks live on the page, job table, history,
+       "Run a checkup now". Vercel hosting check needs VERCEL_API_TOKEN /
+       VERCEL_PROJECT_ID / VERCEL_TEAM_ID on Vercel (not set). Local run: 12
+       failed emails in 24 h = tonight's local test emails (no key here).
 
 ================================================================================
 PENDING — NEXT UP

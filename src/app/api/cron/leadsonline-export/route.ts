@@ -37,6 +37,7 @@ import { dispatch, storeFromTenant } from '@/lib/compliance/police-report'
 import { planPoliceExport } from '@/lib/compliance/police-report/void-plan'
 import type { LeadsOnlineTicket } from '@/lib/compliance/police-report/formats/fl-leadsonline-xml'
 import type { PoliceReportFormat } from '@/types/database-aliases'
+import { withCronLog } from '@/lib/cron/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -57,7 +58,7 @@ type TenantRow = {
   police_report_format: string | null
 }
 
-export async function GET(req: NextRequest) {
+async function handle(req: NextRequest) {
   if (!authorizeCron(req)) {
     return new NextResponse('unauthorized', { status: 401 })
   }
@@ -219,3 +220,6 @@ function authorizeCron(req: NextRequest): boolean {
   if (!auth || !expected) return false
   return auth === `Bearer ${expected}`
 }
+
+// Every run is logged for Admin > System health (patches/0234).
+export const GET = withCronLog('leadsonline-export', handle)

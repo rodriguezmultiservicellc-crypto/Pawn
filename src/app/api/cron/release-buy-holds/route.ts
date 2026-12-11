@@ -45,6 +45,7 @@ import { authorizeCron } from '@/lib/cron/auth'
 import { todayDateString } from '@/lib/pawn/math'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { chunks } from '@/lib/reports/all-rows'
+import { withCronLog } from '@/lib/cron/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -56,7 +57,7 @@ type ReleasedRow = {
   hold_until: string | null
 }
 
-export async function GET(req: NextRequest) {
+async function handle(req: NextRequest) {
   if (!authorizeCron(req)) {
     return new NextResponse('unauthorized', { status: 401 })
   }
@@ -184,3 +185,5 @@ export async function GET(req: NextRequest) {
   })
 }
 
+// Every run is logged for Admin > System health (patches/0234).
+export const GET = withCronLog('release-buy-holds', handle)

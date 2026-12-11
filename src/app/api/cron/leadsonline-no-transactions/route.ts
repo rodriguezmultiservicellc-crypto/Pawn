@@ -14,12 +14,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { sendNoTransactionDays } from '@/lib/leadsonline/no-transaction-days'
+import { withCronLog } from '@/lib/cron/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
-export async function GET(req: NextRequest) {
+async function handle(req: NextRequest) {
   const auth = req.headers.get('authorization')
   const expected = process.env.CRON_SECRET
   if (!auth || !expected || auth !== `Bearer ${expected}`) {
@@ -62,3 +63,6 @@ export async function GET(req: NextRequest) {
   }
   return NextResponse.json({ ok: true, tenants: summary })
 }
+
+// Every run is logged for Admin > System health (patches/0234).
+export const GET = withCronLog('leadsonline-no-transactions', handle)

@@ -17,11 +17,12 @@ import { dispatchMessage } from '@/lib/comms/dispatch'
 import { trackingUrl } from '@/lib/repair/stages'
 import type { MessageKind } from '@/types/database-aliases'
 import { COUNTED_STATUSES, nextPickupMessage } from '@/lib/repair/pickup-reminders'
+import { withCronLog } from '@/lib/cron/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-export async function GET(req: NextRequest) {
+async function handle(req: NextRequest) {
   if (!authorizeCron(req)) return new NextResponse('unauthorized', { status: 401 })
 
   const admin = createAdminClient()
@@ -162,3 +163,6 @@ function formatUsd(n: number): string {
     maximumFractionDigits: 2,
   }).format(n)
 }
+
+// Every run is logged for Admin > System health (patches/0234).
+export const GET = withCronLog('repair-ready-reminders', handle)

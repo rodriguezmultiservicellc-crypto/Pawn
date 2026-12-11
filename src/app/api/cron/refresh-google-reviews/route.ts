@@ -43,6 +43,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { refreshReviews } from '@/lib/google-reviews/cache'
+import { withCronLog } from '@/lib/cron/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -55,7 +56,7 @@ type RefreshOutcome = {
   error?: string
 }
 
-export async function GET(req: NextRequest) {
+async function handle(req: NextRequest) {
   if (!authorizeCron(req)) {
     return new NextResponse('unauthorized', { status: 401 })
   }
@@ -219,3 +220,6 @@ function authorizeCron(req: NextRequest): boolean {
   if (!expected) return false
   return auth === `Bearer ${expected}`
 }
+
+// Every run is logged for Admin > System health (patches/0234).
+export const GET = withCronLog('refresh-google-reviews', handle)

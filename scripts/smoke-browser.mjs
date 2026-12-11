@@ -556,6 +556,17 @@ const ROUTES = [
     for (const r of await page.locator('main a[href^="/help/tickets/"]').allInnerTexts()) console.log('   report:', r.replace(/\s+/g, ' '))
   }],
   ['admin tickets', '/admin/tickets'],
+  // Admin > System health (patches/0234): the checks show; "Run a checkup
+  // now" saves one checkup row (no email).
+  ['admin health', '/admin/health', async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const cards = await page.locator('main section article').count()
+    console.log('   checks:', cards, '| jobs:', await page.locator('main table').first().locator('tbody tr').count())
+    if (cards < 10) fail('the checks are missing')
+    await page.locator('main button', { hasText: T('Run a checkup now') }).click()
+    await page.locator('main [role=status]', { hasText: /Saved:|Guardado:/ }).waitFor({ timeout: 60000 })
+    console.log('   ' + (await page.locator('main [role=status]').first().innerText()).replace(/s+/g, ' '))
+  }],
   // How-to videos (patches/0233). Read-only.
   ['help videos', '/help/videos'],
   ['admin tutorials', '/admin/tutorials'],

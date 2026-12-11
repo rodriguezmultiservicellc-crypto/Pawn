@@ -1854,6 +1854,27 @@ Never kill node processes by image name — always by PID.
       the topic list is `TUTORIAL_TOPICS` (src/lib/help/tutorials.ts) AND a
       CHECK in 0233. RLS on, NO policy.
 
+66. **Every scheduled job is logged; System health reads the log**
+    (patches/0234; Eddy, 2026-12-10, "create your version" of Luna Azul's
+    /admin/health). Each `src/app/api/cron/<job>/route.ts` exports
+    `export const GET = withCronLog('<job>', handle)` (`src/lib/cron/log.ts`):
+    a call with the cron secret is a `cron_runs` row (when, how long, HTTP
+    status, short error); without it 401, never logged; a logging failure never
+    breaks the job. **A new job: its folder, its vercel.json line, the
+    withCronLog wrapper and a `CRON_JOBS` entry (`src/lib/health/jobs.ts`, how
+    long it may go without a success) — jobs.test.ts fails otherwise.**
+    - Admin > System health (`/admin/health`, superadmin): the checks in
+      `src/lib/health/checks-server.ts` run live (database, email setup,
+      failed emails / texts 24 h, late or failing jobs, failed return card
+      refunds, reader charges not booked, LeadsOnline refusals, failed data
+      exports, urgent tickets, Vercel if VERCEL_API_TOKEN / _PROJECT_ID /
+      _TEAM_ID are set). A failed read is "unknown", never "ok".
+    - `/api/cron/health-check` (9:30 UTC) keeps each checkup in `health_runs`
+      and emails Sol Pawn's contact when one is critical through
+      `sendOperatorEmail` (an email to the operator about no store: NOT in
+      message_log, which is per store); it removes cron_runs older than 14
+      days. Both tables: no tenant_id, RLS on, NO policy.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

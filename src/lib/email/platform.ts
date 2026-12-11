@@ -122,53 +122,13 @@ export async function sendPlatformEmail(
     }
   }
 
-  const fromHeader = creds.fromName
-    ? `${creds.fromName} <${creds.fromEmail}>`
-    : creds.fromEmail
-
-  let providerId: string | null = null
-  let providerError: string | null = null
-
-  try {
-    const res = await fetch(`${RESEND_API_BASE}/emails`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${creds.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: fromHeader,
-        to: [args.to],
-        subject: args.subject,
-        html: args.html,
-        text: args.text,
-      }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-
-    const json = (await res.json().catch(() => null)) as
-      | { id?: string; message?: string }
-      | null
-
-    if (res.status === 429) {
-      await markFailed(logRow.id, json?.message ?? 'rate limited')
-      return {
-        ok: false,
-        messageLogId: logRow.id,
-        reason: 'rate_limited',
-        error: json?.message ?? 'rate limited',
-      }
-    }
-    if (!res.ok) {
-      providerError = json?.message ?? `Resend HTTP ${res.status}`
-    } else if (json?.id) {
-      providerId = json.id
-    } else {
-      providerError = 'Resend response missing email ID'
-    }
-  } catch (err) {
-    providerError = err instanceof Error ? err.message : 'fetch_failed'
+  const sent = await postResend(creds, args)
+  if (sent.rateLimited) {
+    await markFailed(logRow.id, sent.error)
+    return { ok: false, messageLogId: logRow.id, reason: 'rate_limited', error: sent.error }
   }
+  const providerId = sent.id
+  const providerError = sent.error
 
   if (providerId) {
     await markSent(logRow.id, providerId)
@@ -182,6 +142,48 @@ export async function sendPlatformEmail(
     reason: 'provider_error',
     error: providerError,
   }
+}
+
+/** The one Resend call (from the platform account), for both senders below. */
+async function postResend(
+  creds: { apiKey: string | null; fromEmail: string | null; fromName: string | null },
+  msg: { to: string; subject: string; html: string; text: string },
+): Promise<{ id: string | null; error: string | null; rateLimited: boolean }> {
+  const fromHeader = creds.fromName ? `${creds.fromName} <${creds.fromEmail}>` : (creds.fromEmail ?? '')
+  try {
+    const res = await fetch(`${RESEND_API_BASE}/emails`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${creds.apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: fromHeader, to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    })
+    const json = (await res.json().catch(() => null)) as { id?: string; message?: string } | null
+    if (res.status === 429) return { id: null, error: json?.message ?? 'rate limited', rateLimited: true }
+    if (!res.ok) return { id: null, error: json?.message ?? `Resend HTTP ${res.status}`, rateLimited: false }
+    if (json?.id) return { id: json.id, error: null, rateLimited: false }
+    return { id: null, error: 'Resend response missing email ID', rateLimited: false }
+  } catch (err) {
+    return { id: null, error: err instanceof Error ? err.message : 'fetch_failed', rateLimited: false }
+  }
+}
+
+/**
+ * An email to Sol Pawn ITSELF (the operator), about no store — the daily
+ * health alert (patches/0234). Not in message_log (that log is per store);
+ * the caller records the outcome (health_runs.alerted).
+ */
+export async function sendOperatorEmail(msg: {
+  to: string
+  subject: string
+  html: string
+  text: string
+}): Promise<{ ok: boolean; error: string | null }> {
+  if (process.env.NODE_ENV === 'test') return { ok: false, error: 'skipped_test' }
+  const creds = platformResendCreds()
+  if (!creds.apiKey) return { ok: false, error: 'RESEND_API_KEY missing' }
+  if (!creds.fromEmail) return { ok: false, error: 'RESEND_PLATFORM_FROM_EMAIL missing' }
+  const sent = await postResend(creds, msg)
+  return { ok: !!sent.id, error: sent.error }
 }
 
 async function markSent(logId: string, providerId: string) {

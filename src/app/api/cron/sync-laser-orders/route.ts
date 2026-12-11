@@ -16,6 +16,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getTenantSecret } from '@/lib/secrets/vault'
 import { OPEN_LASER_STATUSES } from '@/lib/orocut/status'
 import { LASER_ORDER_SYNC_COLUMNS, syncLaserOrder, type LaserOrderSyncRow } from '@/lib/orocut/sync'
+import { withCronLog } from '@/lib/cron/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -23,7 +24,7 @@ export const dynamic = 'force-dynamic'
 const STALE_MS = 4 * 60 * 1000
 const MAX_PER_RUN = 100
 
-export async function GET(req: NextRequest) {
+async function handle(req: NextRequest) {
   if (!authorizeCron(req)) {
     return new NextResponse('unauthorized', { status: 401 })
   }
@@ -72,3 +73,6 @@ function authorizeCron(req: NextRequest): boolean {
   if (!expected) return false
   return auth === `Bearer ${expected}`
 }
+
+// Every run is logged for Admin > System health (patches/0234).
+export const GET = withCronLog('sync-laser-orders', handle)

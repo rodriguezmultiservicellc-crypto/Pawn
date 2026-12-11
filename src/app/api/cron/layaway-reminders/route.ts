@@ -16,6 +16,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { dispatchMessage } from '@/lib/comms/dispatch'
 import { addDaysIso, todayDateString } from '@/lib/pawn/math'
 import type { MessageKind } from '@/types/database-aliases'
+import { withCronLog } from '@/lib/cron/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -26,7 +27,7 @@ const TARGETS: Array<{ offset: number; kind: MessageKind }> = [
   { offset: -1, kind: 'layaway_overdue' },    // first_payment_due = today - 1
 ]
 
-export async function GET(req: NextRequest) {
+async function handle(req: NextRequest) {
   if (!authorizeCron(req)) return new NextResponse('unauthorized', { status: 401 })
 
   const admin = createAdminClient()
@@ -128,3 +129,6 @@ function formatUsd(n: number): string {
     maximumFractionDigits: 2,
   }).format(n)
 }
+
+// Every run is logged for Admin > System health (patches/0234).
+export const GET = withCronLog('layaway-reminders', handle)

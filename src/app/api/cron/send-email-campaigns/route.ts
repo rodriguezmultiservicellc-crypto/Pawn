@@ -33,11 +33,12 @@ import {
   recomputeAggregates,
   snapshotRecipients,
 } from '@/lib/email/campaigns'
+import { withCronLog } from '@/lib/cron/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-export async function GET(req: NextRequest) {
+async function handle(req: NextRequest) {
   if (!authorizeCron(req)) {
     return new NextResponse('unauthorized', { status: 401 })
   }
@@ -202,3 +203,6 @@ async function logCampaignAudit(args: {
     )
   }
 }
+
+// Every run is logged for Admin > System health (patches/0234).
+export const GET = withCronLog('send-email-campaigns', handle)

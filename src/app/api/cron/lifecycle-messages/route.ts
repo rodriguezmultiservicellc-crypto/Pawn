@@ -17,12 +17,13 @@ import {
   runLifecycleAutomations,
   type RunCounts,
 } from '@/lib/comms/automation-runner'
+import { withCronLog } from '@/lib/cron/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
-export async function GET(req: NextRequest) {
+async function handle(req: NextRequest) {
   if (!authorizeCron(req)) return new NextResponse('unauthorized', { status: 401 })
 
   const admin = createAdminClient()
@@ -57,3 +58,6 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({ ok: errors.length === 0, ...total, errors })
 }
+
+// Every run is logged for Admin > System health (patches/0234).
+export const GET = withCronLog('lifecycle-messages', handle)
