@@ -60,9 +60,15 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~15:00), items 916-937.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-937.
   Context budget: high (start fresh).
-  Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug.
+  Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug; then the repair phone (0226, rule 64), quick-intake keypad, envelope numbers continue (0227), move a repair photo to another item (62a7a9c).
+
+  LATEST (end of 107): nothing half-built. Open for Eddy: (1) close the
+    RLS gap for quick_intake_only accounts (needs his OK, rule 1 - the DB
+    still treats user `phone` as staff); (2) try "Move to…" on the quick-
+    intake draft he showed (photo of another item -> A new item); next
+    "give me the next number" should say 41173.
 
   WHAT SESSION 107 SHIPPED (all pushed, migrations 0217-0220 APPLIED):
     Supplier catalog (Quality Gold; rule 60): catalog apart from inventory,
