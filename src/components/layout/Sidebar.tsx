@@ -59,6 +59,7 @@ import { canOpenSettings, mayQuickIntake, type PermissionKey } from '@/lib/permi
 import { isMenuLinkHidden } from '@/lib/nav/menu-links'
 import { menuLabel, menuRows, resolveMenuLayout } from '@/lib/nav/menu-layout'
 import { menuStyleVars, resolveMenuStyle } from '@/lib/nav/menu-style'
+import { productNameFor } from '@/lib/branding/product-name'
 
 /**
  * Staff sidebar. Module entries (Pawn / Repair / POS) render only when the
@@ -543,20 +544,32 @@ export function Sidebar({
           : undefined
       }
     >
-      <button
-        type="button"
-        onClick={toggle}
-        className="mb-2 flex h-8 items-center justify-center rounded-md text-[var(--mn-muted)] hover:bg-[var(--mn-hover)] hover:text-[var(--mn-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mn-ring)]"
-        title={collapsed ? t.common.expandSidebar : t.common.collapseSidebar}
-        aria-label={collapsed ? t.common.expandSidebar : t.common.collapseSidebar}
-        aria-expanded={!collapsed}
-      >
-        {collapsed ? (
-          <CaretDoubleRight size={16} weight="bold" />
-        ) : (
-          <CaretDoubleLeft size={16} weight="bold" />
+      {/* The app's name sits at the top of the menu (Eddy, 2026-12-11; it was
+          in the header). The icon rail has no room for it: only the button. */}
+      <div className={`mb-2 flex items-center gap-1 ${collapsed ? 'justify-center' : 'pl-3'}`}>
+        {collapsed ? null : (
+          <Link
+            href="/dashboard"
+            className="min-w-0 flex-1 rounded-md font-display text-lg font-bold leading-tight text-[var(--mn-text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mn-ring)]"
+          >
+            {productNameFor(modules)}
+          </Link>
         )}
-      </button>
+        <button
+          type="button"
+          onClick={toggle}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--mn-muted)] hover:bg-[var(--mn-hover)] hover:text-[var(--mn-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mn-ring)]"
+          title={collapsed ? t.common.expandSidebar : t.common.collapseSidebar}
+          aria-label={collapsed ? t.common.expandSidebar : t.common.collapseSidebar}
+          aria-expanded={!collapsed}
+        >
+          {collapsed ? (
+            <CaretDoubleRight size={16} weight="bold" />
+          ) : (
+            <CaretDoubleLeft size={16} weight="bold" />
+          )}
+        </button>
+      </div>
 
       {items
         .filter(

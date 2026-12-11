@@ -168,14 +168,8 @@ export default async function StaffLayout({
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="h-16 border-b border-border bg-card">
             <div className="flex h-full items-center justify-between gap-2 px-3 sm:px-6">
+              {/* The app's name is at the top of the side menu (Sidebar). */}
               <div className="flex min-w-0 items-center gap-3">
-                <Link
-                  href="/dashboard"
-                  className="hidden shrink-0 font-display text-xl font-bold text-navy sm:inline"
-                >
-                  {productNameFor(modules)}
-                </Link>
-                <span className="hidden text-muted sm:inline">·</span>
                 <TenantSwitcher
                   tenants={switcherTenants}
                   activeTenantId={ctx.tenantId}
