@@ -47,6 +47,21 @@ const LINE_SIZE = 0.07
 const LEADING = 1.2
 /** Average glyph advance as a share of font size, for clipping. */
 const CHAR_ADVANCE = 0.56
+/** A code that may grow (TagContent.bigCode) never passes this many times its usual size. */
+const BIG_CODE_MAX = 2
+/** On a two-wing tag the bars keep at least this height (inches) when the code grows. */
+const BIG_CODE_MIN_BAR = 0.24
+
+/**
+ * The size of a code that may grow: as large as fits its width without being
+ * clipped and the room `maxSize` leaves, never above BIG_CODE_MAX x the usual
+ * size and never below it.
+ */
+export function bigCodeSize(text: string, base: number, w: number, maxSize: number): number {
+  const widthFit = w / (Math.max(1, text.length) * CHAR_ADVANCE)
+  const size = Math.min(base * BIG_CODE_MAX, widthFit, maxSize)
+  return Math.max(base, Math.floor(size * 1000) / 1000)
+}
 
 /** Clip text to what fits in `w` inches at `size`. */
 export function fitText(text: string, w: number, size: number): string {
@@ -105,12 +120,32 @@ export function layoutTag(template: TagTemplate, content: TagContent): TagLayout
   const M = MARGIN * k
   // An envelope (wrapping) label prints the ticket number larger: it is how
   // the envelope is found in a drawer.
-  const CODE = CODE_SIZE * k * (content.wrap ? 1.5 : 1)
+  const BASE_CODE = CODE_SIZE * k * (content.wrap ? 1.5 : 1)
   // The customer name on an envelope: ~20pt, so a full name fits one row.
   const HEAD = HEADLINE_SIZE * k * (content.wrap ? 0.8 : 1)
   const LINE = LINE_SIZE * k
   /** Extra space between two wrapped lines, so items read apart. */
   const GAP = content.wrap ? LINE * 0.35 : 0
+
+  // The printed number of a stock tag grows into the room the tag has left
+  // (Eddy, 2026-12-11: "bigger font its hard to see"), never at the cost of a
+  // line: on one panel the room under the last line, on two wings the bars'
+  // height down to BIG_CODE_MIN_BAR.
+  const singleBarHeight = Math.max(0.1, Math.min(0.4 * Math.min(k, 1.9), H * 0.38))
+  let CODE = BASE_CODE
+  if (content.bigCode && !content.wrap) {
+    const codeW = codePanel.w - 2 * M
+    if (split) {
+      CODE = bigCodeSize(content.code, BASE_CODE, codeW, (H - 2 * M - BIG_CODE_MIN_BAR) / LEADING)
+    } else {
+      const n = content.lines.length
+      const under =
+        (content.headline ? HEAD * LEADING : 0) + (n > 0 ? (n - 1) * LINE * LEADING + LINE : 0)
+      const used = M + singleBarHeight + 0.01 + BASE_CODE * LEADING + 0.01 * k + under
+      const spare = H - M - used
+      if (spare > 0) CODE = bigCodeSize(content.code, BASE_CODE, codeW, BASE_CODE + spare / LEADING)
+    }
+  }
 
   // ── Barcode: snap the module to whole dots that fit the panel width.
   const symbol = encodeCode128(content.barcode)
@@ -122,7 +157,7 @@ export function layoutTag(template: TagTemplate, content: TagContent): TagLayout
   const barTop = M
   const barHeight = split
     ? H - 2 * M - CODE * LEADING
-    : Math.min(0.4 * Math.min(k, 1.9), H * 0.38)
+    : singleBarHeight
 
   let barcode: TagLayout['barcode'] = null
   if (moduleDots < 1) {

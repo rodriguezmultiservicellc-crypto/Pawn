@@ -30,7 +30,10 @@ export type TagLayout = (typeof TAG_LAYOUTS)[number]
 export const TAG_DPIS = [203, 300, 600] as const
 export type TagDpi = (typeof TAG_DPIS)[number]
 
-/** 'code' = the full SKU / ticket text; 'number' = digits only (shorter). */
+/**
+ * 'code' = the full SKU / ticket text; 'number' = digits only (shorter): the
+ * barcode AND the number printed with it (EAR-AU-003384 prints 003384).
+ */
 export const BARCODE_PAYLOADS = ['code', 'number'] as const
 export type BarcodePayload = (typeof BARCODE_PAYLOADS)[number]
 
@@ -45,12 +48,19 @@ export const TAG_FIELDS = [
   'due_date',
   /** Envelope labels only (repair, pawn): the customer's name + phone (see tag-content). */
   'customer',
+  /**
+   * Inventory only: print the piece's OLD code (legacy_code, the number the
+   * previous system gave it) instead of its number, when it has one (Eddy,
+   * 2026-12-11). Only the printed text: the barcode stays the piece's own
+   * number, because several identical pieces share one old code.
+   */
+  'legacy_code',
 ] as const
 export type TagField = (typeof TAG_FIELDS)[number]
 
 /** Which fields each kind can carry. Collateral never shows price or cost. */
 export const FIELDS_BY_KIND: Record<TagKind, readonly TagField[]> = {
-  inventory: ['price', 'metal', 'weight', 'description', 'stones', 'cost_code', 'shop_name'],
+  inventory: ['price', 'metal', 'weight', 'description', 'stones', 'cost_code', 'shop_name', 'legacy_code'],
   collateral: ['metal', 'weight', 'description', 'due_date'],
   repair: ['customer', 'description', 'due_date', 'shop_name'],
   pawn: ['customer', 'description', 'metal', 'weight', 'due_date', 'shop_name'],
@@ -101,6 +111,7 @@ const ALL_INVENTORY: TagFields = {
   stones: true,
   cost_code: false,
   shop_name: false,
+  legacy_code: false,
 }
 
 export const BUILTIN_TEMPLATES: readonly TagTemplate[] = [
@@ -158,7 +169,7 @@ export const BUILTIN_TEMPLATES: readonly TagTemplate[] = [
     gap_in: 0,
     dpi: 300,
     barcode_payload: 'number',
-    fields: { price: true, metal: true, weight: true, description: false, stones: false, cost_code: false, shop_name: false },
+    fields: { price: true, metal: true, weight: true, description: false, stones: false, cost_code: false, shop_name: false, legacy_code: false },
     is_default: false,
   },
   {

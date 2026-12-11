@@ -83,7 +83,7 @@ export async function loadInventoryTags(args: {
   if (ids.length === 0) return { contents: [], itemIds: [] }
   const { data: items, error } = await args.supabase
     .from('inventory_items')
-    .select('id, sku, sku_number, list_price, metal, karat, weight_grams, description, cost_basis')
+    .select('id, sku, sku_number, legacy_code, list_price, metal, karat, weight_grams, description, cost_basis')
     .eq('tenant_id', args.tenantId)
     .in('id', ids)
     .is('deleted_at', null)

@@ -78,7 +78,9 @@ Pawn stores (`/settings/pawn-categories`). The category buttons on a new pawn ti
 
 ## Tags & labels
 `/settings/tags`. Templates for price tags, pawn collateral labels, and pawn and repair envelope labels. Only the owner changes templates; others can still print with them.
-- Built-in templates print until you save your own. Press **New template**, set the size, **Layout**, **Barcode** and what to **Print on the tag**, then **Save template**. **Test print** checks it on your printer.
+- Built-in templates print until you save your own. Press **New template**, set the size, **Layout**, **Barcode and number** and what to **Print on the tag**, then **Save template**. **Test print** checks it on your printer.
+- The number on a price tag: with **Number only (000123) — fits small tags** the tag prints just the six digits of the item number (EAR-AU-003384 prints 003384), in the barcode and under it. **Full code (EAR-AU-000123)** prints the whole item number. Tick **Legacy code instead of the number (when the piece has one)** to print the code from your old system under the barcode instead; a piece without one prints its number. The barcode itself always carries the piece's own number, so a scan finds that exact piece.
+- The number prints as large as the tag has room for. On a DYMO, set its size per computer in **DYMO printer on this computer**: **Number size (pt)** (6 to 18; a long code shrinks to fit). A larger number makes the bars shorter.
 - **Cost code**: ten different letters standing for 1, 2 … 9, 0 so staff can read the cost on a tag and customers cannot. Type the **Code word** and press **Save code word**.
 
 ## Jurisdiction & legal rules (Compliance)

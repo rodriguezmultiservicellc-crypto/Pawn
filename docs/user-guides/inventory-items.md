@@ -74,6 +74,9 @@ In the **Metal & stones** card, fill **Count**, **Type**, **Cut**, **Carat**, **
 - One piece: on the item page press **Print tag** and pick the tag layout or printer.
 - Several pieces: on the list, tick the boxes on the left (or the box at the top for the whole page), then press the "Print tags (N)" button. Up to 200 tags per print. **Clear selection** unticks everything.
 - A printed tag is recorded, so the piece no longer shows under **Needs tag**.
+- The tag shows the short item number (003384, not EAR-AU-003384), or the code from the old system when the tag layout is set to print it. Which one, and how large, is set in Settings > Tags (see the store setup guide). Typing or scanning the short number in a search box finds the piece.
+
+**The number on my tags is too small or too long. Can I change it?** Yes, in Settings > Tags: choose **Number only (000123) — fits small tags** for the layout, and on a DYMO raise **Number size (pt)**.
 
 ## Statuses
 - **Available** — in stock, can be sold.

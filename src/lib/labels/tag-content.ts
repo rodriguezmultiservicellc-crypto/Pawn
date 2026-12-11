@@ -24,6 +24,11 @@ export type TagContent = {
   barcode: string
   /** Human-readable code printed under the bars. */
   code: string
+  /**
+   * The printed code may grow into the tag's spare room (layout.ts): the
+   * number a clerk reads to find a piece. Set on inventory tags.
+   */
+  bigCode?: boolean
   /** The big line: price on stock, null otherwise. */
   headline: string | null
   /** Small lines, in print order. Empty strings are dropped. */
@@ -111,6 +116,8 @@ function on(fields: TagFields, f: keyof TagFields): boolean {
 export type InventoryTagSource = {
   sku: string
   sku_number: number | null
+  /** The code the shop's previous system gave the piece, if any. */
+  legacy_code?: string | null
   list_price: number | string | null
   metal: string | null
   karat: string | null
@@ -121,15 +128,42 @@ export type InventoryTagSource = {
 }
 
 /**
- * The 'number' payload prints digits only, but only when the SKU is the
- * trigger-made INV-###### form. Imported items keep their own SKU text
- * (sku_number 0), so they always print the full SKU.
+ * The piece's own number as six digits ("003384"), or null when its SKU was
+ * not made by the SKU trigger. The trigger writes <PREFIX>-###### from the
+ * shop's one counter (INV-000123, or by category and metal: EAR-AU-003384,
+ * patches/0067), so the digits alone name one piece of the shop. An item that
+ * kept its own SKU text (sku_number 0) has no such number.
+ */
+export function inventoryShortNumber(item: Pick<InventoryTagSource, 'sku' | 'sku_number'>): string | null {
+  const n = item.sku_number ?? 0
+  if (!(n > 0)) return null
+  const padded = String(n).padStart(SKU_NUMBER_DIGITS, '0')
+  return item.sku.toUpperCase().endsWith(`-${padded}`) ? padded : null
+}
+
+/**
+ * The 'number' payload encodes the digits only, when the piece has its own
+ * number; otherwise (and with 'code') the full SKU. A scan of the digits is
+ * resolved by sku_number (resolve.ts).
  */
 export function inventoryBarcode(item: Pick<InventoryTagSource, 'sku' | 'sku_number'>, payload: BarcodePayload): string {
-  const n = item.sku_number ?? 0
-  const padded = String(n).padStart(SKU_NUMBER_DIGITS, '0')
-  if (payload === 'number' && n > 0 && item.sku.toUpperCase() === `INV-${padded}`) return padded
-  return item.sku
+  return (payload === 'number' ? inventoryShortNumber(item) : null) ?? item.sku
+}
+
+/**
+ * The number PRINTED on the tag for a person to read (Eddy, 2026-12-11: the
+ * whole EAR-AU-003384 was too long and too small): the old code when the
+ * layout asks for it and the piece has one, else what the barcode carries —
+ * the six digits on a 'number' layout, the full SKU on a 'code' one.
+ */
+export function inventoryCodeText(
+  item: Pick<InventoryTagSource, 'sku' | 'sku_number' | 'legacy_code'>,
+  payload: BarcodePayload,
+  legacyFirst: boolean,
+): string {
+  const legacy = (item.legacy_code ?? '').trim()
+  if (legacyFirst && legacy) return legacy
+  return inventoryBarcode(item, payload)
 }
 
 export function buildInventoryTag(args: {
@@ -158,7 +192,8 @@ export function buildInventoryTag(args: {
   return {
     kind: 'inventory',
     barcode: inventoryBarcode(item, args.payload),
-    code: item.sku,
+    code: inventoryCodeText(item, args.payload, on(fields, 'legacy_code')),
+    bigCode: true,
     headline: on(fields, 'price') ? priceLine(item.list_price) : null,
     lines: lines.filter(Boolean),
   }

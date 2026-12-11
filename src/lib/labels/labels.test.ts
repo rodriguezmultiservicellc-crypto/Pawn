@@ -7,6 +7,8 @@ import {
   buildInventoryTag,
   buildRepairTag,
   inventoryBarcode,
+  inventoryCodeText,
+  inventoryShortNumber,
   metalLine,
   priceLine,
   stonesLine,
@@ -124,6 +126,30 @@ describe('tag content', () => {
     expect(inventoryBarcode({ sku: 'INV-000123', sku_number: 123 }, 'number')).toBe('000123')
     expect(inventoryBarcode({ sku: 'LEG-55', sku_number: 0 }, 'number')).toBe('LEG-55')
     expect(inventoryBarcode({ sku: 'INV-000123', sku_number: 123 }, 'code')).toBe('INV-000123')
+    // A SKU the trigger made from the category and metal is trigger-made too.
+    expect(inventoryBarcode({ sku: 'EAR-AU-003384', sku_number: 3384 }, 'number')).toBe('003384')
+    expect(inventoryBarcode({ sku: 'EAR-AU-003384', sku_number: 3384 }, 'code')).toBe('EAR-AU-003384')
+    expect(inventoryShortNumber({ sku: 'ear-au-003384', sku_number: 3384 })).toBe('003384')
+    // The digits must be the piece's own number, at the end, after a dash.
+    expect(inventoryShortNumber({ sku: 'EAR-AU-003384', sku_number: 3385 })).toBeNull()
+    expect(inventoryShortNumber({ sku: 'X003384', sku_number: 3384 })).toBeNull()
+    expect(inventoryShortNumber({ sku: 'EAR-AU-003384', sku_number: null })).toBeNull()
+    // A SKU that does not end in the piece's whole number keeps its full text.
+    expect(inventoryShortNumber({ sku: 'INV-123456', sku_number: 1234567 })).toBeNull()
+  })
+  it('prints the short number, or the old code when the layout asks for it', () => {
+    const piece = { sku: 'EAR-AU-003384', sku_number: 3384, legacy_code: ' 16692 ' }
+    expect(inventoryCodeText(piece, 'number', false)).toBe('003384')
+    expect(inventoryCodeText(piece, 'code', false)).toBe('EAR-AU-003384')
+    expect(inventoryCodeText(piece, 'number', true)).toBe('16692')
+    // No old code on the piece: its number, as without the option.
+    expect(inventoryCodeText({ ...piece, legacy_code: null }, 'number', true)).toBe('003384')
+    expect(inventoryCodeText({ ...piece, legacy_code: '  ' }, 'number', true)).toBe('003384')
+    const item = { ...piece, list_price: 100, metal: 'gold', karat: '14', weight_grams: 1, description: 'Earrings', cost_basis: 0, stones: [] }
+    const tag = buildInventoryTag({ item, fields: { price: true, legacy_code: true }, payload: 'number', costCodeWord: null, shopName: null })
+    // The bars always carry the piece's own number: identical pieces share an old code.
+    expect(tag.barcode).toBe('003384')
+    expect(tag.code).toBe('16692')
   })
   it('never prints cost in clear, only coded when asked', () => {
     const item = {
@@ -223,6 +249,38 @@ describe('layout + zpl', () => {
     // Bars stay inside the left wing.
     const last = l.barcode!.bars[l.barcode!.bars.length - 1]
     expect(last.x + last.w).toBeLessThanOrEqual(1.1)
+  })
+
+  it('prints the number of a stock tag larger where the tag has room, never clipped', () => {
+    const codeOf = (t: TagTemplate, c: typeof content) => layoutTag(t, c).texts.find((x) => x.align === 'center')!
+    // Rat-tail (two wings): twice the usual size, the bars still 0.24 in tall.
+    const rat = layoutTag(ratTail, content)
+    expect(codeOf(ratTail, content).size).toBeCloseTo(0.15)
+    expect(codeOf(ratTail, content).text).toBe('000123')
+    expect(rat.barcode!.height).toBeGreaterThanOrEqual(0.24 - 1e-9)
+    // DYMO-size single panel with a price and one line: it grows into the room left.
+    const dymo = BUILTIN_TEMPLATES.find((t) => t.name === 'DYMO 30373 rat-tail')!
+    const small = buildInventoryTag({
+      item: { sku: 'EAR-AU-003384', sku_number: 3384, legacy_code: '086702641352', list_price: 1250, metal: 'gold', karat: '14', weight_grams: 4.2, description: 'Earrings', cost_basis: 0, stones: [] },
+      fields: dymo.fields, payload: 'number', costCodeWord: null, shopName: null,
+    })
+    const l = layoutTag(dymo, small)
+    expect(codeOf(dymo, small).size).toBeGreaterThan(0.12)
+    expect(l.warnings).not.toContain('lines_dropped')
+    const lastText = l.texts[l.texts.length - 1]
+    expect(lastText.y + lastText.size).toBeLessThanOrEqual(dymo.height_in - 0.04 + 1e-9)
+    // A long old code is never clipped to grow: it stays at a size it fits.
+    const long = { ...small, code: '086702641352' }
+    expect(codeOf(dymo, long).text).toBe('086702641352')
+    // A full tag has no room: the number keeps its usual size and no line is lost.
+    const full = { ...small, lines: ['14K YG · 4.2g', '3st 0.45ct', 'Earrings', 'Shop'] }
+    const before = layoutTag(dymo, { ...full, bigCode: false })
+    const after = layoutTag(dymo, full)
+    expect(after.texts.length).toBe(before.texts.length)
+    // Other labels are untouched.
+    const collateral = BUILTIN_TEMPLATES.find((t) => t.kind === 'collateral')!
+    const col = buildCollateralTag({ item: { ticket_number: 'PT-000123', position: 0, description: 'Ring', metal_type: 'gold', karat: 10, weight_grams: 3, due_date: null }, fields: collateral.fields })
+    expect(layoutTag(collateral, col).texts.find((x) => x.align === 'center')!.size).toBeCloseTo(0.075)
   })
 
   it('flags a payload that cannot fit', () => {

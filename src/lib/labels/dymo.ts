@@ -94,6 +94,9 @@ function bounds(b: Box): string {
  *   headAtEnd  the head is at the far end of the 2-inch page.
  *   right/down move everything, in 1/100 in, as the tag is read.
  *   lineSize / priceSize  font points (text still shrinks to fit).
+ *   codeSize   font points of the piece's number under the bars (Eddy,
+ *              2026-12-11: DYMO's own 6pt number was hard to see). A long
+ *              old code shrinks to the tag's width.
  *   barHeight  the barcode with its number, in 1/100 in.
  */
 export type DymoTune = {
@@ -103,6 +106,7 @@ export type DymoTune = {
   down: number
   lineSize: number
   priceSize: number
+  codeSize: number
   barHeight: number
 }
 
@@ -110,6 +114,7 @@ export const DYMO_TURNS = [0, 90, 180, 270] as const
 export const DYMO_SHIFT_MAX = 25
 export const DYMO_LINE_SIZES = [4, 10] as const
 export const DYMO_PRICE_SIZES = [6, 14] as const
+export const DYMO_CODE_SIZES = [6, 18] as const
 export const DYMO_BAR_HEIGHTS = [10, 40] as const
 
 export const DEFAULT_DYMO_TUNE: DymoTune = {
@@ -119,6 +124,7 @@ export const DEFAULT_DYMO_TUNE: DymoTune = {
   down: 0,
   lineSize: 6,
   priceSize: 9,
+  codeSize: 12,
   barHeight: 32,
 }
 
@@ -139,6 +145,7 @@ export function normalizeDymoTune(raw: unknown): DymoTune {
     down: clampInt(r.down, -DYMO_SHIFT_MAX, DYMO_SHIFT_MAX, d.down),
     lineSize: clampInt(r.lineSize, DYMO_LINE_SIZES[0], DYMO_LINE_SIZES[1], d.lineSize),
     priceSize: clampInt(r.priceSize, DYMO_PRICE_SIZES[0], DYMO_PRICE_SIZES[1], d.priceSize),
+    codeSize: clampInt(r.codeSize, DYMO_CODE_SIZES[0], DYMO_CODE_SIZES[1], d.codeSize),
     barHeight: clampInt(r.barHeight, DYMO_BAR_HEIGHTS[0], DYMO_BAR_HEIGHTS[1], d.barHeight),
   }
 }
@@ -170,16 +177,45 @@ export function placeOnPage(b: Box, turn: DymoTune['turn'], area: Box): Box {
   }
 }
 
-function textObject(name: string, text: string, b: Box, size: number, bold: boolean, rotation: string): string {
-  return `<ObjectInfo><TextObject><Name>${name}</Name>${COLOR_BLACK}${COLOR_CLEAR}<LinkedObjectName></LinkedObjectName><Rotation>${rotation}</Rotation><IsMirrored>False</IsMirrored><IsVariable>False</IsVariable><HorizontalAlignment>Left</HorizontalAlignment><VerticalAlignment>Middle</VerticalAlignment><TextFitMode>ShrinkToFit</TextFitMode><UseFullFontHeight>True</UseFullFontHeight><Verticalized>False</Verticalized><StyledText><Element><String>${xmlEscape(text)}</String><Attributes><Font Family="Arial" Size="${size}" Bold="${bold ? 'True' : 'False'}" Italic="False" Underline="False" Strikeout="False" />${COLOR_BLACK}</Attributes></Element></StyledText></TextObject>${bounds(b)}</ObjectInfo>`
+function textObject(
+  name: string,
+  text: string,
+  b: Box,
+  size: number,
+  bold: boolean,
+  rotation: string,
+  align: 'Left' | 'Center' = 'Left',
+): string {
+  return `<ObjectInfo><TextObject><Name>${name}</Name>${COLOR_BLACK}${COLOR_CLEAR}<LinkedObjectName></LinkedObjectName><Rotation>${rotation}</Rotation><IsMirrored>False</IsMirrored><IsVariable>False</IsVariable><HorizontalAlignment>${align}</HorizontalAlignment><VerticalAlignment>Middle</VerticalAlignment><TextFitMode>ShrinkToFit</TextFitMode><UseFullFontHeight>True</UseFullFontHeight><Verticalized>False</Verticalized><StyledText><Element><String>${xmlEscape(text)}</String><Attributes><Font Family="Arial" Size="${size}" Bold="${bold ? 'True' : 'False'}" Italic="False" Underline="False" Strikeout="False" />${COLOR_BLACK}</Attributes></Element></StyledText></TextObject>${bounds(b)}</ObjectInfo>`
 }
 
 function barcodeObject(data: string, b: Box, rotation: string): string {
-  return `<ObjectInfo><BarcodeObject><Name>BARCODE</Name>${COLOR_BLACK}${COLOR_CLEAR}<LinkedObjectName></LinkedObjectName><Rotation>${rotation}</Rotation><IsMirrored>False</IsMirrored><IsVariable>False</IsVariable><Text>${xmlEscape(data)}</Text><Type>Code128Auto</Type><Size>Small</Size><TextPosition>Bottom</TextPosition><TextFont Family="Arial" Size="6" Bold="False" Italic="False" Underline="False" Strikeout="False" /><CheckSumFont Family="Arial" Size="6" Bold="False" Italic="False" Underline="False" Strikeout="False" /><TextEmbedding>None</TextEmbedding><ECLevel>0</ECLevel><HorizontalAlignment>Center</HorizontalAlignment><QuietZonesPadding Left="0" Top="0" Right="0" Bottom="0" /></BarcodeObject>${bounds(b)}</ObjectInfo>`
+  return `<ObjectInfo><BarcodeObject><Name>BARCODE</Name>${COLOR_BLACK}${COLOR_CLEAR}<LinkedObjectName></LinkedObjectName><Rotation>${rotation}</Rotation><IsMirrored>False</IsMirrored><IsVariable>False</IsVariable><Text>${xmlEscape(data)}</Text><Type>Code128Auto</Type><Size>Small</Size><TextPosition>None</TextPosition><TextFont Family="Arial" Size="6" Bold="False" Italic="False" Underline="False" Strikeout="False" /><CheckSumFont Family="Arial" Size="6" Bold="False" Italic="False" Underline="False" Strikeout="False" /><TextEmbedding>None</TextEmbedding><ECLevel>0</ECLevel><HorizontalAlignment>Center</HorizontalAlignment><QuietZonesPadding Left="0" Top="0" Right="0" Bottom="0" /></BarcodeObject>${bounds(b)}</ObjectInfo>`
 }
 
 /** Twips left clear on each side of the fold. */
 const FOLD_GAP = 30
+/** Twips a point of the number under the bars takes (digits: no descenders). */
+const CODE_ROW = 24
+/** What DYMO's own 6pt number took of barHeight before we drew the number. */
+const OLD_NUMBER_ROW = 130
+/** The bars never get shorter than this (twips, ~0.1 in) to make room for the number. */
+const MIN_BARS = 150
+
+/**
+ * The back half's two rows: the bars, then the piece's number. The bars are
+ * as tall as before (barHeight less DYMO's old number row) and give way to
+ * the number down to MIN_BARS; then the number's row is what is left (its
+ * text shrinks to fit).
+ */
+export function dymoBackRows(backH: number, tune: Pick<DymoTune, 'barHeight' | 'codeSize'>): { bars: number; code: number } {
+  const wantCode = tune.codeSize * CODE_ROW
+  const wantBars = Math.max(MIN_BARS, tune.barHeight * (TWIPS / 100) - OLD_NUMBER_ROW)
+  const bars = Math.max(Math.min(MIN_BARS, backH), Math.min(wantBars, backH - wantCode))
+  const code = Math.max(0, Math.min(wantCode, backH - bars))
+  return { bars, code }
+}
+
 /** Extra twips between the front's text and the head's outer edge — the
  *  first line's tops printed cut off without it (IMG_4113, 2026-12-01). */
 const FRONT_EDGE = 70
@@ -189,7 +225,9 @@ const FRONT_EDGE = 70
  * (Eddy's photos IMG_4109-4112, 2026-12-01): one half is the front, the
  * other the back. So the tag is laid out per half, never across the fold —
  * front: the small lines (metal · weight, description…) and the price in
- * bold; back: the barcode with its number, barHeight tall, centered. Every
+ * bold; back: the bars, then the piece's number in bold (content.code — the
+ * short number or the old code, drawn by us so it can be large and differ
+ * from what the bars carry), centered together. Every
  * tag prints the same whatever its number of lines. Turned / moved / sized
  * by the computer's DymoTune.
  */
@@ -248,11 +286,23 @@ export function dymoLabelXml(
     y += h
   }
 
-  // Back: the barcode, barHeight tall (never more than the half), centered.
-  const barH = Math.min(back.h, tune.barHeight * (TWIPS / 100))
-  objects.push(
-    barcodeObject(content.barcode, place({ x: back.x, y: back.y + (back.h - barH) / 2, w: back.w, h: barH }), rotation),
-  )
+  // Back: the bars and, under them, the number, centered on the half.
+  const rowsBack = dymoBackRows(back.h, tune)
+  const backTop = back.y + (back.h - rowsBack.bars - rowsBack.code) / 2
+  objects.push(barcodeObject(content.barcode, place({ x: back.x, y: backTop, w: back.w, h: rowsBack.bars }), rotation))
+  if (rowsBack.code > 0 && content.code) {
+    objects.push(
+      textObject(
+        'CODE',
+        content.code,
+        place({ x: back.x, y: backTop + rowsBack.bars, w: back.w, h: rowsBack.code }),
+        tune.codeSize,
+        true,
+        rotation,
+        'Center',
+      ),
+    )
+  }
 
   return `<?xml version="1.0" encoding="utf-8"?>
 <DieCutLabel Version="8.0" Units="twips"><PaperOrientation>Portrait</PaperOrientation><Id>SolPawnTag${paper.id}</Id><PaperName>${xmlEscape(opts.paperName)}</PaperName><DrawCommands><RoundRectangle X="${Math.round(head.x)}" Y="${Math.round(head.y)}" Width="${Math.round(head.w)}" Height="${Math.round(head.h)}" Rx="60" Ry="60" /></DrawCommands>${objects.join('')}</DieCutLabel>`
@@ -300,7 +350,7 @@ export function chooseDymoPrinter(available: readonly DymoPrinter[], saved: stri
 export const DYMO_TEST_TAG: TagContent = {
   kind: 'inventory',
   barcode: '000001',
-  code: 'INV-000001',
+  code: '000001',
   headline: '$420.00',
   lines: ['14K YG · 1.9 g', 'Test / Prueba'],
 }

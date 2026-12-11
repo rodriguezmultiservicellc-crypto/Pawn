@@ -4,6 +4,7 @@ import {
   DYMO_PAPERS,
   DYMO_TEST_TAG,
   chooseDymoPrinter,
+  dymoBackRows,
   dymoLabelXml,
   dymoPaperFor,
   normalizeDymoTune,
@@ -43,11 +44,21 @@ describe('DYMO label XML', () => {
     expect(xml).toContain('<String>14K YG · 1.9 g</String>')
     expect(xml).toMatch(/<String>\$420\.00<\/String><Attributes><Font Family="Arial" Size="9" Bold="True"/)
     expect(xml).toContain('<Text>000001</Text><Type>Code128Auto</Type>')
-    expect(xml).toContain('<TextPosition>Bottom</TextPosition>')
+    // DYMO's own 6pt number is off: we draw the number ourselves, bold and larger.
+    expect(xml).toContain('<TextPosition>None</TextPosition>')
+    expect(xml).toMatch(
+      /<Name>CODE<\/Name>.*?<HorizontalAlignment>Center<\/HorizontalAlignment>.*?<String>000001<\/String><Attributes><Font Family="Arial" Size="12" Bold="True"/,
+    )
+  })
+
+  it('prints the old code as the number when the tag carries one, the bars unchanged', () => {
+    const x = dymoLabelXml(p30373, { ...DYMO_TEST_TAG, code: '16692' }, { paperName: 'p', tune })
+    expect(x).toContain('<Text>000001</Text><Type>Code128Auto</Type>')
+    expect(x).toMatch(/<Name>CODE<\/Name>.*?<String>16692<\/String>/)
   })
 
   it('standard tune = a quarter clockwise: first line at the right edge, barcode on the left', () => {
-    expect(xml.match(/<Rotation>Rotation270<\/Rotation>/g)).toHaveLength(4)
+    expect(xml.match(/<Rotation>Rotation270<\/Rotation>/g)).toHaveLength(5)
     const xs = boxesOf(xml).map((b) => b[0])
     expect(xs).toEqual([...xs].sort((a, b) => b - a))
     // Inner head: x 80..1340, y 45..1215. Front half x 740..1270 (70 clear
@@ -59,14 +70,26 @@ describe('DYMO label XML', () => {
     const fold = 35 + 1350 / 2 // the middle of the head's width
     for (const content of [DYMO_TEST_TAG, { ...DYMO_TEST_TAG, lines: ['14K YG · 4.3g'], headline: '$500' }]) {
       const boxes = boxesOf(dymoLabelXml(p30373, content, { paperName: 'p', tune }))
-      const bar = boxes[boxes.length - 1]
-      for (const [bx] of boxes.slice(0, -1)) expect(bx).toBeGreaterThanOrEqual(fold)
-      // The barcode: 32/100 in tall as read (= page width), centered on the back half (x 80..680).
-      expect(bar).toEqual([150, 45, 461, 1170])
+      const [bar, code] = boxes.slice(-2)
+      for (const [bx] of boxes.slice(0, -2)) expect(bx).toBeGreaterThanOrEqual(fold)
+      // The back half (x 80..680) as read: the bars on top, the number under
+      // them at 12pt (288 twips), together filling the half.
+      expect(bar).toEqual([368, 45, 312, 1170])
+      expect(code).toEqual([80, 45, 288, 1170])
       expect(bar[0] + bar[2]).toBeLessThanOrEqual(fold)
     }
-    const tall = boxesOf(dymoLabelXml(p30373, DYMO_TEST_TAG, { paperName: 'p', tune: { ...tune, barHeight: 40 } }))
-    expect(tall[tall.length - 1][2]).toBe(576)
+  })
+
+  it('the bars give way to the number, never below a scannable height', () => {
+    // Standard: bars as tall as before (32/100 in less DYMO's old number row).
+    expect(dymoBackRows(600, { barHeight: 32, codeSize: 6 })).toEqual({ bars: 460.8 - 130, code: 144 })
+    expect(dymoBackRows(600, { barHeight: 40, codeSize: 6 })).toEqual({ bars: 446, code: 144 })
+    // A larger number takes its row from the bars...
+    expect(dymoBackRows(600, { barHeight: 32, codeSize: 12 })).toEqual({ bars: 312, code: 288 })
+    // ...down to 150 twips of bars; then the number's row is what is left.
+    expect(dymoBackRows(500, { barHeight: 32, codeSize: 18 })).toEqual({ bars: 150, code: 350 })
+    const rows = dymoBackRows(600, { barHeight: 10, codeSize: 18 })
+    expect(rows.bars + rows.code).toBeLessThanOrEqual(600)
   })
 
   it('keeps every object inside the head at every turn, and at the far end on request', () => {

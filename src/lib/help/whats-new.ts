@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-11-tag-short-number',
+    date: '2026-12-11',
+    en: {
+      title: 'Price tags: a short, larger item number',
+      body: 'A tag now prints only the six digits of the item number (003384 instead of EAR-AU-003384), in bold and twice as large. Scanning or typing the short number finds the piece. In Settings > Tags you can make it larger still (DYMO: "Number size"), or tick "Legacy code instead of the number" to print the code from your old system. Reprint a tag to get the new look.',
+    },
+    es: {
+      title: 'Etiquetas de precio: número de artículo corto y más grande',
+      body: 'La etiqueta ahora imprime solo los seis dígitos del número del artículo (003384 en lugar de EAR-AU-003384), en negrita y al doble de tamaño. Escanear o escribir el número corto encuentra la pieza. En Ajustes > Etiquetas puede agrandarlo más (DYMO: "Tamaño del número") o marcar "Código anterior en lugar del número" para imprimir el código de su sistema anterior. Reimprima una etiqueta para verla con el nuevo formato.',
+    },
+  },
+  {
     id: '2026-12-11-assistant-new-chat',
     date: '2026-12-11',
     en: {

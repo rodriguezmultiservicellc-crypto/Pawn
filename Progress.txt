@@ -68,7 +68,7 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 108 (2026-12-10 -> 2026-12-11 ~12:00), items 947-958.
+  Last session:   Session 108 (2026-12-10 -> 2026-12-11 ~12:00), items 947-959.
   LATEST (12:00, second save of the day): after the first checkpoint
     (4dc951d) three more commits, all pushed, production Ready at 59fe94e:
     9ddd8ce repairs - deposit at drop-off recorded, Request approval sends
@@ -2137,6 +2137,26 @@ sessions are there.)
        trip" now closes, reopens, presses New chat and checks it stays
        cleared - run clean in the browser (the 5-minute wait itself is only
        unit-tested).
+
+  959. PRICE TAGS: SHORT ITEM NUMBER (OR THE OLD CODE), PRINTED LARGER
+       Eddy (picture of "EAR-AU-003384"): "i want to print the 003344 or the
+       legacy code and bigger font its hard to see". Root cause: the 'number'
+       barcode choice only shortened INV-###### SKUs; the shop's SKUs are
+       <category>-<metal>-###### (0067), so its DYMO layout printed the whole
+       SKU, as DYMO's own 6pt text under the bars. Now: inventoryShortNumber /
+       inventoryCodeText (src/lib/labels/tag-content.ts) - a 'number' layout
+       carries and prints the six digits for any trigger-made SKU; new field
+       flag legacy_code ("Legacy code instead of the number") prints the old
+       code as TEXT only (bars stay the piece's own number: identical pieces
+       share an old code). DYMO (dymo.ts): the number is our own bold text
+       under the bars, DymoTune.codeSize 12pt (6-18, per computer, Settings >
+       Tags), dymoBackRows splits the back half. PDF / Zebra (layout.ts):
+       bigCode grows the number up to 2x into spare room, never dropping a
+       line. All 3,369 pieces at Eddy's Jewelers are trigger-made; its saved
+       layout is already 'number', so tags change with no setup. Checked on
+       DYMO Connect's own preview on this computer (RenderLabel, nothing
+       printed); NOT printed on a real tag. Guides settings-store-setup +
+       inventory-items, What's new.
 
 ================================================================================
 PENDING — NEXT UP

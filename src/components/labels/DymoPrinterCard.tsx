@@ -13,6 +13,7 @@ import {
   DYMO_BAR_HEIGHTS,
   DYMO_LINE_SIZES,
   DYMO_PRICE_SIZES,
+  DYMO_CODE_SIZES,
   DYMO_SHIFT_MAX,
   DYMO_TURNS,
   normalizeDymoTune,
@@ -234,6 +235,19 @@ export function DymoPrinterCard() {
                 onChange={(e) => setTune({ priceSize: num(e.target.value, DEFAULT_DYMO_TUNE.priceSize) })}
                 className={`${INPUT} mt-1`}
               />
+            </label>
+            <label className="block">
+              <span className={`block ${LABEL}`}>{td.tune.codeSize}</span>
+              <input
+                type="number"
+                step={1}
+                min={DYMO_CODE_SIZES[0]}
+                max={DYMO_CODE_SIZES[1]}
+                value={tune.codeSize}
+                onChange={(e) => setTune({ codeSize: num(e.target.value, DEFAULT_DYMO_TUNE.codeSize) })}
+                className={`${INPUT} mt-1`}
+              />
+              <span className="mt-0.5 block text-[11px] text-text-secondary">{td.tune.codeSizeHelp}</span>
             </label>
             <label className="block">
               <span className={`block ${LABEL}`}>{td.tune.barHeight}</span>
