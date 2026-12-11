@@ -32,10 +32,25 @@ describe('menu style', () => {
 
   it('the default saves as null; a theme as itself', () => {
     expect(cleanMenuStyle({ ...DEFAULT_MENU_STYLE })).toEqual({ ok: true, value: null })
-    const rose = MENU_THEMES.find((t) => t.id === 'rose')!.style
+    const rose = MENU_THEMES.find((t) => t.id === 'bordeaux_rose_gold')!.style
     expect(cleanMenuStyle({ ...rose, bg: rose.bg.toUpperCase() })).toEqual({ ok: true, value: rose })
-    expect(themeOf(rose)).toBe('rose')
+    expect(themeOf(rose)).toBe('bordeaux_rose_gold')
     expect(themeOf({ ...rose, active: '#ffffff' })).toBeNull()
+  })
+
+  it('the default is the first theme', () => {
+    expect(DEFAULT_MENU_STYLE).toEqual(MENU_THEMES[0].style)
+    expect(themeOf(DEFAULT_MENU_STYLE)).toBe('onyx_champagne')
+  })
+
+  it('a style saved from a removed theme is kept as custom colors', () => {
+    // Store type "Basic" saved the old Sand colors with DM Sans (2026-12-10).
+    const oldSand = { bg: '#f5efe6', text: '#1f1612', active: '#9a3412', font: 'dm-sans' }
+    expect(resolveMenuStyle(oldSand)).toEqual(oldSand)
+    expect(themeOf(resolveMenuStyle(oldSand))).toBeNull()
+    // The old default, if anyone saved it explicitly.
+    const oldNavy = { bg: '#0d1b2a', text: '#ffffff', active: '#e8a020', font: 'dm-sans' }
+    expect(resolveMenuStyle(oldNavy)).toEqual(oldNavy)
   })
 
   it('reads anything back as something drawable', () => {

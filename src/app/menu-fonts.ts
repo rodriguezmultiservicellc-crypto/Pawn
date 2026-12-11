@@ -60,5 +60,40 @@ const poppins = localFont({
   preload: false,
 })
 
+const jost = localFont({
+  src: './fonts/jost-latin-wght-normal.woff2',
+  variable: '--font-menu-jost',
+  weight: '100 900',
+  style: 'normal',
+  display: 'swap',
+  preload: false,
+})
+const manrope = localFont({
+  src: './fonts/manrope-latin-wght-normal.woff2',
+  variable: '--font-menu-manrope',
+  weight: '200 800',
+  style: 'normal',
+  display: 'swap',
+  preload: false,
+})
+const outfit = localFont({
+  src: './fonts/outfit-latin-wght-normal.woff2',
+  variable: '--font-menu-outfit',
+  weight: '100 900',
+  style: 'normal',
+  display: 'swap',
+  preload: false,
+})
+const figtree = localFont({
+  src: './fonts/figtree-latin-wght-normal.woff2',
+  variable: '--font-menu-figtree',
+  weight: '300 900',
+  style: 'normal',
+  display: 'swap',
+  preload: false,
+})
+
 /** The class names that define the --font-menu-* variables (put on <html>). */
-export const MENU_FONT_VARIABLES = [inter, montserrat, nunito, raleway, lora, poppins].map((f) => f.variable).join(' ')
+export const MENU_FONT_VARIABLES = [inter, montserrat, nunito, raleway, lora, poppins, jost, manrope, outfit, figtree]
+  .map((f) => f.variable)
+  .join(' ')

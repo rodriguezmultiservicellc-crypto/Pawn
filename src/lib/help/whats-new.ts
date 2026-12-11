@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-10-menu-new-look',
+    date: '2026-12-10',
+    en: {
+      title: 'A new look for the side menu',
+      body: 'The side menu is now dark onyx with champagne highlights. The page you are on is marked with a thin bar on the left instead of a filled box. Nothing moved: every link is where it was.',
+    },
+    es: {
+      title: 'Un nuevo aspecto para el menú lateral',
+      body: 'El menú lateral ahora es ónix oscuro con detalles en champán. La página en la que está se marca con una barra fina a la izquierda en vez de un recuadro relleno. Nada cambió de lugar: cada enlace está donde estaba.',
+    },
+  },
+  {
     id: '2026-12-10-how-to-videos',
     date: '2026-12-10',
     en: {

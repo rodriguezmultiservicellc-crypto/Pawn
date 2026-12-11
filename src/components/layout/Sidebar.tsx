@@ -210,7 +210,7 @@ export function Sidebar({
    *  new entry not seen, or an answer to a problem report not opened). */
   dots?: ReadonlyArray<string>
   /** The store's (or its type's) menu colors + font as stored (patches/0231).
-   *  Null / missing = navy & gold. Resolved and checked here. */
+   *  Null / missing = the default theme. Resolved and checked here. */
   menuStyle?: unknown
 }) {
   const { t, lang } = useI18n()
@@ -494,9 +494,11 @@ export function Sidebar({
 
   const widthClass = collapsed ? 'w-16' : 'w-52'
   const itemPadX = collapsed ? 'px-0 justify-center' : 'px-3'
+  // The page you are on: a 2px bar in the highlight color on the left edge,
+  // label + icon in the highlight color, no fill (Eddy, 2026-12-10).
   const rowTone = (lit: boolean) =>
     lit
-      ? 'bg-[var(--mn-lit)] text-[var(--mn-active)]'
+      ? 'relative text-[var(--mn-active)] before:absolute before:inset-y-0 before:left-0 before:w-[2px] before:bg-[var(--mn-active)] before:content-[""]'
       : 'text-[var(--mn-muted)] hover:bg-[var(--mn-hover)] hover:text-[var(--mn-text)]'
   const groupCaret = (open: boolean) => (
     <CaretDown

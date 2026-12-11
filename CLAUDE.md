@@ -1955,7 +1955,10 @@ preload off), and a WCAG contrast check (`menuStyleProblems` — text 4.5,
 dimmed rows 4.5, highlight 3) that refuses unreadable styles on screen AND on
 the server (`cleanMenuStyle`). The Sidebar paints ONLY with the `--mn-*`
 variables from `menuStyleVars` — never put a fixed color class back in it.
-Stored in `tenants` / `store_types.menu_style` (NULL = navy & gold), read
+Stored in `tenants` / `store_types.menu_style` as the colors + font, never a
+theme id (NULL = the FIRST theme, `DEFAULT_MENU_THEME_ID` — Onyx & champagne
+since 2026-12-10, Eddy; it was navy & gold). Removing a theme never touches
+saved styles: they show as custom colors. Read
 through `loadStoreMenu` like the layout; edited with `MenuStyleEditor` on
 Admin > Tenants > Menu / Store types. Nothing else in the app is restyled.
 

@@ -5,6 +5,7 @@ import { Check } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import {
   DEFAULT_MENU_STYLE,
+  DEFAULT_MENU_THEME_ID,
   MENU_FONTS,
   MENU_THEMES,
   MIN_CONTRAST,
@@ -207,7 +208,7 @@ export function MenuStyleEditor({
             disabled={pending || sameStyle(value, DEFAULT_MENU_STYLE)}
             className={OUTLINE_BTN}
           >
-            {st.reset}
+            {st.reset.replace('{theme}', st.themeNames[DEFAULT_MENU_THEME_ID])}
           </button>
           {msg ? (
             <p role="status" className={`text-sm ${msg.ok ? 'text-success' : 'text-danger'}`}>

@@ -3,7 +3,9 @@
  * menu style, different colors, font types" — themes to start from, then any
  * color and a font from a list). Pure — the browser may import it.
  *
- * Stored in tenants / store_types.menu_style (NULL = the default navy & gold),
+ * Stored in tenants / store_types.menu_style (NULL = the default theme, the
+ * first of MENU_THEMES), as the colors + font — never a theme id — so a theme
+ * removed from the list leaves saved styles drawn as custom colors,
  * the same way as the menu layout: a store with a type shows the TYPE's.
  *
  * Three colors are chosen — background, text, highlight (the page you are
@@ -24,6 +26,10 @@ export const MENU_FONTS = [
   { id: 'raleway', label: 'Raleway', css: 'var(--font-menu-raleway)' },
   { id: 'lora', label: 'Lora (serif)', css: 'var(--font-menu-lora)' },
   { id: 'playfair', label: 'Playfair Display (serif)', css: 'var(--font-playfair)' },
+  { id: 'jost', label: 'Jost', css: 'var(--font-menu-jost)' },
+  { id: 'manrope', label: 'Manrope', css: 'var(--font-menu-manrope)' },
+  { id: 'outfit', label: 'Outfit', css: 'var(--font-menu-outfit)' },
+  { id: 'figtree', label: 'Figtree', css: 'var(--font-menu-figtree)' },
 ] as const
 export type MenuFontId = (typeof MENU_FONTS)[number]['id']
 
@@ -35,17 +41,20 @@ export type MenuStyle = {
 }
 
 export const MENU_THEMES = [
-  { id: 'navy_gold', style: { bg: '#0d1b2a', text: '#ffffff', active: '#e8a020', font: 'dm-sans' } },
-  { id: 'black_gold', style: { bg: '#0b0b0b', text: '#f5f5f4', active: '#d4af37', font: 'dm-sans' } },
-  { id: 'slate_blue', style: { bg: '#1e293b', text: '#f1f5f9', active: '#60a5fa', font: 'inter' } },
-  { id: 'emerald', style: { bg: '#064e3b', text: '#ecfdf5', active: '#fcd34d', font: 'nunito' } },
-  { id: 'rose', style: { bg: '#4a1d2f', text: '#fff1f5', active: '#f9a8d4', font: 'poppins' } },
-  { id: 'light', style: { bg: '#ffffff', text: '#0d1b2a', active: '#b45309', font: 'dm-sans' } },
-  { id: 'sand', style: { bg: '#f5efe6', text: '#1f1612', active: '#9a3412', font: 'lora' } },
+  { id: 'onyx_champagne', style: { bg: '#0d0d0f', text: '#ece7df', active: '#c9a96e', font: 'jost' } },
+  { id: 'ivory_gold', style: { bg: '#faf7f2', text: '#1c1917', active: '#8a6a2f', font: 'jost' } },
+  { id: 'midnight_sapphire', style: { bg: '#0b1530', text: '#e8ecf5', active: '#d4b483', font: 'manrope' } },
+  { id: 'emerald_vault', style: { bg: '#0a2e26', text: '#eaf2ee', active: '#d1b377', font: 'outfit' } },
+  { id: 'bordeaux_rose_gold', style: { bg: '#2a0e17', text: '#f5e9ea', active: '#dba58c', font: 'figtree' } },
+  { id: 'graphite_platinum', style: { bg: '#1b1d20', text: '#e6e8ea', active: '#b9c2cb', font: 'manrope' } },
+  { id: 'blush_rose_gold', style: { bg: '#fbf3f0', text: '#2b1d1b', active: '#96523f', font: 'outfit' } },
+  { id: 'pearl_sapphire', style: { bg: '#f4f5f7', text: '#14181f', active: '#1f3a8a', font: 'figtree' } },
 ] as const satisfies ReadonlyArray<{ id: string; style: MenuStyle }>
 export type MenuThemeId = (typeof MENU_THEMES)[number]['id']
 
-/** The app's own menu: navy, white, gold, DM Sans. */
+/** The default theme: the first one (Onyx & champagne since 2026-12-10). */
+export const DEFAULT_MENU_THEME_ID: MenuThemeId = MENU_THEMES[0].id
+/** What a store with no saved style (NULL) shows. */
 export const DEFAULT_MENU_STYLE: MenuStyle = { ...MENU_THEMES[0].style }
 
 /** How much of the text color the dimmed rows keep (the old white/65). */
