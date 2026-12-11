@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-944.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-945.
   Context budget: high (start fresh).
   Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug; then the repair phone (0226, rule 64), quick-intake keypad, envelope numbers continue (0227), move a repair photo to another item (62a7a9c).
 
@@ -1911,6 +1911,13 @@ sessions are there.)
        on auth.sessions write login_events on sign-in and stamp how it ended;
        116 open sign-ins copied in. Filters person / store / dates (store's
        time zone), 50 a page. Smoke "admin login history" (read-only).
+
+  945. HOW-TO VIDEOS (patches/0233 APPLIED, rule 65)
+       Eddy: Luna Azul's /admin/tutorials + a menu link. Admin > How-to
+       videos (add / edit / publish / remove, any YouTube link), staff page
+       /help/videos with topic buttons, menu link "How-to videos", tab on
+       Help. Smoke "help videos", "admin tutorials", SMOKE_TUTORIAL=1 round
+       trip (adds, plays, removes). No videos yet: Eddy adds them.
 
 ================================================================================
 PENDING — NEXT UP

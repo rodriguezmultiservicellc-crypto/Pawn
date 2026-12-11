@@ -556,6 +556,30 @@ const ROUTES = [
     for (const r of await page.locator('main a[href^="/help/tickets/"]').allInnerTexts()) console.log('   report:', r.replace(/\s+/g, ' '))
   }],
   ['admin tickets', '/admin/tickets'],
+  // How-to videos (patches/0233). Read-only.
+  ['help videos', '/help/videos'],
+  ['admin tutorials', '/admin/tutorials'],
+  // SMOKE_TUTORIAL=1 WRITES then removes: add a video, see it on the staff page.
+  ['tutorial round trip', process.env.SMOKE_TUTORIAL === '1' && '/admin/tutorials', async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const title = `Smoke video ${Date.now()}`
+    await page.locator('main button', { hasText: T('Add a video') }).click()
+    await page.locator('main section input').first().fill('https://youtu.be/aqz-KE-bpKQ')
+    await page.locator('main section input').nth(2).fill(title)
+    await page.locator('main section button', { hasText: T('Save video') }).click()
+    await page.locator('main li', { hasText: title }).waitFor({ timeout: 15000 })
+    await page.goto(`${BASE}/help/videos`)
+    const card = page.locator('main li', { hasText: title })
+    if ((await card.count()) !== 1) fail('the video is not on How-to videos')
+    await card.locator('button').first().click()
+    await card.locator('iframe').waitFor({ timeout: 10000 })
+    await page.screenshot({ path: resolve(OUT_DIR, 'help-videos-playing.png') })
+    await page.goto(`${BASE}/admin/tutorials`)
+    const row = page.locator('main li', { hasText: title })
+    await row.locator('button[aria-label]').last().click()
+    await row.locator('button', { hasText: T('Yes, remove') }).click()
+    await row.waitFor({ state: 'detached', timeout: 15000 })
+  }],
   // Admin > Login history (patches/0232): this run's own sign-in is on it.
   ['admin login history', '/admin/login-history', async (page) => {
     const fail = (m) => { throw new Error(m) }

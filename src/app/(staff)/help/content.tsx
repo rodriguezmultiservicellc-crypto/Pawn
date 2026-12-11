@@ -95,6 +95,13 @@ export default function HelpContent({
       <nav className="flex flex-wrap gap-2 border-b border-border pb-2">
         {tabBtn('new', h.tabNew)}
         {tabBtn('report', h.tabReport)}
+        {/* Its own page (patches/0233). */}
+        <Link
+          href="/help/videos"
+          className={`inline-flex h-10 items-center rounded-md px-4 text-sm font-semibold text-text-secondary hover:bg-background hover:text-foreground ${FOCUS}`}
+        >
+          {h.tabVideos}
+        </Link>
       </nav>
 
       {tab === 'new' ? (

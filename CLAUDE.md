@@ -1845,6 +1845,14 @@ Never kill node processes by image name — always by PID.
       them — until they open it (`loadMyTicket` clears `reporter_unread` and
       the page calls router.refresh once: the staff frame is not redrawn on
       its own between pages).
+    - **How-to videos** (patches/0233): `tutorial_videos` (topic, title /
+      description EN + optional ES, the 11-char YouTube id, order, published;
+      removed with deleted_at). Admin > How-to videos (`/admin/tutorials`,
+      superadmin) adds / edits / hides; staff watch the published ones on
+      `/help/videos` (menu "How-to videos", every staff member), played with
+      youtube-nocookie only when pressed. Links are parsed by `youtubeId()`;
+      the topic list is `TUTORIAL_TOPICS` (src/lib/help/tutorials.ts) AND a
+      CHECK in 0233. RLS on, NO policy.
 
 ---
 

@@ -11711,6 +11711,55 @@ export type Database = {
           },
         ]
       }
+      tutorial_videos: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          description_en: string | null
+          description_es: string | null
+          id: string
+          is_published: boolean
+          sort_order: number
+          title_en: string
+          title_es: string | null
+          topic: string
+          updated_at: string
+          youtube_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description_en?: string | null
+          description_es?: string | null
+          id?: string
+          is_published?: boolean
+          sort_order?: number
+          title_en: string
+          title_es?: string | null
+          topic: string
+          updated_at?: string
+          youtube_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          description_en?: string | null
+          description_es?: string | null
+          id?: string
+          is_published?: boolean
+          sort_order?: number
+          title_en?: string
+          title_es?: string | null
+          topic?: string
+          updated_at?: string
+          youtube_id?: string
+        }
+        Relationships: []
+      }
       user_settings: {
         Row: {
           created_at: string

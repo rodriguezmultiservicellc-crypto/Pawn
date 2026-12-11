@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-10-how-to-videos',
+    date: '2026-12-10',
+    en: {
+      title: 'How-to videos',
+      body: 'A new link in the menu, How-to videos, has short videos that show how to do things in Sol Pawn, by topic. Press a video to play it.',
+    },
+    es: {
+      title: 'Videos de ayuda',
+      body: 'Un enlace nuevo en el menú, Videos de ayuda, tiene videos cortos que muestran cómo hacer las cosas en Sol Pawn, por tema. Pulse un video para verlo.',
+    },
+  },
+  {
     id: '2026-12-10-answer-banner',
     date: '2026-12-10',
     en: {

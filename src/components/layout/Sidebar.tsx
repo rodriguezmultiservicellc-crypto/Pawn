@@ -50,6 +50,7 @@ import {
   Truck,
   BookOpenText,
   Lifebuoy,
+  VideoCamera,
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
@@ -407,6 +408,8 @@ export function Sidebar({
     { href: '/settings', label: t.nav.settings, icon: Gear, visible: canSeeSettings },
     // What's new + Report a problem (patches/0229): every staff member.
     { href: '/help', label: t.nav.help, icon: Lifebuoy },
+    // How-to videos (patches/0233): every staff member.
+    { href: '/help/videos', label: t.nav.howToVideos, icon: VideoCamera },
   ]
   const defByHref = new Map(defs.map((d) => [d.href, d]))
 
