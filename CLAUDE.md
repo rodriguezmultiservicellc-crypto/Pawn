@@ -1778,7 +1778,16 @@ Never kill node processes by image name — always by PID.
     `permissionsAt` cut their permissions to QUICK_INTAKE_KEYS — all read in
     `resolveTenantAccess` (`src/lib/supabase/tenant-role.ts`). A new page or
     route outside the proxy's reach that is gated only by role must check
-    `ctx.quickIntakeOnly` too. RLS still treats a locked person as staff.
+    `ctx.quickIntakeOnly` too.
+    **To RLS a locked person is NOT staff** (patches/0228, Eddy 2026-12-10):
+    my_tenant_ids / my_role_in_tenant / my_is_staff / my_is_owner skip a
+    quick_intake_only row. `my_quick_intake_tenant_ids()` opens only what
+    quick intake does with their own sign-in: read their shop's `tenants`
+    row, INSERT a photo into `repair-photos/<shop>/intake/`, and
+    `envelope_number_next`. The draft is written with the service role after
+    the permission check (`insertQuickRepairIntake`). Anything new quick
+    intake needs from the database goes the same way — never by making the
+    person staff again. A CHECK keeps the lock off owner / chain_admin / client.
     Eddy's Jewelers: user `phone`, role "Phone intake".
 
 ---

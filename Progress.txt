@@ -60,13 +60,15 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-937.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-938.
   Context budget: high (start fresh).
   Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug; then the repair phone (0226, rule 64), quick-intake keypad, envelope numbers continue (0227), move a repair photo to another item (62a7a9c).
 
-  LATEST (end of 107): nothing half-built. Open for Eddy: (1) close the
-    RLS gap for quick_intake_only accounts (needs his OK, rule 1 - the DB
-    still treats user `phone` as staff); (2) try "Move to…" on the quick-
+  LATEST (end of 107): nothing half-built. RLS gap for the phone CLOSED
+    (0228, item 938). Proposed to Eddy: one "Help & updates" page = What's
+    new (bilingual release notes) + Report a problem (Luna Azul's support
+    tickets, /support + /admin/tickets) - waiting for his answer.
+    Open for Eddy: try "Move to…" on the quick-
     intake draft he showed (photo of another item -> A new item); next
     "give me the next number" should say 41173.
 
@@ -1847,6 +1849,18 @@ sessions are there.)
        PhotoStrip moveTargets / onMove (pawn + buy pass none);
        form.tsx movePhoto = one setItems. Smoke step "repair photo move"
        (read-only, opens a draft with 2+ photos, never saves): clean.
+
+  938. LOCKED QUICK-INTAKE PERSON IS NOT STAFF TO RLS (patches/0228 APPLIED)
+       Eddy: "yes close the RLS gap" (rule 1 confirmed). Membership helpers
+       skip quick_intake_only rows; my_quick_intake_tenant_ids() opens only
+       the shop's tenants row, INSERT into repair-photos/<shop>/intake/, and
+       envelope_number_next. insertQuickRepairIntake now writes with the
+       service role after the guard. CHECK: never owner/chain_admin/client.
+       Dry run as `phone`: before cust=5288 loans=12786 sales=9995; after 0
+       / 0 / 0, own shop row + envelope number + intake upload still work,
+       other folder / bucket refused. Then a real quick intake as `phone` on
+       a local build (envelope "1", one photo) saved; test draft
+       soft-deleted and its photo removed.
 
 ================================================================================
 PENDING — NEXT UP

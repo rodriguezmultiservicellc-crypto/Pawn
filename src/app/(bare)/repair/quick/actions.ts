@@ -40,7 +40,12 @@ export async function saveQuickIntakeAction(input: {
     itemPhotos.push(checked.paths)
   }
 
-  const draftId = await insertQuickRepairIntake({ ...scope, trackingNumber: env.data, itemPhotos })
+  const draftId = await insertQuickRepairIntake({
+    tenantId: scope.tenantId,
+    userId: scope.userId,
+    trackingNumber: env.data,
+    itemPhotos,
+  })
   if (!draftId) return { ok: false, error: 'generic' }
   revalidatePath('/repair/drafts')
   return { ok: true, draftId }

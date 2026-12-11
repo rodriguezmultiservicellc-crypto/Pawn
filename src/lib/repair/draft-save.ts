@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logAudit } from '@/lib/audit'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { buildRepairDraftPayload, quickIntakePayload } from '@/lib/repair/draft-payload'
 
 /**
@@ -72,17 +73,17 @@ export async function upsertRepairDraft(args: {
  * Save a quick intake from a phone (patches/0209) as a repair draft with NO
  * customer: the envelope number and each item's photos (already checked with
  * confirmIntakePhotos by the caller). The computer continues it from
- * Repair > Drafts. Guard first: the caller passes the client
- * requirePermission returned.
+ * Repair > Drafts. Guard first (repairDraftScope with QUICK_INTAKE_KEYS),
+ * then written with the SERVICE ROLE: a phone locked to quick intake is no
+ * staff to RLS (patches/0228), so its own sign-in cannot write drafts.
  */
 export async function insertQuickRepairIntake(args: {
-  supabase: unknown
   tenantId: string
   userId: string
   trackingNumber: string
   itemPhotos: string[][]
 }): Promise<string | null> {
-  const db = args.supabase as SupabaseClient
+  const db = createAdminClient()
   const payload = quickIntakePayload(args.trackingNumber, args.itemPhotos)
   const { data: inserted, error } = await db
     .from('repair_drafts')
