@@ -68,15 +68,29 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 108 (2026-12-10 -> 2026-12-11 ~12:00), items 947-959.
-  LATEST (12:00, second save of the day): after the first checkpoint
-    (4dc951d) three more commits, all pushed, production Ready at 59fe94e:
-    9ddd8ce repairs - deposit at drop-off recorded, Request approval sends
-    the quote, Profit / loss by permission (953-955; patches/0236-0237
-    APPLIED; catalog 16); 4eeb125 "Layaway OK" renamed "Live sale: layaway
-    OK", nothing enforced (957, Eddy's choice); 59fe94e assistant "New chat"
-    button + a chat idle 5 minutes starts over (958). Rule added: every
-    feature updates the assistant's files (956, STANDING RULE above).
+  Last session:   Session 108 (2026-12-10 -> 2026-12-11 ~13:15), items 947-960.
+  LATEST (13:15, third save of the day): IN PROGRESS - the guide review
+    (item 960). Eight background reviewers are checking all 33 guides in
+    docs/user-guides/ against the code and editing them in place; at this
+    save they were still running, so the guide files are UNCOMMITTED and
+    half-reviewed (this checkpoint commits Progress.txt only).
+    TO FINISH (same session when they report; a NEW session does this
+    first): 1. git status - the changed files must all be
+    docs/user-guides/*.md; read the diff. 2. npx vitest run
+    src/lib/assistant (bold phrases + page paths must still be real).
+    3. npm run kb. 4. commit "Guides reviewed against the code" + push.
+    5. Tell Eddy the mistakes found and the PROGRAM problems the reviewers
+    reported (their reports exist only in the session that ran them: a new
+    session has only the diff - re-run a reviewer for any guide whose diff
+    looks wrong).
+    Earlier today, all pushed (production Ready at 59fe94e, then 434dcbd
+    pushed): 9ddd8ce repairs - deposit at drop-off recorded, Request
+    approval sends the quote, Profit / loss by permission (953-955;
+    patches/0236-0237 APPLIED; catalog 16); 4eeb125 "Layaway OK" renamed
+    "Live sale: layaway OK" (957); 59fe94e assistant "New chat" + idle reset
+    (958); 434dcbd price tags print the short number or the old code,
+    larger (959). Rule: every feature updates the assistant's files (956,
+    STANDING RULE above).
   Context budget: high (start fresh).
   Last worked on: the assistant - a help chat for staff that answers from
     user guides and looks up records (patches/0235 APPLIED, rule 67,
@@ -94,9 +108,13 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       src/app/(staff)/repair/new/{actions.ts,form.tsx,simple-view.tsx},
       src/app/(staff)/repair/[id]/{actions.ts,content.tsx,page.tsx}
     - src/lib/assistant/chat-session.ts
+    - src/lib/labels/{tag-content,layout,dymo,templates,load}.ts,
+      src/components/labels/DymoPrinterCard.tsx
+    - docs/user-guides/*.md (UNCOMMITTED reviewer edits - see LATEST)
 
-  RESUME POINT (108): nothing half-built; everything is pushed and the
-    production deployment of 59fe94e was Ready. The three repair changes
+  RESUME POINT (108): ONE thing half-done - the guide review (LATEST
+    above: finish steps 1-5). All code is pushed; production was Ready at
+    59fe94e and 434dcbd was pushed after it (deployment not checked). The three repair changes
     were NOT pressed in a browser (local dev writes to the live shop; the
     TEST shop is disabled) - Eddy tries them (PENDING IMMEDIATE). The assistant is ON for
     Eddy's Jewelers (tenants.has_assistant, every staff role by default).
@@ -2158,11 +2176,23 @@ sessions are there.)
        printed); NOT printed on a real tag. Guides settings-store-setup +
        inventory-items, What's new.
 
+  960. GUIDE REVIEW AGAINST THE CODE (IN PROGRESS AT THIS SAVE)
+       Eddy: "review the guides for mistake". Eight background reviewers
+       (model opus), each with 4-5 guides: check every step, button, status,
+       limit and permission against the code, fix in the guide what the
+       code proves wrong, report mistakes + program problems. They edit only
+       docs/user-guides/*.md; no code, no git, no kb. Not finished when this
+       was saved - see the resume block for the finishing steps.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
+    FIRST OF ALL - finish the guide review if it is not committed (resume
+    block LATEST, steps 1-5). Eddy prints ONE price tag on the DYMO and
+    says if the number size / bar height is right (Settings > Tags >
+    "Number size (pt)"; not printed on a real tag yet).
     SESSION 109 FIRST - ask Eddy how the assistant did; open Admin >
     Assistant > To review and fix each gap in its guide (docs/user-guides,
     then `npm run kb`, commit). Ask one question with Spanish screens
