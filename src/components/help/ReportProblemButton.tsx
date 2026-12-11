@@ -88,12 +88,10 @@ export function ReportProblemButton() {
         type="button"
         onClick={open}
         disabled={busy}
-        title={c.button}
         aria-label={c.button}
         className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-2 py-1.5 text-sm font-semibold text-text-secondary transition-colors hover:bg-background hover:text-foreground sm:px-3"
       >
         <Bug size={16} weight="bold" />
-        <span className="hidden 2xl:inline">{c.button}</span>
       </button>
 
       {/* No display class on the dialog itself: closed must stay display:none. */}
