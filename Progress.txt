@@ -68,7 +68,7 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 108 (2026-12-10 -> 2026-12-11 ~11:15), items 947-957.
+  Last session:   Session 108 (2026-12-10 -> 2026-12-11 ~11:15), items 947-958.
   LATEST (11:15): three of the guide writers' four findings FIXED and
     pushed (items 953-955; patches/0236-0237 APPLIED). The fourth: Eddy
     chose "live sales only" - the box is renamed, nothing enforced (957).
@@ -2113,6 +2113,19 @@ sessions are there.)
        help text + the two live-hold messages; guides inventory-items,
        layaways, pos-live-and-online-orders; What's new; CLAUDE.md rule 42
        says never add the counter check. No data changed.
+
+  958. ASSISTANT: LABELED "NEW CHAT" BUTTON + A CHAT LEFT ALONE STARTS OVER
+       Eddy (screenshot): an earlier question was still in the panel after he
+       finished with it, "it didn't reset and there is no manual reset".
+       There was one - an unlabeled pencil icon. Now a button with the words
+       "New chat", and a chat not used for 5 minutes (CHAT_IDLE_MS,
+       src/lib/assistant/chat-session.ts, tested) opens empty; sooner it is
+       still there. AssistantChat.tsx: touch() on ask / answer / close,
+       togglePanel() checks staleness; sessionStorage keeps {id, at}. Guide
+       assistant.md, What's new, CLAUDE.md rule 67. Smoke "assistant round
+       trip" now closes, reopens, presses New chat and checks it stays
+       cleared - run clean in the browser (the 5-minute wait itself is only
+       unit-tested).
 
 ================================================================================
 PENDING — NEXT UP

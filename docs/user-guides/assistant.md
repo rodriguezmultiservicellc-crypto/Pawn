@@ -18,7 +18,7 @@ The chat button is in the header of every page, next to the bug button: **Ask th
 
 The assistant knows which page you are on. On a ticket's page you can ask "what does this ticket owe?" without typing the number.
 
-The chat stays open while you move between pages. **New chat** (the pencil at the top of the panel) starts over. **Close** hides the panel; your chat is still there when you open it again in the same browser tab.
+The chat stays open while you move between pages. **New chat** (the button at the top of the panel, shown once you have asked something) clears the chat and starts over. **Close** hides the panel. Open it again within 5 minutes and your chat is still there, so you can say what did not work; leave it alone longer than that and it opens empty, ready for a new question.
 
 ## Look up a record
 Ask in plain words and give something to find it by:
@@ -50,4 +50,6 @@ If several records match, it lists them and asks which one. It sees what the sea
 
 **It answered in English but I use Spanish. Why?** It answers in the language you write in. Ask in Spanish and it answers in Spanish.
 
-**Does it remember what I asked yesterday?** No. It remembers the chat you have open. **New chat** clears it.
+**Does it remember what I asked yesterday?** No. It remembers the chat you have open. **New chat** clears it, and a chat left alone for 5 minutes clears itself the next time you open the panel.
+
+**My old question is still showing. How do I clear it?** Press **New chat** at the top of the panel.

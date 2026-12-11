@@ -9959,6 +9959,7 @@ export const en = {
     statusGuides: 'Reading the guides…',
     statusLookup: 'Looking that up…',
     newChat: 'New chat',
+    newChatHint: 'Clear this chat and start a new one',
     close: 'Close',
     helped: 'This helped',
     notHelped: 'This did not help',

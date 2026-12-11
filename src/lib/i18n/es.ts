@@ -9953,6 +9953,7 @@ export const es: Dictionary = {
     statusGuides: 'Leyendo las guías…',
     statusLookup: 'Buscando…',
     newChat: 'Nueva conversación',
+    newChatHint: 'Borrar esta conversación y empezar una nueva',
     close: 'Cerrar',
     helped: 'Me ayudó',
     notHelped: 'No me ayudó',

@@ -15,6 +15,7 @@ import {
 import { useI18n } from '@/lib/i18n/context'
 import { useCan } from '@/lib/permissions/context'
 import { splitAnswer } from '@/lib/assistant/links'
+import { chatIsStale, parseSavedChat, saveChat } from '@/lib/assistant/chat-session'
 import { APP_ROUTES } from '@/lib/assistant/routes.generated'
 import { setPendingReport } from '@/lib/help/pending-report'
 import { assistantFeedbackAction, loadAssistantChatAction } from '@/app/(staff)/assistant-actions'
@@ -66,23 +67,43 @@ export function AssistantChat({
   const [status, setStatus] = useState<Status>(null)
   const [error, setError] = useState<ErrorCode | null>(null)
   const conversation = useRef<string | null>(null)
+  // When this chat was last used (asked, answered, or the panel closed).
+  const lastUsed = useRef<number | null>(null)
   const restored = useRef(false)
   const scroller = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const busy = status !== null
 
-  // The chat of this browser tab comes back after a reload.
+  /** The chat was just used: it carries on for a while from now. */
+  const touch = useCallback(() => {
+    lastUsed.current = Date.now()
+    if (conversation.current) {
+      window.sessionStorage.setItem(storageKey, saveChat(conversation.current, lastUsed.current))
+    }
+  }, [storageKey])
+
+  const closePanel = useCallback(() => {
+    touch()
+    setOpen(false)
+  }, [touch])
+
+  // The chat of this browser tab comes back after a reload — unless it was
+  // left alone too long (chat-session.ts): then the tab starts a new one.
   useEffect(() => {
     if (!open || restored.current) return
     restored.current = true
-    const saved = window.sessionStorage.getItem(storageKey)
-    if (!saved) return
-    void loadAssistantChatAction(saved).then((rows) => {
+    const saved = parseSavedChat(window.sessionStorage.getItem(storageKey))
+    if (!saved || chatIsStale(saved.at, Date.now())) {
+      window.sessionStorage.removeItem(storageKey)
+      return
+    }
+    void loadAssistantChatAction(saved.id).then((rows) => {
       if (!rows) {
         window.sessionStorage.removeItem(storageKey)
         return
       }
-      conversation.current = saved
+      conversation.current = saved.id
+      lastUsed.current = saved.at
       setMessages((now) =>
         now.length ? now : rows.map((r) => ({ id: r.id, role: r.role, raw: r.content, feedback: r.feedback })),
       )
@@ -99,11 +120,11 @@ export function AssistantChat({
     if (!open) return
     inputRef.current?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape') closePanel()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open])
+  }, [open, closePanel])
 
   const patchLast = (fn: (m: Msg) => Msg) =>
     setMessages((now) => (now.length ? [...now.slice(0, -1), fn(now[now.length - 1])] : now))
@@ -149,7 +170,7 @@ export function AssistantChat({
           }
           if (ev.t === 'start' && ev.conversationId) {
             conversation.current = ev.conversationId
-            window.sessionStorage.setItem(storageKey, ev.conversationId)
+            touch()
           } else if (ev.t === 'text' && typeof ev.v === 'string') {
             const piece = ev.v
             setStatus('thinking')
@@ -175,17 +196,29 @@ export function AssistantChat({
         fail('failed')
       } finally {
         setStatus(null)
+        touch()
       }
     },
-    [busy, pathname, storageKey],
+    [busy, pathname, touch],
   )
 
   function newChat() {
     conversation.current = null
+    lastUsed.current = null
     window.sessionStorage.removeItem(storageKey)
     setMessages([])
     setError(null)
     inputRef.current?.focus()
+  }
+
+  /** The header button: a chat left alone too long starts over when opened. */
+  function togglePanel() {
+    if (open) {
+      closePanel()
+      return
+    }
+    if (!busy && chatIsStale(lastUsed.current, Date.now())) newChat()
+    setOpen(true)
   }
 
   function rate(index: number, value: -1 | 1) {
@@ -207,7 +240,7 @@ export function AssistantChat({
           .slice(0, 4500)
       : undefined
     setPendingReport({ file: null, pageUrl: window.location.pathname + window.location.search, description })
-    setOpen(false)
+    closePanel()
     router.push(`/help?tab=report&r=${Date.now()}`)
   }
 
@@ -222,7 +255,7 @@ export function AssistantChat({
     <>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={togglePanel}
         aria-label={a.button}
         aria-expanded={open}
         title={a.button}
@@ -252,16 +285,16 @@ export function AssistantChat({
                   type="button"
                   onClick={newChat}
                   disabled={busy}
-                  title={a.newChat}
-                  aria-label={a.newChat}
-                  className={`rounded-md p-2 text-muted hover:bg-background hover:text-foreground disabled:opacity-40 ${FOCUS}`}
+                  title={a.newChatHint}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-sm font-semibold text-foreground hover:bg-background disabled:opacity-40 ${FOCUS}`}
                 >
-                  <NotePencil size={18} />
+                  <NotePencil size={16} weight="bold" />
+                  {a.newChat}
                 </button>
               ) : null}
               <button
                 type="button"
-                onClick={() => setOpen(false)}
+                onClick={closePanel}
                 title={a.close}
                 aria-label={a.close}
                 className={`rounded-md p-2 text-muted hover:bg-background hover:text-foreground ${FOCUS}`}
@@ -321,7 +354,7 @@ export function AssistantChat({
                           type="button"
                           onClick={() => {
                             router.push(l.path)
-                            setOpen(false)
+                            closePanel()
                           }}
                           className={`inline-flex items-center gap-1 rounded-md bg-gold px-3 py-1.5 text-xs font-bold text-navy hover:bg-gold-2 ${FOCUS}`}
                         >

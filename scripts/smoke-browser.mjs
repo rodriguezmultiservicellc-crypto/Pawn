@@ -596,6 +596,16 @@ const ROUTES = [
       console.log(`   Q: ${q}\n   A (${((Date.now() - t0) / 1000).toFixed(1)}s): ${answer.replace(/\n+/g, '\n      ')}`)
     }
     await page.screenshot({ path: resolve(OUT_DIR, 'assistant-chat.png') })
+    // Close and open again at once: the chat is still there. "New chat" clears it.
+    await panel.locator(ARIA('Close')).click()
+    await opener.click()
+    if (!(await panel.locator(ARIA('This helped')).count())) fail('the chat was gone right after closing the panel')
+    await panel.locator('button', { hasText: T('New chat') }).click()
+    if (await panel.locator(ARIA('This helped')).count()) fail('"New chat" did not clear the chat')
+    await panel.locator(ARIA('Close')).click()
+    await opener.click()
+    if (await panel.locator(ARIA('This helped')).count()) fail('the cleared chat came back')
+    await page.screenshot({ path: resolve(OUT_DIR, 'assistant-chat-new.png') })
   }],
   // How-to videos (patches/0233). Read-only.
   ['help videos', '/help/videos'],

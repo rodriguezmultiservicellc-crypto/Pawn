@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-11-assistant-new-chat',
+    date: '2026-12-11',
+    en: {
+      title: 'The assistant starts fresh',
+      body: 'The chat now has a "New chat" button at the top to clear it. And a chat you left alone for 5 minutes opens empty the next time, so an old question is not waiting for you. Open it again sooner and it is still there, in case you need to say what did not work.',
+    },
+    es: {
+      title: 'El asistente empieza de nuevo',
+      body: 'El chat ahora tiene un botón "Nueva conversación" arriba para borrarlo. Y una conversación que dejó sola por 5 minutos se abre vacía la próxima vez, así no le espera una pregunta vieja. Si lo abre antes, sigue ahí, por si necesita decir qué no funcionó.',
+    },
+  },
+  {
     id: '2026-12-11-live-sale-layaway-ok',
     date: '2026-12-11',
     en: {

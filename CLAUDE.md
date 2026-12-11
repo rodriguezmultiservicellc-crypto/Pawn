@@ -1949,6 +1949,11 @@ Never kill node processes by image name — always by PID.
       way to figure it; a failed event read gives NO amount. A new lookup
       follows the same four rules. A tool that WRITES needs its own rule from
       Eddy first.
+    - The open chat lives in the tab's sessionStorage with when it was last
+      used (`chat-session.ts`, tested). Opened after `CHAT_IDLE_MS` (5 min)
+      of nothing, it starts over; the labeled "New chat" button clears it at
+      any time (Eddy, 2026-12-11: an old question was still there and the
+      reset was an icon he did not see).
     - A link the model writes (`[[goto:/path|Label]]`) becomes a button only
       when it opens a real page (`splitAnswer` + `APP_ROUTES`); answers are
       drawn as text (`AnswerText`), never as HTML.
