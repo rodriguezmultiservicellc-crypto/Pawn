@@ -120,4 +120,4 @@ The payment that clears the balance completes the layaway and its sale: the stat
 
 **The envelope has no number. What do I type?** Leave **Envelope #** empty and press the open button; then press **Generate a number** and write that number on the envelope.
 
-**What does "Layaway OK" on an inventory item mean?** It decides whether a live sale winner may be offered a layaway for that piece. It does not stop you from putting a piece on layaway from **New sale**.
+**What does "Live sale: layaway OK" on an inventory item mean?** It decides whether a live sale winner may be offered a layaway for that piece, and nothing else. At the counter you decide: any piece can go on layaway from **New sale**, whether the box is ticked or not.

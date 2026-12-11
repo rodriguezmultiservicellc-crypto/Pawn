@@ -38,7 +38,7 @@ The columns are **SKU**, **Legacy code** (the code from the old system), **Descr
 7. Under **Pricing**, **Cost basis** is required (what the store paid). Fill **List price**. **Suggest price** fills the list price from the cost and the store's target margin (set in Settings).
 8. Under **Sourcing**, pick the **Source** (Bought, Pawn forfeit, Consigned, New stock, Repair excess, Abandoned repair), the **Vendor**, **Acquired on** and **Acquired cost**. **Held until** is the end of the hold for a piece bought from a customer.
 9. Under **Location & status**, pick the **Location** (Case, Safe, Vault, Display, Workshop, Off-site), the **Shelf / tray** and the **Status**.
-10. Under **Staff only**: **Notes**, **Staff memo** (never shown to customers), **Tags** (press Enter after each word), **Hide from public catalog** (keeps it off the online store) and **Layaway OK** (a live sale winner may put this piece on layaway).
+10. Under **Staff only**: **Notes**, **Staff memo** (never shown to customers), **Tags** (press Enter after each word), **Hide from public catalog** (keeps it off the online store) and **Live sale: layaway OK** (a live sale winner may put this piece on layaway).
 11. Press **Create item**. The item page opens and asks "Item saved. Print its tag now?" — press **Print tag**, or **Not now**.
 
 Photos and stones are added on the item page after it is created.
@@ -55,7 +55,7 @@ Open a row from the list. At the top: the description, the SKU, the status, and 
   - When the list price is under the piece's full melt value, a warning says "Below melt" and by how much.
   - **Estimated melt value** shows the **Full melt (100%)**, what **You pay** at the store's pay rate, and the spot price per gram, with when the price was last fetched. It shows only for a solid precious-metal piece with a purity and a weight.
 - **Location & status** card: status, location, shelf / tray.
-- **Selling channels** card: **Hide from public catalog**, **Layaway OK**, the **TikTok link** and **Instagram link** of a post showing the piece, and the eBay row.
+- **Selling channels** card: **Hide from public catalog**, **Live sale: layaway OK**, the **TikTok link** and **Instagram link** of a post showing the piece, and the eBay row.
 - **Staff only** card: notes, staff memo, tags.
 
 Change what you need and press **Save changes**.

@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-11-live-sale-layaway-ok',
+    date: '2026-12-11',
+    en: {
+      title: '"Layaway OK" is now "Live sale: layaway OK"',
+      body: 'The box on an inventory item was renamed to say what it does: it only decides whether the winner of a live sale is offered a layaway for that piece. It never limited a layaway made at the counter, and still does not: on New sale any piece can go on layaway. No piece was changed.',
+    },
+    es: {
+      title: '"Se puede apartar" ahora es "En vivo: se puede apartar"',
+      body: 'La casilla de un artículo de inventario cambió de nombre para decir lo que hace: solo decide si al ganador de un en vivo se le ofrece apartar esa pieza. Nunca limitó un apartado hecho en el mostrador, y sigue sin hacerlo: en Nueva venta cualquier pieza se puede apartar. No se cambió ninguna pieza.',
+    },
+  },
+  {
     id: '2026-12-11-repair-deposit-quote-profit',
     date: '2026-12-11',
     en: {

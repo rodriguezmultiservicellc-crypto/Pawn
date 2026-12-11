@@ -1048,7 +1048,10 @@ Never kill node processes by image name — always by PID.
     **The winner may pay by Zelle or take a layaway** (patches/0170; Eddy,
     2026-12-01). The message adds a Zelle line when `settings.zelle_recipient`
     is set and a layaway line when every piece has
-    `inventory_items.layaway_allowed`. On the pay page Zelle runs
+    `inventory_items.layaway_allowed` — the box "Live sale: layaway OK" on the
+    piece (renamed 2026-12-11, Eddy: live sales only). It NEVER limits a
+    layaway made at the counter on New sale; do not add that check (3,353 of
+    Eddy's Jewelers' 3,357 pieces have it off). On the pay page Zelle runs
     `live_order_choose_zelle` (= `live_order_checkout`, no Stripe) and shows
     the total with tax + where to send it; the clerk's "Zelle received" runs
     `live_order_zelle_received`. Every paid online order — card webhook or

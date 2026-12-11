@@ -36,14 +36,14 @@ On the hold's row:
   - **WhatsApp** opens WhatsApp the same way.
   - **Send text** sends the pay link by text from the store's number through Sol Pawn. It works ONLY after you tick the box "The buyer asked us to text the pay link to this number." Your name and the time are recorded, and that yes covers this one pay link only. Never tick it unless the buyer really asked.
 
-The message gives the order number, the total and the link. When the store has Zelle set up it adds a Zelle line, and when every piece is marked "Layaway OK" it adds a layaway line.
+The message gives the order number, the total and the link. When the store has Zelle set up it adds a Zelle line, and when every piece is marked "Live sale: layaway OK" it adds a layaway line.
 
 If **Send text** is refused: the number replied STOP (use **Copy link**), texting is not set up for the store, or the phone number is not valid.
 
 ## How the buyer pays
 - **Card**: the buyer opens the link and pays on the store's website. While they are paying, the hold shows "Paying now". When paid, the sale is recorded by itself and the hold moves to **Paid and ended (last 14 days)**. The page refreshes by itself during the live.
 - **Zelle**: on the pay page the buyer chooses Zelle and sees the total with tax and where to send it. The hold then shows **Chose Zelle**. When the money is in the bank, press **Zelle received** on the hold, type the Zelle confirmation number (optional) and confirm. The sale is recorded and the buyer gets the confirmation. If the buyer has not opened the link yet, you see "The buyer has not opened the link yet — the total with tax is figured there."
-- **Layaway**: only when every piece is marked "Layaway OK" on its inventory item.
+- **Layaway**: only when every piece is marked "Live sale: layaway OK" on its inventory item.
   1. Press **Layaway** on the hold.
   2. Pick the customer, or press **New customer** to add them. A layaway needs a customer on file. Customer alerts come up here like at the counter.
   3. Press **Next: terms** and fill the layaway terms, envelope number and down payment as for any layaway. The register that takes sales must be open.
@@ -94,4 +94,4 @@ The order keeps the tax it was quoted when the shopper paid; it is never figured
 
 **The hold expired. Where did the piece go?** Back to stock, and the link stopped working. Hold it again if the buyer still wants it.
 
-**Why is the Layaway button greyed out?** Not every piece in the hold is marked "Layaway OK", or the buyer is paying by card right now.
+**Why is the Layaway button greyed out?** Not every piece in the hold is marked "Live sale: layaway OK", or the buyer is paying by card right now.

@@ -68,11 +68,10 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 108 (2026-12-10 -> 2026-12-11 ~11:15), items 947-956.
+  Last session:   Session 108 (2026-12-10 -> 2026-12-11 ~11:15), items 947-957.
   LATEST (11:15): three of the guide writers' four findings FIXED and
-    pushed (items 953-955; patches/0236-0237 APPLIED). The fourth (Layaway
-    OK) WAITS FOR EDDY - see OPEN 3. NOT pressed in a browser: local dev
-    writes to the live shop and the TEST shop is disabled.
+    pushed (items 953-955; patches/0236-0237 APPLIED). The fourth: Eddy
+    chose "live sales only" - the box is renamed, nothing enforced (957).
   Context budget: high (start fresh).
   Last worked on: the assistant - a help chat for staff that answers from
     user guides and looks up records (patches/0235 APPLIED, rule 67,
@@ -108,16 +107,9 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     2. Spanish-screen path of the assistant (bold labels swapped to the
        app's Spanish text) is unit-tested but was NOT asked live: the test
        account uses English screens.
-    3. "Layaway OK" off does not stop a layaway from New sale - NOT
-       changed, Eddy decides. At Eddy's Jewelers 3,353 of the 3,357 pieces
-       in stock have the box OFF (the default before 2026-12-09, 0219), and
-       the box's own help text says it is only what a LIVE SALE winner may
-       choose. Enforcing it at the counter today would refuse nearly every
-       layaway. Choices put to Eddy: (a) leave it a live-sale setting and
-       rename the box so nobody expects more; (b) tick every piece in stock,
-       then refuse a counter layaway of a piece with it off (database
-       trigger + screen). Recommended (a).
-       The other three findings are fixed (items 953-955).
+    3. All four guide-writer findings are closed (items 953-955, 957).
+       None was pressed in a browser: local dev writes to the live shop
+       and the TEST shop is disabled.
     4. The installed @anthropic-ai/sdk (0.95.1) predates server-side refusal
        fallbacks: a refusal ends as the chat's "could not answer".
     5. Still open for Eddy from 107: Vercel hosting check needs
@@ -2113,6 +2105,15 @@ sessions are there.)
        `npx tsc` now runs out of memory at the default heap).
        Verified: 180 test files / 2,065 tests, typecheck, eslint, build.
 
+  957. "LAYAWAY OK" RENAMED "LIVE SALE: LAYAWAY OK" (Eddy's choice)
+       The finding was "the box does not stop a layaway from New sale". Not
+       enforced: 3,353 of Eddy's Jewelers' 3,357 pieces in stock have it OFF
+       (default before 0219), so a counter check would have refused nearly
+       every layaway. Asked; Eddy: live sales only. en.ts / es.ts label +
+       help text + the two live-hold messages; guides inventory-items,
+       layaways, pos-live-and-online-orders; What's new; CLAUDE.md rule 42
+       says never add the counter check. No data changed.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
@@ -2122,8 +2123,7 @@ PENDING — NEXT UP
     Assistant > To review and fix each gap in its guide (docs/user-guides,
     then `npm run kb`, commit). Ask one question with Spanish screens
     (never asked live). Check the 2026-12-12 09:30 UTC health_runs row has 0
-    critical. Get Eddy's answer on Layaway OK (resume block OPEN 3) and
-    build it. Eddy tries live on a repair he can spare: a deposit typed on
+    critical. Eddy tries live on a repair he can spare: a deposit typed on
     New repair ticket (cash -> shows on the ticket and in the drawer);
     Request approval (the line says texted / emailed / NOT sent); a clerk
     sign-in no longer sees Profit / loss.
