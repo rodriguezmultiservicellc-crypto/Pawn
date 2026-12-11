@@ -1,0 +1,102 @@
+<!-- summary: Messages to customers: text, WhatsApp and email, recording text consent, sending a reminder, automatic reminders and how to stop them, the Messages panel and Settings > Communications. -->
+<!-- keywords: message, messages, text, SMS, WhatsApp, email, consent, text consent, STOP, reminder, send reminder, automatic messages, stop messages, templates, communications, Twilio, mensaje, mensajes, texto, correo, consentimiento, recordatorio, enviar recordatorio, mensajes automáticos, detener mensajes, plantillas, comunicaciones -->
+<!-- pages: /settings/communications -->
+# Messages to customers and text consent
+
+## What it is
+The store can reach customers by text (SMS), WhatsApp or email: reminders about a pawn ticket's due date, a repair ready for pickup, a layaway payment, and links to the customer's own page. Some messages go out on their own (automatic messages); others a clerk sends by hand. No text or WhatsApp message ever goes to a customer until the store has recorded that the customer agreed to receive texts.
+
+## How to get there
+- The customer's answer about texts: the customer's record (`/customers/<id>`), and the **Messages** panel on every pawn ticket, repair ticket and layaway.
+- Sending by hand: the **Send reminder** button on a pawn ticket, a repair ticket or a layaway.
+- Setup: Side menu **Settings** → **Communications** (`/settings/communications`).
+
+## How a message picks its channel and language
+- The customer's **Communication preference** (SMS, Email, WhatsApp or No contact) decides the channel. With **No contact**, nothing is sent.
+- If the preferred channel has nothing on file (no phone, or no email), the other one is used.
+- A text (SMS or WhatsApp) goes ONLY when the customer's answer about texts is Yes. Otherwise the message goes by email if there is one on file; if not, it is not sent.
+- The customer's **Preferred language** (English or Español) picks the message's language. If the store has no Spanish version of that message, the English one is sent.
+
+## Text consent: Not asked, Yes, No
+Every customer starts as **Not asked**, imported customers too. The answer shows as **Agreed to texts** with **Yes**, **No** or **Not asked**.
+
+Record the customer's answer:
+1. On the customer's record (or in the **Messages** panel of a ticket), press **Record answer**.
+2. Pick **Yes, they agree** or **No**.
+3. Under **How**, pick **Signed at the counter**, **Told the clerk** or **Online**. Add a **Note (optional)**.
+4. Press **Save**.
+
+The screens also ask for you: after you pick a customer on New pawn (not in Purchase mode) and New repair, a yellow box asks "may we text them about this ticket?". Tap **Yes, they agree** or **No**. Once answered it shows **Agreed to texts** or **Said no to texts**, with **Change** to correct it. It never blocks the ticket. The layaway page may ask the same question before you send a reminder.
+
+Rules:
+- Who can record an answer: the permission "Record text-message consent" (managers, pawn clerks and repair techs by default).
+- A Yes needs a phone number on file. Add one first.
+- When the customer's phone number changes, the answer goes back to **Not asked** on its own ("Phone number changed"). Ask again.
+- When a customer replies STOP to a text, the program records **No** ("Replied STOP") and that message shows **Blocked (STOP)**.
+- Every answer is kept: the customer's record shows the **Text consent history** (when, the answer, how, who, the note).
+
+## Send a message by hand
+1. Open the pawn ticket, repair ticket or layaway.
+2. Press **Send reminder**. The **Send a message** window opens.
+3. Under **Template**, pick the message:
+   - pawn ticket: the loan reminders and past-due notices;
+   - repair ticket: **Repair ready for pickup** or **Repair pickup reminder**;
+   - layaway: **Layaway payment due** or **Layaway overdue**.
+4. Under **Channel**, keep **Use customer's preferred channel**, or pick **SMS**, **WhatsApp** or **Email**.
+5. Press **Send**. "Sent." confirms it.
+
+The details (ticket number, amounts, due date, the customer's page) are filled in from the ticket. On a pawn ticket the reminder says the payoff and what it takes to bring the ticket up to date. Every staff member can send by hand. A message sent by hand goes out even when automatic messages are stopped on that ticket.
+
+If it is refused, the window says why: the customer has not agreed to texts (record their answer first, or pick **Email**), the customer opted out of messages, there is no phone or email for that channel, or the message is missing or turned off in Settings → Communications.
+
+The **Customer link** panel on a pawn ticket and a layaway sends the customer their own page (due date, amount to pick up, payments) with **Send by text**. It follows the same consent rule.
+
+## Automatic messages
+What goes out on its own:
+- Pawn tickets: two reminders before the due date, one on the due date, two past-due notices, and a final notice before the forfeiture date. The days are set in Settings.
+- Repair tickets: the ready-for-pickup notice when the ticket is marked ready, then pickup reminders. At most 3 reminders that actually went out; failed tries do not count. After that the program stops; you can still send one by hand.
+- Layaways: a notice when a payment is due soon or due today, and one when it is past due.
+- Marketing messages (birthday greeting, we miss you, after a forfeiture, thank you after a redemption): off until the store turns them on, and only for customers marked **Opted in to marketing**, at most one per customer per week.
+
+## Stop automatic messages for ONE ticket
+1. Open the pawn ticket, repair ticket or layaway and find the **Messages** panel.
+2. Next to **Automatic messages** (**On**), press **Stop automatic messages**.
+3. Optionally write a **Reason (optional)**, then press **Stop them**.
+
+The panel then shows **Stopped**, with when, who and the reason. No reminder or notice about that ticket goes out on its own; you can still send by hand. Press **Turn back on** to restart them.
+
+Who can: the person needs the ticket's own permission: pawn ticket "Write pawn tickets, take payments, redeem, print"; repair ticket "Write and work repair tickets"; layaway "Sell, returns, layaways, online and live orders".
+
+## Imported pawn tickets
+Pawn tickets imported from the store's old system get NO automatic messages while the store still takes payments in the old system, because Sol Pawn's copy can be out of date. Their Messages panel shows **Stopped** and explains it. Messages sent by hand still go.
+
+On the day the store switches over, the owner or a chain admin opens Settings → **Communications**, finds **Imported pawn tickets: hold automatic messages** and presses **Start sending**. **Hold them** puts the hold back.
+
+## See what was sent
+The **Messages** panel on a pawn ticket, repair ticket or layaway lists every message about that ticket: **When**, **Message**, **Channel**, **To** and **Status** (**Sending**, **Sent**, **Delivered**, **Failed** or **Blocked (STOP)**). Click a row (or **Show the text**) to read the exact text that went out, and the error if it failed.
+
+## Settings → Communications
+Open with the permission "Automatic messages" (managers by default). On the page:
+- **Provider credentials**: the store's Twilio account (SMS and WhatsApp) and Resend (email). Owner or chain admin only.
+- **Automations**: one line per automatic message. Tick it on or off, set the number of days (and **before the due date** or **after the due date** for pawn reminders), then press **Save**. Lines still at the standard setting show "default". Permission "Automatic messages".
+- **Message templates**: every message by language (EN / ES) and channel. **Enabled** turns one on or off. **Edit** changes the **Subject (email only)** and **Body** (with placeholders such as the ticket number and due date, listed in the editor) and shows a preview. **Test send** sends it to one **Recipient** you type, with sample details. Templates are changed by the owner or a chain admin.
+- WhatsApp messages need a **WhatsApp Content SID** approved by Twilio and Meta before they work for real.
+
+## Rules to know
+- No text or WhatsApp without a recorded Yes. Email still goes when on file.
+- The stop switch stops only automatic messages, only for that one ticket.
+- A new phone number resets the answer to Not asked; STOP records No.
+- Messages are in the customer's language; English when no Spanish version exists.
+
+## Common questions
+**Why did the customer get an email instead of a text?** Their answer about texts is not Yes (or they have no phone). Record their answer with **Record answer**.
+
+**It says "This customer has not agreed to receive texts." What do I do?** Ask the customer, record **Yes, they agree** if they agree, then send again. Or pick **Email** as the channel.
+
+**A customer asked us to stop the reminders on one ticket. How?** Open that ticket's **Messages** panel and press **Stop automatic messages**.
+
+**A customer wants no messages at all. What do I do?** Set their **Communication preference** to **No contact** on their record, and record **No** for texts.
+
+**Why are imported tickets not getting reminders?** They are held until the store switches over; the owner turns it off in Settings → Communications.
+
+**Can I see the exact text that was sent?** Yes, click the message in the ticket's **Messages** panel.

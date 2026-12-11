@@ -36,6 +36,7 @@ import { hasUnseenWhatsNew } from '@/lib/help/whats-new'
 import { unreadAnswers } from '@/lib/help/tickets-server'
 import { TicketAnswerBanner } from '@/components/help/TicketAnswerBanner'
 import { ReportProblemButton } from '@/components/help/ReportProblemButton'
+import { AssistantChat } from '@/components/assistant/AssistantChat'
 
 
 /** One getCtx per request, shared by the tab title and the layout. */
@@ -71,7 +72,7 @@ export default async function StaffLayout({
   const { data: accessibleTenants } = await ctx.supabase
     .from('tenants')
     .select(
-      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, menu_hidden_links, menu_layout, menu_style, store_type_id, timezone',
+      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, has_assistant, menu_hidden_links, menu_layout, menu_style, store_type_id, timezone',
     )
     // A deleted store (patches/0200) never shows in the switcher.
     .is('deleted_at', null)
@@ -187,6 +188,10 @@ export default async function StaffLayout({
                     </span>
                     <span className="hidden sm:inline">Console</span>
                   </Link>
+                ) : null}
+                {/* The help assistant (rule 67): the store's switch + the permission. */}
+                {ctx.tenantId && activeTenant?.has_assistant && ctx.can('help.assistant') ? (
+                  <AssistantChat tenantId={ctx.tenantId} modules={modules} />
                 ) : null}
                 {/* Screen picture → Report a problem (Help & updates, 0229). */}
                 {ctx.can('help.report_problem') ? <ReportProblemButton /> : null}

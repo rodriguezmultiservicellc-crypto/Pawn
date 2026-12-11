@@ -23,6 +23,30 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-11-assistant',
+    date: '2026-12-11',
+    en: {
+      title: 'Ask the assistant',
+      body: 'A new chat button at the top of every page. Ask it how to do something ("How do I void a layaway payment?") or ask about a customer, a ticket, a layaway or a repair, in English or Spanish. It reads the guides and your store\'s records and gives you a button to the right page. It cannot change anything. Check an amount on the ticket before taking money, and use the thumbs under each answer to tell us how it did.',
+    },
+    es: {
+      title: 'Pregunte al asistente',
+      body: 'Un nuevo botón de chat arriba en cada página. Pregúntele cómo hacer algo ("¿Cómo anulo un pago de un apartado?") o pregunte por un cliente, una boleta, un apartado o una reparación, en inglés o español. Lee las guías y los registros de su tienda y le da un botón a la página correcta. No puede cambiar nada. Revise el monto en la boleta antes de cobrar, y use los pulgares debajo de cada respuesta para decirnos cómo le fue.',
+    },
+  },
+  {
+    id: '2026-12-11-app-name-in-menu',
+    date: '2026-12-11',
+    en: {
+      title: 'The program\'s name moved to the menu',
+      body: 'The name at the top of the page is now at the top of the side menu. Press it to go to the dashboard.',
+    },
+    es: {
+      title: 'El nombre del programa pasó al menú',
+      body: 'El nombre que estaba arriba en la página ahora está arriba en el menú lateral. Púlselo para ir al panel.',
+    },
+  },
+  {
     id: '2026-12-10-menu-new-look',
     date: '2026-12-10',
     en: {

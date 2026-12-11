@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 14
+export const CATALOG_VERSION = 15
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -191,6 +191,9 @@ export const PERMISSIONS = {
   // ── Help & updates (since 14; Eddy, 2026-12-10: "every employee"): file a
   // problem ticket to Sol Pawn (patches/0229). Reading What's new needs no key.
   'help.report_problem': { group: 'help', defaults: ALL, grant: 'any', since: 14 },
+  // The help assistant (patches/0235; Eddy, 2026-12-10): ask how to do something and
+  // look up a record. Its lookups still need the permission of the screen they read.
+  'help.assistant': { group: 'help', defaults: ALL, grant: 'any', since: 15 },
 } as const satisfies Record<string, Def>
 
 export type PermissionKey = keyof typeof PERMISSIONS

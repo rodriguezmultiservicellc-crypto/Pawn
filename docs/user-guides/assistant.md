@@ -1,0 +1,53 @@
+<!-- summary: The help assistant: the chat in the header that answers how-to questions from the guides and looks up a customer, pawn ticket, layaway, sale, repair or piece of inventory. -->
+<!-- keywords: assistant, ask, chat, help chat, bot, question, how do I, look up, find, thumbs up, new chat, asistente, preguntar, chat de ayuda, pregunta, cómo hago, buscar, encontrar, nueva conversación -->
+# The assistant
+
+## What it is
+The assistant is a chat that answers questions about the program. Ask it how to do something ("How do I void a layaway payment?") and it answers from the same guides Sol Pawn writes for the staff. Ask it about a record ("What does ticket 15664 owe?", "Find the customer with phone 813…") and it looks it up in your store's records.
+
+It only reads. It cannot take a payment, void, refund, send a message or change a setting. It tells you where to do the thing and gives you a button to go there.
+
+## How to get there
+The chat button is in the header of every page, next to the bug button: **Ask the assistant**. It shows only when Sol Pawn has turned the assistant on for your store and your role has the permission "Ask the assistant (help chat)".
+
+## Ask a question
+1. Press **Ask the assistant** in the header. The **Assistant** panel opens at the top right.
+2. Type your question in English or Spanish and press Enter (or the **Send** button). Shift + Enter starts a new line.
+3. Read the answer. Button names are in bold, as they are on the screen.
+4. A gold button under the answer opens the page it is talking about, or the record it found.
+
+The assistant knows which page you are on. On a ticket's page you can ask "what does this ticket owe?" without typing the number.
+
+The chat stays open while you move between pages. **New chat** (the pencil at the top of the panel) starts over. **Close** hides the panel; your chat is still there when you open it again in the same browser tab.
+
+## Look up a record
+Ask in plain words and give something to find it by:
+- a customer: name, phone, email or ID number
+- a pawn ticket: its ticket number, or the customer
+- a layaway or a sale: the sale number, the envelope number, or the customer
+- a repair: the ticket number, the envelope number, or the customer
+- inventory: the SKU, or words that describe the piece
+
+If several records match, it lists them and asks which one. It sees what the search box at the top of the screen would show you, and nothing more. For a pawn ticket it gives what it costs to pick up today and what brings the ticket up to date, figured the same way as on the ticket page.
+
+## Tell Sol Pawn how it did
+- Under each answer, **This helped** (thumbs up) or **This did not help** (thumbs down). Sol Pawn reads the thumbs down and fixes the guide.
+- When the assistant does not know, it says so and notes the question for Sol Pawn.
+- **Report a problem** at the bottom of the panel opens the report form with your question and its answer already filled in. Add what you still need and press **Send**.
+
+## Rules to know
+- The assistant answers only from the guides and from your store's records. If something is not in the guides it will tell you it does not have it; it does not guess.
+- It shows you only what your role can already open. A lookup of pawn tickets, layaways or repairs needs the permission for that part of the program.
+- Check an amount on the ticket itself before you take money. The assistant's figure is as of the moment you asked.
+- It is not a lawyer. It explains what the program does; for what the law requires, the store asks its state regulator or its lawyer.
+- Your store has a number of answers per day. When they are used up the assistant says so until the next day.
+- Sol Pawn can read the questions asked and the answers given, to improve the guides. Do not type passwords or card numbers into the chat.
+
+## Common questions
+**Can the assistant take a payment or void something for me?** No. It only reads. It tells you where to do it.
+
+**Why don't I see the chat button?** The assistant is not turned on for your store, or your role does not have the permission. Ask the owner.
+
+**It answered in English but I use Spanish. Why?** It answers in the language you write in. Ask in Spanish and it answers in Spanish.
+
+**Does it remember what I asked yesterday?** No. It remembers the chat you have open. **New chat** clears it.

@@ -22,6 +22,7 @@ import {
   SignIn,
   VideoCamera,
   Heartbeat,
+  ChatCircleDots,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 
@@ -73,7 +74,14 @@ export function AdminSidebar() {
       ],
     },
     // Problem reports from shop staff (Help & updates, patches/0229).
-    { label: n.support, items: [{ href: '/admin/tickets', label: n.tickets, icon: Lifebuoy }] },
+    // The help assistant: stores, what it could not answer, cost (rule 67).
+    {
+      label: n.support,
+      items: [
+        { href: '/admin/tickets', label: n.tickets, icon: Lifebuoy },
+        { href: '/admin/assistant', label: n.assistant, icon: ChatCircleDots },
+      ],
+    },
     {
       label: n.platform,
       items: [

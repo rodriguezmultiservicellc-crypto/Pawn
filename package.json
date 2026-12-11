@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "node dev-watchdog.mjs",
     "dev:raw": "next dev -p 3060 --turbopack",
-    "build": "next build",
+    "prebuild": "node scripts/build-assistant-kb.mjs",
+    "build": "node scripts/build.mjs",
+    "kb": "node scripts/build-assistant-kb.mjs",
     "start": "next start -p 3060",
     "lint": "eslint",
     "test": "vitest run",

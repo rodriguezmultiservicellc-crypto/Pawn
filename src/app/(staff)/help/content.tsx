@@ -177,10 +177,11 @@ function ReportForm() {
   const r = t.help.report
   const router = useRouter()
   const [pending, start] = useTransition()
-  const [category, setCategory] = useState<TicketCategory>('bug')
+  // From the assistant's chat: a question it could not answer, not a bug.
+  const [category, setCategory] = useState<TicketCategory>(() => (peekPendingReport()?.description ? 'question' : 'bug'))
   const [severity, setSeverity] = useState<TicketSeverity>('normal')
   const [subject, setSubject] = useState('')
-  const [description, setDescription] = useState('')
+  const [description, setDescription] = useState(() => peekPendingReport()?.description ?? '')
   // The header's Report a problem button may have left a screen picture and
   // the page it was pressed on (lib/help/pending-report); taken once.
   const [left] = useState(() => peekPendingReport())

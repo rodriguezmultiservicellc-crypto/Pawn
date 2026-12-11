@@ -51,10 +51,10 @@ describe('effectivePermissions', () => {
     const TOOLS = ['tools.calculators', 'tools.game', 'tools.solitaire', 'tools.spot_prices']
     // + record notes (catalog 6): techs wrote repair notes before; + customer alerts (catalog 11);
     // + quick intake (catalog 13), which repair.tickets already covered;
-    // + Report a problem (catalog 14): every staff role.
-    expect([...tech].sort()).toEqual(['appraisals.use', 'customers.alerts', 'customers.record_notes', 'customers.text_consent', 'help.report_problem', 'repair.bench', 'repair.quick_intake', 'repair.tickets', ...TOOLS])
+    // + Report a problem (catalog 14) and the assistant (catalog 15): every staff role.
+    expect([...tech].sort()).toEqual(['appraisals.use', 'customers.alerts', 'customers.record_notes', 'customers.text_consent', 'help.assistant', 'help.report_problem', 'repair.bench', 'repair.quick_intake', 'repair.tickets', ...TOOLS])
     const appraiser = effectivePermissions({ role: 'appraiser', stored: null, extras: [] })
-    expect([...appraiser].sort()).toEqual(['appraisals.use', 'help.report_problem', 'pawn.suggest_loan', ...TOOLS])
+    expect([...appraiser].sort()).toEqual(['appraisals.use', 'help.assistant', 'help.report_problem', 'pawn.suggest_loan', ...TOOLS])
     const manager = effectivePermissions({ role: 'manager', stored: null, extras: [] })
     // A manager could do everything that existed at 0191 (since 1).
     expect([...manager].filter((k) => PERMISSIONS[k].since === 1).length).toBe(PERMISSION_KEYS.filter((k) => PERMISSIONS[k].since === 1).length)

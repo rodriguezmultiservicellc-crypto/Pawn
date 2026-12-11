@@ -9,9 +9,10 @@ import { createAdminClient } from '@/lib/supabase/admin'
  * (the contact block, the legal text).
  *
  * Keys in use: 'contact' (src/lib/platform/contact.ts),
- * 'legal_pages' (src/lib/legal/content.ts).
+ * 'legal_pages' (src/lib/legal/content.ts), 'assistant' (the help
+ * assistant's model, daily cap and memory — src/lib/assistant/config.ts).
  */
-export type PlatformSettingKey = 'contact' | 'legal_pages'
+export type PlatformSettingKey = 'contact' | 'legal_pages' | 'assistant'
 
 export async function getPlatformSetting(
   key: PlatformSettingKey,

@@ -398,6 +398,178 @@ export type Database = {
           },
         ]
       }
+      assistant_conversations: {
+        Row: {
+          id: string
+          lang: string
+          last_message_at: string
+          started_at: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          lang?: string
+          last_message_at?: string
+          started_at?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          lang?: string
+          last_message_at?: string
+          started_at?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_conversations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assistant_conversations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_kb_entries: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          id: string
+          is_active: boolean
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      assistant_messages: {
+        Row: {
+          cache_read_tokens: number
+          cache_write_tokens: number
+          content: string
+          conversation_id: string
+          created_at: string
+          feedback: number | null
+          feedback_at: string | null
+          guides_read: string[]
+          id: string
+          input_tokens: number
+          missing_topic: string | null
+          model: string | null
+          output_tokens: number
+          page_path: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          role: string
+          tenant_id: string
+          tools_used: string[]
+          unanswered: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          cache_read_tokens?: number
+          cache_write_tokens?: number
+          content: string
+          conversation_id: string
+          created_at?: string
+          feedback?: number | null
+          feedback_at?: string | null
+          guides_read?: string[]
+          id?: string
+          input_tokens?: number
+          missing_topic?: string | null
+          model?: string | null
+          output_tokens?: number
+          page_path?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          role: string
+          tenant_id: string
+          tools_used?: string[]
+          unanswered?: boolean
+        }
+        Update: {
+          cache_read_tokens?: number
+          cache_write_tokens?: number
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          feedback?: number | null
+          feedback_at?: string | null
+          guides_read?: string[]
+          id?: string
+          input_tokens?: number
+          missing_topic?: string | null
+          model?: string | null
+          output_tokens?: number
+          page_path?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          role?: string
+          tenant_id?: string
+          tools_used?: string[]
+          unanswered?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assistant_messages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assistant_messages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -11614,6 +11786,7 @@ export type Database = {
           ffl_expires_on: string | null
           ffl_license_type: string | null
           ffl_number: string | null
+          has_assistant: boolean
           has_firearms: boolean
           has_pawn: boolean
           has_repair: boolean
@@ -11664,6 +11837,7 @@ export type Database = {
           ffl_expires_on?: string | null
           ffl_license_type?: string | null
           ffl_number?: string | null
+          has_assistant?: boolean
           has_firearms?: boolean
           has_pawn?: boolean
           has_repair?: boolean
@@ -11713,6 +11887,7 @@ export type Database = {
           ffl_expires_on?: string | null
           ffl_license_type?: string | null
           ffl_number?: string | null
+          has_assistant?: boolean
           has_firearms?: boolean
           has_pawn?: boolean
           has_repair?: boolean
@@ -12711,6 +12886,21 @@ export type Database = {
       }
     }
     Functions: {
+      assistant_usage: {
+        Args: { p_since: string }
+        Returns: {
+          answers: number
+          cache_read_tokens: number
+          cache_write_tokens: number
+          input_tokens: number
+          model: string
+          output_tokens: number
+          tenant_id: string
+          thumbs_down: number
+          thumbs_up: number
+          unanswered: number
+        }[]
+      }
       auth_user_id_by_email: { Args: { p_email: string }; Returns: string }
       auto_message_hold_set: {
         Args: {

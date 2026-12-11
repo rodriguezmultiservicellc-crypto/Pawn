@@ -567,6 +567,36 @@ const ROUTES = [
     await page.locator('main [role=status]', { hasText: /Saved:|Guardado:/ }).waitFor({ timeout: 60000 })
     console.log('   ' + (await page.locator('main [role=status]').first().innerText()).replace(/s+/g, ' '))
   }],
+  // The help assistant (patches/0235, rule 67). The admin page is read-only.
+  ['admin assistant', '/admin/assistant', async (page) => {
+    const tabs = await page.locator('main [role=tab]').count()
+    console.log('   tabs:', tabs)
+    if (tabs !== 5) throw new Error('the assistant admin tabs are missing')
+  }],
+  // SMOKE_ASSISTANT=1 ASKS THE REAL MODEL (costs a few cents) at a store whose
+  // assistant is on: opens the chat, asks, prints each answer and its buttons.
+  // SMOKE_ASSISTANT_Q holds your own questions, separated by "|".
+  ['assistant round trip', process.env.SMOKE_ASSISTANT === '1' && '/dashboard', async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const opener = page.locator(ARIA('Ask the assistant')).first()
+    if (!(await opener.count())) fail('no assistant button in the header (is the store switch on?)')
+    await opener.click()
+    const panel = page.locator('section', { has: page.locator(ARIA('Ask a question…')) })
+    const box = panel.locator('textarea')
+    const questions = (process.env.SMOKE_ASSISTANT_Q ?? 'How do I close the register at the end of the day?')
+      .split('|').map((q) => q.trim()).filter(Boolean)
+    for (const [i, q] of questions.entries()) {
+      const t0 = Date.now()
+      await box.fill(q)
+      await box.press('Enter')
+      // The thumbs appear once the answer is saved.
+      await panel.locator(ARIA('This helped')).nth(i).waitFor({ timeout: 120000 })
+      if (await panel.locator('[role=alert]').count()) fail('the assistant answered with an error')
+      const answer = await panel.locator('div.space-y-2:has(> div.rounded-xl)').nth(i).innerText()
+      console.log(`   Q: ${q}\n   A (${((Date.now() - t0) / 1000).toFixed(1)}s): ${answer.replace(/\n+/g, '\n      ')}`)
+    }
+    await page.screenshot({ path: resolve(OUT_DIR, 'assistant-chat.png') })
+  }],
   // How-to videos (patches/0233). Read-only.
   ['help videos', '/help/videos'],
   ['admin tutorials', '/admin/tutorials'],

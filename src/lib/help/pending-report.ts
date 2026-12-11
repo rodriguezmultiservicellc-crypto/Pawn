@@ -10,6 +10,9 @@ export type PendingReport = {
   file: File | null
   /** Where the person was when they pressed the button. */
   pageUrl: string
+  /** Text to start the form with: what the person asked the assistant and
+   *  what it answered (the chat's "Report a problem"). */
+  description?: string
 }
 
 let pending: PendingReport | null = null

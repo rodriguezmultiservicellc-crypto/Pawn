@@ -1875,6 +1875,63 @@ Never kill node processes by image name — always by PID.
       message_log, which is per store); it removes cron_runs older than 14
       days. Both tables: no tenant_id, RLS on, NO policy.
 
+67. **The assistant answers from the user guides, reads with the person's own
+    access, and never writes** (patches/0235; Eddy, 2026-12-10: "a chat bot
+    like the one in luna azul but better", built again here — rule 17). The
+    chat button in the staff header (`AssistantChat`, top right so it never
+    covers a docked bottom bar) → `/api/ai/assistant` (rule 5), streaming
+    lines of JSON. Everything is in `src/lib/assistant/`.
+    - **What it knows is `docs/user-guides/*.md`** (format + rules in that
+      folder's README), compiled by `scripts/build-assistant-kb.mjs`
+      (`prebuild`; `npm run kb`) into `kb.generated.ts` (server only) and
+      `routes.generated.ts` (the page list the browser checks links with) —
+      both committed; `assistant.test.ts` fails when they are stale. **A
+      change to a screen changes its guide in the same commit.**
+      `guides.test.ts` keeps a guide honest: every **bold** phrase must be an
+      English string of `en.ts`, every `backticked` text a real page, header
+      lines valid. Never bold for emphasis in a guide.
+    - A guide's header says who gets it: `module` (rule 16), `permission`
+      (any of the keys, rule 56), `owner`. The model sees only the index of
+      the guides this person may read and picks what to read with the
+      `read_guides` tool (no keyword scoring); the guide of the page they are
+      on (`pages:`) is sent along. For a person whose screens are in Spanish
+      every bold label is swapped for the app's own Spanish text
+      (`spanishLabels`, from the two dictionaries — never a model
+      translation).
+    - **Lookups** (`tools.ts`): `search_records` IS the header search
+      (`globalSearchAction`); `pawn_ticket` / `layaway` / `repair_ticket`
+      read ONE record. All READ-ONLY, filtered to the active store, run with
+      the PERSON'S OWN client (RLS as on the screens), offered only with the
+      module and the screen's permission. The pawn payoff is
+      `payoffFromLoan` + `chargeModelOf(rules)` (rule 18) — never a second
+      way to figure it; a failed event read gives NO amount. A new lookup
+      follows the same four rules. A tool that WRITES needs its own rule from
+      Eddy first.
+    - A link the model writes (`[[goto:/path|Label]]`) becomes a button only
+      when it opens a real page (`splitAnswer` + `APP_ROUTES`); answers are
+      drawn as text (`AnswerText`), never as HTML.
+    - Who: permission `help.assistant` (catalog 15, every staff role by
+      default) AND the store's switch `tenants.has_assistant` (Admin >
+      Assistant, off by default — every answer costs Sol Pawn money; Eddy's
+      Jewelers is on) AND under the daily cap per store. Never a person
+      locked to quick intake (rule 64).
+    - Stored: `assistant_conversations`, `assistant_messages` (question,
+      answer, guides read, tools used, tokens, `unanswered` + what was
+      missing — set by the model's own `note_gap` tool, not a text match —
+      thumbs, review stamp; append-only by trigger) and `assistant_kb_entries`
+      (extra knowledge, platform-wide). RLS on, NO policy: `server.ts` after
+      the permission check; a person reaches only their own conversations.
+    - Admin > Assistant (`/admin/assistant`, superadmin): to review (could
+      not answer / thumbs down), the store switches, model + daily cap +
+      memory (`platform_settings` 'assistant', models and prices in
+      `config.ts`), extra knowledge, the guide list, cost over 30 days
+      (`assistant_usage()`). The fix for a gap is the GUIDE; extra knowledge
+      is for what cannot wait for a release.
+    - The model is the superadmin's choice (default Sonnet 5.5), effort low,
+      the stable part of the prompt cached (same guides = same cache). The
+      installed SDK predates server-side refusal fallbacks: a refusal ends as
+      the chat's "could not answer". `SMOKE_ASSISTANT=1` asks the real model.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN
