@@ -39,10 +39,17 @@ describe('jobState', () => {
   })
 
   it('a weekday job is not late over a weekend', () => {
-    const monday9 = Date.UTC(2026, 11, 14, 9)
-    const friday21 = Date.UTC(2026, 11, 11, 21)
-    expect(jobState('ebay-sync', friday21, true, monday9, since)).toBe('late') // Fri 21→24 + Mon 0→9 = 12h
-    expect(jobState('ebay-sync', friday21, true, Date.UTC(2026, 11, 13, 20), since)).toBe('late') // 3h > 2h
-    expect(jobState('ebay-sync', Date.UTC(2026, 11, 11, 23), true, Date.UTC(2026, 11, 14, 0, 30), since)).toBe('ok')
+    const fridayLast = Date.UTC(2026, 11, 11, 21, 30) // its last run of the week
+    // Monday's first run is 13:00: Fri 21:30→24 + Mon 0→13 = 15.5 weekday hours.
+    expect(jobState('ebay-sync', fridayLast, true, Date.UTC(2026, 11, 14, 13, 5), since)).toBe('ok')
+    expect(jobState('ebay-sync', fridayLast, true, Date.UTC(2026, 11, 13, 20), since)).toBe('ok')
+    // Still nothing by Monday 16:00 = 18.5 weekday hours.
+    expect(jobState('ebay-sync', fridayLast, true, Date.UTC(2026, 11, 14, 16), since)).toBe('late')
+  })
+
+  it('a job that sleeps overnight is not late at the morning checkup', () => {
+    // ebay-sync runs 13:00–21:30 UTC; the daily checkup is at 9:30 UTC.
+    const lastNight = Date.UTC(2026, 11, 10, 21, 30)
+    expect(jobState('ebay-sync', lastNight, true, Date.UTC(2026, 11, 11, 9, 30), since)).toBe('ok')
   })
 })

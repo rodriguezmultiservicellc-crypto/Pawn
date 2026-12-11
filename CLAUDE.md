@@ -924,9 +924,10 @@ Never kill node processes by image name — always by PID.
       never edited).
 
 40. **An imported sale is a sale — locked, and it remembers where it came
-    from** (patches/0145-0147; Eddy, 2026-11-30). Sale history > Import from
-    Lightspeed (`/pos/sales/import` → `/api/imports/sales`, owner / manager /
-    chain_admin) loads Lightspeed's sales export through the pure, tested
+    from** (patches/0145-0147; Eddy, 2026-11-30). Settings > Import > Sales
+    from Lightspeed (`/settings/import/sales` → `/api/imports/sales`,
+    permission `inventory.import` through `canImport`; the old
+    `/pos/sales/import` redirects there) loads Lightspeed's sales export through the pure, tested
     `mapLightspeedSales()` (`src/lib/imports/lightspeed-sales.ts`) and
     `sales_import_lightspeed()` (service_role only) — the ONLY writer of
     imported sales.

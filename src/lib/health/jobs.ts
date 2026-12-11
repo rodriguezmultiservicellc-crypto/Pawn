@@ -21,7 +21,8 @@ export const CRON_JOBS: Record<string, { maxGapHours: number; weekdays?: true }>
   'purge-customer-files': { maxGapHours: 26 },
   'leadsonline-send-tickets': { maxGapHours: 26 },
   'leadsonline-no-transactions': { maxGapHours: 26 },
-  'ebay-sync': { maxGapHours: 2, weekdays: true },
+  // Runs 13:00–21:30 UTC on weekdays: its own longest gap is the night (15.5 h).
+  'ebay-sync': { maxGapHours: 17, weekdays: true },
   'refresh-google-reviews': { maxGapHours: 7 },
   'send-email-campaigns': { maxGapHours: 1 },
   'embed-market-data': { maxGapHours: 1 },

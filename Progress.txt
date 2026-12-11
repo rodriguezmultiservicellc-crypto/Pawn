@@ -60,20 +60,76 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~23:30), items 916-946.
+  Last session:   Session 108 (2026-12-10 -> 2026-12-11 ~10:45), items 947-952.
   Context budget: high (start fresh).
-  Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug; then the repair phone (0226, rule 64), quick-intake keypad, envelope numbers continue (0227), move a repair photo to another item (62a7a9c).
+  Last worked on: the assistant - a help chat for staff that answers from
+    user guides and looks up records (patches/0235 APPLIED, rule 67,
+    catalog 15, commit 1fb426f); before it the eight new menu themes
+    (e13a52a) and the app name moved to the top of the side menu (5a5bfa1).
 
-  LATEST (end of 107, ~23:30): nothing half-built; items 938-946 all pushed
-    (0228 RLS phone, 0229 Help & updates, 0230 Settings cards, 0231 menu
-    style, 0232 login history, 0233 how-to videos, 0234 system health).
-    FIRST NEXT SESSION: confirm on production that cron_runs fills (SELECT job,
-    ok FROM cron_runs ORDER BY started_at DESC) and Admin > System health
-    shows jobs "OK", and that the first 9:30 UTC health_runs row exists.
-    Open for Eddy: add How-to videos (none yet); Vercel check needs
-    VERCEL_API_TOKEN / VERCEL_PROJECT_ID / VERCEL_TEAM_ID on Vercel; one
-    failed data export this week (System health); try "Move to…" on a quick
-    intake draft.
+  ACTIVE FILE(S) (108):
+    - src/lib/assistant/* (guides, kb, tools, prompt, server, config, links)
+    - src/app/api/ai/assistant/route.ts
+    - src/components/assistant/{AssistantChat,AnswerText}.tsx
+    - src/app/(admin)/admin/assistant/{page,content,actions}.tsx
+    - docs/user-guides/*.md (33 guides + README), scripts/build-assistant-kb.mjs
+    - scripts/build.mjs (npm run build), src/lib/health/jobs.ts
+
+  RESUME POINT (108): nothing half-built; everything is pushed and the
+    production deployment of 1fb426f was Ready. The assistant is ON for
+    Eddy's Jewelers (tenants.has_assistant, every staff role by default).
+    FIRST NEXT SESSION: ask Eddy how the assistant did at the counter, then
+    open Admin > Assistant > To review and fix each gap IN THE GUIDE
+    (docs/user-guides/, then `npm run kb`). The 33 guides were written by AI
+    from the code and no person has read them; the tests only prove button
+    names and page addresses are real, not that each step is right. Check
+    tomorrow's 9:30 UTC health_runs row is clean (see OPEN 1).
+
+  OPEN ISSUES (108):
+    1. First automatic checkup (2026-12-11 09:30 UTC, source cron) said 2
+       critical, both false: (a) ebay-sync "late" - it only runs 13:00-21:30
+       UTC on weekdays and its allowed gap was 2 h, so every 9:30 checkup
+       would flag it and email Sol Pawn's contact. FIXED this checkpoint
+       (maxGapHours 17, jobs.ts + test). (b) 12 failed emails in 24 h = the
+       local smoke run of 12-10 (no Resend key locally); ages out by itself.
+       All 21 jobs have cron_runs rows, every run ok.
+    2. Spanish-screen path of the assistant (bold labels swapped to the
+       app's Spanish text) is unit-tested but was NOT asked live: the test
+       account uses English screens.
+    3. Guide writers' findings about the program, told to Eddy, no answer
+       yet: New repair's Deposit box records no money; repair "Request
+       approval" only changes status; repair Profit / loss shows to everyone
+       who opens the ticket; "Layaway OK" off does not stop a layaway from
+       New sale. (CLAUDE.md rule 40's page address was corrected this
+       checkpoint: /settings/import/sales, gate inventory.import.)
+    4. The installed @anthropic-ai/sdk (0.95.1) predates server-side refusal
+       fallbacks: a refusal ends as the chat's "could not answer".
+    5. Still open for Eddy from 107: Vercel hosting check needs
+       VERCEL_API_TOKEN / VERCEL_PROJECT_ID / VERCEL_TEAM_ID on Vercel; try
+       "Move to..." on a quick intake draft. (How-to videos: one published.
+       The failed data export was the 2026-12-04 test run; row deleted.)
+
+  KEY DECISIONS (108):
+    - The assistant picks its own guides with a tool (no keyword scoring);
+      lookups run with the person's own client, read-only; a tool that
+      WRITES needs its own rule from Eddy first (rule 67).
+    - Guides are compiled into ONE JSON string (kb.generated.ts): as a typed
+      array they cost the type check ~290 MB and it ran out of memory.
+    - npm run build = scripts/build.mjs (NODE_OPTIONS heap 6144 unless set):
+      the flag on the node command line does not reach next's type-check
+      worker.
+    - Default model Sonnet 5.5, ~2-3 cents an answer, cap 200 a store a day
+      (Admin > Assistant > Settings; Haiku 5.5 is far cheaper).
+
+  CONSTANTS (108): test questions: SMOKE_ASSISTANT=1 SMOKE_ASSISTANT_Q="a|b"
+    node scripts/smoke-browser.mjs; one guide: GUIDE=<slug> npx vitest run
+    src/lib/assistant/guides.test.ts; Vercel CLI: npx vercel --scope
+    team_OOGQ47kZVGKPsB7DG6139799 list pawn (the MCP list call is 403).
+    My 8 test chats are in assistant_messages (payroll one in To review).
+
+  (Session 107, items 916-946, below. Its last items 938-946: 0228 RLS
+    phone, 0229 Help & updates, 0230 Settings cards, 0231 menu style, 0232
+    login history, 0233 how-to videos, 0234 system health - all pushed.)
 
   WHAT SESSION 107 SHIPPED (all pushed, migrations 0217-0220 APPLIED):
     Supplier catalog (Quality Gold; rule 60): catalog apart from inventory,
@@ -1933,12 +1989,92 @@ sessions are there.)
        VERCEL_PROJECT_ID / VERCEL_TEAM_ID on Vercel (not set). Local run: 12
        failed emails in 24 h = tonight's local test emails (no key here).
 
+--- Session 108 (2026-12-10 -> 2026-12-11) — The assistant (help chat); eight menu themes; app name in the menu ---
+
+  947. PRODUCTION CHECK AFTER 107 + TEST EXPORT ROW REMOVED
+       cron_runs fills on production (every run ok); one how-to video is
+       published. The "failed data export" on System health was the
+       intentionally failed test run of 2026-12-04: its data_export_jobs row
+       (8d1744af) deleted at Eddy's request ("delete the failed test export
+       row").
+
+  948. MENU STYLE: EIGHT NEW THEMES, FOUR FONTS, NEW DEFAULT (e13a52a)
+       Eddy's pasted task. src/lib/nav/menu-style.ts: MENU_THEMES replaced
+       (onyx_champagne, ivory_gold, midnight_sapphire, emerald_vault,
+       bordeaux_rose_gold, graphite_platinum, blush_rose_gold,
+       pearl_sapphire); DEFAULT_MENU_THEME_ID = the first; MENU_FONTS + Jost,
+       Manrope, Outfit, Figtree (self-hosted, src/app/menu-fonts.ts +
+       src/app/fonts). Reset button reads its name from the default theme
+       ("Back to {theme}"). Saved styles untouched (stored as colors + font,
+       no migration). Sidebar active row: 2px left bar + label and icon in
+       the highlight color, no fill (Eddy: "yes apply step 6"). All eight
+       pass the contrast checks (lowest dimmed: Blush 4.90).
+
+  949. APP NAME MOVED TO THE TOP OF THE SIDE MENU (5a5bfa1)
+       Eddy: "move the app name to the menu section". Sidebar.tsx: the name
+       (productNameFor(modules), link to /dashboard) sits beside the
+       collapse button, hidden when collapsed; removed from the header in
+       src/app/(staff)/layout.tsx.
+
+  950. THE ASSISTANT: HELP CHAT FOR STAFF (patches/0235 APPLIED, rule 67, catalog 15; 1fb426f)
+       Eddy: "a chat bot like the one in luna azul but better" (Luna Azul's
+       code was only READ). Header button -> panel top right ->
+       /api/ai/assistant (streamed lines of JSON). Knowledge = 33 guides in
+       docs/user-guides (32 written by background agents from the code, 5 of
+       the 8 writers were cut off by a usage limit and left no notes),
+       compiled by scripts/build-assistant-kb.mjs (prebuild; npm run kb)
+       into kb.generated.ts + routes.generated.ts. The model picks guides
+       with read_guides, reports a gap with note_gap, and looks records up
+       read-only with the person's own client (search_records, pawn_ticket,
+       layaway, repair_ticket; pawn payoff = payoffFromLoan +
+       chargeModelOf). Spanish screens get the app's own Spanish labels
+       (labels.ts). Links become buttons only for real pages (links.ts).
+       Tables assistant_conversations / assistant_messages (append-only
+       trigger) / assistant_kb_entries, tenants.has_assistant,
+       assistant_usage(). Permission help.assistant (every staff role).
+       Admin > Assistant: To review, Stores, Settings (model / daily cap /
+       memory), Extra knowledge, Guides, cost over 30 days. Tests:
+       guides.test.ts (every bold phrase is an en.ts string, every
+       backticked text a real page) + assistant.test.ts (generated files not
+       stale). Asked live, 8 questions, 4.5-6.5 s each, EN + ES, incl.
+       payoff PT-016001 $440.00 and layaway by envelope 41146 $504.38;
+       payroll correctly "could not answer". ON for Eddy's Jewelers.
+       What's new entries: assistant, app name in menu, menu new look.
+       Also corrected: the Lightspeed import note said imported sales can't
+       be returned here (en.ts / es.ts noteDrawer).
+
+  951. [BUG] TYPE CHECK / BUILD OUT OF MEMORY
+       Root cause: the guides emitted as a typed array literal cost tsc
+       ~290 MB on top of a 2.8 GB baseline. Fix: kb.generated.ts exports one
+       JSON string (KB_JSON), parsed in kb.ts. `next build` still died
+       locally (default heap 2240 MB on this machine; a flag on the node
+       command line does not reach the type-check worker): `npm run build`
+       now runs scripts/build.mjs, which sets NODE_OPTIONS
+       --max-old-space-size=6144 unless one is set. Vercel build of 1fb426f:
+       Ready.
+
+  952. [BUG] SYSTEM HEALTH CALLED THE EBAY JOB LATE EVERY NIGHT
+       Found confirming the first automatic checkup (2026-12-11 09:30 UTC:
+       2 critical). Root cause: ebay-sync runs 13:00-21:30 UTC on weekdays
+       but CRON_JOBS allowed it 2 hours, so the 9:30 UTC checkup always fell
+       in its night and emailed the operator. Fix: maxGapHours 17
+       (src/lib/health/jobs.ts), tests rewritten for the real schedule
+       (jobs.test.ts). The other critical (12 failed emails) = the local
+       smoke run of 12-10, no fix needed. Pre-save gate also removed the
+       unused assistantEnabled() (src/lib/assistant/server.ts).
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    SESSION 108 FIRST - Chain warnings need a chain to try (Eddy's
+    SESSION 109 FIRST - ask Eddy how the assistant did; open Admin >
+    Assistant > To review and fix each gap in its guide (docs/user-guides,
+    then `npm run kb`, commit). Ask one question with Spanish screens
+    (never asked live). Check the 2026-12-12 09:30 UTC health_runs row has 0
+    critical. Ask Eddy about the four program findings (resume block OPEN
+    3).
+    SESSION 108 (carried from 107) - Chain warnings need a chain to try (Eddy's
     Jewelers is standalone). Eddy tries a customer alert live: add a blocking
     alert on a customer, pick them on New sale / New pawn, override (and
     with a manager PIN as a clerk); then remove it. Check the grouped

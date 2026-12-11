@@ -22,16 +22,6 @@ export async function saveAssistantConfig(config: AssistantConfig, userId: strin
   return ok
 }
 
-/** The store's switch (tenants.has_assistant; Admin > Assistant). */
-export async function assistantEnabled(tenantId: string): Promise<boolean> {
-  const { data, error } = await createAdminClient().from('tenants').select('has_assistant').eq('id', tenantId).maybeSingle()
-  if (error) {
-    console.error('[assistant] switch read', error.message)
-    return false
-  }
-  return data?.has_assistant === true
-}
-
 export type ChatMessage = {
   id: string
   role: 'user' | 'assistant'
