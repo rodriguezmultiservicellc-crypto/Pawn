@@ -556,6 +556,13 @@ const ROUTES = [
     for (const r of await page.locator('main a[href^="/help/tickets/"]').allInnerTexts()) console.log('   report:', r.replace(/\s+/g, ' '))
   }],
   ['admin tickets', '/admin/tickets'],
+  // Admin > Login history (patches/0232): this run's own sign-in is on it.
+  ['admin login history', '/admin/login-history', async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const rows = await page.locator('main tbody tr').count()
+    console.log('   rows:', rows)
+    if (rows < 2) fail('no sign-ins listed')
+  }],
   // The header button: a picture of the page, then the form with it attached.
   // Writes nothing (the form is not sent).
   ['report problem button', '/dashboard', async (page) => {

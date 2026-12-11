@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-943.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-944.
   Context budget: high (start fresh).
   Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug; then the repair phone (0226, rule 64), quick-intake keypad, envelope numbers continue (0227), move a repair photo to another item (62a7a9c).
 
@@ -1905,6 +1905,12 @@ sessions are there.)
        every staff page for the reporter until the answer is opened; frame
        refreshes once on reading. Smoke round trip checks banner + gone. Test
        reports #1-#7 all closed and read.
+
+  944. ADMIN > LOGIN HISTORY (patches/0232 APPLIED, rule 63)
+       Eddy: Luna Azul's /admin/login-history "this too". Database triggers
+       on auth.sessions write login_events on sign-in and stamp how it ended;
+       116 open sign-ins copied in. Filters person / store / dates (store's
+       time zone), 50 a page. Smoke "admin login history" (read-only).
 
 ================================================================================
 PENDING — NEXT UP

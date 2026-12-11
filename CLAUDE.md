@@ -1776,6 +1776,12 @@ Never kill node processes by image name — always by PID.
       username, Switch clerk) is named by the person's device, not "node".
       Switch clerk ends the leaving clerk's sign-in on that device, only
       after the new one worked. The smoke run signs itself out at the end.
+    - **Login history is written by the database** (patches/0232, Admin >
+      Login history, superadmin): AFTER INSERT on auth.sessions →
+      `login_events` (who, when, IP, device); AFTER DELETE → `ended_at` + the
+      session_ends reason, else 'signed_out'. Both triggers swallow errors
+      (never block a sign-in / sign-out). Never write it from a sign-in screen.
+      RLS on, NO policy.
 
 64. **A phone can be locked to Repair quick intake** (catalog 13, patches/0226;
     Eddy, 2026-12-10: "a user ... always logged in ... for the phone only for

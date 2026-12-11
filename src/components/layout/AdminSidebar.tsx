@@ -19,6 +19,7 @@ import {
   Watch,
   Binoculars,
   Lifebuoy,
+  SignIn,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 
@@ -70,7 +71,13 @@ export function AdminSidebar() {
     },
     // Problem reports from shop staff (Help & updates, patches/0229).
     { label: n.support, items: [{ href: '/admin/tickets', label: n.tickets, icon: Lifebuoy }] },
-    { label: n.platform, items: [{ href: '/admin/settings', label: n.settings, icon: Gear }] },
+    {
+      label: n.platform,
+      items: [
+        { href: '/admin/login-history', label: n.loginHistory, icon: SignIn },
+        { href: '/admin/settings', label: n.settings, icon: Gear },
+      ],
+    },
   ]
 
   const isActive = (href: string) =>
