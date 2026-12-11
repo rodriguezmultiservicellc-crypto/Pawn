@@ -70,7 +70,7 @@ export default async function StaffLayout({
   const { data: accessibleTenants } = await ctx.supabase
     .from('tenants')
     .select(
-      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, menu_hidden_links, menu_layout, store_type_id, timezone',
+      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, menu_hidden_links, menu_layout, menu_style, store_type_id, timezone',
     )
     // A deleted store (patches/0200) never shows in the switcher.
     .is('deleted_at', null)
@@ -135,7 +135,7 @@ export default async function StaffLayout({
     // else its own. Staff at this store (checked above).
     activeTenant
       ? loadStoreMenu(activeTenant)
-      : Promise.resolve({ hidden: [] as string[], layout: null, storeType: null }),
+      : Promise.resolve({ hidden: [] as string[], layout: null, storeType: null, hiddenCards: [] as string[], style: null }),
     // Switch clerk by PIN (patches/0195): on for this shop? a PIN of yours?
     ctx.tenantId ? loadPinState(ctx.tenantId) : Promise.resolve({ enabled: false, withPin: new Set<string>() }),
     // What the person's ROLE hides on top of the store's menu (patches/0203).
@@ -158,6 +158,7 @@ export default async function StaffLayout({
           allStores={portfolio.length >= PORTFOLIO_MIN_STORES}
           hiddenLinks={[...storeMenu.hidden, ...roleHidden]}
           menuLayout={storeMenu.layout}
+          menuStyle={storeMenu.style}
           dots={helpDot ? ['/help'] : []}
         />
         {/* min-w-0: a wide page (a table) scrolls inside <main>, it never

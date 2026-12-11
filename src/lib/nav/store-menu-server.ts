@@ -18,6 +18,8 @@ export type StoreMenu = {
   storeType: { id: string; name: string } | null
   /** Settings page cards unticked (lib/settings/hub-cards). */
   hiddenCards: string[]
+  /** Menu colors + font as stored (patches/0231); the Sidebar resolves it. */
+  style: unknown
 }
 
 export async function loadStoreMenu(tenant: {
@@ -25,11 +27,12 @@ export async function loadStoreMenu(tenant: {
   menu_hidden_links: string[] | null
   menu_layout: unknown
   settings_hidden_cards?: string[] | null
+  menu_style?: unknown
 }): Promise<StoreMenu> {
   if (tenant.store_type_id) {
     const { data: type, error } = await createAdminClient()
       .from('store_types')
-      .select('id, name, menu_hidden_links, menu_layout, settings_hidden_cards')
+      .select('id, name, menu_hidden_links, menu_layout, settings_hidden_cards, menu_style')
       .eq('id', tenant.store_type_id)
       .is('deleted_at', null)
       .maybeSingle()
@@ -40,6 +43,7 @@ export async function loadStoreMenu(tenant: {
         layout: type.menu_layout,
         storeType: { id: type.id, name: type.name },
         hiddenCards: cleanHiddenCards(type.settings_hidden_cards),
+        style: type.menu_style,
       }
     }
   }
@@ -48,5 +52,6 @@ export async function loadStoreMenu(tenant: {
     layout: tenant.menu_layout,
     storeType: null,
     hiddenCards: cleanHiddenCards(tenant.settings_hidden_cards),
+    style: tenant.menu_style ?? null,
   }
 }

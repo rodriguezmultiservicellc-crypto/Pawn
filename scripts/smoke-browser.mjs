@@ -193,6 +193,8 @@ const ids = {
     const { data } = await admin.from('repair_drafts').select('id, payload').eq('tenant_id', tenantId).is('deleted_at', null).limit(50)
     return (data ?? []).find((d) => (d.payload?.line_items?.[0]?.photos?.length ?? 0) >= 2)?.id ?? null
   })(),
+  // A store type (menu style step).
+  storeType: (await admin.from('store_types').select('id').is('deleted_at', null).order('name').limit(1)).data?.[0]?.id ?? null,
   quote: await pickId('custom_quotes'),
   receipt: await pickId('inventory_receipts'),
   vendor: await pickId('vendors'),
@@ -573,6 +575,16 @@ const ROUTES = [
     const boxes = await page.locator('input[id^="card-"]').count()
     console.log('   cards:', boxes)
     if (boxes < 20) fail('the Settings cards control is missing')
+  }],
+  // Menu style (patches/0231): a theme click repaints the preview. Not saved.
+  ['admin menu style', ids.storeType && `/admin/store-types/${ids.storeType}`, async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    await page.locator('button[aria-pressed]', { hasText: T('Rose') }).click()
+    const bg = await page.locator('nav[aria-label="Primary"]').last().evaluate((el) => getComputedStyle(el).backgroundColor)
+    console.log('   preview background:', bg)
+    if (bg !== 'rgb(74, 29, 47)') fail('the preview did not take the Rose colors')
+    await page.locator('nav[aria-label="Primary"]').last().scrollIntoViewIfNeeded()
+    await page.screenshot({ path: resolve(OUT_DIR, 'admin-menu-style.png') })
   }],
   // SMOKE_SETTINGS_CARDS=1 WRITES then puts it back: hide Tags, check the
   // Settings page, Show all again.

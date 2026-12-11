@@ -10166,6 +10166,7 @@ export type Database = {
           id: string
           menu_hidden_links: string[]
           menu_layout: Json | null
+          menu_style: Json | null
           name: string
           settings_hidden_cards: string[]
           updated_at: string
@@ -10179,6 +10180,7 @@ export type Database = {
           id?: string
           menu_hidden_links?: string[]
           menu_layout?: Json | null
+          menu_style?: Json | null
           name: string
           settings_hidden_cards?: string[]
           updated_at?: string
@@ -10191,6 +10193,7 @@ export type Database = {
           id?: string
           menu_hidden_links?: string[]
           menu_layout?: Json | null
+          menu_style?: Json | null
           name?: string
           settings_hidden_cards?: string[]
           updated_at?: string
@@ -11524,6 +11527,7 @@ export type Database = {
           logo_url: string | null
           menu_hidden_links: string[]
           menu_layout: Json | null
+          menu_style: Json | null
           name: string
           notes: string | null
           parent_tenant_id: string | null
@@ -11573,6 +11577,7 @@ export type Database = {
           logo_url?: string | null
           menu_hidden_links?: string[]
           menu_layout?: Json | null
+          menu_style?: Json | null
           name: string
           notes?: string | null
           parent_tenant_id?: string | null
@@ -11621,6 +11626,7 @@ export type Database = {
           logo_url?: string | null
           menu_hidden_links?: string[]
           menu_layout?: Json | null
+          menu_style?: Json | null
           name?: string
           notes?: string | null
           parent_tenant_id?: string | null

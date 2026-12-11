@@ -1,11 +1,16 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/context'
 import { MenuEditor } from '@/components/admin/MenuEditor'
+import { Sidebar } from '@/components/layout/Sidebar'
+import { PERMISSION_KEYS } from '@/lib/permissions/catalog'
 import type { MenuLayout } from '@/lib/nav/menu-layout'
 import { SettingsCardsEditor } from '@/components/admin/SettingsCardsEditor'
-import { saveStoreTypeMenuAction, saveStoreTypeSettingsCardsAction } from '../actions'
+import { MenuStyleEditor } from '@/components/admin/MenuStyleEditor'
+import type { MenuStyle } from '@/lib/nav/menu-style'
+import { saveStoreTypeMenuAction, saveStoreTypeMenuStyleAction, saveStoreTypeSettingsCardsAction } from '../actions'
 
 // A type is not one store: preview it with every module on (a store of the
 // type still only sees the modules it has).
@@ -21,6 +26,7 @@ export default function StoreTypeMenuContent({
   hidden,
   layout,
   hiddenCards,
+  menuStyle,
 }: {
   typeId: string
   typeName: string
@@ -29,7 +35,9 @@ export default function StoreTypeMenuContent({
   hidden: string[]
   layout: MenuLayout
   hiddenCards: string[]
+  menuStyle: MenuStyle
 }) {
+  const [style, setStyle] = useState<MenuStyle>(menuStyle)
   const { t } = useI18n()
   const ts = t.admin.storeTypes
   const tm = t.admin.tenants.menuPage
@@ -56,7 +64,28 @@ export default function StoreTypeMenuContent({
         consignmentEnabled
         showModuleBadges={false}
         onSave={(h, l) => saveStoreTypeMenuAction(typeId, h, l)}
+        previewStyle={style}
       />
+      <div className="border-t border-border pt-6">
+        <MenuStyleEditor
+          value={style}
+          onChange={setStyle}
+          onSave={(s) => saveStoreTypeMenuStyleAction(typeId, s)}
+          preview={
+            <Sidebar
+              preview
+              modules={ALL_MODULES}
+              tenantRole="owner"
+              permissions={PERMISSION_KEYS}
+              tenant={PREVIEW_BRANCH}
+              consignmentEnabled
+              hiddenLinks={hidden}
+              menuLayout={layout}
+              menuStyle={style}
+            />
+          }
+        />
+      </div>
       <div className="border-t border-border pt-6">
         <SettingsCardsEditor
           initialHidden={hiddenCards}

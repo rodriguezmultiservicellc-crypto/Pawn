@@ -10,7 +10,14 @@ import type { MenuLayout } from '@/lib/nav/menu-layout'
 import { PERMISSION_KEYS } from '@/lib/permissions/catalog'
 import type { TenantType } from '@/types/database-aliases'
 import { SettingsCardsEditor } from '@/components/admin/SettingsCardsEditor'
-import { saveTenantMenuAction, saveTenantSettingsCardsAction, setTenantStoreTypeAction } from './actions'
+import { MenuStyleEditor } from '@/components/admin/MenuStyleEditor'
+import type { MenuStyle } from '@/lib/nav/menu-style'
+import {
+  saveTenantMenuAction,
+  saveTenantMenuStyleAction,
+  saveTenantSettingsCardsAction,
+  setTenantStoreTypeAction,
+} from './actions'
 
 type Modules = { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean }
 
@@ -30,6 +37,7 @@ export default function TenantMenuContent({
   hidden,
   layout,
   hiddenCards,
+  menuStyle,
 }: {
   tenantId: string
   tenantName: string
@@ -42,12 +50,16 @@ export default function TenantMenuContent({
   layout: MenuLayout
   /** The Settings page cards it shows today: its type's, or its own (0230). */
   hiddenCards: string[]
+  /** The menu colors + font it shows today: its type's, or its own (0231). */
+  menuStyle: MenuStyle
 }) {
   const { t } = useI18n()
   const tm = t.admin.tenants.menuPage
   const router = useRouter()
   const [pending, start] = useTransition()
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  // The style being edited: the preview draws it live.
+  const [style, setStyle] = useState<MenuStyle>(menuStyle)
 
   const changeType = (value: string) => {
     setMsg(null)
@@ -125,6 +137,7 @@ export default function TenantMenuContent({
             consignmentEnabled={consignmentEnabled}
             hiddenLinks={hidden}
             menuLayout={layout}
+            menuStyle={style}
           />
         </section>
       ) : (
@@ -137,8 +150,32 @@ export default function TenantMenuContent({
           consignmentEnabled={consignmentEnabled}
           showModuleBadges
           onSave={(h, l) => saveTenantMenuAction(tenantId, h, l)}
+          previewStyle={style}
         />
       )}
+
+      {/* The menu's colors + font (patches/0231). */}
+      <div className="border-t border-border pt-6">
+        <MenuStyleEditor
+          key={storeType ? `${tenantId}-type-${storeType.id}` : `${tenantId}-own`}
+          value={style}
+          onChange={setStyle}
+          onSave={storeType ? undefined : (s) => saveTenantMenuStyleAction(tenantId, s)}
+          preview={
+            <Sidebar
+              preview
+              modules={modules}
+              tenantRole="owner"
+              permissions={PERMISSION_KEYS}
+              tenant={previewTenant}
+              consignmentEnabled={consignmentEnabled}
+              hiddenLinks={hidden}
+              menuLayout={layout}
+              menuStyle={style}
+            />
+          }
+        />
+      </div>
 
       {/* Which cards the store's Settings page shows (patches/0230). */}
       <div className="border-t border-border pt-6">

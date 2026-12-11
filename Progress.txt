@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-941.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-942.
   Context budget: high (start fresh).
   Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug; then the repair phone (0226, rule 64), quick-intake keypad, envelope numbers continue (0227), move a repair photo to another item (62a7a9c).
 
@@ -1890,6 +1890,15 @@ sessions are there.)
        2xl screens), confirm dialog, getDisplayMedia one frame -> JPEG ->
        /help?tab=report with it attached + the page noted. Smoke "report
        problem button": 1 picture on the form. What's new entry added.
+
+  942. MENU STYLE PER STORE / STORE TYPE: THEMES + COLORS + FONT (patches/0231 APPLIED)
+       Eddy: "change the menu style different colors font types"; chose
+       "Both" (themes, then free colors + a font list). 7 themes, 3 colors
+       (background, text, highlight), 8 fonts (5 new, self-hosted, preload
+       off). Contrast checked on screen and server. Sidebar now paints only
+       with --mn-* variables. Design-system exception written into CLAUDE.md.
+       Smoke "admin menu style" (store type page, Rose repaints the preview,
+       not saved). Eddy's Jewelers is now on store type "Basic" (he set it).
 
 ================================================================================
 PENDING — NEXT UP

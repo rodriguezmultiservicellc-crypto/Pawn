@@ -3,6 +3,7 @@ import { requireSuperAdmin } from '@/lib/supabase/guards'
 import { cleanHiddenLinks } from '@/lib/nav/menu-links'
 import { resolveMenuLayout } from '@/lib/nav/menu-layout'
 import { loadStoreMenu } from '@/lib/nav/store-menu-server'
+import { resolveMenuStyle } from '@/lib/nav/menu-style'
 import TenantMenuContent from './content'
 
 export const dynamic = 'force-dynamic'
@@ -22,7 +23,7 @@ export default async function AdminTenantMenuPage(props: { params: Promise<{ id:
     admin
       .from('tenants')
       .select(
-        'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, menu_hidden_links, menu_layout, store_type_id, settings_hidden_cards',
+        'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, menu_hidden_links, menu_layout, store_type_id, settings_hidden_cards, menu_style',
       )
       .eq('id', id)
       .maybeSingle(),
@@ -51,6 +52,7 @@ export default async function AdminTenantMenuPage(props: { params: Promise<{ id:
       hidden={menu.storeType ? menu.hidden : cleanHiddenLinks(tenant.menu_hidden_links)}
       layout={resolveMenuLayout(menu.layout)}
       hiddenCards={menu.hiddenCards}
+      menuStyle={resolveMenuStyle(menu.style)}
     />
   )
 }

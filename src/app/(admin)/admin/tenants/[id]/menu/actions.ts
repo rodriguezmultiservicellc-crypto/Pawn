@@ -9,6 +9,8 @@ import { cleanMenuLayout } from '@/lib/nav/menu-layout'
 import type { MenuSaveResult } from '@/components/admin/MenuEditor'
 import type { Json } from '@/types/database'
 import { cleanHiddenCards } from '@/lib/settings/hub-cards'
+import { cleanMenuStyle, resolveMenuStyle } from '@/lib/nav/menu-style'
+import type { MenuStyleSaveResult } from '@/components/admin/MenuStyleEditor'
 import type { CardsSaveResult } from '@/components/admin/SettingsCardsEditor'
 
 /**
@@ -96,6 +98,7 @@ export async function setTenantStoreTypeAction(tenantId: string, storeTypeId: st
     menu_hidden_links?: string[]
     menu_layout?: Json
     settings_hidden_cards?: string[]
+    menu_style?: Json | null
   } = {
     store_type_id: storeTypeId,
   }
@@ -113,7 +116,7 @@ export async function setTenantStoreTypeAction(tenantId: string, storeTypeId: st
     // Leaving a type: keep its menu (and Settings cards) as the store's own.
     const { data: old, error: typeError } = await admin
       .from('store_types')
-      .select('name, menu_hidden_links, menu_layout, settings_hidden_cards')
+      .select('name, menu_hidden_links, menu_layout, settings_hidden_cards, menu_style')
       .eq('id', tenant.store_type_id)
       .maybeSingle()
     if (typeError) {
@@ -128,6 +131,8 @@ export async function setTenantStoreTypeAction(tenantId: string, storeTypeId: st
         menu_layout: cleanMenuLayout(old.menu_layout) as unknown as Json,
         // …and its Settings page cards (patches/0230).
         settings_hidden_cards: cleanHiddenCards(old.settings_hidden_cards),
+        // …and its menu colors + font (patches/0231).
+        menu_style: old.menu_style ?? null,
       }
     }
   }
@@ -195,4 +200,46 @@ export async function saveTenantSettingsCardsAction(tenantId: string, hiddenCard
   revalidatePath(`/admin/tenants/${tenantId}/menu`)
   revalidatePath('/settings')
   return { ok: true, hidden }
+}
+
+/** Save the store's OWN menu colors + font (patches/0231). Display only. */
+export async function saveTenantMenuStyleAction(tenantId: string, styleIn: unknown): Promise<MenuStyleSaveResult> {
+  const { admin, userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(tenantId).success) return { ok: false, error: 'invalid' }
+  const clean = cleanMenuStyle(styleIn)
+  if (!clean.ok) return { ok: false, error: clean.problems[0] === 'invalid' ? 'invalid' : 'unreadable' }
+
+  const { data: before, error: readError } = await admin
+    .from('tenants')
+    .select('id, menu_style, store_type_id')
+    .eq('id', tenantId)
+    .maybeSingle()
+  if (readError) {
+    console.error('[admin.tenant-style] read failed', readError.message)
+    return { ok: false, error: 'failed' }
+  }
+  if (!before) return { ok: false, error: 'not_found' }
+  // A store with a type shows the type's style (edited on the type).
+  if (before.store_type_id) return { ok: false, error: 'invalid' }
+
+  const { data: saved, error } = await admin
+    .from('tenants')
+    .update({ menu_style: clean.value as unknown as Json })
+    .eq('id', tenantId)
+    .select('id')
+  if (error || !saved?.length) {
+    console.error('[admin.tenant-style] save failed', error?.message ?? 'no row changed')
+    return { ok: false, error: 'failed' }
+  }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'tenants',
+    recordId: tenantId,
+    changes: { menu_style: { from: before.menu_style ?? null, to: clean.value } },
+  })
+  revalidatePath(`/admin/tenants/${tenantId}/menu`)
+  revalidatePath('/', 'layout')
+  return { ok: true, style: resolveMenuStyle(clean.value) }
 }

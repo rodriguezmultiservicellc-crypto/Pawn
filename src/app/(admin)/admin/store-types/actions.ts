@@ -9,6 +9,8 @@ import { cleanMenuLayout } from '@/lib/nav/menu-layout'
 import type { MenuSaveResult } from '@/components/admin/MenuEditor'
 import type { Json } from '@/types/database'
 import { cleanHiddenCards } from '@/lib/settings/hub-cards'
+import { cleanMenuStyle, resolveMenuStyle } from '@/lib/nav/menu-style'
+import type { MenuStyleSaveResult } from '@/components/admin/MenuStyleEditor'
 import type { CardsSaveResult } from '@/components/admin/SettingsCardsEditor'
 
 /**
@@ -205,4 +207,50 @@ export async function saveStoreTypeSettingsCardsAction(id: string, hiddenCards: 
   revalidatePath(`/admin/store-types/${id}`)
   revalidatePath('/settings')
   return { ok: true, hidden }
+}
+
+/** The menu colors + font every store of the type shows (patches/0231). */
+export async function saveStoreTypeMenuStyleAction(id: string, styleIn: unknown): Promise<MenuStyleSaveResult> {
+  const { admin, userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: 'invalid' }
+  const clean = cleanMenuStyle(styleIn)
+  if (!clean.ok) return { ok: false, error: clean.problems[0] === 'invalid' ? 'invalid' : 'unreadable' }
+
+  const { data: before, error: readError } = await admin
+    .from('store_types')
+    .select('id, name, menu_style')
+    .eq('id', id)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (readError) {
+    console.error('[admin.store-types] style read failed', readError.message)
+    return { ok: false, error: 'failed' }
+  }
+  if (!before) return { ok: false, error: 'not_found' }
+
+  const { data: saved, error } = await admin
+    .from('store_types')
+    .update({ menu_style: clean.value as unknown as Json })
+    .eq('id', id)
+    .select('id')
+  if (error || !saved?.length) {
+    console.error('[admin.store-types] style save failed', error?.message ?? 'no row changed')
+    return { ok: false, error: 'failed' }
+  }
+  const { data: stores } = await admin.from('tenants').select('id').eq('store_type_id', id)
+  await Promise.all(
+    (stores ?? []).map((s) =>
+      logAudit({
+        tenantId: s.id,
+        userId,
+        action: 'update',
+        tableName: 'store_types',
+        recordId: id,
+        changes: { store_type: before.name, menu_style: { from: before.menu_style ?? null, to: clean.value } },
+      }),
+    ),
+  )
+  revalidatePath(`/admin/store-types/${id}`)
+  revalidatePath('/', 'layout')
+  return { ok: true, style: resolveMenuStyle(clean.value) }
 }

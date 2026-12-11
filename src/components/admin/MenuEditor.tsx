@@ -71,6 +71,7 @@ export function MenuEditor({
   consignmentEnabled,
   showModuleBadges,
   onSave,
+  previewStyle,
 }: {
   initialHidden: string[]
   initialLayout: MenuLayout
@@ -80,6 +81,9 @@ export function MenuEditor({
   /** A store shows "module off" on links its modules hide; a store type does not. */
   showModuleBadges: boolean
   onSave: (hidden: string[], layout: MenuLayout) => Promise<MenuSaveResult>
+  /** The menu colors + font being edited next to it (patches/0231): the
+   *  preview draws with them. */
+  previewStyle?: unknown
 }) {
   const { t, lang } = useI18n()
   const te = t.admin.menuEditor
@@ -491,6 +495,7 @@ export function MenuEditor({
             consignmentEnabled={consignmentEnabled}
             hiddenLinks={[...hidden]}
             menuLayout={layout}
+            menuStyle={previewStyle}
           />
         </I18nProvider>
       </aside>

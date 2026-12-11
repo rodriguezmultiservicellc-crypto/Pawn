@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
 import VersionFooter from '@/components/version-footer'
+import { MENU_FONT_VARIABLES } from './menu-fonts'
 import './globals.css'
 
 /**
@@ -58,7 +59,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${dmSans.variable} ${playfair.variable} ${jetbrainsMono.variable} h-full`}
+      className={`${dmSans.variable} ${playfair.variable} ${jetbrainsMono.variable} ${MENU_FONT_VARIABLES} h-full`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}

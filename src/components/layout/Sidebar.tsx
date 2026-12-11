@@ -57,6 +57,7 @@ import type { TenantRole, TenantType } from '@/types/database-aliases'
 import { canOpenSettings, mayQuickIntake, type PermissionKey } from '@/lib/permissions/catalog'
 import { isMenuLinkHidden } from '@/lib/nav/menu-links'
 import { menuLabel, menuRows, resolveMenuLayout } from '@/lib/nav/menu-layout'
+import { menuStyleVars, resolveMenuStyle } from '@/lib/nav/menu-style'
 
 /**
  * Staff sidebar. Module entries (Pawn / Repair / POS) render only when the
@@ -181,6 +182,7 @@ export function Sidebar({
   menuLayout,
   preview = false,
   dots,
+  menuStyle,
 }: {
   modules: Modules
   /** Only for owner powers that are not permissions (Billing). */
@@ -206,9 +208,13 @@ export function Sidebar({
   /** Links that show a dot: something new there (Help & updates: a What's
    *  new entry not seen, or an answer to a problem report not opened). */
   dots?: ReadonlyArray<string>
+  /** The store's (or its type's) menu colors + font as stored (patches/0231).
+   *  Null / missing = navy & gold. Resolved and checked here. */
+  menuStyle?: unknown
 }) {
   const { t, lang } = useI18n()
   const dotted = new Set(preview ? [] : (dots ?? []))
+  const styleVars = useMemo(() => menuStyleVars(resolveMenuStyle(menuStyle)), [menuStyle])
   const layout = useMemo(() => resolveMenuLayout(menuLayout), [menuLayout])
   const realPathname = usePathname()
   // Nothing on the admin page is a staff page: nothing lights up in preview.
@@ -486,7 +492,9 @@ export function Sidebar({
   const widthClass = collapsed ? 'w-16' : 'w-52'
   const itemPadX = collapsed ? 'px-0 justify-center' : 'px-3'
   const rowTone = (lit: boolean) =>
-    lit ? 'bg-white/10 text-gold' : 'text-white/65 hover:bg-white/5 hover:text-white'
+    lit
+      ? 'bg-[var(--mn-lit)] text-[var(--mn-active)]'
+      : 'text-[var(--mn-muted)] hover:bg-[var(--mn-hover)] hover:text-[var(--mn-text)]'
   const groupCaret = (open: boolean) => (
     <CaretDown
       size={14}
@@ -518,8 +526,9 @@ export function Sidebar({
       </>
     ) : null}
     <nav
-      className={`${preview ? 'relative h-[70vh] rounded-xl' : sheetOpen ? 'fixed left-0 top-0 z-50 h-dvh shadow-lg' : 'sticky top-0 h-dvh'} flex ${widthClass} shrink-0 flex-col gap-0.5 self-start overflow-y-auto overscroll-contain bg-navy [&>*]:shrink-0 px-2 py-4 transition-[width] duration-150 [scrollbar-color:rgb(255_255_255/0.2)_transparent] [scrollbar-width:thin]`}
+      className={`${preview ? 'relative h-[70vh] rounded-xl' : sheetOpen ? 'fixed left-0 top-0 z-50 h-dvh shadow-lg' : 'sticky top-0 h-dvh'} flex ${widthClass} shrink-0 flex-col gap-0.5 self-start overflow-y-auto overscroll-contain bg-[var(--mn-bg)] [font-family:var(--mn-font)] [&>*]:shrink-0 px-2 py-4 transition-[width] duration-150 [scrollbar-color:var(--mn-scroll)_transparent] [scrollbar-width:thin]`}
       aria-label="Primary"
+      style={styleVars as React.CSSProperties}
       // In preview a click never leaves the admin page.
       onClickCapture={
         preview
@@ -532,7 +541,7 @@ export function Sidebar({
       <button
         type="button"
         onClick={toggle}
-        className="mb-2 flex h-8 items-center justify-center rounded-md text-white/65 hover:bg-white/5 hover:text-white focus:outline-none focus:ring-2 focus:ring-gold/50"
+        className="mb-2 flex h-8 items-center justify-center rounded-md text-[var(--mn-muted)] hover:bg-[var(--mn-hover)] hover:text-[var(--mn-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mn-ring)]"
         title={collapsed ? t.common.expandSidebar : t.common.collapseSidebar}
         aria-label={collapsed ? t.common.expandSidebar : t.common.collapseSidebar}
         aria-expanded={!collapsed}
@@ -573,7 +582,7 @@ export function Sidebar({
               <div
                 key={`sep-${idx}`}
                 role="separator"
-                className="my-2 border-t border-white/10"
+                className="my-2 border-t border-[var(--mn-line)]"
               />
             )
           }
@@ -589,9 +598,9 @@ export function Sidebar({
                 onClick={() => group && toggleGroup(group)}
                 aria-expanded={open}
                 title={it.label}
-                className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 ${rowTone(lit)}`}
+                className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mn-ring)] ${rowTone(lit)}`}
               >
-                <span className={lit ? 'text-gold' : 'text-white/65'}>
+                <span className={lit ? 'text-[var(--mn-active)]' : 'text-[var(--mn-muted)]'}>
                   {iconOf(it)}
                 </span>
                 {/* Wraps instead of truncating: "Herramientas del sistema"
@@ -621,11 +630,11 @@ export function Sidebar({
             return (
               <span
                 key={it.href}
-                className={`flex cursor-not-allowed items-center gap-2 rounded-lg ${itemPadX} py-2 text-sm text-white/40`}
+                className={`flex cursor-not-allowed items-center gap-2 rounded-lg ${itemPadX} py-2 text-sm text-[var(--mn-faint)]`}
                 aria-disabled
                 title={collapsed ? it.label : `${it.label} — coming soon`}
               >
-                <span className="text-white/40">{iconOf(it)}</span>
+                <span className="text-[var(--mn-faint)]">{iconOf(it)}</span>
                 {collapsed ? null : <span className="truncate">{it.label}</span>}
               </span>
             )
@@ -643,7 +652,7 @@ export function Sidebar({
                   href={it.href}
                   className="flex min-w-0 flex-1 items-center gap-2 rounded-lg py-2 pl-3"
                 >
-                  <span className={isActive ? 'text-gold' : 'text-white/65'}>
+                  <span className={isActive ? 'text-[var(--mn-active)]' : 'text-[var(--mn-muted)]'}>
                     {iconOf(it)}
                   </span>
                   <span className="truncate">{it.label}</span>
@@ -654,7 +663,7 @@ export function Sidebar({
                   aria-expanded={groupOpen}
                   aria-label={caretLabel}
                   title={caretLabel}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--mn-lit)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mn-ring)]"
                 >
                   {groupCaret(groupOpen)}
                 </button>
@@ -669,10 +678,10 @@ export function Sidebar({
               title={collapsed ? it.label : undefined}
               aria-label={collapsed ? it.label : undefined}
             >
-              <span className={`relative ${isActive ? 'text-gold' : 'text-white/65'}`}>
+              <span className={`relative ${isActive ? 'text-[var(--mn-active)]' : 'text-[var(--mn-muted)]'}`}>
                 {iconOf(it)}
                 {dotted.has(it.href) ? (
-                  <span aria-hidden className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-gold ring-2 ring-navy" />
+                  <span aria-hidden className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[var(--mn-active)] ring-2 ring-[var(--mn-bg)]" />
                 ) : null}
               </span>
               {collapsed ? null : <span className="truncate">{it.label}</span>}

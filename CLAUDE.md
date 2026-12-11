@@ -1907,6 +1907,18 @@ at project root. That doc is the source of truth — never override hex
 values, never substitute fonts, never introduce off-system accent colors.
 CLAUDE.md just records the integration points; everything else lives there.
 
+**The ONE exception: the staff side menu's colors + font per store / store
+type** (patches/0231; Eddy, 2026-12-10, chose "themes + free colors + a font
+list"). Everything is in `src/lib/nav/menu-style.ts`: `MENU_THEMES`, the font
+list `MENU_FONTS` (extra faces self-hosted in `src/app/menu-fonts.ts`,
+preload off), and a WCAG contrast check (`menuStyleProblems` — text 4.5,
+dimmed rows 4.5, highlight 3) that refuses unreadable styles on screen AND on
+the server (`cleanMenuStyle`). The Sidebar paints ONLY with the `--mn-*`
+variables from `menuStyleVars` — never put a fixed color class back in it.
+Stored in `tenants` / `store_types.menu_style` (NULL = navy & gold), read
+through `loadStoreMenu` like the layout; edited with `MenuStyleEditor` on
+Admin > Tenants > Menu / Store types. Nothing else in the app is restyled.
+
 The system is adapted from the Luna Azul Web SaaS — navy chrome + light
 canvas + gold (action) / blue (link). It replaces the previous Airbnb-
 derived system. If you find references to `bg-rausch`, `text-ink`,
