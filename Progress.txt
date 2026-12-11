@@ -60,16 +60,20 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-946.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~23:30), items 916-946.
   Context budget: high (start fresh).
   Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug; then the repair phone (0226, rule 64), quick-intake keypad, envelope numbers continue (0227), move a repair photo to another item (62a7a9c).
 
-  LATEST (end of 107): nothing half-built. RLS gap for the phone CLOSED
-    (0228, item 938). Help & updates BUILT (0229, item 939, rule 65): add a
-    WHATS_NEW entry with every change the shop will notice.
-    Open for Eddy: try "Move to…" on the quick-
-    intake draft he showed (photo of another item -> A new item); next
-    "give me the next number" should say 41173.
+  LATEST (end of 107, ~23:30): nothing half-built; items 938-946 all pushed
+    (0228 RLS phone, 0229 Help & updates, 0230 Settings cards, 0231 menu
+    style, 0232 login history, 0233 how-to videos, 0234 system health).
+    FIRST NEXT SESSION: confirm on production that cron_runs fills (SELECT job,
+    ok FROM cron_runs ORDER BY started_at DESC) and Admin > System health
+    shows jobs "OK", and that the first 9:30 UTC health_runs row exists.
+    Open for Eddy: add How-to videos (none yet); Vercel check needs
+    VERCEL_API_TOKEN / VERCEL_PROJECT_ID / VERCEL_TEAM_ID on Vercel; one
+    failed data export this week (System health); try "Move to…" on a quick
+    intake draft.
 
   WHAT SESSION 107 SHIPPED (all pushed, migrations 0217-0220 APPLIED):
     Supplier catalog (Quality Gold; rule 60): catalog apart from inventory,
