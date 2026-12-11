@@ -14054,6 +14054,10 @@ export type Database = {
         Args: { p_tenant_id: string }
         Returns: undefined
       }
+      seed_repair_quote_templates: {
+        Args: { p_tenant_id: string }
+        Returns: undefined
+      }
       seed_repair_tracking_templates: {
         Args: { p_tenant_id: string }
         Returns: undefined
@@ -14480,6 +14484,7 @@ export type Database = {
         | "layaway_tracking_link"
         | "live_pay_link"
         | "support_ticket"
+        | "repair_quote"
       message_status: "queued" | "sent" | "delivered" | "failed" | "opted_out"
       metal_purity:
         | "pure_24k"
@@ -14921,6 +14926,7 @@ export const Constants = {
         "layaway_tracking_link",
         "live_pay_link",
         "support_ticket",
+        "repair_quote",
       ],
       message_status: ["queued", "sent", "delivered", "failed", "opted_out"],
       metal_purity: [

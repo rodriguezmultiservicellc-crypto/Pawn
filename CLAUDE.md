@@ -769,6 +769,28 @@ Never kill node processes by image name — always by PID.
     - A ticket's Profit / loss is `repairProfit()` (`src/lib/repair/billing.ts`):
       money in (closed) or quote (open) less parts and labor = all timer
       hours × `settings.repair_labor_rate` (patches/0128, NULL = labor left out).
+      Shown only with the permission `repair.profit` (catalog 16, managers by
+      default; Eddy, 2026-12-11: it showed to everyone). Without it the labor
+      rate never leaves the server (`repair/[id]/page.tsx`).
+    - **A repair deposit is booked ONLY by `collectRepairDeposit`**
+      (`src/lib/repair/deposit.ts`; Eddy, 2026-12-11): "Collect deposit" on
+      the ticket page AND the Deposit box of New repair ticket (+ "Deposit
+      paid by"; it used to record nothing). The amount is the deposit the
+      ticket should SHOW; only the difference is the money event the drawer
+      reads (rule 24). New repair checks the box BEFORE writing anything
+      (`readIntakeDeposit`, tested: dollars and cents, never above the items
+      total when every item is priced) and books it after the quote; if the
+      booking fails the ticket page opens with `?deposit=failed` and says so —
+      never an error on the form (a second submit = a second ticket).
+    - **"Request approval" sends the customer the quote** (patches/0236-0237;
+      Eddy, 2026-12-11: it only changed the status): message kind
+      `repair_quote` (templates SMS / email EN + ES, Settings >
+      Communications; {{ticket_number}}, {{amount}}) through `sendRepairQuote`
+      (`src/lib/repair/notify.ts`) → `dispatchMessage` with `automatic: true`
+      (rule 39: no text without a yes, nothing while messages are stopped on
+      the ticket). The action returns what happened and the ticket page tells
+      the clerk: sent by text / email, or NOT sent and why — then they call.
+      The customer cannot approve from the message; the clerk presses Approve.
     - A technician runs ONE timer at a time: `startTimerAction` and the
       automatic `openTimerForTech` stop their timer on any other ticket
       first, so no minute is labor on two tickets; no timer starts on a
@@ -1891,6 +1913,22 @@ Never kill node processes by image name — always by PID.
       `guides.test.ts` keeps a guide honest: every **bold** phrase must be an
       English string of `en.ts`, every `backticked` text a real page, header
       lines valid. Never bold for emphasis in a guide.
+    - **EVERY new feature, and every change to how a screen works, updates
+      the assistant's files in the SAME commit** (Eddy, 2026-12-11: "every
+      time a feature is created … update the assistant files"). A feature is
+      not done, and is not reported to Eddy as done, until:
+      1. its guide in `docs/user-guides/` says how to use it — a NEW guide for
+         a new screen (header per the README: summary, keywords EN + ES,
+         pages, module, permission), or the changed steps and "Common
+         questions" in the existing one; what the change made untrue is
+         REMOVED from every guide that says it (grep the guides for the
+         button and the page);
+      2. `npm run kb` was run and `kb.generated.ts` + `routes.generated.ts`
+         are in the commit (`assistant.test.ts` fails when they are stale);
+      3. a new kind of record staff will ask about has a lookup in
+         `tools.ts` (the four rules below) — or the report says there is none;
+      4. the What's new entry is written (rule 65).
+      The report to Eddy names the guide that changed.
     - A guide's header says who gets it: `module` (rule 16), `permission`
       (any of the keys, rule 56), `owner`. The model sees only the index of
       the guides this person may read and picks what to read with the

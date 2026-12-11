@@ -24,7 +24,10 @@ After a repair ticket is opened, it moves through steps until the customer picks
 
 ## Quote and approval
 1. Ticket in **Intake**: press **Set quote**, type the **Quote amount** (and notes if you want) and save. The ticket becomes **Quoted**. (If every item was priced when the ticket was opened, it is already quoted.)
-2. Press **Request approval**. The ticket becomes **Awaiting approval**. This does not send anything to the customer: call them.
+2. Press **Request approval**. The ticket becomes **Awaiting approval** and the program sends the customer the quote (the **Repair quote** message: the amount, and to call or visit to approve it). A line under the buttons tells you what happened: the quote was texted or emailed, or it was NOT sent and why. When it was not sent, call the customer.
+   - A text goes only to a customer who said yes to texts; otherwise it goes by email when there is one on file.
+   - Nothing is sent while automatic messages are stopped on the ticket, or when the **Repair quote** message is turned off in Settings > Communications.
+   - The customer cannot approve from the message. They call or come in, and you press **Approve quote**.
 3. When the customer says yes, press **Approve quote**. The ticket goes to **Assigned** if a technician is on it, otherwise straight to **In progress**.
 4. **Edit quote** changes the quote any time before the work is ready.
 
@@ -51,7 +54,7 @@ A piece taken from inventory LEAVES stock at once. If someone else already sold 
 A CLOSED ticket (picked up, abandoned or voided) is locked. Only someone with the permission "Change parts on a closed ticket" (owners and managers) can still add or remove a part, and they must write a **Reason**. This changes only the job's cost: what the customer paid does not change.
 
 ## Deposit
-Press **Collect deposit** (on the money card or in the Next step band). It is offered once the ticket is **Awaiting approval**, **Assigned** or **In progress**. Type the **Deposit amount** and the **Payment method** (**Cash**, **Card**, **Check**, **Other**). The amount you type is the TOTAL deposit the ticket should show: if $50 was already taken and you type 80, only the $30 difference is recorded as money taken now.
+Press **Collect deposit** (on the money card or in the Next step band). It is offered once the ticket is **Awaiting approval**, **Assigned** or **In progress**. (A deposit paid at drop-off is typed on New repair ticket and is already on the ticket.) Type the **Deposit amount** and the **Payment method** (**Cash**, **Card**, **Check**, **Other**). The amount you type is the TOTAL deposit the ticket should show: if $50 was already taken and you type 80, only the $30 difference is recorded as money taken now.
 
 ## Customer link and messages
 - **Customer tracking link**: a page the customer opens without logging in to see progress, promised date and balance. Use **Copy link** or **Send by SMS**; **New link** or **Revoke** stops the old link. The stage the customer sees moves on its own with the status, or by hand with **Next stage**.
@@ -77,7 +80,7 @@ When a customer never comes back, open **More** → **Mark abandoned**, write a 
 Under the parts there is a **Notes** box for the staff. Write the note and press **Add note**. Notes are never edited; **Remove** hides one (it stays in the audit log). You can always remove your own; removing anyone's needs "Remove notes (anyone’s)". Customers never see notes. Writing notes needs "Write notes on layaways, pawn tickets, sales and repair tickets".
 
 ## Profit / loss
-The money card shows **Profit / loss** to anyone who opens the ticket: money in (after pickup) or the quote (before), less **Parts cost**, **Bench materials**, and labor (all timer hours at the shop's labor rate). If no labor rate is set (Settings > Repair stages, **Labor rate**), labor is left out. Before pickup it shows **Expected profit**.
+The money card shows **Profit / loss** only to people with the permission to see a repair ticket's profit / loss (owners and managers by default; an owner can give it to a role or a person in Settings > Roles). It is: money in (after pickup) or the quote (before), less **Parts cost**, **Bench materials**, and labor (all timer hours at the shop's labor rate). If no labor rate is set (Settings > Repair stages, **Labor rate**), labor is left out. Before pickup it shows **Expected profit**.
 
 ## Rules to know
 - Working tickets needs "Write and work repair tickets". Assigning technicians and the board need "Repair board, assign work, bench stock". Claim, QA and Finish need "My jobs: timers, weigh in, finish".
@@ -86,7 +89,9 @@ The money card shows **Profit / loss** to anyone who opens the ticket: money in 
 - A locked ticket's details cannot change; void it and open a new one to correct it.
 
 ## Common questions
-**Does Request approval text the customer?** No. It only marks the ticket as waiting; call the customer, then press **Approve quote**.
+**Does Request approval text the customer?** Yes, when they agreed to texts (otherwise it emails them, when an email is on file). The line under the buttons says whether the quote went out. If it says it was NOT sent, call the customer. Either way, press **Approve quote** when they say yes.
+
+**Why don't I see Profit / loss on the ticket?** Your role does not have that permission. An owner can turn it on in Settings > Roles.
 
 **Why can't the technician start?** Every item must be weighed in first (**Confirm received**).
 

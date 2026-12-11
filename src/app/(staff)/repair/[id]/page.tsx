@@ -41,8 +41,10 @@ type Params = Promise<{ id: string }>
 
 export default async function RepairTicketDetailPage(props: {
   params: Params
+  searchParams: Promise<{ deposit?: string }>
 }) {
   const { id } = await props.params
+  const { deposit: depositFlag } = await props.searchParams
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
@@ -157,10 +159,15 @@ export default async function RepairTicketDetailPage(props: {
       .eq('ticket_id', id)
       .eq('tenant_id', ticket.tenant_id),
   ])
+  // Profit / loss is the shop's cost of the job: only with 'repair.profit'.
+  // Without it the labor rate never leaves the server.
+  const canSeeProfit = ctx.can('repair.profit')
   const labor: LaborView = {
     hours: elapsedHours(allTimeLogs ?? []),
     rate:
-      laserSettings?.repair_labor_rate == null ? null : Number(laserSettings.repair_labor_rate),
+      !canSeeProfit || laserSettings?.repair_labor_rate == null
+        ? null
+        : Number(laserSettings.repair_labor_rate),
   }
   // Bench materials marked on the job (patches/0136; no RLS policy — admin).
   const materialUses = await loadMaterialUses(admin, ticket.tenant_id, [id])
@@ -380,6 +387,8 @@ export default async function RepairTicketDetailPage(props: {
       labor={labor}
       materialUses={materialUses}
       canFixClosedParts={canFixClosedParts}
+      canSeeProfit={canSeeProfit}
+      depositNotRecorded={depositFlag === 'failed' && Number(ticket.deposit_amount ?? 0) === 0}
       technicians={technicianOptions}
       inventoryOptions={inventoryOptions}
       shopToday={shopToday}

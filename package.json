@@ -10,6 +10,7 @@
     "kb": "node scripts/build-assistant-kb.mjs",
     "start": "next start -p 3060",
     "lint": "eslint",
+    "typecheck": "node --max-old-space-size=6144 node_modules/typescript/bin/tsc --noEmit -p .",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

@@ -35,6 +35,8 @@ import {
 } from '@/lib/repair/simple-intake'
 import type { ServiceType } from '@/types/database-aliases'
 import { DropoffApproval, type LineItem, type TechnicianOption } from './form'
+import { DepositMethodField } from '@/components/repair/DepositMethodField'
+import type { RepairDepositMethod } from '@/lib/repair/deposit-methods'
 
 export type SimpleViewProps = {
   technicians: TechnicianOption[]
@@ -57,6 +59,8 @@ export type SimpleViewProps = {
   onAssignedToChange: (v: string) => void
   deposit: string
   onDepositChange: (v: string) => void
+  depositMethod: RepairDepositMethod
+  onDepositMethodChange: (v: RepairDepositMethod) => void
   /** Sum of the items' prices (patches/0122). */
   itemsTotal: number
   /** Built items with no price yet. */
@@ -119,6 +123,8 @@ export function SimpleRepairTicketView({
   onAssignedToChange,
   deposit,
   onDepositChange,
+  depositMethod,
+  onDepositMethodChange,
   itemsTotal,
   unpricedCount,
   balance,
@@ -271,6 +277,8 @@ export function SimpleRepairTicketView({
           onAssignedToChange={onAssignedToChange}
           deposit={deposit}
           onDepositChange={onDepositChange}
+          depositMethod={depositMethod}
+          onDepositMethodChange={onDepositMethodChange}
           itemsTotal={itemsTotal}
           unpricedCount={unpricedCount}
           fmtMoney={fmtMoney}
@@ -560,6 +568,8 @@ function PickupAndPrice({
   onAssignedToChange,
   deposit,
   onDepositChange,
+  depositMethod,
+  onDepositMethodChange,
   itemsTotal,
   unpricedCount,
   fmtMoney,
@@ -574,6 +584,8 @@ function PickupAndPrice({
   onAssignedToChange: (v: string) => void
   deposit: string
   onDepositChange: (v: string) => void
+  depositMethod: RepairDepositMethod
+  onDepositMethodChange: (v: RepairDepositMethod) => void
   itemsTotal: number
   unpricedCount: number
   fmtMoney: (v: number) => string
@@ -663,6 +675,13 @@ function PickupAndPrice({
           label={ts.depositToday}
           value={deposit}
           onChange={onDepositChange}
+        />
+        <DepositMethodField
+          deposit={deposit}
+          value={depositMethod}
+          onChange={onDepositMethodChange}
+          labelClass={fieldLabel}
+          inputClass={inputCls}
         />
       </div>
       <p className="mt-2 text-xs text-muted">{tn.list.priceHelp}</p>

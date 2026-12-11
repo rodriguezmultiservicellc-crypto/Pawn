@@ -48,8 +48,10 @@ import {
   shouldStopTimerOnLeave,
 } from '@/lib/repair/workflow'
 import { computeBalanceDue, lineTotalCost, r4 } from '@/lib/repair/billing'
-import { notifyRepairReadyIfEnabled } from '@/lib/repair/notify'
+import { notifyRepairReadyIfEnabled, sendRepairQuote } from '@/lib/repair/notify'
+import type { RepairQuoteNotice } from '@/lib/repair/notify-types'
 import { applyRepairQuote, approveRepairQuote } from '@/lib/repair/quote'
+import { collectRepairDeposit } from '@/lib/repair/deposit'
 import { planTenders } from '@/lib/pos/tenders'
 import type { RpcTenderLine } from '@/lib/pos/money-types'
 import { loadPaymentTypes } from '@/lib/pos/payment-types-server'
@@ -199,7 +201,7 @@ export async function setQuoteAction(
 
 export async function requestApprovalAction(
   ticketId: string,
-): Promise<ActionResult> {
+): Promise<ActionResult & { quote?: RepairQuoteNotice }> {
   if (!ticketId) return { error: 'missing_ticket_id' }
   const { ticket, supabase, userId, tenantId } = await resolveTicketScope(
     ticketId,
@@ -231,9 +233,13 @@ export async function requestApprovalAction(
     changes: { kind: 'request_approval', new_status: 'awaiting_approval' },
   })
 
+  // Tell the customer the quote (patches/0237). The clerk is told whether it
+  // reached them, so they call when it did not.
+  const quote = await sendRepairQuote({ tenantId, ticketId: ticket.id })
+
   revalidatePath(`/repair/${ticket.id}`)
   revalidatePath('/repair')
-  return { ok: true }
+  return { ok: true, quote }
 }
 
 // ── Approve quote ───────────────────────────────────────────────────────────
@@ -286,93 +292,16 @@ export async function collectDepositAction(
   )
   if (ticket.is_locked) return { error: 'customer_locked' }
 
-  // The amount typed is the deposit the ticket should show. The money that
-  // moved NOW is only the difference from the deposit already on it: the
-  // drawer adds up every event amount (`loadDrawerCash`), so booking the
-  // full amount again would count the first deposit twice. A correction
-  // downward is a negative amount — money handed back.
-  const prevDeposit = Number(ticket.deposit_amount ?? 0)
-  const moved = r4(v.deposit_amount - prevDeposit)
-
-  // What the ticket shows now, to put back if the event cannot be written.
-  const { data: before, error: beforeErr } = await supabase
-    .from('repair_tickets')
-    .select('deposit_collected_at, balance_due')
-    .eq('id', ticket.id)
-    .eq('tenant_id', tenantId)
-    .maybeSingle()
-  if (beforeErr || !before) return { error: beforeErr?.message ?? 'not_found' }
-
-  const balance = computeBalanceDue({
-    quote: ticket.quote_amount,
-    deposit: v.deposit_amount,
-  })
-
-  // Only from the deposit just read: a second press of the button (or
-  // another clerk) finds it changed and books nothing.
-  const { data: saved, error } = await supabase
-    .from('repair_tickets')
-    .update({
-      deposit_amount: v.deposit_amount,
-      deposit_collected_at: new Date().toISOString(),
-      balance_due: balance,
-      updated_by: userId,
-    })
-    .eq('id', ticket.id)
-    .eq('tenant_id', tenantId)
-    .eq('deposit_amount', prevDeposit)
-    .select('id')
-  if (error) return { error: error.message }
-  if ((saved ?? []).length === 0) return { error: 'illegalTransition' }
-
-  if (moved !== 0) {
-    const { error: eventErr } = await supabase.from('repair_ticket_events').insert({
-      ticket_id: ticket.id,
-      tenant_id: tenantId,
-      event_type: 'note',
-      amount: moved,
-      // Money taken: the drawer close reads it by this (patches/0113).
-      payment_method: v.payment_method,
-      notes:
-        (prevDeposit === 0
-          ? `Deposit collected (${v.payment_method})`
-          : `Deposit changed ${prevDeposit} → ${v.deposit_amount} (${v.payment_method})`) +
-        (v.notes ? ` — ${v.notes}` : ''),
-      performed_by: userId,
-    })
-    if (eventErr) {
-      // Without the event the drawer never hears of this money: the
-      // deposit goes back to what it was and the clerk is told.
-      console.error('[repair.deposit] event insert failed', eventErr.message)
-      const { error: backErr } = await supabase
-        .from('repair_tickets')
-        .update({
-          deposit_amount: prevDeposit,
-          deposit_collected_at: before.deposit_collected_at,
-          balance_due: before.balance_due,
-          updated_by: userId,
-        })
-        .eq('id', ticket.id)
-        .eq('tenant_id', tenantId)
-      if (backErr) {
-        console.error('[repair.deposit] deposit not put back', ticket.id, backErr.message)
-      }
-      return { error: eventErr.message }
-    }
-  }
-
-  await logAudit({
+  const res = await collectRepairDeposit({
+    supabase,
     tenantId,
     userId,
-    action: 'collect_deposit',
-    tableName: 'repair_tickets',
-    recordId: ticket.id,
-    changes: {
-      deposit_amount: v.deposit_amount,
-      previous_deposit_amount: prevDeposit,
-      payment_method: v.payment_method,
-    },
+    ticket,
+    amount: v.deposit_amount,
+    method: v.payment_method,
+    notes: v.notes ?? null,
   })
+  if ('error' in res) return { error: res.error }
 
   revalidatePath(`/repair/${ticket.id}`)
   return { ok: true }

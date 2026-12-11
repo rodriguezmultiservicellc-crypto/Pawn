@@ -19,6 +19,8 @@ import QuickCustomerModal from '@/components/customers/QuickCustomerModal'
 import { CustomerRepairHistory } from '@/components/repair/CustomerRepairHistory'
 import type { CustomerScan } from '@/lib/customers/scan-prefill'
 import { FOCUS, INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
+import { DepositMethodField } from '@/components/repair/DepositMethodField'
+import { depositMethodOf, type RepairDepositMethod } from '@/lib/repair/deposit-methods'
 import {
   RepairItemsList,
   lineItemTitle,
@@ -198,10 +200,13 @@ export default function NewRepairTicketForm({
 
   const view = useSyncExternalStore(subscribeView, readPersistedView, serverView)
 
-  // Deposit — DISPLAY-ONLY (balance preview). The deposit is collected on the
-  // ticket page (it moves drawer cash); the ticket ignores this box, only a
-  // draft keeps it (est_deposit).
+  // Deposit taken at drop-off: recorded as money taken when the ticket opens
+  // (Eddy, 2026-12-11), through the same function as "Collect deposit" on the
+  // ticket page. Empty / 0 = none. A draft keeps the amount and how it was paid.
   const [deposit, setDeposit] = useState(draft?.est_deposit ?? '')
+  const [depositMethod, setDepositMethod] = useState<RepairDepositMethod>(
+    depositMethodOf(draft?.est_deposit_method),
+  )
 
   const builtItems = items.filter((it) => it.item_type !== '')
   const showStones = items.some(
@@ -388,6 +393,10 @@ export default function NewRepairTicketForm({
               ? tn.approvedAtDropoffNeedsPrices
               : state.error === 'envelope_required'
                 ? t.envelope.required
+                : state.error === 'deposit_invalid'
+                  ? tn.depositInvalid
+                  : state.error === 'deposit_over_total'
+                    ? tn.depositOverTotal
                 : state.error === 'customer_alert_blocked'
                   ? t.common.customerAlerts.blockedError
                   : state.error}
@@ -439,8 +448,9 @@ export default function NewRepairTicketForm({
 
       {/* Ticket-level fields — one source for both views. */}
       <input type="hidden" name="promised_date" value={promisedDate} />
-      {/* Only a draft reads these (the QR handoff); the ticket ignores them. */}
+      {/* The deposit taken now and how it was paid (a draft keeps both). */}
       <input type="hidden" name="est_deposit" value={deposit} />
+      <input type="hidden" name="deposit_method" value={depositMethod} />
       {savedDraftId ? <input type="hidden" name="draft_id" value={savedDraftId} /> : null}
       <input type="hidden" name="assigned_to" value={assignedTo} />
       <input type="hidden" name="notes_internal" value={notesInternal} />
@@ -519,6 +529,8 @@ export default function NewRepairTicketForm({
           onAssignedToChange={setAssignedTo}
           deposit={deposit}
           onDepositChange={setDeposit}
+          depositMethod={depositMethod}
+          onDepositMethodChange={setDepositMethod}
           itemsTotal={itemsTotal}
           unpricedCount={unpricedCount}
           balance={itemsBalance}
@@ -658,6 +670,13 @@ export default function NewRepairTicketForm({
                 />
               </label>
               <MoneyField label={tn.depositLabel} value={deposit} onChange={setDeposit} />
+              <DepositMethodField
+                deposit={deposit}
+                value={depositMethod}
+                onChange={setDepositMethod}
+                labelClass={LABEL}
+                inputClass={INPUT}
+              />
               <label className="block space-y-1.5">
                 <span className={`block ${LABEL}`}>{t.envelope.label}</span>
                 <input

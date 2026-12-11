@@ -27,7 +27,7 @@ At the top of the page you can switch between **Classic** and **Simple**. The br
 5. Repeat for each piece. In the table, **Edit** reopens an item and **Remove** takes it off.
 6. If any item is a stone setting or custom job, a **Stones** box appears. Press **Add stone** for each stone and fill in its type, size, color and so on, and its **Source** (**Customer-supplied** or **Shop-supplied**).
 7. **Repair notes (tech)** is a note for the bench. It is staff only and never prints on the customer's ticket.
-8. In the bottom bar: **Assign technician** (optional), **Promised pickup date**, **Deposit** and **Envelope #**.
+8. In the bottom bar: **Assign technician** (optional), **Promised pickup date**, **Deposit** (with **Deposit paid by** when you type an amount) and **Envelope #**.
 9. Press **Open ticket**. The ticket page opens.
 
 ## The price and the quote
@@ -36,7 +36,12 @@ At the top of the page you can switch between **Classic** and **Simple**. The br
 - If some items have no price, the ticket opens without a quote and you set it later on the ticket page.
 
 ## The deposit
-The **Deposit** box on this screen only shows what the balance at pickup would be, and a draft remembers it. It does NOT record money. To take the deposit, open the ticket after it is created and use **Collect deposit** (see the guide on working a repair ticket).
+Type what the customer pays now in the **Deposit** box (in Simple: **Deposit today ($)**). A **Deposit paid by** list appears: pick **Cash**, **Card**, **Check** or **Other**. When you press **Open ticket** the deposit is recorded as money taken, exactly like **Collect deposit** on the ticket page: it shows on the ticket and a cash deposit counts in the drawer. Leave the box empty (or 0) for no deposit.
+
+- The deposit cannot be more than the items total when every item is priced.
+- A draft remembers the amount and how it was paid; nothing is recorded until the ticket opens.
+- If the ticket page opens with a red line saying the deposit could NOT be recorded, the ticket exists but no money was written: take it there with **Collect deposit**.
+- To change a deposit later, use **Collect deposit** on the ticket page (see the guide on working a repair ticket).
 
 ## The envelope number
 Every repair ticket needs an envelope number. Type the number written on the envelope in **Envelope #**. If you leave it empty and press **Open ticket**, a window titled **Envelope number** asks for it:
@@ -89,7 +94,7 @@ After the ticket opens, press **Print ticket** on the ticket page. The printed t
 
 **I took a photo for the wrong item. What do I do?** Open the item, find the photo and use **Move to** to send it to another item, or to **A new item**.
 
-**Does the deposit I typed on New repair ticket go in the drawer?** No. It only shows the balance. Take the deposit on the ticket page with **Collect deposit**.
+**Does the deposit I typed on New repair ticket go in the drawer?** Yes. It is recorded as money taken when the ticket opens, by the way you picked in **Deposit paid by**. A cash deposit counts in the drawer.
 
 **Where do phone quick intakes go?** To Repair → **Drafts**, marked "Quick intake — pick the customer", until someone continues them on the computer.
 

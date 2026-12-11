@@ -3629,6 +3629,10 @@ export const es: Dictionary = {
       photosHelp:
         'Documenta el artículo antes de empezar cualquier trabajo — te protege a ti y al cliente.',
       depositLabel: 'Depósito',
+      depositMethod: 'Depósito pagado con',
+      depositTakenNote: 'Se registra como dinero recibido al abrir la orden.',
+      depositInvalid: 'El depósito debe ser una cantidad en dólares y centavos.',
+      depositOverTotal: 'El depósito es mayor que el total de los artículos.',
       balanceDue: 'Saldo al recoger',
       railMissingHint: 'Elige un cliente y agrega al menos un artículo',
       workRequired: 'Describe el trabajo que necesita este artículo antes de agregarlo.',
@@ -3938,6 +3942,12 @@ export const es: Dictionary = {
       created: 'Orden de reparación abierta.',
       quoteSet: 'Cotización guardada.',
       approvalRequested: 'Aprobación solicitada.',
+      quoteSentText: 'Aprobación solicitada. El presupuesto se envió al cliente por mensaje de texto.',
+      quoteSentEmail: 'Aprobación solicitada. El presupuesto se envió al cliente por correo.',
+      quoteSentWhatsapp: 'Aprobación solicitada. El presupuesto se envió al cliente por WhatsApp.',
+      quoteNotSent: 'Aprobación solicitada, pero el presupuesto NO se envió al cliente: {reason} Llámelo para saber su respuesta.',
+      quoteNotSentHeld: 'Los mensajes automáticos están detenidos en esta orden.',
+      depositNotRecorded: 'La orden se abrió, pero el depósito NO se pudo registrar. Cóbrelo ahora con Cobrar anticipo.',
       approved: 'Cotización aprobada. El trabajo puede iniciar.',
       depositCollected: 'Anticipo registrado.',
       started: 'Trabajo iniciado.',
@@ -5244,6 +5254,7 @@ export const es: Dictionary = {
       repair_ready: 'Reparación lista',
       repair_pickup_reminder: 'Recordatorio de recogida',
       repair_tracking_link: 'Enlace de seguimiento de reparación',
+      repair_quote: 'Presupuesto de reparación',
       pawn_tracking_link: 'Enlace del boleto de empeño',
       layaway_tracking_link: 'Enlace del apartado',
       live_pay_link: 'Enlace de pago del live',
@@ -5282,6 +5293,8 @@ export const es: Dictionary = {
       repair_ready: 'Se envía cuando una reparación se marca como lista.',
       repair_pickup_reminder:
         'Se envía cuando una reparación lista no se ha recogido tras 24 h.',
+      repair_quote:
+        'Se envía al presionar "Solicitar aprobación" en una orden de reparación: el presupuesto, y que llame o visite para aprobarlo. Usa {{ticket_number}}, {{amount}}.',
       repair_tracking_link:
         'Se envía desde una orden de reparación ("Enviar por SMS"): la página pública de avance del cliente. Usa {{tracking_link}}.',
       live_pay_link:
@@ -11199,6 +11212,7 @@ export const es: Dictionary = {
       'repair.bench': 'Mis trabajos: cronómetros, pesar, terminar',
       'repair.manage': 'Tablero de reparaciones, asignar trabajo, material de banco',
       'repair.closed_parts': 'Cambiar piezas de un boleto cerrado',
+      'repair.profit': 'Ver la ganancia / pérdida de una orden de reparación',
       'appraisals.use': 'Avalúos',
       'reports.police': 'Reporte policial y LeadsOnline',
       'reports.tips': 'Reporte de propinas',

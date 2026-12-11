@@ -12,6 +12,8 @@ import {
 import { confirmIntakePhotos } from '@/lib/uploads/intake-photos-server'
 import { logAudit } from '@/lib/audit'
 import { applyRepairQuote, approveRepairQuote } from '@/lib/repair/quote'
+import { collectRepairDeposit } from '@/lib/repair/deposit'
+import { depositMethodOf, readIntakeDeposit } from '@/lib/repair/deposit-methods'
 import { r4 } from '@/lib/repair/billing'
 import { envelopeNumberSchema } from '@/lib/validations/envelope'
 import { customerAlertGate, markOverrideUsed } from '@/lib/customers/alerts-server'
@@ -148,6 +150,14 @@ export async function createRepairTicketAction(
   const quoteTotal = allPriced ? r4(prices.reduce((sum, p) => sum + p, 0)) : 0
   if (approvedAtDropoff && quoteTotal <= 0) return { error: 'approval_needs_prices' }
 
+  // The deposit taken at drop-off (Eddy, 2026-12-11: the box used to record
+  // nothing). Checked BEFORE anything is written; booked after the quote,
+  // through the same function as the ticket page's "Collect deposit".
+  const intakeDeposit = readIntakeDeposit(formData.get('est_deposit'), allPriced ? quoteTotal : null)
+  if (intakeDeposit.kind === 'invalid') return { error: 'deposit_invalid' }
+  if (intakeDeposit.kind === 'over') return { error: 'deposit_over_total' }
+  const depositMethod = depositMethodOf(formData.get('deposit_method'))
+
   // Each item's photos, checked BEFORE anything is written: this shop's
   // intake folder, and really in storage (rule 28). A list that fails is
   // refused whole — never a ticket missing a photo the clerk saw.
@@ -283,6 +293,7 @@ export async function createRepairTicketAction(
   // 6b. Every item priced at intake (patches/0122): their sum is the
   //     ticket's quote, set the way "Set quote" sets it. Best-effort like
   //     the rest after the ticket row: the clerk can still set it by hand.
+  let quoteSet = false
   if (quoteTotal > 0) {
     const quoted = await applyRepairQuote({
       supabase,
@@ -293,9 +304,10 @@ export async function createRepairTicketAction(
       notes: null,
     })
     if ('error' in quoted) console.error('[repair.create] quote not set', quoted.error)
+    else quoteSet = true
     // 6c. Approved at the counter: no call to make, the job goes to the
     //     bench (assigned tech → their My jobs). Same path as "Approve".
-    else if (approvedAtDropoff) {
+    if (quoteSet && approvedAtDropoff) {
       const approved = await approveRepairQuote({
         supabase,
         tenantId,
@@ -305,6 +317,27 @@ export async function createRepairTicketAction(
         notes: null,
       })
       if ('error' in approved) console.error('[repair.create] approval not recorded', approved.error)
+    }
+  }
+
+  // 6d. The deposit: money taken now, on the drawer like any deposit. The
+  //     ticket is already written, so a failure is not an error on the form
+  //     (a second submit would open a second ticket): the ticket page says
+  //     the deposit was NOT recorded and the clerk takes it there.
+  let depositFailed = false
+  if (intakeDeposit.kind === 'deposit') {
+    const taken = await collectRepairDeposit({
+      supabase,
+      tenantId,
+      userId,
+      ticket: { id: ticketId, quote_amount: quoteSet ? quoteTotal : null, deposit_amount: 0 },
+      amount: intakeDeposit.amount,
+      method: depositMethod,
+      notes: null,
+    })
+    if ('error' in taken) {
+      console.error('[repair.create] deposit not recorded', taken.error)
+      depositFailed = true
     }
   }
 
@@ -325,6 +358,10 @@ export async function createRepairTicketAction(
       photos_count: photoCount,
       approved_at_dropoff: approvedAtDropoff,
       tracking_number: envelope,
+      deposit_at_dropoff:
+        intakeDeposit.kind === 'deposit' && !depositFailed
+          ? { amount: intakeDeposit.amount, payment_method: depositMethod }
+          : null,
     },
   })
 
@@ -342,5 +379,5 @@ export async function createRepairTicketAction(
   }
 
   revalidatePath('/repair')
-  redirect(`/repair/${ticketId}`)
+  redirect(`/repair/${ticketId}${depositFailed ? '?deposit=failed' : ''}`)
 }

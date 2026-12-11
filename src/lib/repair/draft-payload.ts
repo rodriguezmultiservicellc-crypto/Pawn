@@ -47,6 +47,8 @@ export type RepairDraftPayload = {
   assigned_to: string
   notes_internal: string
   est_deposit: string
+  /** How that deposit was paid ('' = cash; the form's deposit_method). */
+  est_deposit_method: string
   /** The envelope number as typed ('' = none yet; patches/0188). */
   tracking_number: string
 }
@@ -120,6 +122,7 @@ export function buildRepairDraftPayload(fd: FormData): RepairDraftPayload {
     assigned_to: str(fd.get('assigned_to')),
     notes_internal: str(fd.get('notes_internal')),
     est_deposit: str(fd.get('est_deposit')),
+    est_deposit_method: str(fd.get('deposit_method')),
     tracking_number: str(fd.get('tracking_number')),
   }
 }
@@ -138,6 +141,7 @@ export function parseRepairDraftPayload(raw: unknown): RepairDraftPayload {
     assigned_to: str(o.assigned_to),
     notes_internal: str(o.notes_internal),
     est_deposit: str(o.est_deposit),
+    est_deposit_method: str(o.est_deposit_method),
     tracking_number: str(o.tracking_number),
   }
 }
@@ -158,6 +162,7 @@ export function quickIntakePayload(trackingNumber: string, itemPhotos: string[][
     assigned_to: '',
     notes_internal: '',
     est_deposit: '',
+    est_deposit_method: '',
     tracking_number: trackingNumber,
   }
 }

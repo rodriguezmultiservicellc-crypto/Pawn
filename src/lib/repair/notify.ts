@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { dispatchMessage } from '@/lib/comms/dispatch'
 import { formatMoney } from '@/lib/format/money'
 import { trackingUrl } from './stages'
+import type { RepairQuoteNotice } from './notify-types'
 
 /**
  * "Text the customer the moment the piece is ready" — the optional
@@ -71,5 +72,51 @@ export async function notifyRepairReadyIfEnabled(args: {
     }
   } catch (err) {
     console.error('[repair.notify] unexpected', err)
+  }
+}
+
+/**
+ * "Request approval" tells the customer the quote (Eddy, 2026-12-11: the
+ * button only changed the status). The shop's `repair_quote` template goes
+ * through the normal dispatcher: the customer's language, a text only with
+ * their yes (rule 39), email otherwise, a message_log row on the ticket. It is
+ * a status-change message, so it is NOT sent while automatic messages are
+ * stopped on the ticket ('held').
+ *
+ * Never throws: the status change already happened. The answer tells the
+ * clerk whether the customer was reached, so they call when it was not.
+ */
+export async function sendRepairQuote(args: {
+  tenantId: string
+  ticketId: string
+}): Promise<RepairQuoteNotice> {
+  try {
+    const admin = createAdminClient()
+    const { data: ticket, error } = await admin
+      .from('repair_tickets')
+      .select('id, customer_id, ticket_number, quote_amount')
+      .eq('id', args.ticketId)
+      .eq('tenant_id', args.tenantId)
+      .is('deleted_at', null)
+      .maybeSingle()
+    if (error || !ticket || ticket.quote_amount == null) return { notSent: 'provider_failed' }
+
+    const res = await dispatchMessage({
+      tenantId: args.tenantId,
+      customerId: ticket.customer_id,
+      kind: 'repair_quote',
+      automatic: true,
+      vars: {
+        ticket_number: ticket.ticket_number ?? '',
+        amount: formatMoney(Number(ticket.quote_amount)),
+      },
+      related: { repairTicketId: ticket.id },
+    })
+    if (res.ok) return { sent: res.channel }
+    if (res.reason !== 'held') console.error('[repair.notify] quote not sent', res.reason, res.error)
+    return { notSent: res.reason }
+  } catch (err) {
+    console.error('[repair.notify] quote unexpected', err)
+    return { notSent: 'provider_failed' }
   }
 }

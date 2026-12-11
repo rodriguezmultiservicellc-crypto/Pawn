@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-11-repair-deposit-quote-profit',
+    date: '2026-12-11',
+    en: {
+      title: 'Repairs: deposit at drop-off, the quote goes to the customer, profit by permission',
+      body: 'Three changes on repair tickets. (1) The Deposit box on New repair ticket now records the money: type the amount, pick how it was paid, and it is on the ticket and in the drawer when the ticket opens. (2) "Request approval" now sends the customer the quote by text (only if they said yes to texts) or email, and tells you whether it went out. If it did not, call them. (3) Profit / loss on a ticket now shows only to owners and managers, unless an owner gives it to a role in Settings > Roles.',
+    },
+    es: {
+      title: 'Reparaciones: depósito al recibir, el presupuesto llega al cliente, ganancia por permiso',
+      body: 'Tres cambios en las órdenes de reparación. (1) La casilla Depósito de Nueva reparación ahora registra el dinero: escriba la cantidad, elija cómo se pagó, y queda en la orden y en la caja al abrirla. (2) "Solicitar aprobación" ahora envía el presupuesto al cliente por mensaje de texto (solo si aceptó recibir textos) o por correo, y le dice si salió. Si no salió, llámelo. (3) La ganancia / pérdida de una orden ahora la ven solo dueños y gerentes, a menos que un dueño la dé a un rol en Ajustes > Roles.',
+    },
+  },
+  {
     id: '2026-12-11-assistant',
     date: '2026-12-11',
     en: {

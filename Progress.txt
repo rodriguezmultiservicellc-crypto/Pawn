@@ -56,11 +56,23 @@ SEE ALSO (do not duplicate here):
 
 OPERATION IN FLIGHT: none
 
+STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
+  how a screen works, updates the ASSISTANT'S FILES in the same commit:
+  the guide in docs/user-guides/ (new guide for a new screen, or the changed
+  steps; remove what became untrue), then `npm run kb` (kb.generated.ts +
+  routes.generated.ts committed), a lookup in src/lib/assistant/tools.ts when
+  a new kind of record is added, and the What's new entry. Not done until
+  then. Full wording: CLAUDE.md rule 67.
+
 ────────────────────────────────────────────────────────────────────────────────
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 108 (2026-12-10 -> 2026-12-11 ~10:45), items 947-952.
+  Last session:   Session 108 (2026-12-10 -> 2026-12-11 ~11:15), items 947-956.
+  LATEST (11:15): three of the guide writers' four findings FIXED and
+    pushed (items 953-955; patches/0236-0237 APPLIED). The fourth (Layaway
+    OK) WAITS FOR EDDY - see OPEN 3. NOT pressed in a browser: local dev
+    writes to the live shop and the TEST shop is disabled.
   Context budget: high (start fresh).
   Last worked on: the assistant - a help chat for staff that answers from
     user guides and looks up records (patches/0235 APPLIED, rule 67,
@@ -96,12 +108,16 @@ OPERATION IN FLIGHT: none
     2. Spanish-screen path of the assistant (bold labels swapped to the
        app's Spanish text) is unit-tested but was NOT asked live: the test
        account uses English screens.
-    3. Guide writers' findings about the program, told to Eddy, no answer
-       yet: New repair's Deposit box records no money; repair "Request
-       approval" only changes status; repair Profit / loss shows to everyone
-       who opens the ticket; "Layaway OK" off does not stop a layaway from
-       New sale. (CLAUDE.md rule 40's page address was corrected this
-       checkpoint: /settings/import/sales, gate inventory.import.)
+    3. "Layaway OK" off does not stop a layaway from New sale - NOT
+       changed, Eddy decides. At Eddy's Jewelers 3,353 of the 3,357 pieces
+       in stock have the box OFF (the default before 2026-12-09, 0219), and
+       the box's own help text says it is only what a LIVE SALE winner may
+       choose. Enforcing it at the counter today would refuse nearly every
+       layaway. Choices put to Eddy: (a) leave it a live-sale setting and
+       rename the box so nobody expects more; (b) tick every piece in stock,
+       then refuse a counter layaway of a piece with it off (database
+       trigger + screen). Recommended (a).
+       The other three findings are fixed (items 953-955).
     4. The installed @anthropic-ai/sdk (0.95.1) predates server-side refusal
        fallbacks: a refusal ends as the chat's "could not answer".
     5. Still open for Eddy from 107: Vercel hosting check needs
@@ -2063,6 +2079,40 @@ sessions are there.)
        smoke run of 12-10, no fix needed. Pre-save gate also removed the
        unused assistantEnabled() (src/lib/assistant/server.ts).
 
+  953. NEW REPAIR TICKET'S DEPOSIT BOX NOW RECORDS THE MONEY
+       Eddy: "fix the four program findings". The box only showed a balance.
+       New src/lib/repair/deposit.ts collectRepairDeposit() = the ONE way a
+       deposit is booked (moved out of collectDepositAction, same behavior);
+       createRepairTicketAction books the box through it after the quote.
+       Form: "Deposit paid by" (Cash / Card / Check / Other) appears when an
+       amount is typed, both views (DepositMethodField); readIntakeDeposit
+       (deposit-methods.ts, tested) refuses a bad amount or one above the
+       items total BEFORE anything is written. Booking failure -> ticket
+       page ?deposit=failed with a red line, never a form error. Draft keeps
+       est_deposit_method.
+
+  954. "REQUEST APPROVAL" SENDS THE CUSTOMER THE QUOTE (patches/0236-0237 APPLIED)
+       New message kind repair_quote + templates SMS / email EN + ES for all
+       4 shops and every new one (WhatsApp rows off). sendRepairQuote()
+       (src/lib/repair/notify.ts) -> dispatchMessage automatic:true (consent
+       and the ticket's stop switch respected). The action returns what
+       happened; the ticket page shows "texted / emailed" or "NOT sent:
+       <why>. Call them." Listed in Settings > Communications.
+
+  955. REPAIR PROFIT / LOSS BY PERMISSION (catalog 16)
+       New key repair.profit (managers by default; owner / chain admin
+       always). page.tsx sends no labor rate without it; ProfitBlock hidden.
+       Parts' unit costs on the parts list are unchanged.
+
+  956. RULE: EVERY FEATURE UPDATES THE ASSISTANT'S FILES
+       Eddy: "everytime a feature is created ... update the assistant files".
+       CLAUDE.md rule 67 (4-step list) + STANDING RULE at the top of this
+       file. Applied here: repair-new-ticket.md + repair-ticket-workflow.md
+       rewritten for 953-955, npm run kb, What's new entry
+       2026-12-11-repair-deposit-quote-profit. Also: npm run typecheck (plain
+       `npx tsc` now runs out of memory at the default heap).
+       Verified: 180 test files / 2,065 tests, typecheck, eslint, build.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
@@ -2072,8 +2122,11 @@ PENDING — NEXT UP
     Assistant > To review and fix each gap in its guide (docs/user-guides,
     then `npm run kb`, commit). Ask one question with Spanish screens
     (never asked live). Check the 2026-12-12 09:30 UTC health_runs row has 0
-    critical. Ask Eddy about the four program findings (resume block OPEN
-    3).
+    critical. Get Eddy's answer on Layaway OK (resume block OPEN 3) and
+    build it. Eddy tries live on a repair he can spare: a deposit typed on
+    New repair ticket (cash -> shows on the ticket and in the drawer);
+    Request approval (the line says texted / emailed / NOT sent); a clerk
+    sign-in no longer sees Profit / loss.
     SESSION 108 (carried from 107) - Chain warnings need a chain to try (Eddy's
     Jewelers is standalone). Eddy tries a customer alert live: add a blocking
     alert on a customer, pick them on New sale / New pawn, override (and

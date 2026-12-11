@@ -82,6 +82,7 @@ import {
   voidTicketAction,
   type ActionResult,
 } from './actions'
+import type { RepairQuoteNotice } from '@/lib/repair/notify-types'
 import type {
   InventoryCategory,
   RepairEventType,
@@ -296,6 +297,8 @@ export default function RepairTicketDetail({
   labor,
   materialUses,
   canFixClosedParts,
+  canSeeProfit,
+  depositNotRecorded,
   technicians,
   inventoryOptions,
   shopToday,
@@ -324,6 +327,10 @@ export default function RepairTicketDetail({
   materialUses: JobMaterialUse[]
   /** Owner / manager: may remove a part from a closed ticket, with a reason. */
   canFixClosedParts: boolean
+  /** 'repair.profit': the Profit / loss block (the shop's cost of the job). */
+  canSeeProfit: boolean
+  /** New repair ticket could not record the deposit typed there. */
+  depositNotRecorded: boolean
   technicians: TechnicianOption[]
   inventoryOptions: InventoryPartChoice[]
   /** Today in the shop's timezone (YYYY-MM-DD): Due today / Overdue. */
@@ -343,6 +350,8 @@ export default function RepairTicketDetail({
   const [dialog, setDialog] = useState<DialogKind>(null)
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  // What "Request approval" did about the customer: reached, or call them.
+  const [quoteNotice, setQuoteNotice] = useState<{ ok: boolean; text: string } | null>(null)
   const [showReminder, setShowReminder] = useState(false)
   const moreRef = useRef<HTMLDetailsElement>(null)
 
@@ -364,9 +373,11 @@ export default function RepairTicketDetail({
 
   function runRequestApproval() {
     setError(null)
+    setQuoteNotice(null)
     startTransition(async () => {
       const res = await requestApprovalAction(ticket.id)
       if (res.error) setError(res.error)
+      else if (res.quote) setQuoteNotice(quoteNoticeText(res.quote, t))
     })
   }
 
@@ -764,6 +775,26 @@ export default function RepairTicketDetail({
             {readableError(error, t)}
           </div>
         ) : null}
+        {quoteNotice ? (
+          <div
+            role="status"
+            className={
+              quoteNotice.ok
+                ? 'border-t border-success/30 bg-success/5 px-5 py-2.5 text-sm text-foreground'
+                : 'border-t border-warning/40 bg-warning/10 px-5 py-2.5 text-sm font-semibold text-foreground'
+            }
+          >
+            {quoteNotice.text}
+          </div>
+        ) : null}
+        {depositNotRecorded ? (
+          <div
+            role="alert"
+            className="border-t border-danger/30 bg-danger/5 px-5 py-2.5 text-sm font-semibold text-danger"
+          >
+            {t.repair.success.depositNotRecorded}
+          </div>
+        ) : null}
       </section>
 
       {/* ── Two columns: the work | money, tech, customer link ──────────── */}
@@ -831,6 +862,7 @@ export default function RepairTicketDetail({
             materialsCost={materialsCost(materialUses)}
             labor={labor}
             canSetLaborRate={canFixClosedParts}
+            canSeeProfit={canSeeProfit}
             canCollectDeposit={canCollectDeposit}
             pending={pending}
             onCollectDeposit={() => setDialog('collectDeposit')}
@@ -929,6 +961,7 @@ function MoneyCard({
   materialsCost,
   labor,
   canSetLaborRate,
+  canSeeProfit,
   canCollectDeposit,
   pending,
   onCollectDeposit,
@@ -938,6 +971,7 @@ function MoneyCard({
   materialsCost: number
   labor: LaborView
   canSetLaborRate: boolean
+  canSeeProfit: boolean
   canCollectDeposit: boolean
   pending: boolean
   onCollectDeposit: () => void
@@ -971,13 +1005,15 @@ function MoneyCard({
           <dd className="font-mono text-foreground">{fmtMoney(ticket.paid_amount)}</dd>
         </div>
       </dl>
-      <ProfitBlock
-        ticket={ticket}
-        partsCost={partsCost}
-        materialsCost={materialsCost}
-        labor={labor}
-        canSetLaborRate={canSetLaborRate}
-      />
+      {canSeeProfit ? (
+        <ProfitBlock
+          ticket={ticket}
+          partsCost={partsCost}
+          materialsCost={materialsCost}
+          labor={labor}
+          canSetLaborRate={canSetLaborRate}
+        />
+      ) : null}
       {canCollectDeposit ? (
         <button
           type="button"
@@ -1395,6 +1431,25 @@ function fmtMoney(v: number): string {
     currency: 'USD',
     minimumFractionDigits: 2,
   })
+}
+
+/** What "Request approval" did about the customer, in the clerk's words. */
+function quoteNoticeText(
+  quote: RepairQuoteNotice,
+  t: ReturnType<typeof useI18n>['t'],
+): { ok: boolean; text: string } {
+  const s = t.repair.success
+  if ('sent' in quote) {
+    return {
+      ok: true,
+      text: quote.sent === 'sms' ? s.quoteSentText : quote.sent === 'email' ? s.quoteSentEmail : s.quoteSentWhatsapp,
+    }
+  }
+  const reason =
+    quote.notSent === 'held'
+      ? s.quoteNotSentHeld
+      : ((t.comms.sendErrors as Record<string, string>)[quote.notSent] ?? t.comms.sendErrors.provider_failed)
+  return { ok: false, text: s.quoteNotSent.replace('{reason}', reason) }
 }
 
 function readableError(

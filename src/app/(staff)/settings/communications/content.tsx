@@ -59,6 +59,7 @@ const KIND_ORDER: MessageKind[] = [
   'loan_final_notice',
   'repair_ready',
   'repair_pickup_reminder',
+  'repair_quote',
   'repair_tracking_link',
   'pawn_tracking_link',
   'custom_quote_link',

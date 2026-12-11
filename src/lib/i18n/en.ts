@@ -3640,6 +3640,10 @@ export const en = {
       photosHelp:
         'Document the item before any work begins — protects you and the customer.',
       depositLabel: 'Deposit',
+      depositMethod: 'Deposit paid by',
+      depositTakenNote: 'Recorded as money taken when the ticket opens.',
+      depositInvalid: 'The deposit must be an amount in dollars and cents.',
+      depositOverTotal: 'The deposit is more than the items total.',
       balanceDue: 'Balance due at pickup',
       railMissingHint: 'Pick a customer and add at least one item',
       workRequired: 'Describe the work this item needs before adding it.',
@@ -3946,6 +3950,12 @@ export const en = {
       created: 'Repair ticket opened.',
       quoteSet: 'Quote saved.',
       approvalRequested: 'Approval requested.',
+      quoteSentText: 'Approval requested. The quote was texted to the customer.',
+      quoteSentEmail: 'Approval requested. The quote was emailed to the customer.',
+      quoteSentWhatsapp: 'Approval requested. The quote was sent to the customer by WhatsApp.',
+      quoteNotSent: 'Approval requested, but the quote was NOT sent to the customer: {reason} Call them for their answer.',
+      quoteNotSentHeld: 'Automatic messages are stopped on this ticket.',
+      depositNotRecorded: 'The ticket was opened, but the deposit could NOT be recorded. Take it now with Collect deposit.',
       approved: 'Quote approved. Work can begin.',
       depositCollected: 'Deposit recorded.',
       started: 'Work started.',
@@ -5248,6 +5258,7 @@ export const en = {
       repair_ready: 'Repair ready for pickup',
       repair_pickup_reminder: 'Repair pickup reminder',
       repair_tracking_link: 'Repair tracking link',
+      repair_quote: 'Repair quote',
       pawn_tracking_link: 'Pawn ticket link',
       layaway_tracking_link: 'Layaway link',
       live_pay_link: 'Live sale pay link',
@@ -5286,6 +5297,8 @@ export const en = {
       repair_ready: 'Sent when a repair ticket is marked ready for pickup.',
       repair_pickup_reminder:
         'Sent when a ready repair has not been picked up after 24h.',
+      repair_quote:
+        'Sent when "Request approval" is pressed on a repair ticket: the quote, and to call or visit to approve it. Uses {{ticket_number}}, {{amount}}.',
       repair_tracking_link:
         'Sent from a repair ticket ("Send by SMS") — the customer\'s public progress page. Uses {{tracking_link}}.',
       live_pay_link:
@@ -11211,6 +11224,7 @@ export const en = {
       'repair.bench': 'My jobs: timers, weigh in, finish',
       'repair.manage': 'Repair board, assign work, bench stock',
       'repair.closed_parts': 'Change parts on a closed ticket',
+      'repair.profit': 'See a repair ticket\'s profit / loss',
       'appraisals.use': 'Appraisals',
       'reports.police': 'Police report and LeadsOnline',
       'reports.tips': 'Tips report',
