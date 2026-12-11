@@ -68,10 +68,15 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 108 (2026-12-10 -> 2026-12-11 ~11:15), items 947-958.
-  LATEST (11:15): three of the guide writers' four findings FIXED and
-    pushed (items 953-955; patches/0236-0237 APPLIED). The fourth: Eddy
-    chose "live sales only" - the box is renamed, nothing enforced (957).
+  Last session:   Session 108 (2026-12-10 -> 2026-12-11 ~12:00), items 947-958.
+  LATEST (12:00, second save of the day): after the first checkpoint
+    (4dc951d) three more commits, all pushed, production Ready at 59fe94e:
+    9ddd8ce repairs - deposit at drop-off recorded, Request approval sends
+    the quote, Profit / loss by permission (953-955; patches/0236-0237
+    APPLIED; catalog 16); 4eeb125 "Layaway OK" renamed "Live sale: layaway
+    OK", nothing enforced (957, Eddy's choice); 59fe94e assistant "New chat"
+    button + a chat idle 5 minutes starts over (958). Rule added: every
+    feature updates the assistant's files (956, STANDING RULE above).
   Context budget: high (start fresh).
   Last worked on: the assistant - a help chat for staff that answers from
     user guides and looks up records (patches/0235 APPLIED, rule 67,
@@ -85,9 +90,15 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     - src/app/(admin)/admin/assistant/{page,content,actions}.tsx
     - docs/user-guides/*.md (33 guides + README), scripts/build-assistant-kb.mjs
     - scripts/build.mjs (npm run build), src/lib/health/jobs.ts
+    - src/lib/repair/{deposit,deposit-methods,notify,notify-types}.ts,
+      src/app/(staff)/repair/new/{actions.ts,form.tsx,simple-view.tsx},
+      src/app/(staff)/repair/[id]/{actions.ts,content.tsx,page.tsx}
+    - src/lib/assistant/chat-session.ts
 
   RESUME POINT (108): nothing half-built; everything is pushed and the
-    production deployment of 1fb426f was Ready. The assistant is ON for
+    production deployment of 59fe94e was Ready. The three repair changes
+    were NOT pressed in a browser (local dev writes to the live shop; the
+    TEST shop is disabled) - Eddy tries them (PENDING IMMEDIATE). The assistant is ON for
     Eddy's Jewelers (tenants.has_assistant, every staff role by default).
     FIRST NEXT SESSION: ask Eddy how the assistant did at the counter, then
     open Admin > Assistant > To review and fix each gap IN THE GUIDE
