@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-10-answer-banner',
+    date: '2026-12-10',
+    en: {
+      title: 'Answers to your reports show at the top',
+      body: 'When Sol Pawn answers a problem you reported, a blue banner shows at the top of every page until you open the answer.',
+    },
+    es: {
+      title: 'Las respuestas a sus reportes salen arriba',
+      body: 'Cuando Sol Pawn responde un problema que usted reportó, una franja azul aparece arriba en cada página hasta que abra la respuesta.',
+    },
+  },
+  {
     id: '2026-12-10-report-button',
     date: '2026-12-10',
     en: {

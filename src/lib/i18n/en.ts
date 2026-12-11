@@ -10100,6 +10100,12 @@ export const en = {
     updated: 'updated {when}',
     newBadge: 'New',
     noEntries: 'Nothing new yet.',
+    answerBanner: {
+      title: 'Sol Pawn answered your problem report {ref}',
+      open: 'Read the answer',
+      more: '+{n} more answered.',
+      seeAll: 'See my reports',
+    },
     capture: {
       button: 'Report a problem',
       title: 'Report a problem',

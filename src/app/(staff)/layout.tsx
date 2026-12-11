@@ -33,7 +33,8 @@ import { loadStoreMenu } from '@/lib/nav/store-menu-server'
 import { roleMenuHidden } from '@/lib/permissions/server'
 import { UpdateWatcher } from '@/components/layout/UpdateWatcher'
 import { hasUnseenWhatsNew } from '@/lib/help/whats-new'
-import { hasUnreadAnswer } from '@/lib/help/tickets-server'
+import { unreadAnswers } from '@/lib/help/tickets-server'
+import { TicketAnswerBanner } from '@/components/help/TicketAnswerBanner'
 import { ReportProblemButton } from '@/components/help/ReportProblemButton'
 
 
@@ -122,7 +123,8 @@ export default async function StaffLayout({
   // user is staff at ctx.tenantId (checked above).
   // Help & updates gets a dot: a What's new entry not seen, or an answer to
   // one of the person's problem reports not opened yet (patches/0229).
-  const helpDot = hasUnseenWhatsNew(profile?.whats_new_seen) || (await hasUnreadAnswer(ctx.userId))
+  const answers = await unreadAnswers(ctx.userId)
+  const helpDot = hasUnseenWhatsNew(profile?.whats_new_seen) || answers.length > 0
 
   const [announcements, portfolio, storeMenu, pinState, roleHidden] = await Promise.all([
     ctx.tenantId
@@ -211,6 +213,8 @@ export default async function StaffLayout({
             <SessionWatcher />
             <ProductNameSetter name={productNameFor(modules)} />
             <AnnouncementBanner />
+            {/* Sol Pawn answered one of your problem reports (0229). */}
+            <TicketAnswerBanner answers={answers} />
             {children}
           </main>
         </div>

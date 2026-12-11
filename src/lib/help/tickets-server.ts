@@ -86,15 +86,25 @@ export async function listMyTickets(userId: string): Promise<TicketRow[]> {
   return (data ?? []) as TicketRow[]
 }
 
-/** Does this person have an answer they have not opened? (the menu dot) */
-export async function hasUnreadAnswer(userId: string): Promise<boolean> {
-  const { count, error } = await createAdminClient()
+/**
+ * This person's reports Sol Pawn answered that they have not opened yet,
+ * newest first: the banner on every staff page and the menu dot. Opening the
+ * report (loadMyTicket) clears it. A failed read shows nothing (never blocks
+ * a page).
+ */
+export async function unreadAnswers(userId: string): Promise<Array<{ id: string; ref: number; subject: string }>> {
+  const { data, error } = await createAdminClient()
     .from('support_tickets')
-    .select('id', { count: 'exact', head: true })
+    .select('id, ref, subject')
     .eq('created_by', userId)
     .eq('reporter_unread', true)
-  if (error) return false
-  return (count ?? 0) > 0
+    .order('last_activity_at', { ascending: false })
+    .limit(5)
+  if (error) {
+    console.error('[support] unread answers', error.message)
+    return []
+  }
+  return data ?? []
 }
 
 export async function createTicket(args: {
@@ -143,14 +153,20 @@ export async function createTicket(args: {
 }
 
 /** The person's own ticket with its thread; null when it is not theirs. */
-export async function loadMyTicket(ticketId: string, userId: string): Promise<TicketThread | null> {
+/** `justRead`: it had an unopened answer until now (the page refreshes the
+ *  staff frame once, so the banner and the menu dot go away). */
+export async function loadMyTicket(
+  ticketId: string,
+  userId: string,
+): Promise<(TicketThread & { justRead: boolean }) | null> {
   const ticket = await ticketById(ticketId)
   if (!ticket || ticket.created_by !== userId) return null
-  if (ticket.reporter_unread) {
+  const justRead = ticket.reporter_unread
+  if (justRead) {
     await createAdminClient().from('support_tickets').update({ reporter_unread: false }).eq('id', ticketId)
     ticket.reporter_unread = false
   }
-  return threadOf(ticket)
+  return { ...(await threadOf(ticket)), justRead }
 }
 
 // ── Both sides ────────────────────────────────────────────────────────────

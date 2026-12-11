@@ -1834,6 +1834,11 @@ Never kill node processes by image name — always by PID.
       memory). Nothing is sent until the form's Send. A device that cannot
       capture (most phones) just opens the form. The smoke run's Chrome has
       `--auto-accept-this-tab-capture` for it.
+    - **An answer shows as a banner** (`TicketAnswerBanner`, staff layout,
+      from `unreadAnswers`) on every page for the person who filed it — only
+      them — until they open it (`loadMyTicket` clears `reporter_unread` and
+      the page calls router.refresh once: the staff frame is not redrawn on
+      its own between pages).
 
 ---
 

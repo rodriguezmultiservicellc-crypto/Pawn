@@ -10094,6 +10094,12 @@ export const es: Dictionary = {
     updated: 'actualizada {when}',
     newBadge: 'Nuevo',
     noEntries: 'Todavía no hay novedades.',
+    answerBanner: {
+      title: 'Sol Pawn respondió su reporte {ref}',
+      open: 'Leer la respuesta',
+      more: '+{n} respondidos más.',
+      seeAll: 'Ver mis reportes',
+    },
     capture: {
       button: 'Reportar un problema',
       title: 'Reportar un problema',

@@ -60,7 +60,7 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-942.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-943.
   Context budget: high (start fresh).
   Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug; then the repair phone (0226, rule 64), quick-intake keypad, envelope numbers continue (0227), move a repair photo to another item (62a7a9c).
 
@@ -1899,6 +1899,12 @@ sessions are there.)
        with --mn-* variables. Design-system exception written into CLAUDE.md.
        Smoke "admin menu style" (store type page, Rose repaints the preview,
        not saved). Eddy's Jewelers is now on store type "Basic" (he set it).
+
+  943. ANSWER BANNER FOR PROBLEM REPORTS (rule 65)
+       Eddy: "once there is a response ... put it on a banner". Blue banner on
+       every staff page for the reporter until the answer is opened; frame
+       refreshes once on reading. Smoke round trip checks banner + gone. Test
+       reports #1-#7 all closed and read.
 
 ================================================================================
 PENDING — NEXT UP

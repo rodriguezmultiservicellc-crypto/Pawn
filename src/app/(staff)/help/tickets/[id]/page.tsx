@@ -14,5 +14,6 @@ export default async function MyTicketPage({ params }: { params: Promise<{ id: s
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
   const thread = await loadMyTicket(id, ctx.userId)
   if (!thread) notFound()
-  return <ReporterThread thread={thread} />
+  const { justRead, ...rest } = thread
+  return <ReporterThread thread={rest} justRead={justRead} />
 }

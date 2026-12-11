@@ -637,6 +637,18 @@ const ROUTES = [
     if ((await row.locator('span', { hasText: T('New answer') }).count()) !== 1) fail('no "New answer" on the report')
     await row.scrollIntoViewIfNeeded()
     await page.screenshot({ path: resolve(OUT_DIR, 'help-report.png') })
+    // The banner on every page until the answer is opened.
+    await page.goto(`${BASE}/dashboard`)
+    const banner = page.locator('main [role=status]', { hasText: T('Read the answer') })
+    if ((await banner.count()) !== 1) fail('no answer banner on the dashboard')
+    await page.screenshot({ path: resolve(OUT_DIR, 'answer-banner.png') })
+    await banner.locator('a', { hasText: T('Read the answer') }).click()
+    await page.waitForURL(/\/help\/tickets\//)
+    // Gone from the frame without a reload (the page refreshes it once).
+    await page
+      .locator('main [role=status]', { hasText: T('Read the answer') })
+      .waitFor({ state: 'detached', timeout: 15000 })
+      .catch(() => fail('the banner stayed after reading'))
     // Close it.
     await page.goto(`${BASE}/admin/tickets/${ticketId}`)
     await page.locator('aside select').selectOption('closed')
