@@ -18,6 +18,7 @@ import {
   Tag,
   Watch,
   Binoculars,
+  Lifebuoy,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 
@@ -67,6 +68,8 @@ export function AdminSidebar() {
         { href: '/admin/jurisdictions', label: n.jurisdictions, icon: MapTrifold },
       ],
     },
+    // Problem reports from shop staff (Help & updates, patches/0229).
+    { label: n.support, items: [{ href: '/admin/tickets', label: n.tickets, icon: Lifebuoy }] },
     { label: n.platform, items: [{ href: '/admin/settings', label: n.settings, icon: Gear }] },
   ]
 

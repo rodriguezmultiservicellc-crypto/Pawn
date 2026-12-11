@@ -542,6 +542,56 @@ const ROUTES = [
     await dialog.getByRole('button', { name: T('Cancel') }).click()
   }],
   ['POS live sale', '/pos/live'],
+  // Help & updates (patches/0229): What's new lists entries; the report tab
+  // shows the form. Read-only.
+  ['help', '/help', async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const n = await page.locator('main ul > li').count()
+    console.log("   what's new entries:", n)
+    if (n === 0) fail("no What's new entries")
+    await page.locator('nav button', { hasText: T('Report a problem') }).click()
+    await page.locator('main select').first().waitFor({ timeout: 10000 })
+    for (const r of await page.locator('main a[href^="/help/tickets/"]').allInnerTexts()) console.log('   report:', r.replace(/\s+/g, ' '))
+  }],
+  ['admin tickets', '/admin/tickets'],
+  // SMOKE_HELP_TICKET=1 WRITES + EMAILS: files a report, answers it on Admin >
+  // Tickets, checks the reporter sees the answer, then closes it.
+  ['help ticket round trip', process.env.SMOKE_HELP_TICKET === '1' && '/help?tab=report', async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const stamp = `Smoke test ${new Date().toISOString()}`
+    await page.locator('main input:not([type=file])').first().fill(stamp)
+    await page.locator('main textarea').first().fill('Automatic test of Help & updates. Please ignore.')
+    await page.locator('main input[type=file]').first().setInputFiles(resolve(OUT_DIR, 'repair-photo-move.png'))
+    await page.waitForTimeout(1500)
+    await page.locator('main button', { hasText: T('Send to Sol Pawn') }).click()
+    await page.locator('main a', { hasText: stamp }).waitFor({ timeout: 30000 })
+    await page.locator('main a', { hasText: stamp }).click()
+    await page.waitForURL(/\/help\/tickets\//)
+    const ticketId = page.url().split('/').pop()
+    if ((await page.locator('main img').count()) < 1) fail('the picture is not on the ticket')
+    // Answer it as Sol Pawn.
+    await page.goto(`${BASE}/admin/tickets/${ticketId}`)
+    await page.locator('#ticket-reply').fill('Smoke answer from Sol Pawn.')
+    await page.locator('main button', { hasText: TX('Send') }).click()
+    // Sent = the box is empty again and the answer is in the conversation.
+    await page.waitForFunction(() => document.querySelector('#ticket-reply')?.value === '', null, { timeout: 30000 })
+    await page.locator('main li', { hasText: 'Smoke answer from Sol Pawn.' }).waitFor({ timeout: 30000 })
+    // The reporter sees "New answer" on their list.
+    await page.goto(`${BASE}/help?tab=report`)
+    const row = page.locator('main a', { hasText: stamp })
+    await row.waitFor({ timeout: 30000 })
+    console.log('   reporter row:', (await row.innerText()).replace(/\s+/g, ' '))
+    if ((await row.locator('span', { hasText: T('New answer') }).count()) !== 1) fail('no "New answer" on the report')
+    await row.scrollIntoViewIfNeeded()
+    await page.screenshot({ path: resolve(OUT_DIR, 'help-report.png') })
+    // Close it.
+    await page.goto(`${BASE}/admin/tickets/${ticketId}`)
+    await page.locator('aside select').selectOption('closed')
+    await page.locator('aside button', { hasText: T('Save status') }).click()
+    await page.locator('aside', { hasText: T('Saved.') }).waitFor({ timeout: 15000 })
+    await page.screenshot({ path: resolve(OUT_DIR, 'admin-ticket.png') })
+    console.log('   ticket:', ticketId)
+  }],
   ['admin tenants', '/admin/tenants'],
   ['admin tenants deleted', '/admin/tenants?view=deleted'],
   ['admin tenant store', `/admin/tenants/${tenantId}`],

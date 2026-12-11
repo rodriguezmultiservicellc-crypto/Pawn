@@ -1,0 +1,154 @@
+/**
+ * "What's new" on Help & updates (Eddy, 2026-12-10). Pure — the browser may
+ * import it.
+ *
+ * ONE ENTRY PER CHANGE THE SHOP WILL NOTICE, newest FIRST, written for the
+ * people at the counter (what they can do now and where), never for a
+ * programmer: no table names, no patch numbers. English AND Spanish, both
+ * required (whats-new.test.ts fails without). `id` is unique and never
+ * changes — profiles.whats_new_seen stores the newest id a person has seen,
+ * and the side menu shows a dot on Help & updates while there is a newer one.
+ *
+ * Add an entry in the SAME change as the feature it describes.
+ */
+
+export type WhatsNewEntry = {
+  /** 'YYYY-MM-DD-short-name', unique, never edited. */
+  id: string
+  /** The day it went live, YYYY-MM-DD. */
+  date: string
+  en: { title: string; body: string }
+  es: { title: string; body: string }
+}
+
+export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
+  {
+    id: '2026-12-10-help-updates',
+    date: '2026-12-10',
+    en: {
+      title: 'Help & updates',
+      body: 'This page. "What\'s new" lists every change to Sol Pawn; a dot on Help & updates in the menu means there is something you have not seen. "Report a problem" sends a problem or a question straight to Sol Pawn, with screenshots — you will see the answer here.',
+    },
+    es: {
+      title: 'Ayuda y novedades',
+      body: 'Esta página. "Novedades" muestra cada cambio de Sol Pawn; un punto en Ayuda y novedades en el menú quiere decir que hay algo que no ha visto. "Reportar un problema" envía un problema o una pregunta directo a Sol Pawn, con capturas de pantalla — la respuesta aparece aquí.',
+    },
+  },
+  {
+    id: '2026-12-10-repair-photo-move',
+    date: '2026-12-10',
+    en: {
+      title: 'Move a repair photo to another item',
+      body: 'On a repair ticket, each photo in the item window has "Move to…": send a photo taken for the wrong item to another item on the ticket, or to a new item.',
+    },
+    es: {
+      title: 'Mover una foto de reparación a otro artículo',
+      body: 'En una orden de reparación, cada foto en la ventana del artículo tiene "Mover a…": mande una foto tomada para el artículo equivocado a otro artículo de la orden, o a un artículo nuevo.',
+    },
+  },
+  {
+    id: '2026-12-10-envelope-numbers',
+    date: '2026-12-10',
+    en: {
+      title: 'Envelope numbers continue your own',
+      body: '"Give me the next number" now continues from the highest envelope number on your repairs and layaways, typed or not.',
+    },
+    es: {
+      title: 'Los números de sobre siguen los suyos',
+      body: '"Dame el próximo número" ahora sigue desde el número de sobre más alto de sus reparaciones y apartados, escrito a mano o no.',
+    },
+  },
+  {
+    id: '2026-12-10-quick-intake-phone',
+    date: '2026-12-10',
+    en: {
+      title: 'A phone just for repair intake',
+      body: 'Repair > Quick intake has a big number pad for the envelope number. An owner can lock one employee to Quick intake only (Team > the employee), for a phone that stays signed in at the bench.',
+    },
+    es: {
+      title: 'Un teléfono solo para recibir reparaciones',
+      body: 'Reparación > Recepción rápida tiene un teclado grande para el número de sobre. El dueño puede limitar a un empleado a solo Recepción rápida (Equipo > el empleado), para un teléfono que se queda abierto en el banco.',
+    },
+  },
+  {
+    id: '2026-12-10-customer-alerts',
+    date: '2026-12-10',
+    en: {
+      title: 'Customer alerts',
+      body: 'On a customer\'s page, add an alert that comes up when the customer is picked for a pawn, buy, sale, layaway or repair. A blocking alert stops the transaction until a manager approves it (signed in, or with their PIN).',
+    },
+    es: {
+      title: 'Alertas de cliente',
+      body: 'En la página del cliente, agregue una alerta que aparece cuando se elige al cliente para un empeño, compra, venta, apartado o reparación. Una alerta que bloquea detiene la transacción hasta que un gerente la apruebe (con su sesión o su PIN).',
+    },
+  },
+  {
+    id: '2026-12-10-inventory-one-row',
+    date: '2026-12-10',
+    en: {
+      title: 'Inventory: one row per item',
+      body: 'The inventory list shows each item once with how many pieces are available. Click "N pieces" to see them, or "Every piece" for the old list.',
+    },
+    es: {
+      title: 'Inventario: una fila por artículo',
+      body: 'La lista de inventario muestra cada artículo una vez con cuántas piezas hay disponibles. Pulse "N piezas" para verlas, o "Cada pieza" para la lista de antes.',
+    },
+  },
+  {
+    id: '2026-12-09-supplier-catalog',
+    date: '2026-12-09',
+    en: {
+      title: 'Supplier catalog',
+      body: 'Inventory > Supplier catalog: look up a Quality Gold style number, fill the item from their page, and add it to inventory or receive it on a vendor receipt — the pictures come with it.',
+    },
+    es: {
+      title: 'Catálogo de proveedor',
+      body: 'Inventario > Catálogo de proveedor: busque un número de estilo de Quality Gold, llene el artículo desde su página y agréguelo al inventario o recíbalo en una recepción del proveedor — las fotos vienen con él.',
+    },
+  },
+  {
+    id: '2026-12-09-returns',
+    date: '2026-12-09',
+    en: {
+      title: 'Returns: split refunds and Undo',
+      body: 'A return can refund part on the card and the rest another way. The card part goes back at the end of the day, so a return issued by mistake can still be undone (Sale page > Returns > Undo return).',
+    },
+    es: {
+      title: 'Devoluciones: reembolso dividido y Deshacer',
+      body: 'Una devolución puede reembolsar una parte a la tarjeta y el resto de otra forma. La parte de la tarjeta se devuelve al final del día, así que una devolución hecha por error todavía se puede deshacer (Venta > Devoluciones > Deshacer devolución).',
+    },
+  },
+  {
+    id: '2026-12-09-layaway-return-items',
+    date: '2026-12-09',
+    en: {
+      title: 'Return some items of a layaway',
+      body: 'On a layaway\'s page, tick the items to return. What the customer paid stays on the layaway for the items left; anything paid beyond the new total goes back.',
+    },
+    es: {
+      title: 'Devolver algunos artículos de un apartado',
+      body: 'En la página del apartado, marque los artículos a devolver. Lo que el cliente pagó se queda en el apartado para los artículos que quedan; lo pagado de más se le devuelve.',
+    },
+  },
+]
+
+/** The newest entry's id ('' when the list is empty). */
+export function latestWhatsNewId(): string {
+  return WHATS_NEW[0]?.id ?? ''
+}
+
+/** Is there an entry the person has not seen (their stored id is not the newest)? */
+export function hasUnseenWhatsNew(seen: string | null | undefined): boolean {
+  const latest = latestWhatsNewId()
+  return latest !== '' && seen !== latest
+}
+
+/** Entries newer than the one the person saw last (all of them when none). */
+export function unseenWhatsNewIds(seen: string | null | undefined): Set<string> {
+  const out = new Set<string>()
+  for (const e of WHATS_NEW) {
+    if (e.id === seen) break
+    out.add(e.id)
+  }
+  return out
+}

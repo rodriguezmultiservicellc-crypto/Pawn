@@ -1790,6 +1790,33 @@ Never kill node processes by image name — always by PID.
     person staff again. A CHECK keeps the lock off owner / chain_admin / client.
     Eddy's Jewelers: user `phone`, role "Phone intake".
 
+65. **Help & updates: What's new + Report a problem** (patches/0229; Eddy,
+    2026-12-10, modeled on Luna Azul's /support, built again here — rule 17).
+    `/help` (side menu "Help & updates", every staff member; a gold dot while
+    there is something new).
+    - **What's new is code, not a table**: `WHATS_NEW` in
+      `src/lib/help/whats-new.ts`, newest first, EN + ES, written for the
+      people at the counter (no table names, no patch numbers). **A change the
+      shop will notice adds an entry in the SAME commit.** `id` never changes;
+      `profiles.whats_new_seen` = the newest id the person saw (set when the
+      tab is opened).
+    - **Report a problem** = permission `help.report_problem` (catalog 14,
+      every staff role by default). `support_tickets` (what was reported is
+      frozen by trigger; only status / unread flags / activity move, no
+      delete), `support_ticket_messages` and `support_ticket_attachments`
+      (append-only), private bucket `support-attachments`
+      (`<tenant>/<ticket>/<uuid>.<ext>`, JPG / PNG / WebP ≤ 4 MB, shrunk in
+      the browser, bytes checked on the server). All three: RLS on, NO policy
+      — everything in `src/lib/help/tickets-server.ts`, called after the
+      check. A person sees ONLY the tickets they filed; the superadmin sees
+      all on Admin > Tickets (`/admin/tickets`), answers and sets the status.
+      The category / severity / status lists are `src/lib/help/tickets.ts`
+      AND CHECKs in 0229 — change both.
+    - Emails (`sendPlatformEmail`, kind `support_ticket`): a new ticket or a
+      reporter's reply → Sol Pawn's contact email (Admin > Contact); an answer
+      → the reporter, EN + ES, never to a username-only (`.invalid`) email.
+      A reply to a resolved ticket reopens it; a closed one takes no replies.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

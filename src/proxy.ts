@@ -67,6 +67,7 @@ const STAFF_PATH_PREFIXES = [
   '/ffl',
   '/government-forms',
   '/tools',
+  '/help',
 ]
 
 /** The only page a quick-intake-only person opens (patches/0226). */

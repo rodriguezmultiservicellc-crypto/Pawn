@@ -110,6 +110,8 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '/team', label: 'team' },
   { key: '/billing', label: 'billing' },
   { key: '/settings', label: 'settings' },
+  // What's new + Report a problem (patches/0229).
+  { key: '/help', label: 'help' },
 ]
 
 /**

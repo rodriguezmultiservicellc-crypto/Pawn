@@ -49,6 +49,7 @@ import {
   Plus,
   Truck,
   BookOpenText,
+  Lifebuoy,
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
@@ -179,6 +180,7 @@ export function Sidebar({
   hiddenLinks,
   menuLayout,
   preview = false,
+  dots,
 }: {
   modules: Modules
   /** Only for owner powers that are not permissions (Billing). */
@@ -201,8 +203,12 @@ export function Sidebar({
    *  navigate, and folding / collapsing never touches the person's own
    *  saved sidebar. */
   preview?: boolean
+  /** Links that show a dot: something new there (Help & updates: a What's
+   *  new entry not seen, or an answer to a problem report not opened). */
+  dots?: ReadonlyArray<string>
 }) {
   const { t, lang } = useI18n()
+  const dotted = new Set(preview ? [] : (dots ?? []))
   const layout = useMemo(() => resolveMenuLayout(menuLayout), [menuLayout])
   const realPathname = usePathname()
   // Nothing on the admin page is a staff page: nothing lights up in preview.
@@ -393,6 +399,8 @@ export function Sidebar({
     { href: '/team', label: t.nav.team, icon: UsersThree, visible: can('team.view') },
     { href: '/billing', label: t.nav.billing, icon: CreditCard, visible: canSeeBilling },
     { href: '/settings', label: t.nav.settings, icon: Gear, visible: canSeeSettings },
+    // What's new + Report a problem (patches/0229): every staff member.
+    { href: '/help', label: t.nav.help, icon: Lifebuoy },
   ]
   const defByHref = new Map(defs.map((d) => [d.href, d]))
 
@@ -661,10 +669,14 @@ export function Sidebar({
               title={collapsed ? it.label : undefined}
               aria-label={collapsed ? it.label : undefined}
             >
-              <span className={isActive ? 'text-gold' : 'text-white/65'}>
+              <span className={`relative ${isActive ? 'text-gold' : 'text-white/65'}`}>
                 {iconOf(it)}
+                {dotted.has(it.href) ? (
+                  <span aria-hidden className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-gold ring-2 ring-navy" />
+                ) : null}
               </span>
               {collapsed ? null : <span className="truncate">{it.label}</span>}
+              {dotted.has(it.href) && !collapsed ? <span className="sr-only">{t.help.newBadge}</span> : null}
             </Link>
           )
         })}

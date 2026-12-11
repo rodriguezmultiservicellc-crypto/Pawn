@@ -32,6 +32,8 @@ import { PORTFOLIO_MIN_STORES } from '@/lib/portfolio/scope'
 import { loadStoreMenu } from '@/lib/nav/store-menu-server'
 import { roleMenuHidden } from '@/lib/permissions/server'
 import { UpdateWatcher } from '@/components/layout/UpdateWatcher'
+import { hasUnseenWhatsNew } from '@/lib/help/whats-new'
+import { hasUnreadAnswer } from '@/lib/help/tickets-server'
 
 
 /** One getCtx per request, shared by the tab title and the layout. */
@@ -96,7 +98,7 @@ export default async function StaffLayout({
 
   const { data: profile } = await ctx.supabase
     .from('profiles')
-    .select('language, full_name, username')
+    .select('language, full_name, username, whats_new_seen')
     .eq('id', ctx.userId)
     .maybeSingle()
 
@@ -117,6 +119,10 @@ export default async function StaffLayout({
 
   // Announcements from Sol Pawn live for this shop (patches/0173). The
   // user is staff at ctx.tenantId (checked above).
+  // Help & updates gets a dot: a What's new entry not seen, or an answer to
+  // one of the person's problem reports not opened yet (patches/0229).
+  const helpDot = hasUnseenWhatsNew(profile?.whats_new_seen) || (await hasUnreadAnswer(ctx.userId))
+
   const [announcements, portfolio, storeMenu, pinState, roleHidden] = await Promise.all([
     ctx.tenantId
       ? loadStaffAnnouncements(ctx.tenantId, ctx.userId)
@@ -151,6 +157,7 @@ export default async function StaffLayout({
           allStores={portfolio.length >= PORTFOLIO_MIN_STORES}
           hiddenLinks={[...storeMenu.hidden, ...roleHidden]}
           menuLayout={storeMenu.layout}
+          dots={helpDot ? ['/help'] : []}
         />
         {/* min-w-0: a wide page (a table) scrolls inside <main>, it never
             pushes the whole shell past the screen on a phone. */}

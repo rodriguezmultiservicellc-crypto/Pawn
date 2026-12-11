@@ -7232,6 +7232,7 @@ export type Database = {
           tenant_id: string | null
           updated_at: string
           username: string | null
+          whats_new_seen: string | null
         }
         ComputedFields: never
         Insert: {
@@ -7245,6 +7246,7 @@ export type Database = {
           tenant_id?: string | null
           updated_at?: string
           username?: string | null
+          whats_new_seen?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -7257,6 +7259,7 @@ export type Database = {
           tenant_id?: string | null
           updated_at?: string
           username?: string | null
+          whats_new_seen?: string | null
         }
         Relationships: [
           {
@@ -10705,6 +10708,173 @@ export type Database = {
           },
         ]
       }
+      support_ticket_attachments: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          message_id: string | null
+          mime: string
+          path: string
+          size_bytes: number
+          ticket_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          message_id?: string | null
+          mime: string
+          path: string
+          size_bytes: number
+          ticket_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          message_id?: string | null
+          mime?: string
+          path?: string
+          size_bytes?: number
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_ticket_attachments_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "support_ticket_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_ticket_attachments_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_ticket_messages: {
+        Row: {
+          author_id: string
+          author_kind: string
+          body: string
+          created_at: string
+          id: string
+          ticket_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          author_kind: string
+          body: string
+          created_at?: string
+          id?: string
+          ticket_id: string
+        }
+        Update: {
+          author_id?: string
+          author_kind?: string
+          body?: string
+          created_at?: string
+          id?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_ticket_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          admin_unread: boolean
+          app_version: string | null
+          category: string
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          last_activity_at: string
+          page_url: string | null
+          ref: number
+          reporter_role: string | null
+          reporter_unread: boolean
+          resolved_at: string | null
+          severity: string
+          status: string
+          subject: string
+          tenant_id: string
+          updated_at: string
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_unread?: boolean
+          app_version?: string | null
+          category: string
+          created_at?: string
+          created_by: string
+          description: string
+          id?: string
+          last_activity_at?: string
+          page_url?: string | null
+          ref?: never
+          reporter_role?: string | null
+          reporter_unread?: boolean
+          resolved_at?: string | null
+          severity?: string
+          status?: string
+          subject: string
+          tenant_id: string
+          updated_at?: string
+          user_agent?: string | null
+        }
+        Update: {
+          admin_unread?: boolean
+          app_version?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          last_activity_at?: string
+          page_url?: string | null
+          ref?: never
+          reporter_role?: string | null
+          reporter_unread?: boolean
+          resolved_at?: string | null
+          severity?: string
+          status?: string
+          subject?: string
+          tenant_id?: string
+          updated_at?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_tickets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_tickets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tax_rates: {
         Row: {
           created_at: string
@@ -12546,6 +12716,7 @@ export type Database = {
         Args: { p_tenant_id: string }
         Returns: undefined
       }
+      envelope_number_highest: { Args: { p_tenant: string }; Returns: number }
       envelope_number_in_use: {
         Args: { p_n: number; p_tenant: string }
         Returns: boolean
@@ -13044,6 +13215,10 @@ export type Database = {
       }
       my_is_owner: { Args: { p_tenant_id: string }; Returns: boolean }
       my_is_staff: { Args: { p_tenant_id: string }; Returns: boolean }
+      my_quick_intake_tenant_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       my_role_in_tenant: {
         Args: { p_tenant_id: string }
         Returns: Database["public"]["Enums"]["tenant_role"]
@@ -13954,6 +14129,7 @@ export type Database = {
         | "pawn_tracking_link"
         | "layaway_tracking_link"
         | "live_pay_link"
+        | "support_ticket"
       message_status: "queued" | "sent" | "delivered" | "failed" | "opted_out"
       metal_purity:
         | "pure_24k"
@@ -14394,6 +14570,7 @@ export const Constants = {
         "pawn_tracking_link",
         "layaway_tracking_link",
         "live_pay_link",
+        "support_ticket",
       ],
       message_status: ["queued", "sent", "delivered", "failed", "opted_out"],
       metal_purity: [

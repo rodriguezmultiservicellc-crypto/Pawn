@@ -60,14 +60,13 @@ OPERATION IN FLIGHT: none
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-938.
+  Last session:   Session 107 (2026-12-09 -> 2026-12-10 ~18:00), items 916-939.
   Context budget: high (start fresh).
   Last worked on: customer alerts (0222), inventory one row per item (0223), catalog pieces New, chain warnings (0224), layaway payment amount bug; then the repair phone (0226, rule 64), quick-intake keypad, envelope numbers continue (0227), move a repair photo to another item (62a7a9c).
 
   LATEST (end of 107): nothing half-built. RLS gap for the phone CLOSED
-    (0228, item 938). Proposed to Eddy: one "Help & updates" page = What's
-    new (bilingual release notes) + Report a problem (Luna Azul's support
-    tickets, /support + /admin/tickets) - waiting for his answer.
+    (0228, item 938). Help & updates BUILT (0229, item 939, rule 65): add a
+    WHATS_NEW entry with every change the shop will notice.
     Open for Eddy: try "Move to…" on the quick-
     intake draft he showed (photo of another item -> A new item); next
     "give me the next number" should say 41173.
@@ -1861,6 +1860,20 @@ sessions are there.)
        other folder / bucket refused. Then a real quick intake as `phone` on
        a local build (envelope "1", one photo) saved; test draft
        soft-deleted and its photo removed.
+
+  939. HELP & UPDATES: WHAT'S NEW + REPORT A PROBLEM (patches/0229 APPLIED, rule 65)
+       Eddy: "every employee, build it" (after comparing Luna Azul's /support).
+       /help: What's new (src/lib/help/whats-new.ts, 9 entries EN + ES, dot in
+       the menu until seen) + Report a problem (category, urgency, subject,
+       what happened, up to 5 pictures; my reports with "New answer").
+       /help/tickets/[id] thread. Admin > Support > Tickets (/admin/tickets,
+       filters, thread, status). Permission help.report_problem (catalog 14,
+       every role). Emails to the Admin > Contact email (hello@…) and to the
+       reporter on an answer. Smoke: "help", "admin tickets" (read-only) and
+       "help ticket round trip" (SMOKE_HELP_TICKET=1, WRITES: files, answers,
+       closes). Ran it 3 times on a local build: tickets #1-#3 exist, all
+       closed (smoke tests, kept: tickets are never deleted). Emails failed
+       locally only (no RESEND_API_KEY on this machine; Vercel has it).
 
 ================================================================================
 PENDING — NEXT UP
