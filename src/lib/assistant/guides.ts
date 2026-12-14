@@ -5,7 +5,7 @@
  * the server.
  */
 
-export const GUIDE_MODULES = ['pawn', 'repair', 'retail', 'firearms'] as const
+export const GUIDE_MODULES = ['pawn', 'repair', 'retail', 'firearms', 'clienteling'] as const
 export type GuideModule = (typeof GUIDE_MODULES)[number]
 
 export type Guide = {

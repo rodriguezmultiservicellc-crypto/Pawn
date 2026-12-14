@@ -87,7 +87,7 @@ export async function POST(req: NextRequest) {
   // lets them read its row.
   const { data: tenant, error: tenantError } = await ctx.supabase
     .from('tenants')
-    .select('name, dba, timezone, has_assistant, has_pawn, has_repair, has_retail, has_firearms')
+    .select('name, dba, timezone, has_assistant, has_pawn, has_repair, has_retail, has_firearms, has_clienteling')
     .eq('id', tenantId)
     .maybeSingle()
   if (tenantError || !tenant) return refuse(500, 'failed')
@@ -114,6 +114,7 @@ export async function POST(req: NextRequest) {
     repair: tenant.has_repair,
     retail: tenant.has_retail,
     firearms: tenant.has_firearms,
+    clienteling: tenant.has_clienteling,
   }
   const readable = guidesFor({
     modules,

@@ -49,7 +49,7 @@ Header lines (HTML comments, before the title):
 | `summary` | yes | One sentence, ≤ 200 characters. |
 | `keywords` | yes | Comma list, English and Spanish synonyms. |
 | `pages` | no | Page addresses this guide is THE guide for (a prefix: `/pawn` covers `/pawn/…`). Loaded automatically when the person asks from that page. |
-| `module` | no | `pawn`, `repair`, `retail` or `firearms`: only stores with that module get the guide. |
+| `module` | no | `pawn`, `repair`, `retail`, `firearms` or `clienteling`: only stores with that module get the guide. |
 | `permission` | no | Comma list of permission keys from `src/lib/permissions/catalog.ts`. A person holding ANY of them (or an owner) gets the guide. Leave out when every staff member may read it. |
 | `owner` | no | `true`: owners and chain admins only (general settings, team, billing, integrations). |
 

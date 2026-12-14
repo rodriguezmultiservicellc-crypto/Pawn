@@ -141,7 +141,7 @@ describe('guide helpers', () => {
 
   it('gates a guide by module, owner and permission', () => {
     const who = (over: Partial<Parameters<typeof canReadGuide>[1]> = {}) => ({
-      modules: { pawn: true, repair: true, retail: true, firearms: false },
+      modules: { pawn: true, repair: true, retail: true, firearms: false, clienteling: false },
       isOwner: false,
       can: (k: string) => k === 'pawn.tickets',
       ...over,

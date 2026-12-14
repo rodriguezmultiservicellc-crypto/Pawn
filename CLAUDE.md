@@ -2042,6 +2042,43 @@ Never kill node processes by image name — always by PID.
       installed SDK predates server-side refusal fallbacks: a refusal ends as
       the chat's "could not answer". `SMOKE_ASSISTANT=1` asks the real model.
 
+68. **The Sales CRM is `clienteling` in code, and a customer's salesperson has
+    ONE writer** (patches/0241; Eddy, 2026-12-14; spec
+    `docs/superpowers/specs/2026-12-14-sales-crm-clienteling-design.md`,
+    built in phases). `crm_*`, `src/lib/crm` and `/admin/crm` are the PLATFORM
+    CRM (rule 49) — never share a table or a name with it.
+    - Switch: `tenants.has_clienteling` (Admin > Tenants > Modules, off by
+      default; `clienteling_enabled_at` = the first day it went on).
+      Permissions `clienteling.use` (manager + clerk) and `clienteling.manage`
+      (manager). Every screen and action checks both the switch and the key.
+    - `customers.salesperson_id` is written ONLY by
+      `customer_salesperson_set()` (guard trigger, flag
+      `app.clienteling_assign`); history in the append-only
+      `customer_salesperson_events`. A salesperson NEVER limits who sees a
+      customer — it only decides whose list a follow-up lands on.
+    - A customer with no salesperson gets the clerk who rings their next sale,
+      layaway or custom quote: ONE helper, `autoAssignSalesperson()`
+      (`src/lib/clienteling/assign-server.ts`), called AFTER the record is
+      written by FOUR places: the sale (`pos/sales/new/sale-core.ts`), the
+      layaway (`pos/sales/new/actions.ts`), a layaway made from a live sale
+      (`pos/live/actions.ts`) and a new custom quote
+      (`repair/quotes/actions.ts`). Its rule is the tested
+      `autoAssignVerdict()`. It never throws and never fails a sale. A new
+      counter screen that rings something for a customer calls it too. No
+      trigger on `sales` / `layaways`.
+    - `customer_preferences`, `customer_dates`, `customer_salesperson_events`:
+      RLS on, NO policy — `src/lib/clienteling/server.ts` after the check.
+      Staff notes on a customer are `record_notes` kind `customer` (rule 58).
+      A merge moves dates, preferences and the salesperson to the kept
+      customer (trigger); the notes of merged records are READ alongside.
+    - The value lists in `src/lib/clienteling/model.ts` are also CHECKs in
+      0241 — change both.
+    - `setSalespersonAction` passes `p_only_if_unassigned` when the customer
+      had nobody, so two people taking the same customer cannot overwrite
+      each other; a change that changed nothing writes no audit row. A failed
+      read of the tab shows a line on the tab (`CustomerCrmUnavailable`) — it
+      never takes the customer page down.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

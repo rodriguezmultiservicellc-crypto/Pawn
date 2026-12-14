@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-14-sales-crm-customer-tab',
+    date: '2026-12-14',
+    en: {
+      title: 'Sales CRM: every customer can have a salesperson',
+      body: 'For stores with the Sales CRM turned on: a customer\'s page has a new Sales CRM tab. It shows who the customer\'s salesperson is (the person who rings their next sale, layaway or custom quote, or whoever presses "Make this my customer"), their important dates, what they like (ring size, metals, budget) and notes for the staff. Having a salesperson never hides a customer from anyone.',
+    },
+    es: {
+      title: 'CRM de ventas: cada cliente puede tener un vendedor',
+      body: 'Para las tiendas con el CRM de ventas encendido: la página del cliente tiene una pestaña nueva, CRM de ventas. Muestra quién es el vendedor del cliente (quien registre su próxima venta, apartado o cotización, o quien presione "Hacerlo mi cliente"), sus fechas importantes, lo que le gusta (talla de anillo, metales, presupuesto) y notas para el personal. Tener vendedor nunca oculta un cliente a nadie.',
+    },
+  },
+  {
     id: '2026-12-14-inventory-online-badge',
     date: '2026-12-14',
     en: {
