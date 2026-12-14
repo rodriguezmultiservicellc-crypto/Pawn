@@ -11241,6 +11241,7 @@ export const es: Dictionary = {
       not_allowed: 'Este cliente es de otro vendedor. Un gerente puede cambiarlo.',
       not_staff: 'Esa persona no trabaja en esta tienda.',
       failed: 'No se pudo guardar. Intente de nuevo.',
+      loadFailed: 'No se pudo cargar el CRM de ventas. Recargue la página.',
       bad_kind: 'Escoja qué tipo de fecha es.',
       bad_date: 'Esa no es una fecha real. Revise el mes, el día y el año.',
       label_required: 'Diga qué fecha es.',

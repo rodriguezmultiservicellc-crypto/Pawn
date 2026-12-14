@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { CalendarBlank, Handshake, Trash, UserSwitch } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import {
   DATE_KINDS,
   PREFERENCE_METALS,
@@ -27,9 +28,19 @@ const primary =
 const secondary =
   'rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-background disabled:opacity-50'
 
-function shortDate(iso: string | null, timeZone: string): string {
+function shortDate(iso: string | null, timeZone: string, lang: string): string {
   if (!iso) return ''
-  return new Date(iso).toLocaleDateString('en-US', { timeZone, month: 'short', day: 'numeric', year: 'numeric' })
+  return new Date(iso).toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US', { timeZone, month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+/** Shown in place of the tab when its data could not be read: the rest of the customer page still works. */
+export function CustomerCrmUnavailable() {
+  const { t } = useI18n()
+  return (
+    <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+      {t.clienteling.errors.loadFailed}
+    </p>
+  )
 }
 
 export function CustomerCrmPanel({
@@ -39,7 +50,6 @@ export function CustomerCrmPanel({
   crm,
   staff,
   birthday,
-  timeZone,
   notes,
 }: {
   customerId: string
@@ -50,12 +60,11 @@ export function CustomerCrmPanel({
   staff: StaffOption[]
   /** customers.date_of_birth (YYYY-MM-DD) or null. Shown, not edited here. */
   birthday: string | null
-  /** The shop's timezone, for the dates in the history. */
-  timeZone: string
   /** The staff notes section, rendered on the server. */
   notes: React.ReactNode
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const timeZone = useShopTimeZone()
   const c = t.clienteling
   const errors = c.errors as Record<string, string>
   const router = useRouter()
@@ -79,13 +88,15 @@ export function CustomerCrmPanel({
   const [reason, setReason] = useState('')
   // With only 'use', a customer may be given to someone else only when it is mine.
   const mayGiveAway = canManage || current === userId
-  const setSalesperson = (toUserId: string | null) =>
+  const closeHandOver = () => {
+    setHanding(false)
+    setTo('')
+    setReason('')
+  }
+  /** `withReason`: only the hand-over box sends what was typed in it. */
+  const setSalesperson = (toUserId: string | null, withReason = false) =>
     start(async () => {
-      done(await setSalespersonAction({ customerId, toUserId, reason }), () => {
-        setHanding(false)
-        setTo('')
-        setReason('')
-      })
+      done(await setSalespersonAction({ customerId, toUserId, reason: withReason ? reason : '' }), closeHandOver)
     })
 
   // ── Dates ────────────────────────────────────────────────────────────────
@@ -109,18 +120,22 @@ export function CustomerCrmPanel({
     no_followups: p0.no_followups,
   })
   const [saved, setSaved] = useState(false)
+  const editP = (next: PreferencesInput) => {
+    setSaved(false)
+    setP(next)
+  }
   const savePrefs = () =>
     start(async () => {
       setSaved(false)
       done(await savePreferencesAction({ customerId, values: p }), () => setSaved(true))
     })
   const toggleMetal = (m: string) =>
-    setP({ ...p, metals: p.metals.includes(m) ? p.metals.filter((x) => x !== m) : [...p.metals, m] })
+    editP({ ...p, metals: p.metals.includes(m) ? p.metals.filter((x) => x !== m) : [...p.metals, m] })
 
   return (
     <div className="space-y-4">
       {error ? (
-        <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-2 text-sm text-danger">
+        <p role="alert" className="sticky top-2 z-10 rounded-xl border border-danger/30 bg-card px-4 py-2 text-sm text-danger shadow-lg">
           {error}
         </p>
       ) : null}
@@ -134,7 +149,7 @@ export function CustomerCrmPanel({
         {crm.salesperson ? (
           <p className="text-sm text-foreground">
             <span className="font-semibold">{crm.salesperson.name}</span>{' '}
-            <span className="text-muted">{c.salesperson.since.replace('{date}', shortDate(crm.salesperson.since, timeZone))}</span>
+            <span className="text-muted">{c.salesperson.since.replace('{date}', shortDate(crm.salesperson.since, timeZone, lang))}</span>
           </p>
         ) : (
           <>
@@ -186,10 +201,10 @@ export function CustomerCrmPanel({
               <input className={`${input} mt-1`} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
             </label>
             <div className="flex gap-2 sm:col-span-2">
-              <button type="button" className={primary} disabled={pending || to === ''} onClick={() => setSalesperson(to)}>
+              <button type="button" className={primary} disabled={pending || to === ''} onClick={() => setSalesperson(to, true)}>
                 {pending ? c.salesperson.saving : c.salesperson.save}
               </button>
-              <button type="button" className={secondary} disabled={pending} onClick={() => setHanding(false)}>
+              <button type="button" className={secondary} disabled={pending} onClick={closeHandOver}>
                 {c.salesperson.cancel}
               </button>
             </div>
@@ -203,7 +218,7 @@ export function CustomerCrmPanel({
               {crm.history.map((e) => (
                 <li key={e.id}>
                   {c.salesperson.historyLine
-                    .replace('{date}', shortDate(e.created_at, timeZone))
+                    .replace('{date}', shortDate(e.created_at, timeZone, lang))
                     .replace('{from}', e.from ?? c.salesperson.nobody)
                     .replace('{to}', e.to ?? c.salesperson.nobody)}
                   {' · '}
@@ -306,23 +321,23 @@ export function CustomerCrmPanel({
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="text-xs font-semibold text-text-secondary">
             {c.preferences.ringSize}
-            <input className={`${input} mt-1`} value={p.ring_size} maxLength={20} onChange={(e) => setP({ ...p, ring_size: e.target.value })} />
+            <input className={`${input} mt-1`} value={p.ring_size} maxLength={20} onChange={(e) => editP({ ...p, ring_size: e.target.value })} />
           </label>
           <label className="text-xs font-semibold text-text-secondary">
             {c.preferences.partnerName}
-            <input className={`${input} mt-1`} value={p.partner_name} maxLength={120} onChange={(e) => setP({ ...p, partner_name: e.target.value })} />
+            <input className={`${input} mt-1`} value={p.partner_name} maxLength={120} onChange={(e) => editP({ ...p, partner_name: e.target.value })} />
           </label>
           <label className="text-xs font-semibold text-text-secondary">
             {c.preferences.partnerRingSize}
-            <input className={`${input} mt-1`} value={p.partner_ring_size} maxLength={20} onChange={(e) => setP({ ...p, partner_ring_size: e.target.value })} />
+            <input className={`${input} mt-1`} value={p.partner_ring_size} maxLength={20} onChange={(e) => editP({ ...p, partner_ring_size: e.target.value })} />
           </label>
           <label className="text-xs font-semibold text-text-secondary">
             {c.preferences.budgetMin}
-            <input className={`${input} mt-1 font-mono`} inputMode="decimal" value={p.budget_min} onChange={(e) => setP({ ...p, budget_min: e.target.value })} />
+            <input className={`${input} mt-1 font-mono`} inputMode="decimal" value={p.budget_min} onChange={(e) => editP({ ...p, budget_min: e.target.value })} />
           </label>
           <label className="text-xs font-semibold text-text-secondary">
             {c.preferences.budgetMax}
-            <input className={`${input} mt-1 font-mono`} inputMode="decimal" value={p.budget_max} onChange={(e) => setP({ ...p, budget_max: e.target.value })} />
+            <input className={`${input} mt-1 font-mono`} inputMode="decimal" value={p.budget_max} onChange={(e) => editP({ ...p, budget_max: e.target.value })} />
           </label>
         </div>
         <fieldset className="mt-3">
@@ -344,11 +359,11 @@ export function CustomerCrmPanel({
             maxLength={1000}
             value={p.style_notes}
             placeholder={c.preferences.styleNotesPlaceholder}
-            onChange={(e) => setP({ ...p, style_notes: e.target.value })}
+            onChange={(e) => editP({ ...p, style_notes: e.target.value })}
           />
         </label>
         <label className="mt-3 flex items-start gap-2 text-sm text-foreground">
-          <input type="checkbox" className="mt-0.5 h-4 w-4" checked={p.no_followups} onChange={(e) => setP({ ...p, no_followups: e.target.checked })} />
+          <input type="checkbox" className="mt-0.5 h-4 w-4" checked={p.no_followups} onChange={(e) => editP({ ...p, no_followups: e.target.checked })} />
           <span>
             {c.preferences.noFollowups}
             <span className="block text-xs text-muted">{c.preferences.noFollowupsHelp}</span>

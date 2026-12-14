@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { customerAlertGate, markOverrideUsed } from '@/lib/customers/alerts-server'
+import { autoAssignSalesperson } from '@/lib/clienteling/assign-server'
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { requirePermission } from '@/lib/supabase/guards'
@@ -314,6 +315,8 @@ export async function liveToLayawayAction(
   }
 
   await markOverrideUsed(tenantId, alertGate.overrideId, row.o_layaway_id)
+  // Sales CRM: a customer nobody has becomes this clerk's (never fails the layaway).
+  await autoAssignSalesperson({ tenantId, customerId: d.customerId, userId, how: 'auto_layaway' })
 
   const envelope = await setNewLayawayEnvelope({
     supabase: admin,

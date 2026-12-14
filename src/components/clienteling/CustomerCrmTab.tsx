@@ -1,7 +1,7 @@
-import { loadCustomerCrm, loadStaffOptions } from '@/lib/clienteling/server'
+import { loadCustomerCrm, loadStaffOptions, type CustomerCrm, type StaffOption } from '@/lib/clienteling/server'
 import { RecordNotes } from '@/components/notes/RecordNotes'
 import type { PermissionKey } from '@/lib/permissions/catalog'
-import { CustomerCrmPanel } from './CustomerCrmPanel'
+import { CustomerCrmPanel, CustomerCrmUnavailable } from './CustomerCrmPanel'
 
 /**
  * The customer page's Sales CRM tab (patches/0241). The page already checked
@@ -14,7 +14,6 @@ export async function CustomerCrmTab({
   userId,
   can,
   birthday,
-  timeZone,
 }: {
   tenantId: string
   customerId: string
@@ -22,9 +21,17 @@ export async function CustomerCrmTab({
   /** The viewer's permission check at this shop: pass ctx.can. */
   can: (key: PermissionKey) => boolean
   birthday: string | null
-  timeZone: string
 }) {
-  const [crm, staff] = await Promise.all([loadCustomerCrm(tenantId, customerId), loadStaffOptions(tenantId)])
+  // A failed read shows a line on the tab; it never takes the customer page down.
+  let loaded: { crm: CustomerCrm; staff: StaffOption[] } | null = null
+  try {
+    const [crm, staff] = await Promise.all([loadCustomerCrm(tenantId, customerId), loadStaffOptions(tenantId)])
+    loaded = { crm, staff }
+  } catch (e) {
+    console.error('[clienteling] tab not loaded', e instanceof Error ? e.message : e)
+  }
+  if (!loaded) return <CustomerCrmUnavailable />
+  const { crm, staff } = loaded
   return (
     <CustomerCrmPanel
       customerId={customerId}
@@ -33,7 +40,6 @@ export async function CustomerCrmTab({
       crm={crm}
       staff={staff}
       birthday={birthday}
-      timeZone={timeZone}
       notes={
         <RecordNotes
           tenantId={tenantId}

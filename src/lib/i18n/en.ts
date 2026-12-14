@@ -11253,6 +11253,7 @@ export const en = {
       not_allowed: 'This customer belongs to another salesperson. A manager can change it.',
       not_staff: 'That person does not work at this store.',
       failed: 'It could not be saved. Try again.',
+      loadFailed: 'The Sales CRM could not be loaded. Reload the page.',
       bad_kind: 'Choose what kind of date it is.',
       bad_date: 'That is not a real date. Check the month, the day and the year.',
       label_required: 'Say what the date is.',

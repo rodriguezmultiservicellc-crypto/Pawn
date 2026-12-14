@@ -126,7 +126,7 @@ export default async function CustomerDetailPage(props: {
 
   const { data: tenant } = await ctx.supabase
     .from('tenants')
-    .select('has_pawn, has_repair, has_retail, has_clienteling, timezone')
+    .select('has_pawn, has_repair, has_retail, has_clienteling')
     .eq('id', customer.tenant_id)
     .maybeSingle()
   const hasPawn = tenant?.has_pawn ?? false
@@ -388,7 +388,6 @@ export default async function CustomerDetailPage(props: {
             userId={ctx.userId}
             can={ctx.can}
             birthday={customer.date_of_birth}
-            timeZone={tenant?.timezone ?? 'America/New_York'}
           />
         ) : null
       }
