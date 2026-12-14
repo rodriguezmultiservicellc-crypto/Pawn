@@ -366,8 +366,10 @@ BEGIN
   IF NEW.salesperson_id IS NOT NULL THEN
     SELECT c.salesperson_id INTO v_kept_sp FROM customers c WHERE c.id = NEW.merged_into_id;
     IF v_kept_sp IS NULL THEN
-      INSERT INTO customer_salesperson_events (tenant_id, customer_id, from_user, to_user, how)
-      VALUES (NEW.tenant_id, NEW.merged_into_id, NULL, NEW.salesperson_id, 'merge');
+      -- by_user: merge_customers stamps the merged record's updated_by with
+      -- the person who merged.
+      INSERT INTO customer_salesperson_events (tenant_id, customer_id, from_user, to_user, how, by_user)
+      VALUES (NEW.tenant_id, NEW.merged_into_id, NULL, NEW.salesperson_id, 'merge', NEW.updated_by);
       PERFORM set_config('app.clienteling_assign', 'on', true);
       UPDATE customers
          SET salesperson_id = NEW.salesperson_id, salesperson_assigned_at = now()

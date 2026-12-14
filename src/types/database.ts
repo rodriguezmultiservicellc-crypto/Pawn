@@ -2677,6 +2677,74 @@ export type Database = {
           },
         ]
       }
+      customer_dates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          day: number
+          deleted_at: string | null
+          deleted_by: string | null
+          id: string
+          kind: string
+          label: string | null
+          month: number
+          tenant_id: string
+          year: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          day: number
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          kind: string
+          label?: string | null
+          month: number
+          tenant_id: string
+          year?: number | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          day?: number
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          kind?: string
+          label?: string | null
+          month?: number
+          tenant_id?: string
+          year?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_dates_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_dates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_dates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_documents: {
         Row: {
           byte_size: number | null
@@ -2888,6 +2956,136 @@ export type Database = {
           },
         ]
       }
+      customer_preferences: {
+        Row: {
+          budget_max: number | null
+          budget_min: number | null
+          created_at: string
+          customer_id: string
+          metals: string[]
+          no_followups: boolean
+          partner_name: string | null
+          partner_ring_size: string | null
+          ring_size: string | null
+          style_notes: string | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          budget_max?: number | null
+          budget_min?: number | null
+          created_at?: string
+          customer_id: string
+          metals?: string[]
+          no_followups?: boolean
+          partner_name?: string | null
+          partner_ring_size?: string | null
+          ring_size?: string | null
+          style_notes?: string | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          budget_max?: number | null
+          budget_min?: number | null
+          created_at?: string
+          customer_id?: string
+          metals?: string[]
+          no_followups?: boolean
+          partner_name?: string | null
+          partner_ring_size?: string | null
+          ring_size?: string | null
+          style_notes?: string | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_preferences_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: true
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_preferences_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_preferences_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_salesperson_events: {
+        Row: {
+          by_user: string | null
+          created_at: string
+          customer_id: string
+          from_user: string | null
+          how: string
+          id: string
+          reason: string | null
+          tenant_id: string
+          to_user: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          by_user?: string | null
+          created_at?: string
+          customer_id: string
+          from_user?: string | null
+          how: string
+          id?: string
+          reason?: string | null
+          tenant_id: string
+          to_user?: string | null
+        }
+        Update: {
+          by_user?: string | null
+          created_at?: string
+          customer_id?: string
+          from_user?: string | null
+          how?: string
+          id?: string
+          reason?: string | null
+          tenant_id?: string
+          to_user?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_salesperson_events_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_salesperson_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_salesperson_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_store_copies: {
         Row: {
           created_at: string
@@ -3077,6 +3275,8 @@ export type Database = {
           referral_code: string | null
           referral_credited: boolean
           referred_by_customer_id: string | null
+          salesperson_assigned_at: string | null
+          salesperson_id: string | null
           sex: string | null
           state: string | null
           store_credit_balance: number
@@ -3141,6 +3341,8 @@ export type Database = {
           referral_code?: string | null
           referral_credited?: boolean
           referred_by_customer_id?: string | null
+          salesperson_assigned_at?: string | null
+          salesperson_id?: string | null
           sex?: string | null
           state?: string | null
           store_credit_balance?: number
@@ -3204,6 +3406,8 @@ export type Database = {
           referral_code?: string | null
           referral_credited?: boolean
           referred_by_customer_id?: string | null
+          salesperson_assigned_at?: string | null
+          salesperson_id?: string | null
           sex?: string | null
           state?: string | null
           store_credit_balance?: number
@@ -11774,6 +11978,7 @@ export type Database = {
           address: string | null
           agency_store_id: string | null
           city: string | null
+          clienteling_enabled_at: string | null
           created_at: string
           custom_domain: string | null
           custom_domain_token: string | null
@@ -11788,6 +11993,7 @@ export type Database = {
           ffl_license_type: string | null
           ffl_number: string | null
           has_assistant: boolean
+          has_clienteling: boolean
           has_firearms: boolean
           has_pawn: boolean
           has_repair: boolean
@@ -11825,6 +12031,7 @@ export type Database = {
           address?: string | null
           agency_store_id?: string | null
           city?: string | null
+          clienteling_enabled_at?: string | null
           created_at?: string
           custom_domain?: string | null
           custom_domain_token?: string | null
@@ -11839,6 +12046,7 @@ export type Database = {
           ffl_license_type?: string | null
           ffl_number?: string | null
           has_assistant?: boolean
+          has_clienteling?: boolean
           has_firearms?: boolean
           has_pawn?: boolean
           has_repair?: boolean
@@ -11875,6 +12083,7 @@ export type Database = {
           address?: string | null
           agency_store_id?: string | null
           city?: string | null
+          clienteling_enabled_at?: string | null
           created_at?: string
           custom_domain?: string | null
           custom_domain_token?: string | null
@@ -11889,6 +12098,7 @@ export type Database = {
           ffl_license_type?: string | null
           ffl_number?: string | null
           has_assistant?: boolean
+          has_clienteling?: boolean
           has_firearms?: boolean
           has_pawn?: boolean
           has_repair?: boolean
@@ -12918,6 +13128,10 @@ export type Database = {
         Args: { p_license_key: string; p_user_id: string }
         Returns: string
       }
+      clienteling_is_staff: {
+        Args: { p_tenant: string; p_user: string }
+        Returns: boolean
+      }
       consignment_pay_out: {
         Args: {
           p_consignor_id: string
@@ -13036,6 +13250,18 @@ export type Database = {
       customer_merge_repoint: {
         Args: { p_new: string; p_old: string }
         Returns: boolean
+      }
+      customer_salesperson_set: {
+        Args: {
+          p_by: string
+          p_customer: string
+          p_how: string
+          p_only_if_unassigned?: boolean
+          p_reason: string
+          p_tenant: string
+          p_to: string
+        }
+        Returns: string
       }
       customer_text_consent_set: {
         Args: {
