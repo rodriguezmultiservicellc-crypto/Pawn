@@ -548,6 +548,7 @@ function ModulesCard({ detail }: { detail: AdminTenantDetail }) {
     has_retail: detail.tenant.has_retail,
     has_firearms: detail.tenant.has_firearms,
     share_market_data: detail.tenant.share_market_data,
+    has_clienteling: detail.tenant.has_clienteling,
   })
   const [msg, setMsg] = useState<{ ok: boolean; lines: string[] } | null>(null)
   const [saving, startSave] = useTransition()
@@ -616,6 +617,18 @@ function ModulesCard({ detail }: { detail: AdminTenantDetail }) {
             <span>
               {m.share_market_data}
               <span className="block text-xs text-muted">{m.shareHint}</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 rounded-xl border border-border px-4 py-3 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={vals.has_clienteling}
+              onChange={(e) => setVals({ ...vals, has_clienteling: e.target.checked })}
+              className="mt-0.5 h-4 w-4"
+            />
+            <span>
+              {m.has_clienteling}
+              <span className="block text-xs text-muted">{m.clientelingHint}</span>
             </span>
           </label>
         </div>

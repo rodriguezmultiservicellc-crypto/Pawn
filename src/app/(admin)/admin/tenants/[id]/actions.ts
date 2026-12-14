@@ -78,18 +78,25 @@ export type TenantModulesResult =
  */
 export async function saveTenantModulesAction(
   tenantId: string,
-  input: Record<ModuleKey | 'share_market_data', boolean>,
+  input: Record<ModuleKey | 'share_market_data' | 'has_clienteling', boolean>,
 ): Promise<TenantModulesResult> {
   const { admin, userId } = await requireSuperAdmin()
   if (!z.uuid().safeParse(tenantId).success) return { ok: false, error: 'not_found' }
   const parsed = z
-    .object({ has_pawn: z.boolean(), has_repair: z.boolean(), has_retail: z.boolean(), has_firearms: z.boolean(), share_market_data: z.boolean() })
+    .object({
+      has_pawn: z.boolean(),
+      has_repair: z.boolean(),
+      has_retail: z.boolean(),
+      has_firearms: z.boolean(),
+      share_market_data: z.boolean(),
+      has_clienteling: z.boolean(),
+    })
     .safeParse(input)
   if (!parsed.success) return { ok: false, error: 'failed' }
   const v = parsed.data
   const { data: before } = await admin
     .from('tenants')
-    .select('has_pawn, has_repair, has_retail, has_firearms, share_market_data')
+    .select('has_pawn, has_repair, has_retail, has_firearms, share_market_data, has_clienteling')
     .eq('id', tenantId)
     .maybeSingle()
   if (!before) return { ok: false, error: 'not_found' }

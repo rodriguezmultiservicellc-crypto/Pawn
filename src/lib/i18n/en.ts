@@ -752,6 +752,8 @@ export const en = {
           has_firearms: 'Firearms (gun log)',
           share_market_data: 'Share anonymous numbers with market data',
           shareHint: 'Its pawns, sales and buys are pooled without the store’s name (Admin → Market data).',
+          has_clienteling: 'Sales CRM',
+          clientelingHint: 'Each customer gets a salesperson, with dates, preferences and notes on the customer page. Off = the store never sees it; nothing is deleted.',
           police: 'Police report format',
           save: 'Save modules',
           saved: 'Modules saved.',

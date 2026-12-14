@@ -748,6 +748,8 @@ export const es: Dictionary = {
           has_firearms: 'Armas de fuego (libro de armas)',
           share_market_data: 'Compartir números anónimos con datos de mercado',
           shareHint: 'Sus empeños, ventas y compras se juntan sin el nombre de la tienda (Admin → Datos de mercado).',
+          has_clienteling: 'CRM de ventas',
+          clientelingHint: 'Cada cliente tiene un vendedor, con fechas, preferencias y notas en la página del cliente. Apagado = la tienda nunca lo ve; no se borra nada.',
           police: 'Formato del informe policial',
           save: 'Guardar módulos',
           saved: 'Módulos guardados.',
