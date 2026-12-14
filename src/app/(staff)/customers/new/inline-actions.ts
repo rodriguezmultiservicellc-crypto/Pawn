@@ -31,13 +31,18 @@ export async function createCustomerInlineAction(
 
   const { supabase, userId } = await requireStaff(ctx.tenantId)
 
-  // The quick popup always asks for the address (Eddy, 2026-11-26): a pawn
-  // or buy needs it (missingPledgorFields). Checked here, not only on screen.
-  const fieldErrors: Record<string, string> = {}
-  for (const key of INLINE_REQUIRED_ADDRESS) {
-    if ((formData.get(key) ?? '').toString().trim() === '') fieldErrors[key] = 'required'
+  // The popup asks for the address where its screen needs one (Eddy,
+  // 2026-11-26): a pawn or buy prints it (missingPledgorFields, which checks
+  // the record again when the ticket is written). A sale or a layaway does
+  // not (Eddy, 2026-12-14) — those popups do not send `address_required`.
+  // Checked here, not only on screen.
+  if (formData.get('address_required') === '1') {
+    const fieldErrors: Record<string, string> = {}
+    for (const key of INLINE_REQUIRED_ADDRESS) {
+      if ((formData.get(key) ?? '').toString().trim() === '') fieldErrors[key] = 'required'
+    }
+    if (Object.keys(fieldErrors).length > 0) return { fieldErrors }
   }
-  if (Object.keys(fieldErrors).length > 0) return { fieldErrors }
 
   const result = await createCustomerFromForm({
     supabase,

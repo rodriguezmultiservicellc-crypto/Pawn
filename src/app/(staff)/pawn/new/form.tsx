@@ -584,6 +584,7 @@ export default function NewPawnLoanForm({
           setCustomerScan(null)
         }}
         prefill={customerScan}
+        addressRequired
         onCreated={(c) => {
           customerPickerRef.current?.set(c)
           setSelectedCustomerId(c.id)

@@ -4166,6 +4166,7 @@ export const es: Dictionary = {
     cart: {
       qty: 'Cant.',
       unitPrice: 'Precio unitario',
+      listPriceDiscount: 'Precio de lista {price} · descuento {discount}',
       lineDiscount: 'Descuento línea',
       lineTotal: 'Total línea',
       itemDescription: 'Descripción',

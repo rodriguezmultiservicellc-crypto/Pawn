@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-14-price-in-cart-no-address',
+    date: '2026-12-14',
+    en: {
+      title: 'Change an item\'s price right in the cart, and no address needed for a sale or layaway',
+      body: '(1) On New sale, click the price of an inventory piece in the cart and type the price you are selling it for. A lower price is recorded as that item\'s discount (it shows under the price and prints on the receipt). (2) The plus button that adds a new customer on New sale and on Live sale no longer asks for the address: first and last name are enough for a sale or a layaway. A pawn or a buy still needs the full address.',
+    },
+    es: {
+      title: 'Cambie el precio de un artículo en el carrito, y ya no se pide dirección para una venta o apartado',
+      body: '(1) En Nueva venta, haga clic en el precio de una pieza de inventario en el carrito y escriba el precio al que la vende. Un precio menor queda registrado como descuento de ese artículo (se ve debajo del precio y sale en el recibo). (2) El botón de más que agrega un cliente nuevo en Nueva venta y en Venta en vivo ya no pide la dirección: nombre y apellido bastan para una venta o un apartado. Un empeño o una compra sigue necesitando la dirección completa.',
+    },
+  },
+  {
     id: '2026-12-14-store-credit-at-counter',
     date: '2026-12-14',
     en: {

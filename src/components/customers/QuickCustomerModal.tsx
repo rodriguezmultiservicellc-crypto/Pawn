@@ -37,11 +37,19 @@ export default function QuickCustomerModal({
   onClose,
   onCreated,
   prefill = null,
+  addressRequired,
 }: {
   open: boolean
   onClose: () => void
   onCreated: (customer: PickerCustomerResult) => void
   prefill?: CustomerScan | null
+  /**
+   * Whether the popup refuses a customer without an address. REQUIRED, never
+   * defaulted: true where the address prints on the paper (pawn ticket /
+   * purchase — it also goes to the police), false on a sale or a layaway
+   * (Eddy, 2026-12-14: the shop does not ask an address for a layaway).
+   */
+  addressRequired: boolean
 }) {
   const { t } = useI18n()
   const tc = t.customers
@@ -224,17 +232,19 @@ export default function QuickCustomerModal({
             </Field>
           </div>
 
-          {/* Required (Eddy, 2026-11-26; checked again in
-              createCustomerInlineAction): the address prints on the pawn
-              ticket and goes to the police (missingPledgorFields). */}
+          {/* Required where the caller says so (Eddy, 2026-11-26; checked
+              again in createCustomerInlineAction): the address prints on the
+              pawn ticket and goes to the police (missingPledgorFields). A
+              sale or a layaway does not ask for it (Eddy, 2026-12-14). */}
+          {addressRequired ? <input type="hidden" name="address_required" value="1" /> : null}
           <fieldset className="rounded-lg border border-border p-3">
             <legend className="px-1 text-xs font-semibold text-muted">
               {tc.sectionAddress}
             </legend>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="col-span-2 sm:col-span-4">
-                <Field label={tc.address1} required error={fe.address1}>
-                  <input name="address1" defaultValue={v?.address1 ?? ''} required className={inputCls(!!fe.address1)} />
+                <Field label={tc.address1} required={addressRequired} error={fe.address1}>
+                  <input name="address1" defaultValue={v?.address1 ?? ''} required={addressRequired} className={inputCls(!!fe.address1)} />
                 </Field>
               </div>
               <div className="col-span-2 sm:col-span-4">
@@ -243,15 +253,15 @@ export default function QuickCustomerModal({
                 </Field>
               </div>
               <div className="col-span-2">
-                <Field label={tc.city} required error={fe.city}>
-                  <input name="city" defaultValue={v?.city ?? ''} required className={inputCls(!!fe.city)} />
+                <Field label={tc.city} required={addressRequired} error={fe.city}>
+                  <input name="city" defaultValue={v?.city ?? ''} required={addressRequired} className={inputCls(!!fe.city)} />
                 </Field>
               </div>
-              <Field label={tc.state} required error={fe.state}>
-                <input name="state" defaultValue={v?.state ?? ''} required className={inputCls(!!fe.state)} />
+              <Field label={tc.state} required={addressRequired} error={fe.state}>
+                <input name="state" defaultValue={v?.state ?? ''} required={addressRequired} className={inputCls(!!fe.state)} />
               </Field>
-              <Field label={tc.zip} required error={fe.zip}>
-                <input name="zip" defaultValue={v?.zip ?? ''} required inputMode="numeric" className={inputCls(!!fe.zip)} />
+              <Field label={tc.zip} required={addressRequired} error={fe.zip}>
+                <input name="zip" defaultValue={v?.zip ?? ''} required={addressRequired} inputMode="numeric" className={inputCls(!!fe.zip)} />
               </Field>
             </div>
           </fieldset>

@@ -363,6 +363,8 @@ export default function LiveSaleContent({
           <QuickCustomerModal
             open={addingCustomer}
             onClose={() => setAddingCustomer(false)}
+            // A layaway needs no address (Eddy, 2026-12-14).
+            addressRequired={false}
             onCreated={(cust) => {
               layawayPickerRef.current?.set(cust)
               setLayawayCustomer(cust)

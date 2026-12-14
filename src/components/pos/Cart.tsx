@@ -32,6 +32,7 @@ import {
 } from './AddInventoryItemDialog'
 import { parseScan } from '@/lib/labels/scan'
 import { CartItemInfoDialog } from './CartItemInfoDialog'
+import { chargedPrice, priceEdit } from '@/lib/pos/price-edit'
 import { resolveScanAction } from '@/app/(staff)/scan-actions'
 import { saleStoreCreditAction } from '@/app/(staff)/pos/sales/new/history-actions'
 
@@ -44,6 +45,14 @@ export type CartLineState = {
   sku: string | null
   /** Set when a quick sale button made the line (UI only, never submitted). */
   quick_sale_id?: string | null
+  /**
+   * An inventory piece's list price when it was added (UI only). The Unit box
+   * edits against it: a lower price typed there is the line's discount
+   * (priceEdit, src/lib/pos/price-edit.ts).
+   */
+  list_price?: string
+  /** What is in the Unit box while the clerk types in it (UI only). */
+  price_typed?: string
 }
 
 type DiscMode = 'amt' | 'pct'
@@ -278,6 +287,7 @@ export function Cart({
           unit_price: (item.list_price ?? 0).toFixed(2),
           line_discount: '0',
           sku: item.sku,
+          list_price: (item.list_price ?? 0).toFixed(2),
         },
       ]
     })
@@ -623,6 +633,7 @@ export function Cart({
             ) : (
               lines.map((l, i) => {
                 const isInventory = !!l.inventory_item_id
+                const lineDiscount = parseFloat(l.line_discount) || 0
                 const lineTotal = computeLineTotal({
                   quantity: l.quantity,
                   unit_price: l.unit_price,
@@ -678,8 +689,36 @@ export function Cart({
                     </td>
                     <td className="px-4 py-4 text-right">
                       {isInventory ? (
-                        <span className="font-mono text-foreground">
-                          {fmtMoney(parseFloat(l.unit_price) || 0)}
+                        // The piece's price, typed in place (Eddy, 2026-12-14):
+                        // a lower price is booked as this line's discount.
+                        <span className="inline-flex flex-col items-end gap-1">
+                          <input
+                            type="number"
+                            step="0.01"
+                            min={0}
+                            inputMode="decimal"
+                            value={l.price_typed ?? chargedPrice(l).toFixed(2)}
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) =>
+                              updateLine(i, {
+                                price_typed: e.target.value,
+                                ...priceEdit(l.list_price ?? l.unit_price, e.target.value),
+                              })
+                            }
+                            onBlur={() => updateLine(i, { price_typed: undefined })}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') e.currentTarget.blur()
+                            }}
+                            aria-label={t.pos.cart.unitPrice}
+                            className={`${SMALL_INPUT} w-28`}
+                          />
+                          {lineDiscount > 0 ? (
+                            <span className="whitespace-nowrap text-xs text-muted">
+                              {t.pos.cart.listPriceDiscount
+                                .replace('{price}', fmtMoney(parseFloat(l.unit_price) || 0))
+                                .replace('{discount}', fmtMoney(lineDiscount))}
+                            </span>
+                          ) : null}
                         </span>
                       ) : (
                         <input
@@ -757,6 +796,8 @@ export function Cart({
           <QuickCustomerModal
             open={showCustomerModal}
             onClose={() => setShowCustomerModal(false)}
+            // A sale or a layaway needs no address (Eddy, 2026-12-14).
+            addressRequired={false}
             onCreated={(c) => {
               customerPickerRef.current?.set(c)
               setCustomerId(c.id)

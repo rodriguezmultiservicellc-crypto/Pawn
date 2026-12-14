@@ -85,6 +85,16 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     patches/0236-0237 APPLIED); "Live sale: layaway OK" (957); assistant
     "New chat" + idle reset (958); price tags short number or old code,
     larger (959). Rule: every feature updates the assistant's files (956).
+    THEN (item 963, Eddy, 2026-12-14, pushed): (a) New sale - the Unit
+    price of an inventory piece is typed in place; a lower price is the
+    line's discount (priceEdit, src/lib/pos/price-edit.ts, tested; the
+    receipt / sale page already printed line discounts). Permission:
+    pos.sell, same as the Discount box. (b) The "+" new-customer popup
+    (QuickCustomerModal) takes a REQUIRED prop addressRequired: false on
+    New sale + Live sale (a layaway needs no address), true on New pawn,
+    New repair and custom quotes (unchanged - Eddy did not ask). Guides
+    pos-new-sale / layaways / pos-live updated, kb rebuilt, What's new
+    written. NOT pressed in a browser.
     NOT MINE, left untracked: docs/superpowers/specs/
     2026-12-11-rfid-inventory-control-design.md (another session's file -
     never stage it from here; stage by path, not git add -A).
@@ -2259,6 +2269,10 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
+    Eddy tries live (item 963): on New sale click a piece's price, type a
+    lower one (the line shows "List price ... discount ..."), finish the
+    sale and look at the receipt; add a customer with the "+" with only a
+    name and save it as a layaway.
     FIRST OF ALL - Eddy tries live: store credit on a New sale (a customer
     with credit; the Charge popup's box), and - when one comes up - a void
     of a card-reader layaway payment (the card must be refunded in Stripe;

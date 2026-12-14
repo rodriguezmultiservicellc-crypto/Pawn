@@ -502,6 +502,7 @@ export default function NewRepairTicketForm({
           setCustomerScan(null)
         }}
         prefill={customerScan}
+        addressRequired
         onCreated={(c) => {
           customerPickerRef.current?.set(c)
           setSelectedCustomer(c)

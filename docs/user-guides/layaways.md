@@ -16,8 +16,8 @@ Your store may have moved or renamed menu links; the page addresses stay the sam
 
 ## Open a new layaway
 1. Go to **New sale**. The register that takes sales must be open, as for any sale.
-2. Pick the customer. A layaway cannot be opened for a walk-in: the screen says "Layaway requires a customer on file."
-3. Add the items to the cart, the same way as a sale (scan, search, discount, tax).
+2. Pick the customer. A layaway cannot be opened for a walk-in: the screen says "Layaway requires a customer on file." A customer who is not on file yet is added with the plus button next to the search; only the first and last name are required (no address is needed for a layaway).
+3. Add the items to the cart, the same way as a sale (scan, search, discount, tax). To change one item's price, click its price in the cart and type the new one; a lower price is recorded as that item's discount.
 4. Press **Save as layaway**. The **New layaway** popup opens.
 5. If the customer was never asked about text messages, the popup asks first. Record their answer.
 6. Under **Terms**, the store's default layaway terms are picked. They fill in the payment schedule, the **Cancellation fee**, the **First payment due** date, the **Final due date** and the smallest down payment. Pick other saved terms if the customer chose them, or **Custom** to type everything by hand.

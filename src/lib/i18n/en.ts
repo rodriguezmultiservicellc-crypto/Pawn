@@ -4173,6 +4173,7 @@ export const en = {
     cart: {
       qty: 'Qty',
       unitPrice: 'Unit price',
+      listPriceDiscount: 'List price {price} · discount {discount}',
       lineDiscount: 'Line discount',
       lineTotal: 'Line total',
       itemDescription: 'Description',

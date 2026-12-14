@@ -45,7 +45,7 @@ If **Send text** is refused: the number replied STOP (use **Copy link**), textin
 - **Zelle**: on the pay page the buyer chooses Zelle and sees the total with tax and where to send it. The hold then shows **Chose Zelle**. When the money is in the bank, press **Zelle received** on the hold, type the Zelle confirmation number (optional) and confirm. The sale is recorded and the buyer gets the confirmation. If the buyer has not opened the link yet, you see "The buyer has not opened the link yet — the total with tax is figured there."
 - **Layaway**: only when every piece is marked "Live sale: layaway OK" on its inventory item.
   1. Press **Layaway** on the hold.
-  2. Pick the customer, or press **New customer** to add them. A layaway needs a customer on file. Customer alerts come up here like at the counter.
+  2. Pick the customer, or press **New customer** to add them (only the first and last name are required; no address is needed). A layaway needs a customer on file. Customer alerts come up here like at the counter.
   3. Press **Next: terms** and fill the layaway terms, envelope number and down payment as for any layaway. The register that takes sales must be open.
   The hold is released and a layaway is opened at the held prices with the store's tax. The hold then shows the layaway number.
 
