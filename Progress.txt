@@ -77,6 +77,14 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     save (items 968-970, pushed): minus signs on the sale page's
     discounts; an "Online" badge on the inventory list and an "Online"
     filter there (patches/0240 APPLIED).
+    THEN A PLAN, NOTHING BUILT: Eddy asked for a CRM for salespeople like
+    jewellink.com's, with the bridal builder. Three projects, in his
+    order: (1) Sales CRM / clienteling, (2) bridal builder, (3)
+    salesperson on the sale + goals. Spec for (1) written and committed:
+    docs/superpowers/specs/2026-12-14-sales-crm-clienteling-design.md -
+    WAITING FOR EDDY'S REVIEW (five open questions at its end). After his
+    OK: write the implementation plan (writing-plans skill), phase 1
+    first. No code until then.
 
   ACTIVE FILE(S) (109):
     - src/lib/pos/price-edit.ts (+ .test.ts): priceEdit, chargedPrice,
