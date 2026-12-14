@@ -18,6 +18,7 @@ import {
   Eye,
   Files,
   GitMerge,
+  Handshake,
   IdentificationCard,
   MapPin,
   Phone,
@@ -255,6 +256,7 @@ export type PortalInfo = {
 type DetailTab =
   | CustomerFormTab
   | 'documents'
+  | 'crm'
   | 'pawns'
   | 'repairs'
   | 'sales'
@@ -277,6 +279,7 @@ export default function CustomerDetail({
   hasPawn = false,
   hasRepair = false,
   hasRetail = false,
+  crmTab,
   counts,
   photoSignedUrl,
   loans = [],
@@ -317,6 +320,8 @@ export default function CustomerDetail({
   hasPawn?: boolean
   hasRepair?: boolean
   hasRetail?: boolean
+  /** The Sales CRM tab, rendered by the page; null when the store or the person does not have it. */
+  crmTab: React.ReactNode
   /** Totals for the Activity card (the tab lists show the newest 10). */
   counts: CustomerActivityCounts
   photoSignedUrl?: string | null
@@ -420,6 +425,9 @@ export default function CustomerDetail({
     { key: 'identification', label: td.tabIdentification, icon: <IdentificationCard size={14} weight="bold" /> },
     { key: 'preferences', label: td.tabPreferences, icon: <SlidersHorizontal size={14} weight="bold" /> },
     { key: 'documents', label: td.tabDocuments, icon: <Files size={14} weight="bold" />, count: documents.length },
+    ...(crmTab
+      ? [{ key: 'crm' as const, label: t.clienteling.tab, icon: <Handshake size={14} weight="bold" /> }]
+      : []),
     ...(hasPawn
       ? [{ key: 'pawns' as const, label: t.pawn.customerLoans.title, icon: <Coins size={14} weight="bold" />, count: counts.loans }]
       : []),
@@ -634,6 +642,8 @@ export default function CustomerDetail({
                 canDelete={canDeleteDocuments}
               />
             </div>
+
+            {crmTab && tab === 'crm' ? crmTab : null}
 
             {hasPawn && tab === 'pawns' ? (
               <CustomerLoansPanel customerId={customer.id} loans={loans} />

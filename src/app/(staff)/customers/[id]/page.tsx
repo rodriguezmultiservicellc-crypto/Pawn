@@ -7,6 +7,7 @@ import {
   getSignedUrl,
 } from '@/lib/supabase/storage'
 import CustomerDetail, { type CustomerDocumentItem } from './content'
+import { CustomerCrmTab } from '@/components/clienteling/CustomerCrmTab'
 import { layawayIdOf } from '@/lib/pos/sale-href'
 import type { OfacScreeningView } from '@/components/customers/OfacPanel'
 import type { OfacMatch } from '@/lib/compliance/ofac/match'
@@ -125,12 +126,15 @@ export default async function CustomerDetailPage(props: {
 
   const { data: tenant } = await ctx.supabase
     .from('tenants')
-    .select('has_pawn, has_repair, has_retail')
+    .select('has_pawn, has_repair, has_retail, has_clienteling, timezone')
     .eq('id', customer.tenant_id)
     .maybeSingle()
   const hasPawn = tenant?.has_pawn ?? false
   const hasRepair = tenant?.has_repair ?? false
   const hasRetail = tenant?.has_retail ?? false
+  // The Sales CRM tab: the store's switch AND the permission. A phone locked
+  // to quick intake holds no CRM permission (its permissions are cut in getCtx).
+  const showCrm = (tenant?.has_clienteling ?? false) && ctx.can('clienteling.use')
 
   // Pull the customer's recent pawn loans (Phase 2). Only when has_pawn —
   // jewelry-only / repair-only shops never see this section.
@@ -376,6 +380,18 @@ export default async function CustomerDetailPage(props: {
       hasPawn={hasPawn}
       hasRepair={hasRepair}
       hasRetail={hasRetail}
+      crmTab={
+        showCrm ? (
+          <CustomerCrmTab
+            tenantId={ctx.tenantId}
+            customerId={customer.id}
+            userId={ctx.userId}
+            can={ctx.can}
+            birthday={customer.date_of_birth}
+            timeZone={tenant?.timezone ?? 'America/New_York'}
+          />
+        ) : null
+      }
       counts={{
         loans: loansTotal,
         loansOpen,
