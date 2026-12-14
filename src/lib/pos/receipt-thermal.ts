@@ -196,7 +196,10 @@ export function balanceOwed(data: SaleReceiptDoc): { en: string; es: string; amo
  * so Subtotal − Item discounts is always the subtotal the sale kept, and
  * the rest of the totals (discount, tax, total) are unchanged. Whole cents.
  */
-export function receiptSubtotal(data: Pick<SaleReceiptData, 'subtotal' | 'items'>): {
+export function receiptSubtotal(data: {
+  subtotal: number
+  items: ReadonlyArray<{ line_discount: number }>
+}): {
   subtotal: number
   itemDiscounts: number
 } {

@@ -26,6 +26,7 @@ import { ClientTime } from '@/components/ClientTime'
 import { cancelReaderChargeAction, readerChargeStatusAction } from '../new/reader-actions'
 import { isTaxExemptReason, type SaleTaxLine } from '@/lib/pos/sales-tax'
 import { isReturnableSaleStatus } from '@/lib/pos/returns'
+import { receiptSubtotal } from '@/lib/pos/receipt-thermal'
 import { VoidSaleDialog } from '@/components/pos/VoidSaleDialog'
 import { PrintReceiptDialog } from '@/components/pos/PrintReceiptDialog'
 import { PhotoViewer } from '@/components/uploads/PhotoViewer'
@@ -161,6 +162,7 @@ export default function SaleDetailContent({
 }) {
   const timeZone = useShopTimeZone()
   const { t } = useI18n()
+  const sub = receiptSubtotal({ subtotal: sale.subtotal, items })
   const [showPay, setShowPay] = useState(false)
   const [showVoid, setShowVoid] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -392,9 +394,17 @@ export default function SaleDetailContent({
         ) : null}
       </div>
 
-      {/* Totals */}
-      <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4 lg:grid-cols-5">
-        <Stat label={t.pos.sale.subtotal} value={fmtMoney(sale.subtotal)} />
+      {/* Totals. Subtotal is before the items' own discounts, as on the
+          receipt (receiptSubtotal); the rest is what the sale stored. */}
+      <div
+        className={`grid grid-cols-2 gap-3 rounded-xl border border-border bg-card p-4 ${
+          sub.itemDiscounts > 0 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'
+        }`}
+      >
+        <Stat label={t.pos.sale.subtotal} value={fmtMoney(sub.subtotal)} />
+        {sub.itemDiscounts > 0 ? (
+          <Stat label={t.pos.sale.itemDiscounts} value={fmtMoney(sub.itemDiscounts)} />
+        ) : null}
         <Stat
           label={t.pos.sale.discount}
           value={fmtMoney(sale.discount_amount)}

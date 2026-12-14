@@ -96,7 +96,9 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     the quantity changes. Third pass (Eddy: "show item discounts in the
     totals"): Subtotal shows before item discounts + an "Item discounts"
     row (itemDiscountTotal; display only); the receipts print the same
-    two rows (receiptSubtotal, thermal + letter + PDF). (b) The "+" new-customer popup
+    two rows (receiptSubtotal, thermal + letter + PDF), and so does the
+    sale page's totals box (same helper; "Item discounts" only when a
+    line has one). (b) The "+" new-customer popup
     (QuickCustomerModal) takes a REQUIRED prop addressRequired: true ONLY
     on New pawn; false on New sale, Live sale, New repair, custom quotes
     (Eddy: "repair and quotes don't force address either"). Guides
@@ -2278,8 +2280,9 @@ PENDING — NEXT UP
   IMMEDIATE (do this first next session):
     Eddy tries live (item 963): on New sale click a piece's price, type a
     lower one (the line shows "List price ... discount ..."), finish the
-    sale and look at the receipt; add a customer with the "+" with only a
-    name and save it as a layaway.
+    sale and look at the receipt AND the sale page (Subtotal at original
+    prices + "Item discounts", on both); add a customer with the "+" with
+    only a name and save it as a layaway.
     FIRST OF ALL - Eddy tries live: store credit on a New sale (a customer
     with credit; the Charge popup's box), and - when one comes up - a void
     of a card-reader layaway payment (the card must be refunded in Stripe;

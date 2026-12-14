@@ -305,11 +305,11 @@ Never kill node processes by image name — always by PID.
       Discount box. The cart's totals show Subtotal BEFORE item discounts
       and an "Item discounts" row (`itemDiscountTotal`) — display only:
       every amount charged comes from `computeCartTotals`, whose subtotal
-      is after them, as the database has it. The receipts print the same
-      two rows from `receiptSubtotal()` (receipt-thermal.ts — one helper
-      for thermal, letter and PDF, like `receiptTax`): the sale's stored
-      subtotal plus its lines' discounts, so the rest of the totals never
-      change.
+      is after them, as the database has it. The receipts AND the sale
+      page's totals show the same two from `receiptSubtotal()`
+      (receipt-thermal.ts — one helper for thermal, letter, PDF and the
+      sale page, like `receiptTax`): the sale's stored subtotal plus its
+      lines' discounts, so the rest of the totals never change.
     - `p_tax_mode = 'exempt'` (patches/0097) is the "Tax exempt" switch on
       New sale: no tax, and the sale keeps `tax_exempt`, `tax_exempt_reason`
       (resale | organization | government | export | other — the list is

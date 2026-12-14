@@ -100,7 +100,7 @@ Only if the owner turned tips on (**Settings** → **Card reader** → **Tips**)
 
 ## Sale history and the sale page
 - **Sale history** lists sales newest first. Search by **Sale # or customer**, filter by **Status** (**Completed**, **Open**, **Voided**), **Type** (**Retail**, **Layaway**, **Metal**) and dates **From** / **To**, then press **Apply**. **Clear filters** shows everything again.
-- Click a sale number to open the sale page: customer, items, totals, the tax or the exemption, and every payment.
+- Click a sale number to open the sale page: customer, items, totals, the tax or the exemption, and every payment. When a price was lowered on an item, **Subtotal** shows the items at their original prices and **Item discounts** next to it shows what came off, like the receipt.
 - An open sale with money still owed shows **Add payment**; once nothing is owed, **Complete sale**.
 - A card payment waiting on the reader shows **Check reader** and **Cancel card charge**. A person with 'Confirm a card payment by hand' (managers by default) also sees **Confirm card approved**, for when the reader shows the card was approved but the payment is still pending.
 
