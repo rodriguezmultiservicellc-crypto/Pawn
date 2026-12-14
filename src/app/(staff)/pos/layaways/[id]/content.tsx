@@ -95,6 +95,8 @@ export type LayawayDetailPayment = {
   voided: boolean
   /** The Void button may show (counter payment, not voided, layaway not cancelled). */
   voidable: boolean
+  /** Taken on the card reader: voiding it refunds the card through Stripe. */
+  reader: boolean
   /** On a reversal row: when the payment it voids was made. */
   reverses_occurred_at: string | null
   /** The other layaways this payment was made together with. */

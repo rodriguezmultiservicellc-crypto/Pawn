@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-14-store-credit-at-counter',
+    date: '2026-12-14',
+    en: {
+      title: 'Store credit on New sale, and voiding a card-reader layaway payment',
+      body: '(1) Store credit can now be used on New sale: when the customer has some, the Charge popup shows it at the top. Type how much to use, and take the rest the usual way. (2) A layaway payment taken on the card reader can now be voided: the card is refunded through Stripe as part of the void. (3) Cancelling a layaway with a cash refund is now recorded in one step, so it can never be left half done. (4) On repairs, a ticket awaiting approval moves on only with Approve quote, and the work-order board no longer lets a job start before its items are weighed in.',
+    },
+    es: {
+      title: 'Crédito de tienda en Nueva venta, y anular un pago de apartado hecho en el lector',
+      body: '(1) El crédito de tienda ya se puede usar en Nueva venta: cuando el cliente tiene, la ventana de Cobrar lo muestra arriba. Escriba cuánto usar y cobre el resto como siempre. (2) Un pago de apartado cobrado en el lector de tarjetas ya se puede anular: la tarjeta se reembolsa por Stripe como parte de la anulación. (3) Cancelar un apartado con reembolso en efectivo ahora se registra en un solo paso, así nunca queda a medias. (4) En reparaciones, una orden que espera aprobación solo avanza con Aprobar cotización, y el tablero ya no deja empezar un trabajo antes de pesar sus artículos.',
+    },
+  },
+  {
     id: '2026-12-14-review-fixes',
     date: '2026-12-14',
     en: {

@@ -2,6 +2,8 @@
 
 import { getCtx } from '@/lib/supabase/ctx'
 import { requirePermission } from '@/lib/supabase/guards'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { isStoreCreditEnabled } from '@/lib/store-credit/events'
 import {
   buildCustomerSalesHistory,
   SALES_HISTORY_RECENT_MAX,
@@ -67,4 +69,29 @@ export async function loadCustomerSalesHistoryAction(
   }
 
   return { ok: true, history: buildCustomerSalesHistory({ sales, layaways, lines }) }
+}
+
+/**
+ * The store credit of the customer picked on New sale, for the Charge popup
+ * (Eddy, 2026-12-14). 0 when store credit is off for the shop, so the popup
+ * simply does not offer it. Read-only; the charge checks again on the server.
+ */
+export async function saleStoreCreditAction(customerId: string): Promise<{ balance: number }> {
+  if (!UUID.test(customerId)) return { balance: 0 }
+  const ctx = await getCtx()
+  if (!ctx?.tenantId) return { balance: 0 }
+  const tenantId = ctx.tenantId
+  await requirePermission(tenantId, 'pos.sell')
+  // settings is owner-only under RLS (rule 53): service role after the guard.
+  const admin = createAdminClient()
+  if (!(await isStoreCreditEnabled(admin, tenantId))) return { balance: 0 }
+  const { data } = await admin
+    .from('customers')
+    .select('store_credit_balance')
+    .eq('id', customerId)
+    .eq('tenant_id', tenantId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  const balance = Number(data?.store_credit_balance ?? 0)
+  return { balance: Number.isFinite(balance) && balance > 0 ? Math.round(balance * 100) / 100 : 0 }
 }

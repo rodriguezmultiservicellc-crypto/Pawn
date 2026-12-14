@@ -327,7 +327,11 @@ export async function startWorkAction(
     v.ticket_id,
   )
   const cur = ticket.status as RepairStatus
-  if (cur !== 'awaiting_approval' && cur !== 'in_progress' && cur !== 'needs_parts') {
+  // A ticket waiting for the customer's yes moves on ONLY through Approve
+  // (approveRepairQuote, rule 35): Start work here used to skip the record
+  // of the approval (found by the guide review, 2026-12-14).
+  if (cur === 'awaiting_approval') return { error: 'approval_required' }
+  if (cur !== 'in_progress' && cur !== 'needs_parts') {
     return { error: 'illegalTransition' }
   }
 
@@ -975,7 +979,9 @@ export async function assignTechnicianAction(
   const cur = ticket.status as RepairStatus
 
   // Decide the new status.
-  // - awaiting_approval → assigned (the standard route-after-quote path)
+  // - awaiting_approval → STAYS awaiting approval: the technician is noted,
+  //   and Approve then sends the job to them ('assigned'). Assigning used
+  //   to move it on without the customer's approval being recorded.
   // - assigned          → assigned (re-routing to a different tech)
   // - in_progress / needs_parts / tech_qa → keep status (mid-work
   //   re-assignment; rare but legal)
@@ -983,7 +989,7 @@ export async function assignTechnicianAction(
   let nextStatus: RepairStatus = cur
   let isFirstAssign = false
   if (cur === 'awaiting_approval') {
-    nextStatus = 'assigned'
+    nextStatus = 'awaiting_approval'
     isFirstAssign = true
   } else if (cur === 'assigned') {
     nextStatus = 'assigned'

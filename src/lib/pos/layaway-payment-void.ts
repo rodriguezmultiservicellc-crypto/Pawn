@@ -6,7 +6,9 @@
  * A payment is voided by a NEGATIVE row that carries reverses_payment_id.
  * Not voidable: a reversal (or a cancellation refund — any negative row), a
  * payment already voided, an imported (Lightspeed) payment, an online
- * payment (refund it in Stripe), money MOVED from another layaway
+ * payment (a Checkout session: refund it in Stripe — a card-READER payment
+ * is not online and IS voidable, its card refunded by the void,
+ * patches/0239), money MOVED from another layaway
  * (patches/0193: never voided — the move cancelled that layaway), or anything
  * on a CANCELLED layaway. A paid-off (completed) layaway is voidable: the void
  * reopens it (patches/0205) — the caller passes `layawayActive` true for it.

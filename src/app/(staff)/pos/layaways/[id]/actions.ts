@@ -22,10 +22,9 @@ import { afterLayawayPayment } from '@/lib/pos/layaway-payment-after'
 import { defaultCancelFee } from '@/lib/pos/layaway-move'
 import { startTicketReaderCharge, type StartTicketReaderResult } from '@/lib/pos/reader-charges-server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { refundCardPayment } from '@/lib/stripe/terminal'
 import type {
-  LayawayStatus,
   PaymentMethod,
-  SaleStatus,
 } from '@/types/database-aliases'
 
 export type LayawayActionResult = {
@@ -239,6 +238,7 @@ const VOID_ERRORS = [
   'payment_not_voidable',
   'payment_imported',
   'payment_online_refund_in_stripe',
+  'payment_reader_needs_refund',
   'payment_already_voided',
   'layaway_not_active',
   // A paid-off layaway reopens on a void (patches/0205), except:
@@ -246,14 +246,22 @@ const VOID_ERRORS = [
   'layaway_reopen_firearm',
   'layaway_reopen_loyalty',
 ] as const
-export type LayawayVoidError = (typeof VOID_ERRORS)[number] | 'validation_failed' | 'generic'
+export type LayawayVoidError =
+  | (typeof VOID_ERRORS)[number]
+  | 'validation_failed'
+  | 'generic'
+  /** Stripe refused the refund of a card-reader payment: nothing was voided. */
+  | 'card_refund_failed'
+  /** The card was refunded, the void then failed: press Void again. */
+  | 'refunded_not_voided'
 
 /**
  * Void one layaway payment — or, with wholeVisit, every payment of the visit
  * it was paid together with (payment_group_id) — by reversal rows
  * (layaway_payment_void / _group_void, patches/0164). Owner / chain_admin /
- * manager, with a reason. Moves no card money: a card is refunded on the
- * machine it was run on.
+ * manager, with a reason. A card run on the card MACHINE is refunded on the
+ * machine by the clerk; a card taken on the card READER is refunded here,
+ * through Stripe, before its payment is voided (patches/0239).
  */
 export async function voidLayawayPaymentAction(input: {
   payment_id: string
@@ -282,24 +290,98 @@ export async function voidLayawayPaymentAction(input: {
     .maybeSingle()
   if (!pay) return { ok: false, error: 'payment_not_found' }
 
-  const { data, error } =
-    input.whole_visit && pay.payment_group_id
+  const wholeVisit = input.whole_visit && !!pay.payment_group_id
+  const refuse = (message: string): { ok: false; error: LayawayVoidError } => {
+    const hit = VOID_ERRORS.find((e) => message.includes(e))
+    if (!hit) console.error('[layaway.void]', message)
+    return { ok: false, error: hit ?? 'generic' }
+  }
+
+  // The payments this void covers: the one, or every payment of its visit.
+  let targetIds: string[] = [pay.id]
+  if (wholeVisit) {
+    const { data: group, error: groupErr } = await admin
+      .from('layaway_payments')
+      .select('id')
+      .eq('tenant_id', tenantId)
+      .eq('payment_group_id', pay.payment_group_id as string)
+      .is('deleted_at', null)
+      .gt('amount', 0)
+      .order('layaway_id')
+    if (groupErr) return refuse(groupErr.message)
+    targetIds = (group ?? []).map((g) => g.id)
+  }
+
+  // Ask the database FIRST (p_check_only: every refusal, nothing written), so
+  // a card is never refunded for a payment that cannot be voided. A payment
+  // of the visit that is already voided is simply left out.
+  type Check = { reader: boolean; amount: number; payment_intent: string | null; layaway_id: string }
+  const checks: Array<{ id: string; check: Check }> = []
+  for (const id of targetIds) {
+    const { data: c, error: checkErr } = await admin.rpc('layaway_payment_void', {
+      p_tenant_id: tenantId, p_payment_id: id, p_user_id: userId, p_reason: reason, p_check_only: true,
+    })
+    if (checkErr) {
+      if (wholeVisit && checkErr.message.includes('payment_already_voided')) continue
+      return refuse(checkErr.message)
+    }
+    checks.push({ id, check: c as Check })
+  }
+  if (checks.length === 0) return { ok: false, error: 'payment_not_found' }
+
+  const touched = new Set<string>()
+  if (!checks.some((c) => c.check.reader)) {
+    // No card-reader payment: one transaction, as before.
+    const { data, error } = wholeVisit
       ? await admin.rpc('layaway_payment_group_void', {
-          p_tenant_id: tenantId, p_group_id: pay.payment_group_id, p_user_id: userId, p_reason: reason,
+          p_tenant_id: tenantId, p_group_id: pay.payment_group_id as string, p_user_id: userId, p_reason: reason,
         })
       : await admin.rpc('layaway_payment_void', {
           p_tenant_id: tenantId, p_payment_id: pay.id, p_user_id: userId, p_reason: reason,
         })
-  if (error) {
-    const hit = VOID_ERRORS.find((e) => error.message.includes(e))
-    if (!hit) console.error('[layaway.void]', error.message)
-    return { ok: false, error: hit ?? 'generic' }
+    if (error) return refuse(error.message)
+    for (const d of Array.isArray(data) ? (data as Array<{ layaway_id: string }>) : [data as { layaway_id: string }]) {
+      touched.add(d.layaway_id)
+    }
+  } else {
+    // A payment taken on the card reader (patches/0239): the card is refunded
+    // through Stripe first, then that payment is voided with the refund's id —
+    // one payment at a time, so each one's books match its card. The key makes
+    // a second press return the same refund, never a second one.
+    for (const { id, check } of checks) {
+      let refundId: string | null = null
+      if (check.reader) {
+        try {
+          const refund = await refundCardPayment({
+            tenantId,
+            paymentIntentId: check.payment_intent as string,
+            amount: Number(check.amount),
+            idempotencyKey: `layaway-void:${id}`,
+            metadata: { layaway_payment_id: id, kind: 'layaway_payment_void' },
+          })
+          refundId = refund.id
+        } catch (err) {
+          console.error('[layaway.void] card refund failed', id, err instanceof Error ? err.message : err)
+          for (const l of touched) revalidatePath(`/pos/layaways/${l}`)
+          return { ok: false, error: 'card_refund_failed' }
+        }
+      }
+      const { data, error } = await admin.rpc('layaway_payment_void', {
+        p_tenant_id: tenantId, p_payment_id: id, p_user_id: userId, p_reason: reason,
+        ...(refundId ? { p_card_refund: refundId } : {}),
+      })
+      if (error) {
+        // The card was refunded but the payment still stands: say so. Pressing
+        // Void again finishes it (the same refund comes back from Stripe).
+        console.error('[layaway.void] void failed after refund', id, refundId, error.message)
+        for (const l of touched) revalidatePath(`/pos/layaways/${l}`)
+        return refundId ? { ok: false, error: 'refunded_not_voided' } : refuse(error.message)
+      }
+      touched.add((data as { layaway_id: string }).layaway_id)
+    }
   }
 
-  const touched = Array.isArray(data)
-    ? (data as Array<{ layaway_id: string }>).map((d) => d.layaway_id)
-    : [(data as { layaway_id: string }).layaway_id]
-  for (const id of new Set(touched)) revalidatePath(`/pos/layaways/${id}`)
+  for (const id of touched) revalidatePath(`/pos/layaways/${id}`)
   revalidatePath('/pos/layaways')
   revalidatePath('/sessions')
   return { ok: true }
@@ -344,85 +426,27 @@ export async function cancelLayawayAction(
   const { lay } = await resolveLayawayScope(v.layaway_id)
   if (lay.status !== 'active') return { error: 'wrong_status' }
 
-  const { supabase, userId, permissions } = await requirePermission(
-    lay.tenant_id,
-    'pos.layaway_cancel',
-  )
+  const { userId, permissions } = await requirePermission(lay.tenant_id, 'pos.layaway_cancel')
   const feeCheck = cancelFee(formData.get('fee'), lay, permissions)
   if (!feeCheck.ok) return { error: feeCheck.error }
 
-  // Mark layaway cancelled.
-  await supabase
-    .from('layaways')
-    .update({
-      status: 'cancelled' as LayawayStatus,
-      cancelled_at: new Date().toISOString(),
-      updated_by: userId,
-    })
-    .eq('id', lay.id)
-    .eq('tenant_id', lay.tenant_id)
-
-  // Restock items if requested.
-  if (v.restock_items) {
-    const { data: items } = await supabase
-      .from('sale_items')
-      .select('inventory_item_id')
-      .eq('sale_id', lay.sale_id)
-      .is('deleted_at', null)
-    for (const it of items ?? []) {
-      if (!it.inventory_item_id) continue
-      await supabase
-        .from('inventory_items')
-        .update({ status: 'available', updated_by: userId })
-        .eq('id', it.inventory_item_id)
-        .eq('tenant_id', lay.tenant_id)
-        .in('status', ['held', 'sold'])
-    }
-  }
-
-  // Refund = paid − fee (the terms' fee unless someone allowed changed it).
-  const paid = toMoney(lay.paid_total)
-  const fee = feeCheck.fee
-  const refund = r2(Math.max(0, paid - fee))
-
-  if (refund > 0) {
-    // Log a NEGATIVE-amount layaway_payment as the refund reversing entry.
-    await supabase.from('layaway_payments').insert({
-      layaway_id: lay.id,
-      tenant_id: lay.tenant_id,
-      amount: -refund,
-      payment_method: 'cash',
-      card_present_status: 'not_used',
-      notes: `cancellation_refund (fee withheld: ${fee.toFixed(2)})`,
-      performed_by: userId,
-    })
-  }
-
-  // Also flip the parent sale to voided so it doesn't show up in active books.
-  await supabase
-    .from('sales')
-    .update({
-      status: 'voided' as SaleStatus,
-      is_locked: true,
-      updated_by: userId,
-    })
-    .eq('id', lay.sale_id)
-    .eq('tenant_id', lay.tenant_id)
-
-  await logAudit({
-    tenantId: lay.tenant_id,
-    userId,
-    action: 'layaway_cancel',
-    tableName: 'layaways',
-    recordId: lay.id,
-    changes: {
-      reason: v.reason,
-      restock_items: v.restock_items,
-      paid_total: paid,
-      fee,
-      refund,
-    },
+  // Guard first, service role second (rule 10). One transaction
+  // (layaway_cancel_refund, patches/0238): the layaway cancelled, the cash
+  // refund row (paid − fee), the sale voided and the pieces back — all or
+  // nothing. It used to be four separate writes with no error checks.
+  const { error } = await createAdminClient().rpc('layaway_cancel_refund', {
+    p_tenant_id: lay.tenant_id,
+    p_user_id: userId,
+    p_layaway_id: lay.id,
+    p_fee: r2(feeCheck.fee),
+    p_reason: v.reason,
+    p_restock: v.restock_items,
   })
+  if (error) {
+    const m = /(move_bad_fee|layaway_not_active|layaway_not_found)/.exec(error.message)
+    if (!m) console.error('[layaway.cancel]', error.message)
+    return { error: m ? (m[1] === 'layaway_not_active' ? 'wrong_status' : m[1]) : 'generic' }
+  }
 
   revalidatePath(`/pos/layaways/${lay.id}`)
   revalidatePath('/pos/layaways')

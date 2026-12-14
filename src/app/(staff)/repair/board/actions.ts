@@ -113,6 +113,20 @@ export async function moveTicketStatusAction(
   const desc = moveDescriptor(fromStatus, to_status)
   if (!desc) return { error: 'illegalTransition' }
 
+  // Work starts only on pieces the technician weighed in (patches/0132) —
+  // the same rule as Claim and Start, which a drag used to skip.
+  if (to_status === 'in_progress') {
+    const { count, error: weighErr } = await supabase
+      .from('repair_ticket_line_items')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', ticket.tenant_id)
+      .eq('ticket_id', ticket.id)
+      .is('deleted_at', null)
+      .is('received_at', null)
+    if (weighErr) return { error: weighErr.message }
+    if ((count ?? 0) > 0) return { error: 'receipt_required' }
+  }
+
   const patch: RepairTicketUpdate = {
     status: to_status,
     updated_by: userId,
@@ -157,6 +171,15 @@ export async function moveTicketStatusAction(
       .is('stopped_at', null)
       .maybeSingle()
     if (!openTimer) {
+      // One job at a time (rule 35): the technician's timer on any other
+      // ticket stops first, so no minute is labor on two tickets.
+      await supabase
+        .from('repair_time_logs')
+        .update({ stopped_at: new Date().toISOString() })
+        .eq('tenant_id', ticket.tenant_id)
+        .eq('technician_id', ticket.assigned_to)
+        .neq('ticket_id', ticket.id)
+        .is('stopped_at', null)
       await supabase.from('repair_time_logs').insert({
         ticket_id: ticket.id,
         tenant_id: ticket.tenant_id,

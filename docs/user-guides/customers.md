@@ -60,7 +60,7 @@ The customer's photo: click the round photo at the top to add one, or to see it 
 ID scans are private. They are never public and open only for signed-in staff, through links that expire. Removing a document (the trash button) needs the permission "Delete a customer document" (managers by default). The program refuses to remove the only copy on file while the customer still has records the law says to keep.
 
 ## Store credit
-The **Store credit** panel on the record shows the balance the store owes the customer and the recent activity. Credit comes from refunds, buys paid in credit, cancelled layaways or a manual adjustment, and is spent at checkout.
+The **Store credit** panel on the record shows the balance the store owes the customer and the recent activity. Credit comes from refunds, buys paid in credit, cancelled layaways or a manual adjustment. It is spent on New sale, in the Charge popup (**Store credit to use**).
 
 To change it by hand:
 1. Press **Adjust credit**.

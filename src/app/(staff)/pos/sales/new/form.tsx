@@ -157,6 +157,7 @@ export default function NewSaleForm({
     tender: 'cash' | 'card' | 'split',
     card?: CardSlip,
     tendersJson?: string,
+    storeCredit?: number,
   ) {
     setError(null)
     setFieldErrors(null)
@@ -175,6 +176,7 @@ export default function NewSaleForm({
       exempt,
     )
     fd.set('tender', tender)
+    if (storeCredit && storeCredit > 0) fd.set('store_credit', storeCredit.toFixed(2))
     if (tender === 'split' && tendersJson) fd.set('tenders', tendersJson)
     if (tender === 'card' && card) {
       fd.set('card_last4', card.last4)
@@ -342,12 +344,14 @@ export default function NewSaleForm({
         reader={reader}
         stripeTestMode={stripeTestMode}
         paymentTypes={paymentTypes}
-        onStartReaderCharge={async (customerId, lines, taxRate, discount, notes, exempt, tendersJson) => {
+        onStartReaderCharge={async (customerId, lines, taxRate, discount, notes, exempt, tendersJson, storeCredit) => {
           setError(null)
           setLastSale(null)
           const fd = buildFormData('retail', customerId, lines, taxRate, discount, notes, exempt)
           // Split: the other tenders are booked first; the reader takes the rest.
           if (tendersJson) fd.set('tenders', tendersJson)
+          // Store credit is spent first; the reader takes what it leaves.
+          if (storeCredit && storeCredit > 0) fd.set('store_credit', storeCredit.toFixed(2))
           return startReaderChargeAction(fd)
         }}
         onReaderApproved={(r) => {
@@ -401,5 +405,7 @@ function translateError(
   t: ReturnType<typeof useI18n>['t'],
 ): string {
   const errors = t.pos.errors as Record<string, string>
-  return errors[code] ?? errors.generic
+  // Store credit chosen in the Charge popup has its own wording.
+  const credit = t.storeCredit.errors as Record<string, string>
+  return errors[code] ?? credit[code] ?? errors.generic
 }

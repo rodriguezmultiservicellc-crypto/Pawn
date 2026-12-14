@@ -68,7 +68,13 @@ The **Total due** shows on the right. Press **Charge** (the button shows the amo
 
 A sale on New sale is always paid in full. If the customer wants to pay part now and the rest later, use **Save as layaway**.
 
-**Store credit** is not in the Charge popup. A store credit balance can be applied on the page of a sale that is still open, in the **Store credit** box (**Apply store credit**).
+## Paying with store credit
+When the customer on the sale has store credit (and the store uses it), the Charge popup shows a box at the top: "Store credit: $X available". Type the amount in **Store credit to use**, or press the "Use $X" link to use as much as the sale allows. The popup then shows **Left to pay**, and you take that the usual way: cash, card, check, split, or the card reader.
+
+- If the credit covers the whole sale, the button reads "Pay $X with store credit" and nothing else is taken.
+- You cannot use more than the customer has, or more than the sale's total.
+- The credit is taken off the customer's balance the moment the sale is charged. If the card then fails on the reader, the sale stays open with the credit on it: press **Open the sale** and either take the rest another way or take the credit back off in the **Store credit** box there.
+- A sale needs a customer picked to use store credit. A layaway cannot be paid with store credit.
 
 ## Tips on the card reader
 Only if the owner turned tips on (**Settings** → **Card reader** → **Tips**). The reader then asks the customer for a tip, added to the card charge on top of the sale; it is not part of the sale total and belongs to the employee who ran that card payment. The finished-sale message says "Tip on the card: …" and the sale page shows it on the card payment.

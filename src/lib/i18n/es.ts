@@ -3925,6 +3925,7 @@ export const es: Dictionary = {
     errors: {
       illegalTransition:
         'Ese cambio de estado no está permitido desde el estado actual.',
+      approvalRequired: 'Esta orden espera la aprobación del cliente. Presione Aprobar cotización cuando diga que sí.',
       signatureRequired: 'La firma de entrega es obligatoria.',
       paymentRequired: 'Hay saldo pendiente — registra el monto cobrado.',
       customerLocked:
@@ -4127,6 +4128,12 @@ export const es: Dictionary = {
       qtyDecrease: 'Disminuir cantidad',
       qtyIncrease: 'Aumentar cantidad',
       charge: 'Cobrar {amount}',
+      storeCreditAvailable: 'Crédito de tienda: {amount} disponible',
+      storeCreditUseMax: 'Usar {amount}',
+      storeCreditUse: 'Crédito de tienda a usar',
+      storeCreditTooMuch: 'Use {amount} como máximo.',
+      storeCreditLeftToPay: 'Falta por pagar',
+      storeCreditPayAll: 'Pagar {amount} con crédito de tienda',
       addNote: 'Agregar nota a la venta',
       // ── Diseño "Ledger" ──
       add: 'Agregar',
@@ -4402,7 +4409,8 @@ export const es: Dictionary = {
       printCombined: 'Imprimir recibo combinado',
       voidPayment: 'Anular',
       voidTitle: 'Anular este pago',
-      voidHelp: 'El pago queda en el historial con una reversión debajo, y el saldo vuelve a subir. Un pago en efectivo cuenta como efectivo que sale de la caja hoy. Una tarjeta no se reembolsa aquí: reembólsela en la máquina donde se pasó.',
+      voidHelp: 'El pago queda en el historial con una reversión debajo, y el saldo vuelve a subir. Un pago en efectivo cuenta como efectivo que sale de la caja hoy. Una tarjeta pasada en la máquina de tarjetas no se reembolsa aquí: reembólsela en la máquina.',
+      voidReaderRefund: 'Este pago se cobró en el lector de tarjetas. Al anularlo se reembolsan {amount} a la tarjeta por Stripe ahora.',
       voidReason: 'Motivo',
       voidWholeVisit: 'Anular también los pagos hechos con este en {numbers} (pagados juntos)',
       voidSubmit: 'Anular pago',
@@ -4414,6 +4422,9 @@ export const es: Dictionary = {
         payment_not_voidable: 'Esta línea no se puede anular.',
         payment_imported: 'Este pago vino de Lightspeed: anúlelo allá y vuelva a importar.',
         payment_online_refund_in_stripe: 'Este pago se hizo en línea: reembólselo en Stripe.',
+        payment_reader_needs_refund: 'Este pago se cobró en el lector de tarjetas y no se pudo reembolsar la tarjeta. No se cambió nada.',
+        card_refund_failed: 'Stripe no reembolsó la tarjeta, así que este pago no se anuló. Revise el cargo en Stripe e intente de nuevo.',
+        refunded_not_voided: 'La tarjeta SÍ se reembolsó, pero el pago no se pudo anular. Presione Anular otra vez para terminar: la tarjeta no se reembolsará dos veces.',
         payment_already_voided: 'Este pago ya está anulado.',
         layaway_not_active: 'No se puede anular un pago de un apartado cancelado.',
         layaway_reopen_consignment: 'Una pieza en consignación de este apartado ya se le debe a su consignador: haga una devolución.',

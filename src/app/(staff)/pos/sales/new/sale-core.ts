@@ -10,6 +10,9 @@ import { saleCreateSchema, taxExemptionOf, type SaleCreateInput, type SaleItemIn
 import { logAudit } from '@/lib/audit'
 import { posErrorKey, saleCreate, type SaleLineInput } from '@/lib/pos/money'
 import { requireOpenRegister } from '@/lib/pos/registers-server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { isStoreCreditEnabled, redeemOnSale } from '@/lib/store-credit/events'
+import { moneyCents } from '@/lib/pos/cash-change'
 
 /**
  * The New sale counter's shared steps, used by Charge (actions.ts — cash and
@@ -146,4 +149,89 @@ export async function createRetailSale(
     },
   })
   return { ok: true, sale: r.data }
+}
+
+// ── Store credit as a tender at the counter (Eddy, 2026-12-14) ─────────────
+//
+// New sale completes the sale at once, and store credit could only be spent
+// on an OPEN sale's page — so it could not be spent at the counter at all.
+// The Charge popup now offers it: the credit is spent FIRST, through the same
+// store_credit_redeem_on_sale function as the sale page (rule 19: the ledger
+// debit, the payment row and the sale's paid total in one transaction), and
+// the other tender pays what it leaves.
+
+/** The store credit the clerk chose to use (form field store_credit); 0 = none. */
+export function readStoreCredit(fd: FormData): { ok: true; amount: number } | { ok: false; error: string } {
+  const text = String(fd.get('store_credit') ?? '').trim()
+  if (text === '') return { ok: true, amount: 0 }
+  const cents = moneyCents(text)
+  if (!Number.isFinite(cents) || cents < 0) return { ok: false, error: 'store_credit_invalid_amount' }
+  return { ok: true, amount: cents / 100 }
+}
+
+/**
+ * BEFORE the sale is written: store credit is on, the sale has a customer and
+ * that customer has the balance. Null = fine (or no credit asked). The
+ * database function checks again under a row lock.
+ */
+export async function checkStoreCredit(
+  c: CounterContext,
+  customerId: string | null,
+  amount: number,
+): Promise<string | null> {
+  if (amount <= 0) return null
+  if (!customerId) return 'store_credit_no_customer'
+  const admin = createAdminClient()
+  if (!(await isStoreCreditEnabled(admin, c.tenantId))) return 'store_credit_disabled'
+  const { data, error } = await admin
+    .from('customers')
+    .select('store_credit_balance')
+    .eq('id', customerId)
+    .eq('tenant_id', c.tenantId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (error || !data) return 'store_credit_failed'
+  if (Math.round(amount * 100) > Math.round(Number(data.store_credit_balance ?? 0) * 100)) {
+    return 'store_credit_insufficient_balance'
+  }
+  return null
+}
+
+/**
+ * AFTER the sale is written: spend the credit on it, never more than its
+ * total. Answers what was applied; the other tender pays the rest.
+ */
+export async function applyStoreCredit(
+  c: CounterContext,
+  sale: CreatedSale,
+  customerId: string | null,
+  amount: number,
+): Promise<{ ok: true; applied: number } | { ok: false; error: string }> {
+  const cents = Math.min(Math.round(amount * 100), Math.round(sale.total * 100))
+  if (cents <= 0) return { ok: true, applied: 0 }
+  const applied = cents / 100
+  const r = await redeemOnSale({
+    admin: createAdminClient(),
+    tenantId: c.tenantId,
+    saleId: sale.saleId,
+    amount: applied,
+    performedBy: c.userId,
+  })
+  if (!r.ok) return { ok: false, error: r.error }
+  await logAudit({
+    tenantId: c.tenantId,
+    userId: c.userId,
+    action: 'store_credit_redeem',
+    tableName: 'sale_payments',
+    recordId: r.salePaymentId,
+    changes: {
+      sale_id: sale.saleId,
+      customer_id: customerId,
+      amount: applied,
+      store_credit_event_id: r.eventId,
+      balance_after: r.newBalance,
+      at: 'charge',
+    },
+  })
+  return { ok: true, applied }
 }

@@ -38,7 +38,7 @@ import {
   tenantStripeReady,
   tenantStripeTestMode,
 } from '@/lib/stripe/terminal'
-import { counterContext, createRetailSale, parseRetail } from './sale-core'
+import { applyStoreCredit, checkStoreCredit, counterContext, createRetailSale, parseRetail, readStoreCredit } from './sale-core'
 
 export type StartReaderResult =
   | { ok: true; paymentId: string; saleId: string; saleNumber: string | null; total: number }
@@ -63,6 +63,12 @@ export async function startReaderChargeAction(formData: FormData): Promise<Start
     if (!shape.ok) return { ok: false, error: shape.error }
   }
 
+  // Store credit chosen in the Charge popup: checked before the sale is written.
+  const credit = readStoreCredit(formData)
+  if (!credit.ok) return { ok: false, error: credit.error }
+  const creditRefused = await checkStoreCredit(c, parsed.v.customer_id ?? null, credit.amount)
+  if (creditRefused) return { ok: false, error: creditRefused }
+
   // Can this shop take a reader charge at all? Check before writing a sale.
   const reader = await loadShopReader(c.tenantId)
   if (!reader) return { ok: false, error: 'readerNotPaired' }
@@ -79,11 +85,20 @@ export async function startReaderChargeAction(formData: FormData): Promise<Start
     return { ok: false, error: 'readerNothingToCharge', saleId: sale.saleId }
   }
 
+  // Store credit first: it is a tender already paid, so a card that then
+  // fails leaves the sale open (like a split), never withdrawn.
+  let chargeAmount = sale.total
+  if (credit.amount > 0) {
+    const spent = await applyStoreCredit(c, sale, parsed.v.customer_id ?? null, credit.amount)
+    if (!spent.ok) return { ok: false, error: spent.error, saleId: sale.saleId }
+    chargeAmount = Math.round((sale.total - spent.applied) * 100) / 100
+    if (chargeAmount <= 0) return { ok: false, error: 'readerNothingToCharge', saleId: sale.saleId }
+  }
+
   // The other tenders, booked in one transaction; the reader charges what
   // they leave, exactly.
-  let chargeAmount = sale.total
   if (split) {
-    const planned = planTenders(split, sale.total)
+    const planned = planTenders(split, chargeAmount)
     if (!planned.ok) return { ok: false, error: planned.error, saleId: sale.saleId }
     if (planned.plan.remaining <= 0) return { ok: false, error: 'readerNothingToCharge', saleId: sale.saleId }
     const booked = await saleAddTenders({ tenantId: c.tenantId, userId: c.userId, saleId: sale.saleId, lines: planned.plan.lines })

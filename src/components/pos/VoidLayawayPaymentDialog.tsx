@@ -56,6 +56,11 @@ export function VoidLayawayPaymentDialog({
         {new Date(payment.occurred_at).toLocaleString()}
       </p>
       <p className="mb-3 text-sm text-muted">{tl.voidHelp}</p>
+      {payment.reader ? (
+        <p className="mb-3 rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-foreground">
+          {tl.voidReaderRefund.replace('{amount}', formatMoney(payment.amount))}
+        </p>
+      ) : null}
       {reopens ? (
         <p className="mb-3 rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-foreground">{tl.voidReopens}</p>
       ) : null}

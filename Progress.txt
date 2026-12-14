@@ -68,12 +68,18 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 108 (2026-12-10 -> 2026-12-14 ~), items 947-961.
+  Last session:   Session 108 (2026-12-10 -> 2026-12-14 ~), items 947-962.
   LATEST (2026-12-14, fourth save): the GUIDE REVIEW IS DONE and committed
     (item 960): eight reviewers checked all 33 guides against the code and
     fixed about 60 mistakes in 28 guides. Program bugs they found: the
     clear ones are fixed (item 961); the rest wait for Eddy - the list is
     in PENDING > KNOWN ISSUES "FOUND BY THE GUIDE REVIEW". All pushed.
+    THEN (item 962, Eddy: "fix the first 5 issues"): the first five of
+    that list are FIXED and pushed - layaway cash cancel in one function
+    (0238), card-reader layaway payment voidable with a Stripe refund
+    (0239), store credit as a tender on New sale, the repair board's
+    weigh-in / one-timer checks, approval the only way out of Awaiting
+    approval. patches/0238-0239 APPLIED.
     Earlier in 108, all pushed: repairs - deposit at drop-off, Request
     approval sends the quote, Profit / loss by permission (953-955;
     patches/0236-0237 APPLIED); "Live sale: layaway OK" (957); assistant
@@ -2212,14 +2218,52 @@ sessions are there.)
        Verified: 181 test files / 2,074 tests, typecheck, eslint. NOT
        pressed in a browser.
 
+  962. THE FIRST FIVE REVIEW FINDINGS FIXED (patches/0238-0239 APPLIED)
+       Eddy: "fix the first 5 issues".
+       1. [BUG] Layaway cancel with a cash refund was four separate writes
+          with no error checks: now layaway_cancel_refund() (0238), one
+          transaction; cancelLayawayAction calls it. Dry-run on a real
+          layaway inside a rolled-back transaction: refund row, layaway
+          cancelled, sale voided + locked, pieces back, second cancel
+          refused.
+       2. A card-READER layaway payment can be voided (0239):
+          layaway_payment_void(..., p_card_refund, p_check_only) - online
+          (session) still refused; reader needs the refund id. The action
+          checks first, refunds through Stripe (refundCardPayment, key
+          layaway-void:<id>), then voids, one payment at a time. Errors
+          card_refund_failed / refunded_not_voided. Page: online = session
+          only; dialog says the card will be refunded. DB dry-run OK; the
+          Stripe refund itself was NOT exercised (it would refund a real
+          card).
+       3. Store credit could not be spent on New sale at all (the sale
+          completes at once; the box only worked on an open sale). Charge
+          popup: "Store credit to use" (SaleChargeDialog), balance read by
+          saleStoreCreditAction when the popup opens; server
+          readStoreCredit / checkStoreCredit / applyStoreCredit
+          (sale-core.ts) in createSaleAction and startReaderChargeAction -
+          credit first, the tender pays the rest. Browser check "POS charge
+          popup store credit" (read-only) clean; no sale was charged.
+       4. Repair board drag: refuses In progress before every item is
+          weighed in (receipt_required) and stops the tech's other timer.
+          (The reviewer's "no ready text on drag" was wrong: it is sent.)
+       5. Awaiting approval: Start work refuses (approval_required, button
+          gone); Assign technician keeps the status and only notes the
+          tech - Approve then sends it on.
+       Guides (pos-new-sale, customers, layaway-cancel-void-return,
+       lightspeed-import, repair-ticket-workflow), What's new, CLAUDE.md
+       rules 19 / 35 / 47. Verified: 181 files / 2,074 tests, typecheck,
+       eslint, browser checks of the Charge popup, layaway and repair pages.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    FIRST OF ALL - go through KNOWN ISSUES "FOUND BY THE GUIDE REVIEW" with
-    Eddy (start with the layaway cash cancel and the reader layaway
-    payment). Eddy prints ONE price tag on the DYMO and
+    FIRST OF ALL - Eddy tries live: store credit on a New sale (a customer
+    with credit; the Charge popup's box), and - when one comes up - a void
+    of a card-reader layaway payment (the card must be refunded in Stripe;
+    NOT exercised yet). Then the rest of KNOWN ISSUES "FOUND BY THE GUIDE
+    REVIEW". Eddy prints ONE price tag on the DYMO and
     says if the number size / bar height is right (Settings > Tags >
     "Number size (pt)"; not printed on a real tag yet).
     SESSION 109 FIRST - ask Eddy how the assistant did; open Admin >
@@ -2819,31 +2863,13 @@ PENDING — NEXT UP
 
   KNOWN ISSUES TO REVISIT:
     FOUND BY THE GUIDE REVIEW (2026-12-14) - NOT fixed, Eddy decides / next
-    work, most serious first:
-    - Layaway cancel with a CASH refund (cancelLayawayAction,
-      pos/layaways/[id]/actions.ts ~355-410) is four separate writes with no
-      error checks; a failure part way leaves a cancelled layaway with no
-      refund row / sale not voided. The credit and move cancels are single
-      database functions - give this one the same.
-    - A card-READER layaway payment cannot be voided at all: it carries a
-      PaymentIntent, so the page hides Void and the database refuses it as
-      "online" (patches/0205:103). A wrong amount can only be refunded in
-      Stripe, nothing reversed on the layaway. Decide: allow the void (with
-      a Stripe refund) or keep.
-    - Store credit may not be spendable on a New sale: the sale completes at
-      once and "Apply store credit" only works on an OPEN sale
-      (PosStoreCreditBlock.tsx:56). VERIFY first.
+    work (the first five were fixed the same day, item 962):
     - A return refunded by Card alone on a reader sale whose charge Stripe
       already fully refunded is recorded as a refund made outside Sol Pawn
       with no warning (returns/new/actions.ts:214).
     - Buy hold's last day: editing treats it as over (hold_until > today,
       inventory/[id]/actions.ts:163), deleting as still held (>= today,
       lib/deletes/rules.ts:91). Pick one.
-    - Repair board drag Assigned -> In progress skips the weigh-in check and
-      does not stop the tech's other timer; drag to Ready sends no ready
-      text (repair/board/actions.ts:116-168).
-    - Awaiting approval: Assign technician / Start work move the job on
-      without recording the customer's approval ([id]/actions.ts).
     - A repair technician's ticket list is always only their own; "Clear"
       does nothing (repair/page.tsx:66-70).
     - The repair ticket PAGE checks no permission, only the module.

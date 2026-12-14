@@ -13257,6 +13257,17 @@ export type Database = {
         }
         Returns: Json
       }
+      layaway_cancel_refund: {
+        Args: {
+          p_fee: number
+          p_layaway_id: string
+          p_reason: string
+          p_restock: boolean
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       layaway_cancel_to_credit: {
         Args: {
           p_fee: number
@@ -13334,6 +13345,8 @@ export type Database = {
       }
       layaway_payment_void: {
         Args: {
+          p_card_refund?: string
+          p_check_only?: boolean
           p_payment_id: string
           p_reason: string
           p_tenant_id: string

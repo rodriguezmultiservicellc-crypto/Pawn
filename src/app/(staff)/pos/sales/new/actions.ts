@@ -22,7 +22,10 @@ import { setNewLayawayEnvelope } from '@/lib/envelope/save'
 import { customerAlertGate, markOverrideUsed } from '@/lib/customers/alerts-server'
 import {
   counterContext,
+  applyStoreCredit,
+  checkStoreCredit,
   createRetailSale,
+  readStoreCredit,
   parseRetail,
   readItems,
   toLines,
@@ -98,6 +101,13 @@ export async function createSaleAction(
     tender = { kind: 'split', raw }
   }
 
+  // Store credit chosen in the Charge popup: checked BEFORE the sale is
+  // written (on, a customer, enough balance).
+  const credit = readStoreCredit(formData)
+  if (!credit.ok) return { error: credit.error }
+  const creditRefused = await checkStoreCredit(c, parsed.v.customer_id ?? null, credit.amount)
+  if (creditRefused) return { error: creditRefused }
+
   // One database transaction (0076 sale_create): totals in cents, every
   // linked piece row-locked and still available — two registers cannot sell
   // the same item (REVIEW-2026-11-11 finding 13).
@@ -105,13 +115,28 @@ export async function createSaleAction(
   if (!created.ok) return { error: created.error }
   const sale = created.sale
 
-  const settled = await settleAtCounter(c, sale.saleId, sale.total, tender)
+  // The credit is spent first; the tender pays what it leaves. If the credit
+  // could not be spent the sale stays open and the clerk lands on its page.
+  let due = sale.total
+  let creditSpent = 0
+  if (credit.amount > 0) {
+    const spent = await applyStoreCredit(c, sale, parsed.v.customer_id ?? null, credit.amount)
+    if (!spent.ok) {
+      revalidatePath('/pos/sales')
+      return { redirectTo: `/pos/sales/${sale.saleId}` }
+    }
+    creditSpent = spent.applied
+    due = Math.round((sale.total - spent.applied) * 100) / 100
+  }
+
+  const settled = await settleAtCounter(c, sale.saleId, due, tender)
 
   revalidatePath('/sessions')
   revalidatePath('/pos/sales')
   // Done at the counter → ready for the next customer. A step that refused
   // leaves the sale open; the clerk finishes it on the sale page.
-  if (settled) return { completed: { ...sale, tender: tender.kind, change: settled.change } }
+  // With store credit in it the banner says "paid", not "paid in cash".
+  if (settled) return { completed: { ...sale, tender: creditSpent > 0 ? 'split' : tender.kind, change: settled.change } }
   return { redirectTo: `/pos/sales/${sale.saleId}` }
 }
 
@@ -283,7 +308,8 @@ async function layawayTermsLabel(
 }
 
 /**
- * Charge: record the tender for the full total and complete the sale,
+ * Charge: record the tender for `total` — what is left to pay after any
+ * store credit — and complete the sale,
  * through the same database functions the sale page uses (row locks, cents,
  * idempotent complete).
  *   cash  sale_add_payment

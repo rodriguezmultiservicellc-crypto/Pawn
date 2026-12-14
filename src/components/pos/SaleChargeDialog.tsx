@@ -36,22 +36,32 @@ export type SaleChargeChoice =
  * layaway. Nothing is booked in this dialog: it hands the choice back to
  * the cart, which sends it as before (cash / card / split tenders, the
  * server plans them again with planTenders).
+ *
+ * Store credit (Eddy, 2026-12-14): when the customer has some, the popup
+ * offers to use it first. Everything below then works on what is LEFT to pay;
+ * the credit used is handed back with the choice, and the server spends it
+ * before the other tender.
  */
 export function SaleChargeDialog({
   total,
   busy,
   paymentTypes,
   readerAvailable,
+  storeCreditBalance = 0,
   onCancel,
   onChoose,
 }: {
+  /** The sale's total. */
   total: number
+  /** The picked customer's store credit (0 = none, or off for the shop). */
+  storeCreditBalance?: number
   busy?: boolean
   paymentTypes: PaymentType[]
   /** A paired reader the sale can be charged on (split: "rest on the reader"). */
   readerAvailable: boolean
   onCancel: () => void
-  onChoose: (choice: SaleChargeChoice) => void
+  /** storeCredit = the credit to spend first (0 = none). */
+  onChoose: (choice: SaleChargeChoice, storeCredit: number) => void
 }) {
   const { t } = useI18n()
   const ts = t.pos.sale
@@ -68,7 +78,18 @@ export function SaleChargeDialog({
   const [splitRows, setSplitRows] = useState<TenderRow[]>([])
   const [splitReader, setSplitReader] = useState(false)
 
-  const totalCents = Math.round(total * 100)
+  // Store credit used first; `totalCents` below is what is left to pay.
+  const [creditText, setCreditText] = useState('')
+  const saleCents = Math.round(total * 100)
+  const maxCreditCents = Math.max(0, Math.min(saleCents, Math.round(storeCreditBalance * 100)))
+  const typedCredit = creditText.trim() === '' ? 0 : moneyCents(creditText)
+  const creditOk = Number.isFinite(typedCredit) && typedCredit >= 0 && typedCredit <= maxCreditCents
+  const creditCents = creditOk ? typedCredit : 0
+  const credit = creditCents / 100
+  const totalCents = saleCents - creditCents
+  const due = totalCents / 100
+  /** The credit covers the whole sale: no other payment to choose. */
+  const allCredit = creditCents > 0 && totalCents === 0
   const isCash = method === 'cash'
   // A shop payment type built on card keeps the card machine's slip; plain
   // Card goes on to the card dialog (reader or machine).
@@ -76,23 +97,29 @@ export function SaleChargeDialog({
   const typeCard = method === 'card' && !!payType
   const asksRef = method === 'check' || payType?.askReference === true
   const blocked =
-    (isCash && !cashReceivedOk(received, totalCents)) || (typeCard && !slipComplete(slip))
-  const splitBlocked = !tendersReady(total, splitRows, splitReader)
+    !creditOk || (!allCredit && ((isCash && !cashReceivedOk(received, totalCents)) || (typeCard && !slipComplete(slip))))
+  const splitBlocked = !creditOk || !tendersReady(due, splitRows, splitReader)
 
   function submitOne() {
     if (blocked || busy) return
-    if (plainCard) return onChoose({ kind: 'card' })
+    // Paid in full with store credit: nothing else to take.
+    if (allCredit) return onChoose({ kind: 'cash' }, credit)
+    if (plainCard) return onChoose({ kind: 'card' }, credit)
     if (isCash) {
       const c = moneyCents(received)
       // Exact cash, or what was handed over (the server books the total and
       // hands back the change — planTenders).
-      if (!Number.isFinite(c) || c === totalCents) return onChoose({ kind: 'cash' })
-      return onChoose({
-        kind: 'tenders',
-        json: JSON.stringify([{ method: 'cash', amount: (c / 100).toFixed(2), type_id: null, reference: null }]),
-      })
+      if (!Number.isFinite(c) || c === totalCents) return onChoose({ kind: 'cash' }, credit)
+      return onChoose(
+        {
+          kind: 'tenders',
+          json: JSON.stringify([{ method: 'cash', amount: (c / 100).toFixed(2), type_id: null, reference: null }]),
+        },
+        credit,
+      )
     }
-    onChoose({
+    onChoose(
+      {
       kind: 'tenders',
       json: JSON.stringify([
         {
@@ -103,21 +130,54 @@ export function SaleChargeDialog({
           ...(method === 'card' ? { last4: slip.last4, brand: slip.brand, auth_code: slip.auth_code || null } : {}),
         },
       ]),
-    })
+      },
+      credit,
+    )
   }
 
   function submitSplit() {
     if (splitBlocked || busy) return
-    const plan = splitRows.length ? tenderPlan(total, splitRows) : null
-    const rest = plan ? (plan.ok ? plan.remaining : 0) : total
-    if (splitReader && rest > 0) return onChoose({ kind: 'tenders_then_reader', json: tendersJson(splitRows), rest })
-    onChoose({ kind: 'tenders', json: tendersJson(splitRows) })
+    const plan = splitRows.length ? tenderPlan(due, splitRows) : null
+    const rest = plan ? (plan.ok ? plan.remaining : 0) : due
+    if (splitReader && rest > 0) return onChoose({ kind: 'tenders_then_reader', json: tendersJson(splitRows), rest }, credit)
+    onChoose({ kind: 'tenders', json: tendersJson(splitRows) }, credit)
   }
 
   const totalBox = (
-    <div className="flex items-center justify-between rounded-xl border border-border bg-background/50 px-4 py-2 text-sm">
-      <span className="text-muted">{ts.totalDue}</span>
-      <span className="font-mono text-base font-bold text-foreground">{money(totalCents)}</span>
+    <div className="space-y-2">
+      {maxCreditCents > 0 ? (
+        <div className="rounded-xl border border-border bg-card px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="font-medium text-foreground">
+              {ts.storeCreditAvailable.replace('{amount}', money(Math.round(storeCreditBalance * 100)))}
+            </span>
+            <button
+              type="button"
+              onClick={() => setCreditText((maxCreditCents / 100).toFixed(2))}
+              className="font-semibold text-blue hover:underline"
+            >
+              {ts.storeCreditUseMax.replace('{amount}', money(maxCreditCents))}
+            </button>
+          </div>
+          <label className="mt-2 block space-y-1">
+            <span className="text-sm font-medium text-foreground">{ts.storeCreditUse}</span>
+            <input
+              inputMode="decimal"
+              value={creditText}
+              placeholder="0.00"
+              onChange={(e) => setCreditText(e.target.value)}
+              className={inputCls}
+            />
+          </label>
+          {!creditOk ? (
+            <p className="mt-1 text-xs text-danger">{ts.storeCreditTooMuch.replace('{amount}', money(maxCreditCents))}</p>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="flex items-center justify-between rounded-xl border border-border bg-background/50 px-4 py-2 text-sm">
+        <span className="text-muted">{creditCents > 0 ? ts.storeCreditLeftToPay : ts.totalDue}</span>
+        <span className="font-mono text-base font-bold text-foreground">{money(totalCents)}</span>
+      </div>
     </div>
   )
 
@@ -132,8 +192,8 @@ export function SaleChargeDialog({
   )
 
   return (
-    <Modal title={ts.charge.replace('{amount}', money(totalCents))} onClose={onCancel}>
-      <div role="radiogroup" aria-label={t.tenders.mode} className="mb-4 inline-flex overflow-hidden rounded-md border border-foreground">
+    <Modal title={ts.charge.replace('{amount}', money(saleCents))} onClose={onCancel}>
+      <div role="radiogroup" aria-label={t.tenders.mode} className={`mb-4 overflow-hidden rounded-md border border-foreground ${allCredit ? 'hidden' : 'inline-flex'}`}>
         {([false, true] as const).map((m) => (
           <button
             key={String(m)}
@@ -150,7 +210,28 @@ export function SaleChargeDialog({
         ))}
       </div>
 
-      {split ? (
+      {allCredit ? (
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            submitOne()
+          }}
+        >
+          {totalBox}
+          <Footer>
+            {cancelBtn}
+            <button
+              type="submit"
+              disabled={busy || blocked}
+              className="inline-flex items-center gap-1 rounded-md bg-gold px-4 py-2 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50"
+            >
+              <CashRegister size={14} weight="bold" />
+              {busy ? tp.submitting : ts.storeCreditPayAll.replace('{amount}', money(creditCents))}
+            </button>
+          </Footer>
+        </form>
+      ) : split ? (
         <form
           className="space-y-4"
           onSubmit={(e) => {
@@ -160,7 +241,7 @@ export function SaleChargeDialog({
         >
           {totalBox}
           <TenderSplitPanel
-            due={total}
+            due={due}
             types={paymentTypes}
             rows={splitRows}
             onChange={setSplitRows}

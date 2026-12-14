@@ -17,7 +17,7 @@ After a repair ticket is opened, it moves through steps until the customer picks
 - The chips filter the list: **In progress** (every open ticket, the default), **Overdue**, **Due soon**, **Ready**, **Picked up**, **Abandoned**, **Voided**, **All**. You can also filter by service and by promised date (**Past promised**, **Due in 7 days**).
 - The list shows the envelope number in large type, the technician (**Tech**), the **Balance** and the status.
 - A person whose role is repair technician sees only the tickets assigned to them on this list.
-- The **Work-order board** (managers) shows open tickets in columns by stage. Drag a card to another column to move it; a move that is not allowed is refused. Filter by technician with the picker at the top.
+- The **Work-order board** (managers) shows open tickets in columns by stage. Drag a card to another column to move it; a move that is not allowed is refused. A card cannot be dragged to **In progress** until the technician has weighed in every item, the same as Claim and Start, and starting a job this way stops that technician's timer on any other job. Filter by technician with the picker at the top.
 
 ## The statuses
 **Intake** → **Quoted** → **Awaiting approval** → **Assigned** → **In progress** → (**Needs parts**) → **In QA** → **Ready** → **Picked up**. A ticket can also end **Abandoned** or **Voided**. The bar under the ticket number shows the step, and the "Next step" band shows a sentence and the gold button for what to do now.
@@ -34,9 +34,9 @@ After a repair ticket is opened, it moves through steps until the customer picks
 If the customer approved at the counter when the ticket was opened, these steps were already done.
 
 ## Technician
-- The **Technicians** card shows who it is assigned to and each technician's time on the job. A manager presses **Change** to pick another technician (or none). Assigning a technician to a ticket that is awaiting approval moves it to **Assigned**.
+- The **Technicians** card shows who it is assigned to and each technician's time on the job. A manager presses **Change** to pick another technician (or none). You can pick the technician while the ticket is still awaiting approval: the ticket stays **Awaiting approval**, and when you press **Approve quote** it goes to that technician as **Assigned**.
 - The technician starts the job with **Claim & start** on the ticket (on My jobs the same step is the **Start** button). Before that, every item must be weighed in at the bench: if it was not, the weigh-in window opens first. Claiming starts their timer.
-- **Start work** puts a ticket that is awaiting approval or waiting for parts into **In progress** without the claim step.
+- **Start work** puts a ticket that is waiting for parts back into **In progress**. It is not offered while the ticket is awaiting approval: only **Approve quote** moves that ticket on, so the customer's yes is always on record.
 
 ## While the work is going on
 - **Needs parts**: the job is waiting on parts; the timer stops. When they arrive press **Parts received** and work resumes.

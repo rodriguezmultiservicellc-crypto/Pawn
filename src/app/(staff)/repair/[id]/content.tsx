@@ -277,7 +277,7 @@ const BAND: Partial<Record<RepairStatus, { gold: ActKey; rest: ActKey[] }>> = {
   quoted: { gold: 'requestApproval', rest: ['editQuote'] },
   awaiting_approval: {
     gold: 'approveQuote',
-    rest: ['editQuote', 'collectDeposit', 'startWork'],
+    rest: ['editQuote', 'collectDeposit'],
   },
   assigned: { gold: 'claim', rest: ['editQuote', 'collectDeposit'] },
   in_progress: { gold: 'sendToQa', rest: ['needsParts', 'markComplete', 'editQuote'] },
@@ -411,8 +411,8 @@ export default function RepairTicketDetail({
   // Legacy "start work" path (operator-driven, no claim flow). Still
   // available from awaiting_approval and needs_parts so a manager who
   // skips the assignment step can keep tickets moving.
-  const canStart =
-    status === 'awaiting_approval' || status === 'needs_parts'
+  // Not while awaiting approval: only Approve moves that ticket on (rule 35).
+  const canStart = status === 'needs_parts'
   // New tech-side actions (Phase 0023):
   //   claim:        assigned → in_progress  (auto-opens timer)
   //   sendToQa:     in_progress → tech_qa  (auto-stops timer)
@@ -1477,6 +1477,8 @@ function readableError(
       return t.repair.errors.notAuthorized
     case 'receipt_required':
       return t.repair.myJobs.confirmFirst
+    case 'approval_required':
+      return t.repair.errors.approvalRequired
     default:
       return err
   }

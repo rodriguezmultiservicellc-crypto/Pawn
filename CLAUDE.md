@@ -243,7 +243,14 @@ Never kill node processes by image name — always by PID.
       ledger debit, the `sale_payments` row and the `sales.paid_total` bump
       in one transaction; `'store_credit'` is deliberately excluded from
       `paymentMethodSchema` so the generic add-payment path can't record a
-      tender nobody was charged for. Reversals are compensating rows, never
+      tender nobody was charged for. **At the counter** (Eddy, 2026-12-14: New
+      sale completes at once, so credit could not be spent there): the Charge
+      popup's "Store credit to use" → `readStoreCredit` / `checkStoreCredit`
+      (before the sale is written) / `applyStoreCredit` (after) in
+      `pos/sales/new/sale-core.ts`, the SAME `redeemOnSale` function; the
+      credit is spent first and the tender — cash, card, split or the reader —
+      pays what it leaves. A reader card that then fails leaves the sale OPEN
+      (credit on it), never withdrawn. Reversals are compensating rows, never
       edits. Nothing expires credit automatically — unclaimed balances are
       a liability and several states treat them as unclaimed property.
     - **Consignment** (patches/0054-0055). `consignment_payables` is written
@@ -800,7 +807,13 @@ Never kill node processes by image name — always by PID.
       (`src/lib/repair/quote.ts`): "Approve" on the ticket (after the call)
       and New repair's "quoted and approved at drop-off" (every item priced;
       Eddy, 2026-11-27). It goes to `assigned` when a technician is on it,
-      else `in_progress`.
+      else `in_progress`. NOTHING else moves a ticket out of
+      `awaiting_approval` (2026-12-14): Start work refuses it
+      (`approval_required`), and assigning a technician then only notes the
+      technician — the status stays until Approve.
+    - The work-order board's drag (`repair/board/actions.ts`) makes the same
+      checks as the buttons: no move to `in_progress` before every item is
+      weighed in, and the technician's timer on another ticket stops first.
     - The technician weighs every item in before any time goes on it
       (`received_*` on `repair_ticket_line_items`, patches/0132;
       `startTimerAction` / `claimTicketAction` refuse `receipt_required`) and
@@ -1154,8 +1167,19 @@ Never kill node processes by image name — always by PID.
     totals; `layaway_payment_group_void()` voids a whole "paid together"
     visit. Not mirrored in `sale_payments`: `loadDrawerCash` counts a negative
     cash layaway row as cash out on the day of the void (rule 24). Refused:
-    already voided, a reversal, imported (Lightspeed), online (refund in
-    Stripe), a CANCELLED layaway. **A paid-off layaway REOPENS** (patches/0205;
+    already voided, a reversal, imported (Lightspeed), online (a Checkout
+    session: refund in Stripe), a CANCELLED layaway.
+    **A payment taken on the card READER is voidable** (patches/0239; Eddy,
+    2026-12-14): it has a PaymentIntent and no session. `voidLayawayPaymentAction`
+    asks the database first (`p_check_only`: every refusal, nothing written),
+    refunds the card through Stripe (`refundCardPayment`, key
+    `layaway-void:<payment id>` — a second press never refunds twice), then
+    voids with the refund's id (`p_card_refund`); without it the function
+    refuses `payment_reader_needs_refund`. One payment at a time when a visit
+    holds a reader payment. Never refund the card before the check.
+    **The cash cancel is ONE function too** (`layaway_cancel_refund`,
+    patches/0238) — like the credit and move cancels; never write the cancel
+    from app code again. **A paid-off layaway REOPENS** (patches/0205;
     Eddy, 2026-12-07: the customer changed their mind): the void undoes
     `sale_complete()` in the same transaction — layaway active, sale open +
     unlocked + completed_at cleared, pieces sold → held, its market-data

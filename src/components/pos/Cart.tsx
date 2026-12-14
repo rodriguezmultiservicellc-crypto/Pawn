@@ -33,6 +33,7 @@ import {
 import { parseScan } from '@/lib/labels/scan'
 import { CartItemInfoDialog } from './CartItemInfoDialog'
 import { resolveScanAction } from '@/app/(staff)/scan-actions'
+import { saleStoreCreditAction } from '@/app/(staff)/pos/sales/new/history-actions'
 
 export type CartLineState = {
   inventory_item_id: string | null
@@ -97,6 +98,8 @@ export function Cart({
     card?: CardSlip,
     /** Split (patches/0196): the tenders, as tendersJson() writes them. */
     tendersJson?: string,
+    /** Store credit to spend first (the Charge popup); 0 / undefined = none. */
+    storeCredit?: number,
   ) => void
   onSaveAsLayaway: (
     customerId: string | null,
@@ -127,6 +130,8 @@ export function Cart({
     exempt: TaxExemption | null,
     /** Split: the tenders booked before the reader takes the rest. */
     tendersJson?: string,
+    /** Store credit to spend first; 0 / undefined = none. */
+    storeCredit?: number,
   ) => Promise<StartReaderResult>
   onReaderApproved?: (r: ReaderApproved) => void
   onOpenSale?: (saleId: string) => void
@@ -157,6 +162,11 @@ export function Cart({
   const [showNote, setShowNote] = useState(false)
   // Charge → the payment popup (Eddy, 2026-12-08: like the layaway's).
   const [chargeAsk, setChargeAsk] = useState(false)
+  // Store credit (Eddy, 2026-12-14): the picked customer's balance, read when
+  // the Charge popup opens, and what the clerk chose to use of it. The card
+  // dialogs that follow charge the total LESS that.
+  const [creditBalance, setCreditBalance] = useState(0)
+  const [creditUse, setCreditUse] = useState(0)
   // Charge → Card: the reader, or the card machine slip, before saving the sale.
   const [cardAsk, setCardAsk] = useState(false)
   // "Card reader" beside Save as layaway: the whole total straight to the
@@ -888,7 +898,18 @@ export function Cart({
           <button
             type="button"
             disabled={!canSubmit}
-            onClick={() => setChargeAsk(true)}
+            onClick={() => {
+              setCreditUse(0)
+              setCreditBalance(0)
+              setChargeAsk(true)
+              if (customerId) {
+                const asked = customerId
+                void saleStoreCreditAction(asked).then(
+                  (r) => setCreditBalance(r.balance),
+                  () => undefined,
+                )
+              }
+            }}
             className={`flex h-14 w-full items-center justify-center rounded-md bg-gold text-[17px] font-bold text-navy transition-colors hover:bg-gold-2 disabled:cursor-not-allowed disabled:opacity-45 ${FOCUS}`}
           >
             {ts.charge.replace('{amount}', fmtMoney(totals.total))}
@@ -898,7 +919,10 @@ export function Cart({
               <button
                 type="button"
                 disabled={!canSubmit || !(totals.total > 0)}
-                onClick={() => setReaderNow(true)}
+                onClick={() => {
+                  setCreditUse(0)
+                  setReaderNow(true)
+                }}
                 className={`${OUTLINE_BTN} w-full justify-center whitespace-nowrap px-2! text-foreground`}
               >
                 <CreditCard size={16} weight="bold" />
@@ -926,14 +950,16 @@ export function Cart({
           busy={busy}
           paymentTypes={paymentTypes}
           readerAvailable={!!reader && !!onStartReaderCharge}
+          storeCreditBalance={customerId ? creditBalance : 0}
           onCancel={() => setChargeAsk(false)}
-          onChoose={(c) => {
+          onChoose={(c, credit) => {
             setChargeAsk(false)
+            setCreditUse(credit)
             if (c.kind === 'card') setCardAsk(true)
             else if (c.kind === 'tenders_then_reader') setSplitOnReader({ amount: c.rest, json: c.json })
             else if (c.kind === 'tenders')
-              onSubmitSale(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, 'split', undefined, c.json)
-            else onSubmitSale(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, 'cash')
+              onSubmitSale(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, 'split', undefined, c.json, credit)
+            else onSubmitSale(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, 'cash', undefined, undefined, credit)
           }}
         />
       ) : null}
@@ -950,7 +976,7 @@ export function Cart({
           onRecord={() => undefined}
           onStartReader={() =>
             onStartReaderCharge
-              ? onStartReaderCharge(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, splitOnReader.json)
+              ? onStartReaderCharge(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, splitOnReader.json, creditUse)
               : Promise.resolve({ ok: false, error: 'readerNotPaired' } as const)
           }
           onReaderApproved={(r) => {
@@ -993,7 +1019,7 @@ export function Cart({
 
       {cardAsk ? (
         <CardChargeDialog
-          total={totals.total}
+          total={Math.round((totals.total - creditUse) * 100) / 100}
           busy={busy}
           reader={onStartReaderCharge ? reader : null}
           testMode={stripeTestMode}
@@ -1001,11 +1027,11 @@ export function Cart({
           onCancel={() => setCardAsk(false)}
           onRecord={(slip) => {
             setCardAsk(false)
-            onSubmitSale(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, 'card', slip)
+            onSubmitSale(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, 'card', slip, undefined, creditUse)
           }}
           onStartReader={() =>
             onStartReaderCharge
-              ? onStartReaderCharge(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit)
+              ? onStartReaderCharge(customerId, lines, taxRateForSubmit, discountForSubmit, notes, exemptForSubmit, undefined, creditUse)
               : Promise.resolve({ ok: false, error: 'readerNotPaired' } as const)
           }
           onReaderApproved={(r) => {

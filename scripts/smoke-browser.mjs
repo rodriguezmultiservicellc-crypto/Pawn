@@ -196,6 +196,10 @@ const ids = {
   // A store type (menu style step).
   storeType: (await admin.from('store_types').select('id').is('deleted_at', null).order('name').limit(1)).data?.[0]?.id ?? null,
   quote: await pickId('custom_quotes'),
+  // A customer with store credit (the Charge popup's store credit box).
+  creditCustomer: (
+    await admin.from('customers').select('id').eq('tenant_id', tenantId).is('deleted_at', null).gt('store_credit_balance', 5).order('store_credit_balance', { ascending: false }).limit(1)
+  ).data?.[0]?.id ?? null,
   receipt: await pickId('inventory_receipts'),
   vendor: await pickId('vendors'),
   // Layaways for the return-items steps (Eddy, 2026-12-09): an open one with
@@ -251,6 +255,26 @@ const ROUTES = [
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-charge-popup-cash.png') })
     await dialog.getByRole('radio', { name: T('Split payment') }).click()
     await page.screenshot({ path: resolve(OUT_DIR, 'pos-charge-popup-split.png') })
+    await dialog.getByRole('button', { name: T('Cancel') }).click()
+  }],
+  // Store credit in the Charge popup (Eddy, 2026-12-14). Read-only: nothing is
+  // charged — it opens the popup for a customer with credit, uses it, cancels.
+  ['POS charge popup store credit', ids.creditCustomer && `/pos/sales/new?customer=${ids.creditCustomer}`, async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const quick = page.getByRole('button', { name: /·\s*\$[1-9]/ }).first()
+    if ((await quick.count()) === 0) return
+    await quick.click()
+    await page.getByRole('button', { name: TP('Charge {amount}', { amount: '\\$' }) }).click()
+    const dialog = page.getByRole('dialog')
+    const box = dialog.getByLabel(T('Store credit to use'))
+    await box.waitFor({ timeout: 15000 })
+    await dialog.getByRole('button', { name: TP('Use {amount}', { amount: '\\$' }) }).click()
+    if (!(await box.inputValue())) fail('"Use" did not fill the store credit amount')
+    await dialog.getByText(T('Left to pay')).first().waitFor()
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: resolve(OUT_DIR, 'pos-charge-popup-store-credit.png') })
+    await box.fill('999999')
+    await dialog.getByText(TP('Use {amount} at most.', { amount: '\\$[0-9.,]+' })).waitFor()
     await dialog.getByRole('button', { name: T('Cancel') }).click()
   }],
   // New sale → Return: find the sale (Eddy, 2026-12-09). Read-only: search, close.

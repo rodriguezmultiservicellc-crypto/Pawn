@@ -114,7 +114,9 @@ export default async function LayawayDetailPage(props: {
       amount: Number(p.amount),
       reverses_payment_id: p.reverses_payment_id,
       legacy_ref: p.legacy_ref,
-      online: !!(p.stripe_session_id || p.stripe_payment_intent_id),
+      // Online = a Checkout session (refund it in Stripe). A card-reader
+      // payment has only a PaymentIntent and IS voidable (patches/0239).
+      online: !!p.stripe_session_id,
       moved: p.payment_method === 'layaway_credit',
     })),
     // A paid-off layaway too: the void reopens it (patches/0205).
@@ -145,6 +147,7 @@ export default async function LayawayDetailPage(props: {
     moved_layaway_id: p.moved_layaway_id,
     voided: voidStates.get(p.id)?.voided ?? false,
     voidable: voidStates.get(p.id)?.voidable ?? false,
+    reader: !p.stripe_session_id && !!p.stripe_payment_intent_id,
     reverses_occurred_at: p.reverses_payment_id ? occurredById.get(p.reverses_payment_id) ?? null : null,
     paid_with: (siblings ?? [])
       .filter((s) => s.payment_group_id === p.payment_group_id)
