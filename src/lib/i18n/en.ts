@@ -1480,6 +1480,7 @@ export const en = {
     piecesLink: '{n} pieces',
     onlineBadge: 'Online',
     onlineBadgeHelp: 'Showing on the online store now',
+    onlineFilterHelp: 'Show only the items that are on the online store now',
     itemPiecesTitle: 'All {n} pieces of this item',
     backToItems: 'Back to the list',
     addedColumn: 'Added',

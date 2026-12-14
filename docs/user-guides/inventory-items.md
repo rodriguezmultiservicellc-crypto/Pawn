@@ -24,7 +24,8 @@ The columns are **SKU**, **Legacy code** (the code from the old system), **Descr
 2. If you scan a tag (or type one exact code with no spaces) and it matches a record, the program opens that record directly — the item, or a pawn ticket or repair ticket with that code. Anything else is searched as words.
 3. Use the drop-downs to filter by **Status**, **Source**, **Category**, **Condition** and **Coating**. **Any coating (not solid)** shows every plated, filled, vermeil or PVD piece.
 4. Press **Needs tag** to see only Available or Held pieces whose tag was never printed.
-5. Press **Clear** to remove the search and every filter.
+5. Press **Online** to see only the items that are showing on the online store right now. Press it again to see everything. The button is there only when the store has at least one item online. It works with the search and the other filters, by item and by piece.
+6. Press **Clear** to remove the search and every filter.
 
 ## Add a new item
 1. Side menu: **Inventory** → **New item**.

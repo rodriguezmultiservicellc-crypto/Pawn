@@ -68,14 +68,15 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 109 (2026-12-14 17:45), items 963-969.
+  Last session:   Session 109 (2026-12-14 18:15), items 963-970.
   Context budget: high at save time (start fresh).
   Last worked on: New sale - a line's price is typed in the cart and the
     difference is booked as that line's discount; "Item discounts" in the
     cart's totals, on the receipts and on the sale page; the "+"
     new-customer popup asks an address only on New pawn. AFTER the save
     (items 968-969, pushed): minus signs on the sale page's discounts; an
-    "Online" badge on the inventory list.
+    "Online" badge on the inventory list, and an "Online" filter there
+    (item 970, patches/0240 APPLIED).
 
   ACTIVE FILE(S) (109):
     - src/lib/pos/price-edit.ts (+ .test.ts): priceEdit, chargedPrice,
@@ -104,10 +105,9 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
   OPEN ISSUES (109):
     1. Unit tests only, never seen live: the receipt's "Item discounts" row
        (thermal, letter, PDF) and the sale page's "Item discounts" box.
-    2. The inventory list's "Online" badge was NOT seen live: it reads
-       public_catalog_items with the clerk's own sign-in, as the item
-       page's "Online store" link already does. There is no "online only"
-       filter (not asked).
+    2. Plain `npx tsc --noEmit` now runs out of memory (2 GB): the
+       regenerated database.ts pushed it over. Use `npm run typecheck`
+       (6 GB heap; 2.5 GB used, ~50 s).
     3. Everything in OPEN ISSUES (108) below still stands.
 
   KEY DECISIONS (109):
@@ -1618,6 +1618,29 @@ sessions are there.)
        CLAUDE.md rule 62. Verified: 182 files / 2,099 tests, typecheck,
        eslint. NOT seen in a browser.
 
+  970. INVENTORY LIST: "ONLINE" FILTER (patches/0240 APPLIED). Eddy: "add
+       a filter to show only the online items". 0240: on_online_store(
+       inventory_items), a computed field = the piece is in
+       public_catalog_items; inventory_list_groups() gains p_online
+       (default FALSE; the old 10-argument signature dropped in the same
+       transaction, old calls still work through the default). Dry run in a
+       rolled-back transaction at Eddy's Jewelers: view 3,335 = function
+       3,335; 2,307 items, 2,285 online; every head of the online list in
+       the view. inventory/page.tsx: ?online=1 -> .eq('on_online_store',
+       true) per piece, p_online grouped; the button is offered only where
+       the store has something online; the per-piece list now throws on a
+       failed read instead of showing an empty list. content.tsx: "Online"
+       toggle beside Needs tag; Clear takes it off. database.ts
+       regenerated. Browser check (read-only, new smoke check "inventory
+       online filter"): 50 rows / 50 with the badge by item AND by piece;
+       "inventory by item" and "needs-tag filter" still clean. i18n
+       inventory.onlineFilterHelp; guide inventory-items.md; What's new
+       2026-12-14-inventory-online-badge; CLAUDE.md rule 62. Permission:
+       none new (a filter on a list the person already sees).
+       ALSO ANSWERED (no code): a second piece that is not on record is
+       sold with "Add anyway" on New sale (pos.out_of_stock, managers) -
+       a line not tied to inventory.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
@@ -1632,7 +1655,8 @@ PENDING — NEXT UP
     sale (save it as a layaway), Live sale, New repair ticket and a custom
     quote; on New pawn the popup must still ask the address. View
     inventory: a blue "Online" badge on the items that are on the online
-    store (item 969) - check one that is and one that is hidden.
+    store (item 969) - check one that is and one that is hidden; the
+    "Online" button above the list shows only those (item 970).
     FIRST OF ALL - Eddy tries live: store credit on a New sale (a customer
     with credit; the Charge popup's box), and - when one comes up - a void
     of a card-reader layaway payment (the card must be refunded in Stripe;

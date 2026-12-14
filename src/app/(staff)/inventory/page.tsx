@@ -34,6 +34,8 @@ type SearchParams = Promise<{
   condition?: string
   coating?: string
   tag?: string
+  /** '1' = only what the online store shows (patches/0240). */
+  online?: string
   page?: string
   /** '1' = one row per piece instead of one per item. */
   pieces?: string
@@ -58,6 +60,7 @@ export default async function InventoryPage(props: {
   const coatingFilter = (params.coating ?? '') as InventoryCoatingFilter
   // 'needed' = sellable stock that has never had a tag printed (patches/0074).
   const needsTag = params.tag === 'needed'
+  const onlineOnly = params.online === '1'
   const page = Math.max(1, Math.floor(Number(params.page)) || 1)
   const from = (page - 1) * INVENTORY_PAGE_SIZE
   // One row per ITEM (Eddy, 2026-12-10: "not one per piece") unless the clerk
@@ -86,6 +89,8 @@ export default async function InventoryPage(props: {
   if (needsTag) {
     query = query.is('tag_printed_at', null).in('status', ['available', 'held'])
   }
+  // on_online_store = the piece is in public_catalog_items (patches/0240).
+  if (onlineOnly) query = query.eq('on_online_store', true)
 
   // Every word must match somewhere (src/lib/inventory/search.ts).
   for (const filter of inventorySearchFilters(q)) query = query.or(filter)
@@ -104,6 +109,7 @@ export default async function InventoryPage(props: {
       p_condition: conditionFilter,
       p_coating: coatingFilter,
       p_needs_tag: needsTag,
+      p_online: onlineOnly,
       p_limit: INVENTORY_PAGE_SIZE,
       p_offset: from,
     })
@@ -123,9 +129,16 @@ export default async function InventoryPage(props: {
       pieces: new Map(heads.map((h) => [h.head_id, h.pieces])),
     }
   }
-  const [listed, tagTemplates] = await Promise.all([
-    everyPiece ? query.then((r) => ({ data: r.data ?? [], count: r.count ?? 0, pieces: null })) : loadGrouped(),
+  const [listed, tagTemplates, { data: anyOnline }] = await Promise.all([
+    everyPiece
+      ? query.then((r) => {
+          if (r.error) throw new Error(`inventory_list: ${r.error.message}`)
+          return { data: r.data ?? [], count: r.count ?? 0, pieces: null }
+        })
+      : loadGrouped(),
     loadTagTemplates(ctx.supabase, tenantId),
+    // The Online filter is offered only where the store has something online.
+    ctx.supabase.from('public_catalog_items').select('id').eq('tenant_id', tenantId).limit(1),
   ])
   const itemRows = listed.data
   const count = listed.count
@@ -246,6 +259,8 @@ export default async function InventoryPage(props: {
       conditionFilter={conditionFilter}
       coatingFilter={coatingFilter}
       needsTag={needsTag}
+      onlineOnly={onlineOnly}
+      showOnlineFilter={onlineOnly || (anyOnline ?? []).length > 0}
       tagChoices={templateChoices(tagTemplates, 'inventory')}
       canSeeDeleted={ctx.can('inventory.delete')}
     />

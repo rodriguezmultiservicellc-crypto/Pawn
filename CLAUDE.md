@@ -1832,6 +1832,11 @@ Never kill node processes by image name — always by PID.
     `public_catalog_items`, the online store's own allowlist — the list asks
     the view (a row per item: any available piece of it) and never repeats
     its rule in TS; the item page's "Online store" link asks it the same way.
+    The **Online** filter (`?online=1`, patches/0240) asks it too: the
+    per-piece list through the computed field `on_online_store`
+    (`.eq('on_online_store', true)`), the grouped list through
+    `inventory_list_groups(… p_online)`. Offered only where the store has
+    something online.
 
 63. **A sign-in is a row in `auth.sessions`; ending one = deleting it**
     (patches/0225; Eddy, 2026-12-10, modeled on Luna Azul's single device).
@@ -2661,6 +2666,7 @@ npm run dev:raw      # raw next dev :3060 (escape hatch)
 npm run build        # production build
 npm run start        # next start :3060
 npm run lint
+npm run typecheck    # tsc with a 6 GB heap — plain `npx tsc` runs out of memory
 npm run db:types     # safe wrapper — write→tmp→atomic rename
 npm run seed
 ```

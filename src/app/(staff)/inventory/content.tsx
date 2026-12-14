@@ -86,6 +86,8 @@ export default function InventoryContent({
   conditionFilter,
   coatingFilter,
   needsTag,
+  onlineOnly,
+  showOnlineFilter,
   tagChoices,
   canSeeDeleted = false,
   grouped,
@@ -107,6 +109,10 @@ export default function InventoryContent({
   conditionFilter: InventoryConditionFilter
   coatingFilter: InventoryCoatingFilter
   needsTag: boolean
+  /** Only what the online store shows (?online=1, patches/0240). */
+  onlineOnly: boolean
+  /** The store has something online, or the filter is on. */
+  showOnlineFilter: boolean
   tagChoices: TemplateChoice[]
   /** 'inventory.delete' (patches/0159, 0191). */
   canSeeDeleted?: boolean
@@ -176,7 +182,8 @@ export default function InventoryContent({
     !!categoryFilter ||
     !!conditionFilter ||
     !!coatingFilter ||
-    needsTag
+    needsTag ||
+    onlineOnly
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const firstRow = (page - 1) * pageSize + 1
@@ -367,6 +374,23 @@ export default function InventoryContent({
           {t.tags.needsTag}
         </button>
 
+        {showOnlineFilter ? (
+          <button
+            type="button"
+            aria-pressed={onlineOnly}
+            title={t.inventory.onlineFilterHelp}
+            onClick={() => pushParams({ online: onlineOnly ? null : '1' })}
+            className={`sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-sm ${
+              onlineOnly
+                ? 'border-gold bg-gold/10 font-semibold text-foreground'
+                : 'border-border bg-card text-foreground hover:bg-background'
+            }`}
+          >
+            <Storefront size={14} weight={onlineOnly ? 'fill' : 'regular'} />
+            {t.inventory.onlineBadge}
+          </button>
+        ) : null}
+
         {hasFilter ? (
           <button
             type="button"
@@ -380,6 +404,7 @@ export default function InventoryContent({
                 condition: null,
                 coating: null,
                 tag: null,
+                online: null,
               })
             }}
             className="sm:col-span-1 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-background hover:text-foreground"

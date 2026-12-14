@@ -4403,8 +4403,9 @@ export type Database = {
           weight_dwt: number | null
           weight_grams: number | null
           wholesale_price: number | null
+          on_online_store: boolean | null
         }
-        ComputedFields: never
+        ComputedFields: "on_online_store"
         Insert: {
           acquired_at?: string
           acquired_cost?: number | null
@@ -13162,6 +13163,7 @@ export type Database = {
           p_limit: number
           p_needs_tag: boolean
           p_offset: number
+          p_online?: boolean
           p_source: string
           p_status: string
           p_tenant: string
@@ -13605,6 +13607,15 @@ export type Database = {
           remarks: string
           version_id: string
         }[]
+      }
+      on_online_store: {
+        Args: {
+          i: Omit<
+            Database["public"]["Tables"]["inventory_items"]["Row"],
+            Database["public"]["Tables"]["inventory_items"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
       }
       one_device_applies: { Args: { p_user: string }; Returns: boolean }
       online_order_advance: {

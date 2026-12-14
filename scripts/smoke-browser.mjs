@@ -333,6 +333,30 @@ const ROUTES = [
     await page.waitForURL(/pieces=1/)
     if (await page.getByRole('button', { name: PIECES }).count()) fail('every-piece view still grouped')
   }],
+  // The Online filter (patches/0240): only rows the online store shows, by
+  // item and by piece. Read-only. Skipped where the store has nothing online
+  // (the button is not offered).
+  ['inventory online filter', '/inventory', async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const online = page.getByRole('button', { name: TX('Online') })
+    if (!(await online.count())) { console.log('   no Online button: nothing online at this store'); return }
+    await online.click()
+    await page.waitForURL(/online=1/)
+    const check = async (what) => {
+      await page.locator('tbody tr').first().waitFor({ timeout: 15000 })
+      const rows = await page.locator('tbody tr').count()
+      const badged = await page.locator('tbody tr', { has: page.getByText(TX('Online')) }).count()
+      console.log(`   ${what}: ${rows} rows, ${badged} with the Online badge`)
+      if (rows === 0) fail(`${what}: no rows`)
+      if (badged !== rows) fail(`${what}: ${rows - badged} rows without the badge`)
+    }
+    await check('by item')
+    await page.getByRole('button', { name: T('Every piece') }).click()
+    await page.waitForURL(/pieces=1/)
+    if (!/online=1/.test(page.url())) fail('the filter was lost on Every piece')
+    await check('every piece')
+    await page.screenshot({ path: resolve(OUT_DIR, 'inventory-online.png') })
+  }],
   // Layaway payment: the amount typed STAYS when the method changes (Eddy,
   // 2026-12-10, layaway 45). Read-only: the popup is closed, nothing recorded.
   ['layaway payment keeps amount', ids.openLayawayMulti && `/pos/layaways/${ids.openLayawayMulti}`, async (page) => {
