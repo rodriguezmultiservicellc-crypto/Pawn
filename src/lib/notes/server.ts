@@ -7,14 +7,15 @@ import { createAdminClient } from '@/lib/supabase/admin'
  * role, AFTER the caller checked the permission and the shop.
  */
 
-export type RecordKind = 'layaway' | 'loan' | 'sale' | 'repair'
-export const RECORD_KINDS: ReadonlyArray<RecordKind> = ['layaway', 'loan', 'sale', 'repair']
+export type RecordKind = 'layaway' | 'loan' | 'sale' | 'repair' | 'customer'
+export const RECORD_KINDS: ReadonlyArray<RecordKind> = ['layaway', 'loan', 'sale', 'repair', 'customer']
 
-const TABLE: Record<RecordKind, 'layaways' | 'loans' | 'sales' | 'repair_tickets'> = {
+const TABLE: Record<RecordKind, 'layaways' | 'loans' | 'sales' | 'repair_tickets' | 'customers'> = {
   layaway: 'layaways',
   loan: 'loans',
   sale: 'sales',
   repair: 'repair_tickets',
+  customer: 'customers',
 }
 
 export type RecordNote = {
@@ -26,14 +27,20 @@ export type RecordNote = {
 }
 
 /** The record's notes, newest first, without removed ones. */
-export async function loadRecordNotes(tenantId: string, kind: RecordKind, recordId: string): Promise<RecordNote[]> {
+export async function loadRecordNotes(
+  tenantId: string,
+  kind: RecordKind,
+  recordId: string,
+  /** Other records whose notes belong on this page too (customers merged into this one). */
+  alsoRecordIds: ReadonlyArray<string> = [],
+): Promise<RecordNote[]> {
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('record_notes')
     .select('id, body, created_at, created_by')
     .eq('tenant_id', tenantId)
     .eq('record_kind', kind)
-    .eq('record_id', recordId)
+    .in('record_id', [recordId, ...alsoRecordIds])
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
   if (error) {
@@ -69,6 +76,7 @@ export function recordPath(kind: RecordKind, recordId: string): string {
     loan: `/pawn/${recordId}`,
     sale: `/pos/sales/${recordId}`,
     repair: `/repair/${recordId}`,
+    customer: `/customers/${recordId}`,
   }
   return path[kind]
 }

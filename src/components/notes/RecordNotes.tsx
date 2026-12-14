@@ -13,6 +13,7 @@ export async function RecordNotes({
   recordId,
   userId,
   can,
+  alsoRecordIds,
 }: {
   tenantId: string
   kind: RecordKind
@@ -20,8 +21,10 @@ export async function RecordNotes({
   userId: string
   /** The viewer's permission check at this shop: pass ctx.can. */
   can: (key: PermissionKey) => boolean
+  /** Customers merged into this one: their notes show here too. */
+  alsoRecordIds?: ReadonlyArray<string>
 }) {
-  const notes = await loadRecordNotes(tenantId, kind, recordId)
+  const notes = await loadRecordNotes(tenantId, kind, recordId, alsoRecordIds)
   return (
     <RecordNotesPanel
       kind={kind}
