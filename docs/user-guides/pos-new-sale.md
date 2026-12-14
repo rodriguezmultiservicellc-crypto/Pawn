@@ -47,10 +47,12 @@ The price of an inventory piece or of a quick sale button's line can be typed ri
 
 A quick sale button set at $0.00 and a line added with **Add custom line** have no original price: what you type is the price, with no discount.
 
+In the totals at the bottom, **Subtotal** then shows the items at their original prices and a row **Item discounts** under it shows what the price changes took off. The row is only there when a price was lowered.
+
 A consigned piece still cannot be sold below the consignor's minimum price. Anyone who can ring a sale can change a price, the same as the discount below.
 
 ## Discount
-Next to **Discount**, press the "$" button for an amount or the "%" button for a percent of the subtotal, and type the number. The discount is taken off the whole sale, on top of any price you changed on an item, and can never be more than the subtotal.
+Next to **Discount**, press the "$" button for an amount or the "%" button for a percent of the subtotal, and type the number. The discount is taken off the whole sale, on top of any price you changed on an item, and can never be more than what is left after the item discounts. A percent is figured on that same amount (the subtotal less the item discounts).
 
 ## Tax and Tax exempt
 - The **Tax** field starts filled with your store's sales tax, the total of the tax lines set in **Settings** → **Sales tax**. Under it the program shows what that rate is made of (state, county, and so on). Rates come from the store's settings, never from this guide.

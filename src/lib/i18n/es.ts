@@ -4094,6 +4094,7 @@ export const es: Dictionary = {
       customerPicker: 'Selecciona un cliente',
       anonymous: 'Cliente anónimo',
       subtotal: 'Subtotal',
+      itemDiscounts: 'Descuentos por artículo',
       tax: 'Impuesto',
       taxRate: 'Tasa de impuesto',
       discount: 'Descuento',

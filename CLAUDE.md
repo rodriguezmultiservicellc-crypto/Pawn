@@ -302,7 +302,10 @@ Never kill node processes by image name — always by PID.
       through `withQuantity` (`src/lib/pos/price-edit.ts`, tested). Never
       lower `unit_price` itself for a discount: receipts and the sale page
       print the line's discount. Permission `pos.sell`, like the whole-sale
-      Discount box.
+      Discount box. The cart's totals show Subtotal BEFORE item discounts
+      and an "Item discounts" row (`itemDiscountTotal`) — display only:
+      every amount charged comes from `computeCartTotals`, whose subtotal
+      is after them, as the database and the receipt have it.
     - `p_tax_mode = 'exempt'` (patches/0097) is the "Tax exempt" switch on
       New sale: no tax, and the sale keeps `tax_exempt`, `tax_exempt_reason`
       (resale | organization | government | export | other — the list is

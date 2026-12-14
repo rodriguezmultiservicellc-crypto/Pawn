@@ -4101,6 +4101,7 @@ export const en = {
       customerPicker: 'Pick a customer',
       anonymous: 'Anonymous walk-in',
       subtotal: 'Subtotal',
+      itemDiscounts: 'Item discounts',
       tax: 'Tax',
       taxRate: 'Tax rate',
       discount: 'Discount',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { computeLineTotal } from './cart'
-import { chargedPrice, priceEdit, withQuantity } from './price-edit'
+import { chargedPrice, itemDiscountTotal, priceEdit, withQuantity } from './price-edit'
 
 describe('priceEdit (the Unit box of a line that came with a price)', () => {
   it('a lower price keeps the original price and books the difference as the discount', () => {
@@ -72,6 +72,24 @@ describe('chargedPrice', () => {
     expect(chargedPrice({ quantity: '1', unit_price: '180.00', line_discount: '20.00' })).toBe(160)
     expect(chargedPrice({ quantity: '2', unit_price: '10.00', line_discount: '16.00' })).toBe(2)
     expect(chargedPrice({ quantity: '1', unit_price: '10.00', line_discount: '25.00' })).toBe(0)
+  })
+})
+
+describe('itemDiscountTotal (the Item discounts row of the totals)', () => {
+  it('adds up what each line took off', () => {
+    const lines = [
+      { quantity: '1', ...priceEdit('300.00', '200', '1') }, // Nameplates: 100 off
+      { quantity: '2', ...priceEdit('10.00', '2', '2') }, // 2 batteries: 16 off
+      { quantity: '1', unit_price: '15.00', line_discount: '0' },
+    ]
+    expect(itemDiscountTotal(lines)).toBe(116)
+  })
+  it('is 0 with no discounted line, and for an empty cart', () => {
+    expect(itemDiscountTotal([{ quantity: '3', unit_price: '15.00', line_discount: '0' }])).toBe(0)
+    expect(itemDiscountTotal([])).toBe(0)
+  })
+  it('never counts more than the line was worth', () => {
+    expect(itemDiscountTotal([{ quantity: '1', unit_price: '10.00', line_discount: '25.00' }])).toBe(10)
   })
 })
 

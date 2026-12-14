@@ -93,7 +93,9 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     button's line changed the price without a discount): every line that
     came with a price carries list_price - quick sale buttons and "add
     anyway" too; the typed price is per unit, withQuantity keeps it when
-    the quantity changes. (b) The "+" new-customer popup
+    the quantity changes. Third pass (Eddy: "show item discounts in the
+    totals"): Subtotal shows before item discounts + an "Item discounts"
+    row (itemDiscountTotal; display only). (b) The "+" new-customer popup
     (QuickCustomerModal) takes a REQUIRED prop addressRequired: true ONLY
     on New pawn; false on New sale, Live sale, New repair, custom quotes
     (Eddy: "repair and quotes don't force address either"). Guides

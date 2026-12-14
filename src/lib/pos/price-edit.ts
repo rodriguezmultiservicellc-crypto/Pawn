@@ -17,7 +17,7 @@
  * Pure — the browser imports it.
  */
 
-import { r2, toMoney } from './cart'
+import { computeLineTotal, r2, toMoney } from './cart'
 
 export type PricedLine = { unit_price: string; line_discount: string }
 
@@ -58,6 +58,23 @@ export function chargedPrice(line: PricedLine & { quantity: string | number }): 
   const unit = cents(line.unit_price)
   const each = Math.round(cents(line.line_discount) / qtyOf(line.quantity))
   return Math.max(0, unit - each) / 100
+}
+
+/**
+ * What the lines' own discounts took off, in dollars — the "Item discounts"
+ * row of the cart's totals. Each line counts what really came off (its full
+ * price less its total: a line never goes below 0), so
+ * subtotal before item discounts = the cart's subtotal + this.
+ */
+export function itemDiscountTotal(
+  lines: ReadonlyArray<PricedLine & { quantity: string | number }>,
+): number {
+  let off = 0
+  for (const l of lines) {
+    const full = Math.round(cents(l.unit_price) * toMoney(l.quantity))
+    off += Math.max(0, full - Math.round(computeLineTotal(l) * 100))
+  }
+  return off / 100
 }
 
 /**

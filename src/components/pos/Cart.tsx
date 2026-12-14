@@ -32,7 +32,7 @@ import {
 } from './AddInventoryItemDialog'
 import { parseScan } from '@/lib/labels/scan'
 import { CartItemInfoDialog } from './CartItemInfoDialog'
-import { chargedPrice, priceEdit, withQuantity } from '@/lib/pos/price-edit'
+import { chargedPrice, itemDiscountTotal, priceEdit, withQuantity } from '@/lib/pos/price-edit'
 import { resolveScanAction } from '@/app/(staff)/scan-actions'
 import { saleStoreCreditAction } from '@/app/(staff)/pos/sales/new/history-actions'
 
@@ -226,6 +226,12 @@ export function Cart({
       ),
     [lines],
   )
+
+  // What the lines' own discounts took off (a price lowered in a Unit box):
+  // shown in the totals as its own row, with the Subtotal BEFORE it (Eddy,
+  // 2026-12-14). Display only — every amount charged still comes from
+  // `totals`, whose subtotal is after item discounts, like the receipt's.
+  const itemDiscounts = useMemo(() => itemDiscountTotal(lines), [lines])
 
   const taxFraction = exempt ? 0 : (parseFloat(taxPercent) || 0) / 100
   const discInputNum = parseFloat(discInput) || 0
@@ -829,8 +835,14 @@ export function Cart({
         <div className="space-y-1 border-t border-border p-4 md:border-l md:border-t-0">
           <div className="flex min-h-11 items-center justify-between text-sm">
             <span className="font-semibold text-muted">{ts.subtotal}</span>
-            <span className="shrink-0 whitespace-nowrap font-mono font-semibold text-foreground">{fmtMoney(totals.subtotal)}</span>
+            <span className="shrink-0 whitespace-nowrap font-mono font-semibold text-foreground">{fmtMoney(r4(totals.subtotal + itemDiscounts))}</span>
           </div>
+          {itemDiscounts > 0 ? (
+            <div className="flex min-h-11 items-center justify-between text-sm">
+              <span className="font-semibold text-muted">{ts.itemDiscounts}</span>
+              <span className="shrink-0 whitespace-nowrap font-mono font-semibold text-foreground">−{fmtMoney(itemDiscounts)}</span>
+            </div>
+          ) : null}
           <div className="flex min-h-11 items-center justify-between gap-2 text-sm">
             <span className="flex items-center gap-2 font-semibold text-muted">
               {ts.discount}
