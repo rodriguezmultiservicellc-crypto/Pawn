@@ -46,7 +46,7 @@ The **Messages** box shows whether the customer **Agreed to texts**, every messa
 3. **Send reminder** at the top of the page sends a reminder by hand (due-soon, due-today, overdue or your own text).
 
 ## Staff notes
-The **Notes** box is for staff only; the customer never sees it. Type in the box and press **Add note**. Notes are never edited. You can **Remove** your own; removing someone else's needs the permission "Remove notes (anyone’s)" (managers by default). Writing notes needs "Write notes on layaways, pawn tickets, sales and repair tickets".
+The **Notes** box is for staff only; the customer never sees it. Type in the box and press **Add note**. Notes are never edited. You can **Remove** your own; removing someone else's needs the permission "Remove notes (anyone’s)" (managers by default). Writing notes needs "Write notes on layaways, pawn tickets, sales, repair tickets and customers".
 
 ## Police hold
 When the police ask the store to hold a ticket:

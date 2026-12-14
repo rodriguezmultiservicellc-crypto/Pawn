@@ -67,7 +67,7 @@ Nothing in this part is kept until **Save preferences** is pressed, the **Do not
 ## Notes
 Under **Notes**, type a note and press **Add note**. Notes are for the staff only and are never shown to the customer. A note cannot be changed after it is saved; it can be removed with **Remove**.
 
-- Writing a note needs the permission 'Write notes on layaways, pawn tickets, sales and repair tickets' (managers, pawn clerks and repair technicians by default). Without it you read the notes but see no box to write one.
+- Writing a note needs the permission 'Write notes on layaways, pawn tickets, sales, repair tickets and customers' (managers, pawn clerks and repair technicians by default). Without it you read the notes but see no box to write one.
 - With that permission you can remove your own notes. Removing someone else's also needs the permission 'Remove notes (anyone’s)' (managers by default). The program asks "Remove this note? It stays in the audit log." first.
 - Notes written on a record that was merged into this customer show here too.
 

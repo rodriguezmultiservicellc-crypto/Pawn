@@ -107,7 +107,7 @@ The payment that clears the balance completes the layaway and its sale: the stat
 - Terms, fees and due dates come from the store's layaway terms (Settings → Layaway terms), or what was typed under **Custom**.
 - A card on the reader is recorded only when it is approved.
 - The cash drawer counts only the money applied, never the change.
-- Notes: the permission "Write notes on layaways, pawn tickets, sales and repair tickets".
+- Notes: the permission "Write notes on layaways, pawn tickets, sales, repair tickets and customers".
 - Recording a customer's answer about texts: the permission "Record text-message consent".
 - Cancelling, voiding a payment and returning items are in the guide "When a layaway goes wrong".
 

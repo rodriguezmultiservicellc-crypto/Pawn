@@ -11317,7 +11317,7 @@ export const en = {
       'customers.merge': 'Merge customers',
       'customers.delete': 'Delete and restore customers',
       'customers.text_consent': 'Record text-message consent',
-      'customers.record_notes': 'Write notes on layaways, pawn tickets, sales and repair tickets',
+      'customers.record_notes': 'Write notes on layaways, pawn tickets, sales, repair tickets and customers',
       'customers.record_notes_remove': 'Remove notes (anyone’s)',
       'customers.alerts': 'Add customer alerts',
       'customers.alerts_remove': 'Remove customer alerts',

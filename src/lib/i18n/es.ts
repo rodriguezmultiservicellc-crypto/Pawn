@@ -11305,7 +11305,7 @@ export const es: Dictionary = {
       'customers.merge': 'Unir clientes',
       'customers.delete': 'Borrar y restaurar clientes',
       'customers.text_consent': 'Registrar el permiso para mensajes de texto',
-      'customers.record_notes': 'Escribir notas en apartados, empeños, ventas y reparaciones',
+      'customers.record_notes': 'Escribir notas en apartados, empeños, ventas, reparaciones y clientes',
       'customers.record_notes_remove': 'Quitar notas (de cualquiera)',
       'customers.alerts': 'Agregar alertas de cliente',
       'customers.alerts_remove': 'Quitar alertas de cliente',
