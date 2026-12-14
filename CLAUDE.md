@@ -291,13 +291,18 @@ Never kill node processes by image name — always by PID.
       whole transaction rolls back).
     - `p_tax_mode = 'flat'` (the default) is a rate the clerk typed: one
       rate on the whole sale, no caps.
-    - **A piece's price is changed in its Unit box on New sale** (Eddy,
-      2026-12-14): the line keeps the list price as `unit_price` and a
-      LOWER typed price is its `line_discount` (a higher one is just the
-      unit price) — `priceEdit()` in `src/lib/pos/price-edit.ts`, tested.
-      Never lower `unit_price` itself for a discount: receipts and the sale
-      page print the line's discount. Permission `pos.sell`, like the
-      whole-sale Discount box.
+    - **A price is changed in the line's Unit box on New sale** (Eddy,
+      2026-12-14): every line that CAME with a price — an inventory piece,
+      a quick sale button, an out-of-stock "add anyway" — carries it as
+      `list_price` (UI only), keeps it as `unit_price`, and a LOWER typed
+      price is its `line_discount` (a higher one is just the unit price; a
+      $0.00 button or a hand-typed custom line just takes the price).
+      The typed price is for EACH unit, the discount for the whole line:
+      `priceEdit(list, typed, quantity)`, and every quantity change goes
+      through `withQuantity` (`src/lib/pos/price-edit.ts`, tested). Never
+      lower `unit_price` itself for a discount: receipts and the sale page
+      print the line's discount. Permission `pos.sell`, like the whole-sale
+      Discount box.
     - `p_tax_mode = 'exempt'` (patches/0097) is the "Tax exempt" switch on
       New sale: no tax, and the sale keeps `tax_exempt`, `tax_exempt_reason`
       (resale | organization | government | export | other — the list is
@@ -562,8 +567,8 @@ Never kill node processes by image name — always by PID.
     expired one — the statute's pledgor
     fields print on the ticket and go to the police. The "+" new-customer
     popup (`QuickCustomerModal`) takes a REQUIRED `addressRequired`: true
-    on New pawn (also New repair and custom quotes), FALSE on New sale and
-    Live sale — a sale or a layaway never asks an address (Eddy,
+    ONLY on New pawn, FALSE on New sale, Live sale, New repair and custom
+    quotes — a sale, layaway, repair or quote never asks an address (Eddy,
     2026-12-14); the server checks it only when the popup sends
     `address_required`. Voiding a Pawn-made
     ticket writes a `'pawn_void'` `compliance_log` row through the DB

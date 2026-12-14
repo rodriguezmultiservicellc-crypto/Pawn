@@ -32,7 +32,7 @@ import {
 } from './AddInventoryItemDialog'
 import { parseScan } from '@/lib/labels/scan'
 import { CartItemInfoDialog } from './CartItemInfoDialog'
-import { chargedPrice, priceEdit } from '@/lib/pos/price-edit'
+import { chargedPrice, priceEdit, withQuantity } from '@/lib/pos/price-edit'
 import { resolveScanAction } from '@/app/(staff)/scan-actions'
 import { saleStoreCreditAction } from '@/app/(staff)/pos/sales/new/history-actions'
 
@@ -46,9 +46,10 @@ export type CartLineState = {
   /** Set when a quick sale button made the line (UI only, never submitted). */
   quick_sale_id?: string | null
   /**
-   * An inventory piece's list price when it was added (UI only). The Unit box
-   * edits against it: a lower price typed there is the line's discount
-   * (priceEdit, src/lib/pos/price-edit.ts).
+   * The price the line came with — an inventory piece's list price, a quick
+   * sale button's price (UI only; a hand-typed custom line has none). The
+   * Unit box edits against it: a lower price typed there is the line's
+   * discount (priceEdit, src/lib/pos/price-edit.ts).
    */
   list_price?: string
   /** What is in the Unit box while the clerk types in it (UI only). */
@@ -355,7 +356,8 @@ export function Cart({
         .map((l, i) => {
           if (i !== idx) return l
           const q = (parseFloat(l.quantity) || 0) + delta
-          return { ...l, quantity: String(q) }
+          // The price of each stays: a discounted line's discount follows.
+          return withQuantity(l, String(q))
         })
         .filter((l) => (parseFloat(l.quantity) || 0) > 0)
       return next
@@ -688,9 +690,10 @@ export function Cart({
                       )}
                     </td>
                     <td className="px-4 py-4 text-right">
-                      {isInventory ? (
-                        // The piece's price, typed in place (Eddy, 2026-12-14):
-                        // a lower price is booked as this line's discount.
+                      {l.list_price != null ? (
+                        // A line that came with a price — an inventory piece or
+                        // a quick sale button — typed in place (Eddy,
+                        // 2026-12-14): a lower price is this line's discount.
                         <span className="inline-flex flex-col items-end gap-1">
                           <input
                             type="number"
@@ -702,7 +705,7 @@ export function Cart({
                             onChange={(e) =>
                               updateLine(i, {
                                 price_typed: e.target.value,
-                                ...priceEdit(l.list_price ?? l.unit_price, e.target.value),
+                                ...priceEdit(l.list_price ?? l.unit_price, e.target.value, l.quantity),
                               })
                             }
                             onBlur={() => updateLine(i, { price_typed: undefined })}

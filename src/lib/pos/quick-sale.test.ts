@@ -16,7 +16,7 @@ describe('addQuickSale', () => {
   it('adds a custom line with the button name and price', () => {
     const out = addQuickSale([], battery)
     expect(out).toEqual([
-      { inventory_item_id: null, description: 'Battery swap', quantity: '1', unit_price: '15.00', line_discount: '0', sku: null, quick_sale_id: 'b1' },
+      { inventory_item_id: null, description: 'Battery swap', quantity: '1', unit_price: '15.00', line_discount: '0', sku: null, quick_sale_id: 'b1', list_price: '15.00' },
     ])
   })
   it('a second tap raises the quantity instead of adding a line', () => {
@@ -24,6 +24,12 @@ describe('addQuickSale', () => {
     expect(out).toHaveLength(2)
     expect(out[0].quantity).toBe('2')
     expect(out[1].quantity).toBe('1')
+  })
+  it('a second tap keeps a price the clerk lowered: the discount covers both', () => {
+    const [line] = addQuickSale([], battery)
+    const lowered: QuickLine = { ...line, line_discount: '5.00' } // $15.00 sold at $10.00
+    const [two] = addQuickSale([lowered], battery)
+    expect(two).toMatchObject({ quantity: '2', unit_price: '15.00', line_discount: '10.00' })
   })
   it('never merges into a hand-typed custom line or an inventory line', () => {
     const typed: QuickLine = { inventory_item_id: null, description: 'Battery swap', quantity: '1', unit_price: '15', line_discount: '0', sku: null }
@@ -48,6 +54,7 @@ describe('unlinkedLine (out of stock, added anyway)', () => {
       unit_price: '200.00',
       line_discount: '0',
       sku: null,
+      list_price: '200.00',
     })
   })
   it('defaults a missing price to 0 so staff type it in', () => {

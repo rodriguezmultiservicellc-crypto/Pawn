@@ -32,17 +32,20 @@ Pieces held for an online order or a live sale cannot be sold here until the hol
 
 ## The customer
 - A customer is optional for a plain sale. Leave it empty for a walk-in; the receipt then says "Anonymous walk-in".
-- Under **Customer**, search for the person. The plus button next to the search adds a new customer without leaving the sale; only the first and last name are required there (no address is needed for a sale or a layaway). Once picked, the customer's earlier purchases and open layaways show under their name.
+- Under **Customer**, search for the person. The plus button next to the search adds a new customer without leaving the sale; only the first and last name are required there (an address is asked only for a pawn or a buy). Once picked, the customer's earlier purchases and open layaways show under their name.
 - If the customer has alerts for sales, a box with the alerts comes up when you pick them. A blocking alert (or a banned customer) stops the sale until someone with the permission 'Override a blocking customer alert (or a ban)' approves it. If you try to finish anyway, the sale is refused with "This customer has an alert that blocks this transaction."
 - **Add note to sale** opens a **Notes** box for the sale.
 - A layaway always needs a customer. **Save as layaway** turns the cart into a layaway (see the layaways guide).
 
 ## Change the price of one item
-The price of an inventory piece can be typed right in its box in the Unit column of the cart.
-1. Click the price of the piece and type the price you are selling it for. Press Enter or click anywhere else.
-2. A lower price is recorded as a discount on that item: under the box the program shows the list price and the discount, and the Amount column shows what the customer pays. The receipt prints the discount under the item.
+The price of an inventory piece or of a quick sale button's line can be typed right in its box in the Unit column of the cart.
+1. Click the price and type the price you are selling it for. Press Enter or click anywhere else.
+2. A lower price is recorded as a discount on that item, figured from its original price (the piece's list price, or the price on the quick sale button): under the box the program shows the original price and the discount, and the Amount column shows what the customer pays. The receipt prints the discount under the item.
 3. A higher price is simply the new price; nothing is discounted.
-4. To go back to the list price, type it again or empty the box.
+4. To go back to the original price, type it again or empty the box.
+5. On a line with a quantity of more than 1, the price you type is the price of each one; the discount covers the whole line and follows the quantity when you press plus or minus.
+
+A quick sale button set at $0.00 and a line added with **Add custom line** have no original price: what you type is the price, with no discount.
 
 A consigned piece still cannot be sold below the consignor's minimum price. Anyone who can ring a sale can change a price, the same as the discount below.
 

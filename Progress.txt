@@ -89,12 +89,16 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     price of an inventory piece is typed in place; a lower price is the
     line's discount (priceEdit, src/lib/pos/price-edit.ts, tested; the
     receipt / sale page already printed line discounts). Permission:
-    pos.sell, same as the Discount box. (b) The "+" new-customer popup
-    (QuickCustomerModal) takes a REQUIRED prop addressRequired: false on
-    New sale + Live sale (a layaway needs no address), true on New pawn,
-    New repair and custom quotes (unchanged - Eddy did not ask). Guides
-    pos-new-sale / layaways / pos-live updated, kb rebuilt, What's new
-    written. NOT pressed in a browser.
+    pos.sell, same as the Discount box. Second pass (Eddy: a quick sale
+    button's line changed the price without a discount): every line that
+    came with a price carries list_price - quick sale buttons and "add
+    anyway" too; the typed price is per unit, withQuantity keeps it when
+    the quantity changes. (b) The "+" new-customer popup
+    (QuickCustomerModal) takes a REQUIRED prop addressRequired: true ONLY
+    on New pawn; false on New sale, Live sale, New repair, custom quotes
+    (Eddy: "repair and quotes don't force address either"). Guides
+    pos-new-sale / layaways / pos-live / repair-new-ticket updated, kb
+    rebuilt, What's new written. NOT pressed in a browser.
     NOT MINE, left untracked: docs/superpowers/specs/
     2026-12-11-rfid-inventory-control-design.md (another session's file -
     never stage it from here; stage by path, not git add -A).

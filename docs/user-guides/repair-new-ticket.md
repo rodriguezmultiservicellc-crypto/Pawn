@@ -17,7 +17,7 @@ A repair ticket records the customer's pieces when they drop them off: one line 
 ## Open a ticket (Classic view)
 At the top of the page you can switch between **Classic** and **Simple**. The browser remembers your choice. Both views open the same ticket. These steps are for Classic.
 
-1. **Customer**: Search and pick the customer, or scan their license. If they are not on file, press **Create new customer**. The customer must be on file before the ticket can open. Once picked, their earlier repairs show next to their name.
+1. **Customer**: Search and pick the customer, or scan their license. If they are not on file, press **Create new customer**; only the first and last name are required (no address is needed for a repair). The customer must be on file before the ticket can open. Once picked, their earlier repairs show next to their name.
 2. If the screen asks whether the customer agrees to receive texts, ask them and record the answer. Without a "yes", the shop sends no texts to them (emails still go if there is one on file).
 3. **Items**: Press the pill for the kind of piece: **Ring**, **Necklace**, **Bracelet**, **Earrings**, **Pendant**, **Nameplate**, **Chain**, **Watch** or **Other**. A popup opens for that item with three steps: **Photos**, **Item**, **Service**.
    - **Photos**: take or upload photos of the piece before any work starts. An item can have up to 6 photos.

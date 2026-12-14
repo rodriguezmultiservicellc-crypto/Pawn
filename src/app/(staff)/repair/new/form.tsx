@@ -502,7 +502,8 @@ export default function NewRepairTicketForm({
           setCustomerScan(null)
         }}
         prefill={customerScan}
-        addressRequired
+        // A repair ticket needs no address (Eddy, 2026-12-14).
+        addressRequired={false}
         onCreated={(c) => {
           customerPickerRef.current?.set(c)
           setSelectedCustomer(c)

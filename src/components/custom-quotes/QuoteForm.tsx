@@ -463,7 +463,8 @@ export default function QuoteForm({
         <QuickCustomerModal
           open={showCustomerModal}
           onClose={() => setShowCustomerModal(false)}
-          addressRequired
+          // A quote needs no address (Eddy, 2026-12-14).
+          addressRequired={false}
           onCreated={(c) => {
             customerPickerRef.current?.set(c)
             patch({ customerId: c.id })

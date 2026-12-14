@@ -33,8 +33,9 @@ export async function createCustomerInlineAction(
 
   // The popup asks for the address where its screen needs one (Eddy,
   // 2026-11-26): a pawn or buy prints it (missingPledgorFields, which checks
-  // the record again when the ticket is written). A sale or a layaway does
-  // not (Eddy, 2026-12-14) — those popups do not send `address_required`.
+  // the record again when the ticket is written). A sale, a layaway, a
+  // repair ticket or a quote does not (Eddy, 2026-12-14) — those popups do
+  // not send `address_required`.
   // Checked here, not only on screen.
   if (formData.get('address_required') === '1') {
     const fieldErrors: Record<string, string> = {}

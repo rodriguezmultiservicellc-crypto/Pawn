@@ -45,9 +45,10 @@ export default function QuickCustomerModal({
   prefill?: CustomerScan | null
   /**
    * Whether the popup refuses a customer without an address. REQUIRED, never
-   * defaulted: true where the address prints on the paper (pawn ticket /
-   * purchase — it also goes to the police), false on a sale or a layaway
-   * (Eddy, 2026-12-14: the shop does not ask an address for a layaway).
+   * defaulted: true ONLY on New pawn ticket, where the address prints on the
+   * paper (pawn ticket / purchase — it also goes to the police); false
+   * everywhere else — sale, layaway, live sale, repair ticket, custom quote
+   * (Eddy, 2026-12-14: the shop does not ask an address for those).
    */
   addressRequired: boolean
 }) {
@@ -235,7 +236,8 @@ export default function QuickCustomerModal({
           {/* Required where the caller says so (Eddy, 2026-11-26; checked
               again in createCustomerInlineAction): the address prints on the
               pawn ticket and goes to the police (missingPledgorFields). A
-              sale or a layaway does not ask for it (Eddy, 2026-12-14). */}
+              sale, a layaway, a repair or a quote does not ask for it
+              (Eddy, 2026-12-14). */}
           {addressRequired ? <input type="hidden" name="address_required" value="1" /> : null}
           <fieldset className="rounded-lg border border-border p-3">
             <legend className="px-1 text-xs font-semibold text-muted">

@@ -12,6 +12,7 @@
  */
 
 import { z } from 'zod'
+import { withQuantity } from './price-edit'
 
 export const QUICK_SALE_MAX = 24
 
@@ -84,6 +85,11 @@ export type QuickLine = {
   sku: string | null
   /** Which plain button made this line (UI only; never sent to the server). */
   quick_sale_id?: string | null
+  /**
+   * The price the line came with (UI only). The cart's Unit box edits against
+   * it: a lower price typed there is the line's discount (price-edit.ts).
+   */
+  list_price?: string
 }
 
 /**
@@ -94,7 +100,8 @@ export function addQuickSale(lines: QuickLine[], b: { id: string; name: string; 
   const idx = lines.findIndex((l) => l.quick_sale_id === b.id)
   if (idx >= 0) {
     return lines.map((l, i) =>
-      i === idx ? { ...l, quantity: String((parseFloat(l.quantity) || 0) + 1) } : l,
+      // A price the clerk lowered on this line stays for the added unit too.
+      i === idx ? withQuantity(l, String((parseFloat(l.quantity) || 0) + 1)) : l,
     )
   }
   return [
@@ -107,6 +114,7 @@ export function addQuickSale(lines: QuickLine[], b: { id: string; name: string; 
       line_discount: '0',
       sku: null,
       quick_sale_id: b.id,
+      list_price: b.price.toFixed(2),
     },
   ]
 }
@@ -127,6 +135,7 @@ export function unlinkedLine(name: string, price: number | null): QuickLine {
     unit_price: (price ?? 0).toFixed(2),
     line_discount: '0',
     sku: null,
+    list_price: (price ?? 0).toFixed(2),
   }
 }
 
