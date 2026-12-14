@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { MagnifyingGlass, Plus, Image as ImageIcon, Tag, Trash, Warning } from '@phosphor-icons/react'
+import { MagnifyingGlass, Plus, Image as ImageIcon, Storefront, Tag, Trash, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { inventorySourceLabel } from '@/lib/inventory/source-label'
 import { categoryLabel, inventoryStatusLabel } from '@/lib/inventory/labels'
@@ -57,6 +57,8 @@ export type InventoryListRow = {
   item_key: string
   /** Grouped list: how many pieces of this item matched the filters. */
   pieces: number | null
+  /** Showing on the online store now (public_catalog_items). */
+  online: boolean
 }
 
 const STATUS_BADGE: Record<InventoryStatus, { bg: string; text: string }> = {
@@ -563,11 +565,22 @@ export default function InventoryContent({
                       {inventorySourceLabel(it.source, t)}
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${badge.bg} ${badge.text}`}
-                      >
-                        {inventoryStatusLabel(it.status, t)}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${badge.bg} ${badge.text}`}
+                        >
+                          {inventoryStatusLabel(it.status, t)}
+                        </span>
+                        {it.online ? (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full border border-info/30 bg-info/10 px-2 py-0.5 text-xs font-medium text-info"
+                            title={t.inventory.onlineBadgeHelp}
+                          >
+                            <Storefront size={12} weight="bold" />
+                            {t.inventory.onlineBadge}
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                     <td
                       className={`px-4 py-3 text-right font-mono text-sm font-semibold ${

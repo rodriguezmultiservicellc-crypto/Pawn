@@ -1472,6 +1472,8 @@ export const es: Dictionary = {
     viewByItem: 'Por artículo',
     viewEveryPiece: 'Cada pieza',
     piecesLink: '{n} piezas',
+    onlineBadge: 'En línea',
+    onlineBadgeHelp: 'Se muestra ahora en la tienda en línea',
     itemPiecesTitle: 'Las {n} piezas de este artículo',
     backToItems: 'Volver a la lista',
     addedColumn: 'Agregado',

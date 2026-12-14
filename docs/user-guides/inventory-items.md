@@ -15,6 +15,7 @@ Side menu: **Inventory** → **View inventory** (`/inventory`). To add an item b
 - When more than one piece of an item matches your search, the row shows a small "N pieces" link under the SKU. Press it to see all of those pieces; press **Back to the list** to return.
 - Press **Every piece** at the top to see one row per piece instead. Press **By item** to go back.
 - Press any row to open that piece's page.
+- A blue **Online** badge next to the status means the item is showing on the store's online store right now. A row per item shows it when any available piece of that item is there. No badge means it is not there: the online store is off, or the piece is not Available, has no list price, is held for an order, is a firearm, or has **Hide from public catalog** ticked.
 
 The columns are **SKU**, **Legacy code** (the code from the old system), **Description**, **Karat / weight**, **Category**, **Source**, **Status**, **Qty available** and **List price**. A plated or filled piece shows a warning badge next to its description because it is not solid metal.
 

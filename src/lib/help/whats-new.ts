@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-14-inventory-online-badge',
+    date: '2026-12-14',
+    en: {
+      title: 'The inventory list shows which items are on the online store',
+      body: 'On View inventory, a blue Online badge next to the status means the item is showing on the online store right now. No badge means it is not there: it is not Available, has no list price, is held for an order, or has "Hide from public catalog" ticked. Also: the sale page now shows discounts with a minus sign, like the receipt.',
+    },
+    es: {
+      title: 'La lista de inventario muestra qué artículos están en la tienda en línea',
+      body: 'En Ver inventario, una etiqueta azul En línea junto al estado indica que el artículo se muestra ahora en la tienda en línea. Sin etiqueta no está allí: no está Disponible, no tiene precio de lista, está apartado para un pedido o tiene marcado "Ocultar del catálogo público". Además: la página de la venta ahora muestra los descuentos con signo menos, como el recibo.',
+    },
+  },
+  {
     id: '2026-12-14-price-in-cart-no-address',
     date: '2026-12-14',
     en: {

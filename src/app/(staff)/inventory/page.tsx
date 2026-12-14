@@ -160,6 +160,7 @@ export default async function InventoryPage(props: {
   // Qty available: the shop's available pieces of the same item as each row
   // (inventory_items.same_item_key — brand + model, else description; 0223).
   const availableByKey = new Map<string, number>()
+  const keyOfAvailable = new Map<string, string>()
   for (const part of chunks([...new Set(itemRows.map((r) => r.same_item_key ?? ''))], 100)) {
     const got = await allRows<{ id: string; same_item_key: string }>('inventory_qty_available', (lo, hi) =>
       ctx.supabase
@@ -172,7 +173,35 @@ export default async function InventoryPage(props: {
         .order('id')
         .range(lo, hi),
     )
-    for (const r of got) availableByKey.set(r.same_item_key, (availableByKey.get(r.same_item_key) ?? 0) + 1)
+    for (const r of got) {
+      availableByKey.set(r.same_item_key, (availableByKey.get(r.same_item_key) ?? 0) + 1)
+      keyOfAvailable.set(r.id, r.same_item_key)
+    }
+  }
+
+  // On the online store: public_catalog_items is the store's own allowlist
+  // (store on, available, priced, not hidden, not held, not a firearm), so
+  // the list asks it and never repeats its rule. A row per piece = that
+  // piece; a row per item = any available piece of the item. A failed read
+  // shows no badge.
+  const onlineIds = new Set<string>()
+  const askOnline = everyPiece
+    ? itemRows.filter((r) => r.status === 'available').map((r) => r.id)
+    : [...new Set([...keyOfAvailable.keys(), ...itemRows.map((r) => r.id)])]
+  await Promise.all(
+    chunks(askOnline, 100).map(async (part) => {
+      const { data } = await ctx.supabase
+        .from('public_catalog_items')
+        .select('id')
+        .eq('tenant_id', tenantId)
+        .in('id', part)
+      for (const r of data ?? []) if (r.id) onlineIds.add(r.id)
+    }),
+  )
+  const onlineKeys = new Set<string>()
+  for (const id of onlineIds) {
+    const key = keyOfAvailable.get(id)
+    if (key) onlineKeys.add(key)
   }
 
   const rows: InventoryListRow[] = itemRows.map((r) => ({
@@ -199,6 +228,7 @@ export default async function InventoryPage(props: {
     qty_available: availableByKey.get(r.same_item_key ?? '') ?? 0,
     item_key: r.same_item_key ?? '',
     pieces: listed.pieces?.get(r.id) ?? null,
+    online: onlineIds.has(r.id) || (!everyPiece && onlineKeys.has(r.same_item_key ?? '')),
   }))
 
   return (

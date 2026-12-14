@@ -1828,6 +1828,10 @@ Never kill node processes by image name — always by PID.
     search words go to it as `inventoryWordSpecs` — the same `wordSpec` the
     per-piece PostgREST filter is built from: change one, the SQL follows.
     "N pieces" opens `?item=<key>`, "Every piece" is `?pieces=1`.
+    The **Online** badge (Eddy, 2026-12-14) = the piece is in
+    `public_catalog_items`, the online store's own allowlist — the list asks
+    the view (a row per item: any available piece of it) and never repeats
+    its rule in TS; the item page's "Online store" link asks it the same way.
 
 63. **A sign-in is a row in `auth.sessions`; ending one = deleting it**
     (patches/0225; Eddy, 2026-12-10, modeled on Luna Azul's single device).

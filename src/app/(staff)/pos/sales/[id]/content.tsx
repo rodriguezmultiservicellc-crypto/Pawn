@@ -403,11 +403,11 @@ export default function SaleDetailContent({
       >
         <Stat label={t.pos.sale.subtotal} value={fmtMoney(sub.subtotal)} />
         {sub.itemDiscounts > 0 ? (
-          <Stat label={t.pos.sale.itemDiscounts} value={fmtMoney(sub.itemDiscounts)} />
+          <Stat label={t.pos.sale.itemDiscounts} value={fmtMoney(-sub.itemDiscounts)} />
         ) : null}
         <Stat
           label={t.pos.sale.discount}
-          value={fmtMoney(sale.discount_amount)}
+          value={fmtMoney(sale.discount_amount > 0 ? -sale.discount_amount : 0)}
         />
         <Stat label={t.pos.sale.tax} value={fmtMoney(sale.tax_amount)} />
         <Stat label={t.pos.sale.total} value={fmtMoney(sale.total)} bold />

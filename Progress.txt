@@ -68,12 +68,14 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 109 (2026-12-14 17:35), items 963-967.
+  Last session:   Session 109 (2026-12-14 17:45), items 963-969.
   Context budget: high at save time (start fresh).
   Last worked on: New sale - a line's price is typed in the cart and the
     difference is booked as that line's discount; "Item discounts" in the
     cart's totals, on the receipts and on the sale page; the "+"
-    new-customer popup asks an address only on New pawn.
+    new-customer popup asks an address only on New pawn. AFTER the save
+    (items 968-969, pushed): minus signs on the sale page's discounts; an
+    "Online" badge on the inventory list.
 
   ACTIVE FILE(S) (109):
     - src/lib/pos/price-edit.ts (+ .test.ts): priceEdit, chargedPrice,
@@ -82,6 +84,7 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     - src/lib/pos/receipt-thermal.ts (receiptSubtotal; + .test.ts),
       src/lib/pos/receipt-html.ts, src/lib/pdf/SaleReceiptPDF.tsx
     - src/app/(staff)/pos/sales/[id]/content.tsx (totals box)
+    - src/app/(staff)/inventory/{page.tsx,content.tsx} (Online badge)
     - src/components/customers/QuickCustomerModal.tsx,
       src/app/(staff)/customers/new/inline-actions.ts, and the popup's
       callers: pawn/new/form.tsx, repair/new/form.tsx, pos/live/content.tsx,
@@ -101,9 +104,10 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
   OPEN ISSUES (109):
     1. Unit tests only, never seen live: the receipt's "Item discounts" row
        (thermal, letter, PDF) and the sale page's "Item discounts" box.
-    2. The sale page shows Item discounts WITHOUT a minus sign, to match
-       the Discount box beside it; the cart and the receipts show a minus.
-       Change it if Eddy wants them the same.
+    2. The inventory list's "Online" badge was NOT seen live: it reads
+       public_catalog_items with the clerk's own sign-in, as the item
+       page's "Online store" link already does. There is no "online only"
+       filter (not asked).
     3. Everything in OPEN ISSUES (108) below still stands.
 
   KEY DECISIONS (109):
@@ -117,6 +121,10 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     - "Subtotal before item discounts" is DISPLAY only, on the cart, the
       receipts and the sale page. Every amount charged still comes from
       computeCartTotals / the sale's stored values (subtotal after them).
+    - "Online" on the inventory list = the piece is in the view
+      public_catalog_items (the online store's own allowlist); a row per
+      item shows it when ANY available piece of the item is there. The
+      rule is never repeated in TS (CLAUDE.md rule 62).
     - No new permission: changing a line's price is pos.sell, like the
       whole-sale Discount box.
     - QuickCustomerModal's addressRequired is a REQUIRED prop so a new
@@ -1594,6 +1602,22 @@ sessions are there.)
        typecheck, eslint. NOT run: npm run build. NOT pressed in a
        browser, nothing printed.
 
+  968. SALE PAGE: MINUS SIGN ON THE DISCOUNTS. Eddy: "show the minus sign
+       on the sale page too". pos/sales/[id]/content.tsx: Item discounts
+       and Discount (when > 0) now show as -$100.00, like the cart and the
+       receipts.
+
+  969. INVENTORY LIST: "ONLINE" BADGE. Eddy: show if the item is online.
+       inventory/page.tsx asks the view public_catalog_items (store on,
+       available, priced, not hidden, not held, not a firearm) for the
+       page's pieces - grouped rows: every available piece of each item -
+       in chunks of 100; InventoryListRow.online; content.tsx shows a blue
+       "Online" pill (Storefront icon) beside the status. Display only, no
+       new permission. i18n inventory.onlineBadge / onlineBadgeHelp; guide
+       inventory-items.md; What's new 2026-12-14-inventory-online-badge;
+       CLAUDE.md rule 62. Verified: 182 files / 2,099 tests, typecheck,
+       eslint. NOT seen in a browser.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
@@ -1606,7 +1630,9 @@ PENDING — NEXT UP
     printed receipt (thermal, letter, PDF) and the sale page for the same
     two amounts. Add a customer with the "+" with only a name from New
     sale (save it as a layaway), Live sale, New repair ticket and a custom
-    quote; on New pawn the popup must still ask the address.
+    quote; on New pawn the popup must still ask the address. View
+    inventory: a blue "Online" badge on the items that are on the online
+    store (item 969) - check one that is and one that is hidden.
     FIRST OF ALL - Eddy tries live: store credit on a New sale (a customer
     with credit; the Charge popup's box), and - when one comes up - a void
     of a card-reader layaway payment (the card must be refunded in Stripe;

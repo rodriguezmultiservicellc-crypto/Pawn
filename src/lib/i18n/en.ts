@@ -1478,6 +1478,8 @@ export const en = {
     viewByItem: 'By item',
     viewEveryPiece: 'Every piece',
     piecesLink: '{n} pieces',
+    onlineBadge: 'Online',
+    onlineBadgeHelp: 'Showing on the online store now',
     itemPiecesTitle: 'All {n} pieces of this item',
     backToItems: 'Back to the list',
     addedColumn: 'Added',
