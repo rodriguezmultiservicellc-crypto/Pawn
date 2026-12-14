@@ -33,13 +33,14 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 17
+export const CATALOG_VERSION = 18
 
 export const PERMISSION_GROUPS = [
   'pawn',
   'buys',
   'pos',
   'customers',
+  'clienteling',
   'inventory',
   'repair',
   'appraisals',
@@ -194,6 +195,10 @@ export const PERMISSIONS = {
   'settings.void_without_reason': { group: 'settings', defaults: [], grant: 'manager', since: 7 },
   // ── Team ──
   'team.view': any('team', M), // TEAM_VIEW_ROLES
+  // ── Sales CRM (since 18; patches/0241, Eddy 2026-12-14). Only where the
+  // store has it switched on (tenants.has_clienteling).
+  'clienteling.use': { group: 'clienteling', defaults: MC, grant: 'any', since: 18 }, // the customer's Sales CRM tab; take / hand over your own customers
+  'clienteling.manage': { group: 'clienteling', defaults: M, grant: 'any', since: 18 }, // change someone else's customer (later: the team's lists, settings)
   // ── Help & updates (since 14; Eddy, 2026-12-10: "every employee"): file a
   // problem ticket to Sol Pawn (patches/0229). Reading What's new needs no key.
   'help.report_problem': { group: 'help', defaults: ALL, grant: 'any', since: 14 },
