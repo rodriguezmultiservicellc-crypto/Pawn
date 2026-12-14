@@ -72,14 +72,17 @@ export async function setSalespersonAction(input: {
     return { ok: false, error: 'not_allowed' }
   }
 
-  const { error } = await s.admin.rpc('customer_salesperson_set', {
+  const { data: eventId, error } = await s.admin.rpc('customer_salesperson_set', {
     p_tenant: s.tenantId,
     p_customer: s.customer.id,
     p_to: to as unknown as string,
     p_how: salespersonHow({ current, to, userId: s.userId }),
     p_by: s.userId,
     p_reason: (reason || null) as unknown as string,
-    p_only_if_unassigned: false,
+    // A customer nobody had when this page loaded: the database assigns only
+    // if that is still true, so two people taking the same customer at once
+    // cannot overwrite each other.
+    p_only_if_unassigned: current === null,
   })
   if (error) {
     if (error.message.includes('salesperson_not_staff')) return { ok: false, error: 'not_staff' }
@@ -87,6 +90,13 @@ export async function setSalespersonAction(input: {
     if (error.message.includes('clienteling_off')) return { ok: false, error: 'off' }
     console.error('[clienteling] set salesperson', error.message)
     return { ok: false, error: 'failed' }
+  }
+  // No history row = nothing changed: the same person again, or someone else
+  // took the unassigned customer first. No audit row for a change that did
+  // not happen.
+  if (!eventId) {
+    revalidatePath(`/customers/${s.customer.id}`)
+    return current === null && to !== null ? { ok: false, error: 'not_allowed' } : { ok: true }
   }
   await logAudit({
     tenantId: s.tenantId,
