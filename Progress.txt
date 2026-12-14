@@ -68,15 +68,15 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 109 (2026-12-14 18:15), items 963-970.
+  Last session:   Session 109 (2026-12-14 18:25, second save), items 963-970.
   Context budget: high at save time (start fresh).
   Last worked on: New sale - a line's price is typed in the cart and the
     difference is booked as that line's discount; "Item discounts" in the
     cart's totals, on the receipts and on the sale page; the "+"
-    new-customer popup asks an address only on New pawn. AFTER the save
-    (items 968-969, pushed): minus signs on the sale page's discounts; an
-    "Online" badge on the inventory list, and an "Online" filter there
-    (item 970, patches/0240 APPLIED).
+    new-customer popup asks an address only on New pawn. After the first
+    save (items 968-970, pushed): minus signs on the sale page's
+    discounts; an "Online" badge on the inventory list and an "Online"
+    filter there (patches/0240 APPLIED).
 
   ACTIVE FILE(S) (109):
     - src/lib/pos/price-edit.ts (+ .test.ts): priceEdit, chargedPrice,
@@ -85,7 +85,11 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     - src/lib/pos/receipt-thermal.ts (receiptSubtotal; + .test.ts),
       src/lib/pos/receipt-html.ts, src/lib/pdf/SaleReceiptPDF.tsx
     - src/app/(staff)/pos/sales/[id]/content.tsx (totals box)
-    - src/app/(staff)/inventory/{page.tsx,content.tsx} (Online badge)
+    - src/app/(staff)/inventory/{page.tsx,content.tsx} (Online badge +
+      filter), patches/0240-inventory-online-filter.sql,
+      src/types/database.ts (regenerated), scripts/smoke-browser.mjs
+      (check "inventory online filter")
+    - docs/user-guides/inventory-items.md, CLAUDE.md rule 62
     - src/components/customers/QuickCustomerModal.tsx,
       src/app/(staff)/customers/new/inline-actions.ts, and the popup's
       callers: pawn/new/form.tsx, repair/new/form.tsx, pos/live/content.tsx,
@@ -95,12 +99,16 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       20 and 26
 
   RESUME POINT (109): nothing half-built; everything is committed and
-    pushed (main == feature/sol-pawn-brief). No migration this session.
-    I pressed NOTHING in a browser (local dev writes to the live shop; the
-    TEST shop is disabled) - only Eddy's own screenshots from production
-    showed the line discount working (build e232376). First next session:
-    Eddy tries the rest live (PENDING IMMEDIATE), then the list carried
-    from Session 108 (RESUME POINT (108) below).
+    pushed (main == feature/sol-pawn-brief at 7a95e92 + this checkpoint).
+    One migration, patches/0240, APPLIED before its code was pushed.
+    Seen in a real browser (read-only smoke check, local dev against the
+    live shop): ONLY the inventory Online filter + badge. The New sale
+    price edit, the totals, the receipts, the sale page and the
+    new-customer popup were NOT pressed by me (they would write to the
+    live shop; the TEST shop is disabled) - Eddy's own production
+    screenshots showed the line discount working (build e232376). First
+    next session: Eddy tries the rest live (PENDING IMMEDIATE), then the
+    list carried from Session 108 (RESUME POINT (108) below).
 
   OPEN ISSUES (109):
     1. Unit tests only, never seen live: the receipt's "Item discounts" row
