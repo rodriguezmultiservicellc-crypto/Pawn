@@ -21,8 +21,10 @@ A closed ticket takes no more payments. The Collections page lists everyone who 
 1. Open the ticket. The **Payoff balance** box shows the **Total payoff today**. Any interest the customer paid ahead and did not use is already taken off.
 2. If the ticket has a firearm, record the firearm check first (see below).
 3. Press **Redeem**. The **Redeem loan** dialog shows **Payoff today**.
-4. Pick the **Payment method** and press **Mark redeemed**.
-5. The full payoff is recorded as a payment, the ticket becomes Redeemed and the items are released. A receipt dialog opens: choose **Letter** or **Thermal**.
+4. Pick the **Payment method** and press **Mark redeemed**. **Card** here only records the payment: it does not charge the card, so run the card on your card machine first.
+5. The full payoff is recorded as a payment and the ticket becomes Redeemed; the items are released. A receipt dialog opens: choose **Letter** or **Thermal** to print the customer's receipt. To print it again later, press **Print receipt** on the payoff payment in the **Event log**.
+
+The register that takes pawn money must be open to redeem, the same as for any pawn payment. If it is closed, the dialog says which register to open.
 
 To take the payoff on the card reader, use **Payment / Extend** instead and enter the full payoff: the dialog says the payment pays everything owed and closes the ticket. See the pawn payments guide.
 
@@ -48,7 +50,7 @@ Void is for a ticket written by mistake or a fraud, NEVER for a normal pickup.
 1. Open the ticket and press **Void**.
 2. Read the warning in **Void loan**.
 3. Type the **Reason** (at least 10 characters, unless the store made the reason optional) and press **Void loan**.
-4. The ticket becomes Voided and the void, with your name and reason, is added to the **Event log**. Nothing is erased.
+4. The ticket becomes Voided and the void, with your reason, is added to the **Event log**; your name is recorded with it. Nothing is erased.
 What happens on its own for a ticket written in this app:
 - A void record is added to the police report automatically.
 - The drawer counts it as the customer handing the loan money back in cash that day.

@@ -12,7 +12,7 @@ Side menu: **Customers** (`/customers`). Clicking a customer in the list opens t
 ## Find a customer
 1. Open **Customers**.
 2. Type in the search box (name, phone, email or ID number) and press **Search**. Every word must match something, so "maria lopez" works.
-3. Or press **Scan ID** and scan the back of the customer's driver license. If the license number is on file, their dashboard opens. If not, the screen says "No customer found with that DL on file." and offers **New customer**.
+3. Or press **Scan ID** and scan the back of the customer's driver license. If the license number is on file (or, for a renewed license with a new number, the same name and date of birth), their dashboard opens. If not, the screen says "No customer found with that DL on file." and offers **New customer**.
 4. Tick **Banned** to see only banned customers.
 
 The list shows the newest customers first and only the last 4 characters of each ID number. Search to find older customers.
@@ -91,7 +91,7 @@ Every loan, sale, repair, layaway, message and document moves to the kept custom
 
 ## Delete and restore a customer
 1. On the record, press **Delete**.
-2. Pick a reason (**Duplicate record**, **Entered by mistake**, **Customer asked**, **Merged into another customer** or **Other**; "Other" needs a note; the reason is optional only if your store turned off required void reasons). Press **Delete**.
+2. Pick a reason (**Duplicate record**, **Entered by mistake**, **Customer asked** or **Other**; "Other" needs a note; to join two records of the same person, use Merge instead; the reason is optional only if your store turned off required void reasons). Press **Delete**.
 
 The program refuses the delete while the customer has an open pawn loan, a closed loan or a purchase still inside the legal record-retention period, a repair in progress, an active layaway, unspent store credit, or consigned goods / an unsettled consignment balance. It tells you which, and for retention, until what date. The retention period comes from the store's state.
 

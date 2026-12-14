@@ -19,6 +19,7 @@ import { isStoreCreditEnabled } from '@/lib/store-credit/events'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { RecordNotes } from '@/components/notes/RecordNotes'
 import { SaleReturns } from '@/components/pos/SaleReturns'
+import { lightspeedReceiptOf } from '@/lib/imports/lightspeed-sales'
 import { cancellationSummary, downPaymentId, lastPaymentAt, layawayItemMath, layawayStatusView } from '@/lib/pos/layaway-detail'
 import type {
   LayawayScheduleKind,
@@ -270,6 +271,8 @@ export default async function LayawayDetailPage(props: {
     layaway_number: lay.layaway_number ?? '',
     tracking_number: lay.tracking_number,
     sale_number: lay.sale?.sale_number ?? null,
+    // A layaway moved from Lightspeed keeps that receipt's number (rule 40).
+    lightspeed_receipt: lightspeedReceiptOf(lay.sale?.legacy_ref)?.receipt ?? null,
     status: lay.status as LayawayStatus,
     customer_id: lay.customer_id,
     customer_name: c ? [c.first_name, c.last_name].filter(Boolean).join(' ') : '—',

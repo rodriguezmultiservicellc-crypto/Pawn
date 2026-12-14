@@ -44,7 +44,7 @@ On this screen there is no signature upload and no "Continue on another device":
 6. Press **Add item** for another item (up to 20). **Remove** takes one off.
 7. Under **Payout**, check **Total melt**, **Total grams** and **Total payout**, and pick the **Method**.
 8. Add **Notes** if needed.
-9. Press the green button (it reads like "Buy 2 items — $350.00").
+9. Press the gold button at the bottom (it reads like "Buy 2 items — $350.00").
 10. The buy's page opens and asks to print. Press **Print** for the receipt the seller signs, or **Later**.
 
 ## Paying the seller
@@ -74,7 +74,7 @@ Each bought item goes into inventory as held, not for sale. How many days it is 
 - In a state that writes buys on the transaction form, the **Buy gold (outright)** page will not save a buy; it sends you to New pawn ticket.
 
 ## Common questions
-**The buy button is gray. Why?** Pick a customer and add at least one item with a price paid. With a mixed payment, the cash and transfer parts must match the total.
+**The buy button is gray. Why?** On the transaction form: pick a customer and add at least one item with a price paid, and check every item filled by voice. With a mixed payment, the cash and transfer parts must match the total. On the **Buy gold (outright)** page it also stays gray while a purity does not fit the metal, or while metal prices older than a day wait for a confirmation.
 
 **It says the register is closed. What do I do?** Open the register named in the message (the one that takes buys), then save the buy again.
 

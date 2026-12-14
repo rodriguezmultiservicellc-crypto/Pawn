@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { registerErrorOrNull } from '@/lib/pos/register-errors'
 import { CheckCircle } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { Modal, Footer } from './RecordPaymentDialog'
@@ -37,7 +38,13 @@ export function RedeemConfirmDialog({
     fd.set('payment_method', method)
     startTransition(async () => {
       const res = await onSubmit(fd)
-      if (res.error) setError((t.pawn.payment.errors as Record<string, string>)[res.error] ?? res.error)
+      if (res.error) {
+        setError(
+          registerErrorOrNull(res.error, t) ??
+            (t.pawn.payment.errors as Record<string, string>)[res.error] ??
+            res.error,
+        )
+      }
       else onClose()
     })
   }

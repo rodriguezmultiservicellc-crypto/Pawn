@@ -7,7 +7,7 @@
 ## What it is
 The **Settings** page is where the store is set up: its name and logo, the rates it lends at, its sales tax, layaway plans, cash drawers, ticket numbers, payment types, tags, and the legal rules of its state. Each part is a card on the Settings page. Open a card to change that part.
 
-Not everyone sees every card. The owner sees all of them. A manager sees the cards for the settings they were given (by default a manager has the setup permissions such as **Loan rates**, **Sales tax**, **Layaway terms**, **Registers**, **Ticket numbers**, **Payment types**, **Pawn categories**, **Price tags** and **Compliance**). Some cards are owner-only: **Tenant info** (editing), **Voids need a reason**, **Your data**, roles and billing. Cards for a part of Sol Pawn the store does not use (pawn, repair or retail) do not show. Each card has a status pill: **Configured**, **Partial** or **Needs setup**.
+Not everyone sees every card. The owner sees all of them. A manager sees the cards for the settings they were given (by default a manager has the setup permissions such as **Loan rates**, **Sales tax**, **Layaway terms**, **Registers**, **Ticket numbers**, **Payment types**, **Pawn categories**, **Price tags** and **Compliance**). Some cards are owner-only: **Tenant info** (editing), **Voids need a reason**, **Your data**, roles, billing, loyalty, store credit and consignment. Cards for a part of Sol Pawn the store does not use (pawn, repair or retail) do not show; the **Card reader** card shows only in a store with retail. Sol Pawn can also hide a card for a store. Each card has a status pill: **Configured**, **Partial** or **Needs setup**.
 
 ## How to get there
 Side menu: **Settings** (`/settings`). Every page inside has a **Back to settings** link.
@@ -44,7 +44,7 @@ Retail stores (`/settings/sales-tax`). List each tax the store collects: state, 
 1. Under **Add a tax**, type the **Name**, pick **Charged by** (**State**, **County**, **City**, **Special district** or **Other**) and the **Rate (%)**.
 2. If a tax only applies to part of each item's price, fill in **Only on the first ($ per item)**. Leave it empty to tax the whole price. It counts per item.
 3. Press **Add tax**.
-- **Total charged** is the sum of the lines that have **Charge it** ticked. That total fills the Tax field on every new sale and layaway (the clerk can still change it or mark the sale tax exempt) and is charged on online orders.
+- **Total charged** is the sum of the lines that have **Charge it** ticked. That total fills the Tax field on every new sale and layaway (the clerk can still change it or mark the sale tax exempt) and is charged on online orders picked up or shipped inside the store's state.
 - A rate can have up to two decimals. **Remove** takes a line off; sales already rung up keep the tax they were charged.
 
 ## Layaway terms
@@ -77,7 +77,7 @@ Pawn stores (`/settings/ticket-numbers`). Where new pawn (PT-) and buy (BT-) num
 Pawn stores (`/settings/pawn-categories`). The category buttons on a new pawn ticket (jewelry, electronics, tools and so on). Add a top-level category or a sub-category, edit its label, icon and order, or deactivate it. Only the owner can switch the store's firearms setting on this page.
 
 ## Tags & labels
-`/settings/tags`. Templates for price tags, pawn collateral labels, and pawn and repair envelope labels. Only the owner changes templates; others can still print with them.
+`/settings/tags`. Templates for price tags, pawn collateral labels, and pawn and repair envelope labels. Only the owner changes templates and the cost code; others can still print with them.
 - Built-in templates print until you save your own. Press **New template**, set the size, **Layout**, **Barcode and number** and what to **Print on the tag**, then **Save template**. **Test print** checks it on your printer.
 - The number on a price tag: with **Number only (000123) — fits small tags** the tag prints just the six digits of the item number (EAR-AU-003384 prints 003384), in the barcode and under it. **Full code (EAR-AU-000123)** prints the whole item number. Tick **Legacy code instead of the number (when the piece has one)** to print the code from your old system under the barcode instead; a piece without one prints its number. The barcode itself always carries the piece's own number, so a scan finds that exact piece.
 - The number prints as large as the tag has room for. On a DYMO, set its size per computer in **DYMO printer on this computer**: **Number size (pt)** (6 to 18; a long code shrinks to fit). A larger number makes the bars shorter.
@@ -105,7 +105,7 @@ Owner only (`/settings/data`).
 - Changing a rate, tax or layaway plan never changes tickets, sales or layaways already written.
 
 ## Common questions
-**Why can't I see a card?** It needs a permission you were not given, it is owner-only, or the store does not use that part of Sol Pawn. Ask the owner.
+**Why can't I see a card?** It needs a permission you were not given, it is owner-only, the store does not use that part of Sol Pawn, or Sol Pawn hid it for this store. Ask the owner.
 
 **Can I change the store's state or timezone?** Only the owner can, on the Compliance card.
 

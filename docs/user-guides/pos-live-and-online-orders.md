@@ -69,7 +69,7 @@ The list has tabs: **Needs action**, **Waiting for Zelle**, **Needs refund**, **
 The order page also shows **Contact**, **Ship to** (with "Signature required on delivery" when asked), the **Items**, **Subtotal**, **Shipping**, **Tax**, **Total**, a **Timeline**, and links **Open the sale** and **Open the customer**.
 
 ## Waiting for Zelle (website orders)
-A shopper who chooses Zelle on the website gets the pieces held for the time set in the store's settings. They show on the **Waiting for Zelle** tab with "held until …".
+A shopper who chooses Zelle on the website gets the pieces held for the time set in the store's settings. They show on the **Waiting for Zelle** tab with "held until …". A live hold whose buyer chose Zelle shows on this tab too.
 - When the transfer is in the bank, press **Zelle received**, type the confirmation number (optional) and confirm. The sale is recorded.
 - **Release** puts the pieces back in stock and cancels the order.
 

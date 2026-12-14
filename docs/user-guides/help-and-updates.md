@@ -52,14 +52,14 @@ If you said no to sharing, the window says the picture was not taken; try again 
 
 ## How-to videos
 1. Side menu **How-to videos**, or the **How-to videos** tab on **Help & updates**.
-2. Pick a topic at the top (for example **Pawns**, **Layaways**, **Reports**) or **All**.
+2. Pick a topic at the top (for example **Pawns**, **Layaways**, **Reports**) or **All**. Only topics that have a video show.
 3. Press a video's picture to play it on the page.
 
 The videos are chosen and added by Sol Pawn. If the page says "No videos yet.", none have been published.
 
 ## Rules to know
 - Anyone on the staff can read **What's new** and watch the videos.
-- Sending a report needs the permission "Report a problem to Sol Pawn (Help & updates)". Every staff role has it by default; the owner can take it off a role. Without it, the tab says "Your role cannot send problem reports. Ask the owner." and the bug button does not show.
+- Sending a report, and replying on one, needs the permission "Report a problem to Sol Pawn (Help & updates)". Every staff role has it by default; the owner can take it off a role. Without it, the tab says "Your role cannot send problem reports. Ask the owner." and the bug button does not show.
 - Your reports are private: only the person who filed a report sees it (and Sol Pawn). Other staff, including the owner, do not see it in their list.
 - A report that is **Resolved** can still be answered: replying opens it again. A **Closed** report takes no more replies; report a new problem if it happens again.
 - Pictures must be JPG, PNG or WebP. A picture that is too large, or too many on one message, is refused with a message saying so.

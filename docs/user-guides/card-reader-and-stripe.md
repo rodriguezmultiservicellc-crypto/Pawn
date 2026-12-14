@@ -10,7 +10,7 @@ Sol Pawn takes card payments through Stripe. A Stripe card reader at the counter
 The same Stripe account is used for online payments (pawn payoff and layaway links, the website store and live sales) when the store has set them up.
 
 ## How to get there
-Side menu: **Settings** → **Card reader** (`/settings/card-reader`).
+Side menu: **Settings** → **Card reader** (`/settings/card-reader`). The card shows on the Settings page only in a store with retail.
 
 Anyone with the permission "Card reader" can open the page (by default managers, plus the owner). Only the owner (or a chain admin) can change it: pick the Stripe account, pair or remove a reader, and change tips and the reader screen.
 
@@ -24,7 +24,7 @@ The **Stripe account** box shows which account card charges run on, marked LIVE 
 Changing the account unlinks the paired reader (a reader belongs to one Stripe account). Pair it again on the new account.
 
 ### Online payments on the store's own account
-With the store's own key saved, the box **Online payments on this account** says whether customers can pay online. If it says it is not set up yet, press **Set up online payments**. Sol Pawn then registers itself with that Stripe account so it can record every online payment. Until this is done, customers are not offered online payment at all. **Set up again** redoes it if ever needed.
+With the store's own key saved, the box **Online payments on this account** says whether customers can pay online. Saving a new key already tries to set this up; if the box still says it is not set up yet, press **Set up online payments**. Sol Pawn then registers itself with that Stripe account so it can record every online payment. Until this is done, customers are not offered online payment at all. **Set up again** redoes it if ever needed.
 
 ## Pair a reader (owner)
 The store's address (street, city, state, ZIP) must be filled in on Settings → General first; Stripe needs it to place the reader.

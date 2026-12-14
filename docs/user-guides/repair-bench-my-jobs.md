@@ -15,7 +15,7 @@
 - Side menu: **Repair** → **Bench stock** (`/repair/bench-stock`), for managers.
 
 ## What My jobs shows
-The jobs assigned to you that are **Assigned**, **In progress**, **Needs parts** or **In QA**, plus any job where your timer is running. The job with a running timer comes first, then the latest promises. Each job shows its ticket number, status, "Due today" or how many days overdue, the customer's first name, the promised date, and each item with its intake weight and karat.
+The jobs assigned to you that are **Assigned**, **In progress**, **Needs parts** or **In QA**, plus any job where your timer is running. The job with a running timer comes first, then by promised date: the most overdue first, then the ones due soonest. Each job shows its ticket number, status, "Due today" or how many days overdue, the customer's first name, the promised date, and each item with its intake weight and karat.
 
 Owners and managers see a **Technician** picker to look at another technician's jobs. They can look, but only the technician can start or stop their own timer.
 

@@ -113,6 +113,7 @@ export default function SpotPricesContent({
   history,
   overrides,
   canRefresh,
+  canEditRates,
   freshness,
   fetchLog,
   displayPct,
@@ -122,6 +123,8 @@ export default function SpotPricesContent({
   history: SpotPriceHistoryPoint[]
   overrides: SpotPriceOverrideTuple[]
   canRefresh: boolean
+  /** 'inventory.spot_rates': without it the rates are shown, not edited. */
+  canEditRates: boolean
   freshness: SpotFreshness
   fetchLog: SpotPriceFetchRow[]
   /** Dashboard strip display fraction (0083); 1 = spot. */
@@ -207,7 +210,7 @@ export default function SpotPricesContent({
         />
       ) : null}
 
-      <OverridesPanel overrides={overrides} />
+      <OverridesPanel overrides={overrides} canEdit={canEditRates} />
 
       {canEditDisplay ? <DashboardDisplayPanel initial={displayPct} /> : null}
 
@@ -572,8 +575,10 @@ function Sparkline({
 
 function OverridesPanel({
   overrides,
+  canEdit,
 }: {
   overrides: SpotPriceOverrideTuple[]
+  canEdit: boolean
 }) {
   const { t } = useI18n()
   return (
@@ -590,6 +595,7 @@ function OverridesPanel({
             purity={o.purity}
             initialMultiplier={o.multiplier}
             initialSellMultiplier={o.sell_multiplier}
+            canEdit={canEdit}
           />
         ))}
       </div>
@@ -607,11 +613,13 @@ function OverrideRow({
   purity,
   initialMultiplier,
   initialSellMultiplier,
+  canEdit,
 }: {
   metalType: MetalType
   purity: MetalPurity
   initialMultiplier: string
   initialSellMultiplier: string | null
+  canEdit: boolean
 }) {
   const { t } = useI18n()
   return (
@@ -631,6 +639,7 @@ function OverrideRow({
         label={t.spotPrices.multiplierLabel}
         initial={toPct(initialMultiplier) ?? '100'}
         max={200}
+        canEdit={canEdit}
       />
       <RateForm
         action={saveSpotSellRateAction}
@@ -642,6 +651,7 @@ function OverrideRow({
         placeholder={t.spotPrices.sellRateUnset}
         max={500}
         clearable
+        canEdit={canEdit}
       />
     </div>
   )
@@ -663,6 +673,7 @@ function RateForm({
   placeholder,
   max,
   clearable,
+  canEdit,
 }: {
   action: (prev: SaveOverrideState, fd: FormData) => Promise<SaveOverrideState>
   metalType: MetalType
@@ -674,10 +685,21 @@ function RateForm({
   max: number
   /** Blank is a legal value (= not configured) — offer a clear button. */
   clearable?: boolean
+  /** False = the rate is shown, never edited ('inventory.spot_rates'). */
+  canEdit: boolean
 }) {
   const { t } = useI18n()
   const [state, formAction, pending] = useActionState<SaveOverrideState, FormData>(action, {})
   const [pct, setPct] = useState(initial)
+
+  if (!canEdit) {
+    return (
+      <div className="mt-1 flex items-center gap-2 first:mt-0">
+        <span className="w-24 shrink-0 text-[11px] text-muted">{label}</span>
+        <span className="font-mono text-sm text-foreground">{initial === '' ? (placeholder ?? '—') : `${initial}%`}</span>
+      </div>
+    )
+  }
 
   return (
     <form action={formAction} className="mt-1 first:mt-0">

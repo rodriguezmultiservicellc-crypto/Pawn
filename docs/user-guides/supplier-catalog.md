@@ -39,7 +39,7 @@ Each row shows the **Style**, the **Item** (description, category, metal, purity
 
 The price is worked out from the cost and the current markup every time — change the markup and every price changes. An item with no cost shows no price.
 
-If the catalog is empty, the screen says to import the supplier's file first (or add items one at a time, below).
+If the catalog is empty, the screen says to import the supplier's file first (or add items one at a time in **Add one item**, above **Look up**).
 
 ## Add one item (by style number)
 Use this to add a single item from the supplier's printed book.
@@ -92,7 +92,7 @@ For the whole catalog, import the file the supplier sends.
 5. Press the import button ("Import" with the number of rows). The screen shows the progress.
 6. When it is done, it shows how many items are new, updated, had a price change, were refused, and are no longer listed.
 
-The **Last imports** list shows each file, when it was imported, and its result. Under it, "Rows with a problem" lists the first 50 refused rows with the reason (no style number, style number repeated, cost / MSRP / weight not a number, quantity not a whole number, image is not a web link).
+The **Last imports** list shows each file, when it was imported, and its result. Under it, "Rows with a problem" lists the first 50 refused rows of the latest import with the reason (no style number, style number repeated, cost / MSRP / weight not a number, quantity not a whole number, image is not a web link).
 
 If an import stops part way, the items before the stopping row were loaded and nothing after it. Only one import per supplier can run at a time.
 

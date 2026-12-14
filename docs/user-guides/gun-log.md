@@ -22,7 +22,7 @@ Side menu: **FFL** → **Gun log** (`/ffl`). The same group has **Transfer in** 
 - A redemption closes the line once the redemption check is on the ticket (see below).
 - A sale closes the line, with the buyer and the Form 4473 and NICS numbers.
 - A transfer in adds a line; a transfer out closes it.
-- Voiding a pawn ticket marks its firearm line **Void**, with the reason.
+- Voiding a pawn ticket marks its firearm line **Void** ("Pawn ticket voided").
 
 When a pawn ticket has a firearm, the New pawn ticket screen warns before issuing it: tell the customer that to take the firearm out they must fill out ATF Form 4473 and pass a background check (NICS) at pickup, that only the person on the ticket can take it out, and that a denied check means the firearm cannot be released. Press **Customer was told — issue ticket** to go on, or **Go back**.
 

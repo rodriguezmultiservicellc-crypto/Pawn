@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCtx } from '@/lib/supabase/ctx'
-import { requireOwner, requireStaff, requirePermission } from '@/lib/supabase/guards'
+import { requireOwner, requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import {
   refreshSpotPrices,
@@ -58,7 +58,8 @@ export async function saveSpotOverrideAction(
   if (!ctx) return { error: 'Not signed in.' }
   if (!ctx.tenantId) return { error: 'No active tenant.' }
 
-  await requireStaff(ctx.tenantId)
+  // The rates decide what a buy pays and what Sell metal charges (rule 56).
+  await requirePermission(ctx.tenantId, 'inventory.spot_rates')
 
   const metalType = String(formData.get('metal_type') ?? '') as MetalType
   const purity = String(formData.get('purity') ?? '') as MetalPurity
@@ -135,7 +136,8 @@ export async function saveSpotSellRateAction(
   if (!ctx) return { error: 'Not signed in.' }
   if (!ctx.tenantId) return { error: 'No active tenant.' }
 
-  await requireStaff(ctx.tenantId)
+  // The rates decide what a buy pays and what Sell metal charges (rule 56).
+  await requirePermission(ctx.tenantId, 'inventory.spot_rates')
 
   const metalType = String(formData.get('metal_type') ?? '') as MetalType
   const purity = String(formData.get('purity') ?? '') as MetalPurity

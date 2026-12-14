@@ -56,7 +56,9 @@ To ban a customer:
 2. Under **Banned-list status**, type the **Reason for ban**.
 3. Press **On banned list**.
 
-To lift a ban, press **Remove** in the same place. Every staff member can ban or lift a ban; each change is recorded with who did it.
+To lift a ban, press **Remove** in the same place. Each change is recorded with who did it.
+
+A ban works like a blocking alert, so it uses the alerts' permissions: banning needs "Add customer alerts" (managers, pawn clerks and repair technicians by default), and lifting a ban needs "Remove customer alerts" (managers by default). Without the permission the button does not show.
 
 A banned customer:
 - shows **Banned** in the customer list (tick **Banned** on the list to see only them) and a red banner on their record;

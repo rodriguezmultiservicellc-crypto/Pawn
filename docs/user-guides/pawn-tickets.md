@@ -70,4 +70,4 @@ Tickets imported from the store's previous pawn software keep the number printed
 
 **Why can't I press Redeem?** The ticket is closed, or it is on a police hold.
 
-**Does printing from the list lock the ticket?** Use **Print ticket** on the ticket page to print and lock it.
+**Does printing from the list lock the ticket?** No. **Print ticket** in the list's "…" menu only opens the PDF; the ticket stays **Unprinted**. **Print ticket** on the ticket page (or in the **Ticket saved** popup right after issuing) prints it and locks it.

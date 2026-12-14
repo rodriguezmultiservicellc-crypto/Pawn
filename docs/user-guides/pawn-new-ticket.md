@@ -35,7 +35,7 @@ Side menu: **Pawns** → **New pawn** (`/pawn/new`). On the Pawns list (`/pawn`)
    - Use **Other…** to type a purity that is not in the list.
    Then **Weight**, **Color**, size, style and **Unique marks**.
 5. **Stones** (jewelry): one line per kind of stone, with **Qty**, **Stone**, **Carats (total)**, **Color**, **Cut / shape** and **Clarity**. Press **Add stone** for another line. Anything else goes in **Other stones / notes (prong-set, one missing…)**.
-6. **Est. value** is at the top of the popup. For gold and silver jewelry the **Metal value** box beside it shows weight × today's price × the shop's pay percent, and the Est. value follows it until you type your own. Press **Use** to put the metal value back.
+6. **Est. value** is at the top of the popup. For jewelry in gold, silver, platinum or palladium the **Metal value** box beside it shows weight × today's price × the shop's pay percent, and the Est. value follows it until you type your own. Press **Use** to put the metal value back.
 7. **Description** is written for you in English from the fields as you fill them, because the legal ticket must be in English. You can change it.
 8. Press **Add item** (or **Done** when editing). If a required field is empty, the popup jumps to it. Pressing Enter in a field does the same as **Add item**; it never issues the ticket.
 9. Each item shows as a row in the table. Use **Edit** to open it again or **Remove** to take it off. A row marked **Needs details** is missing something required.

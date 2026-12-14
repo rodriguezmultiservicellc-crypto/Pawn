@@ -786,6 +786,10 @@ export async function redeemLoanAction(
   if (await needsFirearmCheck(tenantId, loan.id)) {
     return { error: 'ffl_4473_required' }
   }
+  // The payoff is money into the drawer that takes pawn money, like every
+  // other pawn payment (rule 24): refused while that register is closed.
+  const closedDrawer = await pawnDrawerClosed(tenantId)
+  if (closedDrawer) return { error: closedDrawer }
 
   const { data: events, error: eventsErr } = await supabase
     .from('loan_events')
@@ -914,7 +918,8 @@ export async function redeemLoanAction(
 
   revalidatePath(`/pawn/${loan.id}`)
   revalidatePath('/pawn')
-  return { ok: true }
+  // The payoff payment's id: the page offers its receipt, as after any payment.
+  return { ok: true, eventId: payoffEvent.id }
 }
 
 // ── Forfeit (-> inventory) ──────────────────────────────────────────────────

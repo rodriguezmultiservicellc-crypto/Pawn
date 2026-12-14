@@ -13,7 +13,7 @@ There are two ways to start a return:
 - From the sale: open the sale (side menu **POS** → **Sale history**, click the sale number) and press **Issue return**.
 - From New sale: side menu **POS** → **New sale**, then press **Return** at the top. The **Return an item** popup opens to find the sale.
 
-A layaway's sale is returned from the layaway page instead (see the layaways guide).
+A layaway's sale can also be returned from the layaway page (see the layaways guide). Returning a layaway's sale, whichever way you start, needs the permission 'Cancel a layaway'.
 
 ## Find the sale (New sale → Return)
 1. In the search box, type one of these:
@@ -49,7 +49,7 @@ Pick one way in **Refund method**: **Cash**, **Card (terminal)**, **Check**, **O
 **Card refunds**
 - If the sale was paid on the Stripe card reader, the card part is NOT sent right away. It waits until the end of the store's day and is then sent to the card. Until then the return can still be undone, and the card refund is canceled and never reaches the card. The sale's Returns section shows its state ("goes to the card after closing", "being sent", "sent", or a failure).
 - If Stripe can only give back part of it (for example part was already refunded), the screen tells you how much Stripe can give back on the card and splits the rest to another way. Choose how the rest goes back and press the button again.
-- If the sale was paid on the card machine, refund it on the machine yourself; Sol Pawn records the card refund but sends nothing to Stripe.
+- If the sale was paid on the card machine, refund it on the machine yourself. With **Card (terminal)** as the only refund way, Sol Pawn records the card refund but sends nothing to Stripe. In a split refund, a card part on a sale with no card-reader payment is refused: the screen moves it to another way.
 - If a card refund fails at Stripe, the Returns section says how much Stripe refunded; give the rest back another way.
 
 ## Undo a return
@@ -70,7 +70,7 @@ The return stays on the sale marked as undone. Cash taken back counts on the dra
 - Only a completed, paid sale can be returned. An open sale is voided instead.
 - A return is refused if nothing is left to refund on the sale.
 - An undo is refused when: the customer already spent the store credit; a returned piece was restocked and is no longer available (sold, held or moved); a consigned item was returned; loyalty points were taken back on the return; the card refund is being sent at that very moment (try again in a minute); or the sale was voided or changed since. In the consignment and loyalty cases, ring a new sale instead.
-- A sale imported from Lightspeed is returned here like any sale, but its pieces do not restock (they point at no inventory), and its card was never on Stripe, so Sol Pawn cannot send a card refund for it: give the money back another way, or choose **Other** if it was refunded in Lightspeed. Voiding an imported sale is still done in Lightspeed.
+- A sale imported from Lightspeed is returned here like any sale, but its pieces do not restock (they point at no inventory), and its card was never on Stripe, so Sol Pawn cannot send a card refund for it: give the money back another way, or choose **Other** if it was refunded in Lightspeed. (Choosing **Card (terminal)** alone only records a card refund you make yourself outside Sol Pawn.) Voiding an imported sale is still done in Lightspeed.
 - A sale that already has a return cannot be voided. Give back what is left with another return.
 
 ## Common questions

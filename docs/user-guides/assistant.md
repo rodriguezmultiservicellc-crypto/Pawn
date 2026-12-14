@@ -8,10 +8,10 @@ The assistant is a chat that answers questions about the program. Ask it how to 
 It only reads. It cannot take a payment, void, refund, send a message or change a setting. It tells you where to do the thing and gives you a button to go there.
 
 ## How to get there
-The chat button is in the header of every page, next to the bug button: **Ask the assistant**. It shows only when Sol Pawn has turned the assistant on for your store and your role has the permission "Ask the assistant (help chat)".
+The chat button is in the header of every page, next to the bug button: a speech bubble with **Ask** (on a narrow screen only the bubble; resting the mouse on it shows **Ask the assistant**). It shows only when Sol Pawn has turned the assistant on for your store and your role has the permission "Ask the assistant (help chat)".
 
 ## Ask a question
-1. Press **Ask the assistant** in the header. The **Assistant** panel opens at the top right.
+1. Press the chat button (**Ask**) in the header. The **Assistant** panel opens at the top right.
 2. Type your question in English or Spanish and press Enter (or the **Send** button). Shift + Enter starts a new line.
 3. Read the answer. Button names are in bold, as they are on the screen.
 4. A gold button under the answer opens the page it is talking about, or the record it found.
@@ -33,20 +33,20 @@ If several records match, it lists them and asks which one. It sees what the sea
 ## Tell Sol Pawn how it did
 - Under each answer, **This helped** (thumbs up) or **This did not help** (thumbs down). Sol Pawn reads the thumbs down and fixes the guide.
 - When the assistant does not know, it says so and notes the question for Sol Pawn.
-- **Report a problem** at the bottom of the panel opens the report form with your question and its answer already filled in. Add what you still need and press **Send**.
+- **Report a problem** at the bottom of the panel opens the report form with your question and its answer already filled in under **What happened?**. Type a **Subject** (it is required), add what you still need, and press **Send to Sol Pawn**. This link shows only if your role may send problem reports.
 
 ## Rules to know
 - The assistant answers only from the guides and from your store's records. If something is not in the guides it will tell you it does not have it; it does not guess.
-- It shows you only what your role can already open. A lookup of pawn tickets, layaways or repairs needs the permission for that part of the program.
+- It shows you only what your role can already open. The details of a pawn ticket, layaway or repair (amounts, dates, items) need the permission for that part of the program; without it the assistant can only show what the search box shows.
 - Check an amount on the ticket itself before you take money. The assistant's figure is as of the moment you asked.
 - It is not a lawyer. It explains what the program does; for what the law requires, the store asks its state regulator or its lawyer.
-- Your store has a number of answers per day. When they are used up the assistant says so until the next day.
+- Your store has a number of answers per 24 hours, counted back from now. When they are used up the assistant says so; it answers again as the oldest of those answers pass 24 hours.
 - Sol Pawn can read the questions asked and the answers given, to improve the guides. Do not type passwords or card numbers into the chat.
 
 ## Common questions
 **Can the assistant take a payment or void something for me?** No. It only reads. It tells you where to do it.
 
-**Why don't I see the chat button?** The assistant is not turned on for your store, or your role does not have the permission. Ask the owner.
+**Why don't I see the chat button?** The assistant is not turned on for your store (Sol Pawn turns it on), or your role does not have the permission (the owner can give it). Ask the owner.
 
 **It answered in English but I use Spanish. Why?** It answers in the language you write in. Ask in Spanish and it answers in Spanish.
 

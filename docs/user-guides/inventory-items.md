@@ -37,7 +37,7 @@ The columns are **SKU**, **Legacy code** (the code from the old system), **Descr
 6. If the piece is plated or filled, set **Coating**. A coated piece is left out of every melt value.
 7. Under **Pricing**, **Cost basis** is required (what the store paid). Fill **List price**. **Suggest price** fills the list price from the cost and the store's target margin (set in Settings).
 8. Under **Sourcing**, pick the **Source** (Bought, Pawn forfeit, Consigned, New stock, Repair excess, Abandoned repair), the **Vendor**, **Acquired on** and **Acquired cost**. **Held until** is the end of the hold for a piece bought from a customer.
-9. Under **Location & status**, pick the **Location** (Case, Safe, Vault, Display, Workshop, Off-site), the **Shelf / tray** and the **Status**.
+9. Under **Location & status**, pick the **Location** (Case, Safe, Vault, Display, Workshop, Off-site, Transfer), the **Shelf / tray** and the **Status**.
 10. Under **Staff only**: **Notes**, **Staff memo** (never shown to customers), **Tags** (press Enter after each word), **Hide from public catalog** (keeps it off the online store) and **Live sale: layaway OK** (a live sale winner may put this piece on layaway).
 11. Press **Create item**. The item page opens and asks "Item saved. Print its tag now?" — press **Print tag**, or **Not now**.
 
@@ -74,7 +74,7 @@ In the **Metal & stones** card, fill **Count**, **Type**, **Cut**, **Carat**, **
 - One piece: on the item page press **Print tag** and pick the tag layout or printer.
 - Several pieces: on the list, tick the boxes on the left (or the box at the top for the whole page), then press the "Print tags (N)" button. Up to 200 tags per print. **Clear selection** unticks everything.
 - A printed tag is recorded, so the piece no longer shows under **Needs tag**.
-- The tag shows the short item number (003384, not EAR-AU-003384), or the code from the old system when the tag layout is set to print it. Which one, and how large, is set in Settings > Tags (see the store setup guide). Typing or scanning the short number in a search box finds the piece.
+- What number the tag shows depends on its tag layout: a layout set to **Number only (000123) — fits small tags** prints the short item number (003384 instead of EAR-AU-003384); a layout set to **Full code (EAR-AU-000123)** prints the whole SKU. When the layout ticks **Legacy code instead of the number (when the piece has one)**, a piece with a code from the old system prints that code instead. A piece whose SKU was typed by hand always prints its SKU. The layouts are set in Settings > Tags (see the store setup guide). Typing or scanning the short number in a search box finds the piece.
 
 **The number on my tags is too small or too long. Can I change it?** Yes, in Settings > Tags: choose **Number only (000123) — fits small tags** for the layout, and on a DYMO raise **Number size (pt)**.
 

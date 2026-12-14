@@ -1582,6 +1582,10 @@ Never kill node processes by image name — always by PID.
       the store's hidden links; owner / chain_admin have no shop role and see
       the store's menu. Display only, like rule 52 — the permission keys stay
       the gate for what a page lets a person do.
+    - Changing the shop's metal pay / sell rates on Spot prices is
+      `inventory.spot_rates` (catalog 17, managers by default; the rates set
+      what a buy pays and Sell metal charges). Seeing the page stays
+      `tools.spot_prices`.
     - **Every System tools page has a key** (catalog 4, Eddy 2026-12-04):
       `tools.calculators`, `tools.game`, `tools.spot_prices` (every staff
       role by default), `buys.sell_metal` (split off `buys.write`, same
@@ -1732,7 +1736,9 @@ Never kill node processes by image name — always by PID.
       (OFAC still is, and is never overridable).
     - Permissions: `customers.alerts` (add; manager + clerk + tech),
       `customers.alerts_remove` (manager), `customers.alert_override`
-      (manager). Customer page → Alerts (`CustomerAlertsPanel`).
+      (manager). The ban takes the same two: banning needs
+      `customers.alerts`, LIFTING a ban `customers.alerts_remove`
+      (`banCustomerAction`, 2026-12-14 — any staff member could lift one). Customer page → Alerts (`CustomerAlertsPanel`).
     - `CustomerPicker alertKind=…` brings up `CustomerAlertDialog` when the
       picked customer has alerts for that kind (New sale passes
       ['sale','layaway']); a picker with an alertKind also finds banned

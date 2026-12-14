@@ -26,22 +26,24 @@ Record the customer's answer:
 3. Under **How**, pick **Signed at the counter**, **Told the clerk** or **Online**. Add a **Note (optional)**.
 4. Press **Save**.
 
-The screens also ask for you: after you pick a customer on New pawn (not in Purchase mode) and New repair, a yellow box asks "may we text them about this ticket?". Tap **Yes, they agree** or **No**. Once answered it shows **Agreed to texts** or **Said no to texts**, with **Change** to correct it. It never blocks the ticket. The layaway page may ask the same question before you send a reminder.
+The screens also ask for you: after you pick a customer on New pawn (not in Purchase mode) and New repair, and in the new layaway window, a yellow box asks "may we text them about this ticket?" (only when the customer has a phone on file). Pick how they answered, then tap **Yes, they agree** or **No**. Once answered it shows **Agreed to texts** or **Said no to texts**, with **Change** to correct it. It never blocks the ticket. The layaway page may ask the same question before you send a reminder.
 
 Rules:
 - Who can record an answer: the permission "Record text-message consent" (managers, pawn clerks and repair techs by default).
 - A Yes needs a phone number on file. Add one first.
 - When the customer's phone number changes, the answer goes back to **Not asked** on its own ("Phone number changed"). Ask again.
-- When a customer replies STOP to a text, the program records **No** ("Replied STOP") and that message shows **Blocked (STOP)**.
+- When a customer has replied STOP to the store's texts, the next text to them is refused by the phone company; the program then records **No** ("Replied STOP") and that message shows **Blocked (STOP)**.
 - Every answer is kept: the customer's record shows the **Text consent history** (when, the answer, how, who, the note).
 
 ## Send a message by hand
 1. Open the pawn ticket, repair ticket or layaway.
 2. Press **Send reminder**. The **Send a message** window opens.
 3. Under **Template**, pick the message:
-   - pawn ticket: the loan reminders and past-due notices;
-   - repair ticket: **Repair ready for pickup** or **Repair pickup reminder**;
-   - layaway: **Layaway payment due** or **Layaway overdue**.
+   - pawn ticket: the loan reminders and past-due notices, or **Custom message**;
+   - repair ticket: **Repair ready for pickup**, **Repair pickup reminder** or **Custom message**;
+   - layaway: **Layaway payment due**, **Layaway overdue** or **Custom message**.
+
+   **Custom message** sends the store's Custom message template as written in Settings → Communications; this window has no box to type your own text.
 4. Under **Channel**, keep **Use customer's preferred channel**, or pick **SMS**, **WhatsApp** or **Email**.
 5. Press **Send**. "Sent." confirms it.
 
@@ -49,12 +51,13 @@ The details (ticket number, amounts, due date, the customer's page) are filled i
 
 If it is refused, the window says why: the customer has not agreed to texts (record their answer first, or pick **Email**), the customer opted out of messages, there is no phone or email for that channel, or the message is missing or turned off in Settings → Communications.
 
-The **Customer link** panel on a pawn ticket and a layaway sends the customer their own page (due date, amount to pick up, payments) with **Send by text**. It follows the same consent rule.
+The **Customer link** panel on a pawn ticket and a layaway sends the customer their own page (due date, amount to pick up, payments) with **Send by text**. It is always a text, so it goes only when the customer's answer is Yes (it never falls back to email).
 
 ## Automatic messages
 What goes out on its own:
 - Pawn tickets: two reminders before the due date, one on the due date, two past-due notices, and a final notice before the forfeiture date. The days are set in Settings.
-- Repair tickets: the ready-for-pickup notice when the ticket is marked ready, then pickup reminders. At most 3 reminders that actually went out; failed tries do not count. After that the program stops; you can still send one by hand.
+- Repair tickets: the ready-for-pickup notice once the ticket is ready (right away when the store ticked **Send immediately when a ticket becomes ready** on Settings → **Repair stages**, otherwise with the daily run), then pickup reminders, at most one a day. At most 3 reminders that actually went out; failed tries do not count. After that the program stops; you can still send one by hand.
+- Repair tickets: pressing **Request approval** sends the customer the quote (**Repair quote**). It counts as an automatic message, so it is not sent while automatic messages are stopped on that ticket.
 - Layaways: a notice when a payment is due soon or due today, and one when it is past due.
 - Marketing messages (birthday greeting, we miss you, after a forfeiture, thank you after a redemption): off until the store turns them on, and only for customers marked **Opted in to marketing**, at most one per customer per week.
 
@@ -80,7 +83,7 @@ Open with the permission "Automatic messages" (managers by default). On the page
 - **Provider credentials**: the store's Twilio account (SMS and WhatsApp) and Resend (email). Owner or chain admin only.
 - **Automations**: one line per automatic message. Tick it on or off, set the number of days (and **before the due date** or **after the due date** for pawn reminders), then press **Save**. Lines still at the standard setting show "default". Permission "Automatic messages".
 - **Message templates**: every message by language (EN / ES) and channel. **Enabled** turns one on or off. **Edit** changes the **Subject (email only)** and **Body** (with placeholders such as the ticket number and due date, listed in the editor) and shows a preview. **Test send** sends it to one **Recipient** you type, with sample details. Templates are changed by the owner or a chain admin.
-- WhatsApp messages need a **WhatsApp Content SID** approved by Twilio and Meta before they work for real.
+- WhatsApp messages need a **WhatsApp Content SID** approved by Twilio and Meta before they work for real. Until a message has one (and is enabled), a customer who prefers WhatsApp gets the SMS version on the same number.
 
 ## Rules to know
 - No text or WhatsApp without a recorded Yes. Email still goes when on file.

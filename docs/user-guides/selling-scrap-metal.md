@@ -30,7 +30,7 @@ The page is for stores that have pawn or retail in Sol Pawn. A repair-only store
 7. **Tax rate (%)** starts at 0. Scrap sold to a refiner is normally tax-exempt; retail bullion may not be. Follow your state's rule. The **Tax** and **Total** update as you type.
 8. Pick the **Payment method**: **Cash**, **Bank transfer**, **Mixed (cash + transfer)** or **Check**. For mixed, fill in the **Cash part** and the **Transfer part**; they must add up to the total to the cent.
 9. Add **Notes** if needed (for example the refiner's lot number).
-10. Press the green button (it reads like "Sell 3 lines — $4,250.00").
+10. Press the gold button (it reads like "Sell 3 lines — $4,250.00").
 11. The **Metal sale** page opens with **Sale completed**. Press **Print receipt** to print it. **Open in POS** opens the same sale in sale history (stores with retail). **New metal sale** starts another one; **Back to metal counter** returns to the form.
 
 ## Setting the sell rate
@@ -40,7 +40,7 @@ The price per gram is the spot price times the store's sell rate for that metal 
 - Who can do it: anyone with the permission "Sell metal to refiners (Sell metal)". By default that is the owner, managers and pawn clerks.
 - No police record is written for a metal sale.
 - Only pieces that are available can be added from inventory. Consigned pieces, firearms on the gun log, pieces held for an online order, and deleted pieces are not offered, and the sale is refused if one is on it.
-- Spot prices older than a day: the sale needs a confirmation from someone with the permission "Write a ticket with old metal prices". Without it the button stays gray.
+- Spot prices older than a day: the person ringing the sale must have the permission "Write a ticket with old metal prices" (managers by default) and tick the confirmation box. Without it the button stays gray.
 - A metal sale counts as store money for the register that takes regular POS sales, not the pawn register.
 - If the screen says the sale WAS saved but a piece from stock was not marked sold, do NOT enter the sale again. Have a manager check the sale and that piece in inventory.
 

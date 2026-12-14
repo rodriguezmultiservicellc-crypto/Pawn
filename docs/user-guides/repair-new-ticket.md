@@ -32,7 +32,7 @@ At the top of the page you can switch between **Classic** and **Simple**. The br
 
 ## The price and the quote
 - If EVERY item has a price, the ticket opens already quoted at the total of the item prices. The bar shows **Items total** and warns how many items are not priced yet.
-- If the customer agreed to the price at the counter, tick **Customer was quoted and approved at drop-off**. No call is needed: the ticket opens approved and goes to the bench (to the assigned technician's My jobs). The box can only be ticked when every item has a price.
+- If the customer agreed to the price at the counter, tick **Customer was quoted and approved at drop-off**. No call is needed: the ticket opens approved and goes to the bench. With a technician picked in **Assign technician** it opens as **Assigned** (on that technician's My jobs); without one it opens straight in **In progress**. The box can only be ticked when every item has a price.
 - If some items have no price, the ticket opens without a quote and you set it later on the ticket page.
 
 ## The deposit
@@ -55,8 +55,8 @@ Simple shows one column: the customer, then a card per item (**What is it?**, **
 
 ## Save a draft and continue later
 1. Pick the customer first (the draft buttons stay off until you do).
-2. Press **Save as draft**. Everything typed so far, photos included, is kept.
-3. To finish it, go to the Repair list → **Drafts**. Each draft shows the customer, envelope, number of items and photos, total and when it was saved.
+2. Press **Save as draft**. Everything typed so far, photos included, is kept, and the list of saved drafts opens.
+3. To finish it later, go to the Repair list → **Drafts**. Each draft shows the customer, envelope, number of items and photos, total and when it was saved.
 4. Press **Continue** to open it on New repair ticket with every field back, or **Discard** to throw it away.
 
 Opening the ticket from a draft closes the draft.
@@ -92,7 +92,7 @@ After the ticket opens, press **Print ticket** on the ticket page. The printed t
 
 **Why can't I tick "quoted and approved at drop-off"?** Every item needs a price first.
 
-**I took a photo for the wrong item. What do I do?** Open the item, find the photo and use **Move to** to send it to another item, or to **A new item**.
+**I took a photo for the wrong item. What do I do?** Open the item, find the photo and use **Move to…** to send it to another item, or to **A new item**.
 
 **Does the deposit I typed on New repair ticket go in the drawer?** Yes. It is recorded as money taken when the ticket opens, by the way you picked in **Deposit paid by**. A cash deposit counts in the drawer.
 

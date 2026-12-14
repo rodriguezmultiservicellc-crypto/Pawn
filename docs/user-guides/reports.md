@@ -4,7 +4,7 @@
 # Reports
 
 ## What it is
-The **Reports** page lists the store's reports as cards. Each card opens one report with its own dates, totals and table. Most reports can be saved as a PDF or a CSV file (for Excel). Which cards you see depends on what the store uses: pawn reports only show in a store with pawns turned on, sales reports only with retail, repair reports only with repair.
+The **Reports** page lists the store's reports as cards. Each card opens one report with its own dates, totals and table. Most reports can be saved as a PDF or a CSV file (for Excel). Which cards you see depends on what the store uses: pawn reports only show in a store with pawns turned on, sales reports (including Daily Register and Tips) only with retail, repair reports only with repair. Inventory Turn and Counts and shrinkage always show.
 
 ## How to get there
 - Side menu: **Reports** (`/reports`). Press a card's **Run report** to open it.
@@ -46,7 +46,7 @@ Dates are the store's own days (its time zone), not the computer's. If the table
 - **Returns and voids**: tax given back.
 - The totals: sales before tax, sales with no tax, taxable sales, tax collected, tax refunded and net tax.
 
-How a sale is counted: by the tax it was charged when it was rung up, on the day it was COMPLETED. A layaway counts on the day it is paid off, not the day it was opened. A return or a void counts on the day it was made, so a period already filed never changes. A sale marked "No reason recorded" had its tax typed as 0 by hand; to keep the reason and certificate, use the tax exempt switch on New sale instead. PDF and CSV.
+How a sale is counted: by the tax it was charged when it was rung up, on the day it was COMPLETED. A layaway counts on the day it is paid off, not the day it was opened. A return or a void counts on the day it was made, so a period already filed never changes. A sale completed and voided inside the same dates is left out altogether. A sale marked "No reason recorded" had its tax typed as 0 by hand; to keep the reason and certificate, use the tax exempt switch on New sale instead. PDF and CSV.
 
 ## Repair Tickets
 (`/reports/repair-summary`) Repair tickets taken in during the dates picked, with service, status, quote, deposit, what was paid and the promised date. Totals: tickets, deposits and amount collected. PDF and CSV.
@@ -86,10 +86,10 @@ For people who run two or more stores (owner or manager at each, or chain admin 
   - Stripe deposits: permission "Stripe deposits and transactions" — only the owner until someone is given it.
   - The owner (and a chain admin) can open everything.
 - Reports only read; running one never changes a ticket, sale or drawer.
-- Opening a report you do not have the permission for sends you back to the Reports page.
+- Opening Tips, Stripe deposits or the police report without its permission sends you back to the Reports page. Opening the 1099 report or the Audit log without its permission shows an error page instead.
 
 ## Common questions
-**Why don't I see a report the other clerk sees?** The card or menu link shows only with the right permission, and only if the store uses that part of Sol Pawn (pawns, retail or repair).
+**Why don't I see a report the other clerk sees?** A card shows only if the store uses that part of Sol Pawn (pawns, retail or repair). The Stripe deposits card and the 1099 report, Stripe deposits and Audit log menu links show only with their permission. The Tips and police report cards show to everyone, but open only with their permission.
 
 **Why is an overdue pawn missing from Pawn Aging?** The dates pick tickets by due date and start on today. Set **From** to an earlier day and press **Apply**.
 

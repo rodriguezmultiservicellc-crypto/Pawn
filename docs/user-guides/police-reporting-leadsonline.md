@@ -58,7 +58,7 @@ For pawn tickets brought over from the old program that the old program never up
 Police agencies keep a list of people stores must not buy from.
 - When a customer is picked on a new pawn ticket, a purchase or a buy, Sol Pawn checks the list. If the person is **On the LeadsOnline Do Not Buy list**, do not take the item and call the agency: the ticket will be refused.
 - If LeadsOnline cannot be reached, the ticket can still be written, and this is noted in the audit log.
-- If the customer has no ID number, or no name and birth date, the check cannot run, and the screen says so.
+- The check needs the customer's ID number, or their name and birth date. With neither, it cannot run, and the screen says so.
 - The owner can also check a person by hand on the LeadsOnline settings page, card **Do Not Buy check**: enter the ID number alone, or two of **Full name**, **ID number** and **Birth date**, and press **Check**.
 
 ## Police holds on a pawned item
@@ -85,7 +85,7 @@ While the hold is on, the ticket shows "ON POLICE HOLD" and cannot be redeemed o
 
 **A ticket says refused. What do I do?** Read the reason in the LeadsOnline column. Fix what it names, then press **Send** again. If unsure, tell a manager.
 
-**Why don't I see the Send button?** Only people with the permission "Police report and LeadsOnline" can send. The box also stays empty until the owner sets up the login.
+**Why don't I see the Send button?** The tickets and the Send buttons show only once the owner sets up the LeadsOnline login. Without the permission "Police report and LeadsOnline" the police report page does not open at all.
 
 **Is a metal sale to a refiner reported?** No. Only pawns and buys.
 

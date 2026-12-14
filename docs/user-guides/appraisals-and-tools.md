@@ -31,14 +31,14 @@ You are recorded as the appraiser of the appraisals you write.
 ## Finalize, print and void
 On the appraisal's page (open it from the **Appraisals** list):
 - **Finalize**: press it and confirm. Finalizing locks the headline figures. It is refused if there is no appraised value above zero or no **Valid from** date.
-- **Print PDF**: shows once the appraisal is finalized. It opens the appraisal certificate (customer, item, photos, stones, valuation, a legal disclosure and signature lines) to print. The first print locks the appraisal for good: from then on nothing on it can change.
-- **Void**: press it, type the reason in **Void reason**, then press **Void** again. A voided appraisal stays in the list marked **Voided** with its reason. Whether a reason is required depends on the store's settings; a reason that is typed must be at least 10 characters.
+- **Print PDF**: shows once the appraisal is finalized. It opens the appraisal certificate (customer, item, photos, stones, valuation, a legal disclosure and signature lines) to print. The first print locks the appraisal for good: from then on its value, item, customer and dates can never change (it can still be voided).
+- **Void**: press it, type the reason in **Void reason**, then press **Void** again. A voided appraisal stays in the list marked **Voided**; its page shows the reason. Whether a reason is required depends on the store's settings; a reason that is typed must be at least 10 characters.
 
 While an appraisal is a **Draft** that has never been printed, you can add or remove stones (**Add stone**) and photos (**Add photo**, pick the kind of photo, then **Upload**) on its page. After it is finalized, stones and photos cannot be changed. The item, value and dates cannot be edited on the page after saving; if they are wrong, void the appraisal and write a new one.
 
 ## Find an appraisal
 1. Open **Appraisals**.
-2. Press a status to filter: **Draft**, **Finalized**, **Voided** or **All**. Each shows how many there are.
+2. Press a status to filter: **Draft**, **Finalized**, **Voided** or **All**. Draft, Finalized and Voided show how many there are.
 3. Search by number, customer or item description and press **Search**, or pick a purpose in the list next to it. **Clear** removes the filters.
 4. Press a row to open it.
 

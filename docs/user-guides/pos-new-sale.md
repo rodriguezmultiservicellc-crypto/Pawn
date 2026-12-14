@@ -56,7 +56,7 @@ The **Total due** shows on the right. Press **Charge** (the button shows the amo
 4. Press **Charge** to finish.
 
 **Card**
-- With **Card (terminal)** a card popup opens. If your store has a paired Stripe card reader, choose **Card reader** and press the "Send … to the reader" button. Ask the customer to tap, insert or swipe. The sale finishes by itself when the card is approved. If it is declined you can **Try again**; you can also **Cancel card charge**. If the card does not go through, nothing is charged and you stay on New sale with the same cart.
+- With **Card (terminal)** a card popup opens. If your store has a paired Stripe card reader, choose **Card reader** and press the "Send … to the reader" button. Ask the customer to tap, insert or swipe. The sale finishes by itself when the card is approved. If it is declined you can **Try again**; you can also **Cancel card charge**. If the card does not go through, nothing is charged, the unpaid sale is withdrawn (it shows as voided in Sale history), and you stay on New sale with the same cart. Exception: in a split payment the other parts were already recorded, so the sale stays open with them; press **Open the sale** and take the rest on its page.
 - With **Card machine**, run the card on your own machine first. When it is approved, copy from the slip the **Last 4 digits**, the **Card brand** and the **Approval code (optional)**, then press **Record card payment**.
 - If a reader is paired, a **Card reader** button also sits next to **Save as layaway**: it sends the whole total straight to the reader without the popup.
 
@@ -106,6 +106,6 @@ What happens: cards taken on the card reader are refunded through Stripe first; 
 
 **The customer is tax exempt but I already finished the sale. Can I fix it?** No. Void the sale (with a reason) and ring it again with **Tax exempt** ticked.
 
-**The card reader declined the card. Is the sale saved?** No. Nothing is charged and the cart stays so you can try again or take another payment.
+**The card reader declined the card. Is the sale saved?** Press **Try again**, or **Cancel card charge**. After a cancel nothing is charged, the unpaid sale is withdrawn (it shows as voided in Sale history), and the cart stays so you can take another payment. If other parts of a split payment were already taken, the sale stays open instead: finish it on its page.
 
 **Where do I set Zelle or Cash App as a way to pay?** In **Settings** → **Payment types** (managers and owners). They then show in the Charge popup.

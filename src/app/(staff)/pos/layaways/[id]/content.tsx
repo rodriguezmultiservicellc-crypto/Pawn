@@ -44,6 +44,8 @@ export type LayawayDetailView = {
   /** The shop's envelope / tracking number (patches/0181), or null. */
   tracking_number: string | null
   sale_number: string | null
+  /** The Lightspeed receipt a moved layaway came from; null otherwise. */
+  lightspeed_receipt: string | null
   status: LayawayStatus
   customer_id: string
   customer_name: string
@@ -273,6 +275,12 @@ export default function LayawayDetailContent({
             <Link href={`/pos/sales/${layaway.sale_id}`} className="text-blue hover:underline">
               {td.sale.replace('{n}', layaway.sale_number ?? '')}
             </Link>
+            {layaway.lightspeed_receipt ? (
+              <>
+                <span aria-hidden>·</span>
+                <span>{tl.lightspeedShort.replace('{n}', layaway.lightspeed_receipt)}</span>
+              </>
+            ) : null}
             <span aria-hidden>·</span>
             <span>{td.opened.replace('{date}', shopDate(layaway.created_at, timeZone))}</span>
           </div>
@@ -296,14 +304,16 @@ export default function LayawayDetailContent({
                 <Printer size={14} weight="bold" />
                 {t.pos.sale.receiptCopy}
               </button>
-              <button
-                type="button"
-                onClick={() => setShowCancel(true)}
-                className="inline-flex min-h-10 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-danger hover:underline"
-              >
-                <Prohibit size={14} weight="bold" />
-                {tl.cancel}
-              </button>
+              {canReturn ? (
+                <button
+                  type="button"
+                  onClick={() => setShowCancel(true)}
+                  className="inline-flex min-h-10 items-center gap-1 rounded-xl px-2 text-sm font-semibold text-danger hover:underline"
+                >
+                  <Prohibit size={14} weight="bold" />
+                  {tl.cancel}
+                </button>
+              ) : null}
             </>
           ) : (
             <button type="button" onClick={() => setShowPrint(true)} className={PRIMARY}>

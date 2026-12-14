@@ -68,29 +68,20 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 108 (2026-12-10 -> 2026-12-11 ~13:15), items 947-960.
-  LATEST (13:15, third save of the day): IN PROGRESS - the guide review
-    (item 960). Eight background reviewers are checking all 33 guides in
-    docs/user-guides/ against the code and editing them in place; at this
-    save they were still running, so the guide files are UNCOMMITTED and
-    half-reviewed (this checkpoint commits Progress.txt only).
-    TO FINISH (same session when they report; a NEW session does this
-    first): 1. git status - the changed files must all be
-    docs/user-guides/*.md; read the diff. 2. npx vitest run
-    src/lib/assistant (bold phrases + page paths must still be real).
-    3. npm run kb. 4. commit "Guides reviewed against the code" + push.
-    5. Tell Eddy the mistakes found and the PROGRAM problems the reviewers
-    reported (their reports exist only in the session that ran them: a new
-    session has only the diff - re-run a reviewer for any guide whose diff
-    looks wrong).
-    Earlier today, all pushed (production Ready at 59fe94e, then 434dcbd
-    pushed): 9ddd8ce repairs - deposit at drop-off recorded, Request
+  Last session:   Session 108 (2026-12-10 -> 2026-12-14 ~), items 947-961.
+  LATEST (2026-12-14, fourth save): the GUIDE REVIEW IS DONE and committed
+    (item 960): eight reviewers checked all 33 guides against the code and
+    fixed about 60 mistakes in 28 guides. Program bugs they found: the
+    clear ones are fixed (item 961); the rest wait for Eddy - the list is
+    in PENDING > KNOWN ISSUES "FOUND BY THE GUIDE REVIEW". All pushed.
+    Earlier in 108, all pushed: repairs - deposit at drop-off, Request
     approval sends the quote, Profit / loss by permission (953-955;
-    patches/0236-0237 APPLIED; catalog 16); 4eeb125 "Layaway OK" renamed
-    "Live sale: layaway OK" (957); 59fe94e assistant "New chat" + idle reset
-    (958); 434dcbd price tags print the short number or the old code,
-    larger (959). Rule: every feature updates the assistant's files (956,
-    STANDING RULE above).
+    patches/0236-0237 APPLIED); "Live sale: layaway OK" (957); assistant
+    "New chat" + idle reset (958); price tags short number or old code,
+    larger (959). Rule: every feature updates the assistant's files (956).
+    NOT MINE, left untracked: docs/superpowers/specs/
+    2026-12-11-rfid-inventory-control-design.md (another session's file -
+    never stage it from here; stage by path, not git add -A).
   Context budget: high (start fresh).
   Last worked on: the assistant - a help chat for staff that answers from
     user guides and looks up records (patches/0235 APPLIED, rule 67,
@@ -110,11 +101,13 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     - src/lib/assistant/chat-session.ts
     - src/lib/labels/{tag-content,layout,dymo,templates,load}.ts,
       src/components/labels/DymoPrinterCard.tsx
-    - docs/user-guides/*.md (UNCOMMITTED reviewer edits - see LATEST)
+    - docs/user-guides/*.md (reviewed 2026-12-14)
+    - src/app/(staff)/pawn/[id]/actions.ts (redeem), spot-prices/*,
+      customers/[id]/{actions.ts,content.tsx} (ban), pos/layaways/[id]/*
 
-  RESUME POINT (108): ONE thing half-done - the guide review (LATEST
-    above: finish steps 1-5). All code is pushed; production was Ready at
-    59fe94e and 434dcbd was pushed after it (deployment not checked). The three repair changes
+  RESUME POINT (108): nothing half-built; everything is pushed. None of
+    this session's repair / pawn / layaway / customer fixes was pressed in a
+    browser (local dev writes to the live shop; the TEST shop is disabled). The three repair changes
     were NOT pressed in a browser (local dev writes to the live shop; the
     TEST shop is disabled) - Eddy tries them (PENDING IMMEDIATE). The assistant is ON for
     Eddy's Jewelers (tenants.has_assistant, every staff role by default).
@@ -2176,21 +2169,57 @@ sessions are there.)
        printed); NOT printed on a real tag. Guides settings-store-setup +
        inventory-items, What's new.
 
-  960. GUIDE REVIEW AGAINST THE CODE (IN PROGRESS AT THIS SAVE)
+  960. GUIDE REVIEW AGAINST THE CODE (DONE 2026-12-14)
        Eddy: "review the guides for mistake". Eight background reviewers
-       (model opus), each with 4-5 guides: check every step, button, status,
-       limit and permission against the code, fix in the guide what the
-       code proves wrong, report mistakes + program problems. They edit only
-       docs/user-guides/*.md; no code, no git, no kb. Not finished when this
-       was saved - see the resume block for the finishing steps.
+       (opus), 4-5 guides each, checked every step, button, status, limit
+       and permission against the code and fixed in the guide what the code
+       proves wrong (two were cut off by the usage limit on 12-11 and
+       resumed on 12-14). About 60 mistakes in 28 of the 33 guides. The ones
+       that mattered at the counter: a voided pawn payment - the guide (and
+       the dialog) said to take the cash out of the drawer count, but the
+       drawer already counts the void (double subtraction); the void-reason
+       rule was written backwards; a card-reader layaway payment cannot be
+       voided; a failed card on New sale withdraws the sale; a closed
+       register does not block payments on an existing layaway; Redeem
+       opened no receipt; STOP replies are only learned on the next refused
+       text; the ready notice is instant only when the shop ticked it; a
+       technician sees ONLY their own repair tickets; approved-at-drop-off
+       with no technician goes to In progress on nobody's My jobs; a tag
+       prints the short number only on a "Number only" layout. Each guide
+       passes guides.test.ts; npm run kb run.
+
+  961. PROGRAM FIXES FROM THE REVIEW (catalog 17)
+       - [BUG] Redeem (redeemLoanAction) returned no payment id, so its
+         receipt never opened: returns eventId. It also skipped the open
+         pawn register check every other pawn payment makes (rule 24):
+         pawnDrawerClosed added; RedeemConfirmDialog words it.
+       - [BUG] Wrong on-screen text: return screen said a reader card is
+         refunded "right away" (it goes at the end of the shop's day,
+         0212); the void-payment dialog said to take the cash "out of the
+         drawer count" (the drawer already nets the void). EN + ES.
+       - [BUG] Any staff member could save the shop's metal pay / sell
+         rates (requireStaff + admin client): new permission
+         inventory.spot_rates (managers), read-only without it.
+       - [BUG] Any staff member could lift a ban, though a ban is a blocking
+         alert only a manager overrides: banning needs customers.alerts,
+         lifting customers.alerts_remove (banCustomerAction, BanSection).
+       - Collect deposit refuses a picked-up / abandoned / voided ticket on
+         the server (was only hidden on screen).
+       - Layaway page shows the Lightspeed receipt of a moved layaway
+         (rule 40 said it did; legacy_ref was loaded, never drawn) and hides
+         Cancel layaway without pos.layaway_cancel.
+       Guides updated for each, What's new 2026-12-14-review-fixes.
+       Verified: 181 test files / 2,074 tests, typecheck, eslint. NOT
+       pressed in a browser.
 
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    FIRST OF ALL - finish the guide review if it is not committed (resume
-    block LATEST, steps 1-5). Eddy prints ONE price tag on the DYMO and
+    FIRST OF ALL - go through KNOWN ISSUES "FOUND BY THE GUIDE REVIEW" with
+    Eddy (start with the layaway cash cancel and the reader layaway
+    payment). Eddy prints ONE price tag on the DYMO and
     says if the number size / bar height is right (Settings > Tags >
     "Number size (pt)"; not printed on a real tag yet).
     SESSION 109 FIRST - ask Eddy how the assistant did; open Admin >
@@ -2789,6 +2818,57 @@ PENDING — NEXT UP
         leave it, since compliance_log is write-once by design.
 
   KNOWN ISSUES TO REVISIT:
+    FOUND BY THE GUIDE REVIEW (2026-12-14) - NOT fixed, Eddy decides / next
+    work, most serious first:
+    - Layaway cancel with a CASH refund (cancelLayawayAction,
+      pos/layaways/[id]/actions.ts ~355-410) is four separate writes with no
+      error checks; a failure part way leaves a cancelled layaway with no
+      refund row / sale not voided. The credit and move cancels are single
+      database functions - give this one the same.
+    - A card-READER layaway payment cannot be voided at all: it carries a
+      PaymentIntent, so the page hides Void and the database refuses it as
+      "online" (patches/0205:103). A wrong amount can only be refunded in
+      Stripe, nothing reversed on the layaway. Decide: allow the void (with
+      a Stripe refund) or keep.
+    - Store credit may not be spendable on a New sale: the sale completes at
+      once and "Apply store credit" only works on an OPEN sale
+      (PosStoreCreditBlock.tsx:56). VERIFY first.
+    - A return refunded by Card alone on a reader sale whose charge Stripe
+      already fully refunded is recorded as a refund made outside Sol Pawn
+      with no warning (returns/new/actions.ts:214).
+    - Buy hold's last day: editing treats it as over (hold_until > today,
+      inventory/[id]/actions.ts:163), deleting as still held (>= today,
+      lib/deletes/rules.ts:91). Pick one.
+    - Repair board drag Assigned -> In progress skips the weigh-in check and
+      does not stop the tech's other timer; drag to Ready sends no ready
+      text (repair/board/actions.ts:116-168).
+    - Awaiting approval: Assign technician / Start work move the job on
+      without recording the customer's approval ([id]/actions.ts).
+    - A repair technician's ticket list is always only their own; "Clear"
+      does nothing (repair/page.tsx:66-70).
+    - The repair ticket PAGE checks no permission, only the module.
+    - Buttons shown to people who cannot use them, who then land on the "no
+      store" page (requirePermission redirects to /no-tenant): Open
+      register, Void sale, /reports/1099, /audit; Tips and police report
+      cards show to everyone.
+    - Return to consignor: the screen checks inventory.consignors_manage,
+      the server inventory.consignment.
+    - A chain admin can move a store's ONLY owner to another role
+      (team/actions.ts:286 checks only your own role).
+    - Firearm boxes show on a pawn ticket / item page to anyone (the
+      buttons inside refuse).
+    - "Custom message" in Send reminder has no box to type the message.
+    - LoyaltyPanel.tsx has English-only text (bilingual rule).
+    - UTC instead of the shop's day: New appraisal "Valid from"
+      (appraisals/new/form.tsx:434), new-customer expired-license warning
+      (customers/new/form.tsx:173).
+    - New appraisal drops a photo over 8 MB or of a wrong type silently.
+    - A voided pawn's gun-log line says the fixed "Pawn ticket voided", not
+      the clerk's reason (patches/0153:467).
+    - Past pawns on New pawn: without the permission it says "could not be
+      loaded" instead of hiding (pawn/new/history-actions.ts:36).
+    - The assistant gives settings-store-setup.md only with settings.view; a
+      person with one settings key (e.g. Loan rates) does not get it.
     - Session 66, item 575: (FIXED S71 629: Buy outright prices by metal
       content now) a resumed
       draft restores six item fields only; plated pieces forfeited before

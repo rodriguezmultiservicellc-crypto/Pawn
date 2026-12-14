@@ -16,7 +16,7 @@ After a repair ticket is opened, it moves through steps until the customer picks
 - Type in the search box: ticket number, envelope number, customer name or phone, or the ticket's title, then press Search.
 - The chips filter the list: **In progress** (every open ticket, the default), **Overdue**, **Due soon**, **Ready**, **Picked up**, **Abandoned**, **Voided**, **All**. You can also filter by service and by promised date (**Past promised**, **Due in 7 days**).
 - The list shows the envelope number in large type, the technician (**Tech**), the **Balance** and the status.
-- A repair technician who opens the list sees their own tickets first.
+- A person whose role is repair technician sees only the tickets assigned to them on this list.
 - The **Work-order board** (managers) shows open tickets in columns by stage. Drag a card to another column to move it; a move that is not allowed is refused. Filter by technician with the picker at the top.
 
 ## The statuses
@@ -35,7 +35,7 @@ If the customer approved at the counter when the ticket was opened, these steps 
 
 ## Technician
 - The **Technicians** card shows who it is assigned to and each technician's time on the job. A manager presses **Change** to pick another technician (or none). Assigning a technician to a ticket that is awaiting approval moves it to **Assigned**.
-- The technician starts the job with **Claim & start** (on the ticket or on My jobs). Before that, every item must be weighed in at the bench: if it was not, the weigh-in window opens first. Claiming starts their timer.
+- The technician starts the job with **Claim & start** on the ticket (on My jobs the same step is the **Start** button). Before that, every item must be weighed in at the bench: if it was not, the weigh-in window opens first. Claiming starts their timer.
 - **Start work** puts a ticket that is awaiting approval or waiting for parts into **In progress** without the claim step.
 
 ## While the work is going on
@@ -74,7 +74,7 @@ Press **Collect deposit** (on the money card or in the Next step band). It is of
 **Void ticket** (bottom of the right column) is for mistakes or fraud, never a normal pickup. It is offered until the ticket is picked up. Write the **Reason** (at least 10 characters; the shop may make the reason optional for people allowed to void without one). The ticket becomes **Voided** and locks, any timer stops, and parts taken from inventory go back to stock. The void itself records no money handed back.
 
 ## Abandoned repairs
-When a customer never comes back, open **More** → **Mark abandoned**, write a **Reason** (at least 10 characters) and confirm. The program refuses until the waiting time has passed: the longer of the store's own setting and its state's rule, counted from the promised date (or, without one, the day it was ready or opened). The ticket is locked and the piece becomes one inventory item (cost zero, location safe). This cannot be undone.
+When a customer never comes back, open **More** → **Mark abandoned** (the **More** button shows only while the ticket is **Assigned**, **In progress**, **Needs parts**, **In QA** or **Ready**), write a **Reason** (at least 10 characters) and confirm. The program refuses until the waiting time has passed: the longer of the store's own setting and its state's rule, counted from the promised date (or, without one, the day it was ready or opened). The ticket is locked and the piece becomes one inventory item (cost zero, location safe). This cannot be undone.
 
 ## Staff notes
 Under the parts there is a **Notes** box for the staff. Write the note and press **Add note**. Notes are never edited; **Remove** hides one (it stays in the audit log). You can always remove your own; removing anyone's needs "Remove notes (anyone’s)". Customers never see notes. Writing notes needs "Write notes on layaways, pawn tickets, sales and repair tickets".

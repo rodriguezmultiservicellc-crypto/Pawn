@@ -4,10 +4,10 @@
 # Getting started: finding your way
 
 ## What it is
-Every staff screen has the same frame: the side menu on the left, a header across the top (store name, search box, bell, language, your name, **Log out**), and the page in the middle. This guide explains each part so you can find anything quickly.
+Every staff screen has the same frame: the side menu on the left, a header across the top (the store you have open, search box, bell, language, your name, **Log out**), and the page in the middle. This guide explains each part so you can find anything quickly.
 
 ## How to get there
-After you sign in you land on the **Dashboard** (`/dashboard`). The store's name at the top of the side menu always takes you back there.
+After you sign in you land on the **Dashboard** (`/dashboard`). The program's name at the top of the side menu (for example Sol Pawn) always takes you back there. When the menu is folded to icons the name is hidden; use the **Dashboard** link instead.
 
 ## The dashboard
 What you see depends on what the store uses (pawns, repairs, sales):

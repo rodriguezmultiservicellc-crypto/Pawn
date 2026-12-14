@@ -291,6 +291,9 @@ export async function collectDepositAction(
     v.ticket_id,
   )
   if (ticket.is_locked) return { error: 'customer_locked' }
+  // A finished ticket takes no deposit: the screen hides the button, and a
+  // stale tab must not book money on a ticket already picked up or voided.
+  if (TIMER_CLOSED_STATUSES.has(ticket.status as RepairStatus)) return { error: 'illegalTransition' }
 
   const res = await collectRepairDeposit({
     supabase,

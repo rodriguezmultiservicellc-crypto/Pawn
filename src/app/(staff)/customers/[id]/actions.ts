@@ -272,8 +272,13 @@ export async function banCustomerAction(
   const parsed = banCustomerSchema.safeParse(raw)
   if (!parsed.success) return { error: 'validation_failed' }
 
+  // A ban is a blocking alert on every kind of transaction (rule 61), so it
+  // takes the alerts' permissions: adding one to ban, REMOVING one to lift
+  // it. Any staff member could do both until 2026-12-14, which let a clerk
+  // lift a block only a manager may override.
   const { tenantId, supabase, userId } = await resolveCustomerTenant(
     parsed.data.customer_id,
+    parsed.data.is_banned ? 'customers.alerts' : 'customers.alerts_remove',
   )
 
   const { error } = await supabase

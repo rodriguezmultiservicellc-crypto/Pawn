@@ -21,12 +21,12 @@ Use this when a payment was recorded by mistake (wrong amount, wrong layaway, wr
 What happens:
 - The payment stays in the history marked **Voided**, with a reversal row under it. The balance goes back up.
 - A cash payment counts as cash OUT of the drawer today.
-- A card is NOT refunded here. Refund it on the machine it was run on.
+- A card is NOT refunded here. A card machine payment is refunded on the machine it was run on.
 - If the payment had paid the layaway off, the popup warns you: voiding it opens the layaway again with that amount owed, and its pieces go back on hold.
 
 The **Void** button does not show for:
 - a payment brought over from Lightspeed — void it in Lightspeed and import again;
-- a payment made online — refund it in Stripe;
+- a payment made online or on the card reader — refund it in Stripe;
 - money moved from another layaway when that layaway was cancelled;
 - a payment already voided, or any payment on a cancelled layaway.
 
@@ -63,13 +63,13 @@ Use this when the customer no longer wants some of the pieces but keeps the laya
 4. Then either:
    - **Left to pay** — the customer keeps paying the new, lower balance; or
    - **Paid beyond the new total, to give back** — the customer already paid more than the new total. The layaway becomes paid off, and you choose **Give it back as**: **Cash**, **Card** (refunded through Stripe to the card used on the card reader — a card machine payment cannot be refunded here, so choose **Cash**), or **Store credit** when the store uses it.
-5. Type the **Reason**.
+5. Type the **Reason** (at least 10 characters, unless your store makes it optional).
 6. **Put the items back in stock** is ticked; leave it on to put them back on sale.
 7. Press **Return items**.
 
 The money paid STAYS on the layaway for the items left. The returned pieces show under **Returned items** on the page, with the date and anything given back.
 
-A line that came from Lightspeed as a credit has no **Return** box.
+A line that came from Lightspeed as a credit has no **Return** box. A layaway with only one item has no **Return** box either: use **Return all items**.
 
 ## Return items from a PAID-OFF layaway
 1. On the layaway page, tick **Return** on the items, then press the "Return selected" button — or press **Return all items**.
@@ -82,9 +82,9 @@ On a return, the part refunded to a card on the card reader is sent to the card 
 - Cancelling a layaway and returning its items (open or paid off): the permission "Cancel a layaway" (managers by default).
 - Changing the cancellation fee: the permission "Change the layaway cancellation fee" (managers by default).
 - Owners can do all of these.
-- A reason is required unless the store turned that off (Settings → General); then only people with the permission "Void without a reason" may leave it empty.
+- A reason is required unless the store turned that off (Settings → General); then anyone may leave it empty. While it is required, a person with the permission "Void without a reason" (owners always) may still leave it empty.
 - Nothing is deleted. A void adds a reversal row; a cancel records the refund, credit or move; a return is listed on the page.
-- A void moves no card money. Refund the card on the machine it was run on, or in Stripe for an online payment.
+- A void moves no card money. Refund a card machine payment on the machine it was run on. A payment made online or on the card reader cannot be voided here: refund it in Stripe.
 - A cash refund on a cancel or a cash void counts as cash out of the drawer on that day.
 - A cancelled layaway's payments cannot be voided.
 - Money moved to another layaway can never be voided.
@@ -94,11 +94,11 @@ On a return, the part refunded to a card on the card reader is sent to the card 
 
 **Why can't I change the cancellation fee?** You need the permission "Change the layaway cancellation fee". Ask a manager or the owner.
 
-**Why is there no Void button on a payment?** It came from Lightspeed, was paid online, was moved from another layaway, is already voided, or the layaway is cancelled. You may also not have the permission "Void a layaway payment".
+**Why is there no Void button on a payment?** It came from Lightspeed, was paid online or on the card reader, was moved from another layaway, is already voided, or the layaway is cancelled. You may also not have the permission "Void a layaway payment".
 
 **I voided the payment that paid the layaway off. What now?** The layaway is open again with that amount owed, and its pieces are back on hold.
 
-**Does voiding a card payment refund the card?** No. Refund it on the card machine it was run on, or in Stripe for an online payment.
+**Does voiding a card payment refund the card?** No. A card machine payment is voided here and refunded on the card machine it was run on. A card reader or online payment cannot be voided here: refund it in Stripe.
 
 **The customer wants to return one of three items. Do I cancel the layaway?** No. Tick that item under **Return** and use "Return selected". What was paid stays on the layaway.
 

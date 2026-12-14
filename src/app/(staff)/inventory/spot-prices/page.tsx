@@ -104,6 +104,8 @@ export default async function SpotPricesPage() {
   // 'inventory.spot_refresh' can hit "Refresh now". Anyone else sees the
   // read-only page.
   const canRefresh = ctx.can('inventory.spot_refresh')
+  // Changing the shop's pay / sell rates is its own permission.
+  const canEditRates = ctx.can('inventory.spot_rates')
 
   // Dashboard strip display percent (0083) — owners / chain admins edit it.
   const canEditDisplay = ctx.tenantRole === 'owner' || ctx.tenantRole === 'chain_admin'
@@ -124,6 +126,7 @@ export default async function SpotPricesPage() {
       history={historyPoints}
       overrides={overrideTuples}
       canRefresh={canRefresh}
+      canEditRates={canEditRates}
       freshness={freshness}
       fetchLog={fetchLog}
     />

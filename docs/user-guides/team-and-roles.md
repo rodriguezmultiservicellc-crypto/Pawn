@@ -24,7 +24,7 @@ The **Team** page lists everyone who works at this store, how they sign in and w
 - On **Team**, change the role in the **Role** list on their row. It saves as soon as you pick.
 - Or open their employee page and change it under **Role**.
 - The list shows Owner, Chain admin, the four standard roles (**Manager**, **Pawn clerk**, **Repair tech**, **Appraiser**) and, under **Your role**, the roles your store made (each says what it is built on).
-- The store must always keep one active owner: the last owner cannot be moved to another role or deactivated.
+- If you are the only active owner, you cannot move yourself to another role. The last active owner cannot be deactivated.
 
 ## Deactivate or bring back an employee
 1. On **Team**, press **Deactivate** on their row (or on their employee page, under **Status**).

@@ -64,9 +64,9 @@ A payment taken by mistake is voided, never edited or deleted.
 1. On the ticket page, find the payment in the **Event log**. The last payment that can be voided has a **Void payment** button.
 2. Read what will happen: the due date goes back if the payment moved it, and a ticket the payment paid off opens again.
 3. Type the **Reason** (at least 10 characters, unless the store made the reason optional) and press **Void payment**.
-4. The payment stays in the log, crossed out and marked **Voided**, with your name and reason.
+4. The payment stays in the log, crossed out and marked **Voided**, and a "Payment voided" line with your reason is added. Your name is recorded with it.
 
-Voiding moves no money: give the customer the cash back yourself, or take it out of the drawer count. It does not refund a card.
+Voiding hands no money back by itself, and it does not refund a card. For a cash payment, the drawer's expected cash goes down by that amount on the day of the void: if the customer had handed you the cash, give it back from the drawer; if no cash was ever taken (a payment recorded by mistake), there is nothing more to do. Do not also subtract it from your count.
 
 What cannot be voided:
 - Any payment except the LAST one. To undo an older payment, void the newer ones first.
@@ -80,7 +80,7 @@ Free time is voided the same way with **Void free time**: the interest it forgav
 Who: voiding a payment needs "Void a pawn payment"; voiding free time needs "Give free time (and void it)". Both are managers by default, and the owner.
 
 ## Receipts
-- The receipt dialog opens after every payment. It shows the interest, the principal, any unused interest given back, the principal balance and the new due date.
+- The receipt dialog opens after every payment: **Payment / Extend**, Pay together and the **Redeem** button. The receipt shows the interest, the principal, any unused interest given back, the principal balance and the new due date.
 - To reprint, press **Print receipt** on the payment in the **Event log**.
 - **Print for customer** on the **Payments by period** box prints the whole payment history of the ticket.
 
@@ -99,4 +99,4 @@ Who: voiding a payment needs "Void a pawn payment"; voiding free time needs "Giv
 
 **Can I charge a fee?** There is no fee field; only interest and principal are taken.
 
-**I voided a cash payment. Is the cash back in the drawer count?** Voiding does not move cash. Hand the money back to the customer, or take it out of the drawer count.
+**I voided a cash payment. Is the cash back in the drawer count?** The drawer's expected cash already goes down by the voided payment on the day of the void. Give the customer the cash back from the drawer (if they had paid it); do not subtract it from the count yourself.

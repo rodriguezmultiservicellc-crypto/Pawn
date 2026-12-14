@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-14-review-fixes',
+    date: '2026-12-14',
+    en: {
+      title: 'Small fixes: Redeem receipt, bans, metal rates',
+      body: 'After a check of every guide against the program: (1) Redeem on a pawn ticket now opens the receipt like any payment, and needs the pawn register open. (2) Banning a customer needs the permission to add customer alerts, and lifting a ban the permission to remove them (managers). (3) Changing the metal pay and sell rates on Spot prices is now a permission (managers); everyone else still sees the rates. (4) A layaway moved from Lightspeed shows its Lightspeed receipt number on its page. (5) The return screen now says a card on the reader is refunded at the end of the day, not right away.',
+    },
+    es: {
+      title: 'Pequeños arreglos: recibo al rescatar, vetos, porcentajes de metales',
+      body: 'Después de revisar cada guía contra el programa: (1) Rescatar un boleto de empeño ahora abre el recibo como cualquier pago, y necesita la caja de empeños abierta. (2) Vetar a un cliente necesita el permiso de agregar alertas de cliente, y quitar un veto el permiso de quitarlas (gerentes). (3) Cambiar los porcentajes de pago y venta de metales en Precios spot ahora es un permiso (gerentes); los demás siguen viendo los porcentajes. (4) Un apartado traído de Lightspeed muestra su número de recibo de Lightspeed en su página. (5) La pantalla de devoluciones ahora dice que una tarjeta del lector se reembolsa al final del día, no al instante.',
+    },
+  },
+  {
     id: '2026-12-11-tag-short-number',
     date: '2026-12-11',
     en: {

@@ -25,7 +25,7 @@ Each register can have only one open session at a time. If it is already open yo
 
 ## Why a sale, pawn or buy is refused
 Money waits for its drawer. While the register that takes that kind of money is closed:
-- New sale and layaways cannot be used (New sale sends you to Sessions);
+- New sale cannot be used, for a sale or a new layaway (New sale sends you to Sessions), and a live-sale hold cannot be turned into a layaway (payments on a layaway that is already open are still taken);
 - pawn tickets and pawn payments are refused;
 - buys are refused.
 
@@ -70,7 +70,7 @@ The program refuses to save when: a register has no name; two registers have the
 **Reports** → **Daily Register** shows one row per register session for the dates you pick: **Opened**, **Closed**, **Status**, **Opening cash**, each kind of cash in and out (**Cash sales**, **Cash refunds**, **Pawn payments**, **Pawn loans out**, **Buys out** and so on), **Net cash**, **Card sales**, **Expected cash**, **Counted cash**, **Variance** and **Card batch**. The totals at the top add up every drawer; **Online store (not in drawer)** is shown apart because it never enters a drawer. It uses the same numbers as the close screen.
 
 ## Rules to know
-- Opening and closing a register needs the permission 'Open and close registers' (managers by default; owners always). Anyone else sees "Only an owner or a manager can close a register."
+- Opening and closing a register needs the permission 'Open and close registers' (managers by default; owners always). On the close screen anyone else sees "Only an owner or a manager can close a register." instead of the button. The **Open register** button shows to everyone, but only a person with the permission can open the register.
 - Setting up registers needs the permission 'Registers' (managers by default; owners always).
 - The program works out the expected cash itself; the counted numbers are what you type. A difference is recorded as it is, never changed by the program.
 - Online payments (website, payment links) and Zelle transfers are not drawer cash. Zelle counts as a transfer.

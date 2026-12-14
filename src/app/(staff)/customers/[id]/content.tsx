@@ -30,6 +30,7 @@ import {
   Wrench,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { useCan } from '@/lib/permissions/context'
 import { DeleteWithReason } from '@/components/deletes/DeleteWithReason'
 import { CUSTOMER_DELETE_REASONS } from '@/lib/deletes/rules'
 import { deleteErrorText } from '@/lib/deletes/messages'
@@ -1307,6 +1308,9 @@ function BanSection({
   const [reason, setReason] = useState(bannedReason ?? '')
   // The ban was not saved: say so instead of leaving the screen as it was.
   const [failed, setFailed] = useState(false)
+  // Banning = adding a blocking alert; lifting it = removing one (rule 61).
+  const can = useCan()
+  const mayChange = can(isBanned ? 'customers.alerts_remove' : 'customers.alerts')
 
   function toggleBan() {
     const fd = new FormData()
@@ -1336,17 +1340,19 @@ function BanSection({
                   <div className="mt-1 text-foreground">{bannedReason}</div>
                 ) : null}
               </div>
-              <button
-                type="button"
-                onClick={toggleBan}
-                disabled={pending}
-                className="shrink-0 rounded-md border border-border bg-card px-3 py-1 text-sm text-foreground hover:bg-background hover:text-foreground disabled:opacity-50"
-              >
-                {pending ? t.common.saving : t.common.remove}
-              </button>
+              {mayChange ? (
+                <button
+                  type="button"
+                  onClick={toggleBan}
+                  disabled={pending}
+                  className="shrink-0 rounded-md border border-border bg-card px-3 py-1 text-sm text-foreground hover:bg-background hover:text-foreground disabled:opacity-50"
+                >
+                  {pending ? t.common.saving : t.common.remove}
+                </button>
+              ) : null}
             </div>
           </div>
-        ) : (
+        ) : !mayChange ? null : (
           <div className="space-y-2">
             <label className="block space-y-1">
               <span className="text-sm font-medium text-foreground">

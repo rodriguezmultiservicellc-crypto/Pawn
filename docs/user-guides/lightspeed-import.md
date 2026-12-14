@@ -65,8 +65,8 @@ Lightspeed layaways that are still open show in their own box, with **Still owed
 - It NEVER counts in the register drawer — not the sales, not the Lightspeed payments added to a moved layaway.
 
 ## Moved layaways afterwards
-- A moved layaway is a normal Sol Pawn layaway: take payments, cancel it, void a payment taken in Sol Pawn, return items — all here.
-- Its page and the **Layaway list** show its Lightspeed receipt number.
+- A moved layaway is a normal Sol Pawn layaway: take payments, cancel it, void a payment taken in Sol Pawn at the counter (not one taken on the card reader), return items — all here.
+- The **Layaway list** shows its Lightspeed receipt number under the layaway number, and the layaway's own page shows it at the top, next to the sale number.
 - A payment that came from Lightspeed cannot be voided here: void it in Lightspeed and import again.
 - Layaways that were already finished in Lightspeed show on the **Layaway list** under **Completed** and **All**, tagged **Lightspeed**. They open as a sale.
 
