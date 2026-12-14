@@ -20,6 +20,7 @@ import { tenantStripeReady } from '@/lib/stripe/terminal'
 import type { PaymentMethod } from '@/types/database-aliases'
 import { setNewLayawayEnvelope } from '@/lib/envelope/save'
 import { customerAlertGate, markOverrideUsed } from '@/lib/customers/alerts-server'
+import { autoAssignSalesperson } from '@/lib/clienteling/assign-server'
 import {
   counterContext,
   applyStoreCredit,
@@ -245,6 +246,8 @@ async function createLayawayInternal(args: {
         })
   if (!r.ok) return { error: posErrorKey(r.error) }
   await markOverrideUsed(args.tenantId, alertGate.overrideId, r.data.layawayId)
+  // Sales CRM: a customer nobody has becomes this clerk's (never fails the layaway).
+  await autoAssignSalesperson({ tenantId: args.tenantId, customerId: v.customer_id, userId: args.userId, how: 'auto_layaway' })
 
   const trackingNumber = await setNewLayawayEnvelope({
     supabase: args.supabase,

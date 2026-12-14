@@ -13,6 +13,7 @@ import { requireOpenRegister } from '@/lib/pos/registers-server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isStoreCreditEnabled, redeemOnSale } from '@/lib/store-credit/events'
 import { moneyCents } from '@/lib/pos/cash-change'
+import { autoAssignSalesperson } from '@/lib/clienteling/assign-server'
 
 /**
  * The New sale counter's shared steps, used by Charge (actions.ts — cash and
@@ -130,6 +131,8 @@ export async function createRetailSale(
   })
   if (!r.ok) return { ok: false, error: posErrorKey(r.error) }
   await markOverrideUsed(c.tenantId, alertGate.overrideId, r.data.saleId)
+  // Sales CRM: a customer nobody has becomes this clerk's (never fails the sale).
+  await autoAssignSalesperson({ tenantId: c.tenantId, customerId: v.customer_id, userId: c.userId, how: 'auto_sale' })
 
   await logAudit({
     tenantId: c.tenantId,

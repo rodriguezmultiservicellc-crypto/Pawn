@@ -37,6 +37,7 @@ import { loadQuoteDetail, type QuoteDetailView } from '@/lib/custom-quotes/load'
 import { quoteUrl } from '@/lib/custom-quotes/links'
 import type { CustomQuoteStatus } from '@/types/database-aliases'
 import type { JsonValue } from '@/types/database'
+import { autoAssignSalesperson } from '@/lib/clienteling/assign-server'
 
 /**
  * Custom-piece quotes — server actions (brief Phase 2, patches/0063).
@@ -257,6 +258,8 @@ export async function saveQuoteAction(
       .single()
     if (error || !data) return { error: error?.message ?? 'insert_failed' }
     id = data.id
+    // Sales CRM: a customer nobody has becomes the person who wrote the quote.
+    await autoAssignSalesperson({ tenantId, customerId: v.customer_id, userId, how: 'auto_quote' })
   }
 
   const { error: linesErr } = await supabase.from('custom_quote_lines').insert(
