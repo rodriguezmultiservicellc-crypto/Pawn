@@ -4641,6 +4641,7 @@ export const es: Dictionary = {
       paymentsEmpty: 'Sin pagos registrados.',
       totals: {
         subtotal: 'Subtotal',
+        itemDiscounts: 'Descuentos por artículo',
         discount: 'Descuento',
         tax: 'Impuesto',
         total: 'Total',

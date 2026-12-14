@@ -47,7 +47,7 @@ The price of an inventory piece or of a quick sale button's line can be typed ri
 
 A quick sale button set at $0.00 and a line added with **Add custom line** have no original price: what you type is the price, with no discount.
 
-In the totals at the bottom, **Subtotal** then shows the items at their original prices and a row **Item discounts** under it shows what the price changes took off. The row is only there when a price was lowered.
+In the totals at the bottom, **Subtotal** then shows the items at their original prices and a row **Item discounts** under it shows what the price changes took off. The row is only there when a price was lowered. The receipt (thermal, letter and PDF) prints the same two rows in its totals.
 
 A consigned piece still cannot be sold below the consignor's minimum price. Anyone who can ring a sale can change a price, the same as the discount below.
 

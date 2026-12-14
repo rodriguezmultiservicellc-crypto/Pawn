@@ -27,6 +27,7 @@ import {
   shopDateTime,
   thermalReceiptLines,
   balanceOwed,
+  receiptSubtotal,
   receiptTax,
 } from './receipt-thermal'
 
@@ -124,6 +125,7 @@ function letterHtml(data: SaleReceiptDoc, title: string): string {
   const owed = balanceOwed(data)
   const terms = layawayTerms(data)
   const tax = receiptTax(data)
+  const sub = receiptSubtotal(data)
 
   const label = (a: string, b: string) =>
     a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -241,7 +243,8 @@ ${
 </table>`
 }
 <div class="totals">
-  <div class="line"><span>${label(en.totals.subtotal, es.totals.subtotal)}</span><span class="num">${e(money(data.subtotal))}</span></div>
+  <div class="line"><span>${label(en.totals.subtotal, es.totals.subtotal)}</span><span class="num">${e(money(sub.subtotal))}</span></div>
+  ${sub.itemDiscounts > 0 ? `<div class="line"><span>${label(en.totals.itemDiscounts, es.totals.itemDiscounts)}</span><span class="num">${e(money(-sub.itemDiscounts))}</span></div>` : ''}
   ${data.discount_amount > 0 ? `<div class="line"><span>${label(en.totals.discount, es.totals.discount)}</span><span class="num">${e(money(-data.discount_amount))}</span></div>` : ''}
   ${taxRows}
   <div class="line grand"><span>${label(en.totals.total, es.totals.total)}</span><span class="num">${e(money(data.total))}</span></div>

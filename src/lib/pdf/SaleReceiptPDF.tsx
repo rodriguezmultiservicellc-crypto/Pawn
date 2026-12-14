@@ -22,7 +22,7 @@ import {
 } from '@react-pdf/renderer'
 import { reportColors } from '@/lib/tokens'
 import type { Dictionary } from '@/lib/i18n/en'
-import { receiptTax, shopDate } from '@/lib/pos/receipt-thermal'
+import { receiptSubtotal, receiptTax, shopDate } from '@/lib/pos/receipt-thermal'
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -466,6 +466,7 @@ export default function SaleReceiptPDF({
   const en = data.i18n.en.pos.print
   const es = data.i18n.es.pos.print
   const tax = receiptTax(data)
+  const sub = receiptSubtotal(data)
 
   const tenantSubline = joinAddress([
     data.tenant.address,
@@ -609,9 +610,19 @@ export default function SaleReceiptPDF({
                 {en.totals.subtotal} / {es.totals.subtotal}
               </Text>
               <Text style={styles.totalsValue}>
-                {formatMoney(data.subtotal)}
+                {formatMoney(sub.subtotal)}
               </Text>
             </View>
+            {sub.itemDiscounts > 0 ? (
+              <View style={styles.totalsLine}>
+                <Text style={styles.totalsLabel}>
+                  {en.totals.itemDiscounts} / {es.totals.itemDiscounts}
+                </Text>
+                <Text style={styles.totalsValue}>
+                  −{formatMoney(sub.itemDiscounts)}
+                </Text>
+              </View>
+            ) : null}
             {data.discount_amount > 0 ? (
               <View style={styles.totalsLine}>
                 <Text style={styles.totalsLabel}>

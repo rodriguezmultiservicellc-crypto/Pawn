@@ -27,11 +27,11 @@ export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
     date: '2026-12-14',
     en: {
       title: 'Change an item\'s price right in the cart, and no address needed for a new customer',
-      body: '(1) On New sale, click the price of an inventory piece or of a quick sale button\'s line in the cart and type the price you are selling it for. A lower price is recorded as that item\'s discount, figured from its original price (it shows under the price, in the totals as Item discounts, and prints on the receipt). (2) Adding a new customer from New sale, Live sale, New repair ticket or a custom quote no longer asks for the address: first and last name are enough. A pawn or a buy still needs the full address.',
+      body: '(1) On New sale, click the price of an inventory piece or of a quick sale button\'s line in the cart and type the price you are selling it for. A lower price is recorded as that item\'s discount, figured from its original price (it shows under the price and in the totals as Item discounts, on the screen and on the receipt). (2) Adding a new customer from New sale, Live sale, New repair ticket or a custom quote no longer asks for the address: first and last name are enough. A pawn or a buy still needs the full address.',
     },
     es: {
       title: 'Cambie el precio de un artículo en el carrito, y ya no se pide dirección para un cliente nuevo',
-      body: '(1) En Nueva venta, haga clic en el precio de una pieza de inventario o de la línea de un botón de venta rápida en el carrito y escriba el precio al que lo vende. Un precio menor queda registrado como descuento de ese artículo, calculado desde su precio original (se ve debajo del precio, en los totales como Descuentos por artículo, y sale en el recibo). (2) Agregar un cliente nuevo desde Nueva venta, Venta en vivo, Nueva orden de reparación o una cotización ya no pide la dirección: nombre y apellido bastan. Un empeño o una compra sigue necesitando la dirección completa.',
+      body: '(1) En Nueva venta, haga clic en el precio de una pieza de inventario o de la línea de un botón de venta rápida en el carrito y escriba el precio al que lo vende. Un precio menor queda registrado como descuento de ese artículo, calculado desde su precio original (se ve debajo del precio y en los totales como Descuentos por artículo, en la pantalla y en el recibo). (2) Agregar un cliente nuevo desde Nueva venta, Venta en vivo, Nueva orden de reparación o una cotización ya no pide la dirección: nombre y apellido bastan. Un empeño o una compra sigue necesitando la dirección completa.',
     },
   },
   {

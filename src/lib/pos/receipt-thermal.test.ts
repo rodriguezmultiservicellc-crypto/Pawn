@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { en } from '@/lib/i18n/en'
 import { es } from '@/lib/i18n/es'
 import type { SaleReceiptDoc } from './receipt-data'
-import { BIG_LINE, bi, center, row, thermalReceiptLines, wrap } from './receipt-thermal'
+import { BIG_LINE, bi, center, receiptSubtotal, row, thermalReceiptLines, wrap } from './receipt-thermal'
 import { escapeHtml, saleReceiptHtml } from './receipt-html'
 
 function doc(over: Partial<SaleReceiptDoc> = {}): SaleReceiptDoc {
@@ -63,6 +63,26 @@ const LAYAWAY = {
   balance_remaining: 290,
 }
 
+describe('receiptSubtotal (the top of every receipt\'s totals)', () => {
+  it('adds the item discounts back onto the subtotal the sale kept', () => {
+    expect(receiptSubtotal(doc())).toEqual({ subtotal: 1255, itemDiscounts: 5 })
+  })
+  it('Eddy\'s example: Nameplates $300.00 sold at $200.00', () => {
+    const items = [{ description: 'Nameplates', sku: null, quantity: 1, unit_price: 300, line_discount: 100, line_total: 200 }]
+    expect(receiptSubtotal({ subtotal: 200, items })).toEqual({ subtotal: 300, itemDiscounts: 100 })
+  })
+  it('is the plain subtotal when nothing was discounted', () => {
+    expect(receiptSubtotal({ subtotal: 1200, items: [doc().items[0]] })).toEqual({ subtotal: 1200, itemDiscounts: 0 })
+  })
+  it('the letter page prints the same two rows', () => {
+    const html = saleReceiptHtml(doc(), 'letter')
+    expect(html).toContain('Item discounts')
+    expect(html).toContain('Descuentos por artículo')
+    expect(html).toContain('$1,255.00')
+    expect(html).toContain('-$5.00')
+  })
+})
+
 describe('thermal layout helpers', () => {
   it('wrap never exceeds the width and hard-splits long words', () => {
     const lines = wrap('a '.repeat(30) + 'x'.repeat(95), 40)
@@ -104,6 +124,25 @@ describe('thermalReceiptLines', () => {
     expect(total).toBeDefined()
     expect(total).toHaveLength(40)
     expect(total!.endsWith('$1,290.00')).toBe(true)
+  })
+
+  it('prints the subtotal before item discounts, then what they took off', () => {
+    // The fixture: $1,250.00 kept as the subtotal, one line with $5.00 off.
+    const at = lines.findIndex((l) => l.startsWith('Subtotal'))
+    expect(lines[at].endsWith('$1,255.00')).toBe(true)
+    const off = lines.slice(at + 1).find((l) => l.endsWith('-$5.00'))
+    expect(lines.slice(at + 1).join('\n')).toContain('Item discounts / Descuentos por')
+    expect(off).toBeDefined()
+    expect(off).toHaveLength(40)
+    // The sale's own discount still follows.
+    expect(text).toContain('-$50.00')
+  })
+
+  it('prints no item discounts row when no price was lowered', () => {
+    const plain = doc({ items: [doc().items[0]], subtotal: 1200 })
+    const out = thermalReceiptLines(plain)
+    expect(out.join('\n')).not.toContain('Item discounts')
+    expect(out.find((l) => l.startsWith('Subtotal'))!.endsWith('$1,200.00')).toBe(true)
   })
 
   it('is bilingual', () => {

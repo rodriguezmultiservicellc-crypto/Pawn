@@ -95,7 +95,8 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     anyway" too; the typed price is per unit, withQuantity keeps it when
     the quantity changes. Third pass (Eddy: "show item discounts in the
     totals"): Subtotal shows before item discounts + an "Item discounts"
-    row (itemDiscountTotal; display only). (b) The "+" new-customer popup
+    row (itemDiscountTotal; display only); the receipts print the same
+    two rows (receiptSubtotal, thermal + letter + PDF). (b) The "+" new-customer popup
     (QuickCustomerModal) takes a REQUIRED prop addressRequired: true ONLY
     on New pawn; false on New sale, Live sale, New repair, custom quotes
     (Eddy: "repair and quotes don't force address either"). Guides

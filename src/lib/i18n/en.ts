@@ -4648,6 +4648,7 @@ export const en = {
       paymentsEmpty: 'No payments recorded.',
       totals: {
         subtotal: 'Subtotal',
+        itemDiscounts: 'Item discounts',
         discount: 'Discount',
         tax: 'Tax',
         total: 'Total',

@@ -187,6 +187,30 @@ export function balanceOwed(data: SaleReceiptDoc): { en: string; es: string; amo
 }
 
 /**
+ * What every receipt format prints at the top of the totals (Eddy,
+ * 2026-12-14: "make the receipt show the item discounts too"), like the
+ * totals of New sale:
+ *   subtotal       the items at their full prices — the sale's own subtotal
+ *                  (which is AFTER item discounts) plus those discounts
+ *   itemDiscounts  what the lines' own discounts took off; 0 = no row
+ * so Subtotal − Item discounts is always the subtotal the sale kept, and
+ * the rest of the totals (discount, tax, total) are unchanged. Whole cents.
+ */
+export function receiptSubtotal(data: Pick<SaleReceiptData, 'subtotal' | 'items'>): {
+  subtotal: number
+  itemDiscounts: number
+} {
+  let off = 0
+  for (const it of data.items) {
+    if (it.line_discount > 0) off += Math.round(it.line_discount * 100)
+  }
+  return {
+    subtotal: (Math.round(data.subtotal * 100) + off) / 100,
+    itemDiscounts: off / 100,
+  }
+}
+
+/**
  * What every receipt format prints about the sale's tax, under the totals:
  *   exempt  the sale was rung up tax exempt (patches/0097) — the label, the
  *           reason and the certificate number, each in both languages. The
@@ -306,7 +330,11 @@ export function thermalReceiptLines(data: SaleReceiptDoc, width: number = THERMA
   push(rule)
 
   // ── Totals
-  push(...row(bi(en.totals.subtotal, es.totals.subtotal), money(data.subtotal), W))
+  const sub = receiptSubtotal(data)
+  push(...row(bi(en.totals.subtotal, es.totals.subtotal), money(sub.subtotal), W))
+  if (sub.itemDiscounts > 0) {
+    push(...row(bi(en.totals.itemDiscounts, es.totals.itemDiscounts), money(-sub.itemDiscounts), W))
+  }
   if (data.discount_amount > 0) {
     push(...row(bi(en.totals.discount, es.totals.discount), money(-data.discount_amount), W))
   }
