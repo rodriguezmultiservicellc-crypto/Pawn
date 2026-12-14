@@ -422,6 +422,19 @@ const ROUTES = [
   }],
   // Customer alerts (patches/0222): the Alerts section and its add form open.
   // Read-only: the form is cancelled, nothing is saved.
+  // The customer's Sales CRM tab (patches/0241). Read-only: it opens the tab
+  // and looks. Skipped where the store has the Sales CRM off (no tab).
+  ['customer sales crm tab', ids.customer && `/customers/${ids.customer}`, async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const tab = page.getByRole('tab', { name: T('Sales CRM') })
+    if (!(await tab.count())) { console.log('   no Sales CRM tab: the store has it off'); return }
+    await tab.first().click()
+    for (const title of ['Salesperson', 'Important dates', 'What they like']) {
+      if (!(await page.getByRole('heading', { name: T(title) }).count())) fail(`section missing: ${title}`)
+    }
+    if (!(await page.getByRole('button', { name: T('Save preferences') }).count())) fail('no Save preferences button')
+    await page.screenshot({ path: resolve(OUT_DIR, 'customer-sales-crm.png'), fullPage: true })
+  }],
   ['customer alerts panel', ids.customer && `/customers/${ids.customer}`, async (page) => {
     await page.getByRole('heading', { name: T('Alerts') }).waitFor({ timeout: 15000 })
     await page.getByRole('button', { name: T('Add alert') }).click()

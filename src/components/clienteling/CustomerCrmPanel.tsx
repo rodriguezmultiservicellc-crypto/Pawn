@@ -270,8 +270,8 @@ export function CustomerCrmPanel({
           {crm.dates.length === 0 ? <li className="text-xs text-muted">{c.dates.empty}</li> : null}
         </ul>
 
-        <div className="mt-4 grid gap-2 sm:grid-cols-5">
-          <label className="text-xs font-semibold text-text-secondary">
+        <div className="mt-4 grid gap-2 sm:grid-cols-6">
+          <label className="text-xs font-semibold text-text-secondary sm:col-span-2">
             {c.dates.kind}
             <select className={`${input} mt-1`} value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value })}>
               {DATE_KINDS.map((k) => (
