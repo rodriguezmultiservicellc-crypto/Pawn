@@ -11072,3 +11072,781 @@ human reference only.
     (b) void S-000005 ($10, open) and S-000006 ($5 card-machine test);
     (c) the rest of the Ledger spec + "From inventory" quick sale test.
 
+
+--- Archived 2026-12-14 (sessions 94-103) ---
+
+--- Session 94 (2026-12-02) — Full code check (security, bugs, dead code, Luna Azul's history) + per-store menu ---
+
+  798. PENDING ITEMS PUT BACK. Eddy: "why did by mistake you erased pending
+       items". Root cause: the 2026-12-01 trim (d4fc9dc) moved the stacked
+       resume entries for Sessions 62-92 to Progress_archive.txt, and those
+       entries held the try-on-live lists, "not verified" lists, open gaps
+       and tooling notes; PENDING only POINTED at them ("RESUME block list
+       1-5"). The archive is never read on resume. Nothing was lost (archive
+       + git). Fix: PENDING > RESTORED holds them inline, the pointers were
+       rewritten, TOOLING NOTES are back in the resume block, and a standing
+       rule says to move open items into PENDING before archiving. (da327c1)
+
+  799. HOW THE CODE CHECK RAN. tsc, eslint, vitest, npm audit, knip; five
+       read-only reviews (API routes; pawn / POS / customer actions; repair /
+       settings / admin / portal; public pages + HTML output + outbound
+       calls; money math + reports + crons); a read of Luna Azul's history
+       (READ-ONLY, their lane) for bug classes; live catalog queries (RLS,
+       policies, grants, SECURITY DEFINER functions, buckets, views). Fixes
+       by four workers on separate folders + this session; a finding marked
+       "plausible" was confirmed first or left as a decision. Clean in the
+       catalog: every table has RLS, no public bucket, the public_* views
+       expose no cost column.
+
+  800. [CRITICAL] PRIVILEGED DATABASE FUNCTIONS ANSWERED THE PUBLIC KEY
+       (patches/0177, applied). Root cause: Supabase grants EXECUTE on every
+       new function to anon and authenticated BY NAME; 0001 / 0017 / 0033 /
+       0034 / 0037 / 0038 / 0061 revoked "FROM PUBLIC" only, which removes
+       nothing from a named grant. get_tenant_secret (Vault: Twilio token,
+       LeadsOnline password, OroCut tokens), set_tenant_secret,
+       delete_tenant_cascade, create_tenant_with_owner,
+       consume_google_reviews_quota and the seed functions were callable with
+       no sign-in; a tenant id is public (/api/shop-logo/<id>). Confirmed
+       with a harmless call (random tenant id -> 200). Fix: service role
+       only; next_tenant_counter loses anon and refuses a signed-in caller
+       who is not staff of that shop (any account could push another shop's
+       PT- / BT- numbers); claim_tenant_with_license_key only for yourself;
+       search_path pinned on the three touched. Dry run rolled back: anon and
+       a stranger refused, staff + service role + tenant creation (23
+       categories seeded) still work. Re-probed live: 401. LEFT, to do WITH
+       Eddy (rule 1): the RLS helpers my_* / get_my_customer_id have no
+       search_path; 35 "RLS on, no policy" tables still carry the default
+       table grants (not reachable, but only RLS stands there).
+
+  801. SECURITY FIXES IN CODE. ?next= through safeNextPath on magic-link /
+       set-password / auth callback (script + open redirect; REVIEW item 24).
+       Role checks: eBay OAuth callback (any signed-in account could write a
+       shop's eBay tokens), police report page + CSV + police holds CSV +
+       batch download (owner / chain admin / manager; REVIEW item 18), cert
+       lookup. Proxy: ten staff folders missing from STAFF_PATH_PREFIXES; the
+       extension skip matched ANY path containing ".png". CSV formula cells;
+       PostgREST strings escaped (watch models, catalog search, portal login
+       — "%@%.%" mailed a sign-in link to a stranger — voice intake); XML
+       strips control characters; Stripe webhook accepts several v1
+       signatures, SaaS webhook has no unsigned mode, Resend checks the
+       timestamp; SaaS trial length only from the superadmin; cross-shop
+       export audits into a verified store; timeouts on seven outbound
+       calls; the drawer constants no longer pull the service-role module
+       toward a client bundle; voice intake validates the model's reply.
+
+  802. MONEY AND COMPLIANCE FIXES.
+       - [BUG] release-buy-holds put a piece on an ACTIVE LAYAWAY back on
+         sale: a bought piece keeps hold_until for life and a layaway also
+         uses status 'held'. Now skips pieces on an open layaway sale and
+         reserved pieces. Live data checked: none was affected.
+       - [BUG] ID-file purge: a failed loans read looked like "no history"
+         -> files removed after 30 days instead of the retention years; a
+         failed listing stamped "purged". Both fail closed; merged records
+         are followed (chains too). Customer delete gate fails closed
+         (check_failed) and uses the shop's day.
+       - loadTenantRules throws on a failed read (it priced by the day from
+         day one).
+       - Pawn: redeem + commitPayment check their reads and writes; fees
+         forced to 0 on the server (rule 25); has_pawn gate on ticket
+         actions; a Florida buy refused off the form (rule 30); signature
+         checked before the loan row.
+       - POS: no void of a sale with returns (it refunded twice) or with an
+         active layaway; no store credit on a layaway sale; register close
+         and repair pickup cannot run twice; a metal sale refuses consigned /
+         firearm / reserved pieces.
+       - Repair: a deposit correction books only the difference (the drawer
+         counted both); abandon puts the ticket back when the inventory row
+         fails; removeStone checks the lock; chain admin can claim.
+       - Inventory: the statutory buy hold cannot be edited away; transfers
+         refuse firearms / reserved / consigned pieces, cannot half-move,
+         cannot race.
+       - A Checkout session is expired before a website order or a live hold
+         is released (rule 42); a refused release now tells the clerk.
+       - A reminder whose send throws gives its once-only claim back
+         (REVIEW item 31, the throw path); spot pay rates are not cached on a
+         failed read; tax lines throw instead of falling back to flat.
+       - Settings: pawn category "Active" could never be unticked; Vault
+         save results checked.
+
+  803. REPORTS PAST 1,000 ROWS (REVIEW item 26 closed): sales summary, pawn
+       aging, police report, 1099, daily register, inventory turn, repair
+       summary, tips, counts, the dashboard loan book; long .in() lists
+       chunked; the nightly LeadsOnline file stamps in groups. Daily register
+       card totals count only tenders that took money (a decline + an
+       approval showed double). Sales tax nets imported Lightspeed refunds.
+       UTC "today" fixed on the dashboard, repair list, 1099 default year.
+
+  804. PACKAGES AND DEAD CODE. Next.js 16.2.4 -> 16.4.6 (it is pinned exact;
+       `npm audit fix` alone leaves it) + eslint-config-next; zod and the
+       rest by audit fix: 25 advisories (2 critical) -> 3 moderate, all
+       vitest (dev only). The new lint rule about window.location is off with
+       the reason written in eslint.config.mjs. Removed: 26 unreferenced
+       functions / constants, src/lib/twilio/templates.ts, the unused portal
+       content.tsx, updateAppraisalAction, updateRepairTicketAction,
+       @dnd-kit/sortable, @dnd-kit/utilities. Sign-out ends THIS device only
+       (it signed the counter PC out when the iPad signed out). Left on
+       purpose: react-hook-form + @hookform/resolvers (unused, but in the
+       locked stack), tokens.ts, 132 names exported but used only in their
+       own file. Noted: `sharp` and `server-only` are imported but not listed
+       in package.json (Next brings both). Next 16.4's `next dev` rewrites
+       its own block in AGENTS.md — commit it, do not fight it.
+
+  805. [BUG] MANAGERS AND CLERKS COULD NOT READ THE SHOP'S SETTINGS. Root
+       cause: patches/0019 made `settings` readable by owner / chain_admin
+       only (direct membership), and later screens read it with the user's
+       client. For anyone else the row is not returned — no error — so New
+       sale opened with tax 0, loadTenantRules used the state's two full
+       months instead of the shop's one, the Consignors link vanished, the
+       printed ticket lost the shop's back page, and five settings saves
+       changed nothing and said "saved". Never seen because every user today
+       is an owner. Fix: loadTenantRules + 22 reads / writes in 16 files use
+       the service role after their guard (same columns); writes check a row
+       changed. CLAUDE.md rule 53. (f36fc09)
+
+  806. ADMIN > TENANTS > MENU (patches/0178, CLAUDE.md rule 52; Eddy: "a
+       page for every store in the admin where I check what links show in
+       the menu"). /admin/tenants/<id>/menu: a checkbox per sidebar link,
+       grouped like the menu; unticking a group hides everything under it;
+       "Tick all"; a link whose module is off for the store says so. Saved
+       as the UNTICKED links (tenants.menu_hidden_links), so a new link shows
+       everywhere until unticked. MENU_LINKS (src/lib/nav/menu-links.ts) is
+       the list; its test reads Sidebar.tsx and fails when they differ.
+       Display only — never a permission. Browser-checked on TEST Branch 2
+       (11 checks, no console error; the menu was put back). Standing rule
+       added at Eddy's request: anything that changes the menu updates
+       MENU_LINKS in the same commit. (1764a64)
+
+--- Session 95 (2026-12-02) — Menu editor + store types; layaway envelope # + cash change; import hold; Stripe own account online ---
+
+  807. SISTER STORES = SAME CHAIN ONLY (decision #2, Eddy: "go with your
+       recommendation"). sameOwnerStores → chainSisterStores
+       (src/lib/customers/sister-store-server.ts): other ACTIVE 'shop'
+       branches with the same parent_tenant_id. Root of the old problem: the
+       superadmin owns every shop he creates, so "same owner" made every shop
+       with sharing ON everyone's sister. Real shop (standalone) has none; the
+       two TEST branches still share. Settings card text EN/ES updated. (894da7b)
+
+  808. MENU PAGE IS A WYSIWYG EDITOR (patches/0179, tenants.menu_layout JSONB;
+       Eddy: "so when I need something changed I don't have to ask").
+       src/lib/nav/menu-layout.ts (tested): defaultMenuLayout from MENU_LINKS
+       + dividers, resolveMenuLayout (drops junk, re-inserts links added
+       later at their default place), cleanMenuLayout (NULL = default),
+       moveMenuItem / nudge / moveToGroup / dividers. Sidebar.tsx now takes
+       WHAT a link is from its defs and WHERE from menuRows(); new `preview`
+       prop (not sticky, links inert, local fold state). MenuEditor
+       (src/components/admin/MenuEditor.tsx): rows with drag, arrows, Move to,
+       show/hide, rename EN+ES; right side = the real Sidebar as a chosen role
+       + language. (894da7b)
+
+  809. STORE TYPES (patches/0180: store_types + tenants.store_type_id; Eddy:
+       "a store type called tiktoker … in the future it also changes other
+       features"). Admin > Store types (add / rename / delete when unused /
+       Edit menu); a store's Menu page picks its type; with a type the store
+       shows the type's menu LIVE; None copies the type's menu to the store.
+       loadStoreMenu() (src/lib/nav/store-menu-server.ts) is the only reader
+       (staff layout + admin page). RLS on, no policy. Browser run on TEST
+       Branch 2: 17 checks (the first drag check failed only because
+       Playwright scrolled mid-drag; tall viewport passed). (894da7b)
+
+  810. LAYAWAY ENVELOPE / TRACKING # (patches/0181, layaways.tracking_number,
+       ≤40, not unique). Set in New sale's layaway dialog or on the layaway
+       page (setLayawayTrackingAction, audited); Layaways list has its own
+       "Envelope" column in large type (Eddy's screenshot) and the search box
+       finds it. (fee264b, 52c1d44)
+
+  811. [BUG] LAYAWAY PAYMENT COULD NOT MAKE CHANGE. Root cause: the dialog
+       only took the exact amount (L-000020: balance $437.50, customer gave
+       $440, the clerk did the $2.50 by hand). Now "Cash received" → applied
+       = up to the balance, change shown big, and again before the receipt;
+       Pay together and the down payment too. src/lib/pos/cash-change.ts
+       (whole cents, tested), one CashReceivedBox. Change is never stored;
+       only the applied amount is booked (drawer unchanged). (fee264b)
+
+  812. IMPORTED xPAWN TICKETS: NO AUTOMATIC MESSAGES UNTIL CUTOVER (decision
+       #4; patches/0182 settings.hold_imported_loan_messages, default TRUE).
+       dispatchMessage refuses automatic messages about a loan with a
+       legacy_ref (importedLoanHeld, fails closed); Messages panel says so;
+       Settings > Communications card with "Start sending" (owner / chain
+       admin). Only one automatic message had gone out on an imported ticket
+       (an overdue SMS that failed). (fee264b)
+
+  813. STRIPE: A SHOP'S OWN ACCOUNT TAKES ONLINE PAYMENTS (patches/0183,
+       CLAUDE.md rule 54). Eddy first chose Connect, then: "Eddy's Jewelers
+       has its own Stripe account" (Express would open a NEW account).
+       own_key used to drive only the reader. Now: saving the key records
+       settings.stripe_own_account_id and CREATES Sol Pawn's webhook on that
+       account (setupOwnWebhook, src/lib/stripe/online.ts) →
+       /api/stripe/webhook/shop/<tenant>, secret in Vault
+       'stripe_webhook_secret'. All Checkout (payoff / layaway links, store,
+       live sale) goes through onlineStripe(); link rows now record the
+       charge account (was always NULL — metadata never had it). Webhook
+       handlers moved to src/lib/stripe/webhook-events.ts
+       (processStripeEvent + EventOrigin) and shared by both routes. Card
+       reader page: "Online payments on this account" + set-up button.
+       Integrations "misconfigured" banner = no STRIPE_SECRET_KEY on Vercel
+       (expected: Connect not used). (284be14)
+
+  814. STRIPE FACTS FOUND. Vercel production has NO STRIPE_* vars (only
+       NEXT_PUBLIC_APP_URL); neither shop had an account / key / reader. The
+       Vercel MCP connector cannot see the pawn project (other account) — use
+       `npx vercel env ls` (names only). The Stripe CLI (1.40.5) on this PC is
+       logged into the RMS account acct_1Q0xJ9Hwkn4Ub4Te and its key has
+       EXPIRED. The reader "Main Terminal" is on that RMS account (Luna
+       Azul's) — moving it is Luna Azul's lane (handoff written, item 1 of
+       OPEN in the resume block).
+
+--- Session 96 (2026-12-02) — Stripe live for Eddy's Jewelers; card reader on pawn + layaway payments; Principal first; free-time void ---
+
+  815. STRIPE: ONE PINNED API VERSION (b. 12e286f)
+       [BUG] The first reader sale on the shop's own account failed: "The
+       payment_method_types parameter is no longer supported". Root cause:
+       Sol Pawn sent no Stripe-Version, so each account answered in its own
+       default; the brand-new account defaulted to 2026-11-18.endive, which
+       removed payment_method_types (older RMS / platform accounts still
+       took it). Fix: STRIPE_API_VERSION in src/lib/stripe/http.ts sent on
+       every call; reader → allowed_payment_method_types[0]=card_present;
+       Checkout (payoff / layaway links, store) → allowed_payment_method_types
+       [0]=card (card only, so a delayed method can never complete unpaid);
+       shop webhook endpoint created with api_version; subscription Checkout
+       keeps billing_mode classic. Bodies checked LIVE on the shop's account
+       (old body reproduced the error; new PI accepted then cancelled;
+       sessions expired). Research agent read Stripe's changelog
+       acacia → endive for every field we use.
+  816. "SET UP AGAIN" FOR ONLINE PAYMENTS (1815935)
+       Settings > Card reader shows the button even when online payments are
+       Ready, so the shop's endpoint can be recreated with the pinned version
+       without pasting the key. Not pressed yet.
+  817. STRIPE CLI + SHOP SETUP (no code)
+       CLI 1.40.5 → 1.55.17 (npm, --allow-scripts); the old Downloads folder
+       removed from the USER Path (backup C:\Users\rodri\AppData\Local\Temp\
+       claude\user-path-backup-2026-12-02.txt). Profile "eddys-jewelers"
+       (live). Checked: own key + webhook secret in Vault, endpoint
+       we_1UiHo31jQge8QsEM (url /api/stripe/webhook/shop/9ada0b10…), reader
+       tmr_Gw0mQgD701INy0 online, location tml_Gw0mQQezCnH0L8. The Lightspeed
+       reader WSC513128037790 stays on Lightspeed (Eddy chose the RMS one).
+  818. CARD READER ON PAWN + LAYAWAY PAYMENTS (patches/0184, 2bebc62)
+       reader_charges holds the request while the card is on the reader;
+       NOTHING is booked until Stripe approves; then the counter's status
+       check or the webhook claims the row once (pending → booking) and books
+       it through the normal path. planPayment / commitPayment moved
+       UNCHANGED to src/lib/pawn/payment-commit.ts; the layaway tail is
+       afterLayawayPayment (shared with the counter). counterReaderView is
+       the one place a screen decides to offer the reader (New sale too).
+       Dry run of the guards rolled back, then applied.
+  819. REAL TESTS BY EDDY
+       S-000004 $1.08 approved (card 0379); layaway $1.00 booked by the
+       webhook, another $1.00 by the counter. A pawn $1 principal-first try
+       was cancelled at the counter after 6 s ($0 at Stripe).
+  820. TWILIO + A2P (no code)
+       Text failed on 15593: no Twilio on the real shop. After Eddy's double
+       confirmation, Luna Azul's Twilio (…27fb, from …5797) copied Vault →
+       Vault from the TEST shop + audit row; rule 17 OPEN EXCEPTION written.
+       A2P 10DLC registration drafted (scratchpad, path in OPEN 2).
+  821. PRINCIPAL FIRST OVERRIDE (3b20360)
+       Eddy: "override as manager or owner" — a payment may go on principal
+       before the interest owed. planLoanPayment({ principalFirst }): never
+       moves the date, refuses paying off all principal while interest is
+       owed (that is the payoff); interest owed stays owed. PRINCIPAL_FIRST_
+       ROLES; the server narrows the role check when the flag is set; reader
+       too; audit principal_first. 4 tests. Rule 18. (Eddy asked: interest is
+       figured on the CURRENT principal — rule 18, § 539.001(11)(e).)
+  822. BIGGER BALANCE ON THE 40-COLUMN RECEIPT (d29218f)
+       BIG_LINE marker → thermalReceiptPage draws it at 2× in 20 columns;
+       bigBalance on the sale / layaway receipt and the combined layaway
+       receipt. Test pins it.
+  823. LAYAWAY PAY TOGETHER ON THE READER (patches/0185, 3a6741c)
+       [BUG] Pay selected with Card only recorded a card-machine payment
+       (L-000010 / L-000029, $1 each, nothing charged — OPEN 1). Now one
+       reader charge for the visit (kind layaway_group_payment);
+       layaway_add_payments takes p_stripe_pi; afterLayawayGroupPayment
+       shared with the counter.
+  824. PAWN PAY TOGETHER ON THE READER (patches/0186, 784466b)
+       Kind loan_group_payment; payLoansTogether (plan all, then commit with
+       one group id) shared by recordPaymentsAction and the reader. Stripe's
+       description of a pawn charge = just the ticket number(s) (Eddy).
+  825. LAYAWAY 9701 CHECK (no code)
+       A $100 cash payment completed it; Eddy confirmed it was real. Moved
+       from Lightspeed → record it there too.
+  826. VOID FREE TIME (patches/0187, f60bf0a)
+       Eddy: free time on 15455 must be voidable like a payment. ONE reversal
+       row ('extension', interest_waived negated — allowed only on a
+       reversal — due date moving back); guard trigger accepts an exact
+       free-time reversal. planFreeTimeVoid + voidableEvent (the Void button
+       points at the last standing payment OR free time); restoreAfterVoid
+       shared with the payment void; the payment void's "free time after"
+       now says "void the free time first". 4 tests; 0187 dry-run on 15455's
+       real event (exact once OK; wrong amount / twice / imported refused).
+       voidablePaymentId removed (only tests used it).
+
+--- Session 97 (2026-12-02 -> 2026-12-03) — Cutover day: LeadsOnline Production + late reports; registers; roles & permissions; layaway move ---
+
+  827. PLAN: ONE-CART CHECKOUT (ae49b93, doc only)
+       Written plan for paying pawn + sale + repair + layaway in one visit.
+       Not built.
+  828. ENVELOPE NUMBER ON REPAIRS, REQUIRED ON LAYAWAYS (patches/0188, e031aba)
+       repair_tickets.tracking_number; one counter 'envelope' for both
+       (envelope_number_next, 0001-9999, skips open ones); EnvelopeNumberAsk
+       on submit. Thermal receipts print each payment's date and are sized
+       so column 40 is never cut (THERMAL_FONT_COLUMNS_EM). Rule 47.
+  829. REGISTERS: A DRAWER PER REGISTER (patches/0189, c8013b3)
+       Eddy: one register for POS, one for pawns. registers + cash sources
+       (registers_save, SOURCE_LINES), one open session per register,
+       requireOpenRegister on sale / pawn / buy actions, Lightspeed-style
+       close (by denomination, every tender, Over / Short, closure #),
+       printed close (thermal + Letter). Eddy's Jewelers: POS = pos + repair
+       + consignment, Pawn = pawn + buys + vendor. Rule 24.
+  830. SALE HISTORY: PAYMENT COLUMN (f5426e9)
+       /pos/sales shows "Cash + Card" per sale (tooltip with amounts).
+       paymentMethodLabel (src/lib/pos/payment-method-label.ts) is the ONE
+       payment-type label; CARD_TOOK_MONEY exported from drawer-cash.ts.
+  831. CUTOVER: LEADSONLINE PRODUCTION (9007dc7, no code)
+       Eddy entered the production store 83403 login; Test login passed;
+       "we're switching today". Reply to Steve McCunn drafted. Rule 34.
+  832. [CRITICAL] XPAWN NEVER UPLOADED SOME TICKETS (patches/0190, 98c1341)
+       xPawn stopped uploading after 11/17. Imported tickets carry no
+       compliance row (rule 22), so the nightly job could not send them.
+       Built Settings > LeadsOnline > "Report tickets the old system missed":
+       lateReportState / parseTicketNumbers / importedClerk (tested),
+       writeLateReports writes the pawn_intake row after the fact
+       (occurred_at = loan.created_at), then sends. Unique index: one
+       intake row per ticket. 15665 + 15666 sent to Production and ACCEPTED.
+       8 days with no pawns sent as No Transactions. 12/2 left for the final
+       xPawn import; 12/3 left to the nightly job.
+  833. NEW SALE: ITEM MAGNIFIER (265d351)
+       Magnifier on an inventory line → CartItemInfoDialog: description,
+       cost (only with pos.see_cost), date added, vendor / source, sold
+       before, qty available (cartItemInfoAction). inventorySourceLabel
+       shared.
+  834. NEW SALE: TAX-EXEMPT REASON BESIDE THE CHECKBOX (ea86a8e)
+  835. ROLES & PERMISSIONS (patches/0191, add91cd)
+       Modeled on Luna Azul's role tree + per-person extras. PERMISSIONS
+       catalog in code (~65 keys, groups, defaults = who could before,
+       grant any | manager), shop_roles built on a base role (RLS still
+       reads user_tenants.role), user_tenants.extra_permissions,
+       catalog_version so new keys reach old roles. requirePermission /
+       hasPermission / ctx.can / useCan. Settings > Roles (PermissionTree),
+       Team > "What they can do". ~150 role checks converted (agents,
+       reviewed); owner-only powers stay owner checks. Test: standard
+       defaults == the old role lists. Rule 56.
+  836. TEAM: ADD A MEMBER BY HAND (631e099)
+       Invite takes "how": link | password. A new account is created with
+       email_confirm + the typed first password (8-72); an EXISTING account
+       is never given a new password.
+  837. LAYAWAY: CANCEL AND MOVE PAYMENTS (patches/0192-0193, 1b86ca7)
+       Eddy's case: a customer with 2 layaways drops one; its payments move
+       to the other, sometimes less a fee. layaway_cancel_move(): fee
+       (pre-filled from cancellation_fee_pct, editable), moved = paid − fee
+       up to what the other owes, the rest refunded in cash. Payment type
+       'layaway_credit' (not a drawer tender, only under app.layaway_move,
+       never voidable); moved_layaway_id links both rows. planLayawayMove
+       (tested). Permission: pos.layaway_cancel. Rule 47.
+  838. RULE: EVERY NEW FEATURE NAMES ITS PERMISSION (72c98c0)
+       Eddy: "everything now needs a role". CLAUDE.md rule 56 bullet +
+       STANDING FACTS block.
+  839. [BUG] SED / PERL EDITS GARBLED FILES (fixed before commit)
+       perl s|..\|..| treats \| as alternation → team/actions.ts and
+       team/page.tsx garbled; a sed i18n rename hit other 'open' keys. Both
+       restored. Lesson: no | delimiter, prefer the Edit tool.
+  840. SQL LESSONS (0191-0193)
+       A CHECK cannot hold a subquery (IMMUTABLE helper instead); a trigger
+       shared by two tables cannot read a column only one has (nest the IF);
+       compliance_log has event_type; tenant_counters = counter_name /
+       last_value.
+
+--- Session 98 (2026-12-03 -> 2026-12-04) — Stripe financials; free time on several tickets; Sessions page; username + PIN sign-in; split payments + payment types ---
+
+  841. STRIPE DEPOSITS & TRANSACTIONS (ae1a7a1, 0edeaf8, ee28956)
+       /reports/stripe (Lightspeed Payments style) from the shop's own Stripe
+       account (own_key or Connect; platform refused): balance, deposits by
+       day (sales, refunds, fees, fee %, deposit, bank) + one deposit's CSV,
+       transactions linked to their sale / ticket / layaway
+       (linkPaymentIntents), "not deposited yet" by shop day, range totals
+       (amount / fee / net, fee % of what was charged). Pure math in
+       src/lib/stripe/financials.ts (tested); live: $704.02 pending matched
+       Stripe. Permission reports.stripe (since 2, owner only by default).
+  842. [BUG] EMBED AMBIGUOUS AFTER 0193 (0edeaf8)
+       layaway_payments.moved_layaway_id made a 2nd FK to layaways: every
+       embed must say layaways!layaway_id / layaway_payments!layaway_id.
+       Fixed in the Stripe page, the layaway "paid with" line and the
+       customer portal layaway page (which was broken).
+  843. [BUG] VOIDED LAYAWAY PAYMENT STILL PRINTED (14df383)
+       Root cause: a void reverses only the layaway_payments copy; its
+       sale_payments twin stayed. withoutVoidedLayawayPayments (matched by
+       moment + cents + method, tested) used by receipts, the sale page and
+       the sale history Payment column. Drawer cash unchanged.
+  844. PAWN LIST: FREE TIME ON SEVERAL TICKETS (762845c)
+       Select one customer's tickets -> "Free time (n)": same length on
+       each, every ticket priced first (planTicketFreeTime), then written
+       (commitTicketFreeTime, src/lib/pawn/free-time-server.ts, shared with
+       the ticket page). Permission pawn.free_time.
+  845. DATA: TEST-SHOP DUPLICATES VOIDED (no code)
+       PT-015673 (Luis Perez, $200, 11/30) was the same pawn as xPawn 15665
+       already at the real shop -> voided in the TEST shop, not moved (a move
+       would double the loan and the police report). PT-015667 (test) voided.
+       Both by SQL replaying voidLoanAction (status, void event, audit).
+  846. SESSIONS PAGE (patches/0194, f8bb289)
+       /pos -> /sessions (old links redirect): registers + today's sales,
+       layaway payments, pawns (shop's day). Own menu link "Sessions"
+       (retail OR pawn); POS is a heading ('#pos'); 0194 renamed saved
+       '/pos' menu keys. revalidatePath('/pos') -> '/sessions' everywhere.
+  847. MENU: INVENTORY IS A HEADING (5ed415e)
+       The top Inventory row only opens / closes; "View inventory" is the
+       link and shows in the collapsed rail too.
+  848. USERNAME + PIN SIGN-IN (patches/0195, 7ab1e8f)
+       profiles.username; login box "Email or username" (username ->
+       signInWithUsernameAction looks the email up server-side, generic
+       error). Team: add a member "Username (no email)", per-member Sign-in
+       dialog (username, PIN, password for username-only), shop switch
+       "Switch clerk with a PIN" (owner). Top bar: "My sign-in" (own
+       username + PIN) and "Switch clerk". staff_pins / staff_pin_attempts
+       RLS on no policy; staff_pin_set / staff_pin_match service-role only.
+  849. [BUG] NEW CLERKS LANDED ON /no-tenant (d7c5923)
+       Root cause: no active-shop cookie and no profiles.tenant_id on a
+       member added from Team. getCtx + the proxy fall back to the first
+       active membership (firstMembershipTenant); invites set the home shop.
+  850. LIVE E2E (Playwright, throwaway users, TEST shop)
+       Username sign-in, wrong password, wrong PIN, PIN switch: passed.
+       Clerk B could not be deleted (its audit row): banned, unlinked.
+  851. SPLIT PAYMENTS + PAYMENT TYPES (patches/0196, 8ce3e4b)
+       payment_types (seeded Zelle / Cash App / Venmo, trigger for new
+       shops), payment_type_id + payment_reference on the three payment
+       tables (tender_tag trigger: fills from app.tender_* settings, checks
+       shop + base, write-once). sale_add_tenders / layaway_add_tenders call
+       the existing single-payment functions per line in one transaction.
+       Pure: planSplit (split-payment.ts), planTenders (tenders.ts), both
+       tested. UI: TenderSplitPanel (one panel) in New sale Split (+ rest on
+       reader via CardChargeDialog readerOnly), LayawayPaymentDialog (one /
+       split, types, card slip), RecordPickupDialog (one / split, no slip).
+       Settings > Payment types (settings.payment_types, CATALOG_VERSION 3).
+  852. [BUG] LAYAWAY CARD PAYMENTS NEVER ON THE CARD LINE (0196)
+       Root cause: layaway_add_payment never set card_entry on the
+       sale_payments mirror, and the drawer counts a card only with
+       card_entry. Counter card now needs the slip ('external'); reader
+       bookings go through layaway_add_tenders ('reader'); Pay together on
+       the reader marks 'reader' too. Also: 'transfer' was refused by the POS method schema -> allowed.
+  853. RECEIPTS + PAGES SHOW THE TYPE (8ce3e4b)
+       receiptPaymentLabel (thermal + HTML), PDF, sale and layaway pages:
+       "Zelle #ZL-123".
+  854. SQL LESSON (0196)
+       plpgsql does not promise to stop an AND at the first false: a trigger
+       on several tables must NEST the IF before reading a column only one
+       table has (same as item 840).
+  855. GATE: removed the unused DEFAULT_PAYMENT_TYPES (the SQL seeds them).
+  856. SPLIT ON DOWN PAYMENT + PAY TOGETHER (patches/0197, 55da4f6)
+       layaway_create_tenders; layaway_add_payments_tenders spreads tenders
+       over the layaways in id order (splitLinesAt mirrors it for the reader
+       rest, tested). Pay together card machine asks the slip -> counted.
+  857. SPLIT ON SALE PAGE ADD PAYMENT + LIVE SALE DOWN PAYMENT (patches/0198)
+       addTendersPayment (sale_add_tenders, reader rest -> addPaymentAction
+       card path); live_order_to_layaway_tenders (dry run made a real live
+       hold inside the rolled-back test).
+  858. [BUG] TALL POPUPS COULD NOT BE SCROLLED
+       Root cause: the shared Modal (pos/Modal.tsx + pawn RecordPaymentDialog)
+       had no max height, so the wheel scrolled the page behind. Now max-h
+       100dvh-2rem + overflow-y-auto + useBodyScrollLock
+       (src/components/ui/use-body-scroll-lock.ts). 15 one-off popups with
+       their own markup were NOT changed.
+
+--- Session 99 (2026-12-04) — React #418 fixed; layaway Split; live-sale Twilio text; admin Tenants pages; store soft delete; Settings > Data export ---
+
+  859. REACT #418 FIXED - EVERY DATE IN THE SHOP'S TIMEZONE
+       Root cause: client components printed dates with a bare
+       toLocaleString(), so the server (UTC on Vercel) and the browser (ET)
+       wrote different text. Fix: ShopTimeZoneProvider in (staff)/layout.tsx
+       (tenants.timezone) + useShopTimeZone() (src/lib/format/
+       shop-time-context.tsx); shortDate / shortDateTime (format/money.ts),
+       absoluteTimestamp / relativeTime / shopDate / shopDateTime
+       (format/datetime.ts, receipt-thermal re-exports) take a REQUIRED zone
+       and a fixed en-US locale. ~80 screens moved over (a fork did the
+       sweep); "Xs ago" labels use suppressHydrationWarning. The layaway
+       page, the Messages panel stamps (useStamp) and the dashboard were the
+       reported sources. Commit 66942ca.
+
+  860. [BUG] LAYAWAY SPLIT PAYMENT UNUSABLE
+       LayawayPaymentDialog: the Split "Pay now" field filtered with
+       /[^d.]/ (lost backslash) - every digit typed was deleted. Also: the
+       reader screen after a split showed the whole payment instead of the
+       rest (now reads the amount of the reader request), and Split mode
+       had no Notes field. Commit 66942ca.
+
+  861. LIVE SALE: TEXT THE PAY LINK THROUGH TWILIO (patches/0199)
+       Eddy: "the text is not sending through twilio" -> the Text button
+       opened the device's Messages app by design (rule 42). Eddy chose
+       "Twilio with a recorded yes": live_text_consents (append-only, order
+       + number + who + when, RLS no policy) written FIRST by
+       textLivePayLinkAction (pos.sell), then dispatchLiveOrderText
+       (lib/comms/dispatch.ts, the only way to text a non-customer): kind
+       live_pay_link, both STOP footers (withBilingualComplianceFooter),
+       message_log.related_online_order_id. Body built by the SERVER with
+       livePayLinkMessage (live-share.ts, shared with the device links);
+       loadLiveShareShop / loadLiveHold shared by page + action. SMS only.
+       Commit dcbc928.
+
+  862. ADMIN > TENANTS LIKE LUNA AZUL'S AGENCIES
+       List: tabs by store type with counts, search (accents ignored),
+       Active/Disabled, chains folded under their HQ (lib/admin/
+       tenant-list.ts, tested), plan + status, View / Open. Store page
+       /admin/tenants/<id>: overview chips; tabs Store (contact + notes;
+       state + timezone read-only -> Settings > Compliance), Modules
+       (moduleOffBlockers refuses switching off a module with open
+       business; market-data share; store type), Chain (make a chain, copy
+       setup, add a branch), Billing; side cards Status / Team / Messages /
+       Activity (loadAdminTenantDetail). Disable asks the store name typed
+       back; an HQ only after its branches. Contact validation shared with
+       Settings > General (tenantContactShape). Commit 43c16de.
+
+  863. CHAINS START OPEN; ALL STORES RULE KEPT
+       Eddy thought stores were missing (HQ folded). Chains now start open
+       (aefef7a). Eddy asked why Eddy's Jewelers shows on All stores though
+       not in the HQ: by design (rule 51, the person's own stores). Eddy:
+       "keep the rule" -> noted in CLAUDE.md rule 51 (8f8cb8f).
+
+  864. STORE SOFT DELETE (patches/0200); THE TEST CHAIN DELETED
+       Eddy: "delete the hq and the branch stores" -> stopped: Eddy's
+       Jewelers - TEST is the full test copy (12,796 tickets); the only
+       delete function is a bare DELETE. Eddy chose "disable instead":
+       TEST HQ + Branch 2 disabled (audited). Eddy then disabled TEST
+       himself and asked to soft delete all disabled stores -> 0200:
+       tenants.deleted_at / deleted_by / deleted_reason, CHECKs (deleted =>
+       inactive, reason <=> deleted); deleteTenantAction /
+       restoreTenantAction; Delete store button (disabled stores) + deleted
+       banner; Tenants > Deleted view with Restore; deleted stores left out
+       of admin lists, the store switcher, billing, landing pages, store
+       types, the new-branch HQ picker. All three TEST stores soft-deleted
+       (audited). Smoke picks only an active, not-deleted store. 9f4a82a.
+
+  865. SETTINGS > DATA - THE STORE'S DATA BELONGS TO THE STORE (0201-0202)
+       Eddy: "follow the same rule ... the data belongs to the agency" +
+       Luna Azul's /settings/data -> chose "Build it in Sol Pawn". One ZIP:
+       a CSV per table (data_export_tables(): every public table with
+       tenant_id; data_export_page(): primary-key order), every file under
+       <tenant>/ in every bucket but data-exports, bilingual README.
+       Secrets left out (spec.ts EXCLUDED_TABLES + secret columns, tested).
+       Owner / chain_admin (not a permission key). Started with after(),
+       cron /api/cron/data-exports every 10 min as backstop; one open job per
+       store; 1-hour signed download, audited. Disabling a store queues one
+       (store_closed); admin store page Data tab. [BUG caught by the check]
+       first real run stopped every table at 1,000 rows (pages of 2,000 vs
+       the API's 1,000 cap) -> PAGE = REPORT_PAGE; that run's file removed.
+       Real run: 161,184 records, 7 files, 12.6 MB, 93 s, counts = DB.
+       Eddy's production run + download OK. "Preparing" note now hides when
+       ready (3a47bfb). archiver 7.0.1 + @types/archiver 6.0.4. 7c384d3.
+
+  866. LUNA AZUL HANDOFF (NOT NEEDED)
+       Read Luna Azul read-only (hardDeleteTenant, deleteAgency, Settings >
+       Data with 7-day purge) and wrote a handoff for its session; Eddy then
+       chose to build the export in Sol Pawn only. Nothing sent to Luna.
+
+--- Session 100 (2026-12-04 -> 2026-12-07) — Role side menu; System tools keys; layaway cancel to store credit + fee permission; void reopens; envelope search; layaway page redesign ---
+
+  867. SETTINGS > ROLES: A ROLE SAYS WHICH SIDE-MENU LINKS IT SEES (0203)
+       Eddy: Blanca must not see System tools. shop_roles.menu_hidden_links
+       (CHECK <= 200); RoleMenuTree on the role editor (roleMenuBlocks,
+       src/lib/nav/role-menu.ts, tested); roleMenuHidden() in
+       permissions/server.ts added to the store's hidden links in the staff
+       layout. Display only (rule 52). Commit d2f89fe.
+
+  868. [REGRESSION] NEW LAYAWAY DOWN PAYMENT NOT SENT TO THE READER
+       Root cause: after Split, "Card" on New sale's layaway popup became a
+       card-machine slip only (and it never reached the reader before
+       either). createLayawayInternal takes down_on_reader: checks reader +
+       Stripe first, opens the layaway with the other tenders, answers
+       reader { layawayId, amount }; the popup charges it through
+       startLayawayPaymentOnReaderAction and always ends on the layaway page.
+       Rule 55. Commit f768f11.
+
+  869. SYSTEM TOOLS PERMISSIONS (CATALOG 4)
+       tools.calculators / tools.game / tools.spot_prices (every staff role)
+       and buys.sell_metal (split off buys.write); Appraisals pages check
+       appraisals.use. Pages, actions and the Sidebar gated. Commit 7cbec12.
+
+  870. EDDY'S ACCOUNT: EMAIL CHECK, LEADSONLINE PASSWORD, RESET LINK
+       Gmail checked for Eddy; the LeadsOnline production API password read
+       from Vault and given to Eddy (it is now in a chat - see OPEN 7); a
+       Supabase recovery link generated for eddydidier@gmail.com (one-off
+       script, deleted). Nothing in the repo.
+
+  871. CANCEL A LAYAWAY TO STORE CREDIT (patches/0204)
+       Eddy: a customer defaulted - "put the money in their customer
+       account". layaway_cancel_to_credit(): fee 0..paid (pre-filled from
+       the terms), credit = paid - fee, a -credit 'store_credit'
+       layaway_payments row (guard: only under app.layaway_to_credit; not a
+       drawer tender) + one store_credit_events row kind 'issue_layaway'
+       (kind / sign CHECKs and the idempotency index extended), layaway
+       cancelled, sale voided + locked (voided_at left empty like the cash
+       cancel - checked, so the drawer never double-counts).
+       cancelLayawayToCreditAction ('pos.layaway_cancel'); third choice in
+       CancelLayawayDialog, offered only with a customer + store credit on.
+       Store credit was already ON at Eddy's Jewelers. Rule 47. b8aff77.
+
+  872. CANCELLATION FEE PERMISSION (CATALOG 5)
+       Eddy: the refund fee could not be edited; managers / owners should.
+       pos.layaway_cancel_fee (manager by default). One fee field for
+       refund / credit / move; without the key it shows the terms' fee
+       locked; cancelFee() in the layaway actions refuses any other amount
+       (fee_not_allowed). Rule 47. Commit 8a42d7e.
+
+  873. HEADER SEARCH BY ENVELOPE NUMBER
+       globalSearchAction: Repairs match tracking_number; POS matches a
+       layaway's envelope (sales + layaways!inner); rows show "Env. ####";
+       "See all" opens the Layaways list (all statuses) when the match came
+       from an envelope. The lists already searched envelopes. 57b4fe2.
+
+  874. VOIDING THE PAYOFF PAYMENT REOPENS THE LAYAWAY (patches/0205)
+       L-000048: a $48.20 cash payment paid it off; the customer changed
+       their mind and the void was refused (completed). layaway_payment_void
+       now accepts a completed layaway and undoes sale_complete(): layaway
+       active, sale open + unlocked (lock off first - the lock trigger
+       refuses completed_at) + completed_at cleared, pieces sold -> held;
+       market_data_sale_trg drops the points on completed -> open. Refused
+       (layaway_reopen_*): consignment accrual, firearm, loyalty earned.
+       Dry run on L-000048 itself (rolled back). Rule 47. 1692b19.
+       Eddy said Lightspeed is no longer used.
+
+  875. LAYAWAY PAGE REDESIGN (Eddy's layaway-detail-page-simplification.md)
+       Status block (left + next due / past due + days late / paid in full /
+       cancelled with where the money went), ONE filled button per status,
+       item card with the stored math (gross, line + sale discount, tax by
+       tax line or flat rate, total), payments = amount / date / method with
+       the down payment marked (time + notes on hover), Terms / Customer
+       link / Text messages folded (<details>), consent asked before Send
+       reminder / Send by text when never asked. Pure logic in
+       src/lib/pos/layaway-detail.ts (layawayStatusView on layawayStanding,
+       layawayItemMath, cancellationSummary, downPaymentId; tested).
+       bare mode on CustomerLinkPanel / MessagesPanel / TransactionMessages,
+       inline EnvelopeNumberEditor. smoke-browser takes SMOKE_LAYAWAY_ID +
+       SMOKE_WIDTH. Print receipt kept on Active (spec's open question).
+       Checkpoint gate removed 4 orphan labels (created, schedulePreview,
+       paymentsHistory, lightspeedReceipt) and the view's unused lightspeed
+       field. Commit 1236d58 + this checkpoint.
+
+  876. CUSTOMER NAME FIXES (DATA, AUDITED)
+       Raquel Navarro (first/last swapped in Lightspeed itself, code
+       Navarro-6J59); Ana Luisa Lopez, Jose Luis Quinones, Maria Jose
+       Ballesteros, Pedro Pablo Salazar (two-word first names split by the
+       Lightspeed layaway import). One audit_log row each.
+
+  877. LAYAWAY PAYMENT METHOD AS BUTTONS
+       LayawayPaymentDialog: the Method dropdown is a row of buttons (Cash,
+       Card, Check, the shop's payment types, Other). This checkpoint.
+
+  878. LANE / SECRETS NOTE
+       All work stayed in Pawn. The LeadsOnline production password was
+       shown in chat (item 870) - add it to the secrets-to-change list.
+
+--- Session 101 (2026-12-07) — Staff notes on layaways / pawns / sales / repairs; reader screen picture ---
+
+  879. NOTES SECTION ON LAYAWAYS, PAWN TICKETS AND SALES (patches/0206)
+       record_notes (record_kind + record_id, body <= 2,000, who + when),
+       append-only by trigger (record_notes_guard: no edit, no delete, one
+       removal); RLS on, NO policy. Own table, never a column / event: a
+       sale locks, a printed ticket freezes, loan_events feed payoffs.
+       loadRecordNotes / recordInShop / recordPath (src/lib/notes/server.ts),
+       addRecordNoteAction / removeRecordNoteAction (record-notes-actions.ts:
+       record in the shop, has_pawn for a loan; audited add_note /
+       remove_note). One component: RecordNotes (server) -> RecordNotesPanel.
+       Catalog 6: customers.record_notes, customers.record_notes_remove.
+       Smoke clean on the three pages. Rule 58. Commit d3f98d3.
+
+  880. NOTES ON REPAIR TICKETS; PAWN NOTES ABOVE POLICE HOLD (patches/0207)
+       record_kind 'repair' (has_repair). The repair page's AddNoteForm (a
+       'note' timeline event, refused once locked) removed with
+       addNoteAction, repairAddNoteSchema and their labels; the section
+       "Notes and activity" is now "Activity" (old notes stay there).
+       customers.record_notes default widened to repair techs (they wrote
+       repair notes before). Commit 25a7688.
+
+  881. CARD READER SCREEN PICTURE (STRIPE SPLASH SCREEN)
+       From the Luna Azul session's handoff (HANDOFF-pawn-reader-screen-
+       image.md), built in Pawn's lane. stripeUploadFile (http.ts,
+       files.stripe.com multipart); ensureReaderConfiguration (terminal.ts)
+       = the ONE configuration for tips + screen (ensureReaderTipChoices now
+       calls it); uploadReaderScreenFile / readerScreenBody / readReaderScreen.
+       Browser fit in src/lib/pos/reader-screen-image.ts (fitContain,
+       padColor tested; JPG <= 1.8 MB each so both fit the 4 MB action cap).
+       Actions load / set / clear (owner(); bytes re-checked with
+       sniffLogoType; platform mode refused). ReaderScreenCard under Tips.
+       S710 left out (field not confirmed). Rule 21. Commit bc1f2c7.
+
+  882. DEV SERVER NOTE
+       An earlier dev server kept running after its shell was stopped and
+       later served 500s ("Jest worker ... child process exceptions");
+       stopped by PID after checking its command line. Restart the dev
+       server rather than trusting a long-running one.
+
+--- Session 102 (2026-12-08) — Customer page tabs; store credit tile; New sale Charge popup + Card reader button ---
+
+  883. CUSTOMER PAGE IN LUNA AZUL'S LAYOUT
+       /customers/<id>: header (photo, name, customer since, Customer
+       dashboard / Merge / Delete), tabs on the left with counts (head counts
+       in page.tsx, gated by has_pawn / has_repair / has_retail), Quick info +
+       Activity cards on the right. The form stays ONE form: CustomerFormFields
+       takes an optional tab (sections hidden, never unmounted;
+       customerFieldTab sends a server field error to its tab;
+       onInvalidCapture opens a required field's tab). New customer / Quick
+       add unchanged. Commit 4711950.
+
+  884. STORE CREDIT TILE ON THE CUSTOMER DASHBOARD
+       Shown while store_credit_enabled OR a balance remains (settings read
+       with the admin client, rule 53). Commit c91bdab.
+
+  885. NEW SALE: CHARGE OPENS A PAYMENT POPUP (Eddy: "like the layaway")
+       SaleChargeDialog (src/components/pos/): One payment (Cash + cash
+       received / change, Card, Check, shop types, Other) or Split payment
+       (TenderSplitPanel). Books through the existing paths only: exact cash
+       -> 'cash'; Card -> CardChargeDialog; anything else -> one-row tenders
+       ('split', planTenders gives the change). Always the full total (part =
+       layaway). Tender column + TenderButton + pos.sale.tender* keys removed;
+       banner completedBannerPaid for a non-cash, non-card sale. Smoke step
+       "POS charge popup" added (read-only). Commit af395f0.
+
+  886. NEW SALE: CARD READER BUTTON BESIDE SAVE AS LAYAWAY
+       Whole total straight to the reader: CardChargeDialog readerOnly +
+       autoStart (useRef guard: once per dialog, never two charges). Shown
+       only with a paired reader. Commit bdf759a.
+
+  887. [BUG] CANCELLED READER CHARGE SENT THE CLERK TO THE SALE PAGE
+       Root cause: startReaderChargeAction writes the sale BEFORE the charge;
+       a cancel left it open and the dialog's close opened it. Fix:
+       withdrawUnpaidReaderSaleAction (reader-actions.ts, pos.sell): only the
+       clerk's own open sale < 1 h old, paid_total 0, every payment a FAILED
+       card -> voided (reason "Card not taken at the counter"), pieces back
+       to available, audit sale_void. CardChargeDialog onNotPaid runs it once
+       the phase is canceled and closes; refused (e.g. split with cash
+       booked) -> the old "open the sale" button. Commit a0f63f8.
+
+  888. SMOKE SCRIPT ENCODING TRAP
+       PowerShell Get-Content / Set-Content re-encoded smoke-browser.mjs
+       (BOM + mangled "—", "·", box characters). Restored from git and edited
+       with the Edit tool. Never rewrite a UTF-8 source file with PowerShell
+       5.1 Set-Content.
+
+--- Session 103 (2026-12-08) — Stale tabs reload; void reason optional; header name by modules ---
+
+  889. [BUG] "THE CANCEL FIX DIDN'T WORK" = THE COUNTER TAB WAS ON AN OLD BUILD
+       Root cause: Vercel skew protection pins an open tab (server actions
+       included) to the deployment it loaded; the counter's tab was on the
+       11:18 build. Found with `npx vercel logs -p pawn -j` (deploymentId per
+       request). Fix: /api/version (VERCEL_GIT_COMMIT_SHA) + UpdateWatcher in
+       the staff layout: compares NEXT_PUBLIC_APP_VERSION (next.config env)
+       every 5 min / on focus; stale -> banner "Reload now" and a full reload
+       on the next page change. Commit b5049a2.
+
+  890. VOIDS: THE REASON CAN BE OPTIONAL (Eddy: shop switch + who may skip)
+       patches/0208 settings.void_reason_required (default TRUE, APPLIED).
+       Permission settings.void_without_reason (catalog 7, grant manager,
+       owner / chain_admin always). src/lib/voids/ (reason.ts, reason-server.ts
+       fillVoidReason / voidReasonOptionalAt, context.tsx VoidReasonProvider +
+       useVoidReasonOptional). Every void / cancel / delete dialog + action
+       follows it; empty reason -> "No reason given" so DB checks still pass;
+       deletes keep deleted_reason NULL. Settings > General card
+       (VoidReasonCard) + its own Settings hub tile ("Voids need a reason").
+       CLAUDE.md rule 59. Commits 4b84476, 7163a8f. Eddy: "found it, works".
+
+  891. HEADER PRODUCT NAME FOLLOWS THE MODULES
+       productNameFor (src/lib/branding/product-name.ts, tested): pawn only
+       "Sol Pawn", repair only "Sol Jewelry Repair", all three "Sol Jewelry
+       Suite", any other mix "Sol Jewelry" (Eddy). Staff header only - tab
+       title, sign-in and documents still say Sol Pawn. Commits 5770541,
+       330fdb8 (live).
+
