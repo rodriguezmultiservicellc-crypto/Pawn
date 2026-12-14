@@ -85,6 +85,16 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     WAITING FOR EDDY'S REVIEW (five open questions at its end). After his
     OK: write the implementation plan (writing-plans skill), phase 1
     first. No code until then.
+    EDDY APPROVED THE SPEC ("go write the plan"; its five open questions
+    are still unanswered and stay as the spec's assumptions). PHASE 1 PLAN
+    WRITTEN, NOT STARTED: docs/superpowers/plans/
+    2026-12-14-sales-crm-phase-1.md - 11 tasks: patches/0241 (switch
+    tenants.has_clienteling, customers.salesperson_id + one writer,
+    preferences, dates, notes kind 'customer'), pure rules, two
+    permissions (catalog 18), Admin switch, the customer's Sales CRM tab,
+    automatic assignment from a sale / layaway / quote, guide + rule 68.
+    Phases 2-6 get their own plans after it ships. Waiting for Eddy to
+    say how to run it (a subagent per task, or in one session).
 
   ACTIVE FILE(S) (109):
     - src/lib/pos/price-edit.ts (+ .test.ts): priceEdit, chargedPrice,
