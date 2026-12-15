@@ -1,12 +1,12 @@
-<!-- summary: The Sales CRM: a customer's salesperson, follow-ups, opportunities and the Pipeline, the wish list, My day, the Sales team page, the timeline, calls, visits, texts, emails, dates and preferences. -->
-<!-- keywords: wish list, wishlist, wish, wants, would like, came in, price drop, got it, lista de deseos, deseo, quisiera, llegó, precio más bajo, ya lo tiene, sales crm, salesperson, my customer, hand over, clienteling, follow-up, follow up, my day, reminder, snooze, appointment, sales team, reassign, anniversary, birthday, ring size, preferences, budget, notes, timeline, history, log a call, visit, send a text, send an email, message, ready-made message, template, opted in to marketing, unsubscribe, opportunity, pipeline, lead, won, lost, stage, estimated value, what they are shopping for, vendedor, mi cliente, traspasar, seguimiento, mi día, recordatorio, posponer, cita, equipo de ventas, reasignar, aniversario, cumpleaños, talla de anillo, preferencias, presupuesto, notas, crm de ventas, historial, anotar una llamada, visita, enviar un texto, enviar un correo, mensaje, mensaje listo, plantilla, promociones, acepta marketing, oportunidad, oportunidades, etapa, ganada, perdida, valor estimado, embudo de ventas -->
+<!-- summary: The Sales CRM: salesperson, follow-ups and automatic follow-ups, opportunities and the Pipeline, wish list, My day, Sales team, timeline, calls, visits, texts, emails, dates, preferences. -->
+<!-- keywords: wish list, wishlist, wish, wants, would like, came in, price drop, got it, lista de deseos, deseo, quisiera, llegó, precio más bajo, ya lo tiene, sales crm, salesperson, my customer, hand over, clienteling, follow-up, follow up, my day, reminder, snooze, appointment, sales team, reassign, anniversary, birthday, ring size, preferences, budget, notes, timeline, history, log a call, visit, send a text, send an email, message, ready-made message, template, opted in to marketing, unsubscribe, opportunity, pipeline, lead, won, lost, stage, estimated value, what they are shopping for, vendedor, mi cliente, traspasar, seguimiento, mi día, recordatorio, posponer, cita, equipo de ventas, reasignar, aniversario, cumpleaños, talla de anillo, preferencias, presupuesto, notas, crm de ventas, historial, anotar una llamada, visita, enviar un texto, enviar un correo, mensaje, mensaje listo, plantilla, promociones, acepta marketing, oportunidad, oportunidades, etapa, ganada, perdida, valor estimado, embudo de ventas, automatic follow-up, automatic, birthday reminder, thank-you call, quote follow-up, layaway paid off, wish list in stock, cold opportunity, seguimiento automático, automático, recordatorio de cumpleaños, agradecer, cotización sin respuesta, apartado pagado, oportunidad fría -->
 <!-- pages: /clienteling, /clienteling/team, /clienteling/pipeline, /settings/clienteling -->
 <!-- module: clienteling -->
 <!-- permission: clienteling.use -->
 # Sales CRM: salespeople, follow-ups, opportunities, the Pipeline, the wish list, My day, the timeline and messages
 
 ## What it is
-Each customer can belong to one salesperson. The customer's page keeps their opportunities (what they are shopping for, such as an engagement ring or a custom piece), their follow-ups (what someone promised to do for them, and when), their important dates, what they like, their wish list (pieces they would like, with what the store has in stock for each one), and notes for the staff, so anyone who helps them next knows where to start. On the same page you log a call or a visit, send the customer a text or an email you write yourself, and read a timeline of everything that happened with them. The My day page lists your own follow-ups, the Pipeline page shows the open opportunities by stage, and the Sales team page shows a manager who has which customers. Having a salesperson never hides a customer: everyone at the store still sees and serves every customer.
+Each customer can belong to one salesperson. The customer's page keeps their opportunities (what they are shopping for, such as an engagement ring or a custom piece), their follow-ups (what someone promised to do for them, and when), their important dates, what they like, their wish list (pieces they would like, with what the store has in stock for each one), and notes for the staff, so anyone who helps them next knows where to start. On the same page you log a call or a visit, send the customer a text or an email you write yourself, and read a timeline of everything that happened with them. Every morning the program also adds follow-ups by itself for occasions such as a birthday coming or a thank-you after a sale (see "Automatic follow-ups"). The My day page lists your own follow-ups, the Pipeline page shows the open opportunities by stage, and the Sales team page shows a manager who has which customers. Having a salesperson never hides a customer: everyone at the store still sees and serves every customer.
 
 ## How to get there
 A customer's Sales CRM page:
@@ -18,7 +18,7 @@ Your follow-ups: side menu **Sales CRM** → **My day** (`/clienteling`).
 
 The open opportunities by stage: side menu **Sales CRM** → **Pipeline** (`/clienteling/pipeline`).
 
-For managers: side menu **Sales CRM** → **Sales team** (`/clienteling/team`), and the store's ready-made messages on **Settings** → **Sales CRM** (`/settings/clienteling`).
+For managers: side menu **Sales CRM** → **Sales team** (`/clienteling/team`), and the store's ready-made messages and automatic follow-ups on **Settings** → **Sales CRM** (`/settings/clienteling`).
 
 On the customer's Sales CRM page the parts come in this order: **Salesperson**, **Contact** (log a call or visit, send a text or email), **Opportunities**, **Follow-ups**, **Important dates**, **What they like**, **Wish list**, **Timeline** and **Notes**.
 
@@ -272,6 +272,29 @@ A store with no messages yet also shows **Start with four examples**. It adds fo
 
 Change one: press **Edit** on its line, change it and press **Save message**. Take one off: press **Remove**, then **Remove this message**. Messages already sent to customers do not change.
 
+## Automatic follow-ups (managers)
+Every morning the program adds follow-ups by itself for seven kinds of occasion. It runs once a day, early in the morning before the store opens (about 6:30 a.m. Eastern time in winter, 7:30 a.m. in summer), so something that happens during the day is picked up the next morning. It only adds follow-ups to the list: it never texts or emails a customer. A person makes the contact, then marks the follow-up **Done** or **Not needed** like any other.
+
+A follow-up the program made shows the tag **Automatic** next to its title, on **My day**, on the customer's Sales CRM page and on the **Sales team** page. Its title shows in the language of the person reading it. It goes to the customer's salesperson. When the customer has no salesperson, or their salesperson no longer works here or can no longer use the Sales CRM, it goes under **Nobody has these yet** on **My day**, where anyone can press **Take it**.
+
+The seven:
+- **Birthday coming**: a number of days before the birthday on the customer's record (7 unless the store changes it). Only for customers who have a salesperson, so the store's pawn customers are not all called on their birthday.
+- **Important date coming**: a number of days before an anniversary or another date saved under **Important dates** on the customer's Sales CRM page (7 unless changed). This one does not need a salesperson.
+- **Thank you after a sale**: a number of days after a sale to a customer is completed (3 unless changed), when the sale is at least the minimum the store sets (the sale's total less anything returned; $200 unless changed). An online order counts. Not for layaways (they have **Layaway paid off**), sales with no customer, sales brought over from the old system, or voided or fully returned sales.
+- **Custom quote with no answer**: a number of days after a custom quote was sent (3 unless changed), while the customer has neither accepted nor declined it.
+- **Layaway paid off**: a number of days after a customer finishes paying a layaway (1 unless changed).
+- **Wish list piece in stock**: the morning after a piece of something on a customer's wish list comes in, or is priced lower than when it was added. One follow-up per wish at a time; the same piece or the same price is never announced twice. A typed wish never fires.
+- **Opportunity going cold**: an open opportunity with no follow-up planned and nothing done on it (no call, visit, message, stage move or finished follow-up) for a number of days (7 unless changed). It goes to the person who has the opportunity, else the customer's salesperson, else nobody. It is tied to the opportunity, so it becomes its next step.
+
+The program skips customers who were deleted, merged or banned, and customers marked **Do not contact for sales**.
+
+Change them: **Settings** → the **Sales CRM** card (`/settings/clienteling`), the **Automatic follow-ups** card. Tick or untick each one, change its days (and, for **Thank you after a sale**, the minimum), then press **Save automatic follow-ups**. Only a person who manages the Sales CRM can open the page. If the card says "The automatic follow-ups could not be loaded. Reload the page.", nothing was changed; reload to try again.
+
+Things to know:
+- A morning the program missed is caught up: it looks back two weeks, and a follow-up caught up late shows as late. It never looks before the day the store turned the Sales CRM on, and it never adds a birthday or a date that has already passed.
+- Turning one off stops new ones; the ones already on the lists stay. Changing the days does not add a second follow-up for an occasion that already has one.
+- The automatic birthday message (**Settings** → **Communications**) is separate and keeps running on its own. When both are on, the customer gets that message and the salesperson gets the follow-up; the line under **Birthday coming** says whether this store sends it.
+
 ## Important dates
 The customer's own **Birthday** shows first when it is on file. It is changed on the **Personal** tab of the customer's record, not here.
 
@@ -370,6 +393,7 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 - A typed wish is never matched to stock. To see what comes in for a piece, add the wish from stock or from the supplier catalog.
 - A piece received through **Receiving** with **Add by item number** is not seen as the same item as a wish from the supplier catalog, so that wish may say **Not in stock now** while the piece is on the shelf. Add the wish from stock instead (search the piece's SKU or the style number).
 - Ringing a sale or a layaway never marks a wish got by itself. Only a person does, with **Got it**.
+- The program adds follow-ups by itself every morning (see "Automatic follow-ups"); it never sends a text or an email.
 
 ## Common questions
 **Does having a salesperson stop other people from helping the customer?** No. Every customer is still seen and served by everyone at the store.
@@ -480,8 +504,14 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 
 **Why does the customer price on a catalog wish change?** The price then is the price for the customer on the day the wish was added. The catalog price now is worked out again from the supplier's cost today and the store's markup, so it moves when the supplier's cost or the markup changes.
 
-**Will the customer be told when it comes in?** Not yet. The wish shows what is in stock and what came in, for the staff to see. A later update will add a follow-up for the salesperson when a wished piece comes in or its price drops.
+**Will the customer be told when it comes in?** Not by the program. The morning after a wished piece comes in or its price drops, the program adds a follow-up for the customer's salesperson (**Wish list piece in stock**, see "Automatic follow-ups"). The salesperson makes the contact.
 
 **Why is a sale missing from the Got it list?** The list has the customer's latest ten sales that were not voided, and open layaways. A voided sale or a cancelled layaway is not offered. Leave **No sale to link** if the sale is not there.
 
 **It says "This wish was already removed or marked as got. Reload the page." Why?** Someone removed it or marked it got just before you pressed. Nothing of yours was saved. Reload the page.
+
+**Why did a follow-up appear that nobody added?** The program added it: it shows the tag **Automatic** (see "Automatic follow-ups"). Work it like any other. A person who manages the Sales CRM can turn that kind off on **Settings** → **Sales CRM** (`/settings/clienteling`); the ones already on the list stay.
+
+**Why is there no birthday follow-up for a customer with a birthday on file?** The birthday follow-up is only for customers who have a salesperson. It is also skipped when the customer is marked **Do not contact for sales**, when **Birthday coming** is turned off, or when the birthday is further away than the days set. It is added on the morning that is that many days before the birthday.
+
+**The customer got a birthday message but nobody called. Why?** The automatic birthday message (**Settings** → **Communications**) and the **Birthday coming** follow-up are separate. The message can go to any customer; the follow-up is only for customers who have a salesperson, and someone still has to make the call.

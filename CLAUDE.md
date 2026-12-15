@@ -1433,7 +1433,10 @@ Never kill node processes by image name — always by PID.
       recipient, Google, sister sharing) or default_tax_rate (trigger-owned).
       Also copied: loan rates, tax lines, layaway terms, tag layouts, repair
       stages, bench materials (no balances), vendors, metal adjustments, pawn
-      categories (parents first), message templates, automatic messages.
+      categories (parents first), message templates, automatic messages,
+      the Sales CRM's automatic follow-up settings (`clienteling_rules`, by
+      rule key) and ready-made messages (`clienteling_snippets`, by title,
+      case and spaces ignored; a removed one never) — patches/0251.
       Variables in that function are v_src / v_dst — a one-letter name
       collides with a table alias (SQL is case-insensitive).
 
@@ -2254,9 +2257,8 @@ Never kill node processes by image name — always by PID.
       card `'/settings/clienteling'` in `SETTINGS_CARDS` (rule 52). The
       variables are `SNIPPET_VARIABLES`, filled when the customer's Sales CRM page loads
       (`loadContactFacts`; `{{salesperson}}` is the person SENDING); a saved
-      one with an unknown `{{…}}` is refused. NOT copied by
-      `tenant_copy_setup` until phase 6 (with the automatic follow-up rules —
-      one rewrite of that function).
+      one with an unknown `{{…}}` is refused. Copied by `tenant_copy_setup`
+      by title (patches/0251).
     - `/clienteling` is in the proxy's `STAFF_PATH_PREFIXES` (`src/proxy.ts`;
       phase 2 had left it out). A new staff folder gets its line there.
     - **Opportunities and the Pipeline** (phase 4, patches/0247):
@@ -2340,6 +2342,48 @@ Never kill node processes by image name — always by PID.
       rollbacks) and the guard allows only that change. Known gap: a piece
       received by item number (Receiving) has no brand / model, so a catalog
       wish does not see it. No assistant lookup.
+    - **Automatic follow-ups** (phase 6, patches/0251). The daily job
+      `/api/cron/clienteling-followups` (11:30 UTC, `withCronLog`, `CRON_JOBS`,
+      every store with `has_clienteling`) ADDS follow-ups and never sends
+      anything. ONE planner, the pure tested `planFollowups`
+      (`src/lib/clienteling/auto-followups.ts`); ONE writer,
+      `clienteling_followups_auto_create()` (insert guard
+      `customer_followups_auto_guard`, flag `app.clienteling_auto`,
+      `created_by` NULL; it re-checks the customer — this store's, not deleted,
+      merged or banned, no `no_followups` —, nulls a person
+      `clienteling_is_staff` refuses, skips a closed opportunity, and inserts
+      `ON CONFLICT (tenant_id, rule_key, occasion_key) WHERE rule_key IS NOT NULL
+      DO NOTHING` — supabase-js upsert cannot name that partial index, so
+      never write a program-made follow-up from app code). `RULE_KEYS` is ALSO
+      two CHECKs (`clienteling_rules.rule_key`, `customer_followups.rule_key`)
+      — change all three. A store's settings: `clienteling_rules` (RLS on, NO
+      policy; NO row = `FOLLOWUP_RULES`' default, so a new rule reaches every
+      store), saved ONLY by `saveFollowupRulesAction` (`clienteling.use` +
+      `clienteling.manage` + the switch) through `cleanRuleSettings`, audited.
+      Occasion keys: `birthday:<customer>:<year>`, `date:<date id>:<year>`,
+      `sale:<id>`, `quote:<id>`, `layaway:<id>`, `wish:<id>:in:<piece>` /
+      `wish:<id>:price:<cents>`, `opp:<id>:<day of last activity>` — never
+      change a key's shape (it is what stops a second follow-up). Event rules
+      look back `LOOKBACK_DAYS` (14), never before `clienteling_enabled_at`,
+      `due_on` = the fire day (late = shown late); state rules (wish list,
+      opportunity going cold) are due today. The birthday rule only for
+      customers WITH a salesperson (`onlyWithSalesperson`, a decision Eddy may
+      reverse); Feb 29 = Feb 28 (`occurrenceOn`). The thank-you = retail, a
+      customer, no `legacy_ref`, completed / partly returned, total − returned
+      ≥ minimum in whole cents ($200 default, spec open question 2). The wish
+      list uses `wishMatch` and the earlier wish follow-ups'
+      `rule_vars.pieces` / `price_cents`, so the same news is never told
+      twice. "Going cold" = no open follow-up about it and nothing done (stage
+      move, a follow-up about it closed, any touch with the customer) for N
+      days; assigned to the opportunity's owner first, then the customer's
+      salesperson. A program-made follow-up keeps `rule_vars` (frozen by the
+      guard) and every screen draws its title with `useFollowupTitle()` →
+      `autoTitle` in the reader's language — a new screen that shows a
+      follow-up's title uses it; `FollowupList` shows the "Automatic" tag. A
+      failed read skips THAT rule for that store and the run answers 500
+      (System health, rule 66). No audit row per follow-up; no assistant
+      lookup. The automatic birthday MESSAGE (`comm_automations`) is separate
+      and keeps running; Settings says whether the store sends it.
 
 ---
 

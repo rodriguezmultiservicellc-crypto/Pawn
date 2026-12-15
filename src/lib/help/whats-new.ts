@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-sales-crm-automatic-follow-ups',
+    date: '2026-12-19',
+    en: {
+      title: 'Sales CRM: automatic follow-ups',
+      body: 'For stores with the Sales CRM: every morning, before the store opens, the program now adds follow-ups to your list by itself — a birthday or an anniversary coming, a thank-you a few days after a sale, a custom quote with no answer, a layaway paid off, a wish-list piece that came in or got cheaper, and an opportunity with nothing done for a week. They show on My day with an "Automatic" tag, for the customer\'s salesperson (or under "Nobody has these yet"). Birthday follow-ups are only for customers who have a salesperson. The program never texts or emails anyone: you make the contact. A manager turns each one on or off, and sets its days and the thank-you\'s minimum ($200 to start), in Settings > Sales CRM.',
+    },
+    es: {
+      title: 'CRM de ventas: seguimientos automáticos',
+      body: 'Para las tiendas con el CRM de ventas: cada mañana, antes de abrir la tienda, el programa ahora agrega seguimientos a su lista por sí solo — un cumpleaños o un aniversario que se acerca, agradecer unos días después de una venta, una cotización personalizada sin respuesta, un apartado pagado, una pieza de la lista de deseos que llegó o bajó de precio, y una oportunidad sin nada hecho en una semana. Aparecen en Mi día con la etiqueta "Automático", para el vendedor del cliente (o en "Nadie los tiene todavía"). Los seguimientos de cumpleaños son solo para clientes que tienen vendedor. El programa nunca le envía textos ni correos a nadie: usted hace el contacto. Un gerente activa o desactiva cada uno, y fija sus días y el mínimo para agradecer una venta ($200 al empezar), en Ajustes > CRM de ventas.',
+    },
+  },
+  {
     id: '2026-12-18-sales-crm-wish-list',
     date: '2026-12-18',
     en: {
