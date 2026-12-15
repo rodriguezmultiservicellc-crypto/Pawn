@@ -2235,6 +2235,48 @@ Never kill node processes by image name — always by PID.
       one rewrite of that function).
     - `/clienteling` is in the proxy's `STAFF_PATH_PREFIXES` (`src/proxy.ts`;
       phase 2 had left it out). A new staff folder gets its line there.
+    - **Opportunities and the Pipeline** (phase 4, patches/0247):
+      `customer_opportunities` — never deleted, frozen once `won` / `lost`
+      (guard trigger), RLS on, NO policy. Its stage / kind / source lists are
+      `src/lib/clienteling/opportunities.ts` AND CHECKs in 0247 — change both.
+      The app writes only the stage; the DATABASE stamps `closed_at` /
+      `closed_by` and writes `customer_opportunity_events` (trigger, flag
+      `app.clienteling_opp_log`; append-only, RLS on, NO policy) — app code
+      never writes an event, and every app write sets `updated_by` (the
+      trigger reads it). ONE writer for an open opportunity:
+      `writeOpenOpportunity` (`src/lib/clienteling/opportunity-writes.ts`),
+      after `actableOpportunity` — a conditional update on the stage and owner
+      the page showed (`expectedStage`, `expectedOwnerId`, REQUIRED from every
+      button). `opportunityRefusal` answers `opp_closed`, then `opp_changed`,
+      then `not_allowed` — a manager's stale page is refused too; an update
+      that lands on no row re-reads and answers `opp_closed` / `opp_changed`,
+      or `failed` when that read fails — never `ok`. Which moves exist is
+      `canMoveStage` (any open stage → any other, or won / lost); a lost
+      reason through `cleanLostReason`. Who may act: `mayActOnOpportunity`
+      (like follow-ups); given at creation via `mayAssignFollowupTo`.
+    - Links (`custom_quote_id` on Quote given or Won, `won_sale_id`,
+      `won_layaway_id` on Won) are optional and checked by the guard (this
+      store's AND this customer's, `customer_opportunity_wrong_link` →
+      `bad_link`); the card's picker sends only the kinds that move allows (a
+      sale or layaway is never sent as a quote). Nothing flows the other way:
+      ringing a sale never closes an opportunity — no trigger on `sales`.
+    - `customer_followups.opportunity_id` ("About" on the follow-up form) is
+      set at creation and never changes (guard; the trigger refuses an
+      opportunity that is closed or another customer's). It is what "Next
+      follow-up" on a card and My day's "Opportunities with no next step"
+      (`needsNextStep`: the person's OWN open ones only) read.
+    - `customer_salesperson_set` / `_bulk`, the merge trigger and the
+      customer-deleted trigger carry opportunities like follow-ups: a deleted
+      customer's open ones become lost with reason `customer deleted`
+      (`OPP_LOST_CUSTOMER_DELETED`; the screen shows its own words).
+    - The Pipeline `/clienteling/pipeline` (`clienteling.use` + the switch;
+      `?who=all` honored only with `clienteling.manage`, else the person's own
+      + nobody's via `pipelineFilter`). Menu link `crmPipeline` in the Sidebar
+      AND `MENU_LINKS`. Won / Lost read the latest `CLOSED_LIST_MAX` (100) of
+      that stage, THEN filter by kind. Money is summed in whole cents
+      (`cents`, `pipelineColumns`, `ownerTotals`) — the column total and the
+      Sales team's two columns. No drag (Move to). No assistant lookup:
+      the table has no policy (rule 67); the guide answers.
 
 ---
 

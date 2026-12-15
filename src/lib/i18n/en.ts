@@ -11430,7 +11430,6 @@ export const en = {
       emptyColumn: 'Nothing here.',
       emptyClosed: 'Nothing yet.',
       closedShowing: 'The latest {n}.',
-      total: 'Total',
     },
     contact: {
       title: 'Contact',

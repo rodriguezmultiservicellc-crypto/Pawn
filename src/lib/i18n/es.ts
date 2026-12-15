@@ -11418,7 +11418,6 @@ export const es: Dictionary = {
       emptyColumn: 'Nada aquí.',
       emptyClosed: 'Nada todavía.',
       closedShowing: 'Las últimas {n}.',
-      total: 'Total',
     },
     contact: {
       title: 'Contacto',

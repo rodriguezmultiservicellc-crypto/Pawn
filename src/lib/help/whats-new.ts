@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-17-sales-crm-pipeline',
+    date: '2026-12-17',
+    en: {
+      title: 'Sales CRM: opportunities and the Pipeline',
+      body: 'For stores with the Sales CRM: write down what a customer is shopping for as an opportunity on their Sales CRM tab — what it is, about how much, and by when. Move it from New to Contacted, Appointment set and Quote given, then mark it Won or Lost (with the reason). The new Pipeline page, under Sales CRM in the menu, shows every open one by stage with its estimated value. A follow-up can now be about an opportunity, My day lists your opportunities that have no next step, and the Sales team page shows each person\'s open opportunities.',
+    },
+    es: {
+      title: 'CRM de ventas: oportunidades',
+      body: 'Para las tiendas con el CRM de ventas: anote lo que un cliente está buscando como una oportunidad en su pestaña CRM de ventas — qué es, cuánto vale más o menos y para cuándo. Muévala de Nueva a Contactado, Cita fijada y Cotización dada, y después márquela Ganada o Perdida (con el motivo). La nueva página Oportunidades, bajo CRM de ventas en el menú, muestra todas las abiertas por etapa con su valor estimado. Un seguimiento ahora puede ser sobre una oportunidad, Mi día muestra sus oportunidades sin próximo paso, y la página Equipo de ventas muestra las oportunidades abiertas de cada persona.',
+    },
+  },
+  {
     id: '2026-12-16-sales-crm-timeline-messages',
     date: '2026-12-16',
     en: {

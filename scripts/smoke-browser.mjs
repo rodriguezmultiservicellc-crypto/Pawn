@@ -429,10 +429,12 @@ const ROUTES = [
     const tab = page.getByRole('tab', { name: T('Sales CRM') })
     if (!(await tab.count())) { console.log('   no Sales CRM tab: the store has it off'); return }
     await tab.first().click()
-    for (const title of ['Salesperson', 'Contact', 'Follow-ups', 'Important dates', 'What they like', 'Timeline']) {
+    for (const title of ['Salesperson', 'Contact', 'Opportunities', 'Follow-ups', 'Important dates', 'What they like', 'Timeline']) {
       if (!(await page.getByRole('heading', { name: T(title) }).count())) fail(`section missing: ${title}`)
     }
     if (!(await page.getByRole('button', { name: T('Save preferences') }).count())) fail('no Save preferences button')
+    // Sales CRM phase 4 (patches/0247): the Opportunities card. The form is NOT opened.
+    if (!(await page.getByRole('button', { name: T('Add opportunity') }).count())) fail('no Add opportunity button')
     // Sales CRM phase 3 (patches/0245). Read-only: the log form is opened and
     // cancelled; the message form is NOT opened here and Send is never pressed.
     for (const name of ['Log a call or visit', 'Send text or email']) {
@@ -455,6 +457,9 @@ const ROUTES = [
   // the run reports as a redirect: expected there.
   ['sales crm my day', '/clienteling'],
   ['sales crm team', '/clienteling/team'],
+  // Sales CRM phase 4 (patches/0247): the Pipeline. Read-only.
+  ['sales crm pipeline', '/clienteling/pipeline'],
+  ['sales crm pipeline won', '/clienteling/pipeline?show=won'],
   // Sales CRM phase 3: Settings > Sales CRM (ready-made messages). Read-only.
   ['sales crm settings', '/settings/clienteling'],
   ['customer alerts panel', ids.customer && `/customers/${ids.customer}`, async (page) => {
