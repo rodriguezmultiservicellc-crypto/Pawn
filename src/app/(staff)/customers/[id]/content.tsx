@@ -256,7 +256,6 @@ export type PortalInfo = {
 type DetailTab =
   | CustomerFormTab
   | 'documents'
-  | 'crm'
   | 'pawns'
   | 'repairs'
   | 'sales'
@@ -279,8 +278,7 @@ export default function CustomerDetail({
   hasPawn = false,
   hasRepair = false,
   hasRetail = false,
-  crmTab,
-  openCrmTab,
+  showSalesCrm,
   counts,
   photoSignedUrl,
   loans = [],
@@ -321,10 +319,8 @@ export default function CustomerDetail({
   hasPawn?: boolean
   hasRepair?: boolean
   hasRetail?: boolean
-  /** The Sales CRM tab, rendered by the page; null when the store or the person does not have it. */
-  crmTab: React.ReactNode
-  /** `?tab=crm` in the address: start on the Sales CRM tab. */
-  openCrmTab: boolean
+  /** The store has the Sales CRM on and the person holds 'clienteling.use': show the button to its page. */
+  showSalesCrm: boolean
   /** Totals for the Activity card (the tab lists show the newest 10). */
   counts: CustomerActivityCounts
   photoSignedUrl?: string | null
@@ -396,7 +392,7 @@ export default function CustomerDetail({
     tags: customer.tags ?? [],
   }
 
-  const [tab, setTab] = useState<DetailTab>(openCrmTab ? 'crm' : 'personal')
+  const [tab, setTab] = useState<DetailTab>('personal')
 
   // The form uses uncontrolled defaultValue inputs. React 19 auto-resets
   // <form action={fn}> after submission, so on a validation error we
@@ -428,9 +424,6 @@ export default function CustomerDetail({
     { key: 'identification', label: td.tabIdentification, icon: <IdentificationCard size={14} weight="bold" /> },
     { key: 'preferences', label: td.tabPreferences, icon: <SlidersHorizontal size={14} weight="bold" /> },
     { key: 'documents', label: td.tabDocuments, icon: <Files size={14} weight="bold" />, count: documents.length },
-    ...(crmTab
-      ? [{ key: 'crm' as const, label: t.clienteling.tab, icon: <Handshake size={14} weight="bold" /> }]
-      : []),
     ...(hasPawn
       ? [{ key: 'pawns' as const, label: t.pawn.customerLoans.title, icon: <Coins size={14} weight="bold" />, count: counts.loans }]
       : []),
@@ -484,6 +477,16 @@ export default function CustomerDetail({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {/* The Sales CRM has its own page (it was a tab until 2026-12-15). */}
+          {showSalesCrm ? (
+            <Link
+              href={`/customers/${customer.id}/sales-crm`}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gold px-3 py-1.5 text-xs font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg"
+            >
+              <Handshake size={12} weight="bold" />
+              {t.clienteling.tab}
+            </Link>
+          ) : null}
           <Link
             href={`/customers/dashboard/${customer.id}`}
             className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-blue/40 hover:bg-blue/5 hover:text-blue"
@@ -645,9 +648,6 @@ export default function CustomerDetail({
                 canDelete={canDeleteDocuments}
               />
             </div>
-
-            {/* Kept mounted (hidden), like Documents: typing is not lost on a tab switch. */}
-            {crmTab ? <div className={tab === 'crm' ? '' : 'hidden'}>{crmTab}</div> : null}
 
             {hasPawn && tab === 'pawns' ? (
               <CustomerLoansPanel customerId={customer.id} loans={loans} />

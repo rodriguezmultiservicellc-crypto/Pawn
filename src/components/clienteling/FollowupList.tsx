@@ -30,13 +30,13 @@ function clock(hhmm: string): string {
 }
 
 /**
- * A row's Log / Message button: the customer's Sales CRM tab with that form
+ * A row's Log / Message button: the customer's Sales CRM page with that form
  * open and this follow-up picked to be marked done. A "text" or "email"
  * follow-up starts the message on that channel. A link: it writes nothing.
  */
 function contactHref(r: FollowupView, form: 'log' | 'message'): string {
   const channel = form === 'message' && r.action === 'email' ? '&channel=email' : form === 'message' && r.action === 'text' ? '&channel=sms' : ''
-  return `/customers/${r.customer_id}?tab=crm&do=${form}&followup=${r.id}${channel}#crm-contact`
+  return `/customers/${r.customer_id}/sales-crm?do=${form}&followup=${r.id}${channel}#crm-contact`
 }
 
 export function FollowupList({
@@ -57,7 +57,7 @@ export function FollowupList({
   staff: StaffOption[]
   /** The shop's today, YYYY-MM-DD. */
   today: string
-  /** My day shows the customer on each row; the customer's own tab does not. */
+  /** My day shows the customer on each row; the customer's own Sales CRM page does not. */
   showCustomer: boolean
   /** Text shown when the list is empty; nothing when omitted. */
   empty?: string
@@ -131,7 +131,7 @@ export function FollowupList({
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-foreground">
                     {showCustomer ? (
-                      <Link href={`/customers/${r.customer_id}?tab=crm`} className="text-blue hover:underline">
+                      <Link href={`/customers/${r.customer_id}/sales-crm`} className="text-blue hover:underline">
                         {r.customer_name}
                       </Link>
                     ) : null}

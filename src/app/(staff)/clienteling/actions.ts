@@ -54,6 +54,7 @@ function refresh(customerId: string) {
   revalidatePath('/clienteling/team')
   revalidatePath('/dashboard')
   revalidatePath(`/customers/${customerId}`)
+  revalidatePath(`/customers/${customerId}/sales-crm`)
 }
 
 export async function addFollowupAction(input: {

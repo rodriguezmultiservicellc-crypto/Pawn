@@ -33,7 +33,7 @@ const NOBODY = 'nobody'
 
 /**
  * One opportunity and everything a person can do to it (patches/0247; rule
- * 68) — on the customer's Sales CRM tab and on the Pipeline. Every write
+ * 68) — on the customer's Sales CRM page and on the Pipeline. Every write
  * sends the stage and owner this card shows; the server refuses when they
  * changed. No <form>: the card sits inside the customer page.
  */
@@ -51,7 +51,7 @@ export function OpportunityCard({
   canManage: boolean
   /** The people who can hold an opportunity (also: who is still "active"). */
   staff: StaffOption[]
-  /** The Pipeline shows the customer on each card; the customer's own tab does not. */
+  /** The Pipeline shows the customer on each card; the customer's own Sales CRM page does not. */
   showCustomer: boolean
   /** The Pipeline's columns already say the stage. */
   showStage: boolean
@@ -182,7 +182,7 @@ export function OpportunityCard({
   return (
     <li className="space-y-2 p-3 text-sm">
       {showCustomer ? (
-        <Link href={`/customers/${o.customer_id}?tab=crm`} className="block font-semibold text-blue hover:underline">
+        <Link href={`/customers/${o.customer_id}/sales-crm`} className="block font-semibold text-blue hover:underline">
           {o.customer_name}
         </Link>
       ) : null}

@@ -36,6 +36,7 @@ function refresh(customerId: string) {
   revalidatePath('/clienteling/pipeline')
   revalidatePath('/clienteling/team')
   revalidatePath(`/customers/${customerId}`)
+  revalidatePath(`/customers/${customerId}/sales-crm`)
 }
 
 export async function addOpportunityAction(input: {

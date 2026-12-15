@@ -197,7 +197,7 @@ export const PERMISSIONS = {
   'team.view': any('team', M), // TEAM_VIEW_ROLES
   // ── Sales CRM (since 18; patches/0241, Eddy 2026-12-14). Only where the
   // store has it switched on (tenants.has_clienteling).
-  'clienteling.use': { group: 'clienteling', defaults: MC, grant: 'any', since: 18 }, // the customer's Sales CRM tab; take / hand over your own customers
+  'clienteling.use': { group: 'clienteling', defaults: MC, grant: 'any', since: 18 }, // the customer's Sales CRM page; take / hand over your own customers
   'clienteling.manage': { group: 'clienteling', defaults: M, grant: 'any', since: 18 }, // change someone else's customer (later: the team's lists, settings)
   // ── Help & updates (since 14; Eddy, 2026-12-10: "every employee"): file a
   // problem ticket to Sol Pawn (patches/0229). Reading What's new needs no key.

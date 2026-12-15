@@ -7,7 +7,7 @@ import type { CustomerFollowups } from '@/lib/clienteling/followups-server'
 import { AddFollowupForm } from './AddFollowupForm'
 import { FollowupList } from './FollowupList'
 
-/** The customer's follow-ups on their Sales CRM tab: open ones (anyone's), the add form, the last finished. */
+/** The customer's follow-ups on their Sales CRM page: open ones (anyone's), the add form, the last finished. */
 export function CustomerFollowupsCard({
   customerId,
   userId,

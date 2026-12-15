@@ -422,13 +422,19 @@ const ROUTES = [
   }],
   // Customer alerts (patches/0222): the Alerts section and its add form open.
   // Read-only: the form is cancelled, nothing is saved.
-  // The customer's Sales CRM tab (patches/0241). Read-only: it opens the tab
-  // and looks. Skipped where the store has the Sales CRM off (no tab).
-  ['customer sales crm tab', ids.customer && `/customers/${ids.customer}`, async (page) => {
+  // The customer's Sales CRM page (patches/0241; its own page since
+  // 2026-12-15, /customers/<id>/sales-crm). Read-only: it opens the page from
+  // the customer page's Sales CRM button and looks, then checks an old
+  // `?tab=crm` link lands there. Skipped where the store has the Sales CRM
+  // off (no button).
+  ['customer sales crm page', ids.customer && `/customers/${ids.customer}`, async (page) => {
     const fail = (m) => { throw new Error(m) }
-    const tab = page.getByRole('tab', { name: T('Sales CRM') })
-    if (!(await tab.count())) { console.log('   no Sales CRM tab: the store has it off'); return }
-    await tab.first().click()
+    if (await page.getByRole('tab', { name: T('Sales CRM') }).count()) fail('the customer page still has a Sales CRM tab')
+    const button = page.locator(`a[href="/customers/${ids.customer}/sales-crm"]`)
+    if (!(await button.count())) { console.log('   no Sales CRM button: the store has it off'); return }
+    await button.first().click()
+    await page.waitForURL(/\/sales-crm$/, { timeout: 20000 })
+    await page.getByRole('heading', { name: T('Sales CRM'), level: 1 }).waitFor({ timeout: 15000 })
     for (const title of ['Salesperson', 'Contact', 'Opportunities', 'Follow-ups', 'Important dates', 'What they like', 'Timeline']) {
       if (!(await page.getByRole('heading', { name: T(title) }).count())) fail(`section missing: ${title}`)
     }
@@ -443,7 +449,7 @@ const ROUTES = [
     await page.getByRole('button', { name: T('Log a call or visit') }).click()
     await page.getByText(T('How it went')).first().waitFor({ timeout: 10000 })
     await page.getByRole('button', { name: TX('Cancel') }).first().click()
-    // The timeline loads once the tab is seen: wait for a line or "Nothing yet."
+    // The timeline loads once it is seen: wait for a line or "Nothing yet."
     await page.getByRole('heading', { name: T('Timeline') }).scrollIntoViewIfNeeded()
     await page.waitForFunction((src) => !new RegExp(src, 'i').test(document.body.innerText), T('Loading…').source, { timeout: 20000 })
     const tabText = await page.locator('body').innerText()
@@ -451,6 +457,11 @@ const ROUTES = [
     const gaps = tabText.match(/(?:Could not load|No se pudo cargar): [^\n]+/)
     if (gaps) fail(`timeline gaps: ${gaps[0]}`)
     await page.screenshot({ path: resolve(OUT_DIR, 'customer-sales-crm.png'), fullPage: true })
+    // An old link to the tab (a bookmark, a follow-up's Log) opens the page,
+    // with the rest of the address: the log form is ready. Nothing is saved.
+    await page.goto(`${BASE}/customers/${ids.customer}?tab=crm&do=log`, { waitUntil: 'networkidle', timeout: 45000 })
+    if (!/\/sales-crm\?do=log$/.test(page.url())) fail(`old ?tab=crm link landed on ${page.url()}`)
+    await page.getByText(T('How it went')).first().waitFor({ timeout: 10000 })
   }],
   // Sales CRM phase 2 (patches/0243): My day and the team page. Read-only.
   // At a store with the Sales CRM off both redirect to the dashboard, which

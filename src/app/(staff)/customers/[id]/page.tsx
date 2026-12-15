@@ -7,8 +7,6 @@ import {
   getSignedUrl,
 } from '@/lib/supabase/storage'
 import CustomerDetail, { type CustomerDocumentItem } from './content'
-import { CustomerCrmTab } from '@/components/clienteling/CustomerCrmTab'
-import type { ContactStart } from '@/components/clienteling/CustomerContactCard'
 import { layawayIdOf } from '@/lib/pos/sale-href'
 import type { OfacScreeningView } from '@/components/customers/OfacPanel'
 import type { OfacMatch } from '@/lib/compliance/ofac/match'
@@ -30,12 +28,8 @@ type Params = Promise<{ id: string }>
 type SearchParams = Promise<{
   merged?: string | string[]
   tab?: string | string[]
-  do?: string | string[]
-  followup?: string | string[]
-  channel?: string | string[]
+  [key: string]: string | string[] | undefined
 }>
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export default async function CustomerDetailPage(props: {
   params: Params
@@ -43,17 +37,19 @@ export default async function CustomerDetailPage(props: {
 }) {
   const { id } = await props.params
   const search = await props.searchParams
-  const justMerged = search.merged === '1'
-  const openCrmTab = search.tab === 'crm'
-  // `?do=log|message&followup=<id>&channel=sms|email`: a follow-up row's Log /
-  // Message button. Only shapes are checked here — anything else is dropped.
-  // CustomerCrmTab keeps the follow-up only when it is an OPEN follow-up of
-  // THIS customer the person may act on; the actions check everything again.
-  const contactStart: ContactStart = {
-    form: search.do === 'log' || search.do === 'message' ? search.do : null,
-    followupId: typeof search.followup === 'string' && UUID.test(search.followup) ? search.followup : null,
-    channel: search.channel === 'sms' || search.channel === 'email' ? search.channel : null,
+  // The Sales CRM was a tab here until 2026-12-15 (`?tab=crm`, with
+  // `&do=…&followup=…&channel=…` from a follow-up's Log / Message). Old links
+  // and bookmarks open its own page, carrying the rest of the address; that
+  // page checks the gates and the shapes.
+  if (search.tab === 'crm') {
+    const rest = new URLSearchParams()
+    for (const [k, v] of Object.entries(search)) {
+      if (k !== 'tab' && typeof v === 'string') rest.set(k, v)
+    }
+    const q = rest.toString()
+    redirect(`/customers/${encodeURIComponent(id)}/sales-crm${q ? `?${q}` : ''}`)
   }
+  const justMerged = search.merged === '1'
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
@@ -152,8 +148,9 @@ export default async function CustomerDetailPage(props: {
   const hasPawn = tenant?.has_pawn ?? false
   const hasRepair = tenant?.has_repair ?? false
   const hasRetail = tenant?.has_retail ?? false
-  // The Sales CRM tab: the store's switch AND the permission. A phone locked
-  // to quick intake holds no CRM permission (its permissions are cut in getCtx).
+  // The Sales CRM button (its own page, /customers/<id>/sales-crm): the
+  // store's switch AND the permission — the page checks both again. A phone
+  // locked to quick intake holds no CRM permission (cut in getCtx).
   const showCrm = (tenant?.has_clienteling ?? false) && ctx.can('clienteling.use')
 
   // Pull the customer's recent pawn loans (Phase 2). Only when has_pawn —
@@ -400,19 +397,7 @@ export default async function CustomerDetailPage(props: {
       hasPawn={hasPawn}
       hasRepair={hasRepair}
       hasRetail={hasRetail}
-      openCrmTab={openCrmTab && showCrm}
-      crmTab={
-        showCrm ? (
-          <CustomerCrmTab
-            tenantId={ctx.tenantId}
-            customerId={customer.id}
-            userId={ctx.userId}
-            can={ctx.can}
-            birthday={customer.date_of_birth}
-            start={contactStart}
-          />
-        ) : null
-      }
+      showSalesCrm={showCrm}
       counts={{
         loans: loansTotal,
         loansOpen,

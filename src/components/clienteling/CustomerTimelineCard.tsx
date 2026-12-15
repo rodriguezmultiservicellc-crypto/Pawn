@@ -28,10 +28,11 @@ type LoadError = { code: 'off' | 'not_found' | 'failed'; cursor: TimelineCursor 
  * Everything that happened with the customer, newest first, 30 at a time
  * (CLAUDE.md rule 68).
  *
- * The customer page keeps every tab mounted and hides the ones not picked, so
- * this card does NOT load on mount: it loads its first page when it is first
- * SEEN (an IntersectionObserver never fires for a hidden element), once. It
- * starts over when a form on the tab says something changed.
+ * It sits near the bottom of the customer's Sales CRM page, so it does NOT
+ * load on mount: it loads its first page when it is first SEEN (an
+ * IntersectionObserver never fires for an element off screen or hidden), once.
+ * It starts over when a form on the page says something changed
+ * (TIMELINE_CHANGED).
  */
 export function CustomerTimelineCard({ customerId }: { customerId: string }) {
   const { t } = useI18n()
@@ -84,7 +85,7 @@ export function CustomerTimelineCard({ customerId }: { customerId: string }) {
     [customerId],
   )
 
-  // Hidden until its tab is picked: the first page is asked for when the card is first SEEN.
+  // The first page is asked for when the card is first SEEN.
   useEffect(() => {
     const el = root.current
     if (!el || seen) return
@@ -98,7 +99,7 @@ export function CustomerTimelineCard({ customerId }: { customerId: string }) {
     return () => io.disconnect()
   }, [seen, load])
 
-  // A form on the tab saved something the timeline shows: start over. Before
+  // A form on the page saved something the timeline shows: start over. Before
   // the card was ever seen there is nothing to redo — its first sight loads.
   useEffect(() => {
     if (!seen) return

@@ -11180,6 +11180,7 @@ export const en = {
   },
   clienteling: {
     tab: 'Sales CRM',
+    backToCustomer: 'Back to the customer',
     salesperson: {
       title: 'Salesperson',
       none: 'No salesperson yet',
@@ -11212,7 +11213,7 @@ export const en = {
     dates: {
       title: 'Important dates',
       birthday: 'Birthday',
-      birthdayHelp: 'The birthday is changed on the Personal tab.',
+      birthdayHelp: 'The birthday is changed on the Personal tab of the customer\'s record.',
       empty: 'No other dates yet.',
       kind: 'Date',
       kinds: {
@@ -11319,7 +11320,7 @@ export const en = {
       today: 'Today',
       comingUp: 'Coming up (next 7 days)',
       unassigned: 'Nobody has these yet',
-      allClear: 'Nothing due. Add a follow-up from a customer\'s Sales CRM tab.',
+      allClear: 'Nothing due. Add a follow-up from a customer\'s Sales CRM page.',
       dashboard: 'You have {n} follow-up(s) due today or overdue.',
       open: 'Open My day',
       needsStep: 'Opportunities with no next step',
@@ -11465,8 +11466,8 @@ export const en = {
       blocks: {
         do_not_contact: 'This customer is marked "Do not contact for sales".',
         banned: 'This customer is banned.',
-        no_contact: 'This customer asked for no contact at all (Preferences & notes tab).',
-        no_marketing: 'This customer has not opted in to marketing. Ask them, then tick "Opted in to marketing" on the Preferences & notes tab.',
+        no_contact: 'This customer asked for no contact at all (Preferences & notes tab of their record).',
+        no_marketing: 'This customer has not opted in to marketing. Ask them, then tick "Opted in to marketing" on the Preferences & notes tab of their record.',
         no_text_consent: 'This customer has not said yes to texts. Ask them, then record the answer under "Agreed to texts" on this page.',
         no_phone: 'There is no phone number on file.',
         no_email: 'There is no email on file.',

@@ -11168,6 +11168,7 @@ export const es: Dictionary = {
   },
   clienteling: {
     tab: 'CRM de ventas',
+    backToCustomer: 'Volver al cliente',
     salesperson: {
       title: 'Vendedor',
       none: 'Todavía sin vendedor',
@@ -11200,7 +11201,7 @@ export const es: Dictionary = {
     dates: {
       title: 'Fechas importantes',
       birthday: 'Cumpleaños',
-      birthdayHelp: 'El cumpleaños se cambia en la pestaña Personal.',
+      birthdayHelp: 'El cumpleaños se cambia en la pestaña Personal de la ficha del cliente.',
       empty: 'Todavía no hay otras fechas.',
       kind: 'Fecha',
       kinds: {
@@ -11307,7 +11308,7 @@ export const es: Dictionary = {
       today: 'Hoy',
       comingUp: 'Próximos (7 días)',
       unassigned: 'Nadie los tiene todavía',
-      allClear: 'Nada pendiente. Agregue un seguimiento desde la pestaña CRM de ventas de un cliente.',
+      allClear: 'Nada pendiente. Agregue un seguimiento desde la página CRM de ventas de un cliente.',
       dashboard: 'Tiene {n} seguimiento(s) para hoy o atrasados.',
       open: 'Abrir Mi día',
       needsStep: 'Oportunidades sin próximo paso',
@@ -11453,8 +11454,8 @@ export const es: Dictionary = {
       blocks: {
         do_not_contact: 'Este cliente está marcado "No contactar para ventas".',
         banned: 'Este cliente está bloqueado.',
-        no_contact: 'Este cliente pidió que no se le contacte (pestaña Preferencias y notas).',
-        no_marketing: 'Este cliente no ha aceptado recibir marketing. Pregúntele y luego marque "Acepta marketing" en la pestaña Preferencias y notas.',
+        no_contact: 'Este cliente pidió que no se le contacte (pestaña Preferencias y notas de su ficha).',
+        no_marketing: 'Este cliente no ha aceptado recibir marketing. Pregúntele y luego marque "Acepta marketing" en la pestaña Preferencias y notas de su ficha.',
         no_text_consent: 'Este cliente no ha dicho que sí a los mensajes de texto. Pregúntele y registre la respuesta en "Aceptó textos" en esta página.',
         no_phone: 'No hay número de teléfono registrado.',
         no_email: 'No hay correo registrado.',

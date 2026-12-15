@@ -2047,6 +2047,17 @@ Never kill node processes by image name — always by PID.
     `docs/superpowers/specs/2026-12-14-sales-crm-clienteling-design.md`,
     built in phases). `crm_*`, `src/lib/crm` and `/admin/crm` are the PLATFORM
     CRM (rule 49) — never share a table or a name with it.
+    - **A customer's Sales CRM is its own page, `/customers/<id>/sales-crm`**
+      (Eddy, 2026-12-15: it was a tab of the customer page). The page checks
+      the store's switch (`clientelingOn`) AND `clienteling.use`, and the
+      customer exactly like the customer page (this store, not deleted; a
+      merged record goes to the survivor's Sales CRM); without the switch or
+      the key it opens the customer page. The customer page loads NO CRM
+      data: it only shows the **Sales CRM** button under the same two gates.
+      `/customers/<id>?tab=crm…` REDIRECTS there with the rest of the
+      address, so old links keep working — link to the new path, never to
+      `?tab=crm`. A CRM write revalidates that path (`recordPath` for a
+      customer note is it too).
     - Switch: `tenants.has_clienteling` (Admin > Tenants > Modules, off by
       default; `clienteling_enabled_at` = the first day it went on).
       Permissions `clienteling.use` (manager + clerk) and `clienteling.manage`
@@ -2078,9 +2089,8 @@ Never kill node processes by image name — always by PID.
       changed since, nothing is written and the person is told (`changed`);
       a change that changed nothing writes no audit row. A customer is handed
       over only to someone who holds `clienteling.use` (`loadStaffOptions`
-      and the action both check). A failed read of the tab shows a line on
-      the tab (`CustomerCrmUnavailable`) — it never takes the customer page
-      down.
+      and the action both check). A failed read of the Sales CRM shows a line
+      on its page (`CustomerCrmUnavailable`) — it never throws.
     - **`customers.merged_into_id` is written ONLY by `merge_customers()`**
       (guard trigger `customers_merged_into_guard`, patches/0242): the staff
       policy on `customers` lets a sign-in update any column, and the
@@ -2137,7 +2147,7 @@ Never kill node processes by image name — always by PID.
     - A follow-up's `action` 'text' / 'email' is still only a label (HOW the
       person plans to follow up): saving a follow-up sends nothing. What
       sends is the row's Message button, which opens the customer's Contact
-      card with the form ready (`?tab=crm&do=message&followup=<id>` +
+      card with the form ready (`/customers/<id>/sales-crm?do=message&followup=<id>` +
       `&channel=sms|email` from the label; Log is `do=log`). The page checks
       only the shapes; `CustomerCrmTab` keeps the follow-up only when it is
       an OPEN one of THIS customer the person may act on.
@@ -2218,8 +2228,8 @@ Never kill node processes by image name — always by PID.
       older ones. A new source:
       add it to `TIMELINE_SOURCES`, its words to
       `clienteling.timeline.sources` / `events` (EN + ES), its queries to the
-      loader. The card loads when the tab is first SEEN, not with the
-      customer page (every tab of the customer page stays mounted), and
+      loader. The card loads when it is first SEEN (it sits near the bottom of
+      the Sales CRM page), not when the page mounts, and
       starts over on the `TIMELINE_CHANGED` window event — a form that saves
       something the timeline shows fires it (the contact forms, the
       follow-up list, a salesperson change, and `RecordNotesPanel` when its
@@ -2228,7 +2238,7 @@ Never kill node processes by image name — always by PID.
       with `deleted_at`; RLS on, NO policy), edited at `/settings/clienteling`
       — BOTH Sales CRM keys and the store's switch, like the Sales team page;
       card `'/settings/clienteling'` in `SETTINGS_CARDS` (rule 52). The
-      variables are `SNIPPET_VARIABLES`, filled when the customer's tab loads
+      variables are `SNIPPET_VARIABLES`, filled when the customer's Sales CRM page loads
       (`loadContactFacts`; `{{salesperson}}` is the person SENDING); a saved
       one with an unknown `{{…}}` is refused. NOT copied by
       `tenant_copy_setup` until phase 6 (with the automatic follow-up rules —

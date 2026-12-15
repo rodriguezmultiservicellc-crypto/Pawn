@@ -31,7 +31,7 @@ const secondary =
   'inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-background'
 
 /**
- * The customer's Sales CRM tab: log a call or visit, send a text or email.
+ * The customer's Sales CRM page: log a call or visit, send a text or email.
  * It only draws what the page read: nothing is fetched or written until the
  * person presses Save or Send in one of its forms.
  */
@@ -85,7 +85,7 @@ export function CustomerContactCard({
    */
   const close = (notice: string | null, reload: boolean) => {
     setView((v) => ({ ...v, form: null, notice }))
-    if (start.form !== null) router.replace(`${pathname}?tab=crm`, { scroll: false })
+    if (start.form !== null) router.replace(pathname, { scroll: false })
     else if (reload) router.refresh()
   }
   const finished = (message: string) => close(message, true)

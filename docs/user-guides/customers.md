@@ -44,8 +44,9 @@ When a returning customer brings a renewed license, scan it in the customer box.
 The record (`/customers/<id>`) has tabs:
 - **Personal**, **Identification**, **Preferences & notes**: the editable fields. Press **Save changes** after editing.
 - **Documents**: ID scans and signatures.
-- **Sales CRM**: the customer's salesperson, a card to log a call or visit and to send a text or email, follow-ups, important dates, what they like, staff notes, and a timeline of everything that happened with the customer. It shows only at a store that has the Sales CRM turned on, and only for people allowed to use it.
 - **Pawn loans**, **Repair tickets**, **Recent purchases**, **Layaways**: the newest 10 of each, with **View all** to see the full list. These tabs show only for the modules your store uses.
+
+At the top of the record, **Sales CRM** opens the customer's Sales CRM on a page of its own (`/customers/<id>/sales-crm`): the customer's salesperson, a card to log a call or visit and to send a text or email, opportunities, follow-ups, important dates, what they like, staff notes, and a timeline of everything that happened with the customer. The button shows only at a store that has the Sales CRM turned on, and only for people allowed to use it. The Sales CRM guide has the steps.
 
 On the right side you see **Quick info** (the latest ID scan, phones, email, city, ID with its expiration, marked "expired" in red when past), **Activity** (counts; click a line to open its tab), and the panels for OFAC screening, store credit, loyalty, text messages and portal access.
 

@@ -114,7 +114,7 @@ export async function mergedCustomerIds(tenantId: string, customerId: string): P
   return found
 }
 
-/** Everything the customer's Sales CRM tab shows. Throws when a read fails. */
+/** Everything the customer's Sales CRM page shows. Throws when a read fails. */
 export async function loadCustomerCrm(tenantId: string, customerId: string): Promise<CustomerCrm> {
   const admin = createAdminClient()
   const [cust, prefs, dates, events, mergedIds] = await Promise.all([

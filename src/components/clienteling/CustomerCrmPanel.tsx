@@ -34,7 +34,7 @@ function shortDate(iso: string | null, timeZone: string, lang: string): string {
   return new Date(iso).toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US', { timeZone, month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-/** Shown in place of the tab when its data could not be read: the rest of the customer page still works. */
+/** Shown in place of the Sales CRM when its data could not be read. */
 export function CustomerCrmUnavailable() {
   const { t } = useI18n()
   return (
@@ -65,13 +65,13 @@ export function CustomerCrmPanel({
   staff: StaffOption[]
   /** customers.date_of_birth (YYYY-MM-DD) or null. Shown, not edited here. */
   birthday: string | null
-  /** The Contact card (log a call or visit, send a text or email), rendered by the tab's server wrapper. */
+  /** The Contact card (log a call or visit, send a text or email), rendered by the page's server wrapper (CustomerCrmTab). */
   contact: React.ReactNode
-  /** The opportunities card (what the customer is shopping for), rendered by the tab's server wrapper. */
+  /** The opportunities card (what the customer is shopping for), rendered by the page's server wrapper (CustomerCrmTab). */
   opportunities: React.ReactNode
-  /** The follow-ups card, rendered by the tab's server wrapper. */
+  /** The follow-ups card, rendered by the page's server wrapper (CustomerCrmTab). */
   followups: React.ReactNode
-  /** The timeline card, rendered by the tab's server wrapper. */
+  /** The timeline card, rendered by the page's server wrapper (CustomerCrmTab). */
   timeline: React.ReactNode
   /** The staff notes section, rendered on the server. */
   notes: React.ReactNode
@@ -111,7 +111,7 @@ export function CustomerCrmPanel({
     start(async () => {
       const r = await setSalespersonAction({ customerId, toUserId, reason: withReason ? reason : '' })
       done(r, closeHandOver)
-      // The timeline on this tab lists every change of salesperson, and
+      // The timeline on this page lists every change of salesperson, and
       // reloads only on this event. Dates and preferences are not on it.
       if (r.ok) window.dispatchEvent(new Event(TIMELINE_CHANGED))
     })

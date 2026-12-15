@@ -98,7 +98,7 @@ export async function loadSnippets(tenantId: string, opts: { activeOnly: boolean
   return data ?? []
 }
 
-/** What the Contact card on the customer's tab needs to draw its two forms. */
+/** What the Contact card on the customer's Sales CRM page needs to draw its two forms. */
 export type ContactFacts = {
   firstName: string
   language: 'en' | 'es'

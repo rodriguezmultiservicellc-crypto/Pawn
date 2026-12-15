@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-17-sales-crm-own-page',
+    date: '2026-12-17',
+    en: {
+      title: 'Sales CRM: now on its own page',
+      body: 'For stores with the Sales CRM: a customer\'s Sales CRM is no longer a tab of their record. Open the customer\'s record and press Sales CRM at the top: it opens on a page of its own, with the customer\'s name at the top to go back. Everything is where it was — salesperson, Contact, opportunities, follow-ups, dates, what they like, the timeline and notes. The customer\'s record opens faster, and old links and bookmarks still work.',
+    },
+    es: {
+      title: 'CRM de ventas: ahora en su propia página',
+      body: 'Para las tiendas con el CRM de ventas: el CRM de ventas de un cliente ya no es una pestaña de su ficha. Abra la ficha del cliente y presione CRM de ventas arriba: se abre en una página propia, con el nombre del cliente arriba para volver. Todo está donde estaba — vendedor, Contacto, oportunidades, seguimientos, fechas, lo que le gusta, el historial y las notas. La ficha del cliente abre más rápido, y los enlaces y marcadores viejos siguen funcionando.',
+    },
+  },
+  {
     id: '2026-12-17-sales-crm-pipeline',
     date: '2026-12-17',
     en: {

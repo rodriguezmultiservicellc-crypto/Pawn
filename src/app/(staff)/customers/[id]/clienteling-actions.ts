@@ -19,7 +19,7 @@ import {
 } from '@/lib/clienteling/model'
 
 /**
- * The Sales CRM tab of the customer page (patches/0241). Every action:
+ * The customer's Sales CRM page, /customers/<id>/sales-crm (patches/0241). Every action:
  * 'clienteling.use' first, then the store's switch, then the customer is in
  * this store, then the write (service role: the tables have no policy).
  */
@@ -72,7 +72,7 @@ export async function setSalespersonAction(input: {
     return { ok: false, error: 'not_allowed' }
   }
   // Someone else may be given a customer only if they can use the Sales CRM
-  // themselves (they could not see the tab, and nobody but a manager could
+  // themselves (they could not see the Sales CRM, and nobody but a manager could
   // take the customer back): the same list the Hand-over box offers, the
   // chain admins of the store's HQ included. A failed read refuses.
   if (to !== null && to !== s.userId) {
@@ -118,6 +118,7 @@ export async function setSalespersonAction(input: {
       .eq('tenant_id', s.tenantId)
       .maybeSingle()
     revalidatePath(`/customers/${s.customer.id}`)
+    revalidatePath(`/customers/${s.customer.id}/sales-crm`)
     return now && now.salesperson_id === to ? { ok: true } : { ok: false, error: 'changed' }
   }
   await logAudit({
@@ -129,6 +130,7 @@ export async function setSalespersonAction(input: {
     changes: { salesperson_from: current, salesperson_to: to, reason: reason || null },
   })
   revalidatePath(`/customers/${s.customer.id}`)
+  revalidatePath(`/customers/${s.customer.id}/sales-crm`)
   return { ok: true }
 }
 
@@ -151,6 +153,7 @@ export async function savePreferencesAction(input: {
     changes: { ...clean.value },
   })
   revalidatePath(`/customers/${s.customer.id}`)
+  revalidatePath(`/customers/${s.customer.id}/sales-crm`)
   return { ok: true }
 }
 
@@ -184,6 +187,7 @@ export async function addDateAction(input: {
     changes: { customer_id: s.customer.id, ...clean.value },
   })
   revalidatePath(`/customers/${s.customer.id}`)
+  revalidatePath(`/customers/${s.customer.id}/sales-crm`)
   return { ok: true }
 }
 
@@ -213,5 +217,6 @@ export async function removeDateAction(input: { customerId: string; dateId: stri
     changes: { customer_id: s.customer.id },
   })
   revalidatePath(`/customers/${s.customer.id}`)
+  revalidatePath(`/customers/${s.customer.id}/sales-crm`)
   return { ok: true }
 }

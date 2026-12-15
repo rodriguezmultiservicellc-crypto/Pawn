@@ -7,7 +7,7 @@ import type { CustomerOpportunities } from '@/lib/clienteling/opportunities-serv
 import { OpportunityCard } from './OpportunityCard'
 import { OpportunityForm } from './OpportunityForm'
 
-/** The customer's opportunities on their Sales CRM tab: open ones (anyone's), the add form, the last won or lost. */
+/** The customer's opportunities on their Sales CRM page: open ones (anyone's), the add form, the last won or lost. */
 export function CustomerOpportunitiesCard({
   customerId,
   userId,

@@ -12,9 +12,11 @@ import { CustomerOpportunitiesCard } from './CustomerOpportunitiesCard'
 import { CustomerTimelineCard } from './CustomerTimelineCard'
 
 /**
- * The customer page's Sales CRM tab (patches/0241). The page already checked
- * the store has the CRM on and the viewer holds 'clienteling.use'; this loads
- * the tab's data with the service role (its tables have no policy).
+ * The customer's Sales CRM (patches/0241), drawn on its own page,
+ * /customers/<id>/sales-crm (a tab of the customer page until 2026-12-15).
+ * The page already checked the store has the CRM on and the viewer holds
+ * 'clienteling.use'; this loads the data with the service role (its tables
+ * have no policy).
  */
 export async function CustomerCrmTab({
   tenantId,
@@ -33,7 +35,7 @@ export async function CustomerCrmTab({
   /** What the page's address asked the Contact card to open (shapes checked by the page). */
   start: ContactStart
 }) {
-  // A failed read shows a line on the tab; it never takes the customer page down.
+  // A failed read shows a line on the page; it never throws.
   let loaded: {
     crm: CustomerCrm
     staff: StaffOption[]
@@ -51,7 +53,7 @@ export async function CustomerCrmTab({
     ])
     loaded = { crm, staff, followups, contact, opportunities }
   } catch (e) {
-    console.error('[clienteling] tab not loaded', e instanceof Error ? e.message : e)
+    console.error('[clienteling] customer CRM not loaded', e instanceof Error ? e.message : e)
   }
   if (!loaded) return <CustomerCrmUnavailable />
   const { crm, staff, followups, contact, opportunities } = loaded

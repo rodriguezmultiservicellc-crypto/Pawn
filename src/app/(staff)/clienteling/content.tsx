@@ -69,13 +69,13 @@ export default function MyDayContent({
             {needsStep.map((o) => (
               <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
                 <span>
-                  <Link href={`/customers/${o.customer_id}?tab=crm`} className="font-semibold text-blue hover:underline">
+                  <Link href={`/customers/${o.customer_id}/sales-crm`} className="font-semibold text-blue hover:underline">
                     {o.customer_name}
                   </Link>{' '}
                   · {o.title} · <span className="text-text-secondary">{t.clienteling.opportunities.stages[o.stage]}</span>
                 </span>
                 <Link
-                  href={`/customers/${o.customer_id}?tab=crm#crm-followups`}
+                  href={`/customers/${o.customer_id}/sales-crm#crm-followups`}
                   className="rounded-md border border-border bg-card px-2.5 py-1.5 text-xs text-foreground hover:bg-background"
                 >
                   {m.planStep}

@@ -49,8 +49,8 @@ export async function addRecordNoteAction(input: {
   }
   const { tenantId } = await shopCtx()
   const { userId, permissions } = await requirePermission(tenantId, 'customers.record_notes')
-  // A note on a customer lives on the Sales CRM tab (rule 68): it also needs
-  // that tab's permission, and the store's switch (moduleOn).
+  // A note on a customer lives on the Sales CRM page (rule 68): it also needs
+  // that page's permission, and the store's switch (moduleOn).
   if (input.kind === 'customer' && !permissions.has('clienteling.use')) return { ok: false, error: 'not_allowed' }
   if (!(await moduleOn(tenantId, input.kind)) || !(await recordInShop(tenantId, input.kind, input.recordId))) {
     return { ok: false, error: 'not_found' }

@@ -6,13 +6,13 @@
 # Sales CRM: salespeople, follow-ups, opportunities, the Pipeline, My day, the timeline and messages
 
 ## What it is
-Each customer can belong to one salesperson. The customer's page keeps their opportunities (what they are shopping for, such as an engagement ring or a custom piece), their follow-ups (what someone promised to do for them, and when), their important dates, what they like, and notes for the staff, so anyone who helps them next knows where to start. On the same tab you log a call or a visit, send the customer a text or an email you write yourself, and read a timeline of everything that happened with them. The My day page lists your own follow-ups, the Pipeline page shows the open opportunities by stage, and the Sales team page shows a manager who has which customers. Having a salesperson never hides a customer: everyone at the store still sees and serves every customer.
+Each customer can belong to one salesperson. The customer's page keeps their opportunities (what they are shopping for, such as an engagement ring or a custom piece), their follow-ups (what someone promised to do for them, and when), their important dates, what they like, and notes for the staff, so anyone who helps them next knows where to start. On the same page you log a call or a visit, send the customer a text or an email you write yourself, and read a timeline of everything that happened with them. The My day page lists your own follow-ups, the Pipeline page shows the open opportunities by stage, and the Sales team page shows a manager who has which customers. Having a salesperson never hides a customer: everyone at the store still sees and serves every customer.
 
 ## How to get there
-A customer's Sales CRM tab:
+A customer's Sales CRM page:
 1. Side menu: **Customers** (`/customers`). Click the customer.
 2. Press **Edit customer** to open the full record.
-3. Press the **Sales CRM** tab.
+3. At the top of the record, press **Sales CRM** (next to **Customer dashboard**). The Sales CRM opens on a page of its own, with the customer's name at the top. Press the name, or the arrow next to it, to go back to the record.
 
 Your follow-ups: side menu **Sales CRM** → **My day** (`/clienteling`).
 
@@ -20,9 +20,9 @@ The open opportunities by stage: side menu **Sales CRM** → **Pipeline** (`/cli
 
 For managers: side menu **Sales CRM** → **Sales team** (`/clienteling/team`), and the store's ready-made messages on **Settings** → **Sales CRM** (`/settings/clienteling`).
 
-On the customer's tab the parts come in this order: **Salesperson**, **Contact** (log a call or visit, send a text or email), **Opportunities**, **Follow-ups**, **Important dates**, **What they like** and **Notes**. The **Timeline** is on the same tab.
+On the customer's Sales CRM page the parts come in this order: **Salesperson**, **Contact** (log a call or visit, send a text or email), **Opportunities**, **Follow-ups**, **Important dates**, **What they like** and **Notes**. The **Timeline** is on the same page.
 
-The tab, **My day** and **Pipeline** show only at a store that has the Sales CRM turned on, and only for people with the permission 'Use the Sales CRM (a customer's salesperson, dates, preferences)'. Managers and pawn clerks have it by default; owners always. **Sales team** shows only for people who hold that permission AND the permission 'Manage the Sales CRM (change another person's customers)' (managers by default; owners always). A person needs both: with only the second one there is no **Sales CRM** group in the side menu at all. This guide calls a person with both "a person who manages the Sales CRM".
+The **Sales CRM** button on the customer's record, its page, **My day** and **Pipeline** show only at a store that has the Sales CRM turned on, and only for people with the permission 'Use the Sales CRM (a customer's salesperson, dates, preferences)'. Managers and pawn clerks have it by default; owners always. **Sales team** shows only for people who hold that permission AND the permission 'Manage the Sales CRM (change another person's customers)' (managers by default; owners always). A person needs both: with only the second one there is no **Sales CRM** group in the side menu at all. This guide calls a person with both "a person who manages the Sales CRM".
 
 ## How a customer gets a salesperson
 - A customer with no salesperson shows "No salesperson yet" under **Salesperson**.
@@ -30,16 +30,16 @@ The tab, **My day** and **Pipeline** show only at a store that has the Sales CRM
 - It happens only when the sale, layaway or quote has the customer on it, and only when the person ringing it is allowed to use the Sales CRM.
 - Only a NEW custom quote counts, not a change to one already written. Pawn tickets, buys, repair tickets, returns and payments never give a customer a salesperson.
 - A customer who already has a salesperson keeps them, whoever rings the next sale.
-- Once a customer has a salesperson, the tab shows the person's name and since when.
+- Once a customer has a salesperson, the Sales CRM page shows the person's name and since when.
 
 ## Take a customer
-1. Open the customer's **Sales CRM** tab.
+1. Open the customer's **Sales CRM** page.
 2. Press **Make this my customer**. It is done as soon as you press it.
 
 You can take a customer nobody has. On a customer who belongs to someone else the button shows only for a person who manages the Sales CRM.
 
 ## Hand a customer over
-1. On the **Sales CRM** tab, press **Hand over**.
+1. On the **Sales CRM** page, press **Hand over**.
 2. Under **Hand over to**, choose the person. The list has the people who work at this store and are allowed to use the Sales CRM. At a store that belongs to a chain, the chain's admins are on the list too.
 3. Under **Why (optional)**, type the reason if you want to.
 4. Press **Save**. It stays off until a person is chosen. **Cancel** closes the box without changing anything.
@@ -53,14 +53,14 @@ Press **Remove salesperson**. It is done as soon as you press it. The button sho
 Once the customer has had a salesperson, **History** shows under the buttons. Press it to see the latest changes, newest first: the day, from whom, to whom, how it happened (for example rang a sale, opened a layaway, wrote a custom quote, took the customer, handed over, changed by a manager, reassigned with others), who did it, and the reason when one was typed.
 
 ## Opportunities
-An opportunity is something a customer is shopping for: an engagement ring, a custom piece, a watch. It lets the store follow it from the first talk to the sale. On the **Sales CRM** tab, **Opportunities** sits under **Contact**. It lists every open opportunity of this customer, whoever has it. With none it says "No open opportunities."
+An opportunity is something a customer is shopping for: an engagement ring, a custom piece, a watch. It lets the store follow it from the first talk to the sale. On the **Sales CRM** page, **Opportunities** sits under **Contact**. It lists every open opportunity of this customer, whoever has it. With none it says "No open opportunities."
 
 Each one shows what the customer is looking for, its stage, its kind, the estimated value, the day it is expected by, who has it ("Nobody has it" when nobody has it), and the next follow-up about it ("Next follow-up" and the day). An open opportunity with no open follow-up about it says "No follow-up planned".
 
 The stages, in order: **New**, **Contacted**, **Appointment set**, **Quote given**. An opportunity ends as **Won** or **Lost**.
 
 ## Add an opportunity
-1. Open the customer's **Sales CRM** tab and press **Add opportunity**.
+1. Open the customer's **Sales CRM** page and press **Add opportunity**.
 2. Under **What they are looking for**, type it, for example "Engagement ring, oval, about 1.5 ct". Up to 120 characters. It is required.
 3. Under **Kind**, choose **Bridal**, **Custom piece**, **Watch** or **Other**.
 4. Under **How they came**, choose **Walked in**, **Phone**, **Website**, **Referral**, **Ring builder** or **Other**.
@@ -72,7 +72,7 @@ The stages, in order: **New**, **Contacted**, **Appointment set**, **Quote given
 A new opportunity starts as **New**. Anyone allowed to use the Sales CRM can add one on any customer, whoever the salesperson is.
 
 ## Work an opportunity: Move to, Won, Lost, Edit, Take it, Give to
-The buttons show only on an opportunity you may act on (see "Rules to know"). They are the same on the customer's tab and on the **Pipeline**. Pressing a button a second time closes its box without changing anything.
+The buttons show only on an opportunity you may act on (see "Rules to know"). They are the same on the customer's Sales CRM page and on the **Pipeline**. Pressing a button a second time closes its box without changing anything.
 - **Move to**: choose the new stage and press **Move**. Any open stage can be chosen, forward or back. When you choose **Quote given**, you can also pick the custom quote under **Which custom quote? (optional)**.
 - **Won**: the customer bought it. Under **What did it become? (optional)**, you can pick the customer's sale, layaway or custom quote, or leave **Nothing to link**. Press **Mark as won**.
 - **Lost**: the customer will not buy it. Under **Why it was lost**, type the reason (up to 300 characters), for example "Bought elsewhere". Press **Mark as lost**; it stays off until a reason is typed.
@@ -84,7 +84,7 @@ The list of sales, layaways and custom quotes to pick from has this customer's l
 
 Picking a sale, layaway or quote is only a note on the opportunity. It changes nothing on the sale. And ringing a sale for the customer never marks an opportunity won by itself: press **Won** yourself.
 
-A won or lost opportunity cannot be changed or reopened. Its buttons are gone. If the customer comes back for it, press **Add opportunity** and write a new one. An opportunity is never deleted. On the customer's tab, press **Won and lost** to see the last ten that were won or lost, with the day and, for a lost one, the reason.
+A won or lost opportunity cannot be changed or reopened. Its buttons are gone. If the customer comes back for it, press **Add opportunity** and write a new one. An opportunity is never deleted. On the customer's Sales CRM page, press **Won and lost** to see the last ten that were won or lost, with the day and, for a lost one, the reason.
 
 ## The Pipeline
 Side menu: **Sales CRM** → **Pipeline** (`/clienteling/pipeline`). It shows only at a store that has the Sales CRM turned on, for people allowed to use it.
@@ -94,16 +94,16 @@ Side menu: **Sales CRM** → **Pipeline** (`/clienteling/pipeline`). It shows on
 - **Mine and nobody's** and **Everyone** show only for a person who manages the Sales CRM. Everyone else always sees their own opportunities and the ones nobody has (on **Open**), or their own won or lost ones (on **Won** and **Lost**).
 - **Every kind**, **Bridal**, **Custom piece**, **Watch** and **Other** show only that kind.
 
-Each card shows the customer's name (press it to open the customer's **Sales CRM** tab), what they are looking for, the kind, the estimated value, the expected day, who has it, and the next follow-up about it or "No follow-up planned". The buttons on a card are the ones described in "Work an opportunity". There is no dragging: use **Move to**.
+Each card shows the customer's name (press it to open the customer's **Sales CRM** page), what they are looking for, the kind, the estimated value, the expected day, who has it, and the next follow-up about it or "No follow-up planned". The buttons on a card are the ones described in "Work an opportunity". There is no dragging: use **Move to**.
 
-A follow-up is something a person promised to do for a customer: a call, a visit, an appointment. On the **Sales CRM** tab, **Follow-ups** sits under **Opportunities**. It lists every open follow-up for this customer, whoever it is for. With none it says "No open follow-ups."
+A follow-up is something a person promised to do for a customer: a call, a visit, an appointment. On the **Sales CRM** page, **Follow-ups** sits under **Opportunities**. It lists every open follow-up for this customer, whoever it is for. With none it says "No open follow-ups."
 
 When the customer has **Do not contact for sales** ticked (see "What they like"), a warning line shows above the list: This customer is marked "Do not contact for sales". It only warns. You can still add and work follow-ups.
 
 Each line shows what to do, how (**Call**, **Text**, **Visit** and so on), the day (or "today") and the time when one was set, how many days late it is, who it is for ("for nobody yet" when nobody has it), and the note. A follow-up about an opportunity also shows "For:" and the opportunity's name.
 
 ## Add a follow-up
-1. Open the customer's **Sales CRM** tab and press **Add follow-up**.
+1. Open the customer's **Sales CRM** page and press **Add follow-up**.
 2. Under **What to do**, type what you promised, for example "Call about the chain she liked". Up to 120 characters.
 3. Under **How**, choose **Call**, **Text**, **Email**, **Visit**, **Appointment** or **Other**.
 4. Under **Day**, choose the day. It starts on today.
@@ -121,19 +121,19 @@ Anyone allowed to use the Sales CRM can add a follow-up on any customer, whoever
 **My day** (`/clienteling`) is your own list. It shows only the groups that have something in them:
 - **Overdue**: yours, due before today. Each one says how many days late it is.
 - **Today**: yours, due today. The ones with a time come first.
-- **Coming up (next 7 days)**: yours, due in the next 7 days. This group starts closed, showing only its name and how many there are: press the name to open the list. A follow-up further ahead is not on this page yet; it shows on the customer's **Sales CRM** tab.
+- **Coming up (next 7 days)**: yours, due in the next 7 days. This group starts closed, showing only its name and how many there are: press the name to open the list. A follow-up further ahead is not on this page yet; it shows on the customer's **Sales CRM** page.
 - **Nobody has these yet**: every open follow-up at the store that nobody has, whatever its day. A follow-up whose person no longer works at the store, or can no longer use the Sales CRM, shows here too.
-- **Opportunities with no next step**: your own open opportunities that have no open follow-up about them. Each line shows the customer, what they are looking for and the stage. Press **Plan a follow-up** to open the customer's **Sales CRM** tab at **Follow-ups**, then add one with **About (optional)** set to that opportunity. Opportunities nobody has are not listed here; they are on the **Pipeline**.
+- **Opportunities with no next step**: your own open opportunities that have no open follow-up about them. Each line shows the customer, what they are looking for and the stage. Press **Plan a follow-up** to open the customer's **Sales CRM** page at **Follow-ups**, then add one with **About (optional)** set to that opportunity. Opportunities nobody has are not listed here; they are on the **Pipeline**.
 
-Each line starts with the customer's name. Press the name to open that customer's **Sales CRM** tab. With nothing to show, the page says "Nothing due. Add a follow-up from a customer's Sales CRM tab."
+Each line starts with the customer's name. Press the name to open that customer's **Sales CRM** page. With nothing to show, the page says "Nothing due. Add a follow-up from a customer's Sales CRM page."
 
 When you have follow-ups of your own due today or overdue, the **Dashboard** (`/dashboard`) shows a blue bar, for example "You have 3 follow-up(s) due today or overdue." Press it (**Open My day**) to go to the list. Follow-ups nobody has are not counted there.
 
 ## Work a follow-up: Call, Log, Message, Done, Snooze, Not needed
-The buttons are the same on **My day**, on the customer's **Sales CRM** tab and on the **Sales team** page. They show only on a follow-up you may act on (see "Rules to know").
+The buttons are the same on **My day**, on the customer's **Sales CRM** page and on the **Sales team** page. They show only on a follow-up you may act on (see "Rules to know").
 - **Call**: opens the phone's own dialer with the customer's number. On a computer it opens whatever calling program the computer has. It shows only when the customer has a phone on file. An extension typed after the number (for example "x12") is not dialed. Pressing it does not mark the follow-up done.
-- **Log**: opens the customer's **Sales CRM** tab with the form to log a call or a visit ready, and this follow-up already chosen under **Mark a follow-up done**. Nothing is saved until you press **Save** there (see "Log a call or a visit").
-- **Message**: opens the customer's **Sales CRM** tab with the form to send a text or an email ready, and this follow-up already chosen under **Mark a follow-up done**. A follow-up whose **How** is **Text** starts on **Text**, one whose **How** is **Email** starts on **Email**. Nothing is sent until you press **Send** there (see "Send a text or an email").
+- **Log**: opens the customer's **Sales CRM** page with the form to log a call or a visit ready, and this follow-up already chosen under **Mark a follow-up done**. Nothing is saved until you press **Save** there (see "Log a call or a visit").
+- **Message**: opens the customer's **Sales CRM** page with the form to send a text or an email ready, and this follow-up already chosen under **Mark a follow-up done**. A follow-up whose **How** is **Text** starts on **Text**, one whose **How** is **Email** starts on **Email**. Nothing is sent until you press **Send** there (see "Send a text or an email").
 - **Done**: you did it. A box asks **What happened** (optional, up to 300 characters, for example "Reached her, coming in Saturday"). Press **Save**.
 - **Not needed**: it no longer has to be done. The same box shows; press **Save**.
 - **Snooze**: move it to a later day. Press **Tomorrow**, **In 3 days** or **Next week**: it moves as soon as you press, counted from today, not from the day it was due. Or choose a day under **Pick a day** and press **Save**; the day must be after today. The time and the person stay the same.
@@ -144,7 +144,7 @@ Pressing **Done**, **Not needed**, **Snooze** or **Give to** a second time close
 
 Every button acts on the follow-up as your page shows it. If it changed hands since the page loaded (someone took it, it was given to another person, or the customer changed salesperson), nothing is saved and the page says "Someone else already took this follow-up. Reload the page." This is so for a manager too.
 
-A follow-up marked **Done** or **Not needed** leaves every list. On the customer's **Sales CRM** tab, press **Finished lately** to see the last ten finished ones: the day, what it was, **Done** or **Not needed**, and what happened. One the program closed because the customer was deleted says "the customer was deleted".
+A follow-up marked **Done** or **Not needed** leaves every list. On the customer's **Sales CRM** page, press **Finished lately** to see the last ten finished ones: the day, what it was, **Done** or **Not needed**, and what happened. One the program closed because the customer was deleted says "the customer was deleted".
 
 ## When a customer changes salesperson
 - When a customer is taken, handed over or given to another person, that customer's open follow-ups AND open opportunities that were the old salesperson's go to the new one.
@@ -154,7 +154,7 @@ A follow-up marked **Done** or **Not needed** leaves every list. On the customer
 
 ## Log a call or a visit
 Use it to write down that you called the customer, or that they came in (or did not), so the next person sees it on the timeline.
-1. Open the customer's **Sales CRM** tab. Under **Contact**, press **Log a call or visit**. Or press **Log** on one of the customer's follow-ups.
+1. Open the customer's **Sales CRM** page. Under **Contact**, press **Log a call or visit**. Or press **Log** on one of the customer's follow-ups.
 2. Under **What it was**, choose **Call** or **Visit**.
 3. Under **How it went**, choose what happened. For a call: **Reached them**, **Left a voicemail**, **No answer** or **Wrong number**. For a visit: **They came in** or **They did not come**.
 4. Under **Notes (optional)**, type what was said or what they looked at (up to 2,000 characters).
@@ -169,7 +169,7 @@ Logging a call or a visit sends nothing to the customer.
 
 ## Send a text or an email
 You write the message yourself, or start from one of the store's ready-made messages.
-1. Open the customer's **Sales CRM** tab. Under **Contact**, press **Send text or email**. Or press **Message** on one of the customer's follow-ups.
+1. Open the customer's **Sales CRM** page. Under **Contact**, press **Send text or email**. Or press **Message** on one of the customer's follow-ups.
 2. Under **Send by**, choose **Text** or **Email**. Each one shows the phone number or the email address it goes to. One that cannot be used is greyed out, with the reason under it (see "Why Text or Email is greyed out"). The program never changes your choice to the other one.
 3. Read the line that says the customer's language, for example "This customer's language: Spanish." The message goes out in the words you type, so write it in that language.
 4. Under **Ready-made message**, choose one of the store's messages, or leave **Write my own**. Choosing one puts its words under **Message**, in place of what was typed there, with the customer's first name, the store's name, your name and the store's phone already filled in. Read it and change what you want. When your own name is not on file, {{salesperson}} stays in the message: replace it with your name. When the store has none, the form says "The store has no ready-made messages yet."
@@ -196,14 +196,14 @@ The reason shows under the greyed-out choice. What each one means and where to f
 - This customer is marked "Do not contact for sales": someone ticked **Do not contact for sales** under **What they like**. Neither a text nor an email can be sent from the Sales CRM. The box is unticked there, with **Save preferences**, and only when the customer asks to be contacted again.
 - "This customer is banned.": the customer is on the store's banned list. Neither a text nor an email can be sent from the Sales CRM while the ban stands. Call the customer if you must reach them, and log the call.
 - "This customer asked for no contact at all": the customer's **Communication preference** is **No contact**. It is changed on the **Preferences & notes** tab of the customer's record, and only when the customer asks.
-- "This customer has not opted in to marketing": a message from the Sales CRM counts as a marketing message. Ask the customer; if they agree, tick **Opted in to marketing** on the **Preferences & notes** tab and press **Save changes**.
+- "This customer has not opted in to marketing": a message from the Sales CRM counts as a marketing message. Ask the customer; if they agree, tick **Opted in to marketing** on the **Preferences & notes** tab of the customer's record and press **Save changes**.
 - "This customer has not said yes to texts" (only **Text**): ask the customer, then press **Record answer** next to **Agreed to texts** on the customer's record and choose **Yes, they agree**. See the guide on messages and text consent.
 - "There is no phone number on file." (only **Text**) or "There is no email on file." (only **Email**): add it on the customer's record.
 
-After you fix it, reload the customer's page: the form shows what the record says when the page loaded. When neither way can be used, **Send** stays off; call the customer, and log the call.
+After you fix it, reload the Sales CRM page: the form shows what the record says when the page loaded. When neither way can be used, **Send** stays off; call the customer, and log the call.
 
 ## The timeline
-On the customer's **Sales CRM** tab, **Timeline** lists what happened with this customer, newest first:
+On the customer's **Sales CRM** page, **Timeline** lists what happened with this customer, newest first:
 - sales, voided sales, returns and layaways (opened, cancelled, paid off), at a store that sells;
 - repairs (dropped off, picked up) and custom quotes (sent, accepted, declined), at a store that does repairs;
 - pawn tickets (written, redeemed, forfeited), at a store that pawns;
@@ -216,10 +216,10 @@ On the customer's **Sales CRM** tab, **Timeline** lists what happened with this 
 - the notes written under **Notes**.
 
 How it works:
-- It loads when you open the tab; while it does it says "Loading…". With nothing to show it says "Nothing yet."
+- It loads when you scroll down to it; while it does it says "Loading…". With nothing to show it says "Nothing yet."
 - It shows the newest 30 lines. Press **Show older** for the 30 before those.
 - A line about a sale, a return, a layaway, a repair ticket, a custom quote, a pawn ticket or an appraisal shows that record's number. Press the number to open the record (a return opens its sale).
-- The **Timeline** sits near the bottom of the tab, just above **Notes**.
+- The **Timeline** sits near the bottom of the Sales CRM page, just above **Notes**.
 - Long notes and messages are cut short on the line.
 - After you log a call or visit, send a message, finish a follow-up, add, change, move or close an opportunity, add or remove a note, or change the customer's salesperson, the timeline starts again from the newest line on its own.
 - A text or an email marked **May have been sent** is one the text or email service never confirmed: nobody knows whether the customer got it. Ask the customer before you send it again. One marked "Not sent" was refused by the service and did not go.
@@ -272,7 +272,7 @@ A store with no messages yet also shows **Start with four examples**. It adds fo
 Change one: press **Edit** on its line, change it and press **Save message**. Take one off: press **Remove**, then **Remove this message**. Messages already sent to customers do not change.
 
 ## Important dates
-The customer's own **Birthday** shows first when it is on file. It is changed on the **Personal** tab, not here.
+The customer's own **Birthday** shows first when it is on file. It is changed on the **Personal** tab of the customer's record, not here.
 
 To add a date:
 1. Under **Date**, choose **Anniversary**, **Partner's birthday** or **Other**.
@@ -291,7 +291,7 @@ A date that does not exist (February 30, or February 29 of a year that has none)
 
 Nothing in this part is kept until **Save preferences** is pressed, the **Do not contact for sales** box included. A budget is an amount in dollars; **Budget to** cannot be below **Budget from**.
 
-**Do not contact for sales** is about sales contact only. It does not stop the store's other messages, such as payment reminders or a repair that is ready. Once the box is saved, the Sales CRM sends this customer nothing: on **Send text or email**, **Text** and **Email** are both greyed out. It does not stop a person from writing a follow-up or logging a call by hand; for those it is a mark for the staff to read. **Follow-ups** on this tab shows a warning line above the list: This customer is marked "Do not contact for sales". **My day** and the **Sales team** page do not show the warning, so open the customer's **Sales CRM** tab before you call about a sale.
+**Do not contact for sales** is about sales contact only. It does not stop the store's other messages, such as payment reminders or a repair that is ready. Once the box is saved, the Sales CRM sends this customer nothing: on **Send text or email**, **Text** and **Email** are both greyed out. It does not stop a person from writing a follow-up or logging a call by hand; for those it is a mark for the staff to read. **Follow-ups** on this page shows a warning line above the list: This customer is marked "Do not contact for sales". **My day** and the **Sales team** page do not show the warning, so open the customer's **Sales CRM** page before you call about a sale.
 
 ## Notes
 Under **Notes**, type a note and press **Add note**. Notes are for the staff only and are never shown to the customer. A note cannot be changed after it is saved; it can be removed with **Remove**.
@@ -335,7 +335,9 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 ## Common questions
 **Does having a salesperson stop other people from helping the customer?** No. Every customer is still seen and served by everyone at the store.
 
-**Why does the customer page have no Sales CRM tab?** The store does not have the Sales CRM turned on, or you are not allowed to use it. Sol Jewelry Suite turns it on for a store; ask the owner. The owner gives the permission on **Settings** → **Roles** (`/settings/roles`), or to one person with **What they can do** on **Team** (`/team`). Also check you are on the full record: from the customer's dashboard, press **Edit customer**.
+**Where did the Sales CRM tab go?** The Sales CRM now opens on a page of its own: on the customer's record, press **Sales CRM** at the top. Old links and bookmarks to the tab open the new page.
+
+**Why is there no Sales CRM button on the customer's record?** The store does not have the Sales CRM turned on, or you are not allowed to use it. Sol Jewelry Suite turns it on for a store; ask the owner. The owner gives the permission on **Settings** → **Roles** (`/settings/roles`), or to one person with **What they can do** on **Team** (`/team`). Also check you are on the full record: from the customer's dashboard, press **Edit customer**.
 
 **A customer was rung up by someone else. Did they lose their salesperson?** No. Only a customer with no salesperson gets one automatically.
 
@@ -345,7 +347,7 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 
 **Why does it say "Someone just changed this customer's salesperson. Reload the page and try again."?** Someone else changed who has the customer a moment before you pressed the button. Nothing of yours was saved. Reload the page to see who has them now.
 
-**I rang a sale and the customer still has no salesperson. Why?** The sale had no customer on it, or you are not allowed to use the Sales CRM. Open the customer's **Sales CRM** tab and press **Make this my customer**, or ask a manager.
+**I rang a sale and the customer still has no salesperson. Why?** The sale had no customer on it, or you are not allowed to use the Sales CRM. Open the customer's **Sales CRM** page and press **Make this my customer**, or ask a manager.
 
 **I chose Text on a follow-up. Did the customer get a text?** No. **Text** and **Email** under **How** only say how you plan to reach the customer. To send one, press **Message** on the follow-up, write it and press **Send**.
 
@@ -391,7 +393,7 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 
 **Can I change or reopen a follow-up I marked Done?** No. A finished follow-up stays as it is. Press **Add follow-up** and write a new one.
 
-**Why is a follow-up of mine not on My day?** It is under **Coming up (next 7 days)**, which starts closed (press its name to open it); or it is due more than 7 days from now (open the customer's **Sales CRM** tab to see it), it was finished, or it now belongs to someone else, for example because the customer changed salesperson.
+**Why is a follow-up of mine not on My day?** It is under **Coming up (next 7 days)**, which starts closed (press its name to open it); or it is due more than 7 days from now (open the customer's **Sales CRM** page to see it), it was finished, or it now belongs to someone else, for example because the customer changed salesperson.
 
 **Why does the dashboard not show the follow-ups bar?** It shows only when at least one follow-up of your own is due today or overdue. Follow-ups nobody has, and ones due later, do not count.
 
@@ -409,13 +411,13 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 
 **A salesperson left the store. What happens to their customers and follow-ups?** Their open follow-ups show under **Nobody has these yet** on **My day**, for anyone to take, and their open opportunities show on everyone's **Pipeline** with **Take it**. Their customers stay under their name until a manager opens **Sales team**, finds them under **No longer on the sales team** and presses **Reassign everything**.
 
-**I marked an opportunity lost (or won) by mistake. Can I undo it?** No. A won or lost opportunity cannot be changed or reopened. Press **Add opportunity** on the customer's tab and write it again; it starts as **New**, so move it back to its stage with **Move to**.
+**I marked an opportunity lost (or won) by mistake. Can I undo it?** No. A won or lost opportunity cannot be changed or reopened. Press **Add opportunity** on the customer's Sales CRM page and write it again; it starts as **New**, so move it back to its stage with **Move to**.
 
 **Why can I not move someone else's opportunity?** It belongs to another person who still works at the store, and you do not manage the Sales CRM. Only that person or a person who manages the Sales CRM can act on it. The page says "This opportunity belongs to someone else." when you try.
 
-**Why does a card say "No follow-up planned"?** The opportunity has no open follow-up about it. On the customer's tab, press **Add follow-up** and choose the opportunity under **About (optional)**. Your own ones also show on **My day** under **Opportunities with no next step**.
+**Why does a card say "No follow-up planned"?** The opportunity has no open follow-up about it. On the customer's Sales CRM page, press **Add follow-up** and choose the opportunity under **About (optional)**. Your own ones also show on **My day** under **Opportunities with no next step**.
 
-**Who sees my opportunities?** Everyone allowed to use the Sales CRM sees them on the customer's **Sales CRM** tab. On the **Pipeline**, other people see your opportunities only if they manage the Sales CRM and choose **Everyone**.
+**Who sees my opportunities?** Everyone allowed to use the Sales CRM sees them on the customer's **Sales CRM** page. On the **Pipeline**, other people see your opportunities only if they manage the Sales CRM and choose **Everyone**.
 
 **What does the estimated value add up to?** On the **Pipeline**, each column adds up the estimated values of the cards shown in it (with the kind you picked). On the **Sales team** page, **Estimated value** adds up each person's open opportunities. An opportunity with no estimated value counts as $0.00. Won and lost ones are not added. It is a guess the staff typed, not money taken.
 
@@ -423,7 +425,7 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 
 **Why does it say "That sale, layaway or quote is not this customer's."?** The sale, layaway or quote picked is not this customer's at this store. Reload the page and pick again, or leave **Nothing to link**.
 
-**An older won or lost opportunity is missing. Why?** **Won** and **Lost** show the latest 100 won (or lost) opportunities, of the kind you picked; when there are more, the page says so. An older one is not shown there; open the customer's **Sales CRM** tab and press **Won and lost**.
+**An older won or lost opportunity is missing. Why?** **Won** and **Lost** show the latest 100 won (or lost) opportunities, of the kind you picked; when there are more, the page says so. An older one is not shown there; open the customer's **Sales CRM** page and press **Won and lost**.
 
 **Why do I not see Everyone on the Pipeline?** It needs a person who manages the Sales CRM. Without it the **Pipeline** shows your own opportunities and the ones nobody has.
 

@@ -76,7 +76,8 @@ export function recordPath(kind: RecordKind, recordId: string): string {
     loan: `/pawn/${recordId}`,
     sale: `/pos/sales/${recordId}`,
     repair: `/repair/${recordId}`,
-    customer: `/customers/${recordId}`,
+    // A customer's notes are on its Sales CRM page (rule 68).
+    customer: `/customers/${recordId}/sales-crm`,
   }
   return path[kind]
 }
