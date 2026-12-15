@@ -54,6 +54,7 @@ export function CustomerCrmPanel({
   contact,
   opportunities,
   followups,
+  wishlist,
   timeline,
   notes,
 }: {
@@ -71,6 +72,8 @@ export function CustomerCrmPanel({
   opportunities: React.ReactNode
   /** The follow-ups card, rendered by the page's server wrapper (CustomerCrmTab). */
   followups: React.ReactNode
+  /** The wish list card, rendered by the tab's server wrapper. */
+  wishlist: React.ReactNode
   /** The timeline card, rendered by the page's server wrapper (CustomerCrmTab). */
   timeline: React.ReactNode
   /** The staff notes section, rendered on the server. */
@@ -399,6 +402,8 @@ export function CustomerCrmPanel({
           {saved ? <span className="text-sm text-success">{c.preferences.saved}</span> : null}
         </div>
       </section>
+
+      {wishlist}
 
       {timeline}
 
