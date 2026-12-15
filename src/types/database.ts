@@ -3646,6 +3646,120 @@ export type Database = {
           },
         ]
       }
+      customer_wishlist_items: {
+        Row: {
+          added_by: string
+          created_at: string
+          customer_id: string
+          description: string
+          fulfilled_at: string | null
+          fulfilled_by: string | null
+          fulfilled_sale_id: string | null
+          id: string
+          inventory_item_id: string | null
+          item_key: string | null
+          kind: string
+          occasion: string | null
+          price_when_added: number | null
+          removed_at: string | null
+          removed_by: string | null
+          stock_when_added: string[]
+          supplier_catalog_item_id: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by: string
+          created_at?: string
+          customer_id: string
+          description?: string
+          fulfilled_at?: string | null
+          fulfilled_by?: string | null
+          fulfilled_sale_id?: string | null
+          id?: string
+          inventory_item_id?: string | null
+          item_key?: string | null
+          kind: string
+          occasion?: string | null
+          price_when_added?: number | null
+          removed_at?: string | null
+          removed_by?: string | null
+          stock_when_added?: string[]
+          supplier_catalog_item_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          added_by?: string
+          created_at?: string
+          customer_id?: string
+          description?: string
+          fulfilled_at?: string | null
+          fulfilled_by?: string | null
+          fulfilled_sale_id?: string | null
+          id?: string
+          inventory_item_id?: string | null
+          item_key?: string | null
+          kind?: string
+          occasion?: string | null
+          price_when_added?: number | null
+          removed_at?: string | null
+          removed_by?: string | null
+          stock_when_added?: string[]
+          supplier_catalog_item_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_wishlist_items_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_wishlist_items_fulfilled_sale_id_fkey"
+            columns: ["fulfilled_sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_wishlist_items_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_wishlist_items_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_wishlist_items_supplier_catalog_item_id_fkey"
+            columns: ["supplier_catalog_item_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_catalog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_wishlist_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_wishlist_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           address1: string | null
@@ -13847,6 +13961,10 @@ export type Database = {
           p_tenant_id: string
         }
         Returns: Json
+      }
+      inventory_same_item_key: {
+        Args: { p_brand: string; p_description: string; p_model: string }
+        Returns: string
       }
       jurisdiction_max_rate: {
         Args: { p_code: string; p_principal: number }
