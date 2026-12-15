@@ -2901,6 +2901,7 @@ export type Database = {
           id: string
           note: string | null
           occasion_key: string | null
+          opportunity_id: string | null
           outcome: string | null
           rule_key: string | null
           status: string
@@ -2923,6 +2924,7 @@ export type Database = {
           id?: string
           note?: string | null
           occasion_key?: string | null
+          opportunity_id?: string | null
           outcome?: string | null
           rule_key?: string | null
           status?: string
@@ -2944,6 +2946,7 @@ export type Database = {
           id?: string
           note?: string | null
           occasion_key?: string | null
+          opportunity_id?: string | null
           outcome?: string | null
           rule_key?: string | null
           status?: string
@@ -2957,6 +2960,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_followups_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "customer_opportunities"
             referencedColumns: ["id"]
           },
           {
@@ -3040,6 +3050,185 @@ export type Database = {
             columns: ["winner_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_opportunities: {
+        Row: {
+          closed_at: string | null
+          closed_by: string | null
+          created_at: string
+          created_by: string | null
+          custom_quote_id: string | null
+          customer_id: string
+          details: Json | null
+          estimated_value: number | null
+          expected_on: string | null
+          id: string
+          kind: string
+          lost_reason: string | null
+          owner_id: string | null
+          source: string
+          stage: string
+          tenant_id: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+          won_layaway_id: string | null
+          won_sale_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          custom_quote_id?: string | null
+          customer_id: string
+          details?: Json | null
+          estimated_value?: number | null
+          expected_on?: string | null
+          id?: string
+          kind: string
+          lost_reason?: string | null
+          owner_id?: string | null
+          source?: string
+          stage?: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+          won_layaway_id?: string | null
+          won_sale_id?: string | null
+        }
+        Update: {
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          custom_quote_id?: string | null
+          customer_id?: string
+          details?: Json | null
+          estimated_value?: number | null
+          expected_on?: string | null
+          id?: string
+          kind?: string
+          lost_reason?: string | null
+          owner_id?: string | null
+          source?: string
+          stage?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+          won_layaway_id?: string | null
+          won_sale_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_opportunities_custom_quote_id_fkey"
+            columns: ["custom_quote_id"]
+            isOneToOne: false
+            referencedRelation: "custom_quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_opportunities_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_opportunities_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_opportunities_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_opportunities_won_layaway_id_fkey"
+            columns: ["won_layaway_id"]
+            isOneToOne: false
+            referencedRelation: "layaways"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_opportunities_won_sale_id_fkey"
+            columns: ["won_sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_opportunity_events: {
+        Row: {
+          by_user: string | null
+          created_at: string
+          customer_id: string
+          from_stage: string | null
+          id: string
+          opportunity_id: string
+          tenant_id: string
+          to_stage: string
+        }
+        ComputedFields: never
+        Insert: {
+          by_user?: string | null
+          created_at?: string
+          customer_id: string
+          from_stage?: string | null
+          id?: string
+          opportunity_id: string
+          tenant_id: string
+          to_stage: string
+        }
+        Update: {
+          by_user?: string | null
+          created_at?: string
+          customer_id?: string
+          from_stage?: string | null
+          id?: string
+          opportunity_id?: string
+          tenant_id?: string
+          to_stage?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_opportunity_events_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_opportunity_events_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "customer_opportunities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_opportunity_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_opportunity_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
