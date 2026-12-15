@@ -1,12 +1,12 @@
-<!-- summary: The Sales CRM: a customer's salesperson, follow-ups, opportunities and the Pipeline, My day, the Sales team page, the timeline, calls, visits, texts, emails, dates and preferences. -->
-<!-- keywords: sales crm, salesperson, my customer, hand over, clienteling, follow-up, follow up, my day, reminder, snooze, appointment, sales team, reassign, anniversary, birthday, ring size, preferences, budget, notes, timeline, history, log a call, visit, send a text, send an email, message, ready-made message, template, opted in to marketing, unsubscribe, opportunity, pipeline, lead, won, lost, stage, estimated value, what they are shopping for, vendedor, mi cliente, traspasar, seguimiento, mi día, recordatorio, posponer, cita, equipo de ventas, reasignar, aniversario, cumpleaños, talla de anillo, preferencias, presupuesto, notas, crm de ventas, historial, anotar una llamada, visita, enviar un texto, enviar un correo, mensaje, mensaje listo, plantilla, promociones, acepta marketing, oportunidad, oportunidades, etapa, ganada, perdida, valor estimado, embudo de ventas -->
+<!-- summary: The Sales CRM: a customer's salesperson, follow-ups, opportunities and the Pipeline, the wish list, My day, the Sales team page, the timeline, calls, visits, texts, emails, dates and preferences. -->
+<!-- keywords: wish list, wishlist, wish, wants, would like, came in, price drop, got it, lista de deseos, deseo, quisiera, llegó, precio más bajo, ya lo tiene, sales crm, salesperson, my customer, hand over, clienteling, follow-up, follow up, my day, reminder, snooze, appointment, sales team, reassign, anniversary, birthday, ring size, preferences, budget, notes, timeline, history, log a call, visit, send a text, send an email, message, ready-made message, template, opted in to marketing, unsubscribe, opportunity, pipeline, lead, won, lost, stage, estimated value, what they are shopping for, vendedor, mi cliente, traspasar, seguimiento, mi día, recordatorio, posponer, cita, equipo de ventas, reasignar, aniversario, cumpleaños, talla de anillo, preferencias, presupuesto, notas, crm de ventas, historial, anotar una llamada, visita, enviar un texto, enviar un correo, mensaje, mensaje listo, plantilla, promociones, acepta marketing, oportunidad, oportunidades, etapa, ganada, perdida, valor estimado, embudo de ventas -->
 <!-- pages: /clienteling, /clienteling/team, /clienteling/pipeline, /settings/clienteling -->
 <!-- module: clienteling -->
 <!-- permission: clienteling.use -->
-# Sales CRM: salespeople, follow-ups, opportunities, the Pipeline, My day, the timeline and messages
+# Sales CRM: salespeople, follow-ups, opportunities, the Pipeline, the wish list, My day, the timeline and messages
 
 ## What it is
-Each customer can belong to one salesperson. The customer's page keeps their opportunities (what they are shopping for, such as an engagement ring or a custom piece), their follow-ups (what someone promised to do for them, and when), their important dates, what they like, and notes for the staff, so anyone who helps them next knows where to start. On the same page you log a call or a visit, send the customer a text or an email you write yourself, and read a timeline of everything that happened with them. The My day page lists your own follow-ups, the Pipeline page shows the open opportunities by stage, and the Sales team page shows a manager who has which customers. Having a salesperson never hides a customer: everyone at the store still sees and serves every customer.
+Each customer can belong to one salesperson. The customer's page keeps their opportunities (what they are shopping for, such as an engagement ring or a custom piece), their follow-ups (what someone promised to do for them, and when), their important dates, what they like, their wish list (pieces they would like, with what the store has in stock for each one), and notes for the staff, so anyone who helps them next knows where to start. On the same page you log a call or a visit, send the customer a text or an email you write yourself, and read a timeline of everything that happened with them. The My day page lists your own follow-ups, the Pipeline page shows the open opportunities by stage, and the Sales team page shows a manager who has which customers. Having a salesperson never hides a customer: everyone at the store still sees and serves every customer.
 
 ## How to get there
 A customer's Sales CRM page:
@@ -20,7 +20,7 @@ The open opportunities by stage: side menu **Sales CRM** → **Pipeline** (`/cli
 
 For managers: side menu **Sales CRM** → **Sales team** (`/clienteling/team`), and the store's ready-made messages on **Settings** → **Sales CRM** (`/settings/clienteling`).
 
-On the customer's Sales CRM page the parts come in this order: **Salesperson**, **Contact** (log a call or visit, send a text or email), **Opportunities**, **Follow-ups**, **Important dates**, **What they like** and **Notes**. The **Timeline** is on the same page.
+On the customer's Sales CRM page the parts come in this order: **Salesperson**, **Contact** (log a call or visit, send a text or email), **Opportunities**, **Follow-ups**, **Important dates**, **What they like**, **Wish list**, **Timeline** and **Notes**.
 
 The **Sales CRM** button on the customer's record, its page, **My day** and **Pipeline** show only at a store that has the Sales CRM turned on, and only for people with the permission 'Use the Sales CRM (a customer's salesperson, dates, preferences)'. Managers and pawn clerks have it by default; owners always. **Sales team** shows only for people who hold that permission AND the permission 'Manage the Sales CRM (change another person's customers)' (managers by default; owners always). A person needs both: with only the second one there is no **Sales CRM** group in the side menu at all. This guide calls a person with both "a person who manages the Sales CRM".
 
@@ -212,6 +212,7 @@ On the customer's **Sales CRM** page, **Timeline** lists what happened with this
 - calls and visits people logged, and texts and emails people sent from the Sales CRM, each with the name of who did it (in the rare case the name could not be saved, the text or email still shows, as a message line marked "Sales CRM message", without a name);
 - finished follow-ups (done or not needed), with what happened;
 - opportunities: "Opportunity opened" (with the estimated value), "Opportunity moved" (from which stage to which, for example New → Contacted), "Opportunity won" (with the estimated value) and "Opportunity lost" (with the reason), each with the name of who did it. The name and the value shown are the opportunity's as they are now, not as they were on that day;
+- the wish list: "Added to the wish list" (with the price then and the occasion), "Removed from the wish list" and "Wish list: got it" (with the sale's number when one was picked; press it to open the sale), each with the name of who did it;
 - changes of salesperson;
 - the notes written under **Notes**.
 
@@ -221,7 +222,7 @@ How it works:
 - A line about a sale, a return, a layaway, a repair ticket, a custom quote, a pawn ticket or an appraisal shows that record's number. Press the number to open the record (a return opens its sale).
 - The **Timeline** sits near the bottom of the Sales CRM page, just above **Notes**.
 - Long notes and messages are cut short on the line.
-- After you log a call or visit, send a message, finish a follow-up, add, change, move or close an opportunity, add or remove a note, or change the customer's salesperson, the timeline starts again from the newest line on its own.
+- After you log a call or visit, send a message, finish a follow-up, add, change, move or close an opportunity, add, remove or mark got a wish, add or remove a note, or change the customer's salesperson, the timeline starts again from the newest line on its own.
 - A text or an email marked **May have been sent** is one the text or email service never confirmed: nobody knows whether the customer got it. Ask the customer before you send it again. One marked "Not sent" was refused by the service and did not go.
 - If one kind of line could not be read, the timeline says which, for example "Could not load: repairs." The rest still shows; press **Try again** next to it. If it says "The timeline could not be loaded.", press **Try again**.
 
@@ -293,6 +294,38 @@ Nothing in this part is kept until **Save preferences** is pressed, the **Do not
 
 **Do not contact for sales** is about sales contact only. It does not stop the store's other messages, such as payment reminders or a repair that is ready. Once the box is saved, the Sales CRM sends this customer nothing: on **Send text or email**, **Text** and **Email** are both greyed out. It does not stop a person from writing a follow-up or logging a call by hand; for those it is a mark for the staff to read. **Follow-ups** on this page shows a warning line above the list: This customer is marked "Do not contact for sales". **My day** and the **Sales team** page do not show the warning, so open the customer's **Sales CRM** page before you call about a sale.
 
+## The wish list
+The **Wish list** keeps the pieces a customer would like, so whoever helps them next knows what to show them. It sits under **What they like** on the customer's Sales CRM page. Each wish shows what the store has in stock for it right now and its price then and now. With nothing on it, it says "Nothing on the wish list."
+
+Add a wish:
+1. Open the customer's Sales CRM page and press **Add to wish list**.
+2. Choose where the wish comes from (it starts on **From our stock**):
+   - **From our stock**: type an SKU or words (for example "14k 2.4g ring", the same search as the Inventory list) and press **Search**. Nothing is listed until something is typed. Up to 20 pieces show, newest first, each with its SKU, its status and its price. Any piece can be chosen, even one that already sold, so the store sees when another one of the same item comes in. Press **Choose** on the piece.
+   - **From the supplier catalog**: type a style number or words and press **Search**, then **Choose**. The price shown is the price for the customer (the supplier's cost plus the store's markup), never the cost. An item the supplier no longer makes shows **Discontinued by the supplier**. This choice shows only for people with the permission 'Supplier catalog (connect, import, look up)' (managers by default; owners always), and only at a store that has a supplier catalog connected.
+   - **Type it**: under **What they would like**, type it, for example "Tennis bracelet, white gold, about 5 ct" (up to 300 characters). A typed wish is never matched to stock.
+3. Under **For what occasion (optional)**, type the occasion if there is one, for example "Anniversary in June" (up to 60 characters).
+4. Press **Save**. It stays off until a piece or an item is chosen, or something is typed. **Cancel** closes the form without saving.
+
+A wish from stock takes the piece's description and its price that day. A wish from the supplier catalog takes the item's description and style number, and the customer price that day. A typed wish has no price.
+
+What each open wish shows:
+- What it is, where it came from (**From our stock**, **Supplier catalog** or **Typed**), the occasion, and the piece's SKU (press it to open the piece) or the style number.
+- Who added it and when.
+- The price then and the price now, with "(lower)" or "(higher)" when they differ. The price now is the lowest price of what is in stock now; for a catalog wish with nothing in stock, it is the supplier's price now.
+- What is in stock now for the same item: "In stock now:" and how many, with the SKU and price of each (up to five are named; press one to open it). Only pieces that can be sold today count: in stock, not held for an online order or a live sale. Then how many came in since the wish was added, and how many are priced lower than the price then. With none, it says **Not in stock now**.
+- For a catalog wish, the supplier's price now for the customer, and **Discontinued by the supplier** when the supplier stopped making it.
+- A typed wish says "A typed wish is not matched to stock."
+
+"The same item" is the same item as on the Inventory list (same brand and model, or else the same description).
+
+## Got it or Remove
+- **Got it**: the customer has it now. Under "The customer has it now. Which sale was it? (optional)", pick one of the customer's sales, or leave **No sale to link**, and press **Mark as got it**. The list has the customer's latest ten sales that were not voided: completed sales and open layaways (a piece bought on layaway is linked through the layaway). A cancelled layaway is not on the list. The list shows only at a store that sells; when the customer has none, it does not show. If it says "The sales could not be loaded. You can still save without one.", you can still mark it got without a sale.
+- **Remove**: press **Remove**, then **Remove it from the wish list** (or **Keep it** to leave it).
+
+Neither can be undone. A wish that was removed or got leaves the list. Press **Removed and got** to see the last ten, with the day, who did it, and for a got one the sale (press it to open the sale).
+
+Picking a sale is only a note on the wish; it changes nothing on the sale. Ringing a sale for the customer never marks a wish got by itself: press **Got it** yourself.
+
 ## Notes
 Under **Notes**, type a note and press **Add note**. Notes are for the staff only and are never shown to the customer. A note cannot be changed after it is saved; it can be removed with **Remove**.
 
@@ -331,6 +364,12 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 - Ringing a sale, a layaway or a custom quote never moves or closes an opportunity by itself. Only a person does, with the buttons.
 - Deleting a customer marks their open opportunities **Lost**, with "the customer was deleted" as the reason. Restoring the customer does not reopen them. When two customer records are merged, the opportunities move to the record that is kept.
 - Every stage change is recorded with who did it and when, and shows on the **Timeline**.
+- A wish is never changed after it is saved. If it is wrong, remove it and add a new one. A wish is never deleted: a removed or got one stays under **Removed and got** and on the **Timeline**.
+- Anyone allowed to use the Sales CRM can add a wish from stock or typed, remove a wish and mark it got, on any customer, whoever the salesperson is. Adding from the supplier catalog also needs the permission 'Supplier catalog (connect, import, look up)'. A catalog wish already saved shows to everyone allowed to use the Sales CRM.
+- Deleting a customer leaves their wish list as it is; restoring the customer brings it back whole. When two customer records are merged, the wish list moves to the record that is kept.
+- A typed wish is never matched to stock. To see what comes in for a piece, add the wish from stock or from the supplier catalog.
+- A piece received through **Receiving** with **Add by item number** is not seen as the same item as a wish from the supplier catalog, so that wish may say **Not in stock now** while the piece is on the shelf. Add the wish from stock instead (search the piece's SKU or the style number).
+- Ringing a sale or a layaway never marks a wish got by itself. Only a person does, with **Got it**.
 
 ## Common questions
 **Does having a salesperson stop other people from helping the customer?** No. Every customer is still seen and served by everyone at the store.
@@ -430,3 +469,19 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 **Why do I not see Everyone on the Pipeline?** It needs a person who manages the Sales CRM. Without it the **Pipeline** shows your own opportunities and the ones nobody has.
 
 **I rang the sale. Why is the opportunity still open?** Ringing a sale never closes an opportunity. Press **Won** on it and pick the sale under **What did it become? (optional)**.
+
+**Why does a catalog wish say Not in stock now when we received that style?** A piece received through **Receiving** with **Add by item number** carries the style number only in its description, so it is not seen as the same item as the catalog wish. A piece added from the supplier catalog with Add to inventory is seen. Search the piece on **From our stock** and add the wish from it, or check the Inventory list yourself.
+
+**Can I change a wish?** No. A wish is never changed after it is saved. Remove it and add a new one.
+
+**Why can't I search the supplier catalog?** **From the supplier catalog** shows only for people with the permission 'Supplier catalog (connect, import, look up)' (managers by default), and only at a store with a supplier catalog connected. Without it, use **Type it** and put the style number in the words. If it says "This store has no supplier catalog to search.", the store's supplier connection was switched off.
+
+**What does "came in since it was added" mean?** It counts the pieces of the same item that can be sold today and were not in stock on the day the wish was added. A piece that was sold and came back on a return counts too. A piece that was only held for an order that day does not.
+
+**Why does the customer price on a catalog wish change?** The price then is the price for the customer on the day the wish was added. The supplier's price now is worked out again from the supplier's cost today and the store's markup, so it moves when the supplier's cost or the markup changes.
+
+**Will the customer be told when it comes in?** Not yet. The wish shows what is in stock and what came in, for the staff to see. A later update will add a follow-up for the salesperson when a wished piece comes in or its price drops.
+
+**Why is a sale missing from the Got it list?** The list has the customer's latest ten sales that were not voided, and open layaways. A voided sale or a cancelled layaway is not offered. Leave **No sale to link** if the sale is not there.
+
+**It says "This wish was already removed or marked as got. Reload the page." Why?** Someone removed it or marked it got just before you pressed. Nothing of yours was saved. Reload the page.

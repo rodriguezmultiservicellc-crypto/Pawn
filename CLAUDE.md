@@ -1821,9 +1821,13 @@ Never kill node processes by image name — always by PID.
 
 62. **The inventory list is one row per ITEM** (patches/0223; Eddy,
     2026-12-10: "not one per piece"). `inventory_items.same_item_key`
-    (generated: brand + model, else description, lowercased) is the ONE
-    definition of "the same item" — the grouping and "Qty available" both
-    use it. `inventory_list_groups()` (SECURITY INVOKER) applies the list's
+    (generated: brand + model, else description, lowercased) is computed by
+    `inventory_same_item_key(brand, model, description)` (patches/0248) —
+    that function is the ONE definition of "the same item" (the grouping,
+    "Qty available" and the Sales CRM wish list all use it); never write its
+    expression anywhere else. It keeps its default EXECUTE grant (an
+    exception to rule 53): every inventory writer, a clerk's own sign-in
+    included, computes the column. `inventory_list_groups()` (SECURITY INVOKER) applies the list's
     filters + search and returns each item's newest matching piece; the
     search words go to it as `inventoryWordSpecs` — the same `wordSpec` the
     per-piece PostgREST filter is built from: change one, the SQL follows.
@@ -2288,6 +2292,36 @@ Never kill node processes by image name — always by PID.
       (`cents`, `pipelineColumns`, `ownerTotals`) — the column total and the
       Sales team's two columns. No drag (Move to). No assistant lookup:
       the table has no policy (rule 67); the guide answers.
+    - **The wish list** (phase 5, patches/0248-0249):
+      `customer_wishlist_items` — never edited, never deleted: removed once
+      (`removed_by`) or got once (`fulfilled_by` + optional
+      `fulfilled_sale_id`: this store's AND this customer's, not deleted, not
+      voided — `voided_at` empty AND `status <> 'voided'`, because a cancelled
+      layaway's sale keeps `voided_at` empty (rule 47); `customer_wish_wrong_sale`
+      → `bad_link`). The guard stamps the moments. RLS on, NO policy.
+      `WISH_KINDS` (`src/lib/clienteling/wishlist.ts`) AND a CHECK — change
+      both. The DATABASE writes `item_key`, `stock_when_added` and (from
+      stock) `price_when_added` / `description` on insert — app code never
+      sends them, except a catalog wish's price: the customer price, worked
+      out on the SERVER with `customerPrice` (never from the browser). A
+      catalog wish's key uses the supplier-name rule of
+      `addCatalogItemToInventoryAction` (Quality Gold, else the vendor's name)
+      — change both. A typed wish (`note`) has no key and never matches.
+      `wishMatch` (tested) is THE rule for in stock now / came in / cheaper
+      (sellable = available, not reserved, not deleted; `stock_when_added`
+      includes reserved pieces) — the card and phase 6 call it, never a
+      second copy. Closing is a conditional update on still open
+      (`closeWish`; no row → `wish_closed`, never ok). Searching stock =
+      `inventorySearchFilters` with the person's own sign-in, any status but
+      deleted — never New sale's preload. Searching the catalog needs
+      `inventory.supplier_catalog` too, goes only through
+      `supplier_catalog_search`, and never answers a cost. The Got it picker
+      (`loadWishSaleChoices`, the person's own client) filters the same as
+      the guard. A merge moves wishes; a customer delete leaves them (phase 6
+      skips deleted customers). Links `ON DELETE SET NULL` (rule 44's buy
+      rollbacks) and the guard allows only that change. Known gap: a piece
+      received by item number (Receiving) has no brand / model, so a catalog
+      wish does not see it. No assistant lookup.
 
 ---
 

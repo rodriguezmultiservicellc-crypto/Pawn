@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-18-sales-crm-wish-list',
+    date: '2026-12-18',
+    en: {
+      title: 'Sales CRM: the wish list',
+      body: 'For stores with the Sales CRM: each customer\'s Sales CRM page now has a Wish list. Add a piece from your stock (even one that already sold), an item from the supplier catalog, or type what they would like, with the occasion. Each wish shows what you have in stock for it right now, how many came in since it was added, and the price then and now. When the customer gets it, press Got it (and pick the sale if you like); Remove takes it off. Everything shows on the customer\'s timeline.',
+    },
+    es: {
+      title: 'CRM de ventas: la lista de deseos',
+      body: 'Para las tiendas con el CRM de ventas: la página CRM de ventas de cada cliente ahora tiene una Lista de deseos. Agregue una pieza de su inventario (aunque ya se haya vendido), un artículo del catálogo de proveedor, o escriba lo que quisiera, con la ocasión. Cada deseo muestra lo que tiene en existencia para él ahora mismo, cuántas llegaron desde que se agregó, y el precio de entonces y el de ahora. Cuando el cliente lo consiga, presione Ya lo tiene (y elija la venta si quiere); Quitar lo saca de la lista. Todo aparece en el historial del cliente.',
+    },
+  },
+  {
     id: '2026-12-17-sales-crm-own-page',
     date: '2026-12-17',
     en: {

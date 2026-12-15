@@ -435,12 +435,14 @@ const ROUTES = [
     await button.first().click()
     await page.waitForURL(/\/sales-crm$/, { timeout: 20000 })
     await page.getByRole('heading', { name: T('Sales CRM'), level: 1 }).waitFor({ timeout: 15000 })
-    for (const title of ['Salesperson', 'Contact', 'Opportunities', 'Follow-ups', 'Important dates', 'What they like', 'Timeline']) {
+    for (const title of ['Salesperson', 'Contact', 'Opportunities', 'Follow-ups', 'Important dates', 'What they like', 'Wish list', 'Timeline']) {
       if (!(await page.getByRole('heading', { name: T(title) }).count())) fail(`section missing: ${title}`)
     }
     if (!(await page.getByRole('button', { name: T('Save preferences') }).count())) fail('no Save preferences button')
     // Sales CRM phase 4 (patches/0247): the Opportunities card. The form is NOT opened.
     if (!(await page.getByRole('button', { name: T('Add opportunity') }).count())) fail('no Add opportunity button')
+    // Sales CRM phase 5 (patches/0248): the Wish list card. The form is NOT opened.
+    if (!(await page.getByRole('button', { name: T('Add to wish list') }).count())) fail('no Add to wish list button')
     // Sales CRM phase 3 (patches/0245). Read-only: the log form is opened and
     // cancelled; the message form is NOT opened here and Send is never pressed.
     for (const name of ['Log a call or visit', 'Send text or email']) {
