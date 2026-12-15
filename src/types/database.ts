@@ -2825,6 +2825,95 @@ export type Database = {
           },
         ]
       }
+      customer_followups: {
+        Row: {
+          action: string
+          assigned_to: string | null
+          closed_at: string | null
+          closed_by: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          due_on: string
+          due_time: string | null
+          first_due_on: string
+          id: string
+          note: string | null
+          occasion_key: string | null
+          outcome: string | null
+          rule_key: string | null
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          assigned_to?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          due_on: string
+          due_time?: string | null
+          first_due_on: string
+          id?: string
+          note?: string | null
+          occasion_key?: string | null
+          outcome?: string | null
+          rule_key?: string | null
+          status?: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          action?: string
+          assigned_to?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          due_on?: string
+          due_time?: string | null
+          first_due_on?: string
+          id?: string
+          note?: string | null
+          occasion_key?: string | null
+          outcome?: string | null
+          rule_key?: string | null
+          status?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_followups_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_followups_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_followups_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_merges: {
         Row: {
           fk_move_counts: NonNullable<Json>
@@ -13250,6 +13339,17 @@ export type Database = {
       customer_merge_repoint: {
         Args: { p_new: string; p_old: string }
         Returns: boolean
+      }
+      customer_salesperson_bulk: {
+        Args: {
+          p_by: string
+          p_from: string
+          p_limit?: number
+          p_reason: string
+          p_tenant: string
+          p_to: string
+        }
+        Returns: number
       }
       customer_salesperson_set: {
         Args: {
