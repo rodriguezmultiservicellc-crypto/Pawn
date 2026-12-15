@@ -1,21 +1,22 @@
 'use server'
 
-import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
-import { z } from 'zod'
-import { getCtx } from '@/lib/supabase/ctx'
-import { requirePermission } from '@/lib/supabase/guards'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
-import { clientelingOn, loadStaffOptions } from '@/lib/clienteling/server'
 import { shopToday } from '@/lib/clienteling/followups-server'
 import {
   cleanFollowup,
-  followupRefusal,
   mayAssignFollowupTo,
   snoozeDate,
   type FollowupError,
 } from '@/lib/clienteling/followups'
+import {
+  actableFollowup as actable,
+  clientelingScope as scope,
+  closeOpenFollowup,
+  isUuid as uuid,
+  lostTo,
+  staffIds,
+} from '@/lib/clienteling/followup-writes'
 
 /**
  * Follow-ups of the Sales CRM (patches/0243; CLAUDE.md rule 68). Every
@@ -46,79 +47,11 @@ export type FollowupActionError =
   | 'failed'
 type Result<E extends string = never> = { ok: true } | { ok: false; error: FollowupActionError | E }
 
-const uuid = (v: unknown): v is string => typeof v === 'string' && z.uuid().safeParse(v).success
-
-async function scope() {
-  const ctx = await getCtx()
-  if (!ctx) redirect('/login')
-  if (!ctx.tenantId) redirect('/no-tenant')
-  const tenantId = ctx.tenantId
-  const { userId, permissions } = await requirePermission(tenantId, 'clienteling.use')
-  if (!(await clientelingOn(tenantId))) return { ok: false as const, error: 'off' as const }
-  return { ok: true as const, tenantId, userId, admin: createAdminClient(), canManage: permissions.has('clienteling.manage') }
-}
-
-/** The people who can hold a follow-up at this store. A failed read throws (the action answers 'failed'). */
-async function staffIds(tenantId: string): Promise<Set<string>> {
-  return new Set((await loadStaffOptions(tenantId)).map((s) => s.id))
-}
-
 function refresh(customerId: string) {
   revalidatePath('/clienteling')
   revalidatePath('/clienteling/team')
   revalidatePath('/dashboard')
   revalidatePath(`/customers/${customerId}`)
-}
-
-/**
- * An OPEN follow-up of this store, still whose the page showed
- * (`expectedAssignedTo`), that the person may act on — or why not.
- */
-async function actable(
-  s: { tenantId: string; userId: string; canManage: boolean; admin: ReturnType<typeof createAdminClient> },
-  followupId: string,
-  expectedAssignedTo: string | null,
-) {
-  if (!uuid(followupId)) return { ok: false as const, error: 'not_found' as const }
-  if (expectedAssignedTo !== null && !uuid(expectedAssignedTo)) return { ok: false as const, error: 'failed' as const }
-  const { data: f, error } = await s.admin
-    .from('customer_followups')
-    .select('id, customer_id, assigned_to, status, due_on')
-    .eq('id', followupId)
-    .eq('tenant_id', s.tenantId)
-    .maybeSingle()
-  if (error) return { ok: false as const, error: 'failed' as const }
-  if (!f) return { ok: false as const, error: 'not_found' as const }
-  let activeStaff: Set<string>
-  try {
-    activeStaff = await staffIds(s.tenantId)
-  } catch {
-    return { ok: false as const, error: 'failed' as const }
-  }
-  const refused = followupRefusal({
-    status: f.status,
-    assignedTo: f.assigned_to,
-    expectedAssignedTo,
-    userId: s.userId,
-    canManage: s.canManage,
-    activeStaff,
-  })
-  if (refused) return { ok: false as const, error: refused }
-  return { ok: true as const, f, activeStaff }
-}
-
-/**
- * A conditional update changed no row: somebody else got there first. Says
- * which — it was finished ('closed') or it changed hands ('taken').
- */
-async function lostTo(s: { tenantId: string; admin: ReturnType<typeof createAdminClient> }, followupId: string): Promise<'closed' | 'taken'> {
-  const { data } = await s.admin
-    .from('customer_followups')
-    .select('status')
-    .eq('id', followupId)
-    .eq('tenant_id', s.tenantId)
-    .maybeSingle()
-  return data && data.status === 'open' ? 'taken' : 'closed'
 }
 
 export async function addFollowupAction(input: {
@@ -202,27 +135,8 @@ export async function closeFollowupAction(input: {
   const a = await actable(s, input.followupId, input.expectedAssignedTo)
   if (!a.ok) return a
 
-  let q = s.admin
-    .from('customer_followups')
-    .update({ status: input.status, closed_at: new Date().toISOString(), closed_by: s.userId, outcome: outcome || null })
-    .eq('id', a.f.id)
-    .eq('tenant_id', s.tenantId)
-    .eq('status', 'open')
-  q = a.f.assigned_to === null ? q.is('assigned_to', null) : q.eq('assigned_to', a.f.assigned_to)
-  const { data, error } = await q.select('id')
-  if (error) {
-    console.error('[clienteling] close follow-up', error.message)
-    return { ok: false, error: 'failed' }
-  }
-  if (!data || data.length === 0) return { ok: false, error: await lostTo(s, a.f.id) }
-  await logAudit({
-    tenantId: s.tenantId,
-    userId: s.userId,
-    action: 'update',
-    tableName: 'customer_followups',
-    recordId: a.f.id,
-    changes: { status: input.status, outcome: outcome || null },
-  })
+  const closed = await closeOpenFollowup(s, a.f, input.status, outcome || null)
+  if (!closed.ok) return closed
   refresh(a.f.customer_id)
   return { ok: true }
 }
