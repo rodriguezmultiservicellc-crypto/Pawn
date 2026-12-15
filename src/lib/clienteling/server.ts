@@ -26,7 +26,8 @@ export async function clientelingOn(tenantId: string): Promise<boolean> {
 
 export type StaffOption = { id: string; name: string }
 
-async function namesOf(ids: ReadonlyArray<string>): Promise<Map<string, string>> {
+/** Display names by user id (profiles): full name, else username, else email. */
+export async function namesOf(ids: ReadonlyArray<string>): Promise<Map<string, string>> {
   const out = new Map<string, string>()
   if (ids.length === 0) return out
   const { data } = await createAdminClient().from('profiles').select('id, full_name, username, email').in('id', [...ids])
