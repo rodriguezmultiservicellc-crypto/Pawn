@@ -30,8 +30,9 @@ import {
  * Tables staff read through RLS (sales, returns, layaways, repair tickets,
  * custom quotes, loans, appraisals, message_log) are read with the PERSON's
  * own client, so the timeline never shows what their sign-in could not see.
- * customer_touches, customer_followups, customer_salesperson_events and
- * record_notes have RLS on and NO policy: they are read with the service
+ * customer_touches, customer_followups, customer_opportunity_events (with
+ * its customer_opportunities), customer_salesperson_events and record_notes
+ * have RLS on and NO policy: they are read with the service
  * role — so call this ONLY after the caller checked 'clienteling.use', that
  * the store has the CRM on, and that the customer is this store's.
  */
@@ -417,6 +418,28 @@ export async function loadCustomerTimeline(a: {
           detail: { title: r.title },
         }),
       ),
+    )
+  }
+  {
+    // An opportunity's stage moves (patches/0247), written only by the database.
+    // The title, value and lost reason are the opportunity's as they stand now.
+    let q = admin
+      .from('customer_opportunity_events')
+      .select('id, from_stage, to_stage, by_user, created_at, customer_opportunities(title, estimated_value, lost_reason)')
+      .eq('tenant_id', t)
+      .eq('customer_id', c)
+    if (before) q = q.lte('created_at', before)
+    jobs.push(
+      read('opportunity', q.order('created_at', desc).order('id', desc).limit(L), (r) => {
+        const o = Array.isArray(r.customer_opportunities) ? r.customer_opportunities[0] : r.customer_opportunities
+        const what = r.from_stage === null ? 'opened' : r.to_stage === 'won' ? 'won' : r.to_stage === 'lost' ? 'lost' : 'moved'
+        return event('opportunity', r.id, what, r.created_at, {
+          text: o?.title ?? null,
+          amount: what === 'opened' || what === 'won' ? num(o?.estimated_value) : null,
+          by: r.by_user,
+          detail: { from: r.from_stage, to: r.to_stage, reason: what === 'lost' ? o?.lost_reason ?? null : null },
+        })
+      }),
     )
   }
   {

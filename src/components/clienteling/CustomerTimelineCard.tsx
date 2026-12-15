@@ -7,6 +7,7 @@ import { useI18n } from '@/lib/i18n/context'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import { formatMoney, shortDateTime } from '@/lib/format/money'
 import { OUTCOME_CUSTOMER_DELETED } from '@/lib/clienteling/followups'
+import { OPP_LOST_CUSTOMER_DELETED } from '@/lib/clienteling/opportunities'
 import { TIMELINE_CHANGED, type TimelineCursor, type TimelineSource } from '@/lib/clienteling/timeline'
 import type { TimelineRow } from '@/lib/clienteling/timeline-server'
 import { loadTimelineAction, removeTouchAction } from '@/app/(staff)/clienteling/contact-actions'
@@ -152,6 +153,17 @@ export function CustomerTimelineCard({ customerId }: { customerId: string }) {
       else if (e.detail.outcome === 'unknown') add(c.contact.outcomes.unknown, 'warn')
       // A sent text / email says how its delivery stands; a call or visit, how it went.
       else add(status ?? (c.contact.outcomes as Record<string, string>)[e.detail.outcome ?? ''], undelivered ? 'bad' : 'plain')
+    } else if (e.source === 'opportunity') {
+      const stages = c.opportunities.stages as Record<string, string>
+      if (e.what === 'moved') {
+        const from = stages[e.detail.from ?? '']
+        const to = stages[e.detail.to ?? '']
+        // A stage this screen has no word for prints nothing — never its code.
+        if (from && to) add(tl.stageMove.replace('{from}', from).replace('{to}', to))
+      } else if (e.what === 'lost' && e.detail.reason) {
+        const reason = e.detail.reason === OPP_LOST_CUSTOMER_DELETED ? c.opportunities.lostCustomerDeleted : e.detail.reason
+        add(c.opportunities.lostBecause.replace('{reason}', reason))
+      }
     }
     return out
   }

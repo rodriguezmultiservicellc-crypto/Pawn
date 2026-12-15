@@ -21,6 +21,7 @@ export const TIMELINE_SOURCES = [
   'message',
   'touch',
   'followup',
+  'opportunity',
   'assignment',
   'note',
 ] as const
