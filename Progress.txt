@@ -69,7 +69,8 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 ────────────────────────────────────────────────────────────────────────────────
 
   Last session:   Session 109 (2026-12-14 19:20; continued 2026-12-15),
-                  items 963-977.
+                  items 963-978. SAVED MID-BUILD (Sales CRM phase 3): read
+                  item 978 and PENDING IMMEDIATE before anything else.
   Context budget: high at save time (start fresh).
   Last worked on: New sale - a line's price is typed in the cart and the
     difference is booked as that line's discount; "Item discounts" in the
@@ -97,21 +98,37 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     (/clienteling/team), the "Sales CRM" group in the side menu, a line on
     the dashboard. No new permission (clienteling.use / .manage). It is
     live at Eddy's Jewelers (the switch is on there).
-    THE PHASE 3 PLAN IS WRITTEN, NOT BUILT (item 977;
-    docs/superpowers/plans/2026-12-15-sales-crm-phase-3.md, 11 tasks,
-    patches 0244 + 0245 NOT applied): the customer's timeline, Log a call
-    or visit, Send text or email (typed, through dispatchMessage, kind
-    clienteling_message), ready-made messages at /settings/clienteling.
-    Eddy did not answer the consent question, so the plan takes the
-    careful answer: a sales message needs "Opted in to marketing"; a text
-    also the yes to texts; an email carries the unsubscribe link.
-    NEXT: Eddy tries phase 2 (PENDING IMMEDIATE); on his "go", build
-    phase 3 the same way as 1 and 2 (a subagent per task, an independent
-    code review at the end).
+    PHASE 3 IS BEING BUILT - NOT FINISHED, NOT PUSHED (item 978; Eddy:
+    "continue"; plan docs/superpowers/plans/2026-12-15-sales-crm-phase-3.md,
+    11 tasks; patches 0244 + 0245 ARE APPLIED to the live database): the
+    customer's timeline, Log a call or visit, Send text or email (typed,
+    through dispatchMessage, kind clienteling_message), ready-made
+    messages at /settings/clienteling. Eddy did not answer the consent
+    question, so the careful answer is built: a sales message needs
+    "Opted in to marketing"; a text also the yes to texts; an email
+    carries the unsubscribe link (one function, messageBlock()).
+    COMMITTED LOCALLY, in order (d6133f1 .. 7393cf7): tasks 1-8, 10 and
+    the documents of task 11 (guide, npm run kb, What's new, rule 68).
+    NOT YET: task 9 (the Timeline card - an agent was writing it at save
+    time), the read-only browser checks, the independent code review, the
+    push. origin/main is
+    still at 26a43e8 (the plan): nothing of phase 3 is deployed, so the
+    live shop has the two new tables but no screen that uses them.
+    NEXT: finish item 978's list (PENDING IMMEDIATE), then push.
 
   ACTIVE FILE(S) (109):
     - docs/superpowers/plans/2026-12-15-sales-crm-phase-3.md (the phase 3
-      plan: written, not built)
+      plan: being built, item 978)
+    - patches/0244-clienteling-message-kind.sql, 0245-clienteling-phase-3.sql
+      (APPLIED)
+    - src/lib/clienteling/touches.ts, messages.ts, timeline.ts (+ tests),
+      followup-writes.ts, contact-server.ts, timeline-server.ts
+    - src/app/(staff)/clienteling/contact-actions.ts
+    - src/components/clienteling/CustomerContactCard.tsx, LogTouchForm.tsx,
+      SendMessageForm.tsx (CustomerTimelineCard.tsx: task 9, not written
+      at save time)
+    - src/app/(staff)/settings/clienteling/ (page, content, actions)
+    - src/lib/comms/dispatch.ts (the `typed` argument)
     - src/lib/pos/price-edit.ts (+ .test.ts): priceEdit, chargedPrice,
       itemDiscountTotal, withQuantity
     - src/components/pos/Cart.tsx, src/lib/pos/quick-sale.ts (+ .test.ts)
@@ -1888,11 +1905,95 @@ sessions are there.)
        tests were run in a throwaway folder (passed; tsc strict and eslint
        clean) and the folder was deleted. Nothing else of the plan was run.
 
+  978. SALES CRM PHASE 3 BUILD - IN PROGRESS AT SAVE TIME (Eddy: "whats
+       next? continue"; then /progress mid-build). A subagent per task, as
+       phases 1 and 2. NOTHING IS PUSHED: origin/main is at 26a43e8.
+       DONE AND COMMITTED LOCALLY:
+       - Task 1 (d6133f1): patches/0244 (message_kind value
+         clienteling_message) and 0245 (customer_touches + guard,
+         clienteling_snippets + guard, clienteling_follow_merge moves
+         touches) APPLIED TO THE LIVE DATABASE after both dry runs gave the
+         plan's lines with every flag t (nothing changed in the SQL);
+         npm run db:types; clienteling_message in comms.kindLabels /
+         kindDescriptions. Both tables: RLS on, NO policy, 0 rows.
+       - Task 2 (810ab59): src/lib/clienteling/touches.ts, messages.ts,
+         timeline.ts + tests (39 new tests; the folder has 80).
+       - Task 3 (053f086, f1c3501): the words EN + ES. Spanish follows the
+         app's own words where the plan differed (boleto, tasacion,
+         Ajustes, "Cotizaciones personalizadas", Historial). Three English
+         messages fixed to name the real places: "Preferences & notes tab",
+         "Agreed to texts".
+       - Task 4 (ad5a02a): dispatchMessage takes `typed` only for kind
+         clienteling_message (refused for any other kind; that kind is
+         refused without it). None of the 13 existing callers passes it.
+       - Task 5 (afaecda): src/lib/clienteling/followup-writes.ts
+         (clientelingScope, staffIds, actableFollowup, lostTo,
+         closeOpenFollowup, isUuid) - a pure move out of
+         clienteling/actions.ts; /clienteling in STAFF_PATH_PREFIXES.
+       - Task 6 (5760ad7): mergedCustomerIds exported from server.ts;
+         contact-server.ts (loadMessageParty, loadSnippets,
+         loadContactFacts); timeline-server.ts (loadCustomerTimeline).
+         Every table / column checked against database.ts: no query changed.
+       - Task 7 (f1e2188): src/app/(staff)/clienteling/contact-actions.ts
+         (logTouchAction, removeTouchAction, sendClientMessageAction,
+         loadTimelineAction). An email is refused without a subject (rules
+         module AND the action). A sent message always answers ok, with
+         followup 'still_open' when the follow-up could not be closed.
+       - Task 10 (6cbf6dd): /settings/clienteling (both Sales CRM keys +
+         the switch), its Settings card (SETTINGS_CARDS, Handshake icon),
+         a link from the Sales team page.
+       - Task 8 (df6cc8d): CustomerContactCard, LogTouchForm,
+         SendMessageForm; Log / Message links on a follow-up row
+         (?tab=crm&do=log|message&followup=<id>&channel=sms|email, checked
+         on the server); a throw inside the send answers 'send_unknown'
+         ("may have gone out: check the timeline before you send again");
+         a blocked channel asked for in the address starts with NOTHING
+         chosen (never a silent switch to the other channel).
+       - Task 11, documents only (7393cf7): docs/user-guides/sales-crm.md
+         (log a call or visit, send a text or email, why Text / Email is
+         greyed out, the timeline, ready-made messages; the "nothing is
+         sent from a follow-up" sentences removed), a line each in
+         customers.md, messages-and-text-consent.md and
+         settings-store-setup.md, npm run kb (routes now have
+         /settings/clienteling), What's new
+         2026-12-16-sales-crm-timeline-messages (EN + ES), CLAUDE.md rule 68
+         phase 3 bullets. The assistant has NO lookup for these records
+         (it answers from the guide).
+       RUNNING AT SAVE TIME (may or may not have committed - check git log):
+       - Task 9: src/components/clienteling/CustomerTimelineCard.tsx + the
+         `timeline` prop on CustomerCrmPanel (before {notes}).
+       STILL TO DO, in order:
+       1. The guide's "The timeline" section was written BEFORE the card
+          existed: read it against CustomerTimelineCard.tsx once task 9
+          lands (30 lines then Show older; Open on a record line; Remove
+          asks Remove it / Keep it; where the card sits) and run
+          npm run kb again if the guide changes.
+       2. Read-only browser checks (scripts/smoke-browser.mjs: add
+          'sales crm settings', extend 'customer sales crm tab'). NEVER
+          press Send / Save / Remove: local dev writes to the live shop.
+       3. Independent code review of d6133f1..HEAD, fix what it finds.
+       4. Known small things to settle in that pass: on
+          /settings/clienteling a 'not_allowed' answer shows the customer
+          wording ("belongs to another salesperson"); "Start with four
+          examples" is count-then-insert (two requests at the same instant
+          could add them twice - the button is disabled while working).
+       5. npm run typecheck, npx vitest run, eslint - then
+          git push origin HEAD HEAD:main, and the report to Eddy (names the
+          guide, the permissions, what he tries; no assistant lookup for
+          the new records).
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
+    SALES CRM PHASE 3 - FINISH THE BUILD (item 978, saved mid-build). Run
+    `git log --oneline 26a43e8..HEAD` and `git status --short` first: see
+    whether task 9 (CustomerTimelineCard.tsx) landed; if not, finish it
+    from the plan (lines 3670-3910; discard a half-written uncommitted
+    card only after reading it), then item 978's "STILL TO DO" list 1-5
+    and push. Never press Send in a
+    browser - it would reach a real customer.
     SALES CRM PHASE 2 - Eddy tries follow-ups at his store: side menu
     Sales CRM > My day (empty: "Nothing due"); a customer > Sales CRM tab >
     Add follow-up (Call, today, for Me) - it shows on the tab, on My day
@@ -1903,12 +2004,9 @@ PENDING — NEXT UP
     reads for the new salesperson); as a manager Sales CRM > Sales team >
     Reassign everything (must choose a person first); as a clerk there is
     no Sales team link.
-    SALES CRM PHASE 3 - the plan is written (item 977), NOT built. On
-    Eddy's "go": build docs/superpowers/plans/2026-12-15-sales-crm-phase-3.md
-    (subagent per task; apply 0244 then 0245 after their dry runs; never
-    press Send in a browser - it would reach a real customer). Eddy may
-    still change the consent rule the plan chose (a sales message needs
-    "Opted in to marketing"; a text also the yes to texts).
+    Eddy may still change the consent rule phase 3 built (a sales message
+    needs "Opted in to marketing"; a text also the yes to texts): one
+    function, messageBlock() in src/lib/clienteling/messages.ts.
     SALES CRM PHASE 1 - Eddy tries the customer's Sales CRM tab at his store (it
     is ON): Make this my customer; Hand over to an employee with a reason;
     History; add an Anniversary and an "Other" date, remove one; fill What
