@@ -7,6 +7,8 @@ import { ArrowLeft, ChatCircleText } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { SNIPPET_TITLE_MAX, SNIPPET_VARIABLES, TEXT_MAX } from '@/lib/clienteling/messages'
 import type { Snippet } from '@/lib/clienteling/contact-server'
+import type { RulesView } from '@/lib/clienteling/auto-followups'
+import { AutoFollowupRules } from './rules-section'
 import { addExampleSnippetsAction, removeSnippetAction, saveSnippetAction } from './actions'
 
 const input =
@@ -25,9 +27,12 @@ type Busy = 'save' | 'remove' | 'examples'
 
 export default function ClientelingSettingsContent({
   snippets,
+  rules,
   backTo,
 }: {
   snippets: Snippet[]
+  /** The automatic follow-ups; null = they could not be read. */
+  rules: RulesView | null
   /** Where the person came from: the Settings page, or (no settings key) the Sales team page. */
   backTo: 'settings' | 'team'
 }) {
@@ -86,6 +91,8 @@ export default function ClientelingSettingsContent({
       </div>
 
       {error?.at === 'list' ? alert(error.text) : null}
+
+      <AutoFollowupRules view={rules} />
 
       <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-navy">

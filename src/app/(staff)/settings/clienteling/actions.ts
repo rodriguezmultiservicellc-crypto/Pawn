@@ -4,9 +4,11 @@ import { revalidatePath } from 'next/cache'
 import { logAudit } from '@/lib/audit'
 import { clientelingScope, isUuid } from '@/lib/clienteling/followup-writes'
 import { EXAMPLE_SNIPPETS, cleanSnippet, type SnippetError } from '@/lib/clienteling/messages'
+import { RULE_KEYS, cleanRuleSettings, type RuleInput, type RuleSettingsError } from '@/lib/clienteling/auto-followups'
 
 /**
- * Settings → Sales CRM: the store's ready-made messages (patches/0245;
+ * Settings → Sales CRM: the store's automatic follow-ups (patches/0251) and
+ * ready-made messages (patches/0245;
  * CLAUDE.md rule 68). Both 'clienteling.use' and 'clienteling.manage', and
  * the store's switch. clienteling_snippets has RLS on and NO policy: written
  * with the service role only after `manageScope` answered ok, every statement
@@ -142,6 +144,42 @@ export async function addExampleSnippetsAction(): Promise<Result> {
     tableName: 'clienteling_snippets',
     recordId: s.tenantId,
     changes: { examples: EXAMPLE_SNIPPETS.map((x) => x.title) },
+  })
+  refresh()
+  return { ok: true }
+}
+
+/**
+ * The automatic follow-ups (patches/0251): every rule's On, days and (the
+ * thank-you's) minimum, all seven at once. Checked again here with
+ * cleanRuleSettings — the same rule the screen uses. clienteling_rules has
+ * RLS on and NO policy: written with the service role after manageScope.
+ */
+export async function saveFollowupRulesAction(input: ReadonlyArray<RuleInput>): Promise<Result<RuleSettingsError>> {
+  const s = await manageScope()
+  if (!s.ok) return s
+  // All seven, each once (cleanRuleSettings refuses a repeat or an unknown key).
+  if (!Array.isArray(input) || input.length !== RULE_KEYS.length) return { ok: false, error: 'bad_rule' }
+  const clean = cleanRuleSettings(input)
+  if (!clean.ok) return { ok: false, error: clean.error }
+  const now = new Date().toISOString()
+  const { error } = await s.admin
+    .from('clienteling_rules')
+    .upsert(
+      clean.value.map((r) => ({ tenant_id: s.tenantId, ...r, updated_by: s.userId, updated_at: now })),
+      { onConflict: 'tenant_id,rule_key' },
+    )
+  if (error) {
+    console.error('[clienteling] automatic follow-ups not saved', error.message)
+    return { ok: false, error: 'failed' }
+  }
+  await logAudit({
+    tenantId: s.tenantId,
+    userId: s.userId,
+    action: 'update',
+    tableName: 'clienteling_rules',
+    recordId: s.tenantId,
+    changes: { rules: clean.value },
   })
   refresh()
   return { ok: true }
