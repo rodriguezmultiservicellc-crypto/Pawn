@@ -44,11 +44,13 @@ export type FollowupActionError =
   | 'bad_snooze'
   | 'outcome_too_long'
   | 'same_person'
+  | 'bad_opportunity'
   | 'failed'
 type Result<E extends string = never> = { ok: true } | { ok: false; error: FollowupActionError | E }
 
 function refresh(customerId: string) {
   revalidatePath('/clienteling')
+  revalidatePath('/clienteling/pipeline')
   revalidatePath('/clienteling/team')
   revalidatePath('/dashboard')
   revalidatePath(`/customers/${customerId}`)
@@ -62,6 +64,8 @@ export async function addFollowupAction(input: {
   due_on: string
   due_time: string
   assignTo: string | null
+  /** The open opportunity of this customer the follow-up is about (set once, never changed). */
+  opportunityId?: string | null
 }): Promise<Result<FollowupError>> {
   const s = await scope()
   if (!s.ok) return s
@@ -91,6 +95,22 @@ export async function addFollowupAction(input: {
     }
   }
 
+  const opportunityId = input.opportunityId ?? null
+  if (opportunityId !== null) {
+    if (!uuid(opportunityId)) return { ok: false, error: 'bad_opportunity' }
+    // An OPEN opportunity of THIS customer (the database checks it again).
+    const { data: opp, error: oErr } = await s.admin
+      .from('customer_opportunities')
+      .select('id')
+      .eq('id', opportunityId)
+      .eq('tenant_id', s.tenantId)
+      .eq('customer_id', customer.id)
+      .is('closed_at', null)
+      .maybeSingle()
+    if (oErr) return { ok: false, error: 'failed' }
+    if (!opp) return { ok: false, error: 'bad_opportunity' }
+  }
+
   const { data, error } = await s.admin
     .from('customer_followups')
     .insert({
@@ -100,10 +120,12 @@ export async function addFollowupAction(input: {
       first_due_on: clean.value.due_on,
       assigned_to: to,
       created_by: s.userId,
+      opportunity_id: opportunityId,
     })
     .select('id')
     .single()
   if (error || !data) {
+    if (error?.message.includes('customer_followup_wrong_opportunity')) return { ok: false, error: 'bad_opportunity' }
     console.error('[clienteling] add follow-up', error?.message)
     return { ok: false, error: 'failed' }
   }
@@ -113,7 +135,7 @@ export async function addFollowupAction(input: {
     action: 'create',
     tableName: 'customer_followups',
     recordId: data.id,
-    changes: { customer_id: customer.id, ...clean.value, assigned_to: to },
+    changes: { customer_id: customer.id, ...clean.value, assigned_to: to, opportunity_id: opportunityId },
   })
   refresh(customer.id)
   return { ok: true }
