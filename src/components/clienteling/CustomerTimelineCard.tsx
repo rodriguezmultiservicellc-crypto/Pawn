@@ -165,6 +165,9 @@ export function CustomerTimelineCard({ customerId }: { customerId: string }) {
         const reason = e.detail.reason === OPP_LOST_CUSTOMER_DELETED ? c.opportunities.lostCustomerDeleted : e.detail.reason
         add(c.opportunities.lostBecause.replace('{reason}', reason))
       }
+    } else if (e.source === 'wishlist') {
+      // The occasion is words a person typed: shown as they are.
+      add(e.detail.occasion ?? undefined)
     }
     return out
   }

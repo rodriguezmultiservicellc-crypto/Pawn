@@ -31,8 +31,8 @@ import {
  * custom quotes, loans, appraisals, message_log) are read with the PERSON's
  * own client, so the timeline never shows what their sign-in could not see.
  * customer_touches, customer_followups, customer_opportunity_events (with
- * its customer_opportunities), customer_salesperson_events and record_notes
- * have RLS on and NO policy: they are read with the service
+ * its customer_opportunities), customer_wishlist_items,
+ * customer_salesperson_events and record_notes have RLS on and NO policy: they are read with the service
  * role — so call this ONLY after the caller checked 'clienteling.use', that
  * the store has the CRM on, and that the customer is this store's.
  */
@@ -438,6 +438,53 @@ export async function loadCustomerTimeline(a: {
           amount: what === 'opened' || what === 'won' ? num(o?.estimated_value) : null,
           by: r.by_user,
           detail: { from: r.from_stage, to: r.to_stage, reason: what === 'lost' ? o?.lost_reason ?? null : null },
+        })
+      }),
+    )
+  }
+  {
+    // The wish list (patches/0248): added, removed, got it. Each moment is its own query.
+    const wishes = () => admin.from('customer_wishlist_items')
+    let added = wishes()
+      .select('id, description, occasion, price_when_added, added_by, created_at')
+      .eq('tenant_id', t)
+      .eq('customer_id', c)
+    if (before) added = added.lte('created_at', before)
+    jobs.push(
+      read('wishlist', added.order('created_at', desc).order('id', desc).limit(L), (r) =>
+        event('wishlist', r.id, 'added', r.created_at, {
+          text: r.description,
+          amount: num(r.price_when_added),
+          by: r.added_by,
+          detail: { occasion: r.occasion },
+        }),
+      ),
+    )
+    let removed = wishes()
+      .select('id, description, removed_by, removed_at')
+      .eq('tenant_id', t)
+      .eq('customer_id', c)
+      .not('removed_at', 'is', null)
+    if (before) removed = removed.lte('removed_at', before)
+    jobs.push(
+      read('wishlist', removed.order('removed_at', desc).order('id', desc).limit(L), (r) =>
+        event('wishlist', r.id, 'removed', r.removed_at, { text: r.description, by: r.removed_by }),
+      ),
+    )
+    let got = wishes()
+      .select('id, description, fulfilled_by, fulfilled_at, fulfilled_sale_id, sales(sale_number)')
+      .eq('tenant_id', t)
+      .eq('customer_id', c)
+      .not('fulfilled_at', 'is', null)
+    if (before) got = got.lte('fulfilled_at', before)
+    jobs.push(
+      read('wishlist', got.order('fulfilled_at', desc).order('id', desc).limit(L), (r) => {
+        const s = Array.isArray(r.sales) ? r.sales[0] : r.sales
+        return event('wishlist', r.id, 'fulfilled', r.fulfilled_at, {
+          text: r.description,
+          by: r.fulfilled_by,
+          ref: s?.sale_number ?? null,
+          href: r.fulfilled_sale_id ? `/pos/sales/${r.fulfilled_sale_id}` : null,
         })
       }),
     )
