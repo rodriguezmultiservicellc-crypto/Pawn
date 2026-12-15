@@ -69,7 +69,7 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 ────────────────────────────────────────────────────────────────────────────────
 
   Last session:   Session 109 (2026-12-14 19:20; continued 2026-12-15),
-                  items 963-976.
+                  items 963-977.
   Context budget: high at save time (start fresh).
   Last worked on: New sale - a line's price is typed in the cart and the
     difference is booked as that line's discount; "Item discounts" in the
@@ -96,12 +96,22 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     My day (/clienteling), the Sales team page with Reassign everything
     (/clienteling/team), the "Sales CRM" group in the side menu, a line on
     the dashboard. No new permission (clienteling.use / .manage). It is
-    live at Eddy's Jewelers (the switch is on there). NEXT: Eddy tries it
-    (PENDING IMMEDIATE), then the PHASE 3 plan (the timeline, logging a
-    call or visit, sending a text or email) - the spec's first open
-    question (consent for sales texts) must be answered before phase 3.
+    live at Eddy's Jewelers (the switch is on there).
+    THE PHASE 3 PLAN IS WRITTEN, NOT BUILT (item 977;
+    docs/superpowers/plans/2026-12-15-sales-crm-phase-3.md, 11 tasks,
+    patches 0244 + 0245 NOT applied): the customer's timeline, Log a call
+    or visit, Send text or email (typed, through dispatchMessage, kind
+    clienteling_message), ready-made messages at /settings/clienteling.
+    Eddy did not answer the consent question, so the plan takes the
+    careful answer: a sales message needs "Opted in to marketing"; a text
+    also the yes to texts; an email carries the unsubscribe link.
+    NEXT: Eddy tries phase 2 (PENDING IMMEDIATE); on his "go", build
+    phase 3 the same way as 1 and 2 (a subagent per task, an independent
+    code review at the end).
 
   ACTIVE FILE(S) (109):
+    - docs/superpowers/plans/2026-12-15-sales-crm-phase-3.md (the phase 3
+      plan: written, not built)
     - src/lib/pos/price-edit.ts (+ .test.ts): priceEdit, chargedPrice,
       itemDiscountTotal, withQuantity
     - src/components/pos/Cart.tsx, src/lib/pos/quick-sale.ts (+ .test.ts)
@@ -1847,6 +1857,37 @@ sessions are there.)
        phase 6's automatic follow-ups); an open follow-up cannot be edited
        (only its day and its person); My day shows 7 days ahead.
 
+  977. SALES CRM PHASE 3 PLAN (written, NOT built; no code, no migration).
+       Eddy: "go write the phase 3 plan" (the consent question was not
+       answered). Plan: docs/superpowers/plans/2026-12-15-sales-crm-phase-3.md,
+       11 tasks: (1) patches 0244 (message kind clienteling_message) + 0245
+       (customer_touches, clienteling_snippets, the merge trigger moves
+       touches), with two dry runs; (2) pure rules + tests - touches.ts,
+       messages.ts, timeline.ts; (3) words EN + ES; (4) dispatchMessage
+       takes `typed` for that one kind; (5) the follow-up checks move to
+       src/lib/clienteling/followup-writes.ts so "mark the follow-up done"
+       is one piece of code, and /clienteling joins the proxy's staff paths
+       (a phase 2 gap: the folder was never listed in src/proxy.ts); (6)
+       server reads - contact-server.ts, timeline-server.ts; (7) actions -
+       contact-actions.ts; (8) the Contact card + Log / Message on a
+       follow-up row; (9) the Timeline card; (10) Settings > Sales CRM
+       (ready-made messages) + its card; (11) guide, What's new, rule 68,
+       browser checks.
+       Decisions made while planning (all in the plan's "Decisions"):
+       a Sales CRM message is a MARKETING message - needs
+       customers.marketing_opt_in, a text also text_consent = 'yes', an
+       email carries the existing unsubscribe link; one function,
+       messageBlock(), to change if Eddy / counsel say otherwise. The
+       person picks Text or Email (no silent switch). The timeline copies
+       nothing (one query per kind of event, merged and cut by the pure
+       mergeTimeline) and loads when the tab is first seen. A salesperson
+       change is read from customer_salesperson_events, not copied into
+       touches. tenant_copy_setup learns the ready-made messages in phase 6.
+       No new permission.
+       Checked while writing: the plan's three pure modules and their 39
+       tests were run in a throwaway folder (passed; tsc strict and eslint
+       clean) and the folder was deleted. Nothing else of the plan was run.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
@@ -1861,8 +1902,13 @@ PENDING — NEXT UP
     it"; Hand over a customer with an open follow-up of yours (it now
     reads for the new salesperson); as a manager Sales CRM > Sales team >
     Reassign everything (must choose a person first); as a clerk there is
-    no Sales team link. Then write the PHASE 3 plan (answer the spec's
-    question 1, consent for sales texts, first).
+    no Sales team link.
+    SALES CRM PHASE 3 - the plan is written (item 977), NOT built. On
+    Eddy's "go": build docs/superpowers/plans/2026-12-15-sales-crm-phase-3.md
+    (subagent per task; apply 0244 then 0245 after their dry runs; never
+    press Send in a browser - it would reach a real customer). Eddy may
+    still change the consent rule the plan chose (a sales message needs
+    "Opted in to marketing"; a text also the yes to texts).
     SALES CRM PHASE 1 - Eddy tries the customer's Sales CRM tab at his store (it
     is ON): Make this my customer; Hand over to an employee with a reason;
     History; add an Anniversary and an "Other" date, remove one; fill What

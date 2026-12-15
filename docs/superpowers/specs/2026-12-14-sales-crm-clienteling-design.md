@@ -466,6 +466,11 @@ guide, What's new entry, tests and a report naming the permission.
    and of the store's texting campaign with counsel / Twilio before sales
    texts go out. Email is unaffected, but should it honor
    `marketing_opt_in`?
+   **Not answered; the phase 3 plan (2026-12-15) takes the careful answer:**
+   a Sales CRM message is a marketing message — it needs
+   `marketing_opt_in`; a text also needs `text_consent = 'yes'`; an email
+   carries the store's unsubscribe link. One function (`messageBlock`) to
+   change if Eddy or counsel decide otherwise.
 2. **The thank-you minimum.** $200 is a placeholder default.
 3. **A5** — pawn tickets on the sales timeline: keep, or leave them on the
    Pawns tab only?
