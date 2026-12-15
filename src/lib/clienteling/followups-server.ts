@@ -3,6 +3,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { allRows, chunks } from '@/lib/reports/all-rows'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { loadStaffOptions, namesOf, type StaffOption } from './server'
+import { openOpportunityFacts } from './opportunities-server'
+import { ownerTotals, type OwnerTotal } from './opportunities'
 import {
   myDayBuckets,
   teamSummary,
@@ -36,6 +38,9 @@ export type FollowupView = {
   status: FollowupStatus
   outcome: string | null
   closed_at: string | null
+  /** The opportunity this follow-up is about, when it was made for one. */
+  opportunity_id: string | null
+  opportunity_title: string | null
 }
 
 type Raw = {
@@ -50,9 +55,10 @@ type Raw = {
   status: string
   outcome: string | null
   closed_at: string | null
+  opportunity_id: string | null
 }
 
-const COLS = 'id, customer_id, action, title, note, due_on, due_time, assigned_to, status, outcome, closed_at'
+const COLS = 'id, customer_id, action, title, note, due_on, due_time, assigned_to, status, outcome, closed_at, opportunity_id'
 
 /** The SHOP's day (rule 18). Throws when the store's timezone cannot be read: never guess a day. */
 export async function shopToday(tenantId: string): Promise<string> {
@@ -90,6 +96,12 @@ async function withPeople(tenantId: string, rows: ReadonlyArray<Raw>): Promise<F
       customers.set(c.id, { name: [c.first_name, c.last_name].filter(Boolean).join(' ') || '—', phone: c.phone })
     }
   }
+  const titles = new Map<string, string>()
+  for (const part of chunks([...new Set(rows.map((r) => r.opportunity_id).filter((x): x is string => !!x))], 100)) {
+    const { data, error } = await admin.from('customer_opportunities').select('id, title').eq('tenant_id', tenantId).in('id', part)
+    if (error) throw new Error(`clienteling opportunities: titles not read (${error.message})`)
+    for (const o of data ?? []) titles.set(o.id, o.title)
+  }
   const names = await namesOf([...new Set(rows.map((r) => r.assigned_to).filter((x): x is string => !!x))])
   return rows.map((r) => ({
     id: r.id,
@@ -106,6 +118,8 @@ async function withPeople(tenantId: string, rows: ReadonlyArray<Raw>): Promise<F
     status: r.status as FollowupStatus,
     outcome: r.outcome,
     closed_at: r.closed_at,
+    opportunity_id: r.opportunity_id,
+    opportunity_title: r.opportunity_id ? titles.get(r.opportunity_id) ?? null : null,
   }))
 }
 
@@ -171,11 +185,14 @@ export type Team = {
   unassignedCount: number
   unassigned: FollowupView[]
   staff: StaffOption[]
+  /** Open opportunities per person id (people who left included), and the ones nobody has. */
+  opportunities: Record<string, OwnerTotal>
+  opportunitiesNobody: OwnerTotal
 }
 
 /** The manager's page: each person's customers and open follow-ups, and what nobody has. */
 export async function loadTeam(tenantId: string): Promise<Team> {
-  const [today, staff, open, owners] = await Promise.all([
+  const [today, staff, open, owners, facts] = await Promise.all([
     shopToday(tenantId),
     loadStaffOptions(tenantId),
     openFollowups(tenantId),
@@ -189,19 +206,27 @@ export async function loadTeam(tenantId: string): Promise<Team> {
         .order('id')
         .range(lo, hi),
     ),
+    openOpportunityFacts(tenantId),
   ])
   const customerCounts = new Map<string, number>()
   for (const c of owners) customerCounts.set(c.salesperson_id, (customerCounts.get(c.salesperson_id) ?? 0) + 1)
   const summary = teamSummary({ staff, customerCounts, followups: open, today })
-  const leftNames = await namesOf(summary.left.map((l) => l.id))
+  const totals = ownerTotals(facts)
   const activeStaff = new Set(staff.map((s) => s.id))
+  // "No longer on the sales team" also lists a person who holds ONLY open opportunities.
+  const leftIds = new Set(summary.left.map((l) => l.id))
+  const extraLeft = [...totals.byOwner.keys()].filter((id) => !activeStaff.has(id) && !leftIds.has(id)).sort()
+  const left = [...summary.left, ...extraLeft.map((id) => ({ id, customers: 0, open: 0 }))]
+  const leftNames = await namesOf(left.map((l) => l.id))
   const nobody = open.filter((f) => f.assigned_to === null || !activeStaff.has(f.assigned_to)).slice(0, 100)
   return {
     today,
     lines: summary.lines,
-    left: summary.left.map((l) => ({ ...l, name: leftNames.get(l.id) ?? '—' })),
+    left: left.map((l) => ({ ...l, name: leftNames.get(l.id) ?? '—' })),
     unassignedCount: summary.unassigned,
     unassigned: await withPeople(tenantId, nobody),
     staff,
+    opportunities: Object.fromEntries(totals.byOwner),
+    opportunitiesNobody: totals.nobody,
   }
 }
