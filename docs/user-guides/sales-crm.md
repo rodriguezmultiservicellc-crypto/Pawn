@@ -125,23 +125,29 @@ You write the message yourself, or start from one of the store's ready-made mess
 1. Open the customer's **Sales CRM** tab. Under **Contact**, press **Send text or email**. Or press **Message** on one of the customer's follow-ups.
 2. Under **Send by**, choose **Text** or **Email**. Each one shows the phone number or the email address it goes to. One that cannot be used is greyed out, with the reason under it (see "Why Text or Email is greyed out"). The program never changes your choice to the other one.
 3. Read the line that says the customer's language, for example "This customer's language: Spanish." The message goes out in the words you type, so write it in that language.
-4. Under **Ready-made message**, choose one of the store's messages, or leave **Write my own**. Choosing one puts its words under **Message**, in place of what was typed there, with the customer's first name, the store's name, your name and the store's phone already filled in. Read it and change what you want. When the store has none, the form says "The store has no ready-made messages yet."
+4. Under **Ready-made message**, choose one of the store's messages, or leave **Write my own**. Choosing one puts its words under **Message**, in place of what was typed there, with the customer's first name, the store's name, your name and the store's phone already filled in. Read it and change what you want. When your own name is not on file, {{salesperson}} stays in the message: replace it with your name. When the store has none, the form says "The store has no ready-made messages yet."
 5. For an email, check the **Subject**. It starts as a short line with the store's name; change it if you want. An email needs one (up to 150 characters).
-6. Type or finish the **Message**. A text can be up to 600 characters, an email up to 5,000; the count shows under the box.
+6. Type or finish the **Message**. A text can be up to 600 characters, an email up to 5,000; the count shows under the box. A ready-made message that is too long for a text is put in whole, never cut: the count turns red and **Send** stays off until you shorten it.
 7. Under **Mark a follow-up done**, choose one of the customer's open follow-ups when this message is that follow-up; leave it on **None** otherwise.
 8. Press **Send**. It stays off until something is typed and a way that can be used is chosen. The card then says "Sent by text." or "Sent by email." and the message is on the **Timeline** with your name. **Cancel** closes the form and sends nothing.
 
 What the program adds at the end, after your words:
-- To a text: "Call us:" and the store's phone number on its own line (left off when your message already has the store's number, or the store has no phone on file), and then how to stop texts. A reply to the text is NOT read by anyone, so say in the message how to reach you.
+- To a text: "Call us:" and the store's phone number on its own line (left off when your message already has the store's number, or the store has no phone on file), and then how to stop texts. How to stop texts is always added, whatever your message says. A reply to the text is NOT read by anyone, so say in the message how to reach you.
 - To an email: a line with a link to stop these emails. An email never goes without it.
 
 A text always goes as a plain text message, never by WhatsApp.
 
 A message that still has a word between double braces in it, such as {{first_name}}, is refused: replace it with the real words.
 
+A send ends one of three ways:
+- It went: the card says "Sent by text." or "Sent by email."
+- It was refused: the form says "Not sent:" and the reason. Nothing reached the customer.
+- Nobody knows: the form says "The text or email service did not confirm. The message may have gone out: check the timeline, and ask the customer before you send it again." The line on the **Timeline** is marked **May have been sent**. Do not send it again until you have asked the customer (see "Common questions").
+
 ## Why Text or Email is greyed out
 The reason shows under the greyed-out choice. What each one means and where to fix it:
 - This customer is marked "Do not contact for sales": someone ticked **Do not contact for sales** under **What they like**. Neither a text nor an email can be sent from the Sales CRM. The box is unticked there, with **Save preferences**, and only when the customer asks to be contacted again.
+- "This customer is banned.": the customer is on the store's banned list. Neither a text nor an email can be sent from the Sales CRM while the ban stands. Call the customer if you must reach them, and log the call.
 - "This customer asked for no contact at all": the customer's **Communication preference** is **No contact**. It is changed on the **Preferences & notes** tab of the customer's record, and only when the customer asks.
 - "This customer has not opted in to marketing": a message from the Sales CRM counts as a marketing message. Ask the customer; if they agree, tick **Opted in to marketing** on the **Preferences & notes** tab and press **Save changes**.
 - "This customer has not said yes to texts" (only **Text**): ask the customer, then press **Record answer** next to **Agreed to texts** on the customer's record and choose **Yes, they agree**. See the guide on messages and text consent.
@@ -156,7 +162,7 @@ On the customer's **Sales CRM** tab, **Timeline** lists what happened with this 
 - pawn tickets (written, redeemed, forfeited), at a store that pawns;
 - appraisals, for a person with the permission 'Appraisals';
 - every message the program sent the customer (reminders, notices), saying how it went out and whether it was delivered;
-- calls and visits people logged, and texts and emails people sent from the Sales CRM, each with the name of who did it;
+- calls and visits people logged, and texts and emails people sent from the Sales CRM, each with the name of who did it (in the rare case the name could not be saved, the text or email still shows, as a message line marked "Sales CRM message", without a name);
 - finished follow-ups (done or not needed), with what happened;
 - changes of salesperson;
 - the notes written under **Notes**.
@@ -167,7 +173,8 @@ How it works:
 - A line about a sale, a return, a layaway, a repair ticket, a custom quote, a pawn ticket or an appraisal shows that record's number. Press the number to open the record (a return opens its sale).
 - The **Timeline** sits near the bottom of the tab, just above **Notes**.
 - Long notes and messages are cut short on the line.
-- After you log a call or visit, send a message or finish a follow-up, the timeline starts again from the newest line on its own.
+- After you log a call or visit, send a message, finish a follow-up, add or remove a note, or change the customer's salesperson, the timeline starts again from the newest line on its own.
+- A text or an email marked **May have been sent** is one the text or email service never confirmed: nobody knows whether the customer got it. Ask the customer before you send it again. One marked "Not sent" was refused by the service and did not go.
 - If one kind of line could not be read, the timeline says which, for example "Could not load: repairs." The rest still shows; press **Try again** next to it. If it says "The timeline could not be loaded.", press **Try again**.
 
 Remove a logged call or visit: press **Remove** on its line, then **Remove it** (or **Keep it** to leave it). Only the person who logged it, or a person who manages the Sales CRM, sees **Remove**. A text or an email that was sent has no **Remove**: it stays as the record of who wrote to the customer. The other lines are changed on their own records, not here.
@@ -259,7 +266,7 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 - Deleting a customer closes their open follow-ups as not needed, with "the customer was deleted" as what happened. Restoring the customer does not reopen them. When two customer records are merged, the follow-ups move to the record that is kept, for the same people as before.
 - Choosing **Text** or **Email** under **How** when you add a follow-up sends nothing: it says how you plan to reach the customer. A message goes out only when someone presses **Send** on the customer's **Contact** card.
 - Anyone allowed to use the Sales CRM can read the timeline, log a call or a visit and send a text or an email, on any customer, whoever the salesperson is.
-- A message from the Sales CRM goes only to a customer marked **Opted in to marketing**. A text also needs the customer's recorded yes to texts. It never goes to a customer marked **Do not contact for sales**, or one whose **Communication preference** is **No contact**.
+- A message from the Sales CRM goes only to a customer marked **Opted in to marketing**. A text also needs the customer's recorded yes to texts. It never goes to a customer marked **Do not contact for sales**, a banned customer, or one whose **Communication preference** is **No contact**.
 - The link at the end of an email lets the customer stop these emails. When they use it, **Opted in to marketing** is unticked on their record, and the Sales CRM can no longer send them a message until they agree again.
 - A customer who answers STOP to a text gets no more texts from the store: the next one is refused, and their answer about texts is recorded as No.
 - A text or an email that was sent cannot be taken back or removed from the timeline. A logged call or visit can be removed once, by the person who logged it or a person who manages the Sales CRM.
@@ -283,19 +290,23 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 
 **I chose Text on a follow-up. Did the customer get a text?** No. **Text** and **Email** under **How** only say how you plan to reach the customer. To send one, press **Message** on the follow-up, write it and press **Send**.
 
-**Why is Text greyed out?** The reason shows under it: the customer has no phone on file, has not said yes to texts, has not opted in to marketing, asked for no contact at all, or is marked "Do not contact for sales". See "Why Text or Email is greyed out" for where to fix each one. **Email** may still work; if not, call the customer and log the call.
+**Why is Text greyed out?** The reason shows under it: the customer has no phone on file, has not said yes to texts, has not opted in to marketing, asked for no contact at all, is banned, or is marked "Do not contact for sales". See "Why Text or Email is greyed out" for where to fix each one. **Email** may still work; if not, call the customer and log the call.
 
-**Why is Email greyed out?** There is no email on file, the customer has not opted in to marketing, asked for no contact at all, or is marked "Do not contact for sales".
+**Why is Email greyed out?** There is no email on file, the customer has not opted in to marketing, asked for no contact at all, is banned, or is marked "Do not contact for sales".
 
 **The customer said yes to texts. Why can I still not text them?** A message from the Sales CRM also needs **Opted in to marketing** ticked on the **Preferences & notes** tab of their record. The yes to texts alone covers messages about their own tickets, such as reminders.
 
-**Why did my message not send?** The form says "Not sent:" and the reason. A reason about the customer (no yes to marketing or to texts, no phone, no email, no contact) means nothing left the store: fix it on the customer's record. "The message still has a {{…}} in it" means a ready-made message was not finished: replace it with the real words. "the text or email service refused it" means the phone or email company turned it down; that try shows on the **Timeline** marked "Not sent", with your name. Check the number or the address before you try again.
+**Why did my message not send?** The form says "Not sent:" and the reason. A reason about the customer (no yes to marketing or to texts, no phone, no email, no contact, banned) means nothing left the store: fix it on the customer's record. "The message still has a {{…}} in it" means a ready-made message was not finished: replace it with the real words. "the text or email service refused it" means the phone or email company turned it down; that try shows on the **Timeline** marked "Not sent", with your name. Check the number or the address before you try again.
 
-**It says "Something went wrong while sending. The message may have gone out: check the timeline before you send it again." What do I do?** Do not press **Send** again yet. Look at the **Timeline**: when your text or email is there, it went. Send again only when it is not there.
+**It says "The text or email service did not confirm. The message may have gone out: check the timeline, and ask the customer before you send it again." What do I do?** Do not press **Send** again yet. Nobody knows whether the message went: the text or email service did not answer in time, or its answer never reached the program. Look at the **Timeline**. A line for your text or email marked as sent means it went. A line marked **May have been sent** means it is still not known: ask the customer whether they got it, and send it again only when they did not. What you typed is still in the form. A follow-up you chose under **Mark a follow-up done** was NOT marked done; mark it **Done** yourself once you know the message arrived.
 
 **Can I undo or delete a message I sent?** No. A sent text or email cannot be taken back, and it stays on the timeline.
 
 **Can I see who texted or emailed the customer?** Yes. On the **Timeline**, each text or email sent from the Sales CRM shows the name of the person who sent it, and so does each logged call and visit.
+
+**What does "May have been sent" on a timeline line mean?** The text or email service never confirmed that message, so nobody knows whether the customer got it. It is not counted as sent and not as refused. Ask the customer before you send the same message again, so they do not get it twice.
+
+**Can I text or email a banned customer from the Sales CRM?** No. **Text** and **Email** are both greyed out with "This customer is banned." while the ban stands.
 
 **The customer answered my text. Where is the answer?** Nowhere: replies to the store's texting number are not read. That is why the program adds "Call us:" and the store's phone at the end of every text.
 

@@ -8,6 +8,7 @@ import {
   eventKey,
   mergeTimeline,
   partLimit,
+  shownElsewhere,
   type TimelineCursor,
   type TimelineEvent,
   type TimelinePart,
@@ -20,6 +21,11 @@ import {
  * before the cursor, `partLimit(cursor)` rows — see ./timeline for why that
  * number is enough. Every query filters tenant_id AND the customer (rule 8).
  * A query that fails is a failed SOURCE the screen names; the others show.
+ *
+ * A text or email a salesperson sent shows ONCE: as their touch, which says
+ * who. Its message_log row is shown as a plain message line only when NO
+ * touch points at it (the touch could not be written after the message
+ * went) — so a message that went is never missing from the timeline.
  *
  * Tables staff read through RLS (sales, returns, layaways, repair tickets,
  * custom quotes, loans, appraisals, message_log) are read with the PERSON's
@@ -93,6 +99,11 @@ export async function loadCustomerTimeline(a: {
   const L = partLimit(a.cursor)
   const desc = { ascending: false } as const
   const jobs: Promise<TimelinePart>[] = []
+  /**
+   * Keys of Sales CRM messages that a touch already shows, kept THROUGH the
+   * merge and dropped from the page after it (see the message source below).
+   */
+  const shownAsTouch = new Set<string>()
 
   if (a.modules.retail) {
     {
@@ -311,25 +322,67 @@ export async function loadCustomerTimeline(a: {
     )
   }
 
-  {
-    // Every message the program sent the customer. A salesperson's own text
-    // or email is NOT here: it shows as their touch (below), which says who.
-    let q = supabase
-      .from('message_log')
-      .select('id, kind, channel, status, body_rendered, created_at')
-      .eq('tenant_id', t)
-      .eq('customer_id', c)
-      .neq('kind', 'clienteling_message')
-    if (before) q = q.lte('created_at', before)
-    jobs.push(
-      read('message', q.order('created_at', desc).order('id', desc).limit(L), (r) =>
-        event('message', r.id, 'sent', r.created_at, {
-          text: cut(r.body_rendered),
-          detail: { kind: r.kind, channel: r.channel, status: r.status },
-        }),
-      ),
-    )
-  }
+  jobs.push(
+    (async (): Promise<TimelinePart> => {
+      // Every message sent to the customer. A salesperson's own text or email
+      // ('clienteling_message') normally shows as their TOUCH (below), which
+      // says who — its row here is shown only when NO touch points at it.
+      //
+      // The rows a touch already shows cannot be left out by the query
+      // (customer_touches has no policy and is not joined here), and they
+      // are never simply dropped from an answer that was cut at the limit:
+      // `shownElsewhere` (./timeline, tested) says why and what to do.
+      try {
+        let q = supabase
+          .from('message_log')
+          .select('id, kind, channel, status, body_rendered, created_at')
+          .eq('tenant_id', t)
+          .eq('customer_id', c)
+        if (before) q = q.lte('created_at', before)
+        const { data, error } = await q.order('created_at', desc).order('id', desc).limit(L)
+        if (error) {
+          console.error('[clienteling] timeline: message not read', error.message)
+          return { source: 'message', ok: false }
+        }
+        const rows = data ?? []
+        const typed = rows.filter((r) => r.kind === 'clienteling_message').map((r) => r.id)
+        const touched = new Set<string>()
+        if (typed.length > 0) {
+          // RLS on, NO policy: the service role, this store and this customer only.
+          const found = await admin
+            .from('customer_touches')
+            .select('message_log_id')
+            .eq('tenant_id', t)
+            .eq('customer_id', c)
+            .in('message_log_id', typed)
+          if (found.error) {
+            // Not knowing which ones a touch shows is not "none": the source failed (rule 53).
+            console.error('[clienteling] timeline: message not read (touches of sent messages)', found.error.message)
+            return { source: 'message', ok: false }
+          }
+          for (const x of found.data ?? []) if (x.message_log_id) touched.add(x.message_log_id)
+        }
+        const all: TimelineEvent[] = []
+        const byTouch = new Set<string>()
+        for (const r of rows) {
+          const e = event('message', r.id, 'sent', r.created_at, {
+            text: cut(r.body_rendered),
+            detail: { kind: r.kind, channel: r.channel, status: r.status },
+          })
+          if (!e) continue
+          if (touched.has(r.id)) byTouch.add(e.key)
+          all.push(e)
+        }
+        // Fewer rows than asked for = everything this source has at or before the cursor.
+        const split = shownElsewhere(all, (e) => byTouch.has(e.key), rows.length < L)
+        for (const key of split.dropAfterMerge) shownAsTouch.add(key)
+        return { source: 'message', ok: true, events: split.events }
+      } catch (e) {
+        console.error('[clienteling] timeline: message not read', e instanceof Error ? e.message : e)
+        return { source: 'message', ok: false }
+      }
+    })(),
+  )
   {
     let q = admin
       .from('customer_touches')
@@ -409,13 +462,16 @@ export async function loadCustomerTimeline(a: {
 
   const merged = mergeTimeline(await Promise.all(jobs), a.cursor)
   const failed = [...merged.failed]
+  // The page, without the Sales CRM messages a touch already shows. The
+  // cursor (`merged.next`) was worked out WITH them, so nothing older is skipped.
+  const events = merged.events.filter((e) => !shownAsTouch.has(e.key))
 
   // The words and the delivery of the texts / emails people sent, for this
   // page only. The ids come from THIS customer's touches (read above by
   // tenant + customer); the message itself is matched by tenant + id, not by
   // customer: a merge moves a touch to the kept customer, its message_log
   // row keeps the merged record's id.
-  const messageIds = merged.events.map((e) => e.detail.messageLogId).filter((id): id is string => !!id)
+  const messageIds = events.map((e) => e.detail.messageLogId).filter((id): id is string => !!id)
   const messages = new Map<string, { status: string; body: string }>()
   if (messageIds.length > 0) {
     const { data, error } = await admin.from('message_log').select('id, status, body_rendered').eq('tenant_id', t).in('id', messageIds)
@@ -427,7 +483,7 @@ export async function loadCustomerTimeline(a: {
   }
 
   const people = new Set<string>()
-  for (const e of merged.events) {
+  for (const e of events) {
     if (e.by) people.add(e.by)
     if (e.source === 'assignment') {
       if (e.detail.from) people.add(e.detail.from)
@@ -437,7 +493,7 @@ export async function loadCustomerTimeline(a: {
   const names = await namesOf([...people])
   const nameOf = (id: string | null) => (id ? names.get(id) ?? '—' : null)
 
-  const rows = merged.events.map((e): TimelineRow => {
+  const rows = events.map((e): TimelineRow => {
     let text = e.text
     let detail = e.detail
     const sent = e.source === 'touch' && e.detail.messageLogId ? messages.get(e.detail.messageLogId) : undefined

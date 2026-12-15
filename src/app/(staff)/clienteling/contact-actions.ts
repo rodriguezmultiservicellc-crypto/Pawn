@@ -27,8 +27,13 @@ import { cleanTouch, followupOutcomeFrom, mayRemoveTouch, type TouchError } from
  * visit: 'clienteling.manage').
  *
  * A text or email goes ONLY through dispatchMessage. `messageBlock` decides
- * first (do not contact, the yes to marketing, the yes to texts, a phone or
- * an email on file); dispatch checks text consent again on its own.
+ * first (do not contact, banned, the yes to marketing, the yes to texts, a
+ * phone or an email on file); dispatch checks text consent again on its own.
+ *
+ * A send ends one of three ways, and the touch says which: 'sent', 'failed'
+ * (the service REFUSED it) or 'unknown' (the request went and no answer was
+ * read — `uncertain` on dispatch's answer; patches/0246). 'unknown' is never
+ * told as "not sent": the answer is `send_unknown` and the follow-up stays open.
  *
  * Once a contact is written or a message is with the service, nothing after
  * it may fail the action: the answer is still ok, with `followup:
@@ -181,7 +186,11 @@ export async function removeTouchAction(input: {
   return { ok: true }
 }
 
-/** 'send_unknown': sending threw, so nobody knows whether the message went — never told as "not sent". */
+/**
+ * 'send_unknown': nobody knows whether the message went — sending threw, or
+ * the text / email service never confirmed. Never told as "not sent".
+ * 'send_failed': the service refused it.
+ */
 export type SendError = ContactActionError | MessageError | MessageBlock | 'send_failed' | 'send_unknown'
 
 /** Why dispatchMessage refused, in the Sales CRM's words. */
@@ -212,7 +221,7 @@ export async function sendClientMessageAction(input: {
   expectedAssignedTo: string | null
 }): Promise<
   | { ok: true; channel: MessageChannelChoice; followup: FollowupNote }
-  | { ok: false; error: SendError; detail?: string }
+  | { ok: false; error: SendError }
 > {
   const s = await clientelingScope()
   if (!s.ok) return s
@@ -269,10 +278,16 @@ export async function sendClientMessageAction(input: {
     return { ok: false, error: 'send_unknown' }
   }
 
-  // It reached the text / email service (sent, or refused by it): the timeline says who.
+  // The request went and the service's answer was never read: it may be with
+  // the customer. Not "sent", and never "not sent".
+  const uncertain = !res.ok && res.reason === 'provider_failed' && res.uncertain === true
+
+  // It reached the text / email service (sent, refused by it, or nobody
+  // knows): the timeline says who.
   if (res.messageLogId) {
     const kind = channel === 'sms' ? 'text' : 'email'
-    const outcome = res.ok ? 'sent' : 'failed'
+    const outcome = res.ok ? 'sent' : uncertain ? 'unknown' : 'failed'
+    let noted = false
     try {
       const { data: touch, error } = await s.admin
         .from('customer_touches')
@@ -291,6 +306,7 @@ export async function sendClientMessageAction(input: {
         // The message is in message_log either way; only "who" is missing.
         console.error('[clienteling] message sent but not noted', error?.message)
       } else {
+        noted = true
         await logAudit({
           tenantId: s.tenantId,
           userId: s.userId,
@@ -304,12 +320,37 @@ export async function sendClientMessageAction(input: {
       // Never out of the action: the message may already be with the customer.
       console.error('[clienteling] message sent but not noted', e instanceof Error ? e.message : e)
     }
+    if (!noted) {
+      // No touch says who: the send still has an author on record (never its
+      // words). The timeline shows the message_log row itself, without a name.
+      await logAudit({
+        tenantId: s.tenantId,
+        userId: s.userId,
+        action: 'create',
+        tableName: 'message_log',
+        recordId: res.messageLogId,
+        changes: {
+          customer_id: party.customer.id,
+          kind,
+          outcome,
+          followup_id: target.f?.id ?? null,
+          touch: 'not_written',
+        },
+      })
+    }
   }
 
   if (!res.ok) {
     refresh(party.customer.id)
+    if (uncertain) {
+      // The follow-up stays open: nobody knows that the message went.
+      console.error('[clienteling] send message: the service did not confirm', res.error)
+      return { ok: false, error: 'send_unknown' }
+    }
     const error = refusalOf(res.reason, channel)
-    return error === 'send_failed' && res.error ? { ok: false, error, detail: res.error.slice(0, 200) } : { ok: false, error }
+    // The service's own words are English and for the log, not for the screen (rule 6).
+    if (error === 'send_failed') console.error('[clienteling] send message: refused by the service', res.error)
+    return { ok: false, error }
   }
 
   // The message went. Whatever happens to the follow-up, the answer is "sent".
@@ -334,7 +375,7 @@ export async function loadTimelineAction(input: {
   if (!cursor.success || (cursor.data !== null && tsSortKey(cursor.data.at) === '')) return { ok: false, error: 'failed' }
 
   const [customer, tenant] = await Promise.all([
-    s.admin.from('customers').select('id').eq('id', input.customerId).eq('tenant_id', s.tenantId).maybeSingle(),
+    s.admin.from('customers').select('id').eq('id', input.customerId).eq('tenant_id', s.tenantId).is('deleted_at', null).maybeSingle(),
     s.admin.from('tenants').select('has_pawn, has_repair, has_retail').eq('id', s.tenantId).maybeSingle(),
   ])
   if (customer.error || tenant.error || !tenant.data) return { ok: false, error: 'failed' }

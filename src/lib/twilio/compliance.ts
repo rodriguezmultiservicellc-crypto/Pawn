@@ -27,11 +27,19 @@ export function withBilingualComplianceFooter(body: string): string {
   return body + COMPLIANCE_FOOTER.en + COMPLIANCE_FOOTER.es.replace(/^\n\n/, '\n')
 }
 
+/**
+ * `always`: for words a PERSON typed (Sales CRM). "reply stop" somewhere in
+ * a salesperson's sentence is not the opt-out instruction, so the footer goes
+ * on whatever the words say — left off only when the body already ENDS with
+ * this exact footer. Default (every other caller): today's behaviour.
+ */
 export function withComplianceFooter(
   body: string,
   language: 'en' | 'es' = 'en',
+  opts: { always?: boolean } = {},
 ): string {
   if (!body) return body
+  if (opts.always) return body.endsWith(COMPLIANCE_FOOTER[language]) ? body : body + COMPLIANCE_FOOTER[language]
   if (/(reply|responda|responde)\s+stop/i.test(body)) return body
   return body + COMPLIANCE_FOOTER[language]
 }

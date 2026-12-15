@@ -6,7 +6,10 @@
  * avoid the SDK's runtime-only dependencies.
  *
  * Behavior contract mirrors twilio/sms.ts: insert message_log queued first,
- * call provider, update to sent/failed. Never throw.
+ * call provider, update to sent/failed. Never throw. `uncertain: true` on a
+ * failure = the request went and no answer was read (the timeout, a dropped
+ * connection, a 2xx without an email id): the email may have gone. The reason
+ * stays 'provider_error' and message_log still says 'failed'.
  */
 
 import 'server-only'
@@ -38,6 +41,8 @@ export type SendEmailResult =
         | 'provider_error'
         | 'skipped_test'
       error: string | null
+      /** The request went and no answer was read: it may have been delivered. Never set on a refusal. */
+      uncertain?: boolean
     }
 
 export type SendEmailArgs = {
@@ -120,6 +125,8 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
 
   let providerId: string | null = null
   let providerError: string | null = null
+  /** The request went and Resend's answer was not read: nobody knows whether the email did. */
+  let uncertain = false
   try {
     const res = await fetch(`${RESEND_API_BASE}/emails`, {
       method: 'POST',
@@ -155,10 +162,14 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
     } else if (json?.id) {
       providerId = json.id
     } else {
+      // Resend said yes and its answer could not be read.
       providerError = 'Resend response missing email ID'
+      uncertain = true
     }
   } catch (err) {
+    // The timeout, or the connection dropped: the request may have arrived.
     providerError = err instanceof Error ? err.message : 'Resend fetch failed'
+    uncertain = true
   }
 
   if (providerId) {
@@ -171,6 +182,7 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
     messageLogId: logRow.id,
     reason: 'provider_error',
     error: providerError,
+    ...(uncertain ? { uncertain: true } : {}),
   }
 }
 

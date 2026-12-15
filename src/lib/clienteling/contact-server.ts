@@ -1,10 +1,10 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { namesOf } from './server'
 import {
   defaultSubject,
   fillSnippet,
   messageBlock,
+  signingName,
   snippetText,
   textEnding,
   type MessageBlock,
@@ -45,7 +45,7 @@ export async function loadMessageParty(tenantId: string, customerId: string): Pr
   const [cust, prefs, shop] = await Promise.all([
     admin
       .from('customers')
-      .select('id, first_name, phone, email, language, comm_preference, text_consent, marketing_opt_in, email_unsubscribe_token')
+      .select('id, first_name, phone, email, language, comm_preference, text_consent, marketing_opt_in, is_banned, email_unsubscribe_token')
       .eq('id', customerId)
       .eq('tenant_id', tenantId)
       .is('deleted_at', null)
@@ -72,6 +72,7 @@ export async function loadMessageParty(tenantId: string, customerId: string): Pr
     },
     facts: {
       noFollowups: prefs.data?.no_followups === true,
+      isBanned: c.is_banned === true,
       commPreference: c.comm_preference,
       marketingOptIn: c.marketing_opt_in === true,
       textConsent: c.text_consent,
@@ -113,20 +114,35 @@ export type ContactFacts = {
   snippets: { id: string; title: string; body: string }[]
 }
 
+/**
+ * The name a message to a CUSTOMER is signed with (`signingName`): the
+ * person's full name, else their username — never their email address
+ * (`namesOf` falls back to it, which is fine for a staff screen and wrong in
+ * a customer's inbox). null = no name on file: `{{salesperson}}` then stays
+ * as typed and the message is refused until the person types the words. A
+ * failed read THROWS (rule 53).
+ */
+async function senderName(userId: string): Promise<string | null> {
+  const { data, error } = await createAdminClient().from('profiles').select('full_name, username').eq('id', userId).maybeSingle()
+  if (error) throw new Error(`clienteling contact: the sender's name was not read (${error.message})`)
+  return signingName(data)
+}
+
 /** Throws when anything could not be read, or the customer is not this store's. */
 export async function loadContactFacts(tenantId: string, customerId: string, userId: string): Promise<ContactFacts> {
-  const [party, snippets, names] = await Promise.all([
+  const [party, snippets, salesperson] = await Promise.all([
     loadMessageParty(tenantId, customerId),
     loadSnippets(tenantId, { activeOnly: true }),
-    namesOf([userId]),
+    senderName(userId),
   ])
   if (!party) throw new Error('clienteling contact: the customer was not found')
   const { customer, facts, shop } = party
   const vars = {
     first_name: customer.firstName,
     shop_name: shop.name,
-    // The person SENDING is the salesperson of the message.
-    salesperson: names.get(userId) ?? '',
+    // The person SENDING is the salesperson of the message. null = no name
+    // on file: the variable stays as typed (see senderName).
+    salesperson,
     shop_phone: shop.phone ?? '',
   }
   return {

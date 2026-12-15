@@ -24,6 +24,13 @@ describe('cleanTouch', () => {
     expect(cleanTouch({ kind: 'call', outcome: 'reached', body: 'x'.repeat(2001) })).toEqual({ ok: false, error: 'touch_too_long' })
     expect(cleanTouch({ kind: 'call', outcome: 'reached', body: 'x'.repeat(2000) }).ok).toBe(true)
   })
+  it('a text or an email went, was refused, or nobody knows; a call or a visit is never "unknown"', () => {
+    expect(TOUCH_OUTCOMES.text).toEqual(['sent', 'failed', 'unknown'])
+    expect(TOUCH_OUTCOMES.email).toEqual(['sent', 'failed', 'unknown'])
+    expect((TOUCH_OUTCOMES.call as ReadonlyArray<string>).includes('unknown')).toBe(false)
+    expect((TOUCH_OUTCOMES.visit as ReadonlyArray<string>).includes('unknown')).toBe(false)
+    expect(cleanTouch({ kind: 'call', outcome: 'unknown', body: '' })).toEqual({ ok: false, error: 'bad_outcome' })
+  })
   it('has outcomes for every kind', () => {
     for (const k of TOUCH_KINDS) expect(TOUCH_OUTCOMES[k].length).toBeGreaterThan(0)
   })
@@ -48,5 +55,15 @@ describe('followupOutcomeFrom', () => {
     const long = followupOutcomeFrom('y'.repeat(500))
     expect(long).toHaveLength(300)
     expect(long?.endsWith('…')).toBe(true)
+  })
+  it('cuts by character, never through the middle of an emoji', () => {
+    // 298 letters, then emoji: the old cut at 299 UTF-16 units left half of the second one.
+    const long = followupOutcomeFrom('y'.repeat(298) + '💍'.repeat(10))
+    expect(Array.from(long ?? '')).toHaveLength(300)
+    expect(long).toBe('y'.repeat(298) + '💍…')
+    expect(long?.isWellFormed()).toBe(true)
+    // 300 characters that are more than 300 UTF-16 units are kept whole (the database counts characters).
+    const exact = '💍'.repeat(300)
+    expect(followupOutcomeFrom(exact)).toBe(exact)
   })
 })

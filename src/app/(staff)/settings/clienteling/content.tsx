@@ -57,7 +57,9 @@ export default function ClientelingSettingsContent({
         setRemoving(null)
         router.refresh()
       } else {
-        setError({ at: kind === 'save' ? 'form' : 'list', text: errors[r.error] ?? errors.failed })
+        // errors.not_allowed is about a customer of another salesperson; here it is the permission.
+        const text = r.error === 'not_allowed' ? sn.notAllowed : errors[r.error] ?? errors.failed
+        setError({ at: kind === 'save' ? 'form' : 'list', text })
       }
     })
   }

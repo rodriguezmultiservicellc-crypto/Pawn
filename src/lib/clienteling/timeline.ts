@@ -122,3 +122,27 @@ export function mergeTimeline(
     failed,
   }
 }
+
+/**
+ * Rows of one source that ANOTHER source already shows (a Sales CRM message
+ * its touch shows): never on the page twice — and never dropped in a way
+ * that makes the cursor skip older rows.
+ *
+ * `complete`: the query answered with FEWER rows than it was asked for, so
+ * this is everything the source has at or before the cursor — those rows are
+ * dropped here, exactly. Otherwise the answer was cut at the limit: dropping
+ * rows now would hand `mergeTimeline` fewer than the rows it counts on, the
+ * page would be filled from other sources past this one's oldest row, and
+ * what lies between would never be shown. So they STAY in the merge (they
+ * hold their place and move the cursor like any row) and the caller drops
+ * the keys in `dropAfterMerge` from the page AFTER it. Such a page can show
+ * fewer lines than a full one; the next page still reaches every row.
+ */
+export function shownElsewhere(
+  events: ReadonlyArray<TimelineEvent>,
+  isShownElsewhere: (e: TimelineEvent) => boolean,
+  complete: boolean,
+): { events: TimelineEvent[]; dropAfterMerge: string[] } {
+  if (complete) return { events: events.filter((e) => !isShownElsewhere(e)), dropAfterMerge: [] }
+  return { events: [...events], dropAfterMerge: events.filter(isShownElsewhere).map((e) => e.key) }
+}

@@ -13,6 +13,12 @@ import { loadTimelineAction, removeTouchAction } from '@/app/(staff)/clienteling
 
 const btn = 'rounded-md border border-border bg-card px-2.5 py-1 text-xs text-foreground hover:bg-background disabled:opacity-50'
 const pill = 'rounded-full border px-2 py-0.5 text-xs'
+type Tone = 'plain' | 'bad' | 'warn'
+const TONE: Record<Tone, string> = {
+  plain: 'border-border text-text-secondary',
+  bad: 'border-danger/30 bg-danger/10 text-danger',
+  warn: 'border-warning/40 bg-warning/10 text-foreground',
+}
 
 /** A load that failed: why, and the page it asked for (null = the first page), so "Try again" asks for the same one. */
 type LoadError = { code: 'off' | 'not_found' | 'failed'; cursor: TimelineCursor | null }
@@ -100,7 +106,9 @@ export function CustomerTimelineCard({ customerId }: { customerId: string }) {
     return () => window.removeEventListener(TIMELINE_CHANGED, again)
   }, [seen, load])
 
-  const remove = (row: TimelineRow) =>
+  const remove = (row: TimelineRow) => {
+    // An earlier refusal is not about this try.
+    setRemoveError(null)
     start(async () => {
       let r: Awaited<ReturnType<typeof removeTouchAction>>
       try {
@@ -108,7 +116,8 @@ export function CustomerTimelineCard({ customerId }: { customerId: string }) {
       } catch {
         r = { ok: false, error: 'failed' }
       }
-      if (!r.ok) {
+      // 'not_found' = someone else removed it meanwhile: it is gone either way.
+      if (!r.ok && r.error !== 'not_found') {
         setRemoveError(r.error)
         return
       }
@@ -118,14 +127,15 @@ export function CustomerTimelineCard({ customerId }: { customerId: string }) {
       setRows((old) => (old ? old.filter((x) => x.key !== row.key) : old))
       load(null)
     })
+  }
 
   /** An event this screen has no words for yet is named by where it came from — never by its code. */
   const label = (e: TimelineRow) => (tl.events as Record<string, string>)[`${e.source}_${e.what}`] ?? tl.sources[e.source]
-  /** Short facts after the label, each in its own pill. `bad`: it did not reach the customer. */
-  const tags = (e: TimelineRow): { text: string; bad: boolean }[] => {
-    const out: { text: string; bad: boolean }[] = []
-    const add = (text: string | undefined, bad = false) => {
-      if (text) out.push({ text, bad })
+  /** Short facts after the label, each in its own pill. `bad`: it did not reach the customer. `warn`: nobody knows whether it did. */
+  const tags = (e: TimelineRow): { text: string; tone: Tone }[] => {
+    const out: { text: string; tone: Tone }[] = []
+    const add = (text: string | undefined, tone: Tone = 'plain') => {
+      if (text) out.push({ text, tone })
     }
     const code = e.detail.status ?? ''
     const status = (tl.messageStatus as Record<string, string>)[code]
@@ -133,12 +143,15 @@ export function CustomerTimelineCard({ customerId }: { customerId: string }) {
     if (e.source === 'message') {
       add((t.comms.kindLabels as Record<string, string>)[e.detail.kind ?? ''])
       add((tl.channels as Record<string, string>)[e.detail.channel ?? ''])
-      add(status, undelivered)
+      add(status, undelivered ? 'bad' : 'plain')
     } else if (e.source === 'touch') {
       // A text / email the service refused was NOT sent: the row says so.
-      if (e.detail.outcome === 'failed') add(c.contact.notSent.replace('{reason}', errors.send_failed), true)
+      if (e.detail.outcome === 'failed') add(c.contact.notSent.replace('{reason}', errors.send_failed), 'bad')
+      // The service never confirmed (patches/0246): it may be with the customer —
+      // neither "sent" nor "not sent", whatever message_log's own status says.
+      else if (e.detail.outcome === 'unknown') add(c.contact.outcomes.unknown, 'warn')
       // A sent text / email says how its delivery stands; a call or visit, how it went.
-      else add(status ?? (c.contact.outcomes as Record<string, string>)[e.detail.outcome ?? ''], undelivered)
+      else add(status ?? (c.contact.outcomes as Record<string, string>)[e.detail.outcome ?? ''], undelivered ? 'bad' : 'plain')
     }
     return out
   }
@@ -204,7 +217,7 @@ export function CustomerTimelineCard({ customerId }: { customerId: string }) {
                   ) : null}
                   {e.amount !== null ? <span className="font-mono text-foreground">{formatMoney(e.amount)}</span> : null}
                   {tags(e).map((tag, i) => (
-                    <span key={i} className={`${pill} ${tag.bad ? 'border-danger/30 bg-danger/10 text-danger' : 'border-border text-text-secondary'}`}>
+                    <span key={i} className={`${pill} ${TONE[tag.tone]}`}>
                       {tag.text}
                     </span>
                   ))}
@@ -215,12 +228,28 @@ export function CustomerTimelineCard({ customerId }: { customerId: string }) {
                         <button type="button" className={btn} disabled={pending} onClick={() => remove(e)}>
                           {tl.removeConfirm}
                         </button>
-                        <button type="button" className={btn} disabled={pending} onClick={() => setRemoving(null)}>
+                        <button
+                          type="button"
+                          className={btn}
+                          disabled={pending}
+                          onClick={() => {
+                            setRemoving(null)
+                            setRemoveError(null)
+                          }}
+                        >
                           {tl.removeCancel}
                         </button>
                       </>
                     ) : (
-                      <button type="button" className={btn} disabled={pending} onClick={() => setRemoving(e.key)}>
+                      <button
+                        type="button"
+                        className={btn}
+                        disabled={pending}
+                        onClick={() => {
+                          setRemoving(e.key)
+                          setRemoveError(null)
+                        }}
+                      >
                         {tl.remove}
                       </button>
                     )

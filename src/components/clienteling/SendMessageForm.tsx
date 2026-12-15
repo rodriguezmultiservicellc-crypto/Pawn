@@ -81,8 +81,10 @@ export function SendMessageForm({
   const pickSnippet = (id: string) => {
     setSnippetId(id)
     const s = facts.snippets.find((x) => x.id === id)
-    // "Write my own" leaves what is typed alone.
-    if (s) setBody(s.body.slice(0, max))
+    // "Write my own" leaves what is typed alone. A ready-made message longer
+    // than this channel takes is put in WHOLE — never cut without a word: the
+    // count turns red and Send stays off until the person shortens it.
+    if (s) setBody(s.body)
   }
   const send = () => {
     if (busy.current || channel === null || blocked !== null) return
@@ -108,15 +110,17 @@ export function SendMessageForm({
       if (!r.ok) {
         busy.current = false
         if (r.error === 'send_unknown') {
-          // Nobody knows whether it went, so never "Not sent". What was typed
-          // stays; the timeline (it lists every message) says what happened.
+          // Nobody knows whether it went (the answer never arrived, or the
+          // text / email service did not confirm), so never "Not sent". What
+          // was typed stays; the timeline lists the message, marked "May have
+          // been sent".
           setError(c.errors.send_unknown)
           window.dispatchEvent(new Event(TIMELINE_CHANGED))
           return
         }
         // A reason a customer cannot be written to first, then the other errors.
         const why = r.error === 'not_allowed' ? c.followups.notYours : blocks[r.error] ?? errors[r.error] ?? errors.failed
-        setError(k.notSent.replace('{reason}', r.detail ? `${why} (${r.detail})` : why))
+        setError(k.notSent.replace('{reason}', why))
         // A refusal by the text / email service is on the timeline too.
         if (r.error === 'send_failed') window.dispatchEvent(new Event(TIMELINE_CHANGED))
         return

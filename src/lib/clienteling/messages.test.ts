@@ -8,6 +8,7 @@ import {
   fillSnippet,
   hasVariable,
   messageBlock,
+  signingName,
   snippetText,
   textEnding,
   unknownVariables,
@@ -18,6 +19,7 @@ import {
 
 const ok: MessageFacts = {
   noFollowups: false,
+  isBanned: false,
   commPreference: 'sms',
   marketingOptIn: true,
   textConsent: 'yes',
@@ -33,6 +35,11 @@ describe('messageBlock', () => {
   it('stops everything for "do not contact for sales", first', () => {
     expect(messageBlock('sms', { ...ok, noFollowups: true, hasPhone: false })).toBe('do_not_contact')
     expect(messageBlock('email', { ...ok, noFollowups: true })).toBe('do_not_contact')
+  })
+  it('stops everything for a banned customer, right after "do not contact for sales"', () => {
+    expect(messageBlock('sms', { ...ok, isBanned: true, hasPhone: false })).toBe('banned')
+    expect(messageBlock('email', { ...ok, isBanned: true, commPreference: 'none', marketingOptIn: false })).toBe('banned')
+    expect(messageBlock('email', { ...ok, isBanned: true, noFollowups: true })).toBe('do_not_contact')
   })
   it('stops everything for a customer who asked for no contact', () => {
     expect(messageBlock('email', { ...ok, commPreference: 'none' })).toBe('no_contact')
@@ -87,6 +94,20 @@ describe('ready-made messages', () => {
     expect(fillSnippet('Hi {{first_name}}, it is {{ salesperson }} at {{shop_name}} {{shop_phone}}. {{nope}}', vars)).toBe(
       'Hi Maria, it is Blanca at Sol Jewelers (813) 555-0100. {{nope}}',
     )
+  })
+  it('leaves a variable whose words are not known (null) as typed, so the message is refused until a person types them', () => {
+    const filled = fillSnippet('Hi {{first_name}}, it is {{salesperson}}.', { ...vars, salesperson: null })
+    expect(filled).toBe('Hi Maria, it is {{salesperson}}.')
+    expect(hasVariable(filled)).toBe(true)
+    expect(cleanClientMessage({ channel: 'sms', subject: '', body: filled })).toEqual({ ok: false, error: 'unfilled_variable' })
+  })
+  it('signs with the full name, else the username, and never with an email address', () => {
+    expect(signingName({ full_name: ' Blanca Ruiz ', username: 'blanca' })).toBe('Blanca Ruiz')
+    expect(signingName({ full_name: '  ', username: 'blanca' })).toBe('blanca')
+    expect(signingName({ full_name: null, username: null })).toBeNull()
+    expect(signingName({ full_name: 'blanca@example.com', username: null })).toBeNull()
+    expect(signingName({ full_name: null, username: 'phone@shop.invalid' })).toBeNull()
+    expect(signingName(null)).toBeNull()
   })
   it('knows when a variable is left', () => {
     expect(hasVariable('Hi {{nope}}')).toBe(true)

@@ -16,6 +16,8 @@ export const SUBJECT_MAX = 150
 export type MessageFacts = {
   /** customer_preferences.no_followups: "Do not contact for sales". */
   noFollowups: boolean
+  /** customers.is_banned: the store's other marketing senders skip a banned customer too. */
+  isBanned: boolean
   /** customers.comm_preference; 'none' = no contact at all. */
   commPreference: string | null
   /** customers.marketing_opt_in: "Opted in to marketing". */
@@ -26,7 +28,7 @@ export type MessageFacts = {
   hasEmail: boolean
 }
 
-export type MessageBlock = 'do_not_contact' | 'no_contact' | 'no_marketing' | 'no_text_consent' | 'no_phone' | 'no_email'
+export type MessageBlock = 'do_not_contact' | 'banned' | 'no_contact' | 'no_marketing' | 'no_text_consent' | 'no_phone' | 'no_email'
 
 /**
  * Why a Sales CRM message may NOT go to this customer on this channel, or
@@ -37,6 +39,7 @@ export type MessageBlock = 'do_not_contact' | 'no_contact' | 'no_marketing' | 'n
  */
 export function messageBlock(channel: MessageChannelChoice, f: MessageFacts): MessageBlock | null {
   if (f.noFollowups) return 'do_not_contact'
+  if (f.isBanned) return 'banned'
   if (f.commPreference === 'none') return 'no_contact'
   if (channel === 'sms') {
     if (!f.hasPhone) return 'no_phone'
@@ -88,13 +91,32 @@ export function cleanClientMessage(input: {
 
 export const SNIPPET_VARIABLES = ['first_name', 'shop_name', 'salesperson', 'shop_phone'] as const
 export type SnippetVariable = (typeof SNIPPET_VARIABLES)[number]
-export type SnippetVars = Record<SnippetVariable, string>
+/** null = the words are not known: the variable stays as typed, and a message with a `{{…}}` left in it is refused. */
+export type SnippetVars = Record<SnippetVariable, string | null>
 
 const isVariable = (name: string): name is SnippetVariable => (SNIPPET_VARIABLES as ReadonlyArray<string>).includes(name)
 
-/** Puts the real words in place of the known variables. An unknown `{{…}}` stays as typed, so the person sees it. */
+/**
+ * Puts the real words in place of the known variables. An unknown `{{…}}`,
+ * and a known one whose words are not known (null), stays as typed, so the
+ * person sees it and types the words.
+ */
 export function fillSnippet(body: string, vars: SnippetVars): string {
-  return body.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (whole, name: string) => (isVariable(name) ? vars[name] : whole))
+  return body.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (whole, name: string) => (isVariable(name) ? vars[name] ?? whole : whole))
+}
+
+/**
+ * The name a message to a CUSTOMER is signed with ({{salesperson}}): the
+ * person's full name, else their username — never an email address. null =
+ * none on file: the variable then stays as typed (`fillSnippet`) and the
+ * message is refused until the person types the words.
+ */
+export function signingName(p: { full_name: string | null; username: string | null } | null): string | null {
+  for (const v of [p?.full_name, p?.username]) {
+    const name = (v ?? '').trim()
+    if (name !== '' && !name.includes('@')) return name
+  }
+  return null
 }
 
 /** The names inside `{{…}}` that are not variables the program knows. */

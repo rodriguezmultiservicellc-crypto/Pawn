@@ -8,6 +8,7 @@ import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import { shopDateTime } from '@/lib/format/datetime'
 import { addRecordNoteAction, removeRecordNoteAction, type RecordNoteError } from '@/app/(staff)/record-notes-actions'
 import type { RecordKind, RecordNote } from '@/lib/notes/server'
+import { TIMELINE_CHANGED } from '@/lib/clienteling/timeline'
 
 /**
  * The Notes section of a layaway, pawn ticket or sale (patches/0206): staff
@@ -37,6 +38,14 @@ export function RecordNotesPanel({
   const [body, setBody] = useState('')
   const [error, setError] = useState<RecordNoteError | null>(null)
   const [pending, start] = useTransition()
+  /**
+   * A customer's notes are also lines of the Sales CRM timeline on the same
+   * tab, which reloads only on this event (router.refresh does not reach its
+   * state). The other kinds — layaway, loan, sale, repair — have no timeline.
+   */
+  const changed = () => {
+    if (kind === 'customer') window.dispatchEvent(new Event(TIMELINE_CHANGED))
+  }
 
   function add() {
     setError(null)
@@ -48,6 +57,7 @@ export function RecordNotesPanel({
       }
       setBody('')
       router.refresh()
+      changed()
     })
   }
 
@@ -56,8 +66,12 @@ export function RecordNotesPanel({
     setError(null)
     start(async () => {
       const r = await removeRecordNoteAction({ noteId: id })
-      if (!r.ok) setError(r.error)
-      else router.refresh()
+      if (!r.ok) {
+        setError(r.error)
+        return
+      }
+      router.refresh()
+      changed()
     })
   }
 

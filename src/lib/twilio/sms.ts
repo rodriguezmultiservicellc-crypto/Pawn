@@ -37,10 +37,16 @@ export type SendSmsArgs = {
   relatedOnlineOrderId?: string | null
   /** Customer language — picks the opt-out footer language. */
   language?: 'en' | 'es'
+  /**
+   * Words a PERSON typed (Sales CRM): the opt-out footer is added whatever
+   * the words say. Default: a body that already carries a STOP instruction
+   * (the shop's templates) is left alone.
+   */
+  alwaysFooter?: boolean
 }
 
 export async function sendSms(args: SendSmsArgs): Promise<SendSmsResult> {
-  const body = withComplianceFooter(args.body, args.language ?? 'en')
+  const body = withComplianceFooter(args.body, args.language ?? 'en', { always: args.alwaysFooter === true })
 
   return runTwilioSend({
     channel: 'sms',

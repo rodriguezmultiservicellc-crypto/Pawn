@@ -37,6 +37,28 @@ describe('withComplianceFooter', () => {
   })
 })
 
+describe('withComplianceFooter, always (words a person typed)', () => {
+  test('adds the footer even when the words already say "reply stop"', () => {
+    const body = 'If you want fewer texts just reply stop by the store.'
+    expect(withComplianceFooter(body, 'en', { always: true })).toBe(body + FOOTER)
+    expect(withComplianceFooter('Responda stop cuando quiera.', 'es', { always: true })).toBe(
+      'Responda stop cuando quiera.\n\nResponda STOP para cancelar. Pueden aplicar tarifas de mensajes y datos.',
+    )
+  })
+
+  test('never stacks the exact footer twice, and leaves nothing on nothing', () => {
+    const once = withComplianceFooter('Hello', 'en', { always: true })
+    expect(withComplianceFooter(once, 'en', { always: true })).toBe(once)
+    expect(withComplianceFooter('', 'en', { always: true })).toBe('')
+  })
+
+  test('without the option every other caller keeps today\'s behaviour', () => {
+    const body = 'Promo! reply stop to opt out.'
+    expect(withComplianceFooter(body, 'en')).toBe(body)
+    expect(withComplianceFooter(body, 'en', { always: false })).toBe(body)
+  })
+})
+
 describe('withBilingualComplianceFooter', () => {
   test('adds the English then the Spanish footer, once', () => {
     const out = withBilingualComplianceFooter('Pay: x\n\nPaga: x')

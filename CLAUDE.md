@@ -2145,11 +2145,16 @@ Never kill node processes by image name — always by PID.
       `customer_touches` — a call or visit a person LOGGED, a text or email a
       person SENT (`message_log_id`). Append-only (guard trigger); a logged
       call / visit is removed ONCE, by who logged it or with
-      `clienteling.manage` (`mayRemoveTouch`); a text / email touch exists
-      exactly when a `message_log` row exists (sent, or refused by the
-      service = `failed`) and is never removed. RLS on, NO policy. Kinds and
-      outcomes are `src/lib/clienteling/touches.ts` AND CHECKs in 0245 —
-      change both. No backdating (`created_at`). A merge moves touches to the
+      `clienteling.manage` (`mayRemoveTouch`); a text / email touch is
+      written when a `message_log` row exists and is never removed. Its
+      outcome is one of THREE: `sent`; `failed` = the service REFUSED it;
+      `unknown` (patches/0246) = the request went and no answer was read
+      (the 15 s timeout, a 2xx without an id) — the senders say so with
+      `uncertain: true` on their result (reason still `provider_error`,
+      `message_log` still 'failed': it has no such status), dispatch passes
+      it on, and it is never told as "not sent". RLS on, NO policy. Kinds and
+      outcomes are `src/lib/clienteling/touches.ts` AND CHECKs in 0245 /
+      0246 — change both. No backdating (`created_at`). A merge moves touches to the
       kept customer. The actions are
       `src/app/(staff)/clienteling/contact-actions.ts` (`clienteling.use`; no
       new permission).
@@ -2160,7 +2165,8 @@ Never kill node processes by image name — always by PID.
       kind, and that kind without `typed`. Never WhatsApp (it goes as a
       text). Who may be messaged is the ONE pure rule `messageBlock()`
       (`src/lib/clienteling/messages.ts`, tested): refused for "Do not
-      contact for sales", contact preference none, no `marketing_opt_in`,
+      contact for sales", a BANNED customer (`is_banned`, like the other
+      marketing senders), contact preference none, no `marketing_opt_in`,
       and for a text no `text_consent = 'yes'` / no phone, for an email no
       email. Eddy did not answer the consent question (2026-12-15), so the
       careful answer was taken: marketing opt-in required — if he decides
@@ -2170,14 +2176,24 @@ Never kill node processes by image name — always by PID.
       endings: `withTextEnding` ("Call us: <store phone>" — a reply to the
       texting number is not read) and `withEmailEnding` (the store's
       unsubscribe link, which turns the marketing yes off — an email never
-      goes without it). A message with a `{{…}}` left in it is refused.
+      goes without it). A typed text ALWAYS gets the STOP footer
+      (`sendSms({ alwaysFooter })` → `withComplianceFooter(…, { always })`):
+      "reply stop" in a salesperson's sentence is not the opt-out line. A
+      message with a `{{…}}` left in it is refused — and `{{salesperson}}`
+      is the sender's full name, else username, NEVER an email
+      (`signingName`); with no name it stays as typed.
     - **Once a message is with the service, the action never answers
       "failed".** `sendClientMessageAction` checks `messageBlock` and the
       follow-up BEFORE it sends. A send that succeeded ALWAYS answers ok,
       even when its follow-up could not be closed (`followup: 'still_open'`,
-      said on the card); a crash inside the send answers `send_unknown`
-      ("may have gone out: check the timeline") — never a plain "not sent",
-      never an invitation to press Send again. Logging a call or visit
+      said on the card); a crash inside the send, or a send the service
+      never confirmed (`uncertain` → touch `unknown`, the follow-up stays
+      OPEN), answers `send_unknown` ("may have gone out: check the
+      timeline, and ask the customer") — never a plain "not sent", never an
+      invitation to press Send again. The service's own English error goes to
+      the server log, never to the screen. A touch that could not be written
+      after the message went still leaves an audit row (`message_log`,
+      who / kind / outcome, never the words). Logging a call or visit
       follows the same rule once the touch is written.
     - **Marking a follow-up done from a contact** uses the same code as the
       Done button: `clientelingScope`, `actableFollowup`, `closeOpenFollowup`
@@ -2191,13 +2207,22 @@ Never kill node processes by image name — always by PID.
       already shown AT that moment. Staff-readable tables are read with the
       person's own client (RLS as on the screens), the CRM's tables and
       `record_notes` with the service role. A failed query is a failed
-      SOURCE the card names — never read as empty (rule 53). A new source:
+      SOURCE the card names — never read as empty (rule 53). A
+      `clienteling_message` row of `message_log` shows as its TOUCH; one
+      with NO touch shows as a plain message line, so a message that went is
+      never missing. Rows a touch already shows are dropped before the merge
+      only when the source answered with fewer than its limit; from a full
+      answer they stay in the merge and leave the PAGE after it — never drop
+      rows from a full answer before `mergeTimeline`, the cursor would skip
+      older ones. A new source:
       add it to `TIMELINE_SOURCES`, its words to
       `clienteling.timeline.sources` / `events` (EN + ES), its queries to the
       loader. The card loads when the tab is first SEEN, not with the
       customer page (every tab of the customer page stays mounted), and
       starts over on the `TIMELINE_CHANGED` window event — a form that saves
-      something the timeline shows fires it.
+      something the timeline shows fires it (the contact forms, the
+      follow-up list, a salesperson change, and `RecordNotesPanel` when its
+      kind is `customer`); `router.refresh()` alone never reaches the card.
     - **Ready-made messages**: `clienteling_snippets` (never deleted, removed
       with `deleted_at`; RLS on, NO policy), edited at `/settings/clienteling`
       — BOTH Sales CRM keys and the store's switch, like the Sales team page;

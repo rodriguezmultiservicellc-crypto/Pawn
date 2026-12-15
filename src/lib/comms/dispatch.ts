@@ -20,7 +20,12 @@
  *
  * `typed` is a message a person wrote (Sales CRM, kind 'clienteling_message'
  * only): no template is looked up and the words go out as written — after
- * the same customer, channel and consent checks as every other message.
+ * the same customer, channel and consent checks as every other message. A
+ * typed TEXT always gets the STOP footer, whatever its words say.
+ *
+ * `uncertain: true` on a 'provider_failed' answer = the request went to the
+ * text / email service and no answer was read (a timeout): the message may
+ * be with the customer. Never tell a person "not sent" for it.
  *
  * A send Twilio refuses because the number replied STOP (21610) records the
  * customer's 'no' (source stop_reply).
@@ -68,6 +73,8 @@ export type DispatchResult =
         | 'tenant_not_found'
       error: string | null
       messageLogId: string | null
+      /** With 'provider_failed' only: the request went and no answer was read — it may have been delivered. */
+      uncertain?: boolean
     }
 
 export type DispatchArgs = {
@@ -215,7 +222,7 @@ export async function dispatchMessage(
       })
       return res.ok
         ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'email' }
-        : { ok: false, reason: 'provider_failed', error: res.error, messageLogId: res.messageLogId }
+        : providerFailed(res)
     }
     const res = await sendSms({
       tenantId: args.tenantId,
@@ -224,13 +231,15 @@ export async function dispatchMessage(
       kind: args.kind,
       customerId: args.customerId,
       language: language === 'es' ? 'es' : 'en',
+      // "reply stop" in a salesperson's own sentence is not the opt-out line.
+      alwaysFooter: true,
     })
     if (!res.ok && res.reason === 'opted_out' && !args.toOverride) {
       await recordStopReply(args.tenantId, args.customerId)
     }
     return res.ok
       ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'sms' }
-      : { ok: false, reason: 'provider_failed', error: res.error, messageLogId: res.messageLogId }
+      : providerFailed(res)
   }
 
   // 5. Pick template (preferred lang then fallback to en).
@@ -292,12 +301,7 @@ export async function dispatchMessage(
     }
     return res.ok
       ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'sms' }
-      : {
-          ok: false,
-          reason: 'provider_failed',
-          error: res.error,
-          messageLogId: res.messageLogId,
-        }
+      : providerFailed(res)
   }
 
   if (channel === 'whatsapp') {
@@ -319,12 +323,7 @@ export async function dispatchMessage(
     }
     return res.ok
       ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'whatsapp' }
-      : {
-          ok: false,
-          reason: 'provider_failed',
-          error: res.error,
-          messageLogId: res.messageLogId,
-        }
+      : providerFailed(res)
   }
 
   // email
@@ -347,12 +346,22 @@ export async function dispatchMessage(
   })
   return res.ok
     ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'email' }
-    : {
-        ok: false,
-        reason: 'provider_failed',
-        error: res.error,
-        messageLogId: res.messageLogId,
-      }
+    : providerFailed(res)
+}
+
+/**
+ * A sender's failure as dispatch answers it. `uncertain` is carried through:
+ * the request went and no answer was read, so the message may be with the
+ * customer.
+ */
+function providerFailed(res: { error: string | null; messageLogId: string | null; uncertain?: boolean }): DispatchResult {
+  return {
+    ok: false,
+    reason: 'provider_failed',
+    error: res.error,
+    messageLogId: res.messageLogId,
+    ...(res.uncertain ? { uncertain: true } : {}),
+  }
 }
 
 export type LiveTextResult =

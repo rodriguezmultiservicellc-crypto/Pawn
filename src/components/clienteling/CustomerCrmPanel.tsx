@@ -13,6 +13,7 @@ import {
   type PreferencesInput,
 } from '@/lib/clienteling/model'
 import type { CustomerCrm, StaffOption } from '@/lib/clienteling/server'
+import { TIMELINE_CHANGED } from '@/lib/clienteling/timeline'
 import {
   addDateAction,
   removeDateAction,
@@ -105,7 +106,11 @@ export function CustomerCrmPanel({
   /** `withReason`: only the hand-over box sends what was typed in it. */
   const setSalesperson = (toUserId: string | null, withReason = false) =>
     start(async () => {
-      done(await setSalespersonAction({ customerId, toUserId, reason: withReason ? reason : '' }), closeHandOver)
+      const r = await setSalespersonAction({ customerId, toUserId, reason: withReason ? reason : '' })
+      done(r, closeHandOver)
+      // The timeline on this tab lists every change of salesperson, and
+      // reloads only on this event. Dates and preferences are not on it.
+      if (r.ok) window.dispatchEvent(new Event(TIMELINE_CHANGED))
     })
 
   // ── Dates ────────────────────────────────────────────────────────────────

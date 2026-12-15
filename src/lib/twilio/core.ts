@@ -20,6 +20,12 @@
  *   3. NEVER throw on provider failure — return a tagged result.
  *   4. In NODE_ENV='test', no-op: insert a 'queued' row and return ok=false
  *      with reason='skipped_test'. Keeps build/test/CI green credential-free.
+ *   5. `uncertain: true` on a failure = the request WENT and no answer was
+ *      read (the 15 s timeout, a dropped connection, a 2xx without a message
+ *      SID): the message may be with the recipient. The reason stays
+ *      'provider_error' and message_log still says 'failed' (it has no status
+ *      for "nobody knows"); a caller that tells a person "not sent" must look
+ *      at this flag first.
  */
 
 import 'server-only'
@@ -54,6 +60,8 @@ export type RunTwilioSendResult =
       messageLogId: string | null
       reason: SendReason
       error: string | null
+      /** The request went and no answer was read: it may have been delivered. Never set on a refusal. */
+      uncertain?: boolean
     }
 
 /** A resolved, ready-to-POST Twilio request, or a pre-send failure. */
@@ -125,6 +133,8 @@ export async function runTwilioSend(
 
   let providerId: string | null = null
   let providerError: string | null = null
+  /** The request went and Twilio's answer was not read: nobody knows whether the message did. */
+  let uncertain = false
   try {
     const res = await fetch(url, {
       method: 'POST',
@@ -162,10 +172,14 @@ export async function runTwilioSend(
     } else if (json?.sid) {
       providerId = json.sid
     } else {
+      // Twilio said yes and its answer could not be read.
       providerError = 'Twilio response missing message SID'
+      uncertain = true
     }
   } catch (err) {
+    // The timeout, or the connection dropped: the request may have arrived.
     providerError = err instanceof Error ? err.message : 'Twilio fetch failed'
+    uncertain = true
   }
 
   if (providerId) {
@@ -179,6 +193,7 @@ export async function runTwilioSend(
     messageLogId: logRow.id,
     reason: 'provider_error',
     error: providerError,
+    ...(uncertain ? { uncertain: true } : {}),
   }
 }
 

@@ -3,7 +3,7 @@
  * rule 68). Pure — the browser may import it.
  *
  * The kinds, and each kind's outcomes, are also CHECKs on customer_touches in
- * patches/0245 — change both.
+ * patches/0245 (the outcomes: patches/0246) — change both.
  */
 
 export const TOUCH_KINDS = ['call', 'visit', 'text', 'email'] as const
@@ -16,8 +16,11 @@ export type LoggedKind = (typeof LOGGED_KINDS)[number]
 export const TOUCH_OUTCOMES = {
   call: ['reached', 'voicemail', 'no_answer', 'wrong_number'],
   visit: ['came_in', 'no_show'],
-  text: ['sent', 'failed'],
-  email: ['sent', 'failed'],
+  // 'failed' = the text / email service REFUSED it. 'unknown' = the request
+  // went and no answer was read (patches/0246): it may be with the customer —
+  // never told as "not sent".
+  text: ['sent', 'failed', 'unknown'],
+  email: ['sent', 'failed', 'unknown'],
 } as const satisfies Record<TouchKind, ReadonlyArray<string>>
 export type TouchOutcome = (typeof TOUCH_OUTCOMES)[TouchKind][number]
 
@@ -51,8 +54,13 @@ export function mayRemoveTouch(a: { kind: string; byUser: string | null; userId:
   return a.canManage || a.byUser === a.userId
 }
 
-/** What a follow-up closed by logging a contact keeps as "what happened": the notes, cut to its 300 characters. */
+/**
+ * What a follow-up closed by logging a contact keeps as "what happened": the
+ * notes, cut to its 300 characters. Counted and cut by CHARACTER (code
+ * point), as the database counts them — never through the middle of an emoji.
+ */
 export function followupOutcomeFrom(body: string | null): string | null {
   if (!body) return null
-  return body.length <= 300 ? body : `${body.slice(0, 299)}…`
+  const chars = Array.from(body)
+  return chars.length <= 300 ? body : `${chars.slice(0, 299).join('')}…`
 }
