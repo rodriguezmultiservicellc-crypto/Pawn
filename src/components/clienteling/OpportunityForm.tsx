@@ -79,18 +79,18 @@ export function OpportunityForm({
     })
 
   return (
-    <div className="rounded-xl border border-border bg-background p-3">
+    <div className="@container rounded-xl border border-border bg-background p-3">
       {error ? (
         <p role="alert" className="mb-2 rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
           {error}
         </p>
       ) : null}
-      <div className="grid gap-2 sm:grid-cols-6">
-        <label className="text-xs font-semibold text-text-secondary sm:col-span-6">
+      <div className="grid gap-2 @lg:grid-cols-6">
+        <label className="text-xs font-semibold text-text-secondary @lg:col-span-6">
           {p.what}
           <input className={`${input} mt-1`} value={v.title} maxLength={120} placeholder={p.whatPlaceholder} onChange={(e) => setV({ ...v, title: e.target.value })} />
         </label>
-        <label className="text-xs font-semibold text-text-secondary sm:col-span-2">
+        <label className="text-xs font-semibold text-text-secondary @lg:col-span-2">
           {p.kind}
           <select className={`${input} mt-1`} value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value as typeof v.kind })}>
             {OPP_KINDS.map((k) => (
@@ -100,7 +100,7 @@ export function OpportunityForm({
             ))}
           </select>
         </label>
-        <label className="text-xs font-semibold text-text-secondary sm:col-span-2">
+        <label className="text-xs font-semibold text-text-secondary @lg:col-span-2">
           {p.source}
           <select className={`${input} mt-1`} value={v.source} onChange={(e) => setV({ ...v, source: e.target.value as typeof v.source })}>
             {OPP_SOURCES.map((s) => (
@@ -110,7 +110,7 @@ export function OpportunityForm({
             ))}
           </select>
         </label>
-        <label className="text-xs font-semibold text-text-secondary sm:col-span-2">
+        <label className="text-xs font-semibold text-text-secondary @lg:col-span-2">
           {p.value}
           <input
             className={`${input} mt-1 font-mono`}
@@ -120,12 +120,12 @@ export function OpportunityForm({
             onChange={(e) => setV({ ...v, estimated_value: e.target.value })}
           />
         </label>
-        <label className="text-xs font-semibold text-text-secondary sm:col-span-3">
+        <label className="text-xs font-semibold text-text-secondary @lg:col-span-3">
           {p.expectedOn}
           <input type="date" className={`${input} mt-1`} value={v.expected_on} onChange={(e) => setV({ ...v, expected_on: e.target.value })} />
         </label>
         {editing ? null : (
-          <label className="text-xs font-semibold text-text-secondary sm:col-span-3">
+          <label className="text-xs font-semibold text-text-secondary @lg:col-span-3">
             {p.owner}
             <select className={`${input} mt-1`} value={v.ownerId} onChange={(e) => setV({ ...v, ownerId: e.target.value })}>
               <option value={userId}>{p.me}</option>
