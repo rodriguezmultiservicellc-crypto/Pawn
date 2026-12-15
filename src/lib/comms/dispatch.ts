@@ -18,6 +18,10 @@
  * (auto_message_holds, ./holds) — reason 'held', no log row. A clerk's
  * send (automatic: false) ignores the hold.
  *
+ * `typed` is a message a person wrote (Sales CRM, kind 'clienteling_message'
+ * only): no template is looked up and the words go out as written — after
+ * the same customer, channel and consent checks as every other message.
+ *
  * A send Twilio refuses because the number replied STOP (21610) records the
  * customer's 'no' (source stop_reply).
  *
@@ -31,7 +35,7 @@ import { sendSms } from '@/lib/twilio/sms'
 import { withBilingualComplianceFooter } from '@/lib/twilio/compliance'
 import { sendWhatsApp } from '@/lib/twilio/whatsapp'
 import { sendEmail } from '@/lib/email/send'
-import { renderTemplate, renderEmailTemplate, type RenderVars } from './render'
+import { escapeHtml, renderTemplate, renderEmailTemplate, textToSimpleHtml, type RenderVars } from './render'
 import { chooseChannel } from './channel'
 import { holdTargetOf, importedLoanHeld, loadOpenHold } from './holds'
 import type {
@@ -86,12 +90,28 @@ export type DispatchArgs = {
     repairTicketId?: string | null
     layawayId?: string | null
   }
+  /**
+   * A message a PERSON typed (Sales CRM), for kind 'clienteling_message'
+   * ONLY: sent as written — no template, no variables. Every check above the
+   * template (the customer, the channel, text consent) still applies.
+   */
+  typed?: { subject: string | null; body: string }
 }
 
 export async function dispatchMessage(
   args: DispatchArgs,
 ): Promise<DispatchResult> {
   const admin = createAdminClient()
+
+  // A typed message belongs to ONE kind; that kind has no template to fall back on.
+  if ((args.kind === 'clienteling_message') !== (args.typed !== undefined)) {
+    return {
+      ok: false,
+      reason: 'template_missing',
+      error: 'A typed message is for clienteling_message, and that kind needs one',
+      messageLogId: null,
+    }
+  }
 
   // 0. Automatic messages stop while the transaction is on hold.
   if (args.automatic) {
@@ -173,8 +193,47 @@ export async function dispatchMessage(
     }
   }
 
-  // 5. Pick template (preferred lang then fallback to en).
   const language: Language = (customer.language ?? 'en') as Language
+
+  // 5a. A message a person typed: sent as written. Never on WhatsApp (Twilio
+  // delivers only approved templates there) — it goes as a text to the same
+  // number, which the consent check above already allowed.
+  if (args.typed) {
+    const typedBody = args.typed.body.trim()
+    if (typedBody === '') {
+      return { ok: false, reason: 'template_missing', error: 'A typed message needs its words', messageLogId: null }
+    }
+    if (channel === 'email') {
+      const res = await sendEmail({
+        tenantId: args.tenantId,
+        to,
+        subject: (args.typed.subject ?? '').trim(),
+        html: textToSimpleHtml(escapeHtml(typedBody)),
+        text: typedBody,
+        kind: args.kind,
+        customerId: args.customerId,
+      })
+      return res.ok
+        ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'email' }
+        : { ok: false, reason: 'provider_failed', error: res.error, messageLogId: res.messageLogId }
+    }
+    const res = await sendSms({
+      tenantId: args.tenantId,
+      to,
+      body: typedBody,
+      kind: args.kind,
+      customerId: args.customerId,
+      language: language === 'es' ? 'es' : 'en',
+    })
+    if (!res.ok && res.reason === 'opted_out' && !args.toOverride) {
+      await recordStopReply(args.tenantId, args.customerId)
+    }
+    return res.ok
+      ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'sms' }
+      : { ok: false, reason: 'provider_failed', error: res.error, messageLogId: res.messageLogId }
+  }
+
+  // 5. Pick template (preferred lang then fallback to en).
   let template = await loadTemplate(args.tenantId, args.kind, language, channel)
   // WhatsApp Business only delivers approved templates (Content SID). Until
   // the shop has one enabled for this kind, a WhatsApp-preferring customer
