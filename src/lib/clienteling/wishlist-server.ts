@@ -87,9 +87,10 @@ type StockRow = StockPiece & { sku: string }
  * The available, not deleted pieces of these items, every page. wishMatch
  * drops the ones held for an order. The keys go as an ARRAY to
  * inventory_available_by_item_keys (patches/0250) — never through `.in()`:
- * postgrest-js does not escape " or \ there, and keys hold them.
+ * postgrest-js does not escape " or \ there, and keys hold them. The ONE
+ * reader of "the pieces of these items": the wish card AND phase 6's daily job.
  */
-async function piecesOf(tenantId: string, keys: ReadonlyArray<string>): Promise<StockRow[]> {
+export async function piecesOf(tenantId: string, keys: ReadonlyArray<string>): Promise<StockRow[]> {
   const admin = createAdminClient()
   const out: StockRow[] = []
   for (const part of chunks([...keys], 200)) {
