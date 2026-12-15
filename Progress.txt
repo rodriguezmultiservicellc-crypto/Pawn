@@ -89,9 +89,16 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     for eddy's jewelers"): a "Sales CRM" tab on the customer page -
     salesperson (take / hand over / history; automatic from the next sale,
     layaway or custom quote), important dates, preferences, staff notes.
-    NEXT: Eddy tries the tab (PENDING IMMEDIATE); then the PHASE 2 plan
-    (follow-ups by hand, My day, the Team page + bulk reassign, the menu
-    group) with the writing-plans skill - one plan per phase.
+    NEXT: Eddy tries the tab (PENDING IMMEDIATE). THE PHASE 2 PLAN IS
+    WRITTEN, NOT STARTED: docs/superpowers/plans/
+    2026-12-14-sales-crm-phase-2.md - 11 tasks: patches/0243
+    (customer_followups, the salesperson writer carries open follow-ups,
+    customer_salesperson_bulk), follow-up rules (My day buckets, snooze,
+    team summary), reads, actions, the follow-up list + add form, the
+    card on the customer tab, /clienteling (My day), /clienteling/team,
+    the Sales CRM menu group, the dashboard line, guide + rule 68. No new
+    permission. Waiting for Eddy to say go; build it a subagent per task
+    like phase 1 (migration applied by the controller after its dry run).
 
   ACTIVE FILE(S) (109):
     - src/lib/pos/price-edit.ts (+ .test.ts): priceEdit, chargedPrice,
