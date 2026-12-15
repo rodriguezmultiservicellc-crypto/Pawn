@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/context'
 import { FollowupList } from '@/components/clienteling/FollowupList'
 import type { Team } from '@/lib/clienteling/followups-server'
+import { formatMoney } from '@/lib/format/money'
 import { bulkReassignAction } from '../actions'
 
 const input =
@@ -47,6 +48,9 @@ export default function TeamContent({ team, userId }: { team: Team; userId: stri
     })
   }
 
+  /** A person's open opportunities and their estimated value (whole cents). */
+  const opps = (id: string) => team.opportunities[id] ?? { open: 0, valueCents: 0 }
+
   const rowButton = (id: string, name: string, has: number) =>
     has > 0 ? (
       <button
@@ -72,6 +76,10 @@ export default function TeamContent({ team, userId }: { team: Team; userId: stri
           <Link href="/settings/clienteling" className="text-blue hover:underline">
             {m.readyMade}
           </Link>
+          <span className="text-muted"> · </span>
+          <Link href="/clienteling/pipeline?who=all" className="text-blue hover:underline">
+            {m.pipelineLink}
+          </Link>
         </p>
       </div>
 
@@ -89,6 +97,8 @@ export default function TeamContent({ team, userId }: { team: Team; userId: stri
               <th className="px-4 py-3 text-right font-medium">{m.customers}</th>
               <th className="px-4 py-3 text-right font-medium">{m.open}</th>
               <th className="px-4 py-3 text-right font-medium">{m.overdue}</th>
+              <th className="px-4 py-3 text-right font-medium">{m.opportunities}</th>
+              <th className="px-4 py-3 text-right font-medium">{m.pipelineValue}</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
@@ -99,12 +109,21 @@ export default function TeamContent({ team, userId }: { team: Team; userId: stri
                 <td className="px-4 py-3 text-right font-mono">{l.customers}</td>
                 <td className="px-4 py-3 text-right font-mono">{l.open}</td>
                 <td className={`px-4 py-3 text-right font-mono ${l.overdue > 0 ? 'text-danger' : ''}`}>{l.overdue}</td>
-                <td className="px-4 py-3 text-right">{rowButton(l.id, l.name, l.customers + l.open)}</td>
+                <td className="px-4 py-3 text-right font-mono">{opps(l.id).open}</td>
+                <td className="px-4 py-3 text-right font-mono">{formatMoney(opps(l.id).valueCents / 100)}</td>
+                <td className="px-4 py-3 text-right">{rowButton(l.id, l.name, l.customers + l.open + opps(l.id).open)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {team.opportunitiesNobody.open > 0 ? (
+        <p className="text-sm text-text-secondary">
+          {m.unownedOpportunities
+            .replace('{n}', String(team.opportunitiesNobody.open))
+            .replace('{value}', formatMoney(team.opportunitiesNobody.valueCents / 100))}
+        </p>
+      ) : null}
 
       {team.left.length > 0 ? (
         <section className="space-y-2">
@@ -116,10 +135,11 @@ export default function TeamContent({ team, userId }: { team: Team; userId: stri
                 <span>
                   <span className="font-medium text-foreground">{l.name === '—' ? m.formerEmployee : l.name}</span>{' '}
                   <span className="font-mono text-xs text-text-secondary">
-                    {m.customers}: {l.customers} · {m.open}: {l.open}
+                    {m.customers}: {l.customers} · {m.open}: {l.open} · {m.opportunities}: {opps(l.id).open} ·{' '}
+                    {formatMoney(opps(l.id).valueCents / 100)}
                   </span>
                 </span>
-                {rowButton(l.id, l.name === '—' ? m.formerEmployee : l.name, l.customers + l.open)}
+                {rowButton(l.id, l.name === '—' ? m.formerEmployee : l.name, l.customers + l.open + opps(l.id).open)}
               </li>
             ))}
           </ul>
@@ -130,7 +150,7 @@ export default function TeamContent({ team, userId }: { team: Team; userId: stri
         <section className="rounded-xl border border-gold/40 bg-gold/5 p-4">
           <h2 className="text-sm font-semibold text-navy">{m.reassignTitle.replace('{name}', from.name)}</h2>
           <p className="mb-3 mt-1 font-mono text-xs text-text-secondary">
-            {m.customers}: {held?.customers ?? 0} · {m.open}: {held?.open ?? 0}
+            {m.customers}: {held?.customers ?? 0} · {m.open}: {held?.open ?? 0} · {m.opportunities}: {opps(from.id).open}
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="text-xs font-semibold text-text-secondary">

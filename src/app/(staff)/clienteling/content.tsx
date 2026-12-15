@@ -1,14 +1,27 @@
 'use client'
 
+import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/context'
 import { FollowupList } from '@/components/clienteling/FollowupList'
 import type { FollowupView, MyDay } from '@/lib/clienteling/followups-server'
+import type { OpportunityView } from '@/lib/clienteling/opportunities-server'
 
-export default function MyDayContent({ day, userId, canManage }: { day: MyDay; userId: string; canManage: boolean }) {
+export default function MyDayContent({
+  day,
+  needsStep,
+  userId,
+  canManage,
+}: {
+  day: MyDay
+  /** This person's open opportunities with no open follow-up about them. */
+  needsStep: OpportunityView[]
+  userId: string
+  canManage: boolean
+}) {
   const { t } = useI18n()
   const m = t.clienteling.myDay
   const b = day.buckets
-  const nothing = b.overdue.length + b.today.length + b.comingUp.length + b.unassigned.length === 0
+  const nothing = b.overdue.length + b.today.length + b.comingUp.length + b.unassigned.length + needsStep.length === 0
 
   const section = (title: string, rows: FollowupView[], tone: 'danger' | 'plain' = 'plain') =>
     rows.length > 0 ? (
@@ -46,6 +59,32 @@ export default function MyDayContent({ day, userId, canManage }: { day: MyDay; u
       {section(m.today, b.today)}
       {comingUp}
       {section(m.unassigned, b.unassigned)}
+      {needsStep.length > 0 ? (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-navy">
+            {m.needsStep} <span className="font-mono text-xs text-muted">{needsStep.length}</span>
+          </h2>
+          <p className="text-xs text-muted">{m.needsStepHelp}</p>
+          <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+            {needsStep.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
+                <span>
+                  <Link href={`/customers/${o.customer_id}?tab=crm`} className="font-semibold text-blue hover:underline">
+                    {o.customer_name}
+                  </Link>{' '}
+                  · {o.title} · <span className="text-text-secondary">{t.clienteling.opportunities.stages[o.stage]}</span>
+                </span>
+                <Link
+                  href={`/customers/${o.customer_id}?tab=crm#crm-followups`}
+                  className="rounded-md border border-border bg-card px-2.5 py-1.5 text-xs text-foreground hover:bg-background"
+                >
+                  {m.planStep}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   )
 }
