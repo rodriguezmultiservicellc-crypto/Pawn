@@ -473,8 +473,22 @@ const ROUTES = [
   // Sales CRM phase 4 (patches/0247): the Pipeline. Read-only.
   ['sales crm pipeline', '/clienteling/pipeline'],
   ['sales crm pipeline won', '/clienteling/pipeline?show=won'],
-  // Sales CRM phase 3: Settings > Sales CRM (ready-made messages). Read-only.
-  ['sales crm settings', '/settings/clienteling'],
+  // Sales CRM phases 3 + 6: Settings > Sales CRM — the automatic follow-ups
+  // (patches/0251) and the ready-made messages. Read-only: Save is never pressed.
+  // At a store with the Sales CRM off it redirects to the dashboard.
+  ['sales crm settings', '/settings/clienteling', async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    if (!/\/settings\/clienteling$/.test(page.url())) { console.log('   redirected: the store has the Sales CRM off'); return }
+    await page.getByRole('heading', { name: T('Automatic follow-ups') }).waitFor({ timeout: 15000 })
+    const text = await page.locator('body').innerText()
+    if (T('The automatic follow-ups could not be loaded. Reload the page.').test(text)) fail('the automatic follow-ups did not load')
+    for (const name of ['Birthday coming', 'Thank you after a sale', 'Wish list piece in stock', 'Opportunity going cold']) {
+      if (!T(name).test(text)) fail(`rule missing: ${name}`)
+    }
+    if (!(await page.getByRole('button', { name: T('Save automatic follow-ups') }).count())) fail('no Save automatic follow-ups button')
+    if (!(await page.getByRole('heading', { name: T('Ready-made messages') }).count())) fail('no Ready-made messages section')
+    await page.screenshot({ path: resolve(OUT_DIR, 'sales-crm-settings.png'), fullPage: true })
+  }],
   ['customer alerts panel', ids.customer && `/customers/${ids.customer}`, async (page) => {
     await page.getByRole('heading', { name: T('Alerts') }).waitFor({ timeout: 15000 })
     await page.getByRole('button', { name: T('Add alert') }).click()
