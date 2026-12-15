@@ -27,7 +27,8 @@ beforeEach(() => rpc.mockReset())
 
 describe('storefrontRoute', () => {
   it('401 without a well-formed bearer token, and never asks the database', async () => {
-    for (const h of [{}, { authorization: 'Bearer nope' }, { authorization: TOKEN }]) {
+    const headers: Array<Record<string, string>> = [{}, { authorization: 'Bearer nope' }, { authorization: TOKEN }]
+    for (const h of headers) {
       const r = await ok(req(h), params)
       expect(r.status).toBe(401)
       expect((await r.json()).error).toBe('unauthorized')
