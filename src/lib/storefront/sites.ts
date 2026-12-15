@@ -1,0 +1,114 @@
+/**
+ * A shop's website as Sol knows it (patches/0253): its hosts and its order /
+ * product page templates; the return URL check; the links Sol builds to the
+ * site. Pure.
+ *
+ * The database checks the same with storefront_hosts_ok() and
+ * storefront_template_ok() — change both. This side is stricter (no port,
+ * no user info) and answers which field is wrong.
+ */
+
+import { cleanDomainInput, isAppHost } from '@/lib/store/custom-domain'
+
+export const TOKEN_PLACEHOLDER = '{token}'
+export const SKU_PLACEHOLDER = '{sku}'
+export const SITE_NAME_MAX = 80
+export const SITE_HOSTS_MAX = 5
+export const TEMPLATE_MAX = 300
+
+export type SiteInput = {
+  name: string
+  hosts: string[]
+  orderPageTemplate: string
+  productPageTemplate: string | null
+}
+
+export type SiteError = 'name_required' | 'bad_hosts' | 'app_host' | 'bad_order_template' | 'bad_product_template'
+
+/** As typed on Settings: hosts one per line or comma-separated. */
+export type SiteForm = { name: string; hosts: string; orderPageTemplate: string; productPageTemplate: string }
+
+function occurrences(s: string, part: string): number {
+  return s.split(part).length - 1
+}
+
+/**
+ * `raw` is https, on one of `hosts` (no port, no user info), has no `#`, has
+ * `placeholder` exactly once and is at most 300 characters. Returns it
+ * trimmed, or null.
+ */
+export function checkTemplate(raw: string, hosts: readonly string[], placeholder: string): string | null {
+  const s = raw.trim()
+  if (!s || s.length > TEMPLATE_MAX || s.includes('#') || occurrences(s, placeholder) !== 1) return null
+  if (!/^https:\/\/[a-z0-9.-]+\//i.test(s)) return null
+  let u: URL
+  try {
+    u = new URL(s)
+  } catch {
+    return null
+  }
+  if (u.protocol !== 'https:' || u.username || u.password || u.port) return null
+  if (!hosts.includes(u.hostname.toLowerCase())) return null
+  // The host as typed must be lowercase, as the database compares it.
+  if (!s.startsWith(`https://${u.hostname.toLowerCase()}/`)) return null
+  return s
+}
+
+export function cleanSiteInput(
+  raw: SiteForm,
+  env: { appUrl?: string; baseDomain?: string },
+): { ok: true; value: SiteInput } | { ok: false; error: SiteError } {
+  const name = raw.name.trim()
+  if (!name || name.length > SITE_NAME_MAX) return { ok: false, error: 'name_required' }
+
+  const typed = raw.hosts.split(/[\s,]+/).map((h) => h.trim()).filter(Boolean)
+  const hosts: string[] = []
+  for (const h of typed) {
+    const clean = cleanDomainInput(h)
+    if (!clean) return { ok: false, error: 'bad_hosts' }
+    if (!hosts.includes(clean)) hosts.push(clean)
+  }
+  if (hosts.length === 0 || hosts.length > SITE_HOSTS_MAX) return { ok: false, error: 'bad_hosts' }
+  if (hosts.some((h) => isAppHost(h, env))) return { ok: false, error: 'app_host' }
+
+  const order = checkTemplate(raw.orderPageTemplate, hosts, TOKEN_PLACEHOLDER)
+  if (!order) return { ok: false, error: 'bad_order_template' }
+  let product: string | null = null
+  if (raw.productPageTemplate.trim()) {
+    product = checkTemplate(raw.productPageTemplate, hosts, SKU_PLACEHOLDER)
+    if (!product) return { ok: false, error: 'bad_product_template' }
+  }
+  return { ok: true, value: { name, hosts, orderPageTemplate: order, productPageTemplate: product } }
+}
+
+/** POST /checkout's return_url: the site's template for this order, or null (bad_return_url). */
+export function checkReturnUrl(raw: string, hosts: readonly string[]): string | null {
+  return checkTemplate(raw, hosts, TOKEN_PLACEHOLDER)
+}
+
+export function fillToken(template: string, token: string): string {
+  return template.replace(TOKEN_PLACEHOLDER, encodeURIComponent(token))
+}
+
+/** Where Stripe sends the shopper back: the site's order page, paid=1 or cancelled=1. */
+export function returnUrls(filled: string): { success: string; cancel: string } {
+  const add = (key: string) => {
+    const u = new URL(filled)
+    u.searchParams.set(key, '1')
+    return u.toString()
+  }
+  return { success: add('paid'), cancel: add('cancelled') }
+}
+
+export function productPageUrl(template: string, sku: string): string {
+  return template.replace(SKU_PLACEHOLDER, encodeURIComponent(sku))
+}
+
+/**
+ * The link in an order's emails and texts (contract decision 1): the site's
+ * order page while the order's site is live, else Sol's own order page,
+ * which works for every order.
+ */
+export function orderLinkFor(args: { solLink: string; siteTemplate: string | null; token: string }): string {
+  return args.siteTemplate ? fillToken(args.siteTemplate, args.token) : args.solLink
+}
