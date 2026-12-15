@@ -17,7 +17,7 @@ import type { Dictionary } from '@/lib/i18n/en'
  * hub-cards.test.ts reads the page's source and fails when they differ.
  */
 
-export type SettingsCardModule = 'pawn' | 'repair' | 'retail'
+export type SettingsCardModule = 'pawn' | 'repair' | 'retail' | 'clienteling'
 
 export type SettingsCard = {
   key: string
@@ -54,6 +54,7 @@ export const SETTINGS_CARDS: ReadonlyArray<SettingsCard> = [
   { key: '/settings/store-credit', title: (t) => t.storeCredit.settings.title },
   { key: '/settings/data', title: (t) => t.dataExport.title },
   { key: '/settings/consignment', title: (t) => t.consignment.settings.title },
+  { key: '/settings/clienteling', title: (t) => t.clienteling.snippets.title, module: 'clienteling' },
   { key: '#modules', title: (t) => t.settingsHub.modules.title },
 ]
 

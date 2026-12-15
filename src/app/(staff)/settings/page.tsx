@@ -32,7 +32,7 @@ export default async function SettingsPage() {
     admin
       .from('tenants')
       .select(
-        'id, name, dba, address, city, state, zip, phone, email, has_pawn, has_repair, has_retail, tenant_type, parent_tenant_id, store_type_id, menu_hidden_links, menu_layout, settings_hidden_cards',
+        'id, name, dba, address, city, state, zip, phone, email, has_pawn, has_repair, has_retail, has_clienteling, tenant_type, parent_tenant_id, store_type_id, menu_hidden_links, menu_layout, settings_hidden_cards',
       )
       .eq('id', ctx.tenantId)
       .maybeSingle(),
@@ -87,6 +87,20 @@ export default async function SettingsPage() {
     planName = plan?.name ?? null
   }
 
+  // Settings → Sales CRM card: how many ready-made messages the store offers.
+  // The card itself shows only with the store's switch and both Sales CRM keys
+  // (content.tsx); the table has no policy, so the count is the service role's.
+  let clientelingSnippets = 0
+  if (tenant.has_clienteling && ctx.can('clienteling.use') && ctx.can('clienteling.manage')) {
+    const { count } = await admin
+      .from('clienteling_snippets')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', tenant.id)
+      .is('deleted_at', null)
+      .eq('is_active', true)
+    clientelingSnippets = count ?? 0
+  }
+
   const view: SettingsHubView = {
     tenantId: tenant.id,
     tenantName: tenant.dba ?? tenant.name,
@@ -98,6 +112,7 @@ export default async function SettingsPage() {
       pawn: tenant.has_pawn,
       repair: tenant.has_repair,
       retail: tenant.has_retail,
+      clienteling: tenant.has_clienteling,
     },
     role: ctx.tenantRole,
     integrations: {
@@ -144,6 +159,7 @@ export default async function SettingsPage() {
       ? { label: settings.stripe_terminal_reader_label }
       : null,
     hiddenCards,
+    clientelingSnippets,
   }
 
   return <SettingsContent view={view} />

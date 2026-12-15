@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/context'
 import { FollowupList } from '@/components/clienteling/FollowupList'
@@ -67,6 +68,11 @@ export default function TeamContent({ team, userId }: { team: Team; userId: stri
       <div>
         <h1 className="font-display text-2xl font-bold">{m.title}</h1>
         <p className="text-sm text-text-secondary">{m.subtitle}</p>
+        <p className="mt-1 text-sm">
+          <Link href="/settings/clienteling" className="text-blue hover:underline">
+            {m.readyMade}
+          </Link>
+        </p>
       </div>
 
       {message ? (

@@ -23,7 +23,8 @@ export type SettingsHubView = {
   parentTenantId: string | null
   addressFilled: boolean
   contactFilled: boolean
-  modules: { pawn: boolean; repair: boolean; retail: boolean }
+  /** `clienteling` = the store's Sales CRM switch: it only decides the Sales CRM card, it is not one of the three modules of the box below. */
+  modules: { pawn: boolean; repair: boolean; retail: boolean; clienteling: boolean }
   role: string | null
   integrations: {
     stripeConnect: { connected: boolean; billingEnabled: boolean }
@@ -53,6 +54,8 @@ export type SettingsHubView = {
   /** Cards the platform operator unticked for this store (patches/0230,
    *  Admin > Tenants > Menu). Display only. */
   hiddenCards: string[]
+  /** How many ready-made messages the store offers its salespeople (Settings → Sales CRM). */
+  clientelingSnippets: number
 }
 
 /** The store's unticked cards (patches/0230): a card in it is not drawn. */
@@ -467,6 +470,17 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
             }
           />
         )}
+
+        {view.modules.clienteling && can('clienteling.use') && can('clienteling.manage') ? (
+          <Card
+            href="/settings/clienteling"
+            card="/settings/clienteling"
+            title={t.clienteling.snippets.title}
+            description={t.clienteling.snippets.hubDescription}
+            status={view.clientelingSnippets > 0 ? 'configured' : 'needs_setup'}
+            statusDetail={t.clienteling.snippets.hubDetail.replace('{n}', String(view.clientelingSnippets))}
+          />
+        ) : null}
 
         <SectionCard
           card="#modules"

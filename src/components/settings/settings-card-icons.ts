@@ -12,6 +12,7 @@ import {
   CreditCard,
   DownloadSimple,
   HandCoins,
+  Handshake,
   Hash,
   Lightning,
   ListChecks,
@@ -58,5 +59,6 @@ export const SETTINGS_CARD_ICON: Record<string, Icon> = {
   '/settings/store-credit': Wallet,
   '/settings/data': DownloadSimple,
   '/settings/consignment': HandCoins,
+  '/settings/clienteling': Handshake,
   '#modules': Wrench,
 }
