@@ -26,14 +26,16 @@ import type {
 } from '@/types/database-aliases'
 
 type Params = Promise<{ id: string }>
-type SearchParams = Promise<{ merged?: string }>
+type SearchParams = Promise<{ merged?: string; tab?: string }>
 
 export default async function CustomerDetailPage(props: {
   params: Params
   searchParams: SearchParams
 }) {
   const { id } = await props.params
-  const justMerged = (await props.searchParams).merged === '1'
+  const search = await props.searchParams
+  const justMerged = search.merged === '1'
+  const openCrmTab = search.tab === 'crm'
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
@@ -380,6 +382,7 @@ export default async function CustomerDetailPage(props: {
       hasPawn={hasPawn}
       hasRepair={hasRepair}
       hasRetail={hasRetail}
+      openCrmTab={openCrmTab && showCrm}
       crmTab={
         showCrm ? (
           <CustomerCrmTab

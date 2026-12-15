@@ -280,6 +280,7 @@ export default function CustomerDetail({
   hasRepair = false,
   hasRetail = false,
   crmTab,
+  openCrmTab,
   counts,
   photoSignedUrl,
   loans = [],
@@ -322,6 +323,8 @@ export default function CustomerDetail({
   hasRetail?: boolean
   /** The Sales CRM tab, rendered by the page; null when the store or the person does not have it. */
   crmTab: React.ReactNode
+  /** `?tab=crm` in the address: start on the Sales CRM tab. */
+  openCrmTab: boolean
   /** Totals for the Activity card (the tab lists show the newest 10). */
   counts: CustomerActivityCounts
   photoSignedUrl?: string | null
@@ -393,7 +396,7 @@ export default function CustomerDetail({
     tags: customer.tags ?? [],
   }
 
-  const [tab, setTab] = useState<DetailTab>('personal')
+  const [tab, setTab] = useState<DetailTab>(openCrmTab ? 'crm' : 'personal')
 
   // The form uses uncontrolled defaultValue inputs. React 19 auto-resets
   // <form action={fn}> after submission, so on a validation error we

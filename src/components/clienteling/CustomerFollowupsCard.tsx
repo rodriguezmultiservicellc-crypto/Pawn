@@ -1,0 +1,57 @@
+'use client'
+
+import { ListChecks } from '@phosphor-icons/react'
+import { useI18n } from '@/lib/i18n/context'
+import type { CustomerFollowups } from '@/lib/clienteling/followups-server'
+import { AddFollowupForm } from './AddFollowupForm'
+import { FollowupList } from './FollowupList'
+
+/** The customer's follow-ups on their Sales CRM tab: open ones (anyone's), the add form, the last finished. */
+export function CustomerFollowupsCard({
+  customerId,
+  userId,
+  canManage,
+  customerSalesperson,
+  data,
+}: {
+  customerId: string
+  userId: string
+  canManage: boolean
+  customerSalesperson: string | null
+  data: CustomerFollowups
+}) {
+  const { t } = useI18n()
+  const f = t.clienteling.followups
+  return (
+    <section className="rounded-xl border border-border bg-card p-5">
+      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-navy">
+        <ListChecks size={16} weight="bold" />
+        {f.title}
+      </h3>
+      <div className="space-y-3">
+        <FollowupList rows={data.open} userId={userId} canManage={canManage} staff={data.staff} today={data.today} showCustomer={false} empty={f.empty} />
+        <AddFollowupForm
+          customerId={customerId}
+          userId={userId}
+          canManage={canManage}
+          customerSalesperson={customerSalesperson}
+          staff={data.staff}
+          today={data.today}
+        />
+        {data.recent.length > 0 ? (
+          <details className="text-sm">
+            <summary className="cursor-pointer text-xs font-semibold text-blue">{f.recent}</summary>
+            <ul className="mt-2 space-y-1 text-xs text-text-secondary">
+              {data.recent.map((r) => (
+                <li key={r.id}>
+                  <span className="font-mono">{r.due_on}</span> · {r.title} · {r.status === 'done' ? f.statusDone : f.statusDismissed}
+                  {r.outcome ? ` · ${r.outcome}` : ''}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </div>
+    </section>
+  )
+}

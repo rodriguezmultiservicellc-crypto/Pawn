@@ -1,7 +1,9 @@
 import { loadCustomerCrm, loadStaffOptions, type CustomerCrm, type StaffOption } from '@/lib/clienteling/server'
 import { RecordNotes } from '@/components/notes/RecordNotes'
 import type { PermissionKey } from '@/lib/permissions/catalog'
+import { loadCustomerFollowups, type CustomerFollowups } from '@/lib/clienteling/followups-server'
 import { CustomerCrmPanel, CustomerCrmUnavailable } from './CustomerCrmPanel'
+import { CustomerFollowupsCard } from './CustomerFollowupsCard'
 
 /**
  * The customer page's Sales CRM tab (patches/0241). The page already checked
@@ -23,15 +25,19 @@ export async function CustomerCrmTab({
   birthday: string | null
 }) {
   // A failed read shows a line on the tab; it never takes the customer page down.
-  let loaded: { crm: CustomerCrm; staff: StaffOption[] } | null = null
+  let loaded: { crm: CustomerCrm; staff: StaffOption[]; followups: CustomerFollowups } | null = null
   try {
-    const [crm, staff] = await Promise.all([loadCustomerCrm(tenantId, customerId), loadStaffOptions(tenantId)])
-    loaded = { crm, staff }
+    const [crm, staff, followups] = await Promise.all([
+      loadCustomerCrm(tenantId, customerId),
+      loadStaffOptions(tenantId),
+      loadCustomerFollowups(tenantId, customerId),
+    ])
+    loaded = { crm, staff, followups }
   } catch (e) {
     console.error('[clienteling] tab not loaded', e instanceof Error ? e.message : e)
   }
   if (!loaded) return <CustomerCrmUnavailable />
-  const { crm, staff } = loaded
+  const { crm, staff, followups } = loaded
   return (
     <CustomerCrmPanel
       customerId={customerId}
@@ -40,6 +46,15 @@ export async function CustomerCrmTab({
       crm={crm}
       staff={staff}
       birthday={birthday}
+      followups={
+        <CustomerFollowupsCard
+          customerId={customerId}
+          userId={userId}
+          canManage={can('clienteling.manage')}
+          customerSalesperson={crm.salesperson?.id ?? null}
+          data={followups}
+        />
+      }
       notes={
         <RecordNotes
           tenantId={tenantId}
