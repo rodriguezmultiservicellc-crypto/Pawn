@@ -4,7 +4,8 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/context'
-import { formatMoney } from '@/lib/format/money'
+import { formatMoney, shortDateTime } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import { isUnassigned } from '@/lib/clienteling/followups'
 import { OPEN_STAGES, OPP_LOST_CUSTOMER_DELETED, isOpenStage, mayActOnOpportunity } from '@/lib/clienteling/opportunities'
 import { TIMELINE_CHANGED } from '@/lib/clienteling/timeline'
@@ -56,6 +57,7 @@ export function OpportunityCard({
   showStage: boolean
 }) {
   const { t } = useI18n()
+  const timeZone = useShopTimeZone()
   const c = t.clienteling
   const p = c.opportunities
   const errors = c.errors as Record<string, string>
@@ -191,6 +193,7 @@ export function OpportunityCard({
         {o.estimated_value != null ? <span className="font-mono">{formatMoney(o.estimated_value)}</span> : null}
         {o.expected_on ? <span>{p.expected.replace('{date}', o.expected_on)}</span> : null}
         <span>{unowned ? p.unowned : o.owner_name}</span>
+        {!open && o.closed_at ? <span className="font-mono">{shortDateTime(o.closed_at, timeZone)}</span> : null}
       </p>
       {open ? (
         <p className={`text-xs ${o.next_followup_on ? 'text-text-secondary' : 'text-warning'}`}>

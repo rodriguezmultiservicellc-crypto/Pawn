@@ -53,6 +53,7 @@ import {
   VideoCamera,
   Handshake,
   SunHorizon,
+  Kanban,
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
@@ -335,12 +336,13 @@ export function Sidebar({
   const defs: ItemDef[] = [
     { href: '/dashboard', label: t.nav.dashboard, icon: House },
     { href: '/customers', label: t.nav.customers, icon: Users },
-    // Sales CRM (patches/0241, 0243): the heading and My day for everyone who
+    // Sales CRM (patches/0241, 0243, 0247): the heading, My day and the Pipeline for everyone who
     // uses it ('clienteling.use'); the team page needs 'clienteling.manage' ON
     // TOP of it, as the page itself does. Without 'clienteling.use' the whole
     // group is gone.
     { href: '#clienteling', label: t.nav.salesCrm, icon: Handshake, visible: modules.has_clienteling === true && can('clienteling.use'), heading: true },
     { href: '/clienteling', label: t.nav.myDay, icon: SunHorizon, visible: modules.has_clienteling === true && can('clienteling.use') },
+    { href: '/clienteling/pipeline', label: t.nav.crmPipeline, icon: Kanban, visible: modules.has_clienteling === true && can('clienteling.use') },
     { href: '/clienteling/team', label: t.nav.crmTeam, icon: UsersThree, visible: modules.has_clienteling === true && can('clienteling.use') && can('clienteling.manage') },
     // Inventory — a heading that opens / closes its group, not a link (Eddy,
     // 2026-12-04); "View inventory" under it is the link to the list. Its

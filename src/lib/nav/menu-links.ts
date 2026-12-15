@@ -55,9 +55,10 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '/dashboard', label: 'dashboard' },
   { key: '/customers', label: 'customers' },
 
-  // Sales CRM (patches/0241, 0243): only where the store has it switched on.
+  // Sales CRM (patches/0241, 0243, 0247): only where the store has it switched on.
   { key: '#clienteling', label: 'salesCrm', group: 'clienteling', isGroup: true, module: 'clienteling' },
   { key: '/clienteling', label: 'myDay', group: 'clienteling', module: 'clienteling' },
+  { key: '/clienteling/pipeline', label: 'crmPipeline', group: 'clienteling', module: 'clienteling' },
   { key: '/clienteling/team', label: 'crmTeam', group: 'clienteling', module: 'clienteling' },
 
   { key: '/inventory', label: 'inventory', group: 'inventory', isGroup: true },
