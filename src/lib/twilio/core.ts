@@ -169,6 +169,9 @@ export async function runTwilioSend(
     }
     if (!res.ok) {
       providerError = json?.message ?? `Twilio HTTP ${res.status}`
+      // A 5xx is the service (or a gateway in front of it) failing, not a
+      // refusal: the message may have been taken before it failed.
+      if (res.status >= 500) uncertain = true
     } else if (json?.sid) {
       providerId = json.sid
     } else {

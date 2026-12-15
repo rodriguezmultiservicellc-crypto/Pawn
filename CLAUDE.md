@@ -2149,7 +2149,8 @@ Never kill node processes by image name — always by PID.
       written when a `message_log` row exists and is never removed. Its
       outcome is one of THREE: `sent`; `failed` = the service REFUSED it;
       `unknown` (patches/0246) = the request went and no answer was read
-      (the 15 s timeout, a 2xx without an id) — the senders say so with
+      (the 15 s timeout, a 2xx without an id, a 5xx from the service or a
+      gateway in front of it) — the senders say so with
       `uncertain: true` on their result (reason still `provider_error`,
       `message_log` still 'failed': it has no such status), dispatch passes
       it on, and it is never told as "not sent". RLS on, NO policy. Kinds and

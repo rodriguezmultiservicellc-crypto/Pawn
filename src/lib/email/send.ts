@@ -159,6 +159,9 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
     }
     if (!res.ok) {
       providerError = json?.message ?? `Resend HTTP ${res.status}`
+      // A 5xx is the service (or a gateway in front of it) failing, not a
+      // refusal: the email may have been taken before it failed.
+      if (res.status >= 500) uncertain = true
     } else if (json?.id) {
       providerId = json.id
     } else {
