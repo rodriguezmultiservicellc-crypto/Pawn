@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-15-sales-crm-follow-ups',
+    date: '2026-12-15',
+    en: {
+      title: 'Sales CRM: follow-ups and My day',
+      body: 'For stores with the Sales CRM: on a customer\'s Sales CRM tab, press Add follow-up to write down what you promised (a call, a visit, an appointment) and when. The new My day page in the side menu lists what is overdue, due today and coming up, with Done, Snooze and Call on each, and the dashboard tells you when you have follow-ups due. Choosing Text or Email on a follow-up is only a note for you: the program does not send anything. Managers get a Sales team page showing who has which customers, and can reassign everything of one person at once.',
+    },
+    es: {
+      title: 'CRM de ventas: seguimientos y Mi día',
+      body: 'Para las tiendas con el CRM de ventas: en la pestaña CRM de ventas de un cliente, presione Agregar seguimiento para anotar lo que prometió (una llamada, una visita, una cita) y cuándo. La nueva página Mi día en el menú lateral muestra lo atrasado, lo de hoy y lo próximo, con Hecho, Posponer y Llamar en cada uno, y el panel le avisa cuando tiene seguimientos pendientes. Elegir Mensaje de texto o Correo en un seguimiento es solo una nota para usted: el programa no envía nada. Los gerentes tienen la página Equipo de ventas, que muestra quién tiene cuáles clientes, y pueden reasignar todo lo de una persona de una vez.',
+    },
+  },
+  {
     id: '2026-12-14-sales-crm-customer-tab',
     date: '2026-12-14',
     en: {

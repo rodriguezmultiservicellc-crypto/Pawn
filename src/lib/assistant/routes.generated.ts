@@ -42,6 +42,8 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/buy/new",
   "/buy/sell",
   "/buy/sell/[id]",
+  "/clienteling",
+  "/clienteling/team",
   "/collections",
   "/consignors",
   "/consignors/[id]",

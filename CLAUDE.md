@@ -2092,6 +2092,36 @@ Never kill node processes by image name — always by PID.
     - A staff note on a customer needs the store's switch AND
       `clienteling.use` on top of `customers.record_notes`
       (`record-notes-actions.ts`).
+    - **Follow-ups** (patches/0243): `customer_followups` — never deleted,
+      frozen once done / dismissed (guard trigger), RLS on, NO policy. Rules in
+      `src/lib/clienteling/followups.ts` (tested): `cleanFollowup`,
+      `myDayBuckets`, `snoozeDate`, `mayActOnFollowup` (its person, anyone when
+      nobody has it or its person left, a manager), `mayAssignFollowupTo`
+      (yourself, nobody, the customer's salesperson — anyone for a manager),
+      `teamSummary`. Reads in `followups-server.ts`: My day and the team page
+      load the store's OPEN follow-ups once, paged, and bucket them in memory;
+      "today" is `shopToday()` — the SHOP's day, and a store whose timezone
+      cannot be read throws (rule 18). Every write to a follow-up in
+      `src/app/(staff)/clienteling/actions.ts` — done, not needed, snooze and
+      assign alike — is a conditional update that matches "still open AND
+      still assigned to whom the action just read"; a write that lands on no
+      row answers `closed` or `taken` (`lostTo`), never `ok`.
+    - `customer_salesperson_set()` carries the customer's open follow-ups
+      that were the old salesperson's (nobody's, when the customer had none);
+      one given to a third person stays. `customer_salesperson_bulk()` moves
+      everything of one person, 500 customers a call (the action asks again
+      until 0), then that person's follow-ups on other people's customers. A
+      merge moves follow-ups to the kept customer; deleting a customer
+      dismisses their open ones (a restore does not reopen them).
+    - Pages `/clienteling` (My day, `clienteling.use`) and `/clienteling/team`
+      (`clienteling.manage`). The menu group is `clienteling` in `MENU_LINKS`
+      / the Sidebar: the `#clienteling` heading shows for `clienteling.use` OR
+      `clienteling.manage`, My day for `use`, Sales team for `manage`. The
+      store's switch reaches the menu as the OPTIONAL `has_clienteling` of the
+      modules object (not given = off).
+    - A follow-up's `action` 'text' / 'email' is ONLY a label until phase 3:
+      nothing is sent from a follow-up. The guide and What's new say so; do
+      not describe sending before it is built.
 
 ---
 

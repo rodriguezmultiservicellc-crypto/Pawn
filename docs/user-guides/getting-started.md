@@ -18,9 +18,10 @@ What you see depends on what the store uses (pawns, repairs, sales):
 - **Library**: **Customers on file**, **Inventory on floor** and **Banned customers**.
 - **Live metals**: today's metal prices. If the prices are more than a day old the box turns red; refresh them before quoting. Press a metal to open the **Metal calculator** (a quote only, nothing is saved). **Spot prices →** opens the full prices page.
 - When website orders are waiting, a blue bar at the top says so; press it to open **Online orders**.
+- At a store with the Sales CRM, a blue bar also shows when you have follow-ups due today or overdue; press it to open **My day**.
 
 ## The side menu
-- The menu is in groups: **Inventory**, **POS**, **Pawns**, **Repair**, **FFL**, **System tools**. Press a group's row to fold it closed or open it again. The menu remembers which groups you closed.
+- The menu is in groups: **Sales CRM**, **Inventory**, **POS**, **Pawns**, **Repair**, **FFL**, **System tools**. Press a group's row to fold it closed or open it again. The menu remembers which groups you closed.
 - Press the double arrow at the top of the menu to make it a thin row of icons (**Collapse sidebar**), and again to open it (**Expand sidebar**). On a phone the menu is always the icon row; the arrow opens the full menu over the page, and a tap outside closes it.
 - You only see what your store uses and what your role may open. A store without pawns has no **Pawns** group. The owner and Sol Pawn can also hide links, rename them or change their order and colors for a store or a role. If a coworker has a link you do not, ask the owner — it is your role, not a mistake.
 - **Sessions** opens the store's registers (drawers): open a register, see what was taken today, and close it.

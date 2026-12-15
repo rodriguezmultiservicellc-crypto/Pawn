@@ -429,12 +429,17 @@ const ROUTES = [
     const tab = page.getByRole('tab', { name: T('Sales CRM') })
     if (!(await tab.count())) { console.log('   no Sales CRM tab: the store has it off'); return }
     await tab.first().click()
-    for (const title of ['Salesperson', 'Important dates', 'What they like']) {
+    for (const title of ['Salesperson', 'Follow-ups', 'Important dates', 'What they like']) {
       if (!(await page.getByRole('heading', { name: T(title) }).count())) fail(`section missing: ${title}`)
     }
     if (!(await page.getByRole('button', { name: T('Save preferences') }).count())) fail('no Save preferences button')
     await page.screenshot({ path: resolve(OUT_DIR, 'customer-sales-crm.png'), fullPage: true })
   }],
+  // Sales CRM phase 2 (patches/0243): My day and the team page. Read-only.
+  // At a store with the Sales CRM off both redirect to the dashboard, which
+  // the run reports as a redirect: expected there.
+  ['sales crm my day', '/clienteling'],
+  ['sales crm team', '/clienteling/team'],
   ['customer alerts panel', ids.customer && `/customers/${ids.customer}`, async (page) => {
     await page.getByRole('heading', { name: T('Alerts') }).waitFor({ timeout: 15000 })
     await page.getByRole('button', { name: T('Add alert') }).click()
