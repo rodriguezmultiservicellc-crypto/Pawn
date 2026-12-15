@@ -11,6 +11,8 @@ import { OPP_LOST_CUSTOMER_DELETED } from '@/lib/clienteling/opportunities'
 import { TIMELINE_CHANGED, type TimelineCursor, type TimelineSource } from '@/lib/clienteling/timeline'
 import type { TimelineRow } from '@/lib/clienteling/timeline-server'
 import { loadTimelineAction, removeTouchAction } from '@/app/(staff)/clienteling/contact-actions'
+import { ruleVarsOf } from '@/lib/clienteling/auto-followups'
+import { useFollowupTitle } from './useFollowupTitle'
 
 const btn = 'rounded-md border border-border bg-card px-2.5 py-1 text-xs text-foreground hover:bg-background disabled:opacity-50'
 const pill = 'rounded-full border px-2 py-0.5 text-xs'
@@ -36,6 +38,7 @@ type LoadError = { code: 'off' | 'not_found' | 'failed'; cursor: TimelineCursor 
  */
 export function CustomerTimelineCard({ customerId }: { customerId: string }) {
   const { t } = useI18n()
+  const titleOf = useFollowupTitle()
   const c = t.clienteling
   const tl = c.timeline
   const errors = c.errors as Record<string, string>
@@ -174,7 +177,8 @@ export function CustomerTimelineCard({ customerId }: { customerId: string }) {
   const words = (e: TimelineRow): string | null => {
     if (e.source === 'followup') {
       const said = e.text === OUTCOME_CUSTOMER_DELETED ? c.followups.outcomeCustomerDeleted : e.text
-      return [e.detail.title, said].filter(Boolean).join(' · ') || null
+      const title = titleOf({ title: e.detail.title ?? '', rule_key: e.detail.ruleKey ?? null, rule_vars: ruleVarsOf(e.detail.ruleVars) })
+      return [title, said].filter(Boolean).join(' · ') || null
     }
     if (e.source === 'assignment') {
       const change = tl.assignment.replace('{from}', e.detail.from ?? tl.nobody).replace('{to}', e.detail.to ?? tl.nobody)

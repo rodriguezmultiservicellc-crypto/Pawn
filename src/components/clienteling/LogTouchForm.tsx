@@ -6,6 +6,7 @@ import { LOGGED_KINDS, TOUCH_BODY_MAX, TOUCH_OUTCOMES, type LoggedKind } from '@
 import { TIMELINE_CHANGED } from '@/lib/clienteling/timeline'
 import { logTouchAction } from '@/app/(staff)/clienteling/contact-actions'
 import type { ContactFollowup } from './CustomerContactCard'
+import { useFollowupTitle } from './useFollowupTitle'
 
 const input =
   'w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/10'
@@ -32,6 +33,7 @@ export function LogTouchForm({
   onCancel: () => void
 }) {
   const { t } = useI18n()
+  const titleOf = useFollowupTitle()
   const c = t.clienteling
   const k = c.contact
   const errors = c.errors as Record<string, string>
@@ -129,7 +131,7 @@ export function LogTouchForm({
             <option value="">{k.followupNone}</option>
             {followups.map((f) => (
               <option key={f.id} value={f.id}>
-                {f.title}
+                {titleOf(f)}
               </option>
             ))}
           </select>

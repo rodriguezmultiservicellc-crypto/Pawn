@@ -405,7 +405,7 @@ export async function loadCustomerTimeline(a: {
   {
     let q = admin
       .from('customer_followups')
-      .select('id, title, status, outcome, closed_at, closed_by')
+      .select('id, title, status, outcome, closed_at, closed_by, rule_key, rule_vars')
       .eq('tenant_id', t)
       .eq('customer_id', c)
       .neq('status', 'open')
@@ -415,7 +415,8 @@ export async function loadCustomerTimeline(a: {
         event('followup', r.id, r.status === 'done' ? 'done' : 'dismissed', r.closed_at, {
           text: r.outcome,
           by: r.closed_by,
-          detail: { title: r.title },
+          // A program-made title is drawn in the reader's language (patches/0251); the vars travel as JSON text.
+          detail: { title: r.title, ruleKey: r.rule_key, ruleVars: r.rule_vars ? JSON.stringify(r.rule_vars) : null },
         }),
       ),
     )

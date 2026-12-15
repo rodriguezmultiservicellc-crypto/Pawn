@@ -76,7 +76,7 @@ export async function CustomerCrmTab({
   const activeStaff = new Set(followups.staff.map((s) => s.id))
   const actable = followups.open
     .filter((f) => mayActOnFollowup({ assignedTo: f.assigned_to, userId, canManage, activeStaff }))
-    .map((f) => ({ id: f.id, title: f.title, assigned_to: f.assigned_to }))
+    .map((f) => ({ id: f.id, title: f.title, assigned_to: f.assigned_to, rule_key: f.rule_key, rule_vars: f.rule_vars }))
   // A follow-up named in the address counts only when it is one of those;
   // any other id (finished, another customer's, someone else's) is ignored.
   const contactStart: ContactStart = {

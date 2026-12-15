@@ -4,6 +4,7 @@ import { allRows, chunks } from '@/lib/reports/all-rows'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { loadStaffOptions, namesOf, type StaffOption } from './server'
 import { openOpportunityFacts } from './opportunities-server'
+import { ruleVarsOf } from './auto-followups'
 import { ownerTotals, type OwnerTotal } from './opportunities'
 import {
   myDayBuckets,
@@ -41,6 +42,9 @@ export type FollowupView = {
   /** The opportunity this follow-up is about, when it was made for one. */
   opportunity_id: string | null
   opportunity_title: string | null
+  /** Set on a follow-up the program made (patches/0251): its title is drawn from rule_vars. */
+  rule_key: string | null
+  rule_vars: Record<string, string> | null
 }
 
 type Raw = {
@@ -56,9 +60,11 @@ type Raw = {
   outcome: string | null
   closed_at: string | null
   opportunity_id: string | null
+  rule_key: string | null
+  rule_vars: unknown
 }
 
-const COLS = 'id, customer_id, action, title, note, due_on, due_time, assigned_to, status, outcome, closed_at, opportunity_id'
+const COLS = 'id, customer_id, action, title, note, due_on, due_time, assigned_to, status, outcome, closed_at, opportunity_id, rule_key, rule_vars'
 
 /** The SHOP's day (rule 18). Throws when the store's timezone cannot be read: never guess a day. */
 export async function shopToday(tenantId: string): Promise<string> {
@@ -120,6 +126,8 @@ async function withPeople(tenantId: string, rows: ReadonlyArray<Raw>): Promise<F
     closed_at: r.closed_at,
     opportunity_id: r.opportunity_id,
     opportunity_title: r.opportunity_id ? titles.get(r.opportunity_id) ?? null : null,
+    rule_key: r.rule_key,
+    rule_vars: ruleVarsOf(r.rule_vars),
   }))
 }
 

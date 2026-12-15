@@ -9,6 +9,7 @@ import { SNOOZE_CHOICES, addDays, isUnassigned, mayActOnFollowup, telHref } from
 import { TIMELINE_CHANGED } from '@/lib/clienteling/timeline'
 import type { FollowupView } from '@/lib/clienteling/followups-server'
 import type { StaffOption } from '@/lib/clienteling/server'
+import { useFollowupTitle } from './useFollowupTitle'
 import { assignFollowupAction, closeFollowupAction, snoozeFollowupAction } from '@/app/(staff)/clienteling/actions'
 
 type Box = 'done' | 'dismissed' | 'snooze' | 'give'
@@ -75,6 +76,7 @@ export function FollowupList({
   const [day, setDay] = useState('')
   const [to, setTo] = useState('')
   const activeStaff = new Set(staff.map((s) => s.id))
+  const titleOf = useFollowupTitle()
 
   const run = (work: () => Promise<{ ok: true } | { ok: false; error: string }>) =>
     start(async () => {
@@ -136,7 +138,12 @@ export function FollowupList({
                       </Link>
                     ) : null}
                     {showCustomer ? ' — ' : ''}
-                    {r.title}
+                    {titleOf(r)}
+                    {r.rule_key ? (
+                      <span className="ml-2 rounded-full border border-info/30 bg-info/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-info">
+                        {c.auto.badge}
+                      </span>
+                    ) : null}
                   </p>
                   {r.opportunity_title ? (
                     <span className="block text-xs text-text-secondary">{f.forOpportunity.replace('{title}', r.opportunity_title)}</span>

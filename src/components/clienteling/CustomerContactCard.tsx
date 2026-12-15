@@ -10,7 +10,7 @@ import { LogTouchForm } from './LogTouchForm'
 import { SendMessageForm } from './SendMessageForm'
 
 /** An open follow-up the viewer may act on, as the forms' "Mark a follow-up done" lists it. */
-export type ContactFollowup = { id: string; title: string; assigned_to: string | null }
+export type ContactFollowup = { id: string; title: string; assigned_to: string | null; rule_key: string | null; rule_vars: Record<string, string> | null }
 
 /** What the page's address asked for: `?do=log|message&followup=<id>&channel=sms|email`. */
 export type ContactStart = { form: 'log' | 'message' | null; followupId: string | null; channel: MessageChannelChoice | null }
