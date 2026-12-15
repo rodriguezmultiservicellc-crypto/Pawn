@@ -46,7 +46,8 @@ import {
  */
 
 type Admin = ReturnType<typeof createAdminClient>
-type Store = { id: string; timezone: string; clienteling_enabled_at: string }
+/** on_since = tenants.clienteling_on_since: when the switch last went on (0252), not the first time. */
+type Store = { id: string; timezone: string; on_since: string }
 
 /** The database function refuses more than this in one call. */
 const WRITE_BATCH = 500
@@ -78,7 +79,7 @@ function validTimezone(tz: string | null | undefined): tz is string {
 export async function loadRuleSettings(tenantId: string): Promise<Record<RuleKey, RuleSetting>> {
   const { data, error } = await createAdminClient()
     .from('clienteling_rules')
-    .select('rule_key, is_enabled, offset_days, min_amount')
+    .select('rule_key, is_enabled, offset_days, min_amount, enabled_at')
     .eq('tenant_id', tenantId)
   if (error) throw new Error(`clienteling rules: not read (${error.message})`)
   return effectiveRuleSettings(
@@ -140,10 +141,34 @@ async function customerFacts(
   return out
 }
 
-/** Read events from here on: the look-back plus the rule's days and a margin, never before the switch went on. */
+/** Read events from here on: the look-back plus the rule's days and a margin, never before the switch last went on. */
 function since(store: Store, days: number, now: Date): string {
   const back = new Date(now.getTime() - (LOOKBACK_DAYS + days + 2) * DAY_MS).toISOString()
-  return Date.parse(back) > Date.parse(store.clienteling_enabled_at) ? back : store.clienteling_enabled_at
+  return Date.parse(back) > Date.parse(store.on_since) ? back : store.on_since
+}
+
+/** Days back that cover every birthday follow-up of this year or next (60 days before at most, plus the look-back). */
+const BIRTHDAY_HAD_DAYS = 450
+
+/** `<customer id>:<year>` of the store's recent birthday follow-ups (any status), by the customer each is on now. */
+async function birthdaysHad(admin: Admin, tenantId: string, now: Date): Promise<Set<string>> {
+  const from = new Date(now.getTime() - BIRTHDAY_HAD_DAYS * DAY_MS).toISOString().slice(0, 10)
+  const rows = await allRows<{ customer_id: string; occasion_key: string | null }>('clienteling_auto_birthdays_had', (lo, hi) =>
+    admin
+      .from('customer_followups')
+      .select('customer_id, occasion_key')
+      .eq('tenant_id', tenantId)
+      .eq('rule_key', 'birthday')
+      .gte('first_due_on', from)
+      .order('id')
+      .range(lo, hi),
+  )
+  const out = new Set<string>()
+  for (const r of rows) {
+    const year = /:(\d{4})$/.exec(r.occasion_key ?? '')
+    if (year) out.add(`${r.customer_id}:${year[1]}`)
+  }
+  return out
 }
 
 async function loadFacts(
@@ -158,6 +183,7 @@ async function loadFacts(
   const from = since(store, setting.days ?? 0, now)
   switch (rule) {
     case 'birthday': {
+      const had = await birthdaysHad(admin, t, now)
       const rows = await allRows<Omit<BirthdayFact, 'no_followups'>>('clienteling_auto_birthdays', (lo, hi) => {
         let q = admin
           .from('customers')
@@ -170,7 +196,7 @@ async function loadFacts(
         if (FOLLOWUP_RULES.birthday.onlyWithSalesperson) q = q.not('salesperson_id', 'is', null)
         return q.order('id').range(lo, hi)
       })
-      return { rule, customers: rows.map((c) => ({ ...c, is_banned: c.is_banned === true, no_followups: dnc.has(c.id) })) }
+      return { rule, customers: rows.map((c) => ({ ...c, is_banned: c.is_banned === true, no_followups: dnc.has(c.id) })), had }
     }
     case 'date': {
       const dates = await allRows<DateFact>('clienteling_auto_dates', (lo, hi) =>
@@ -393,7 +419,7 @@ async function runStore(admin: Admin, store: Store, now: Date): Promise<StoreRun
     try {
       const facts = await loadFacts(admin, store, rule, setting, dnc, now)
       const rows = planFollowups(
-        { today, timezone: store.timezone, enabledAt: store.clienteling_enabled_at, activeStaff, setting },
+        { today, timezone: store.timezone, enabledAt: store.on_since, activeStaff, setting },
         facts,
       )
       run.created[rule] = rows.length > 0 ? await createFollowups(admin, store.id, rows) : 0
@@ -409,7 +435,7 @@ export async function runAutoFollowups(now: Date = new Date()): Promise<AutoRun>
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('tenants')
-    .select('id, timezone, clienteling_enabled_at')
+    .select('id, timezone, clienteling_on_since')
     .eq('has_clienteling', true)
     .eq('is_active', true)
     .is('deleted_at', null)
@@ -417,9 +443,9 @@ export async function runAutoFollowups(now: Date = new Date()): Promise<AutoRun>
   if (error) throw new Error(`clienteling auto: the stores were not read (${error.message})`)
   const stores: StoreRun[] = []
   for (const s of data ?? []) {
-    if (!s.clienteling_enabled_at) {
-      // The 0241 trigger stamps it when the switch goes on; a store without it is reported, never planned.
-      stores.push({ tenantId: s.id, created: {}, failed: [{ rule: 'store', error: 'clienteling_enabled_at is empty' }] })
+    if (!s.clienteling_on_since) {
+      // The 0252 trigger stamps it each time the switch goes on; a store without it is reported, never planned.
+      stores.push({ tenantId: s.id, created: {}, failed: [{ rule: 'store', error: 'clienteling_on_since is empty' }] })
       continue
     }
     if (!validTimezone(s.timezone)) {
@@ -427,7 +453,7 @@ export async function runAutoFollowups(now: Date = new Date()): Promise<AutoRun>
       stores.push({ tenantId: s.id, created: {}, failed: [{ rule: 'store', error: `the store's timezone is not usable (${s.timezone ?? 'empty'})` }] })
       continue
     }
-    stores.push(await runStore(admin, { id: s.id, timezone: s.timezone, clienteling_enabled_at: s.clienteling_enabled_at }, now))
+    stores.push(await runStore(admin, { id: s.id, timezone: s.timezone, on_since: s.clienteling_on_since }, now))
   }
   for (const s of stores) for (const f of s.failed) console.error('[clienteling auto]', s.tenantId, f.rule, f.error)
   return { stores, failures: stores.reduce((n, s) => n + s.failed.length, 0) }

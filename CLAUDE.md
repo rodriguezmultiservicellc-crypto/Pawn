@@ -2351,7 +2351,11 @@ Never kill node processes by image name — always by PID.
       `customer_followups_auto_guard`, flag `app.clienteling_auto`,
       `created_by` NULL; it re-checks the customer — this store's, not deleted,
       merged or banned, no `no_followups` —, nulls a person
-      `clienteling_is_staff` refuses, skips a closed opportunity, and inserts
+      `clienteling_is_staff` refuses, skips a closed opportunity, skips
+      "going cold" for an opportunity that has an OPEN follow-up at write
+      time, skips a birthday when that customer already has a 'birthday'
+      follow-up of the same year in any status — a merge moves the merged
+      customer's under ITS key, patches/0252 —, and inserts
       `ON CONFLICT (tenant_id, rule_key, occasion_key) WHERE rule_key IS NOT NULL
       DO NOTHING` — supabase-js upsert cannot name that partial index, so
       never write a program-made follow-up from app code). `RULE_KEYS` is ALSO
@@ -2359,12 +2363,19 @@ Never kill node processes by image name — always by PID.
       — change all three. A store's settings: `clienteling_rules` (RLS on, NO
       policy; NO row = `FOLLOWUP_RULES`' default, so a new rule reaches every
       store), saved ONLY by `saveFollowupRulesAction` (`clienteling.use` +
-      `clienteling.manage` + the switch) through `cleanRuleSettings`, audited.
+      `clienteling.manage` + the switch) through `cleanRuleSettings`, audited
+      (a rule that is OFF is never refused for its greyed-out days / minimum:
+      it keeps what was saved; a refusal names its line).
       Occasion keys: `birthday:<customer>:<year>`, `date:<date id>:<year>`,
       `sale:<id>`, `quote:<id>`, `layaway:<id>`, `wish:<id>:in:<piece>` /
       `wish:<id>:price:<cents>`, `opp:<id>:<day of last activity>` — never
       change a key's shape (it is what stops a second follow-up). Event rules
-      look back `LOOKBACK_DAYS` (14), never before `clienteling_enabled_at`,
+      look back `LOOKBACK_DAYS` (14), never before `windowStart` = the later
+      of `tenants.clienteling_on_since` (the switch LAST went on; the first
+      time stays in `clienteling_enabled_at`) and
+      `clienteling_rules.enabled_at` (the rule last went off → on; NULL = on
+      since the switch; both stamped by triggers only, patches/0252) — turning
+      either back on never catches up the days it was off;
       `due_on` = the fire day (late = shown late); state rules (wish list,
       opportunity going cold) are due today. The birthday rule only for
       customers WITH a salesperson (`onlyWithSalesperson`, a decision Eddy may

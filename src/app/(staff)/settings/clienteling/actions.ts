@@ -4,7 +4,16 @@ import { revalidatePath } from 'next/cache'
 import { logAudit } from '@/lib/audit'
 import { clientelingScope, isUuid } from '@/lib/clienteling/followup-writes'
 import { EXAMPLE_SNIPPETS, cleanSnippet, type SnippetError } from '@/lib/clienteling/messages'
-import { RULE_KEYS, cleanRuleSettings, type RuleInput, type RuleSettingsError } from '@/lib/clienteling/auto-followups'
+import {
+  RULE_KEYS,
+  cleanRuleSettings,
+  isRuleKey,
+  type RuleInput,
+  type RuleKey,
+  type RuleSetting,
+  type RuleSettingsError,
+} from '@/lib/clienteling/auto-followups'
+import { loadRuleSettings } from '@/lib/clienteling/auto-followups-server'
 
 /**
  * Settings → Sales CRM: the store's automatic follow-ups (patches/0251) and
@@ -155,13 +164,24 @@ export async function addExampleSnippetsAction(): Promise<Result> {
  * cleanRuleSettings — the same rule the screen uses. clienteling_rules has
  * RLS on and NO policy: written with the service role after manageScope.
  */
-export async function saveFollowupRulesAction(input: ReadonlyArray<RuleInput>): Promise<Result<RuleSettingsError>> {
+export async function saveFollowupRulesAction(
+  input: ReadonlyArray<RuleInput>,
+): Promise<{ ok: true } | { ok: false; error: SnippetActionError | RuleSettingsError; rule?: RuleKey }> {
   const s = await manageScope()
   if (!s.ok) return s
   // All seven, each once (cleanRuleSettings refuses a repeat or an unknown key).
   if (!Array.isArray(input) || input.length !== RULE_KEYS.length) return { ok: false, error: 'bad_rule' }
-  const clean = cleanRuleSettings(input)
-  if (!clean.ok) return { ok: false, error: clean.error }
+  // A rule that is off keeps its saved days / minimum when what was sent for it is not valid.
+  let stored: Record<RuleKey, RuleSetting>
+  try {
+    stored = await loadRuleSettings(s.tenantId)
+  } catch (e) {
+    console.error('[clienteling] automatic follow-ups not read', e instanceof Error ? e.message : String(e))
+    return { ok: false, error: 'failed' }
+  }
+  const clean = cleanRuleSettings(input, stored)
+  // The refusal names its line, so the screen can say which one.
+  if (!clean.ok) return { ok: false, error: clean.error, ...(isRuleKey(clean.rule) ? { rule: clean.rule } : {}) }
   const now = new Date().toISOString()
   const { error } = await s.admin
     .from('clienteling_rules')

@@ -68,7 +68,9 @@ export function AutoFollowupRules({ view }: { view: RulesView | null }) {
         setSaid({ ok: true, text: a.saved })
         router.refresh()
       } else {
-        setSaid({ ok: false, text: r.error === 'not_allowed' ? a.notAllowed : (errors[r.error] ?? errors.failed) })
+        const text = r.error === 'not_allowed' ? a.notAllowed : (errors[r.error] ?? errors.failed)
+        // A refusal about one line names it (a rule that is off is never refused for its numbers).
+        setSaid({ ok: false, text: r.rule ? `${a.rules[r.rule].name}: ${text}` : text })
       }
     })
 

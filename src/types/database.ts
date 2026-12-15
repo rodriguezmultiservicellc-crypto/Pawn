@@ -1105,6 +1105,7 @@ export type Database = {
       clienteling_rules: {
         Row: {
           created_at: string
+          enabled_at: string | null
           is_enabled: boolean
           min_amount: number | null
           offset_days: number | null
@@ -1116,6 +1117,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          enabled_at?: string | null
           is_enabled?: boolean
           min_amount?: number | null
           offset_days?: number | null
@@ -1126,6 +1128,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          enabled_at?: string | null
           is_enabled?: boolean
           min_amount?: number | null
           offset_days?: number | null
@@ -12566,6 +12569,7 @@ export type Database = {
           agency_store_id: string | null
           city: string | null
           clienteling_enabled_at: string | null
+          clienteling_on_since: string | null
           created_at: string
           custom_domain: string | null
           custom_domain_token: string | null
@@ -12619,6 +12623,7 @@ export type Database = {
           agency_store_id?: string | null
           city?: string | null
           clienteling_enabled_at?: string | null
+          clienteling_on_since?: string | null
           created_at?: string
           custom_domain?: string | null
           custom_domain_token?: string | null
@@ -12671,6 +12676,7 @@ export type Database = {
           agency_store_id?: string | null
           city?: string | null
           clienteling_enabled_at?: string | null
+          clienteling_on_since?: string | null
           created_at?: string
           custom_domain?: string | null
           custom_domain_token?: string | null

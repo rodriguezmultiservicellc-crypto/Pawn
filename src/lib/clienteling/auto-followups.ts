@@ -28,7 +28,7 @@ export function isRuleKey(v: unknown): v is RuleKey {
   return typeof v === 'string' && (RULE_KEYS as ReadonlyArray<string>).includes(v)
 }
 
-/** A missed morning is caught up this many days back — never before the store turned the Sales CRM on. */
+/** A missed morning is caught up this many days back — never before the store switch or the rule last went on (windowStart). */
 export const LOOKBACK_DAYS = 14
 
 export type RuleDef = {
@@ -55,9 +55,21 @@ export const FOLLOWUP_RULES: Record<RuleKey, RuleDef> = {
 
 // ── A store's settings ──────────────────────────────────────────────────────
 
-export type RuleSetting = { enabled: boolean; days: number | null; minimum: number | null }
+export type RuleSetting = {
+  enabled: boolean
+  days: number | null
+  minimum: number | null
+  /** clienteling_rules.enabled_at: when the rule last went from off to on (0252); null = on since the store switch. */
+  enabledAt: string | null
+}
 /** A clienteling_rules row. */
-export type RuleRow = { rule_key: string; is_enabled: boolean; offset_days: number | null; min_amount: number | null }
+export type RuleRow = {
+  rule_key: string
+  is_enabled: boolean
+  offset_days: number | null
+  min_amount: number | null
+  enabled_at?: string | null
+}
 
 function clampDays(def: RuleDef, n: number): number | null {
   if (!def.days) return null
@@ -74,6 +86,7 @@ export function effectiveRuleSettings(rows: ReadonlyArray<RuleRow>): Record<Rule
       enabled: row ? row.is_enabled : true,
       days: def.days === null ? null : clampDays(def, row?.offset_days ?? def.days.default),
       minimum: def.minimum === null ? null : row?.min_amount != null ? Number(row.min_amount) : def.minimum.default,
+      enabledAt: row?.enabled_at ?? null,
     }
   }
   return out
@@ -93,9 +106,15 @@ export type RuleSettingsError = 'bad_rule' | 'bad_days' | 'bad_minimum'
 const DAYS = /^\d{1,3}$/
 const DOLLARS = /^\d{1,8}(\.\d{1,2})?$/
 
-/** What a manager typed on Settings → Sales CRM. An empty minimum is $0 (every sale). */
+/**
+ * What a manager typed on Settings → Sales CRM. An empty minimum is $0 (every
+ * sale). A rule that is OFF is never refused for its days or minimum (the
+ * screen greys them out, so they could not be fixed there): a bad one keeps
+ * what the store has saved (`stored`), else the rule's default.
+ */
 export function cleanRuleSettings(
   input: ReadonlyArray<RuleInput>,
+  stored?: Readonly<Record<RuleKey, RuleSetting>>,
 ): { ok: true; value: CleanRule[] } | { ok: false; error: RuleSettingsError; rule: string } {
   const seen = new Set<string>()
   const value: CleanRule[] = []
@@ -104,19 +123,23 @@ export function cleanRuleSettings(
     if (!isRuleKey(key) || seen.has(key)) return { ok: false, error: 'bad_rule', rule: key }
     seen.add(key)
     const def = FOLLOWUP_RULES[key]
+    const enabled = r.is_enabled === true
+    const kept = stored?.[key]
     let offset_days: number | null = null
     if (def.days) {
       const d = String(r.days ?? '').trim()
-      if (!DAYS.test(d) || Number(d) < def.days.min || Number(d) > def.days.max) return { ok: false, error: 'bad_days', rule: key }
-      offset_days = Number(d)
+      if (DAYS.test(d) && Number(d) >= def.days.min && Number(d) <= def.days.max) offset_days = Number(d)
+      else if (enabled) return { ok: false, error: 'bad_days', rule: key }
+      else offset_days = kept?.days ?? def.days.default
     }
     let min_amount: number | null = null
     if (def.minimum) {
       const m = String(r.minimum ?? '').trim()
-      if (m !== '' && !DOLLARS.test(m)) return { ok: false, error: 'bad_minimum', rule: key }
-      min_amount = m === '' ? 0 : Number(m)
+      if (m === '' || DOLLARS.test(m)) min_amount = m === '' ? 0 : Number(m)
+      else if (enabled) return { ok: false, error: 'bad_minimum', rule: key }
+      else min_amount = kept?.minimum ?? def.minimum.default
     }
-    value.push({ rule_key: key, is_enabled: r.is_enabled === true, offset_days, min_amount })
+    value.push({ rule_key: key, is_enabled: enabled, offset_days, min_amount })
   }
   return { ok: true, value }
 }
@@ -133,6 +156,12 @@ export type CustomerFact = {
   no_followups: boolean
 }
 export type BirthdayFact = CustomerFact & { date_of_birth: string }
+/**
+ * `<customer id>:<year>` of the store's birthday follow-ups, by the customer each
+ * is on NOW (a merge moves one over under its old key). The database checks it
+ * again when it writes (0252).
+ */
+export type BirthdaysHad = ReadonlySet<string>
 export type DateFact = { id: string; customer_id: string; kind: string; label: string | null; month: number; day: number }
 export type SaleFact = {
   id: string
@@ -182,7 +211,7 @@ export type OppFact = {
 }
 
 export type RuleFacts =
-  | { rule: 'birthday'; customers: BirthdayFact[] }
+  | { rule: 'birthday'; customers: BirthdayFact[]; had?: BirthdaysHad }
   | { rule: 'date'; dates: DateFact[]; customers: ReadonlyMap<string, CustomerFact> }
   | { rule: 'sale_thanks'; sales: SaleFact[]; customers: ReadonlyMap<string, CustomerFact> }
   | { rule: 'quote_no_answer'; quotes: QuoteFact[]; customers: ReadonlyMap<string, CustomerFact> }
@@ -195,7 +224,7 @@ export type PlanContext = {
   today: string
   /** tenants.timezone */
   timezone: string
-  /** tenants.clienteling_enabled_at */
+  /** tenants.clienteling_on_since: when the store switch last went on (0252), not the first time. */
   enabledAt: string
   /** Who can hold a follow-up at the store (loadStaffOptions). */
   activeStaff: ReadonlySet<string>
@@ -255,9 +284,21 @@ function assignee(ctx: PlanContext, ...ids: Array<string | null>): string | null
   return null
 }
 
-/** Today or up to LOOKBACK_DAYS back, and never before the shop's day the switch went on. */
+/**
+ * The moment the window opens: the later of the store switch and this rule
+ * last going on. Turning either back on never catches up the days it was off.
+ */
+export function windowStart(ctx: Pick<PlanContext, 'enabledAt' | 'setting'>): string {
+  const rule = ctx.setting.enabledAt
+  if (!rule) return ctx.enabledAt
+  const r = Date.parse(rule)
+  const s = Date.parse(ctx.enabledAt)
+  return Number.isFinite(r) && (!Number.isFinite(s) || r > s) ? rule : ctx.enabledAt
+}
+
+/** Today or up to LOOKBACK_DAYS back, and never before the shop's day the window opened (windowStart). */
 function inWindow(fire: string, ctx: PlanContext): boolean {
-  return fire <= ctx.today && fire >= addDays(ctx.today, -LOOKBACK_DAYS) && fire >= dayInTimezone(ctx.enabledAt, ctx.timezone)
+  return fire <= ctx.today && fire >= addDays(ctx.today, -LOOKBACK_DAYS) && fire >= dayInTimezone(windowStart(ctx), ctx.timezone)
 }
 
 /** The coming occurrence of a month / day whose follow-up day is in the window (the day itself not passed). */
@@ -272,11 +313,11 @@ function comingOccasion(ctx: PlanContext, month: number, day: number, days: numb
   return null
 }
 
-/** An event N days ago (the shop's days), at or after the switch went on, inside the window. */
+/** An event N days ago (the shop's days), at or after the window opened, inside the window. */
 function afterEvent(ctx: PlanContext, at: string | null, days: number): { day: string; fire: string } | null {
   if (!at) return null
   const ms = Date.parse(at)
-  if (!Number.isFinite(ms) || ms < Date.parse(ctx.enabledAt)) return null
+  if (!Number.isFinite(ms) || ms < Date.parse(windowStart(ctx))) return null
   const day = dayInTimezone(at, ctx.timezone)
   const fire = addDays(day, days)
   return inWindow(fire, ctx) ? { day, fire } : null
@@ -316,7 +357,7 @@ export function planFollowups(ctx: PlanContext, facts: RuleFacts): PlannedFollow
       for (const c of facts.customers) {
         if (!usable(c) || (def.onlyWithSalesperson && c.salesperson_id === null) || !isYmd(c.date_of_birth)) continue
         const when = comingOccasion(ctx, Number(c.date_of_birth.slice(5, 7)), Number(c.date_of_birth.slice(8, 10)), days)
-        if (!when) continue
+        if (!when || facts.had?.has(`${c.id}:${when.on.slice(0, 4)}`)) continue
         add({
           customer_id: c.id,
           occasion_key: `birthday:${c.id}:${when.on.slice(0, 4)}`,

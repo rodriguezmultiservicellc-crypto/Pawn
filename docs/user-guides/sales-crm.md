@@ -293,6 +293,9 @@ Change them: **Settings** → the **Sales CRM** card (`/settings/clienteling`), 
 Things to know:
 - A morning the program missed is caught up: it looks back two weeks, and a follow-up caught up late shows as late. It never looks before the day the store turned the Sales CRM on, and it never adds a birthday or a date that has already passed.
 - Turning one off stops new ones; the ones already on the lists stay. Changing the days does not add a second follow-up for an occasion that already has one.
+- Turning one back on starts from that day: nothing is added for the days it was off. The same goes for the whole Sales CRM when the store turns it off and on again.
+- While one is turned off, its days and minimum are not checked when you press **Save automatic follow-ups**; it keeps the ones it had. If Save is refused, the message starts with the name of the line to fix.
+- A customer gets one birthday follow-up a year, also when two records of the same person were merged.
 - The automatic birthday message (**Settings** → **Communications**) is separate and keeps running on its own. When both are on, the customer gets that message and the salesperson gets the follow-up; the line under **Birthday coming** says whether this store sends it.
 
 ## Important dates

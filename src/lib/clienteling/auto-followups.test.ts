@@ -12,6 +12,7 @@ import {
   occurrenceOn,
   planFollowups,
   ruleVarsOf,
+  windowStart,
   type CustomerFact,
   type LayawayFact,
   type OppFact,
@@ -29,7 +30,7 @@ const ctx = (o: Partial<Omit<PlanContext, 'setting'>> = {}, s: Partial<RuleSetti
   enabledAt: '2026-12-01T05:00:00Z',
   activeStaff: new Set(['u1']),
   ...o,
-  setting: { enabled: true, days: 7, minimum: null, ...s },
+  setting: { enabled: true, days: 7, minimum: null, enabledAt: null, ...s },
 })
 const cust = (id: string, o: Partial<CustomerFact> = {}): CustomerFact => ({
   id,
@@ -53,10 +54,10 @@ describe('the rules and their settings', () => {
   it('no row = on, with the default days and minimum', () => {
     const s = effectiveRuleSettings([])
     expect(Object.keys(s)).toEqual([...RULE_KEYS])
-    expect(s.birthday).toEqual({ enabled: true, days: 7, minimum: null })
-    expect(s.sale_thanks).toEqual({ enabled: true, days: 3, minimum: 200 })
-    expect(s.layaway_paid).toEqual({ enabled: true, days: 1, minimum: null })
-    expect(s.wishlist).toEqual({ enabled: true, days: null, minimum: null })
+    expect(s.birthday).toEqual({ enabled: true, days: 7, minimum: null, enabledAt: null })
+    expect(s.sale_thanks).toEqual({ enabled: true, days: 3, minimum: 200, enabledAt: null })
+    expect(s.layaway_paid).toEqual({ enabled: true, days: 1, minimum: null, enabledAt: null })
+    expect(s.wishlist).toEqual({ enabled: true, days: null, minimum: null, enabledAt: null })
   })
 
   it('a saved row wins; days outside the rule\'s range are brought into it; unknown rows are ignored', () => {
@@ -66,9 +67,47 @@ describe('the rules and their settings', () => {
       { rule_key: 'birthday', is_enabled: true, offset_days: 90, min_amount: null },
       { rule_key: 'junk', is_enabled: false, offset_days: 1, min_amount: null },
     ])
-    expect(s.sale_thanks).toEqual({ enabled: false, days: 5, minimum: 150 })
+    expect(s.sale_thanks).toEqual({ enabled: false, days: 5, minimum: 150, enabledAt: null })
     expect(s.quote_no_answer.days).toBe(1)
     expect(s.birthday.days).toBe(60)
+  })
+
+  it('a row keeps when the rule last went on (0252)', () => {
+    const s = effectiveRuleSettings([{ rule_key: 'date', is_enabled: true, offset_days: 7, min_amount: null, enabled_at: '2026-12-18T15:00:00Z' }])
+    expect(s.date.enabledAt).toBe('2026-12-18T15:00:00Z')
+    expect(s.birthday.enabledAt).toBeNull()
+  })
+
+  it('a rule that is OFF is never refused for its days or minimum: it keeps what was saved, else the default', () => {
+    const stored = effectiveRuleSettings([{ rule_key: 'sale_thanks', is_enabled: false, offset_days: 5, min_amount: 150 }])
+    expect(
+      cleanRuleSettings(
+        [
+          { rule_key: 'sale_thanks', is_enabled: false, days: '99', minimum: 'abc' },
+          { rule_key: 'birthday', is_enabled: false, days: '', minimum: '' },
+          { rule_key: 'date', is_enabled: false, days: '12', minimum: '' },
+        ],
+        stored,
+      ),
+    ).toEqual({
+      ok: true,
+      value: [
+        { rule_key: 'sale_thanks', is_enabled: false, offset_days: 5, min_amount: 150 },
+        { rule_key: 'birthday', is_enabled: false, offset_days: 7, min_amount: null },
+        { rule_key: 'date', is_enabled: false, offset_days: 12, min_amount: null },
+      ],
+    })
+    // Without what was saved: the rule's default.
+    expect(cleanRuleSettings([{ rule_key: 'sale_thanks', is_enabled: false, days: 'x', minimum: '1.234' }])).toEqual({
+      ok: true,
+      value: [{ rule_key: 'sale_thanks', is_enabled: false, offset_days: 3, min_amount: 200 }],
+    })
+    // Turned on, the same numbers are refused, naming the line.
+    expect(cleanRuleSettings([{ rule_key: 'sale_thanks', is_enabled: true, days: '99', minimum: '' }], stored)).toEqual({
+      ok: false,
+      error: 'bad_days',
+      rule: 'sale_thanks',
+    })
   })
 
   it('cleanRuleSettings checks every rule, its days and the minimum', () => {
@@ -139,6 +178,36 @@ describe('birthday', () => {
       customers: [bday('a', '1980-12-25'), bday('b', '1980-12-27')],
     })
     expect(r.map((x) => x.customer_id)).toEqual(['b'])
+  })
+
+  it('a rule turned back on does not catch up the days it was off (0252)', () => {
+    // On Dec 19 at 10:00 New York: a (fires Dec 18) is left, b (fires Dec 20) is added.
+    const facts = { rule: 'birthday' as const, customers: [bday('a', '1980-12-25'), bday('b', '1980-12-27')] }
+    expect(planFollowups(ctx({}, { enabledAt: '2026-12-19T15:00:00Z' }), facts).map((x) => x.customer_id)).toEqual(['b'])
+    // A rule on since before the store switch: the switch decides (both caught up).
+    expect(planFollowups(ctx({}, { enabledAt: '2026-11-01T15:00:00Z' }), facts).map((x) => x.customer_id)).toEqual(['a', 'b'])
+  })
+
+  it('the store switch turned back on opens the window again too (clienteling_on_since)', () => {
+    const facts = { rule: 'birthday' as const, customers: [bday('a', '1980-12-25'), bday('b', '1980-12-27')] }
+    expect(planFollowups(ctx({ enabledAt: '2026-12-19T15:00:00Z' }, { enabledAt: '2026-12-10T15:00:00Z' }), facts).map((x) => x.customer_id)).toEqual(['b'])
+  })
+
+  it('windowStart is the later of the store switch and the rule', () => {
+    const base = { enabledAt: '2026-12-01T05:00:00Z' }
+    expect(windowStart({ ...base, setting: { enabled: true, days: 7, minimum: null, enabledAt: null } })).toBe('2026-12-01T05:00:00Z')
+    expect(windowStart({ ...base, setting: { enabled: true, days: 7, minimum: null, enabledAt: '2026-12-10T00:00:00Z' } })).toBe('2026-12-10T00:00:00Z')
+    expect(windowStart({ ...base, setting: { enabled: true, days: 7, minimum: null, enabledAt: '2026-11-10T00:00:00Z' } })).toBe('2026-12-01T05:00:00Z')
+    expect(windowStart({ ...base, setting: { enabled: true, days: 7, minimum: null, enabledAt: 'junk' } })).toBe('2026-12-01T05:00:00Z')
+  })
+
+  it('a customer who already has this year\'s birthday follow-up (a merge moved one over) gets no second', () => {
+    const r = planFollowups(ctx(), {
+      rule: 'birthday',
+      customers: [bday('kept', '1980-12-27'), bday('other', '1980-12-27')],
+      had: new Set(['kept:2026', 'other:2025']),
+    })
+    expect(r.map((x) => x.occasion_key)).toEqual(['birthday:other:2026'])
   })
 
   it('February 29 is February 28 in other years', () => {
@@ -264,6 +333,9 @@ describe('sale_thanks', () => {
 
   it('nothing completed before the switch went on; nothing older than the look-back', () => {
     expect(thanks([sale('x', { completed_at: '2026-12-17T20:00:00Z' })], {}, { enabledAt: '2026-12-17T21:00:00Z' })).toEqual([])
+    // Nor before the RULE last went on (0252): the sale while it was off is not caught up.
+    expect(thanks([sale('w', { completed_at: '2026-12-10T20:00:00Z' })], { enabledAt: '2026-12-15T21:00:00Z' })).toEqual([])
+    expect(thanks([sale('v', { completed_at: '2026-12-16T20:00:00Z' })], { enabledAt: '2026-12-15T21:00:00Z' }).map((x) => x.due_on)).toEqual(['2026-12-19'])
     // Completed Dec 2: its day (Dec 5) is 15 days ago.
     expect(thanks([sale('y', { completed_at: '2026-12-02T20:00:00Z' })])).toEqual([])
     // Completed Dec 3: Dec 6 is exactly 14 days ago — caught up, and Overdue.
