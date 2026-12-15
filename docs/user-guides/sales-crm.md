@@ -1,12 +1,12 @@
-<!-- summary: The Sales CRM: a customer's salesperson, follow-ups, the My day page, the Sales team page for managers, important dates, what the customer likes, and staff notes. -->
-<!-- keywords: sales crm, salesperson, my customer, hand over, clienteling, follow-up, follow up, my day, reminder, snooze, appointment, sales team, reassign, anniversary, birthday, ring size, preferences, budget, notes, vendedor, mi cliente, traspasar, seguimiento, mi día, recordatorio, posponer, cita, equipo de ventas, reasignar, aniversario, cumpleaños, talla de anillo, preferencias, presupuesto, notas, crm de ventas -->
-<!-- pages: /clienteling, /clienteling/team -->
+<!-- summary: The Sales CRM: a customer's salesperson, follow-ups, My day, the Sales team page, the timeline, logging a call or visit, sending a text or email, ready-made messages, dates and preferences. -->
+<!-- keywords: sales crm, salesperson, my customer, hand over, clienteling, follow-up, follow up, my day, reminder, snooze, appointment, sales team, reassign, anniversary, birthday, ring size, preferences, budget, notes, timeline, history, log a call, visit, send a text, send an email, message, ready-made message, template, opted in to marketing, unsubscribe, vendedor, mi cliente, traspasar, seguimiento, mi día, recordatorio, posponer, cita, equipo de ventas, reasignar, aniversario, cumpleaños, talla de anillo, preferencias, presupuesto, notas, crm de ventas, historial, anotar una llamada, visita, enviar un texto, enviar un correo, mensaje, mensaje listo, plantilla, promociones, acepta marketing -->
+<!-- pages: /clienteling, /clienteling/team, /settings/clienteling -->
 <!-- module: clienteling -->
 <!-- permission: clienteling.use -->
-# Sales CRM: salespeople, follow-ups, My day, dates and preferences
+# Sales CRM: salespeople, follow-ups, My day, the timeline and messages
 
 ## What it is
-Each customer can belong to one salesperson. The customer's page keeps their follow-ups (what someone promised to do for them, and when), their important dates, what they like, and notes for the staff, so anyone who helps them next knows where to start. The My day page lists your own follow-ups, and the Sales team page shows a manager who has which customers. Having a salesperson never hides a customer: everyone at the store still sees and serves every customer.
+Each customer can belong to one salesperson. The customer's page keeps their follow-ups (what someone promised to do for them, and when), their important dates, what they like, and notes for the staff, so anyone who helps them next knows where to start. On the same tab you log a call or a visit, send the customer a text or an email you write yourself, and read a timeline of everything that happened with them. The My day page lists your own follow-ups, and the Sales team page shows a manager who has which customers. Having a salesperson never hides a customer: everyone at the store still sees and serves every customer.
 
 ## How to get there
 A customer's Sales CRM tab:
@@ -16,7 +16,9 @@ A customer's Sales CRM tab:
 
 Your follow-ups: side menu **Sales CRM** → **My day** (`/clienteling`).
 
-For managers: side menu **Sales CRM** → **Sales team** (`/clienteling/team`).
+For managers: side menu **Sales CRM** → **Sales team** (`/clienteling/team`), and the store's ready-made messages on **Settings** → **Sales CRM** (`/settings/clienteling`).
+
+On the customer's tab the parts come in this order: **Salesperson**, **Contact** (log a call or visit, send a text or email), **Follow-ups**, **Important dates**, **What they like** and **Notes**. The **Timeline** is on the same tab.
 
 The tab and **My day** show only at a store that has the Sales CRM turned on, and only for people with the permission 'Use the Sales CRM (a customer's salesperson, dates, preferences)'. Managers and pawn clerks have it by default; owners always. **Sales team** shows only for people who hold that permission AND the permission 'Manage the Sales CRM (change another person's customers)' (managers by default; owners always). A person needs both: with only the second one there is no **Sales CRM** group in the side menu at all. This guide calls a person with both "a person who manages the Sales CRM".
 
@@ -49,7 +51,7 @@ Press **Remove salesperson**. It is done as soon as you press it. The button sho
 Once the customer has had a salesperson, **History** shows under the buttons. Press it to see the latest changes, newest first: the day, from whom, to whom, how it happened (for example rang a sale, opened a layaway, wrote a custom quote, took the customer, handed over, changed by a manager, reassigned with others), who did it, and the reason when one was typed.
 
 ## Follow-ups on a customer's page
-A follow-up is something a person promised to do for a customer: a call, a visit, an appointment. On the **Sales CRM** tab, **Follow-ups** sits right under **Salesperson**. It lists every open follow-up for this customer, whoever it is for. With none it says "No open follow-ups."
+A follow-up is something a person promised to do for a customer: a call, a visit, an appointment. On the **Sales CRM** tab, **Follow-ups** sits under **Contact**. It lists every open follow-up for this customer, whoever it is for. With none it says "No open follow-ups."
 
 When the customer has **Do not contact for sales** ticked (see "What they like"), a warning line shows above the list: This customer is marked "Do not contact for sales". It only warns. You can still add and work follow-ups.
 
@@ -67,7 +69,7 @@ Each line shows what to do, how (**Call**, **Text**, **Visit** and so on), the d
 
 Anyone allowed to use the Sales CRM can add a follow-up on any customer, whoever the salesperson is.
 
-**Text** and **Email** only say how you plan to reach the customer. The program does NOT send a text or an email from a follow-up. You send it yourself, the way you do today, and then mark the follow-up done. Sending from the Sales CRM is not built yet.
+**Text** and **Email** under **How** only say how you plan to reach the customer. Saving the follow-up sends nothing. When the day comes, press **Message** on the follow-up to write the text or the email and send it (see "Send a text or an email").
 
 ## My day
 **My day** (`/clienteling`) is your own list. It shows only the groups that have something in them:
@@ -80,9 +82,11 @@ Each line starts with the customer's name. Press the name to open that customer'
 
 When you have follow-ups of your own due today or overdue, the **Dashboard** (`/dashboard`) shows a blue bar, for example "You have 3 follow-up(s) due today or overdue." Press it (**Open My day**) to go to the list. Follow-ups nobody has are not counted there.
 
-## Work a follow-up: Call, Done, Snooze, Not needed
+## Work a follow-up: Call, Log, Message, Done, Snooze, Not needed
 The buttons are the same on **My day**, on the customer's **Sales CRM** tab and on the **Sales team** page. They show only on a follow-up you may act on (see "Rules to know").
 - **Call**: opens the phone's own dialer with the customer's number. On a computer it opens whatever calling program the computer has. It shows only when the customer has a phone on file. An extension typed after the number (for example "x12") is not dialed. Pressing it does not mark the follow-up done.
+- **Log**: opens the customer's **Sales CRM** tab with the form to log a call or a visit ready, and this follow-up already chosen under **Mark a follow-up done**. Nothing is saved until you press **Save** there (see "Log a call or a visit").
+- **Message**: opens the customer's **Sales CRM** tab with the form to send a text or an email ready, and this follow-up already chosen under **Mark a follow-up done**. A follow-up whose **How** is **Text** starts on **Text**, one whose **How** is **Email** starts on **Email**. Nothing is sent until you press **Send** there (see "Send a text or an email").
 - **Done**: you did it. A box asks **What happened** (optional, up to 300 characters, for example "Reached her, coming in Saturday"). Press **Save**.
 - **Not needed**: it no longer has to be done. The same box shows; press **Save**.
 - **Snooze**: move it to a later day. Press **Tomorrow**, **In 3 days** or **Next week**: it moves as soon as you press, counted from today, not from the day it was due. Or choose a day under **Pick a day** and press **Save**; the day must be after today. The time and the person stay the same.
@@ -101,6 +105,72 @@ A follow-up marked **Done** or **Not needed** leaves every list. On the customer
 - When a customer with no salesperson gets one (for example when someone rings their next sale), that customer's open follow-ups that nobody had go to the new salesperson.
 - **Remove salesperson** leaves the old salesperson's open follow-ups on that customer with nobody. They show under **Nobody has these yet** for anyone to take.
 
+## Log a call or a visit
+Use it to write down that you called the customer, or that they came in (or did not), so the next person sees it on the timeline.
+1. Open the customer's **Sales CRM** tab. Under **Contact**, press **Log a call or visit**. Or press **Log** on one of the customer's follow-ups.
+2. Under **What it was**, choose **Call** or **Visit**.
+3. Under **How it went**, choose what happened. For a call: **Reached them**, **Left a voicemail**, **No answer** or **Wrong number**. For a visit: **They came in** or **They did not come**.
+4. Under **Notes (optional)**, type what was said or what they looked at (up to 2,000 characters).
+5. Under **Mark a follow-up done**, choose one of the customer's open follow-ups when this call or visit was that follow-up; leave it on **None** otherwise. The list shows only when the customer has open follow-ups you may act on.
+6. Press **Save**. "Saved." shows on the card and the call or visit is on the **Timeline**. **Cancel** closes the form without saving.
+
+It is logged at the moment you save it; an earlier day or time cannot be chosen. When a follow-up was chosen, it is marked **Done** in the same step, and your notes (the first 300 characters) are kept as what happened.
+
+If the follow-up changed hands after your page loaded, nothing is saved and the page says "Someone else already took this follow-up. Reload the page." If it says "Saved. The follow-up was not marked done: someone changed it. Reload the page.", the call or visit WAS saved; only the follow-up is still open. Do not log it a second time.
+
+Logging a call or a visit sends nothing to the customer.
+
+## Send a text or an email
+You write the message yourself, or start from one of the store's ready-made messages.
+1. Open the customer's **Sales CRM** tab. Under **Contact**, press **Send text or email**. Or press **Message** on one of the customer's follow-ups.
+2. Under **Send by**, choose **Text** or **Email**. Each one shows the phone number or the email address it goes to. One that cannot be used is greyed out, with the reason under it (see "Why Text or Email is greyed out"). The program never changes your choice to the other one.
+3. Read the line that says the customer's language, for example "This customer's language: Spanish." The message goes out in the words you type, so write it in that language.
+4. Under **Ready-made message**, choose one of the store's messages, or leave **Write my own**. Choosing one puts its words under **Message**, in place of what was typed there, with the customer's first name, the store's name, your name and the store's phone already filled in. Read it and change what you want. When the store has none, the form says "The store has no ready-made messages yet."
+5. For an email, check the **Subject**. It starts as a short line with the store's name; change it if you want. An email needs one (up to 150 characters).
+6. Type or finish the **Message**. A text can be up to 600 characters, an email up to 5,000; the count shows under the box.
+7. Under **Mark a follow-up done**, choose one of the customer's open follow-ups when this message is that follow-up; leave it on **None** otherwise.
+8. Press **Send**. It stays off until something is typed and a way that can be used is chosen. The card then says "Sent by text." or "Sent by email." and the message is on the **Timeline** with your name. **Cancel** closes the form and sends nothing.
+
+What the program adds at the end, after your words:
+- To a text: "Call us:" and the store's phone number on its own line (left off when your message already has the store's number, or the store has no phone on file), and then how to stop texts. A reply to the text is NOT read by anyone, so say in the message how to reach you.
+- To an email: a line with a link to stop these emails. An email never goes without it.
+
+A text always goes as a plain text message, never by WhatsApp.
+
+A message that still has a word between double braces in it, such as {{first_name}}, is refused: replace it with the real words.
+
+## Why Text or Email is greyed out
+The reason shows under the greyed-out choice. What each one means and where to fix it:
+- This customer is marked "Do not contact for sales": someone ticked **Do not contact for sales** under **What they like**. Neither a text nor an email can be sent from the Sales CRM. The box is unticked there, with **Save preferences**, and only when the customer asks to be contacted again.
+- "This customer asked for no contact at all": the customer's **Communication preference** is **No contact**. It is changed on the **Preferences & notes** tab of the customer's record, and only when the customer asks.
+- "This customer has not opted in to marketing": a message from the Sales CRM counts as a marketing message. Ask the customer; if they agree, tick **Opted in to marketing** on the **Preferences & notes** tab and press **Save changes**.
+- "This customer has not said yes to texts" (only **Text**): ask the customer, then press **Record answer** next to **Agreed to texts** on the customer's record and choose **Yes, they agree**. See the guide on messages and text consent.
+- "There is no phone number on file." (only **Text**) or "There is no email on file." (only **Email**): add it on the customer's record.
+
+After you fix it, reload the customer's page: the form shows what the record says when the page loaded. When neither way can be used, **Send** stays off; call the customer, and log the call.
+
+## The timeline
+On the customer's **Sales CRM** tab, **Timeline** lists what happened with this customer, newest first:
+- sales, voided sales, returns and layaways (opened, cancelled, paid off), at a store that sells;
+- repairs (dropped off, picked up) and custom quotes (sent, accepted, declined), at a store that does repairs;
+- pawn tickets (written, redeemed, forfeited), at a store that pawns;
+- appraisals, for a person with the permission 'Appraisals';
+- every message the program sent the customer (reminders, notices), saying how it went out and whether it was delivered;
+- calls and visits people logged, and texts and emails people sent from the Sales CRM, each with the name of who did it;
+- finished follow-ups (done or not needed), with what happened;
+- changes of salesperson;
+- the notes written under **Notes**.
+
+How it works:
+- It loads when you open the tab; while it does it says "Loading…". With nothing to show it says "Nothing yet."
+- It shows the newest 30 lines. Press **Show older** for the 30 before those.
+- A line about a sale, a return, a layaway, a repair ticket, a custom quote, a pawn ticket or an appraisal has **Open**, which opens that record.
+- Long notes and messages are cut short on the line.
+- After you log a call or visit, send a message or finish a follow-up, the timeline starts again from the newest line on its own.
+- If one kind of line could not be read, the timeline says which, for example "Could not load: repairs." The rest still shows. If it says "The timeline could not be loaded.", press **Try again**.
+
+Remove a logged call or visit: press **Remove** on its line, then **Remove it** (or **Keep it** to leave it). Only the person who logged it, or a person who manages the Sales CRM, sees **Remove**. A text or an email that was sent has no **Remove**: it stays as the record of who wrote to the customer. The other lines are changed on their own records, not here.
+
 ## The Sales team page (managers)
 Side menu: **Sales CRM** → **Sales team** (`/clienteling/team`). Only for a person who manages the Sales CRM: it needs both permissions, the one to use the Sales CRM and the one to manage it. With only one of them the page sends you back to the dashboard.
 - The table has one line per person who can use the Sales CRM at this store: **Salesperson**, **Customers** (how many customers are theirs), **Open follow-ups** and **Overdue**. At a store that belongs to a chain, the chain's admins have a line too.
@@ -117,6 +187,31 @@ Side menu: **Sales CRM** → **Sales team** (`/clienteling/team`). Only for a pe
 What moves: every customer of that person, each with its open follow-ups that were that person's, and also that person's open follow-ups on other people's customers. The page then says, for example, "Reassigned: 12 customer(s) and every open follow-up that person had." The number counts customers only, so it can say 0 when the person had follow-ups but no customers. Each customer's **History** shows the change as reassigned with others.
 
 If it stops with "It could not be saved. Try again.", part may already have moved: the page shows what the person still holds. Press **Reassign everything** again to finish.
+
+## Ready-made messages (managers)
+Ready-made messages are short texts the store writes once, so a salesperson does not start from an empty box. Only a person who manages the Sales CRM can open the page.
+
+How to get there: **Settings** → the **Sales CRM** card (`/settings/clienteling`). The link **Ready-made messages** at the top of the **Sales team** page opens the same page, and so does **Edit ready-made messages** on the form that sends a text or an email.
+
+Add one:
+1. Press **Add a message**.
+2. Under **Name**, type a short name the salespeople will recognize, for example "Piece is in" (up to 60 characters). The messages are listed by name.
+3. Under **Message in English**, write the message (up to 600 characters). It is required.
+4. Under **Message in Spanish (optional)**, write the same message in Spanish. Left empty, a Spanish-speaking customer gets the English one.
+5. Leave **Offer it to salespeople** ticked. Untick it to keep the message but take it off the salespeople's list; the page then shows **Not offered** next to its name.
+6. Press **Save message**. **Cancel** closes the form without saving.
+
+Four words can be put in a message between double braces. The program replaces each one when a salesperson chooses the message:
+- {{first_name}}: the customer's first name.
+- {{shop_name}}: the store's name.
+- {{salesperson}}: the name of the person who is sending the message.
+- {{shop_phone}}: the store's phone number.
+
+Any other word between double braces is refused with "One of the {{…}} is not one the program knows. Check the spelling."
+
+A store with no messages yet also shows **Start with four examples**. It adds four messages in English and Spanish that you can then change: "Piece is in", "Thank you", "Appointment reminder" and "Checking in".
+
+Change one: press **Edit** on its line, change it and press **Save message**. Take one off: press **Remove**, then **Remove this message**. Messages already sent to customers do not change.
 
 ## Important dates
 The customer's own **Birthday** shows first when it is on file. It is changed on the **Personal** tab, not here.
@@ -138,7 +233,7 @@ A date that does not exist (February 30, or February 29 of a year that has none)
 
 Nothing in this part is kept until **Save preferences** is pressed, the **Do not contact for sales** box included. A budget is an amount in dollars; **Budget to** cannot be below **Budget from**.
 
-**Do not contact for sales** is about sales contact only. It does not stop the store's other messages, such as payment reminders or a repair that is ready. Today it is a mark for the staff to read: the program does not stop a person from writing a follow-up for this customer by hand. Once the box is saved, **Follow-ups** on this tab shows a warning line above the list: This customer is marked "Do not contact for sales". **My day** and the **Sales team** page do not show the warning, so open the customer's **Sales CRM** tab before you call about a sale.
+**Do not contact for sales** is about sales contact only. It does not stop the store's other messages, such as payment reminders or a repair that is ready. Once the box is saved, the Sales CRM sends this customer nothing: on **Send text or email**, **Text** and **Email** are both greyed out. It does not stop a person from writing a follow-up or logging a call by hand; for those it is a mark for the staff to read. **Follow-ups** on this tab shows a warning line above the list: This customer is marked "Do not contact for sales". **My day** and the **Sales team** page do not show the warning, so open the customer's **Sales CRM** tab before you call about a sale.
 
 ## Notes
 Under **Notes**, type a note and press **Add note**. Notes are for the staff only and are never shown to the customer. A note cannot be changed after it is saved; it can be removed with **Remove**.
@@ -161,7 +256,14 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 - A finished follow-up (**Done** or **Not needed**) cannot be changed or reopened. Write a new one. A follow-up is never deleted.
 - Days are the store's own calendar day, not the clock of the phone or computer you are on. "Today", days late and **Snooze** all count from the store's day.
 - Deleting a customer closes their open follow-ups as not needed, with "the customer was deleted" as what happened. Restoring the customer does not reopen them. When two customer records are merged, the follow-ups move to the record that is kept, for the same people as before.
-- The program sends nothing to the customer from a follow-up. **Text** and **Email** on a follow-up are only a label.
+- Choosing **Text** or **Email** under **How** when you add a follow-up sends nothing: it says how you plan to reach the customer. A message goes out only when someone presses **Send** on the customer's **Contact** card.
+- Anyone allowed to use the Sales CRM can read the timeline, log a call or a visit and send a text or an email, on any customer, whoever the salesperson is.
+- A message from the Sales CRM goes only to a customer marked **Opted in to marketing**. A text also needs the customer's recorded yes to texts. It never goes to a customer marked **Do not contact for sales**, or one whose **Communication preference** is **No contact**.
+- The link at the end of an email lets the customer stop these emails. When they use it, **Opted in to marketing** is unticked on their record, and the Sales CRM can no longer send them a message until they agree again.
+- A customer who answers STOP to a text gets no more texts from the store: the next one is refused, and their answer about texts is recorded as No.
+- A text or an email that was sent cannot be taken back or removed from the timeline. A logged call or visit can be removed once, by the person who logged it or a person who manages the Sales CRM.
+- A call or a visit is logged at the moment it is saved. It cannot be edited afterwards; remove it and log it again if it is wrong.
+- The ready-made messages are written by a person who manages the Sales CRM (both permissions). Everyone allowed to use the Sales CRM can choose them when sending.
 
 ## Common questions
 **Does having a salesperson stop other people from helping the customer?** No. Every customer is still seen and served by everyone at the store.
@@ -178,7 +280,37 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 
 **I rang a sale and the customer still has no salesperson. Why?** The sale had no customer on it, or you are not allowed to use the Sales CRM. Open the customer's **Sales CRM** tab and press **Make this my customer**, or ask a manager.
 
-**I chose Text on a follow-up. Did the customer get a text?** No. The program sends nothing from a follow-up. **Text** and **Email** only say how you plan to reach the customer; you send the message yourself.
+**I chose Text on a follow-up. Did the customer get a text?** No. **Text** and **Email** under **How** only say how you plan to reach the customer. To send one, press **Message** on the follow-up, write it and press **Send**.
+
+**Why is Text greyed out?** The reason shows under it: the customer has no phone on file, has not said yes to texts, has not opted in to marketing, asked for no contact at all, or is marked "Do not contact for sales". See "Why Text or Email is greyed out" for where to fix each one. **Email** may still work; if not, call the customer and log the call.
+
+**Why is Email greyed out?** There is no email on file, the customer has not opted in to marketing, asked for no contact at all, or is marked "Do not contact for sales".
+
+**The customer said yes to texts. Why can I still not text them?** A message from the Sales CRM also needs **Opted in to marketing** ticked on the **Preferences & notes** tab of their record. The yes to texts alone covers messages about their own tickets, such as reminders.
+
+**Why did my message not send?** The form says "Not sent:" and the reason. A reason about the customer (no yes to marketing or to texts, no phone, no email, no contact) means nothing left the store: fix it on the customer's record. "The message still has a {{…}} in it" means a ready-made message was not finished: replace it with the real words. "the text or email service refused it" means the phone or email company turned it down; that try shows on the **Timeline** as not delivered, with your name. Check the number or the address before you try again.
+
+**It says "Something went wrong while sending. The message may have gone out: check the timeline before you send it again." What do I do?** Do not press **Send** again yet. Look at the **Timeline**: when your text or email is there, it went. Send again only when it is not there.
+
+**Can I undo or delete a message I sent?** No. A sent text or email cannot be taken back, and it stays on the timeline.
+
+**Can I see who texted or emailed the customer?** Yes. On the **Timeline**, each text or email sent from the Sales CRM shows the name of the person who sent it, and so does each logged call and visit.
+
+**The customer answered my text. Where is the answer?** Nowhere: replies to the store's texting number are not read. That is why the program adds "Call us:" and the store's phone at the end of every text.
+
+**Why does my text end with "Call us" and a phone number I did not type?** The program adds the store's phone on the last line, because a reply to the text is not read. It is left off when your message already has the store's number.
+
+**What is the link at the end of my email?** It lets the customer stop these emails. An email from the Sales CRM always carries it. When the customer uses it, they are no longer opted in to marketing.
+
+**Will the program translate my message?** No. It goes out exactly as typed. The form shows the customer's language; write in it. A ready-made message comes in Spanish for a Spanish-speaking customer when the store wrote a Spanish version.
+
+**Why does a ready-made message not show in my list?** It was removed, or **Offer it to salespeople** is unticked on it. A person who manages the Sales CRM changes that on **Settings** → **Sales CRM** (`/settings/clienteling`).
+
+**I logged a call on the wrong customer. Can I remove it?** Yes. On that customer's **Timeline**, press **Remove** on the line, then **Remove it**. You can remove your own; a person who manages the Sales CRM can remove anyone's.
+
+**Why is something missing from the timeline?** The timeline shows the newest lines first: press **Show older**. Lines about pawn tickets, repairs or sales show only at a store that uses that part of the program, and appraisals only for a person allowed to use them. A line that says "Could not load:" names what could not be read; reload the page.
+
+**I pressed Log on a follow-up but it is not chosen under Mark a follow-up done. Why?** The follow-up was finished, or changed hands, before the customer's page opened. Reload **My day** to see where it is now.
 
 **Why does it say "This follow-up is for someone else. A manager can change it."?** The follow-up is for another person who still works at the store, and you do not manage the Sales CRM. Only that person or a person who manages the Sales CRM can act on it.
 
@@ -198,7 +330,7 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 
 **Why is the Reassign button off?** Nothing is chosen under **Give it all to** yet. Choose a person, or **Nobody (leave unassigned)**.
 
-**Why does a follow-up show a line saying the customer is marked "Do not contact for sales"?** Someone ticked **Do not contact for sales** for this customer under **What they like**. It is a warning for the staff; it does not stop a follow-up.
+**Why does a follow-up show a line saying the customer is marked "Do not contact for sales"?** Someone ticked **Do not contact for sales** for this customer under **What they like**. It is a warning for the staff; it does not stop a follow-up or logging a call. It does stop a text or an email from the Sales CRM.
 
 **Why does it say "This follow-up is already finished."?** Someone marked it done or not needed just before you pressed. Reload the page.
 

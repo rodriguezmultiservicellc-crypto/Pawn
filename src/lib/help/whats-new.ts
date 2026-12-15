@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-16-sales-crm-timeline-messages',
+    date: '2026-12-16',
+    en: {
+      title: 'Sales CRM: timeline, calls and visits, texts and emails',
+      body: 'For stores with the Sales CRM: a customer\'s Sales CRM tab now has a Timeline of everything that happened with them (sales, layaways, repairs, messages, calls, notes), and a Contact card. Log a call or visit there, or send a text or email you write yourself. A message goes only to a customer marked "Opted in to marketing", and a text also needs their yes to texts; the form tells you why when it cannot send. A reply to a text is not read, so the program adds the store\'s phone number at the end of a text. Each call, visit or message can mark a follow-up done in the same step, and follow-ups now have Log and Message buttons. Managers can write ready-made messages under Settings, Sales CRM.',
+    },
+    es: {
+      title: 'CRM de ventas: historial, llamadas y visitas, textos y correos',
+      body: 'Para las tiendas con el CRM de ventas: la pestaña CRM de ventas de un cliente ahora tiene un Historial con todo lo que ha pasado con el cliente (ventas, apartados, reparaciones, mensajes, llamadas, notas) y una tarjeta de Contacto. Ahí puede anotar una llamada o una visita, o enviar un texto o un correo escrito por usted. Un mensaje solo sale a un cliente que tiene marcado "Acepta marketing", y un texto además necesita que haya dicho que sí a los textos; el formulario le dice por qué cuando no puede enviar. Las respuestas a un texto no se leen, por eso el programa agrega el teléfono de la tienda al final del texto. Cada llamada, visita o mensaje puede marcar un seguimiento como hecho en el mismo paso, y los seguimientos ahora tienen los botones Anotar y Mensaje. Los gerentes pueden escribir mensajes listos en Ajustes, CRM de ventas.',
+    },
+  },
+  {
     id: '2026-12-15-sales-crm-follow-ups',
     date: '2026-12-15',
     en: {

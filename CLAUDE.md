@@ -2134,9 +2134,81 @@ Never kill node processes by image name — always by PID.
       `#clienteling` heading and My day show for `clienteling.use`, Sales team
       only with BOTH keys. The store's switch reaches the menu as the OPTIONAL
       `has_clienteling` of the modules object (not given = off).
-    - A follow-up's `action` 'text' / 'email' is ONLY a label until phase 3:
-      nothing is sent from a follow-up. The guide and What's new say so; do
-      not describe sending before it is built.
+    - A follow-up's `action` 'text' / 'email' is still only a label (HOW the
+      person plans to follow up): saving a follow-up sends nothing. What
+      sends is the row's Message button, which opens the customer's Contact
+      card with the form ready (`?tab=crm&do=message&followup=<id>` +
+      `&channel=sms|email` from the label; Log is `do=log`). The page checks
+      only the shapes; `CustomerCrmTab` keeps the follow-up only when it is
+      an OPEN one of THIS customer the person may act on.
+    - **Contacts** (phase 3, patches/0244 the message kind, 0245 the tables):
+      `customer_touches` — a call or visit a person LOGGED, a text or email a
+      person SENT (`message_log_id`). Append-only (guard trigger); a logged
+      call / visit is removed ONCE, by who logged it or with
+      `clienteling.manage` (`mayRemoveTouch`); a text / email touch exists
+      exactly when a `message_log` row exists (sent, or refused by the
+      service = `failed`) and is never removed. RLS on, NO policy. Kinds and
+      outcomes are `src/lib/clienteling/touches.ts` AND CHECKs in 0245 —
+      change both. No backdating (`created_at`). A merge moves touches to the
+      kept customer. The actions are
+      `src/app/(staff)/clienteling/contact-actions.ts` (`clienteling.use`; no
+      new permission).
+    - **A Sales CRM message is a marketing message, and it has ONE way out.**
+      It goes ONLY through `dispatchMessage({ kind: 'clienteling_message',
+      typed, automatic: false, channelOverride })` (rule 39) — the one kind
+      sent as written, with no template; `typed` is refused for every other
+      kind, and that kind without `typed`. Never WhatsApp (it goes as a
+      text). Who may be messaged is the ONE pure rule `messageBlock()`
+      (`src/lib/clienteling/messages.ts`, tested): refused for "Do not
+      contact for sales", contact preference none, no `marketing_opt_in`,
+      and for a text no `text_consent = 'yes'` / no phone, for an email no
+      email. Eddy did not answer the consent question (2026-12-15), so the
+      careful answer was taken: marketing opt-in required — if he decides
+      otherwise, change that ONE function, nothing else. The person picks
+      Text or Email; nothing switches channel for them (a channel that
+      cannot be used is drawn disabled with its reason). The action adds the
+      endings: `withTextEnding` ("Call us: <store phone>" — a reply to the
+      texting number is not read) and `withEmailEnding` (the store's
+      unsubscribe link, which turns the marketing yes off — an email never
+      goes without it). A message with a `{{…}}` left in it is refused.
+    - **Once a message is with the service, the action never answers
+      "failed".** `sendClientMessageAction` checks `messageBlock` and the
+      follow-up BEFORE it sends. A send that succeeded ALWAYS answers ok,
+      even when its follow-up could not be closed (`followup: 'still_open'`,
+      said on the card); a crash inside the send answers `send_unknown`
+      ("may have gone out: check the timeline") — never a plain "not sent",
+      never an invitation to press Send again. Logging a call or visit
+      follows the same rule once the touch is written.
+    - **Marking a follow-up done from a contact** uses the same code as the
+      Done button: `clientelingScope`, `actableFollowup`, `closeOpenFollowup`
+      in `src/lib/clienteling/followup-writes.ts` (shared with `actions.ts`)
+      — never a second way to check or close a follow-up.
+    - **The timeline copies nothing.** `loadCustomerTimeline`
+      (`src/lib/clienteling/timeline-server.ts`) asks each source for its
+      newest `partLimit(cursor)` rows at or before the cursor — ONE query per
+      kind of event — and the pure `mergeTimeline()` (`timeline.ts`, tested)
+      orders them and cuts the page; the cursor is a moment plus the keys
+      already shown AT that moment. Staff-readable tables are read with the
+      person's own client (RLS as on the screens), the CRM's tables and
+      `record_notes` with the service role. A failed query is a failed
+      SOURCE the card names — never read as empty (rule 53). A new source:
+      add it to `TIMELINE_SOURCES`, its words to
+      `clienteling.timeline.sources` / `events` (EN + ES), its queries to the
+      loader. The card loads when the tab is first SEEN, not with the
+      customer page (every tab of the customer page stays mounted), and
+      starts over on the `TIMELINE_CHANGED` window event — a form that saves
+      something the timeline shows fires it.
+    - **Ready-made messages**: `clienteling_snippets` (never deleted, removed
+      with `deleted_at`; RLS on, NO policy), edited at `/settings/clienteling`
+      — BOTH Sales CRM keys and the store's switch, like the Sales team page;
+      card `'/settings/clienteling'` in `SETTINGS_CARDS` (rule 52). The
+      variables are `SNIPPET_VARIABLES`, filled when the customer's tab loads
+      (`loadContactFacts`; `{{salesperson}}` is the person SENDING); a saved
+      one with an unknown `{{…}}` is refused. NOT copied by
+      `tenant_copy_setup` until phase 6 (with the automatic follow-up rules —
+      one rewrite of that function).
+    - `/clienteling` is in the proxy's `STAFF_PATH_PREFIXES` (`src/proxy.ts`;
+      phase 2 had left it out). A new staff folder gets its line there.
 
 ---
 

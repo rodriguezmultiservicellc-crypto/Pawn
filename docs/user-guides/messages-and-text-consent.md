@@ -43,7 +43,7 @@ Rules:
    - repair ticket: **Repair ready for pickup**, **Repair pickup reminder** or **Custom message**;
    - layaway: **Layaway payment due**, **Layaway overdue** or **Custom message**.
 
-   **Custom message** sends the store's Custom message template as written in Settings → Communications; this window has no box to type your own text.
+   **Custom message** sends the store's Custom message template as written in Settings → Communications; this window has no box to type your own text. At a store with the Sales CRM, a text or an email in your own words is sent from the customer's **Sales CRM** tab (see "A message you write yourself" below).
 4. Under **Channel**, keep **Use customer's preferred channel**, or pick **SMS**, **WhatsApp** or **Email**.
 5. Press **Send**. "Sent." confirms it.
 
@@ -52,6 +52,14 @@ The details (ticket number, amounts, due date, the customer's page) are filled i
 If it is refused, the window says why: the customer has not agreed to texts (record their answer first, or pick **Email**), the customer opted out of messages, there is no phone or email for that channel, or the message is missing or turned off in Settings → Communications.
 
 The **Customer link** panel on a pawn ticket and a layaway sends the customer their own page (due date, amount to pick up, payments) with **Send by text**. It is always a text, so it goes only when the customer's answer is Yes (it never falls back to email).
+
+## A message you write yourself (stores with the Sales CRM)
+At a store that has the Sales CRM turned on, a person allowed to use it can send a customer a text or an email in their own words: the customer's record → **Sales CRM** tab → **Contact** → **Send text or email**. The Sales CRM guide has the steps. What is different from a reminder:
+- It counts as a marketing message, so it goes only to a customer marked **Opted in to marketing**. A text also needs the customer's Yes to texts, like every text.
+- The person chooses **Text** or **Email**. Nothing switches to the other one: a way that cannot be used is greyed out, with the reason.
+- It never goes to a customer whose **Communication preference** is **No contact**, or who is marked **Do not contact for sales**.
+- An email carries a link that lets the customer stop these emails; using it unticks **Opted in to marketing** on their record.
+- It is not about one ticket, so it does not show in a ticket's **Messages** panel. It shows on the **Timeline** of the customer's **Sales CRM** tab, with the name of who sent it. That timeline also lists the reminders and notices the program sent the customer.
 
 ## Automatic messages
 What goes out on its own:

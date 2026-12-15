@@ -99,6 +99,8 @@ Owner only (`/settings/data`).
 ## Other cards
 **Card reader** (see the card payments guide), **Communications**, **Integrations**, **Data import**, store credit, loyalty and consignment each have their own card and guide.
 
+At a store with the Sales CRM, the **Sales CRM** card (`/settings/clienteling`) holds the ready-made messages salespeople start from when they text or email a customer. It shows only for a person who holds both Sales CRM permissions (to use it and to manage it). See the Sales CRM guide.
+
 ## Rules to know
 - Every setting applies to this store only.
 - Legal limits (rates, grace, holds) come from the store's state, never typed numbers; Sol Pawn refuses anything the state does not allow.

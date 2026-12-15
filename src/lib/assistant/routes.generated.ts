@@ -155,6 +155,7 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/set-password",
   "/settings",
   "/settings/card-reader",
+  "/settings/clienteling",
   "/settings/communications",
   "/settings/compliance",
   "/settings/consignment",
