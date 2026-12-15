@@ -86,7 +86,7 @@ export function AutoFollowupRules({ view }: { view: RulesView | null }) {
               <label className="flex min-w-0 flex-1 items-start gap-2">
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-4 w-4"
+                  className="mt-0.5 h-4 w-4 shrink-0"
                   checked={line.enabled}
                   onChange={(e) => set(k, { enabled: e.target.checked })}
                 />
