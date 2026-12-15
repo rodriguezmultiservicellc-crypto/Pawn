@@ -393,6 +393,9 @@ export async function addCatalogItemToInventoryAction(itemId: string): Promise<A
   ])
   if (!conn) return { ok: false, error: 'not_found' }
   const vendorName = (conn.vendor as { name: string } | null)?.name ?? ''
+  // The brand a catalog piece gets. The wish list's guard (patches/0248,
+  // customer_wishlist_items_guard) works out a catalog wish's item key with
+  // this same rule: change both.
   const supplierName = conn.supplier === 'quality_gold' ? 'Quality Gold' : vendorName
   const cost = Number(item.cost)
 
