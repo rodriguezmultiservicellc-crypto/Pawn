@@ -14,7 +14,7 @@ export type RoleMenuBlock = {
   children?: MenuLink[]
 }
 
-type Modules = { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean }
+type Modules = { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean; has_clienteling?: boolean }
 
 const LINK_BY_KEY = new Map(MENU_LINKS.map((l) => [l.key, l]))
 

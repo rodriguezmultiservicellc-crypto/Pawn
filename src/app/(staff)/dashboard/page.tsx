@@ -13,6 +13,7 @@ import { chargeModelOf, dayStartInTimezone, todayInTimezone } from '@/lib/jurisd
 import { allRows } from '@/lib/reports/all-rows'
 import { loadLoanMoneyEvents } from '@/lib/pawn/load-money-events'
 import { layawayIdOf, saleHref } from '@/lib/pos/sale-href'
+import { myOpenCount } from '@/lib/clienteling/followups-server'
 
 
 export default async function DashboardPage() {
@@ -23,7 +24,7 @@ export default async function DashboardPage() {
   // Module gate for pawn / repair / retail cards.
   const { data: tenant } = await ctx.supabase
     .from('tenants')
-    .select('has_pawn, has_repair, has_retail, timezone')
+    .select('has_pawn, has_repair, has_retail, has_clienteling, timezone')
     .eq('id', ctx.tenantId)
     .maybeSingle()
   const hasPawn = tenant?.has_pawn ?? false
@@ -86,6 +87,10 @@ export default async function DashboardPage() {
         .eq('tenant_id', ctx.tenantId)
         .in('status', ['paid', 'needs_refund'])
     : { count: 0 }
+
+  // Sales CRM: my follow-ups due today or overdue (0 when the store or the person does not have it).
+  const followupsDue =
+    (tenant?.has_clienteling ?? false) && ctx.can('clienteling.use') ? await myOpenCount(tenantId, ctx.userId) : 0
 
   // Metals strip (brief Phase 4.4) — platform-wide feed, no tenant data.
   // Shown at the shop's display percent of spot (settings, 0083).
@@ -368,6 +373,7 @@ export default async function DashboardPage() {
       activeLoanCount={activeLoanCount}
       pledgeAlert={pledgeAlert}
       onlineOrdersWaiting={onlineOrdersWaiting ?? 0}
+      followupsDue={followupsDue}
     />
   )
 }

@@ -35,7 +35,7 @@ import {
   type MenuPos,
 } from '@/lib/nav/menu-layout'
 
-type Modules = { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean }
+type Modules = { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean; has_clienteling?: boolean }
 
 export type MenuSaveResult =
   | { ok: true; hidden: string[]; layout: MenuLayout | null }

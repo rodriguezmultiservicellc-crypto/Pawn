@@ -12,17 +12,17 @@ import type { Dictionary } from '@/lib/i18n/en'
  * link added to the program later shows everywhere until someone unticks it.
  *
  * This is DISPLAY ONLY. It is not a permission — the module switches
- * (has_pawn, has_repair, has_retail, has_firearms), the roles and RLS stay
+ * (has_pawn, has_repair, has_retail, has_firearms, has_clienteling), the roles and RLS stay
  * the gates, and a hidden page still opens from its address.
  *
  * A link added to the Sidebar must be added here too: menu-links.test.ts
  * reads the Sidebar's source and fails when the two lists differ.
  */
 
-export type MenuGroupId = 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'tools'
+export type MenuGroupId = 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'clienteling' | 'tools'
 
 /** The module a link belongs to; with that module off the store never sees it anyway. */
-export type MenuModule = 'pawn' | 'repair' | 'retail' | 'firearms' | 'pawn_or_retail'
+export type MenuModule = 'pawn' | 'repair' | 'retail' | 'firearms' | 'clienteling' | 'pawn_or_retail'
 
 export type MenuLink = {
   /** The Sidebar item's href. */
@@ -43,6 +43,7 @@ export const MENU_GROUP_KEY: Record<MenuGroupId, string> = {
   pawns: '#pawns',
   repair: '#repair',
   ffl: '#ffl',
+  clienteling: '#clienteling',
   tools: '#system-tools',
 }
 
@@ -53,6 +54,11 @@ export const MENU_LINKS_NOT_PER_STORE: ReadonlyArray<string> = ['/all-stores']
 export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '/dashboard', label: 'dashboard' },
   { key: '/customers', label: 'customers' },
+
+  // Sales CRM (patches/0241, 0243): only where the store has it switched on.
+  { key: '#clienteling', label: 'salesCrm', group: 'clienteling', isGroup: true, module: 'clienteling' },
+  { key: '/clienteling', label: 'myDay', group: 'clienteling', module: 'clienteling' },
+  { key: '/clienteling/team', label: 'crmTeam', group: 'clienteling', module: 'clienteling' },
 
   { key: '/inventory', label: 'inventory', group: 'inventory', isGroup: true },
   { key: '/inventory/new', label: 'newItem', group: 'inventory' },
@@ -140,7 +146,7 @@ export function isMenuLinkHidden(
 /** Does the store have the module this link needs (a link with none always does). */
 export function menuLinkModuleOn(
   link: MenuLink,
-  modules: { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean },
+  modules: { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean; has_clienteling?: boolean },
 ): boolean {
   switch (link.module) {
     case 'pawn':
@@ -151,6 +157,8 @@ export function menuLinkModuleOn(
       return modules.has_retail
     case 'firearms':
       return modules.has_firearms
+    case 'clienteling':
+      return modules.has_clienteling === true
     case 'pawn_or_retail':
       return modules.has_pawn || modules.has_retail
     default:

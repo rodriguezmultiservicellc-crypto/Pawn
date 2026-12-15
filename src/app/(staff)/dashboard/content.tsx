@@ -98,6 +98,7 @@ export default function DashboardContent({
   todayCard,
   pledgeAlert,
   onlineOrdersWaiting,
+  followupsDue,
 }: {
   hasPawn: boolean
   hasRepair: boolean
@@ -115,6 +116,8 @@ export default function DashboardContent({
   todayCard: TodayCard
   pledgeAlert: PledgeAlert | null
   onlineOrdersWaiting: number
+  /** Sales CRM: my follow-ups due today or overdue. */
+  followupsDue: number
 }) {
   const { t, lang } = useI18n()
   const d = t.dashboard
@@ -140,6 +143,15 @@ export default function DashboardContent({
         >
           <span className="flex-1">{t.onlineOrders.alert.replace('{n}', String(onlineOrdersWaiting))}</span>
           <span className="font-semibold">{t.onlineOrders.open} →</span>
+        </Link>
+      ) : null}
+      {followupsDue > 0 ? (
+        <Link
+          href="/clienteling"
+          className="flex items-center gap-3 rounded-xl border border-info/30 bg-info/5 px-4 py-3 text-sm text-info hover:bg-info/10"
+        >
+          <span className="flex-1">{t.clienteling.myDay.dashboard.replace('{n}', String(followupsDue))}</span>
+          <span className="font-semibold">{t.clienteling.myDay.open} →</span>
         </Link>
       ) : null}
 

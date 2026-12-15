@@ -143,7 +143,7 @@ describe('moving rows', () => {
 
   it('moves a top row down past a group', () => {
     const next = moveMenuItem(d, { block: 0 }, { block: 3 })
-    expect(next.map((b) => b.key).slice(0, 3)).toEqual(['/customers', '/inventory', '/dashboard'])
+    expect(next.map((b) => b.key).slice(0, 3)).toEqual(['/customers', '#clienteling', '/dashboard'])
   })
 
   it('refuses a group or a divider inside a group', () => {

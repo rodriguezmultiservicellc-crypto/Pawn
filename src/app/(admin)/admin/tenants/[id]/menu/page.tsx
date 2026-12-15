@@ -23,7 +23,7 @@ export default async function AdminTenantMenuPage(props: { params: Promise<{ id:
     admin
       .from('tenants')
       .select(
-        'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, menu_hidden_links, menu_layout, store_type_id, settings_hidden_cards, menu_style',
+        'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, has_clienteling, menu_hidden_links, menu_layout, store_type_id, settings_hidden_cards, menu_style',
       )
       .eq('id', id)
       .maybeSingle(),
@@ -44,6 +44,7 @@ export default async function AdminTenantMenuPage(props: { params: Promise<{ id:
         has_repair: tenant.has_repair,
         has_retail: tenant.has_retail,
         has_firearms: tenant.has_firearms,
+        has_clienteling: tenant.has_clienteling,
       }}
       previewTenant={{ tenant_type: tenant.tenant_type, parent_tenant_id: tenant.parent_tenant_id }}
       consignmentEnabled={settings?.consignment_enabled === true}

@@ -51,6 +51,8 @@ import {
   BookOpenText,
   Lifebuoy,
   VideoCamera,
+  Handshake,
+  SunHorizon,
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
@@ -79,9 +81,9 @@ import { productNameFor } from '@/lib/branding/product-name'
  *
  * Group open / close:
  *   - Inventory, POS, Pawns, Repair and System tools each fold their
- *     sub-items away. Every group row (Inventory, POS, Pawns, Repair, FFL,
- *     System tools) is a heading that toggles on a click anywhere in the
- *     row; Inventory's list is its "View inventory" row.
+ *     sub-items away. Every group row (Sales CRM, Inventory, POS, Pawns,
+ *     Repair, FFL, System tools) is a heading that toggles on a click
+ *     anywhere in the row; Inventory's list is its "View inventory" row.
  *   - Closed groups persist in localStorage under
  *     `pawn.sidebar.groups.closed`. All groups start open.
  *   - A closed group that holds the current page lights its own row, so
@@ -96,6 +98,8 @@ type Modules = {
   has_retail: boolean
   /** Firearms / FFL (tenants.has_firearms): the FFL group. */
   has_firearms: boolean
+  /** Sales CRM (tenants.has_clienteling): the Sales CRM group. Not given = off. */
+  has_clienteling?: boolean
 }
 
 type Tenant = {
@@ -126,7 +130,7 @@ function serverFalse(): boolean {
 }
 
 // Same ids as MenuGroupId (lib/nav/menu-links): a store's hidden links are keyed by them.
-type GroupId = 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'tools'
+type GroupId = 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'clienteling' | 'tools'
 
 const GROUPS_KEY = 'pawn.sidebar.groups.closed'
 const GROUPS_EVENT = 'pawn:sidebar-groups'
@@ -331,6 +335,12 @@ export function Sidebar({
   const defs: ItemDef[] = [
     { href: '/dashboard', label: t.nav.dashboard, icon: House },
     { href: '/customers', label: t.nav.customers, icon: Users },
+    // Sales CRM (patches/0241, 0243): My day for everyone who uses it, the team
+    // page for managers. The heading shows with either link (a role may hold
+    // one key without the other); with none left it goes too.
+    { href: '#clienteling', label: t.nav.salesCrm, icon: Handshake, visible: modules.has_clienteling === true && (can('clienteling.use') || can('clienteling.manage')), heading: true },
+    { href: '/clienteling', label: t.nav.myDay, icon: SunHorizon, visible: modules.has_clienteling === true && can('clienteling.use') },
+    { href: '/clienteling/team', label: t.nav.crmTeam, icon: UsersThree, visible: modules.has_clienteling === true && can('clienteling.manage') },
     // Inventory — a heading that opens / closes its group, not a link (Eddy,
     // 2026-12-04); "View inventory" under it is the link to the list. Its
     // key stays '/inventory' so saved menus and unticked links still match.

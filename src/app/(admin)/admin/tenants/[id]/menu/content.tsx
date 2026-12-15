@@ -19,7 +19,7 @@ import {
   setTenantStoreTypeAction,
 } from './actions'
 
-type Modules = { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean }
+type Modules = { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean; has_clienteling?: boolean }
 
 /**
  * Admin > Tenants > Menu (patches/0178-0180). The store's type at the top.
