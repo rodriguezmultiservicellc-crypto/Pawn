@@ -1,0 +1,242 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
+import Link from 'next/link'
+import { ClockCounterClockwise } from '@phosphor-icons/react'
+import { useI18n } from '@/lib/i18n/context'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
+import { formatMoney, shortDateTime } from '@/lib/format/money'
+import { OUTCOME_CUSTOMER_DELETED } from '@/lib/clienteling/followups'
+import { TIMELINE_CHANGED, type TimelineCursor, type TimelineSource } from '@/lib/clienteling/timeline'
+import type { TimelineRow } from '@/lib/clienteling/timeline-server'
+import { loadTimelineAction, removeTouchAction } from '@/app/(staff)/clienteling/contact-actions'
+
+const btn = 'rounded-md border border-border bg-card px-2.5 py-1 text-xs text-foreground hover:bg-background disabled:opacity-50'
+const pill = 'rounded-full border px-2 py-0.5 text-xs'
+
+/** A load that failed: why, and the page it asked for (null = the first page), so "Try again" asks for the same one. */
+type LoadError = { code: 'off' | 'not_found' | 'failed'; cursor: TimelineCursor | null }
+
+/**
+ * Everything that happened with the customer, newest first, 30 at a time
+ * (CLAUDE.md rule 68).
+ *
+ * The customer page keeps every tab mounted and hides the ones not picked, so
+ * this card does NOT load on mount: it loads its first page when it is first
+ * SEEN (an IntersectionObserver never fires for a hidden element), once. It
+ * starts over when a form on the tab says something changed.
+ */
+export function CustomerTimelineCard({ customerId }: { customerId: string }) {
+  const { t } = useI18n()
+  const c = t.clienteling
+  const tl = c.timeline
+  const errors = c.errors as Record<string, string>
+  const timeZone = useShopTimeZone()
+  const root = useRef<HTMLElement>(null)
+  /** The number of the newest load asked for: an answer to an older one is dropped. */
+  const latest = useRef(0)
+  const [seen, setSeen] = useState(false)
+  const [rows, setRows] = useState<TimelineRow[] | null>(null)
+  const [next, setNext] = useState<TimelineCursor | null>(null)
+  const [failed, setFailed] = useState<TimelineSource[]>([])
+  const [loadError, setLoadError] = useState<LoadError | null>(null)
+  /** Why a Remove was refused: a key of t.clienteling.errors. */
+  const [removeError, setRemoveError] = useState<string | null>(null)
+  /** The row whose "Remove it / Keep it" is showing. */
+  const [removing, setRemoving] = useState<string | null>(null)
+  const [pending, start] = useTransition()
+
+  /** `cursor` null = the first page, which replaces the list; a cursor = the next page, added below it. */
+  const load = useCallback(
+    (cursor: TimelineCursor | null) =>
+      start(async () => {
+        const mine = ++latest.current
+        let r: Awaited<ReturnType<typeof loadTimelineAction>>
+        try {
+          r = await loadTimelineAction({ customerId, cursor })
+        } catch {
+          r = { ok: false, error: 'failed' }
+        }
+        // A newer load was asked for meanwhile: this answer is old.
+        if (mine !== latest.current) return
+        if (!r.ok) {
+          setLoadError({ code: r.error, cursor })
+          return
+        }
+        const page = r.page
+        setLoadError(null)
+        setRows((old) => {
+          if (cursor === null || old === null) return page.rows
+          // A row already on screen is never added a second time.
+          const shown = new Set(old.map((x) => x.key))
+          return [...old, ...page.rows.filter((x) => !shown.has(x.key))]
+        })
+        setNext(page.next)
+        setFailed((old) => (cursor === null ? page.failed : [...new Set([...old, ...page.failed])]))
+      }),
+    [customerId],
+  )
+
+  // Hidden until its tab is picked: the first page is asked for when the card is first SEEN.
+  useEffect(() => {
+    const el = root.current
+    if (!el || seen) return
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return
+      io.disconnect()
+      setSeen(true)
+      load(null)
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [seen, load])
+
+  // A form on the tab saved something the timeline shows: start over. Before
+  // the card was ever seen there is nothing to redo — its first sight loads.
+  useEffect(() => {
+    if (!seen) return
+    const again = () => load(null)
+    window.addEventListener(TIMELINE_CHANGED, again)
+    return () => window.removeEventListener(TIMELINE_CHANGED, again)
+  }, [seen, load])
+
+  const remove = (row: TimelineRow) =>
+    start(async () => {
+      let r: Awaited<ReturnType<typeof removeTouchAction>>
+      try {
+        r = await removeTouchAction({ touchId: row.detail.touchId ?? '' })
+      } catch {
+        r = { ok: false, error: 'failed' }
+      }
+      if (!r.ok) {
+        setRemoveError(r.error)
+        return
+      }
+      setRemoveError(null)
+      setRemoving(null)
+      // Gone from the screen at once, then the list is read again from the top.
+      setRows((old) => (old ? old.filter((x) => x.key !== row.key) : old))
+      load(null)
+    })
+
+  /** An event this screen has no words for yet is named by where it came from — never by its code. */
+  const label = (e: TimelineRow) => (tl.events as Record<string, string>)[`${e.source}_${e.what}`] ?? tl.sources[e.source]
+  /** Short facts after the label, each in its own pill. `bad`: it did not reach the customer. */
+  const tags = (e: TimelineRow): { text: string; bad: boolean }[] => {
+    const out: { text: string; bad: boolean }[] = []
+    const add = (text: string | undefined, bad = false) => {
+      if (text) out.push({ text, bad })
+    }
+    const code = e.detail.status ?? ''
+    const status = (tl.messageStatus as Record<string, string>)[code]
+    const undelivered = code === 'failed' || code === 'opted_out'
+    if (e.source === 'message') {
+      add((t.comms.kindLabels as Record<string, string>)[e.detail.kind ?? ''])
+      add((tl.channels as Record<string, string>)[e.detail.channel ?? ''])
+      add(status, undelivered)
+    } else if (e.source === 'touch') {
+      // A text / email the service refused was NOT sent: the row says so.
+      if (e.detail.outcome === 'failed') add(c.contact.notSent.replace('{reason}', errors.send_failed), true)
+      // A sent text / email says how its delivery stands; a call or visit, how it went.
+      else add(status ?? (c.contact.outcomes as Record<string, string>)[e.detail.outcome ?? ''], undelivered)
+    }
+    return out
+  }
+  const words = (e: TimelineRow): string | null => {
+    if (e.source === 'followup') {
+      const said = e.text === OUTCOME_CUSTOMER_DELETED ? c.followups.outcomeCustomerDeleted : e.text
+      return [e.detail.title, said].filter(Boolean).join(' · ') || null
+    }
+    if (e.source === 'assignment') {
+      const change = tl.assignment.replace('{from}', e.detail.from ?? tl.nobody).replace('{to}', e.detail.to ?? tl.nobody)
+      return [change, e.text].filter(Boolean).join(' · ')
+    }
+    return e.text
+  }
+
+  return (
+    <section ref={root} className="rounded-xl border border-border bg-card p-5">
+      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-navy">
+        <ClockCounterClockwise size={16} weight="bold" />
+        {tl.title}
+      </h3>
+      {loadError ? (
+        <p role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+          {loadError.code === 'failed' ? tl.loadFailed : errors[loadError.code]}
+          <button type="button" className={btn} disabled={pending} onClick={() => load(loadError.cursor)}>
+            {tl.retry}
+          </button>
+        </p>
+      ) : null}
+      {removeError ? (
+        <p role="alert" className="mb-2 rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+          {errors[removeError] ?? errors.failed}
+        </p>
+      ) : null}
+      {failed.length > 0 ? (
+        <p role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-foreground">
+          {tl.sourceFailed.replace('{what}', failed.map((s) => tl.sources[s]).join(', '))}
+          <button type="button" className={btn} disabled={pending} onClick={() => load(null)}>
+            {tl.retry}
+          </button>
+        </p>
+      ) : null}
+      {rows === null ? (
+        loadError ? null : <p className="text-sm text-muted">{tl.loading}</p>
+      ) : rows.length === 0 ? (
+        // "Nothing yet" only when every source answered: a source that failed is named above instead.
+        failed.length > 0 ? null : <p className="text-sm text-muted">{tl.empty}</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {rows.map((e) => {
+            const said = words(e)
+            return (
+              <li key={e.key} className="py-2.5">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+                  <span className="font-mono text-xs text-text-secondary">{shortDateTime(e.at, timeZone)}</span>
+                  <span className="font-semibold text-foreground">{label(e)}</span>
+                  {e.href ? (
+                    <Link href={e.href} className="font-mono text-blue hover:underline">
+                      {e.ref ?? tl.open}
+                    </Link>
+                  ) : e.ref ? (
+                    <span className="font-mono text-foreground">{e.ref}</span>
+                  ) : null}
+                  {e.amount !== null ? <span className="font-mono text-foreground">{formatMoney(e.amount)}</span> : null}
+                  {tags(e).map((tag, i) => (
+                    <span key={i} className={`${pill} ${tag.bad ? 'border-danger/30 bg-danger/10 text-danger' : 'border-border text-text-secondary'}`}>
+                      {tag.text}
+                    </span>
+                  ))}
+                  {e.byName ? <span className="text-xs text-text-secondary">{tl.by.replace('{name}', e.byName)}</span> : null}
+                  {e.removable ? (
+                    removing === e.key ? (
+                      <>
+                        <button type="button" className={btn} disabled={pending} onClick={() => remove(e)}>
+                          {tl.removeConfirm}
+                        </button>
+                        <button type="button" className={btn} disabled={pending} onClick={() => setRemoving(null)}>
+                          {tl.removeCancel}
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" className={btn} disabled={pending} onClick={() => setRemoving(e.key)}>
+                        {tl.remove}
+                      </button>
+                    )
+                  ) : null}
+                </div>
+                {said ? <p className="mt-0.5 whitespace-pre-wrap text-xs text-muted">{said}</p> : null}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {rows !== null && next ? (
+        <button type="button" className={`${btn} mt-3`} disabled={pending} onClick={() => load(next)}>
+          {pending ? tl.loading : tl.older}
+        </button>
+      ) : null}
+    </section>
+  )
+}

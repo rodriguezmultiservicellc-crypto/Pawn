@@ -52,6 +52,7 @@ export function CustomerCrmPanel({
   birthday,
   contact,
   followups,
+  timeline,
   notes,
 }: {
   customerId: string
@@ -66,6 +67,8 @@ export function CustomerCrmPanel({
   contact: React.ReactNode
   /** The follow-ups card, rendered by the tab's server wrapper. */
   followups: React.ReactNode
+  /** The timeline card, rendered by the tab's server wrapper. */
+  timeline: React.ReactNode
   /** The staff notes section, rendered on the server. */
   notes: React.ReactNode
 }) {
@@ -386,6 +389,8 @@ export function CustomerCrmPanel({
           {saved ? <span className="text-sm text-success">{c.preferences.saved}</span> : null}
         </div>
       </section>
+
+      {timeline}
 
       {/* Notes (record_notes, kind 'customer') */}
       {notes}

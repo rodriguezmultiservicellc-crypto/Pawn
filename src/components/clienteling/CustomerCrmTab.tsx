@@ -7,6 +7,7 @@ import { mayActOnFollowup } from '@/lib/clienteling/followups'
 import { CustomerCrmPanel, CustomerCrmUnavailable } from './CustomerCrmPanel'
 import { CustomerContactCard, type ContactStart } from './CustomerContactCard'
 import { CustomerFollowupsCard } from './CustomerFollowupsCard'
+import { CustomerTimelineCard } from './CustomerTimelineCard'
 
 /**
  * The customer page's Sales CRM tab (patches/0241). The page already checked
@@ -78,6 +79,7 @@ export async function CustomerCrmTab({
           data={followups}
         />
       }
+      timeline={<CustomerTimelineCard customerId={customerId} />}
       notes={
         <RecordNotes
           tenantId={tenantId}
