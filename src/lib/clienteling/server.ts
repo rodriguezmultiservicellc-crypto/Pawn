@@ -101,7 +101,7 @@ const NO_PREFERENCES: CleanPreferences = {
  * Every record merged into this customer — directly, or into a record that
  * was itself merged into it later (A into B, then B into C: both are C's).
  */
-async function mergedInto(tenantId: string, customerId: string): Promise<string[]> {
+export async function mergedCustomerIds(tenantId: string, customerId: string): Promise<string[]> {
   const admin = createAdminClient()
   const found: string[] = []
   let frontier = [customerId]
@@ -122,7 +122,7 @@ export async function loadCustomerCrm(tenantId: string, customerId: string): Pro
     admin.from('customer_preferences').select('ring_size, partner_name, partner_ring_size, metals, style_notes, budget_min, budget_max, no_followups').eq('customer_id', customerId).eq('tenant_id', tenantId).maybeSingle(),
     admin.from('customer_dates').select('id, kind, label, month, day, year').eq('tenant_id', tenantId).eq('customer_id', customerId).is('deleted_at', null).order('month').order('day'),
     admin.from('customer_salesperson_events').select('id, how, from_user, to_user, by_user, reason, created_at').eq('tenant_id', tenantId).eq('customer_id', customerId).order('created_at', { ascending: false }).limit(20),
-    mergedInto(tenantId, customerId),
+    mergedCustomerIds(tenantId, customerId),
   ])
   for (const r of [cust, prefs, dates, events]) {
     if (r.error) throw new Error(`clienteling customer: not read (${r.error.message})`)
