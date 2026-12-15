@@ -69,8 +69,7 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 ────────────────────────────────────────────────────────────────────────────────
 
   Last session:   Session 109 (2026-12-14 19:20; continued 2026-12-15),
-                  items 963-978. SAVED MID-BUILD (Sales CRM phase 3): read
-                  item 978 and PENDING IMMEDIATE before anything else.
+                  items 963-979.
   Context budget: high at save time (start fresh).
   Last worked on: New sale - a line's price is typed in the cart and the
     difference is booked as that line's discount; "Item discounts" in the
@@ -98,23 +97,20 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     (/clienteling/team), the "Sales CRM" group in the side menu, a line on
     the dashboard. No new permission (clienteling.use / .manage). It is
     live at Eddy's Jewelers (the switch is on there).
-    PHASE 3 IS BEING BUILT - NOT FINISHED, NOT PUSHED (item 978; Eddy:
-    "continue"; plan docs/superpowers/plans/2026-12-15-sales-crm-phase-3.md,
-    11 tasks; patches 0244 + 0245 ARE APPLIED to the live database): the
-    customer's timeline, Log a call or visit, Send text or email (typed,
-    through dispatchMessage, kind clienteling_message), ready-made
-    messages at /settings/clienteling. Eddy did not answer the consent
-    question, so the careful answer is built: a sales message needs
-    "Opted in to marketing"; a text also the yes to texts; an email
-    carries the unsubscribe link (one function, messageBlock()).
-    COMMITTED LOCALLY, in order (d6133f1 .. 7393cf7): tasks 1-8, 10 and
-    the documents of task 11 (guide, npm run kb, What's new, rule 68).
-    NOT YET: task 9 (the Timeline card - an agent was writing it at save
-    time), the read-only browser checks, the independent code review, the
-    push. origin/main is
-    still at 26a43e8 (the plan): nothing of phase 3 is deployed, so the
-    live shop has the two new tables but no screen that uses them.
-    NEXT: finish item 978's list (PENDING IMMEDIATE), then push.
+    PHASE 3 IS BUILT, REVIEWED AND PUSHED (2026-12-15, items 978-979;
+    Eddy: "continue"; plan docs/superpowers/plans/
+    2026-12-15-sales-crm-phase-3.md; patches 0244 + 0245 + 0246 APPLIED):
+    on the customer's Sales CRM tab a Contact card (Log a call or visit;
+    Send text or email - typed, through dispatchMessage, kind
+    clienteling_message) and a Timeline; Log / Message on a follow-up row;
+    ready-made messages at /settings/clienteling. No new permission. It is
+    live at Eddy's Jewelers. Eddy did not answer the consent question, so
+    the careful answer is built: a sales message needs "Opted in to
+    marketing"; a text also the yes to texts; an email carries the
+    unsubscribe link; never to a banned or do-not-contact customer (one
+    function, messageBlock()). NOTHING WAS SENT FOR REAL while building:
+    Eddy tries Send on his own record first (PENDING IMMEDIATE).
+    NEXT: Eddy tries phases 1-3 live; phase 4 (opportunities) on his word.
 
   ACTIVE FILE(S) (109):
     - docs/superpowers/plans/2026-12-15-sales-crm-phase-3.md (the phase 3
@@ -1959,41 +1955,95 @@ sessions are there.)
          2026-12-16-sales-crm-timeline-messages (EN + ES), CLAUDE.md rule 68
          phase 3 bullets. The assistant has NO lookup for these records
          (it answers from the guide).
-       RUNNING AT SAVE TIME (may or may not have committed - check git log):
-       - Task 9: src/components/clienteling/CustomerTimelineCard.tsx + the
-         `timeline` prop on CustomerCrmPanel (before {notes}).
-       STILL TO DO, in order:
-       1. The guide's "The timeline" section was written BEFORE the card
-          existed: read it against CustomerTimelineCard.tsx once task 9
-          lands (30 lines then Show older; Open on a record line; Remove
-          asks Remove it / Keep it; where the card sits) and run
-          npm run kb again if the guide changes.
-       2. Read-only browser checks (scripts/smoke-browser.mjs: add
-          'sales crm settings', extend 'customer sales crm tab'). NEVER
-          press Send / Save / Remove: local dev writes to the live shop.
-       3. Independent code review of d6133f1..HEAD, fix what it finds.
-       4. Known small things to settle in that pass: on
-          /settings/clienteling a 'not_allowed' answer shows the customer
-          wording ("belongs to another salesperson"); "Start with four
-          examples" is count-then-insert (two requests at the same instant
-          could add them twice - the button is disabled while working).
-       5. npm run typecheck, npx vitest run, eslint - then
-          git push origin HEAD HEAD:main, and the report to Eddy (names the
-          guide, the permissions, what he tries; no assistant lookup for
-          the new records).
+       (This item was saved mid-build; item 979 is how it ended.)
+
+  979. SALES CRM PHASE 3 FINISHED, REVIEWED AND PUSHED (2026-12-15).
+       - Task 9 (2b61033): src/components/clienteling/CustomerTimelineCard.tsx
+         + the `timeline` prop on CustomerCrmPanel (just above Notes). Loads
+         only when first SEEN (IntersectionObserver; every tab of the
+         customer page stays mounted), Show older, reload on the window
+         event TIMELINE_CHANGED, a failed source is named with Try again,
+         Remove (confirm) only on a row the server marked removable.
+       - Guide corrected against the real card (57eee17): the record's
+         NUMBER is the link (not an "Open" word), the card sits above
+         Notes, "Not sent", Try again. npm run kb.
+       - Browser checks (b6c3fa5): 'customer sales crm tab' now wants the
+         Contact and Timeline headings, opens the log form and CANCELS it,
+         waits for the timeline and FAILS on "Could not load"; new check
+         'sales crm settings'. Read-only: 4/4 Sales CRM + 16/16 settings
+         clean (twice: before and after the review fixes). Send, Save and
+         Remove were never pressed - local dev writes to the live shop.
+       - TWO INDEPENDENT REVIEWS (the whole phase; the Timeline card): no
+         critical or high finding in the send path or in tenant isolation.
+         Fixed in 532d240 + 4b4e5a5 (12 findings):
+         [BUG] a send nobody could confirm was told as "Not sent: the
+           service refused it" (root cause: both senders returned
+           provider_error for a fetch exception / the 15 s timeout, same as
+           a refusal) - the customer could get it twice. Now the senders
+           set `uncertain: true` (reason unchanged; also on a 2xx with no
+           id and on any 5xx), dispatch passes it on, the touch gets a
+           THIRD outcome `unknown` (patches/0246 APPLIED after its dry run:
+           text / email only), the screen says send_unknown ("did not
+           confirm ... ask the customer before you send it again") and the
+           follow-up stays open.
+         [BUG] a Sales CRM message whose touch row was never written was
+           invisible on the timeline (the message source dropped every
+           clienteling_message row) - exactly where send_unknown tells the
+           person to look. Now the message source shows such a row when no
+           touch points at it (`shownElsewhere` in timeline.ts, tested:
+           dropping before the merge would lose older rows); an audit row
+           is written even when the touch insert fails.
+         [BUG] the timeline did not reload after a note or a salesperson
+           change made on the same tab (they only called router.refresh):
+           RecordNotesPanel (kind customer only) and the salesperson
+           change now fire TIMELINE_CHANGED.
+         Smaller: a BANNED customer is blocked (messageBlock 'banned', as
+         the other marketing senders); loadTimelineAction refuses a deleted
+         customer; a ready-made message is no longer cut at 600 silently;
+         {{salesperson}} is never an email address and stays unfilled (so
+         the message is refused) when the sender has no name, and a failed
+         name read throws; the follow-up outcome is cut by code point; the
+         STOP footer is ALWAYS added to a typed text (`alwaysFooter`); the
+         service's raw English error no longer reaches the screen; a
+         refused Remove clears its error; /settings/clienteling has its own
+         "not allowed" words.
+       - Final checks: npm run typecheck clean; npx vitest run 187 files /
+         2,195 passed; eslint clean on every touched folder.
+       KNOWN, LEFT AS IS: message_log has no status for "nobody knows", so
+       an uncertain send's log row says 'failed' (the touch says unknown;
+       if that touch also failed to write, the timeline line reads "not
+       delivered"); when dispatchMessage itself throws there is no touch
+       and no author on the timeline line; the automatic senders ignore
+       `uncertain` (they never retry, so nothing double-sends); "Start
+       with four examples" is count-then-insert (the button is disabled
+       while working); the timeline's first page loads when the card
+       scrolls into view, so "Loading..." shows until then; the assistant
+       has no lookup for these records; NOTHING was sent for real - the
+       send path is covered by unit tests, the dry runs and reading only.
 
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    SALES CRM PHASE 3 - FINISH THE BUILD (item 978, saved mid-build). Run
-    `git log --oneline 26a43e8..HEAD` and `git status --short` first: see
-    whether task 9 (CustomerTimelineCard.tsx) landed; if not, finish it
-    from the plan (lines 3670-3910; discard a half-written uncommitted
-    card only after reading it), then item 978's "STILL TO DO" list 1-5
-    and push. Never press Send in a
-    browser - it would reach a real customer.
+    SALES CRM PHASE 3 - Eddy tries it at his store (it is live there). On
+    HIS OWN customer record first (Send reaches a real person): tick
+    "Opted in to marketing" (Preferences & notes) and record a yes under
+    "Agreed to texts". Then Customers > that customer > Sales CRM tab:
+    (1) Contact > Log a call or visit (Call, Reached them, a note) - it is
+    on the Timeline with his name; Remove it there. (2) Send text or email
+    > Text - the text arrives ending with "Call us: <store phone>" and the
+    STOP line; the Timeline shows it with his name and no Remove. (3) Email
+    - it arrives with the unsubscribe link. (4) On a customer who has NOT
+    opted in: Text and Email are greyed out with the reason. (5) Add a
+    follow-up, press Message on its row, send - the follow-up is done in
+    the same step. (6) Settings > Sales CRM > Start with four examples,
+    edit one, then pick it in the message form (the name is filled in).
+    (7) Add a note / hand the customer over - the Timeline shows it at
+    once. (8) Scroll the Timeline of an old customer: pawn tickets, sales,
+    layaways; Show older.
+    NEXT BUILD: phase 4 of the Sales CRM spec (opportunities / pipeline) -
+    write its plan on Eddy's word.
     SALES CRM PHASE 2 - Eddy tries follow-ups at his store: side menu
     Sales CRM > My day (empty: "Nothing due"); a customer > Sales CRM tab >
     Add follow-up (Call, today, for Me) - it shows on the tab, on My day
