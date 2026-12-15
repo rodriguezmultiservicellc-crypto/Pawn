@@ -69,7 +69,7 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 ────────────────────────────────────────────────────────────────────────────────
 
   Last session:   Session 109 (2026-12-14 19:20; continued 2026-12-15),
-                  items 963-979.
+                  items 963-980.
   Context budget: high at save time (start fresh).
   Last worked on: New sale - a line's price is typed in the cart and the
     difference is booked as that line's discount; "Item discounts" in the
@@ -110,11 +110,21 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     unsubscribe link; never to a banned or do-not-contact customer (one
     function, messageBlock()). NOTHING WAS SENT FOR REAL while building:
     Eddy tries Send on his own record first (PENDING IMMEDIATE).
-    NEXT: Eddy tries phases 1-3 live; phase 4 (opportunities) on his word.
+    Eddy sent himself a text from it on 2026-12-15 (message_log: sent,
+    touch written, tied to a follow-up, "Call us" + STOP at the end).
+    THE PHASE 4 PLAN IS WRITTEN, NOT BUILT (item 980; Eddy: "just build
+    the plan ... dont build other than that";
+    docs/superpowers/plans/2026-12-15-sales-crm-phase-4.md, 10 tasks,
+    patches/0247 NOT written, NOT applied): opportunities on the
+    customer's tab, the Pipeline (/clienteling/pipeline), a follow-up
+    "about" an opportunity, My day's "no next step", the team's totals.
+    NEXT: Eddy tries phases 1-3 live; build phase 4 ONLY on his "go".
 
   ACTIVE FILE(S) (109):
+    - docs/superpowers/plans/2026-12-15-sales-crm-phase-4.md (the phase 4
+      plan: written, NOT built, item 980)
     - docs/superpowers/plans/2026-12-15-sales-crm-phase-3.md (the phase 3
-      plan: being built, item 978)
+      plan: built, items 978-979)
     - patches/0244-clienteling-message-kind.sql, 0245-clienteling-phase-3.sql
       (APPLIED)
     - src/lib/clienteling/touches.ts, messages.ts, timeline.ts (+ tests),
@@ -2020,6 +2030,42 @@ sessions are there.)
        scrolls into view, so "Loading..." shows until then; the assistant
        has no lookup for these records; NOTHING was sent for real - the
        send path is covered by unit tests, the dry runs and reading only.
+       (Later the same day Eddy sent himself a text from it: it arrived.)
+
+  980. SALES CRM PHASE 4 PLAN (written, NOT built; no code, no migration).
+       Eddy: "go write the phase 4 plan", then "just build the plan for a
+       moment dont build other than that". Plan:
+       docs/superpowers/plans/2026-12-15-sales-crm-phase-4.md, 10 tasks:
+       (1) patches/0247 - customer_opportunities + guard,
+       customer_opportunity_events + log trigger, customer_followups.
+       opportunity_id, salesperson set / bulk + merge + delete carry
+       opportunities, with a dry run of 14 flags; (2) pure rules + tests -
+       src/lib/clienteling/opportunities.ts; (3) words EN + ES; (4) server
+       reads - opportunities-server.ts, a follow-up's opportunity, the
+       team's totals; (5) opportunity-writes.ts + opportunity-actions.ts
+       (add, edit, move, win, lose, give, load links); (6) the customer
+       tab's Opportunities card + "About" on a follow-up; (7) the Pipeline
+       page + its menu link (Sidebar AND MENU_LINKS); (8) My day's "no next
+       step" + the team page's two columns; (9) the timeline's opportunity
+       source; (10) guide, What's new, rule 68, browser checks, review,
+       push.
+       Decisions made while planning (all in the plan's "Decisions"):
+       stage moves are their OWN append-only table written by a database
+       trigger (the spec had them as a kind of touch); the database stamps
+       closed_at / closed_by; Won and Lost are final (add a new one); any
+       open stage moves to any other; who may act mirrors follow-ups, and
+       every action takes the stage and owner the page showed
+       (opp_closed, opp_changed, not_allowed); links to a sale / layaway /
+       quote are optional and checked by the guard, and ringing a sale
+       never closes an opportunity; a follow-up is tied to an opportunity
+       only when it is made; no drag on the Pipeline (a Move to menu); a
+       clerk sees their own and nobody's, Everyone needs
+       clienteling.manage; no new permission; no assistant lookup.
+       Checked while writing: the plan's pure module and its 17 tests were
+       run in a throwaway folder (passed; tsc strict and eslint clean) and
+       the folder was deleted. Nothing else of the plan was run. Not
+       checked against the live schema: that layaways / custom_quotes have
+       tenant_id + customer_id (task 1 checks it before the dry run).
 
 ================================================================================
 PENDING — NEXT UP
@@ -2042,8 +2088,10 @@ PENDING — NEXT UP
     (7) Add a note / hand the customer over - the Timeline shows it at
     once. (8) Scroll the Timeline of an old customer: pawn tickets, sales,
     layaways; Show older.
-    NEXT BUILD: phase 4 of the Sales CRM spec (opportunities / pipeline) -
-    write its plan on Eddy's word.
+    SALES CRM PHASE 4 - the plan is written (item 980), NOT built. On
+    Eddy's "go": build docs/superpowers/plans/2026-12-15-sales-crm-phase-4.md
+    (a subagent per task; apply 0247 only after its dry run; never press a
+    button that writes in a browser), independent review, then push.
     SALES CRM PHASE 2 - Eddy tries follow-ups at his store: side menu
     Sales CRM > My day (empty: "Nothing due"); a customer > Sales CRM tab >
     Add follow-up (Call, today, for Me) - it shows on the tab, on My day
