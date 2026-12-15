@@ -86,6 +86,20 @@ async function actable(s: { tenantId: string; userId: string; canManage: boolean
   return { ok: true as const, f, activeStaff }
 }
 
+/**
+ * A conditional update changed no row: somebody else got there first. Says
+ * which — it was finished ('closed') or it changed hands ('taken').
+ */
+async function lostTo(s: { tenantId: string; admin: ReturnType<typeof createAdminClient> }, followupId: string): Promise<'closed' | 'taken'> {
+  const { data } = await s.admin
+    .from('customer_followups')
+    .select('status')
+    .eq('id', followupId)
+    .eq('tenant_id', s.tenantId)
+    .maybeSingle()
+  return data && data.status === 'open' ? 'taken' : 'closed'
+}
+
 export async function addFollowupAction(input: {
   customerId: string
   action: string
@@ -165,18 +179,19 @@ export async function closeFollowupAction(input: {
   const a = await actable(s, input.followupId)
   if (!a.ok) return a
 
-  const { data, error } = await s.admin
+  let q = s.admin
     .from('customer_followups')
     .update({ status: input.status, closed_at: new Date().toISOString(), closed_by: s.userId, outcome: outcome || null })
     .eq('id', a.f.id)
     .eq('tenant_id', s.tenantId)
     .eq('status', 'open')
-    .select('id')
+  q = a.f.assigned_to === null ? q.is('assigned_to', null) : q.eq('assigned_to', a.f.assigned_to)
+  const { data, error } = await q.select('id')
   if (error) {
     console.error('[clienteling] close follow-up', error.message)
     return { ok: false, error: 'failed' }
   }
-  if (!data || data.length === 0) return { ok: false, error: 'closed' }
+  if (!data || data.length === 0) return { ok: false, error: await lostTo(s, a.f.id) }
   await logAudit({
     tenantId: s.tenantId,
     userId: s.userId,
@@ -204,18 +219,19 @@ export async function snoozeFollowupAction(input: { followupId: string; to: stri
   const due = snoozeDate(today, String(input.to ?? ''))
   if (!due || due > '2100-12-31') return { ok: false, error: 'bad_snooze' }
 
-  const { data, error } = await s.admin
+  let q = s.admin
     .from('customer_followups')
     .update({ due_on: due })
     .eq('id', a.f.id)
     .eq('tenant_id', s.tenantId)
     .eq('status', 'open')
-    .select('id')
+  q = a.f.assigned_to === null ? q.is('assigned_to', null) : q.eq('assigned_to', a.f.assigned_to)
+  const { data, error } = await q.select('id')
   if (error) {
     console.error('[clienteling] snooze follow-up', error.message)
     return { ok: false, error: 'failed' }
   }
-  if (!data || data.length === 0) return { ok: false, error: 'closed' }
+  if (!data || data.length === 0) return { ok: false, error: await lostTo(s, a.f.id) }
   await logAudit({
     tenantId: s.tenantId,
     userId: s.userId,
@@ -256,7 +272,7 @@ export async function assignFollowupAction(input: { followupId: string; toUserId
     console.error('[clienteling] assign follow-up', error.message)
     return { ok: false, error: 'failed' }
   }
-  if (!data || data.length === 0) return { ok: false, error: 'taken' }
+  if (!data || data.length === 0) return { ok: false, error: await lostTo(s, a.f.id) }
   await logAudit({
     tenantId: s.tenantId,
     userId: s.userId,
