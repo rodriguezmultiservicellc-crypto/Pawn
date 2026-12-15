@@ -68,6 +68,48 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
+  SESSION 110 (2026-12-15 16:35), items 981-984 - LATEST, read first:
+    981. SALES CRM PHASE 4 BUILT, REVIEWED, PUSHED (Eddy: "continue with
+      the build"). patches/0247 APPLIED after a dry run (14/14 flags t):
+      customer_opportunities (+ guard: never deleted, frozen once won /
+      lost, closed_at/closed_by stamped by the DB) and the append-only
+      customer_opportunity_events (written only by trigger);
+      customer_followups.opportunity_id; salesperson set / bulk, merge and
+      delete carry opportunities. Code: src/lib/clienteling/
+      {opportunities(.test),opportunities-server,opportunity-writes}.ts,
+      src/app/(staff)/clienteling/opportunity-actions.ts, components
+      Opportunity{Form,Card}.tsx + CustomerOpportunitiesCard.tsx, the
+      Pipeline /clienteling/pipeline (menu link crmPipeline), My day
+      "Opportunities with no next step", Sales team's two columns, the
+      timeline's `opportunity` source. Guide sales-crm.md, What's new
+      2026-12-17-sales-crm-pipeline, CLAUDE.md rule 68 paragraph. No new
+      permission. Smoke (read-only) 6/6 clean. Commits 29b9eb1..30893ef.
+    982. INDEPENDENT REVIEW: nothing important; four small findings fixed
+      (30893ef): link picker retries after a failed read; Won / Lost
+      filter the kind BEFORE the 100 limit; dates formatted; an
+      opportunity's open follow-ups paged.
+    983. STOREFRONT API (request from the Tocoloro session, Eddy: "write
+      the contract back ... with your recommendations"): contract written
+      to the Tocoloro session's handoff (scratchpad
+      HANDOFF-storefront-api-contract-for-tocoloro.md). NOTHING built.
+      Recommended: messages link to the site's order page, source 'site',
+      feed links to the site, Sol's /s pages stay with a canonical link;
+      queue it right after CRM phase 4. Eddy's Jewelers pilot facts: slug
+      `eddys`, checkout + pickup + ship ON, own Stripe ready, no Zelle,
+      3,409 public pieces but only 4 with a photo, 1 with an online
+      description.
+    984. PLAN-2026-12-15-rfid-and-sales-channels.md + the RFID spec stay
+      UNTRACKED by Eddy's word: "to be built after this project is done"
+      (after the Sales CRM). Never stage them from here yet.
+    NEXT: Eddy tries phases 1-4 live (phase 4: Add opportunity on a
+      customer's Sales CRM tab, Move to / Won / Lost, the Pipeline, My day's
+      "no next step"). Eddy answers the Storefront queue + four decisions.
+      Then CRM phase 5 (plan not written).
+    Open (phase 4): a clerk who owns an opportunity cannot give it back to
+      "nobody" (only clienteling.manage can assign others) - stricter than
+      follow-ups; confirm with Eddy. A clerk's Won / Lost "Mine and
+      nobody's" shows only their own.
+
   Last session:   Session 109 (2026-12-14 19:20; continued 2026-12-15),
                   items 963-980.
   Context budget: high at save time (start fresh).
