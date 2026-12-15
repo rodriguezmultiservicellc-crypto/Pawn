@@ -28,7 +28,7 @@ export default async function PipelinePage(props: { searchParams: SearchParams }
 
   let rows: OpportunityView[]
   let staff: StaffOption[]
-  /** The closed list stopped at CLOSED_LIST_MAX (before the kind filter): older ones are not shown. */
+  /** The closed list stopped at CLOSED_LIST_MAX (the kind is filtered in the query): older ones are not shown. */
   let capped = false
   if (show === 'open') {
     const pipeline = await loadPipeline(ctx.tenantId)
@@ -36,12 +36,12 @@ export default async function PipelinePage(props: { searchParams: SearchParams }
     rows = pipelineFilter(pipeline.open, { who, kind, userId: ctx.userId, activeStaff: new Set(staff.map((s) => s.id)) })
   } else {
     const [closed, people] = await Promise.all([
-      loadClosedOpportunities(ctx.tenantId, show, who === 'all' ? null : ctx.userId),
+      loadClosedOpportunities(ctx.tenantId, show, who === 'all' ? null : ctx.userId, kind),
       loadStaffOptions(ctx.tenantId),
     ])
     staff = people
     capped = closed.length >= CLOSED_LIST_MAX
-    rows = kind === '' ? closed : closed.filter((r) => r.kind === kind)
+    rows = closed
   }
   return (
     <PipelineContent rows={rows} staff={staff} userId={ctx.userId} canManage={canManage} show={show} who={who} kind={kind} capped={capped} />

@@ -2273,7 +2273,8 @@ Never kill node processes by image name — always by PID.
       `?who=all` honored only with `clienteling.manage`, else the person's own
       + nobody's via `pipelineFilter`). Menu link `crmPipeline` in the Sidebar
       AND `MENU_LINKS`. Won / Lost read the latest `CLOSED_LIST_MAX` (100) of
-      that stage, THEN filter by kind. Money is summed in whole cents
+      that stage AND kind (the kind is filtered in the query, before the
+      limit). Money is summed in whole cents
       (`cents`, `pipelineColumns`, `ownerTotals`) — the column total and the
       Sales team's two columns. No drag (Move to). No assistant lookup:
       the table has no policy (rule 67); the guide answers.

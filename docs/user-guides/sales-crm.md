@@ -423,7 +423,7 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 
 **Why does it say "That sale, layaway or quote is not this customer's."?** The sale, layaway or quote picked is not this customer's at this store. Reload the page and pick again, or leave **Nothing to link**.
 
-**I picked a kind on Won or Lost and an older one is missing. Why?** **Won** and **Lost** read only the latest 100 won (or lost) opportunities, of every kind, and then show the ones of the kind you picked. An older one of that kind is not shown there; open the customer's **Sales CRM** tab and press **Won and lost**.
+**An older won or lost opportunity is missing. Why?** **Won** and **Lost** show the latest 100 won (or lost) opportunities, of the kind you picked; when there are more, the page says so. An older one is not shown there; open the customer's **Sales CRM** tab and press **Won and lost**.
 
 **Why do I not see Everyone on the Pipeline?** It needs a person who manages the Sales CRM. Without it the **Pipeline** shows your own opportunities and the ones nobody has.
 

@@ -60,15 +60,19 @@ async function nextFollowups(tenantId: string, ids: ReadonlyArray<string>): Prom
   if (ids.length === 0) return out
   const admin = createAdminClient()
   for (const part of chunks([...ids], 100)) {
-    const { data, error } = await admin
-      .from('customer_followups')
-      .select('opportunity_id, due_on')
-      .eq('tenant_id', tenantId)
-      .eq('status', 'open')
-      .in('opportunity_id', part)
-      .order('due_on')
-    if (error) throw new Error(`clienteling opportunities: follow-ups not read (${error.message})`)
-    for (const f of data ?? []) {
+    // Paged: 100 opportunities may have more than 1,000 open follow-ups between them.
+    const data = await allRows<{ opportunity_id: string | null; due_on: string }>('clienteling_opportunity_followups', (lo, hi) =>
+      admin
+        .from('customer_followups')
+        .select('opportunity_id, due_on')
+        .eq('tenant_id', tenantId)
+        .eq('status', 'open')
+        .in('opportunity_id', part)
+        .order('due_on')
+        .order('id')
+        .range(lo, hi),
+    )
+    for (const f of data) {
       if (!f.opportunity_id) continue
       const had = out.get(f.opportunity_id)
       if (!had || f.due_on < had) out.set(f.opportunity_id, f.due_on)
@@ -155,9 +159,12 @@ export async function loadClosedOpportunities(
   tenantId: string,
   stage: 'won' | 'lost',
   onlyOwner: string | null,
+  /** One kind (already checked against OPP_KINDS), or '' for every kind. Filtered BEFORE the limit. */
+  kind: string,
 ): Promise<OpportunityView[]> {
   let q = createAdminClient().from('customer_opportunities').select(COLS).eq('tenant_id', tenantId).eq('stage', stage)
   if (onlyOwner !== null) q = q.eq('owner_id', onlyOwner)
+  if (kind !== '') q = q.eq('kind', kind)
   const { data, error } = await q.order('closed_at', { ascending: false }).order('id').limit(CLOSED_LIST_MAX)
   if (error) throw new Error(`clienteling opportunities: closed not read (${error.message})`)
   return withPeople(tenantId, (data ?? []) as Raw[])

@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/context'
-import { formatMoney, shortDateTime } from '@/lib/format/money'
+import { formatMoney, shortDate, shortDateTime } from '@/lib/format/money'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import { isUnassigned } from '@/lib/clienteling/followups'
 import { OPEN_STAGES, OPP_LOST_CUSTOMER_DELETED, isOpenStage, mayActOnOpportunity } from '@/lib/clienteling/opportunities'
@@ -115,8 +115,8 @@ export function OpportunityCard({
     setReason('')
     setGiveTo('')
     setBox(box === b ? null : b)
-    // Read once, the first time a form that offers a link is opened.
-    if ((b === 'won' || b === 'move') && links === null) void loadLinks()
+    // Read the first time a form that offers a link is opened, and again after a failed read.
+    if ((b === 'won' || b === 'move') && (links === null || links === 'failed')) void loadLinks()
   }
 
   /** The picked link, only of the kinds `allowed` — a sale or layaway is never sent as a quote. */
@@ -191,13 +191,13 @@ export function OpportunityCard({
         {showStage ? <span className="font-semibold text-navy">{p.stages[o.stage]}</span> : null}
         <span>{p.kinds[o.kind]}</span>
         {o.estimated_value != null ? <span className="font-mono">{formatMoney(o.estimated_value)}</span> : null}
-        {o.expected_on ? <span>{p.expected.replace('{date}', o.expected_on)}</span> : null}
+        {o.expected_on ? <span>{p.expected.replace('{date}', shortDate(o.expected_on, timeZone))}</span> : null}
         <span>{unowned ? p.unowned : o.owner_name}</span>
         {!open && o.closed_at ? <span className="font-mono">{shortDateTime(o.closed_at, timeZone)}</span> : null}
       </p>
       {open ? (
         <p className={`text-xs ${o.next_followup_on ? 'text-text-secondary' : 'text-warning'}`}>
-          {o.next_followup_on ? p.nextFollowup.replace('{date}', o.next_followup_on) : p.noNextStep}
+          {o.next_followup_on ? p.nextFollowup.replace('{date}', shortDate(o.next_followup_on, timeZone)) : p.noNextStep}
         </p>
       ) : o.stage === 'lost' && lostWords ? (
         <p className="text-xs text-text-secondary">{p.lostBecause.replace('{reason}', lostWords)}</p>
