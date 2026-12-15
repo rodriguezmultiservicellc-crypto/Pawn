@@ -1102,6 +1102,55 @@ export type Database = {
           },
         ]
       }
+      clienteling_rules: {
+        Row: {
+          created_at: string
+          is_enabled: boolean
+          min_amount: number | null
+          offset_days: number | null
+          rule_key: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          is_enabled?: boolean
+          min_amount?: number | null
+          offset_days?: number | null
+          rule_key: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          is_enabled?: boolean
+          min_amount?: number | null
+          offset_days?: number | null
+          rule_key?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clienteling_rules_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clienteling_rules_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clienteling_snippets: {
         Row: {
           body_en: string
@@ -2904,6 +2953,7 @@ export type Database = {
           opportunity_id: string | null
           outcome: string | null
           rule_key: string | null
+          rule_vars: Json | null
           status: string
           tenant_id: string
           title: string
@@ -2927,6 +2977,7 @@ export type Database = {
           opportunity_id?: string | null
           outcome?: string | null
           rule_key?: string | null
+          rule_vars?: Json | null
           status?: string
           tenant_id: string
           title: string
@@ -2949,6 +3000,7 @@ export type Database = {
           opportunity_id?: string | null
           outcome?: string | null
           rule_key?: string | null
+          rule_vars?: Json | null
           status?: string
           tenant_id?: string
           title?: string
@@ -13662,6 +13714,10 @@ export type Database = {
       claim_tenant_with_license_key: {
         Args: { p_license_key: string; p_user_id: string }
         Returns: string
+      }
+      clienteling_followups_auto_create: {
+        Args: { p_rows: Json; p_tenant: string }
+        Returns: number
       }
       clienteling_is_staff: {
         Args: { p_tenant: string; p_user: string }
