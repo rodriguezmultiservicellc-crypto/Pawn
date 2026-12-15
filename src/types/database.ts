@@ -7986,6 +7986,7 @@ export type Database = {
           source: string
           staff_notes: string | null
           status: string
+          storefront_site_id: string | null
           stripe_account_id: string | null
           stripe_payment_intent_id: string | null
           stripe_session_id: string | null
@@ -8037,6 +8038,7 @@ export type Database = {
           source?: string
           staff_notes?: string | null
           status?: string
+          storefront_site_id?: string | null
           stripe_account_id?: string | null
           stripe_payment_intent_id?: string | null
           stripe_session_id?: string | null
@@ -8087,6 +8089,7 @@ export type Database = {
           source?: string
           staff_notes?: string | null
           status?: string
+          storefront_site_id?: string | null
           stripe_account_id?: string | null
           stripe_payment_intent_id?: string | null
           stripe_session_id?: string | null
@@ -8120,6 +8123,13 @@ export type Database = {
             columns: ["sale_id"]
             isOneToOne: false
             referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "online_orders_storefront_site_id_fkey"
+            columns: ["storefront_site_id"]
+            isOneToOne: false
+            referencedRelation: "storefront_sites"
             referencedColumns: ["id"]
           },
           {
@@ -11265,6 +11275,198 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      storefront_idempotency: {
+        Row: {
+          created_at: string
+          idem_key: string
+          order_token: string
+          request_hash: string
+          response_body: Json | null
+          response_status: number | null
+          site_id: string
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          idem_key: string
+          order_token: string
+          request_hash: string
+          response_body?: Json | null
+          response_status?: number | null
+          site_id: string
+          state?: string
+        }
+        Update: {
+          created_at?: string
+          idem_key?: string
+          order_token?: string
+          request_hash?: string
+          response_body?: Json | null
+          response_status?: number | null
+          site_id?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storefront_idempotency_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "storefront_sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      storefront_rate_windows: {
+        Row: {
+          bucket: string
+          hits: number
+          token_id: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket: string
+          hits: number
+          token_id: string
+          window_start: string
+        }
+        Update: {
+          bucket?: string
+          hits?: number
+          token_id?: string
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storefront_rate_windows_token_id_fkey"
+            columns: ["token_id"]
+            isOneToOne: false
+            referencedRelation: "storefront_tokens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      storefront_sites: {
+        Row: {
+          created_at: string
+          created_by: string
+          deleted_at: string | null
+          deleted_by: string | null
+          hosts: string[]
+          id: string
+          name: string
+          order_page_template: string
+          product_page_template: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          hosts: string[]
+          id?: string
+          name: string
+          order_page_template: string
+          product_page_template?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          hosts?: string[]
+          id?: string
+          name?: string
+          order_page_template?: string
+          product_page_template?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storefront_sites_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storefront_sites_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      storefront_tokens: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          last_used_at: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          site_id: string
+          tenant_id: string
+          token_hash: string
+          token_hint: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          site_id: string
+          tenant_id: string
+          token_hash: string
+          token_hint: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          site_id?: string
+          tenant_id?: string
+          token_hash?: string
+          token_hint?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storefront_tokens_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "storefront_sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storefront_tokens_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storefront_tokens_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       stripe_payment_links: {
         Row: {
@@ -15075,6 +15277,115 @@ export type Database = {
           o_event_id: string
           o_new_balance: number
         }[]
+      }
+      storefront_authenticate: {
+        Args: { p_bucket: string; p_limit: number; p_token_hash: string }
+        Returns: {
+          o_allowed: boolean
+          o_retry_after: number
+          o_site_id: string
+          o_tenant_id: string
+          o_token_id: string
+        }[]
+      }
+      storefront_hosts_ok: { Args: { p_hosts: string[] }; Returns: boolean }
+      storefront_idem_claim: {
+        Args: {
+          p_hash: string
+          p_key: string
+          p_order_token: string
+          p_site_id: string
+        }
+        Returns: {
+          o_body: Json
+          o_state: string
+          o_status: number
+        }[]
+      }
+      storefront_idem_finish: {
+        Args: {
+          p_body: Json
+          p_key: string
+          p_site_id: string
+          p_status: number
+        }
+        Returns: undefined
+      }
+      storefront_idem_release: {
+        Args: { p_key: string; p_site_id: string }
+        Returns: undefined
+      }
+      storefront_items_page: {
+        Args: {
+          p_after_at: string
+          p_after_sku: string
+          p_category: string
+          p_limit: number
+          p_max: number
+          p_metal: string
+          p_min: number
+          p_since: string
+          p_sku: string
+          p_tenant_id: string
+          p_words: string
+        }
+        Returns: {
+          o_brand: string
+          o_category: string
+          o_changed_at: string
+          o_condition: string
+          o_created_at: string
+          o_description: string
+          o_id: string
+          o_instagram_url: string
+          o_karat: string
+          o_list_price: number
+          o_metal: string
+          o_model: string
+          o_online_description: string
+          o_sku: string
+          o_tiktok_url: string
+          o_weight_dwt: number
+          o_weight_grams: number
+        }[]
+      }
+      storefront_quote: {
+        Args: {
+          p_fulfillment: string
+          p_ship_state: string
+          p_skus: string[]
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
+      storefront_reserve: {
+        Args: {
+          p_email: string
+          p_fulfillment: string
+          p_language: string
+          p_name: string
+          p_phone: string
+          p_ship_city: string
+          p_ship_line1: string
+          p_ship_line2: string
+          p_ship_postal: string
+          p_ship_state: string
+          p_site_id: string
+          p_skus: string[]
+          p_tenant_id: string
+          p_token: string
+          p_zelle: boolean
+        }
+        Returns: {
+          o_expires_at: string
+          o_order_id: string
+          o_order_number: string
+          o_total: number
+        }[]
+      }
+      storefront_template_ok: {
+        Args: { p_hosts: string[]; p_placeholder: string; p_template: string }
+        Returns: boolean
       }
       supplier_catalog_counts: {
         Args: { p_connection_id: string; p_tenant_id: string }
