@@ -11509,6 +11509,7 @@ export const es: Dictionary = {
       subject_too_long: 'El asunto es demasiado largo (150 caracteres como máximo).',
       unfilled_variable: 'El mensaje todavía tiene un {{…}}. Cámbielo por las palabras reales.',
       send_failed: 'el servicio de textos o correos lo rechazó',
+      send_unknown: 'Algo falló al enviar. Puede que el mensaje haya salido: revise el historial antes de enviarlo de nuevo.',
       snippet_title_required: 'Póngale un nombre al mensaje.',
       snippet_title_too_long: 'El nombre es demasiado largo (60 caracteres como máximo).',
       snippet_body_required: 'Escriba el mensaje en inglés.',

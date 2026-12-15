@@ -181,7 +181,8 @@ export async function removeTouchAction(input: {
   return { ok: true }
 }
 
-export type SendError = ContactActionError | MessageError | MessageBlock | 'send_failed'
+/** 'send_unknown': sending threw, so nobody knows whether the message went — never told as "not sent". */
+export type SendError = ContactActionError | MessageError | MessageBlock | 'send_failed' | 'send_unknown'
 
 /** Why dispatchMessage refused, in the Sales CRM's words. */
 function refusalOf(reason: Extract<DispatchResult, { ok: false }>['reason'], channel: MessageChannelChoice): SendError {
@@ -251,14 +252,22 @@ export async function sendClientMessageAction(input: {
     words = withEmailEnding(body, party.customer.language, party.shop.name, buildUnsubscribeUrl(token))
   }
 
-  const res = await dispatchMessage({
-    tenantId: s.tenantId,
-    customerId: party.customer.id,
-    kind: 'clienteling_message',
-    automatic: false,
-    channelOverride: channel,
-    typed: { subject, body: words },
-  })
+  let res: DispatchResult
+  try {
+    res = await dispatchMessage({
+      tenantId: s.tenantId,
+      customerId: party.customer.id,
+      kind: 'clienteling_message',
+      automatic: false,
+      channelOverride: channel,
+      typed: { subject, body: words },
+    })
+  } catch (e) {
+    // It may have reached the service before it threw: the screen says so,
+    // and the person checks the timeline before sending again.
+    console.error('[clienteling] send message: dispatch threw', e instanceof Error ? e.message : e)
+    return { ok: false, error: 'send_unknown' }
+  }
 
   // It reached the text / email service (sent, or refused by it): the timeline says who.
   if (res.messageLogId) {

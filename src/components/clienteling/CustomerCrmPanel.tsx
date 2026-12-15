@@ -50,6 +50,7 @@ export function CustomerCrmPanel({
   crm,
   staff,
   birthday,
+  contact,
   followups,
   notes,
 }: {
@@ -61,6 +62,8 @@ export function CustomerCrmPanel({
   staff: StaffOption[]
   /** customers.date_of_birth (YYYY-MM-DD) or null. Shown, not edited here. */
   birthday: string | null
+  /** The Contact card (log a call or visit, send a text or email), rendered by the tab's server wrapper. */
+  contact: React.ReactNode
   /** The follow-ups card, rendered by the tab's server wrapper. */
   followups: React.ReactNode
   /** The staff notes section, rendered on the server. */
@@ -234,6 +237,8 @@ export function CustomerCrmPanel({
           </details>
         ) : null}
       </section>
+
+      {contact}
 
       {followups}
 

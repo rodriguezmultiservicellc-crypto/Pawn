@@ -3,9 +3,10 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { CalendarCheck, Clock, HandGrabbing, Phone, X } from '@phosphor-icons/react'
+import { CalendarCheck, ChatCircleText, Clock, HandGrabbing, NotePencil, Phone, X } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { SNOOZE_CHOICES, addDays, isUnassigned, mayActOnFollowup, telHref } from '@/lib/clienteling/followups'
+import { TIMELINE_CHANGED } from '@/lib/clienteling/timeline'
 import type { FollowupView } from '@/lib/clienteling/followups-server'
 import type { StaffOption } from '@/lib/clienteling/server'
 import { assignFollowupAction, closeFollowupAction, snoozeFollowupAction } from '@/app/(staff)/clienteling/actions'
@@ -26,6 +27,16 @@ function daysBetween(from: string, to: string): number {
 function clock(hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number)
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+/**
+ * A row's Log / Message button: the customer's Sales CRM tab with that form
+ * open and this follow-up picked to be marked done. A "text" or "email"
+ * follow-up starts the message on that channel. A link: it writes nothing.
+ */
+function contactHref(r: FollowupView, form: 'log' | 'message'): string {
+  const channel = form === 'message' && r.action === 'email' ? '&channel=email' : form === 'message' && r.action === 'text' ? '&channel=sms' : ''
+  return `/customers/${r.customer_id}?tab=crm&do=${form}&followup=${r.id}${channel}#crm-contact`
 }
 
 export function FollowupList({
@@ -69,6 +80,8 @@ export function FollowupList({
     start(async () => {
       const r = await work()
       if (r.ok) {
+        // A finished follow-up shows on the customer's timeline.
+        window.dispatchEvent(new Event(TIMELINE_CHANGED))
         setError(null)
         setOpen(null)
         setOutcome('')
@@ -146,6 +159,14 @@ export function FollowupList({
                         {f.callNow}
                       </a>
                     ) : null}
+                    <Link href={contactHref(r, 'log')} className={btn}>
+                      <NotePencil size={12} weight="bold" />
+                      {f.log}
+                    </Link>
+                    <Link href={contactHref(r, 'message')} className={btn}>
+                      <ChatCircleText size={12} weight="bold" />
+                      {f.message}
+                    </Link>
                     {nobody && r.assigned_to !== userId ? (
                       <button type="button" className={btn} disabled={pending} onClick={() => run(() => assignFollowupAction({ followupId: r.id, expectedAssignedTo, toUserId: userId }))}>
                         <HandGrabbing size={12} weight="bold" />

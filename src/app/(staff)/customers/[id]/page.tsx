@@ -8,6 +8,7 @@ import {
 } from '@/lib/supabase/storage'
 import CustomerDetail, { type CustomerDocumentItem } from './content'
 import { CustomerCrmTab } from '@/components/clienteling/CustomerCrmTab'
+import type { ContactStart } from '@/components/clienteling/CustomerContactCard'
 import { layawayIdOf } from '@/lib/pos/sale-href'
 import type { OfacScreeningView } from '@/components/customers/OfacPanel'
 import type { OfacMatch } from '@/lib/compliance/ofac/match'
@@ -26,7 +27,15 @@ import type {
 } from '@/types/database-aliases'
 
 type Params = Promise<{ id: string }>
-type SearchParams = Promise<{ merged?: string; tab?: string }>
+type SearchParams = Promise<{
+  merged?: string | string[]
+  tab?: string | string[]
+  do?: string | string[]
+  followup?: string | string[]
+  channel?: string | string[]
+}>
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export default async function CustomerDetailPage(props: {
   params: Params
@@ -36,6 +45,15 @@ export default async function CustomerDetailPage(props: {
   const search = await props.searchParams
   const justMerged = search.merged === '1'
   const openCrmTab = search.tab === 'crm'
+  // `?do=log|message&followup=<id>&channel=sms|email`: a follow-up row's Log /
+  // Message button. Only shapes are checked here — anything else is dropped.
+  // CustomerCrmTab keeps the follow-up only when it is an OPEN follow-up of
+  // THIS customer the person may act on; the actions check everything again.
+  const contactStart: ContactStart = {
+    form: search.do === 'log' || search.do === 'message' ? search.do : null,
+    followupId: typeof search.followup === 'string' && UUID.test(search.followup) ? search.followup : null,
+    channel: search.channel === 'sms' || search.channel === 'email' ? search.channel : null,
+  }
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
@@ -391,6 +409,7 @@ export default async function CustomerDetailPage(props: {
             userId={ctx.userId}
             can={ctx.can}
             birthday={customer.date_of_birth}
+            start={contactStart}
           />
         ) : null
       }

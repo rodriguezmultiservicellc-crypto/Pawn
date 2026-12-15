@@ -11521,6 +11521,7 @@ export const en = {
       subject_too_long: 'The subject is too long (150 characters at most).',
       unfilled_variable: 'The message still has a {{…}} in it. Replace it with the real words.',
       send_failed: 'the text or email service refused it',
+      send_unknown: 'Something went wrong while sending. The message may have gone out: check the timeline before you send it again.',
       snippet_title_required: 'Give the message a name.',
       snippet_title_too_long: 'The name is too long (60 characters at most).',
       snippet_body_required: 'Write the message in English.',
