@@ -13254,7 +13254,9 @@ export type Database = {
       customer_salesperson_set: {
         Args: {
           p_by: string
+          p_check_from?: boolean
           p_customer: string
+          p_expect_from?: string
           p_how: string
           p_only_if_unassigned?: boolean
           p_reason: string

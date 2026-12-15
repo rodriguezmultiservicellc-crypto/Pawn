@@ -643,7 +643,8 @@ export default function CustomerDetail({
               />
             </div>
 
-            {crmTab && tab === 'crm' ? crmTab : null}
+            {/* Kept mounted (hidden), like Documents: typing is not lost on a tab switch. */}
+            {crmTab ? <div className={tab === 'crm' ? '' : 'hidden'}>{crmTab}</div> : null}
 
             {hasPawn && tab === 'pawns' ? (
               <CustomerLoansPanel customerId={customer.id} loans={loans} />

@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
 import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { shopMemberPermissions } from '@/lib/permissions/server'
 import { logAudit } from '@/lib/audit'
 import { clientelingOn, saveCustomerPreferences } from '@/lib/clienteling/server'
 import {
@@ -24,7 +25,7 @@ import {
  * this store, then the write (service role: the tables have no policy).
  */
 
-export type CrmError = 'off' | 'not_found' | 'not_allowed' | 'not_staff' | 'failed'
+export type CrmError = 'off' | 'not_found' | 'not_allowed' | 'not_staff' | 'changed' | 'failed'
 type Result<E extends string = never> = { ok: true } | { ok: false; error: CrmError | E }
 
 async function scope(customerId: string) {
@@ -71,6 +72,19 @@ export async function setSalespersonAction(input: {
   if (current === null && to !== null && to !== s.userId && !s.canManage) {
     return { ok: false, error: 'not_allowed' }
   }
+  // Someone else may be given a customer only if they can use the Sales CRM
+  // themselves (they could not see the tab, and nobody but a manager could
+  // take the customer back). A failed read refuses.
+  if (to !== null && to !== s.userId) {
+    try {
+      if (!(await shopMemberPermissions(s.tenantId)).get(to)?.has('clienteling.use')) {
+        return { ok: false, error: 'not_staff' }
+      }
+    } catch (e) {
+      console.error('[clienteling] staff permissions not read', e instanceof Error ? e.message : e)
+      return { ok: false, error: 'failed' }
+    }
+  }
 
   const { data: eventId, error } = await s.admin.rpc('customer_salesperson_set', {
     p_tenant: s.tenantId,
@@ -79,10 +93,12 @@ export async function setSalespersonAction(input: {
     p_how: salespersonHow({ current, to, userId: s.userId }),
     p_by: s.userId,
     p_reason: (reason || null) as unknown as string,
-    // A customer nobody had when this page loaded: the database assigns only
-    // if that is still true, so two people taking the same customer at once
-    // cannot overwrite each other.
-    p_only_if_unassigned: current === null,
+    p_only_if_unassigned: false,
+    // The database writes only if the customer's salesperson is still the one
+    // this page showed (patches/0242): two people changing the same customer
+    // at once cannot overwrite each other.
+    p_check_from: true,
+    p_expect_from: current as unknown as string,
   })
   if (error) {
     if (error.message.includes('salesperson_not_staff')) return { ok: false, error: 'not_staff' }
@@ -91,12 +107,18 @@ export async function setSalespersonAction(input: {
     console.error('[clienteling] set salesperson', error.message)
     return { ok: false, error: 'failed' }
   }
-  // No history row = nothing changed: the same person again, or someone else
-  // took the unassigned customer first. No audit row for a change that did
-  // not happen.
+  // No history row = nothing was written, and no audit row for a change that
+  // did not happen. Either the customer already has the person asked for
+  // (fine), or someone changed it since this page loaded (say so).
   if (!eventId) {
+    const { data: now } = await s.admin
+      .from('customers')
+      .select('salesperson_id')
+      .eq('id', s.customer.id)
+      .eq('tenant_id', s.tenantId)
+      .maybeSingle()
     revalidatePath(`/customers/${s.customer.id}`)
-    return current === null && to !== null ? { ok: false, error: 'not_allowed' } : { ok: true }
+    return now && now.salesperson_id === to ? { ok: true } : { ok: false, error: 'changed' }
   }
   await logAudit({
     tenantId: s.tenantId,

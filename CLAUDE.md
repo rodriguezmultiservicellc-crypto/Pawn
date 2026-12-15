@@ -2073,11 +2073,25 @@ Never kill node processes by image name — always by PID.
       customer (trigger); the notes of merged records are READ alongside.
     - The value lists in `src/lib/clienteling/model.ts` are also CHECKs in
       0241 — change both.
-    - `setSalespersonAction` passes `p_only_if_unassigned` when the customer
-      had nobody, so two people taking the same customer cannot overwrite
-      each other; a change that changed nothing writes no audit row. A failed
-      read of the tab shows a line on the tab (`CustomerCrmUnavailable`) — it
-      never takes the customer page down.
+    - `setSalespersonAction` tells the writer what the page showed
+      (`p_check_from` + `p_expect_from`, patches/0242): if the salesperson
+      changed since, nothing is written and the person is told (`changed`);
+      a change that changed nothing writes no audit row. A customer is handed
+      over only to someone who holds `clienteling.use` (`loadStaffOptions`
+      and the action both check). A failed read of the tab shows a line on
+      the tab (`CustomerCrmUnavailable`) — it never takes the customer page
+      down.
+    - **`customers.merged_into_id` is written ONLY by `merge_customers()`**
+      (guard trigger `customers_merged_into_guard`, patches/0242): the staff
+      policy on `customers` lets a sign-in update any column, and the
+      triggers that follow a merge (alerts, rule 61; this CRM) are SECURITY
+      DEFINER and trusted that column. A staff sign-in's direct write is
+      refused; a kept customer in another store is refused whoever asks. A
+      new "follows the merge" trigger still scopes every statement to
+      `NEW.tenant_id`.
+    - A staff note on a customer needs the store's switch AND
+      `clienteling.use` on top of `customers.record_notes`
+      (`record-notes-actions.ts`).
 
 ---
 

@@ -28,8 +28,13 @@ async function shopCtx() {
 
 /** A pawn ticket's notes need the pawn module, a repair ticket's the repair one (rule 16). */
 async function moduleOn(tenantId: string, kind: RecordKind): Promise<boolean> {
-  if (kind !== 'loan' && kind !== 'repair') return true
-  const { data } = await createAdminClient().from('tenants').select('has_pawn, has_repair').eq('id', tenantId).maybeSingle()
+  if (kind !== 'loan' && kind !== 'repair' && kind !== 'customer') return true
+  const { data } = await createAdminClient()
+    .from('tenants')
+    .select('has_pawn, has_repair, has_clienteling')
+    .eq('id', tenantId)
+    .maybeSingle()
+  if (kind === 'customer') return data?.has_clienteling === true
   return kind === 'loan' ? data?.has_pawn === true : data?.has_repair === true
 }
 
@@ -43,7 +48,10 @@ export async function addRecordNoteAction(input: {
     return { ok: false, error: 'validation_failed' }
   }
   const { tenantId } = await shopCtx()
-  const { userId } = await requirePermission(tenantId, 'customers.record_notes')
+  const { userId, permissions } = await requirePermission(tenantId, 'customers.record_notes')
+  // A note on a customer lives on the Sales CRM tab (rule 68): it also needs
+  // that tab's permission, and the store's switch (moduleOn).
+  if (input.kind === 'customer' && !permissions.has('clienteling.use')) return { ok: false, error: 'not_allowed' }
   if (!(await moduleOn(tenantId, input.kind)) || !(await recordInShop(tenantId, input.kind, input.recordId))) {
     return { ok: false, error: 'not_found' }
   }

@@ -30,7 +30,7 @@ You can take a customer nobody has. On a customer who belongs to someone else th
 
 ## Hand a customer over
 1. On the **Sales CRM** tab, press **Hand over**.
-2. Under **Hand over to**, choose the person. The list has the people who work at this store.
+2. Under **Hand over to**, choose the person. The list has the people who work at this store and are allowed to use the Sales CRM.
 3. Under **Why (optional)**, type the reason if you want to.
 4. Press **Save**. It stays off until a person is chosen. **Cancel** closes the box without changing anything.
 
@@ -74,7 +74,7 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 ## Rules to know
 - Anyone allowed to use the Sales CRM can take a customer nobody has, hand over or release their own, and fill dates and preferences on any customer, whoever the salesperson is.
 - Changing the salesperson of a customer who belongs to someone else, or giving a customer nobody has to another person, needs a person who manages the Sales CRM.
-- Only people who work at this store can be a customer's salesperson.
+- Only people who work at this store can be a customer's salesperson, and a customer can be handed over only to someone allowed to use the Sales CRM.
 - Every change of salesperson is recorded and cannot be erased. **History** shows the latest ones.
 
 ## Common questions
@@ -86,6 +86,8 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 
 **Why do I not see Make this my customer?** The customer is already yours, or belongs to someone else and you do not manage the Sales CRM. Ask a manager to hand the customer over.
 
-**Why does it say "This customer belongs to another salesperson. A manager can change it."?** Someone else took the customer a moment before you, or the customer is not yours to change. Reload the page to see who has them.
+**Why does it say "This customer belongs to another salesperson. A manager can change it."?** The customer belongs to someone else and you are not allowed to manage the Sales CRM. A manager or the owner can change it.
+
+**Why does it say "Someone just changed this customer's salesperson. Reload the page and try again."?** Someone else changed who has the customer a moment before you pressed the button. Nothing of yours was saved. Reload the page to see who has them now.
 
 **I rang a sale and the customer still has no salesperson. Why?** The sale had no customer on it, or you are not allowed to use the Sales CRM. Open the customer's **Sales CRM** tab and press **Make this my customer**, or ask a manager.

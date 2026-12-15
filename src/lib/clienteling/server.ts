@@ -1,5 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { shopMemberPermissions } from '@/lib/permissions/server'
 import type { CleanPreferences, DateKind, SalespersonHow } from './model'
 
 /**
@@ -33,17 +34,25 @@ async function namesOf(ids: ReadonlyArray<string>): Promise<Map<string, string>>
   return out
 }
 
-/** The people a customer can be handed to: this store's active staff. */
+/**
+ * The people a customer can be handed to: this store's active staff who can
+ * use the Sales CRM themselves ('clienteling.use') — never a phone locked to
+ * quick intake.
+ */
 export async function loadStaffOptions(tenantId: string): Promise<StaffOption[]> {
-  const { data, error } = await createAdminClient()
-    .from('user_tenants')
-    .select('user_id, role, quick_intake_only')
-    .eq('tenant_id', tenantId)
-    .eq('is_active', true)
+  const [{ data, error }, permissions] = await Promise.all([
+    createAdminClient()
+      .from('user_tenants')
+      .select('user_id, role, quick_intake_only')
+      .eq('tenant_id', tenantId)
+      .eq('is_active', true),
+    shopMemberPermissions(tenantId),
+  ])
   if (error) throw new Error(`clienteling staff: not read (${error.message})`)
   const ids = (data ?? [])
     .filter((m) => m.user_id && m.role !== 'client' && !m.quick_intake_only)
     .map((m) => m.user_id as string)
+    .filter((id) => permissions.get(id)?.has('clienteling.use') === true)
   const names = await namesOf(ids)
   return ids
     .map((id) => ({ id, name: names.get(id) ?? '—' }))
@@ -73,17 +82,34 @@ const NO_PREFERENCES: CleanPreferences = {
   no_followups: false,
 }
 
+/**
+ * Every record merged into this customer — directly, or into a record that
+ * was itself merged into it later (A into B, then B into C: both are C's).
+ */
+async function mergedInto(tenantId: string, customerId: string): Promise<string[]> {
+  const admin = createAdminClient()
+  const found: string[] = []
+  let frontier = [customerId]
+  for (let hop = 0; hop < 10 && frontier.length > 0; hop++) {
+    const { data, error } = await admin.from('customers').select('id').eq('tenant_id', tenantId).in('merged_into_id', frontier)
+    if (error) throw new Error(`clienteling merged records: not read (${error.message})`)
+    frontier = (data ?? []).map((m) => m.id).filter((id) => id !== customerId && !found.includes(id))
+    found.push(...frontier)
+  }
+  return found
+}
+
 /** Everything the customer's Sales CRM tab shows. Throws when a read fails. */
 export async function loadCustomerCrm(tenantId: string, customerId: string): Promise<CustomerCrm> {
   const admin = createAdminClient()
-  const [cust, prefs, dates, events, merged] = await Promise.all([
+  const [cust, prefs, dates, events, mergedIds] = await Promise.all([
     admin.from('customers').select('salesperson_id, salesperson_assigned_at').eq('id', customerId).eq('tenant_id', tenantId).maybeSingle(),
     admin.from('customer_preferences').select('ring_size, partner_name, partner_ring_size, metals, style_notes, budget_min, budget_max, no_followups').eq('customer_id', customerId).eq('tenant_id', tenantId).maybeSingle(),
     admin.from('customer_dates').select('id, kind, label, month, day, year').eq('tenant_id', tenantId).eq('customer_id', customerId).is('deleted_at', null).order('month').order('day'),
     admin.from('customer_salesperson_events').select('id, how, from_user, to_user, by_user, reason, created_at').eq('tenant_id', tenantId).eq('customer_id', customerId).order('created_at', { ascending: false }).limit(20),
-    admin.from('customers').select('id').eq('tenant_id', tenantId).eq('merged_into_id', customerId),
+    mergedInto(tenantId, customerId),
   ])
-  for (const r of [cust, prefs, dates, events, merged]) {
+  for (const r of [cust, prefs, dates, events]) {
     if (r.error) throw new Error(`clienteling customer: not read (${r.error.message})`)
   }
 
@@ -120,7 +146,7 @@ export async function loadCustomerCrm(tenantId: string, customerId: string): Pro
       reason: e.reason,
       created_at: e.created_at,
     })),
-    mergedIds: (merged.data ?? []).map((m) => m.id),
+    mergedIds,
   }
 }
 
