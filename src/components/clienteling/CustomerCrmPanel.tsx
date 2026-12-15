@@ -52,6 +52,7 @@ export function CustomerCrmPanel({
   staff,
   birthday,
   contact,
+  opportunities,
   followups,
   timeline,
   notes,
@@ -66,6 +67,8 @@ export function CustomerCrmPanel({
   birthday: string | null
   /** The Contact card (log a call or visit, send a text or email), rendered by the tab's server wrapper. */
   contact: React.ReactNode
+  /** The opportunities card (what the customer is shopping for), rendered by the tab's server wrapper. */
+  opportunities: React.ReactNode
   /** The follow-ups card, rendered by the tab's server wrapper. */
   followups: React.ReactNode
   /** The timeline card, rendered by the tab's server wrapper. */
@@ -247,6 +250,8 @@ export function CustomerCrmPanel({
       </section>
 
       {contact}
+
+      {opportunities}
 
       {followups}
 

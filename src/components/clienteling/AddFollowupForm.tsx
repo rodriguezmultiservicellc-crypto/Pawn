@@ -18,6 +18,7 @@ export function AddFollowupForm({
   customerSalesperson,
   staff,
   today,
+  opportunities,
 }: {
   customerId: string
   userId: string
@@ -27,6 +28,8 @@ export function AddFollowupForm({
   staff: StaffOption[]
   /** The shop's today, YYYY-MM-DD: the form's default day. */
   today: string
+  /** The customer's OPEN opportunities: the follow-up may be about one (set once, never changed). */
+  opportunities: { id: string; title: string }[]
 }) {
   const { t } = useI18n()
   const c = t.clienteling
@@ -36,7 +39,7 @@ export function AddFollowupForm({
   const [pending, start] = useTransition()
   const [showing, setShowing] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const blank = { action: 'call', title: '', note: '', due_on: today, due_time: '', assignTo: userId }
+  const blank = { action: 'call', title: '', note: '', due_on: today, due_time: '', assignTo: userId, opportunityId: '' }
   const [v, setV] = useState(blank)
 
   // Who this person may give it to: themselves, nobody, the customer's
@@ -45,7 +48,16 @@ export function AddFollowupForm({
 
   const save = () =>
     start(async () => {
-      const r = await addFollowupAction({ customerId, ...v, assignTo: v.assignTo === '' ? null : v.assignTo })
+      const r = await addFollowupAction({
+        customerId,
+        action: v.action,
+        title: v.title,
+        note: v.note,
+        due_on: v.due_on,
+        due_time: v.due_time,
+        assignTo: v.assignTo === '' ? null : v.assignTo,
+        opportunityId: v.opportunityId === '' ? null : v.opportunityId,
+      })
       if (r.ok) {
         setError(null)
         setV(blank)
@@ -113,6 +125,19 @@ export function AddFollowupForm({
             ))}
           </select>
         </label>
+        {opportunities.length > 0 ? (
+          <label className="text-xs font-semibold text-text-secondary sm:col-span-6">
+            {f.about}
+            <select className={`${input} mt-1`} value={v.opportunityId} onChange={(e) => setV({ ...v, opportunityId: e.target.value })}>
+              <option value="">{f.aboutNone}</option>
+              {opportunities.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <label className="text-xs font-semibold text-text-secondary sm:col-span-6">
           {f.note}
           <textarea className={`${input} mt-1`} rows={2} maxLength={1000} value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} />

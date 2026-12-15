@@ -15,6 +15,7 @@ export function CustomerFollowupsCard({
   customerSalesperson,
   doNotContact,
   data,
+  opportunities,
 }: {
   customerId: string
   userId: string
@@ -23,11 +24,13 @@ export function CustomerFollowupsCard({
   /** customer_preferences.no_followups: a warning line; it stops nothing. */
   doNotContact: boolean
   data: CustomerFollowups
+  /** The customer's OPEN opportunities: a new follow-up may be about one. */
+  opportunities: { id: string; title: string }[]
 }) {
   const { t } = useI18n()
   const f = t.clienteling.followups
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
+    <section id="crm-followups" className="rounded-xl border border-border bg-card p-5">
       <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-navy">
         <ListChecks size={16} weight="bold" />
         {f.title}
@@ -44,6 +47,7 @@ export function CustomerFollowupsCard({
           customerSalesperson={customerSalesperson}
           staff={data.staff}
           today={data.today}
+          opportunities={opportunities}
         />
         {data.recent.length > 0 ? (
           <details className="text-sm">

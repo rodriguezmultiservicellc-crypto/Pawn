@@ -138,6 +138,9 @@ export function FollowupList({
                     {showCustomer ? ' — ' : ''}
                     {r.title}
                   </p>
+                  {r.opportunity_title ? (
+                    <span className="block text-xs text-text-secondary">{f.forOpportunity.replace('{title}', r.opportunity_title)}</span>
+                  ) : null}
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-text-secondary">
                     <span className="rounded-full border border-border px-2 py-0.5">{f.actions[r.action]}</span>
                     <span className={`font-mono ${late > 0 ? 'text-danger' : ''}`}>

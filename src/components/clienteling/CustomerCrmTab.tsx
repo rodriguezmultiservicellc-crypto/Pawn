@@ -4,9 +4,11 @@ import type { PermissionKey } from '@/lib/permissions/catalog'
 import { loadCustomerFollowups, type CustomerFollowups } from '@/lib/clienteling/followups-server'
 import { loadContactFacts, type ContactFacts } from '@/lib/clienteling/contact-server'
 import { mayActOnFollowup } from '@/lib/clienteling/followups'
+import { loadCustomerOpportunities, type CustomerOpportunities } from '@/lib/clienteling/opportunities-server'
 import { CustomerCrmPanel, CustomerCrmUnavailable } from './CustomerCrmPanel'
 import { CustomerContactCard, type ContactStart } from './CustomerContactCard'
 import { CustomerFollowupsCard } from './CustomerFollowupsCard'
+import { CustomerOpportunitiesCard } from './CustomerOpportunitiesCard'
 import { CustomerTimelineCard } from './CustomerTimelineCard'
 
 /**
@@ -32,20 +34,27 @@ export async function CustomerCrmTab({
   start: ContactStart
 }) {
   // A failed read shows a line on the tab; it never takes the customer page down.
-  let loaded: { crm: CustomerCrm; staff: StaffOption[]; followups: CustomerFollowups; contact: ContactFacts } | null = null
+  let loaded: {
+    crm: CustomerCrm
+    staff: StaffOption[]
+    followups: CustomerFollowups
+    contact: ContactFacts
+    opportunities: CustomerOpportunities
+  } | null = null
   try {
-    const [crm, staff, followups, contact] = await Promise.all([
+    const [crm, staff, followups, contact, opportunities] = await Promise.all([
       loadCustomerCrm(tenantId, customerId),
       loadStaffOptions(tenantId),
       loadCustomerFollowups(tenantId, customerId),
       loadContactFacts(tenantId, customerId, userId),
+      loadCustomerOpportunities(tenantId, customerId),
     ])
-    loaded = { crm, staff, followups, contact }
+    loaded = { crm, staff, followups, contact, opportunities }
   } catch (e) {
     console.error('[clienteling] tab not loaded', e instanceof Error ? e.message : e)
   }
   if (!loaded) return <CustomerCrmUnavailable />
-  const { crm, staff, followups, contact } = loaded
+  const { crm, staff, followups, contact, opportunities } = loaded
   const canManage = can('clienteling.manage')
   // The open follow-ups of THIS customer that this person may mark done.
   const activeStaff = new Set(followups.staff.map((s) => s.id))
@@ -69,6 +78,15 @@ export async function CustomerCrmTab({
       contact={
         <CustomerContactCard customerId={customerId} facts={contact} followups={actable} start={contactStart} canManage={canManage} />
       }
+      opportunities={
+        <CustomerOpportunitiesCard
+          customerId={customerId}
+          userId={userId}
+          canManage={canManage}
+          customerSalesperson={crm.salesperson?.id ?? null}
+          data={opportunities}
+        />
+      }
       followups={
         <CustomerFollowupsCard
           customerId={customerId}
@@ -77,6 +95,7 @@ export async function CustomerCrmTab({
           customerSalesperson={crm.salesperson?.id ?? null}
           doNotContact={crm.preferences.no_followups}
           data={followups}
+          opportunities={opportunities.open.map((o) => ({ id: o.id, title: o.title }))}
         />
       }
       timeline={<CustomerTimelineCard customerId={customerId} />}
