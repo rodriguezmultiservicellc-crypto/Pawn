@@ -1827,7 +1827,17 @@ Never kill node processes by image name — always by PID.
     "Qty available" and the Sales CRM wish list all use it); never write its
     expression anywhere else. It keeps its default EXECUTE grant (an
     exception to rule 53): every inventory writer, a clerk's own sign-in
-    included, computes the column. `inventory_list_groups()` (SECURITY INVOKER) applies the list's
+    included, computes the column. **Changing that function is not enough:**
+    CREATE OR REPLACE does not recompute the STORED keys — the same patch
+    runs `ALTER TABLE inventory_items ALTER COLUMN same_item_key SET
+    EXPRESSION AS (inventory_same_item_key(brand, model, description))`
+    again (as 0248 did), and a wish's `item_key` is frozen, so say what
+    happens to open wishes. **Keys hold `"` and `\`** (`d:20" cuban link`):
+    never send them through PostgREST `.in()` (postgrest-js does not escape
+    them — a silent mismatch or a 400). Pieces by key =
+    `inventory_available_by_item_keys(p_tenant, p_keys[])` (patches/0250,
+    SECURITY INVOKER, `.select(…).order('id').range()` like a table).
+    `inventory_list_groups()` (SECURITY INVOKER) applies the list's
     filters + search and returns each item's newest matching piece; the
     search words go to it as `inventoryWordSpecs` — the same `wordSpec` the
     per-piece PostgREST filter is built from: change one, the SQL follows.
@@ -2271,7 +2281,9 @@ Never kill node processes by image name — always by PID.
     - Links (`custom_quote_id` on Quote given or Won, `won_sale_id`,
       `won_layaway_id` on Won) are optional and checked by the guard (this
       store's AND this customer's, `customer_opportunity_wrong_link` →
-      `bad_link`); the card's picker sends only the kinds that move allows (a
+      `bad_link`; since patches/0250 a `won_sale_id` must also be a live
+      sale — not deleted, `voided_at` empty AND `status <> 'voided'`, like
+      the wish list — and `loadOpportunityLinks` filters the same); the card's picker sends only the kinds that move allows (a
       sale or layaway is never sent as a quote). Nothing flows the other way:
       ringing a sale never closes an opportunity — no trigger on `sales`.
     - `customer_followups.opportunity_id` ("About" on the follow-up form) is
@@ -2292,7 +2304,7 @@ Never kill node processes by image name — always by PID.
       (`cents`, `pipelineColumns`, `ownerTotals`) — the column total and the
       Sales team's two columns. No drag (Move to). No assistant lookup:
       the table has no policy (rule 67); the guide answers.
-    - **The wish list** (phase 5, patches/0248-0249):
+    - **The wish list** (phase 5, patches/0248-0250):
       `customer_wishlist_items` — never edited, never deleted: removed once
       (`removed_by`) or got once (`fulfilled_by` + optional
       `fulfilled_sale_id`: this store's AND this customer's, not deleted, not
@@ -2315,7 +2327,13 @@ Never kill node processes by image name — always by PID.
       `inventorySearchFilters` with the person's own sign-in, any status but
       deleted — never New sale's preload. Searching the catalog needs
       `inventory.supplier_catalog` too, goes only through
-      `supplier_catalog_search`, and never answers a cost. The Got it picker
+      `supplier_catalog_search`, ONE call per active connection, merged (never
+      NULL = every connection: a switched-off one's rows would crowd out the
+      limit), and never answers a cost. Stock for a wish is read through
+      `inventory_available_by_item_keys` (rule 62: never `.in()` on keys). The
+      card loads on its own: a failed read is a line on the wish card
+      (`CustomerWishlistUnavailable`), never the whole page. "Removed and got"
+      = the latest by when each was closed. The Got it picker
       (`loadWishSaleChoices`, the person's own client) filters the same as
       the guard. A merge moves wishes; a customer delete leaves them (phase 6
       skips deleted customers). Links `ON DELETE SET NULL` (rule 44's buy

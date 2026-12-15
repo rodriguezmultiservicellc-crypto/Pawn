@@ -13929,6 +13929,83 @@ export type Database = {
         Args: { p_kind: string; p_tenant_id: string }
         Returns: string
       }
+      inventory_available_by_item_keys: {
+        Args: { p_keys: string[]; p_tenant: string }
+        Returns: {
+          acquired_at: string
+          acquired_cost: number | null
+          acquired_from_customer_id: string | null
+          brand: string | null
+          category: Database["public"]["Enums"]["inventory_category"]
+          coating: Database["public"]["Enums"]["inventory_coating"]
+          condition: Database["public"]["Enums"]["inventory_condition"] | null
+          consignment_commission_pct: number | null
+          consignment_expires_on: string | null
+          consignment_min_price: number | null
+          consignor_id: string | null
+          cost_basis: number
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          deleted_reason: string | null
+          description: string
+          finish: string | null
+          firearm_caliber: string | null
+          firearm_importer: string | null
+          firearm_type: string | null
+          hold_until: string | null
+          id: string
+          import_ref: string | null
+          import_source: string | null
+          instagram_url: string | null
+          is_firearm: boolean
+          is_hidden_from_catalog: boolean
+          jewelry_size: string | null
+          karat: string | null
+          layaway_allowed: boolean
+          legacy_code: string | null
+          list_price: number | null
+          location: Database["public"]["Enums"]["inventory_location"]
+          metal: Database["public"]["Enums"]["metal_type"] | null
+          model: string | null
+          notes: string | null
+          online_description: string | null
+          receipt_id: string | null
+          receipt_line_id: string | null
+          released_from_hold_at: string | null
+          reserved_order_id: string | null
+          sale_price: number | null
+          same_item_key: string | null
+          serial_number: string | null
+          shelf_location: string | null
+          sku: string
+          sku_number: number
+          sold_at: string | null
+          source: Database["public"]["Enums"]["inventory_source"]
+          source_collateral_item_id: string | null
+          source_loan_id: string | null
+          source_repair_id: string | null
+          source_vendor: string | null
+          staff_memo: string | null
+          status: Database["public"]["Enums"]["inventory_status"]
+          tag_printed_at: string | null
+          tags: string[] | null
+          tenant_id: string
+          tiktok_url: string | null
+          updated_at: string
+          updated_by: string | null
+          weight_dwt: number | null
+          weight_grams: number | null
+          wholesale_price: number | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "inventory_items"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       inventory_list_groups: {
         Args: {
           p_category: string

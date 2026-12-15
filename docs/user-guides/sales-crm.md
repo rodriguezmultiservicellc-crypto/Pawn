@@ -311,9 +311,9 @@ A wish from stock takes the piece's description and its price that day. A wish f
 What each open wish shows:
 - What it is, where it came from (**From our stock**, **Supplier catalog** or **Typed**), the occasion, and the piece's SKU (press it to open the piece) or the style number.
 - Who added it and when.
-- The price then and the price now, with "(lower)" or "(higher)" when they differ. The price now is the lowest price of what is in stock now; for a catalog wish with nothing in stock, it is the supplier's price now.
+- The price then and the price now, with "(lower)" or "(higher)" when they differ. The price now is the lowest price of what is in stock now; for a catalog wish with nothing in stock, it is the catalog price now (the supplier's cost plus the store's markup).
 - What is in stock now for the same item: "In stock now:" and how many, with the SKU and price of each (up to five are named; press one to open it). Only pieces that can be sold today count: in stock, not held for an online order or a live sale. Then how many came in since the wish was added, and how many are priced lower than the price then. With none, it says **Not in stock now**.
-- For a catalog wish, the supplier's price now for the customer, and **Discontinued by the supplier** when the supplier stopped making it.
+- For a catalog wish, "Catalog price now": the price for the customer today (the supplier's cost plus the store's markup, never the cost itself), and **Discontinued by the supplier** when the supplier stopped making it.
 - A typed wish says "A typed wish is not matched to stock."
 
 "The same item" is the same item as on the Inventory list (same brand and model, or else the same description).
@@ -322,7 +322,7 @@ What each open wish shows:
 - **Got it**: the customer has it now. Under "The customer has it now. Which sale was it? (optional)", pick one of the customer's sales, or leave **No sale to link**, and press **Mark as got it**. The list has the customer's latest ten sales that were not voided: completed sales and open layaways (a piece bought on layaway is linked through the layaway). A cancelled layaway is not on the list. The list shows only at a store that sells; when the customer has none, it does not show. If it says "The sales could not be loaded. You can still save without one.", you can still mark it got without a sale.
 - **Remove**: press **Remove**, then **Remove it from the wish list** (or **Keep it** to leave it).
 
-Neither can be undone. A wish that was removed or got leaves the list. Press **Removed and got** to see the last ten, with the day, who did it, and for a got one the sale (press it to open the sale).
+Neither can be undone. A wish that was removed or got leaves the list. Press **Removed and got** to see the last ten removed or got, the most recently closed first, with the day, who did it, and for a got one the sale (press it to open the sale). If the card says "The wish list could not be loaded. Reload the page.", the rest of the page still works; reload to try again.
 
 Picking a sale is only a note on the wish; it changes nothing on the sale. Ringing a sale for the customer never marks a wish got by itself: press **Got it** yourself.
 
@@ -478,7 +478,7 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 
 **What does "came in since it was added" mean?** It counts the pieces of the same item that can be sold today and were not in stock on the day the wish was added. A piece that was sold and came back on a return counts too. A piece that was only held for an order that day does not.
 
-**Why does the customer price on a catalog wish change?** The price then is the price for the customer on the day the wish was added. The supplier's price now is worked out again from the supplier's cost today and the store's markup, so it moves when the supplier's cost or the markup changes.
+**Why does the customer price on a catalog wish change?** The price then is the price for the customer on the day the wish was added. The catalog price now is worked out again from the supplier's cost today and the store's markup, so it moves when the supplier's cost or the markup changes.
 
 **Will the customer be told when it comes in?** Not yet. The wish shows what is in stock and what came in, for the staff to see. A later update will add a follow-up for the salesperson when a wished piece comes in or its price drops.
 

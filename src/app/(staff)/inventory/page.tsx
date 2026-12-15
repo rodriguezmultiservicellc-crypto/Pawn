@@ -174,15 +174,14 @@ export default async function InventoryPage(props: {
   // (inventory_items.same_item_key — brand + model, else description; 0223).
   const availableByKey = new Map<string, number>()
   const keyOfAvailable = new Map<string, string>()
-  for (const part of chunks([...new Set(itemRows.map((r) => r.same_item_key ?? ''))], 100)) {
+  // The keys go as an ARRAY (inventory_available_by_item_keys, patches/0250,
+  // SECURITY INVOKER: the person's own RLS) — never through `.in()`, which
+  // does not escape the " or \ that keys hold.
+  for (const part of chunks([...new Set(itemRows.map((r) => r.same_item_key ?? ''))], 200)) {
     const got = await allRows<{ id: string; same_item_key: string }>('inventory_qty_available', (lo, hi) =>
       ctx.supabase
-        .from('inventory_items')
+        .rpc('inventory_available_by_item_keys', { p_tenant: tenantId, p_keys: part })
         .select('id, same_item_key')
-        .eq('tenant_id', tenantId)
-        .eq('status', 'available')
-        .is('deleted_at', null)
-        .in('same_item_key', part)
         .order('id')
         .range(lo, hi),
     )

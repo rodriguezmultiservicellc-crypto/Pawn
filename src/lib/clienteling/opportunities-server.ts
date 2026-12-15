@@ -224,6 +224,9 @@ export async function loadOpportunityLinks(a: {
         .is('deleted_at', null)
         .not('completed_at', 'is', null)
         .is('voided_at', null)
+        // A cancelled layaway's sale is 'voided' with voided_at EMPTY (rule 47);
+        // the database refuses it too (patches/0250).
+        .neq('status', 'voided')
         .order('completed_at', { ascending: false })
         .order('id')
         .limit(10),

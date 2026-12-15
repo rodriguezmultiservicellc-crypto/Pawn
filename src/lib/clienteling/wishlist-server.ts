@@ -83,11 +83,16 @@ const num = (v: unknown): number | null => (v == null ? null : Number(v))
 
 type StockRow = StockPiece & { sku: string }
 
-/** The available, not deleted pieces of these items, every page. wishMatch drops the ones held for an order. */
+/**
+ * The available, not deleted pieces of these items, every page. wishMatch
+ * drops the ones held for an order. The keys go as an ARRAY to
+ * inventory_available_by_item_keys (patches/0250) — never through `.in()`:
+ * postgrest-js does not escape " or \ there, and keys hold them.
+ */
 async function piecesOf(tenantId: string, keys: ReadonlyArray<string>): Promise<StockRow[]> {
   const admin = createAdminClient()
   const out: StockRow[] = []
-  for (const part of chunks([...keys], 50)) {
+  for (const part of chunks([...keys], 200)) {
     const rows = await allRows<{
       id: string
       sku: string
@@ -98,12 +103,8 @@ async function piecesOf(tenantId: string, keys: ReadonlyArray<string>): Promise<
       deleted_at: string | null
     }>('clienteling_wish_stock', (lo, hi) =>
       admin
-        .from('inventory_items')
+        .rpc('inventory_available_by_item_keys', { p_tenant: tenantId, p_keys: part })
         .select('id, sku, same_item_key, status, list_price, reserved_order_id, deleted_at')
-        .eq('tenant_id', tenantId)
-        .in('same_item_key', part)
-        .is('deleted_at', null)
-        .eq('status', 'available')
         .order('id')
         .range(lo, hi),
     )
@@ -115,7 +116,19 @@ async function piecesOf(tenantId: string, keys: ReadonlyArray<string>): Promise<
 /** One customer's wish list: every open wish with what is in stock for it, and the latest removed / got. */
 export async function loadCustomerWishlist(tenantId: string, customerId: string, canCatalog: boolean): Promise<CustomerWishlist> {
   const admin = createAdminClient()
-  const [open, closed, tenant] = await Promise.all([
+  // The latest closed = by WHEN it was closed (removed_at / fulfilled_at, stamped
+  // by the database), newest first: the latest of each kind, merged.
+  const closedBy = (col: 'removed_at' | 'fulfilled_at') =>
+    admin
+      .from('customer_wishlist_items')
+      .select(COLS)
+      .eq('tenant_id', tenantId)
+      .eq('customer_id', customerId)
+      .not(col, 'is', null)
+      .order(col, { ascending: false })
+      .order('id')
+      .limit(WISH_CLOSED_MAX)
+  const [open, removed, got, tenant] = await Promise.all([
     allRows<Raw>('clienteling_wishes_open', (lo, hi) =>
       admin
         .from('customer_wishlist_items')
@@ -128,18 +141,11 @@ export async function loadCustomerWishlist(tenantId: string, customerId: string,
         .order('id')
         .range(lo, hi),
     ),
-    admin
-      .from('customer_wishlist_items')
-      .select(COLS)
-      .eq('tenant_id', tenantId)
-      .eq('customer_id', customerId)
-      .or('removed_at.not.is.null,fulfilled_at.not.is.null')
-      .order('created_at', { ascending: false })
-      .order('id')
-      .limit(WISH_CLOSED_MAX),
+    closedBy('removed_at'),
+    closedBy('fulfilled_at'),
     admin.from('tenants').select('has_retail').eq('id', tenantId).maybeSingle(),
   ])
-  if (closed.error) throw new Error(`clienteling wishes: not read (${closed.error.message})`)
+  if (removed.error || got.error) throw new Error(`clienteling wishes: not read (${(removed.error ?? got.error)!.message})`)
   if (tenant.error || !tenant.data) throw new Error(`clienteling wishes: the store was not read (${tenant.error?.message ?? 'missing'})`)
 
   // The supplier catalog is offered only with the key AND an active connection.
@@ -155,7 +161,10 @@ export async function loadCustomerWishlist(tenantId: string, customerId: string,
     catalogOffered = (count ?? 0) > 0
   }
 
-  const closedRows = (closed.data ?? []) as Raw[]
+  const closedAt = (w: Raw) => Date.parse(w.removed_at ?? w.fulfilled_at ?? '') || 0
+  const closedRows = ([...(removed.data ?? []), ...(got.data ?? [])] as Raw[])
+    .sort((a, b) => closedAt(b) - closedAt(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .slice(0, WISH_CLOSED_MAX)
   const all = [...open, ...closedRows]
 
   // What is in stock now, for the open wishes that have an item.

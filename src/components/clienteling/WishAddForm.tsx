@@ -60,6 +60,9 @@ export function WishAddForm({
     setError(null)
   }
 
+  // 'failed' is a save error's words in errors; a search that failed says so.
+  const searchErrorText = (code: string) => (code === 'failed' ? w.searchFailed : errors[code] ?? w.searchFailed)
+
   const search = () =>
     startSearch(async () => {
       setSearchError(null)
@@ -67,11 +70,11 @@ export function WishAddForm({
         if (kind === 'inventory') {
           const r = await searchWishInventoryAction({ q })
           if (r.ok) setStockHits(r.hits)
-          else setSearchError(errors[r.error] ?? w.searchFailed)
+          else setSearchError(searchErrorText(r.error))
         } else {
           const r = await searchWishCatalogAction({ q })
           if (r.ok) setCatalogHits(r.hits)
-          else setSearchError(r.error === 'not_allowed' ? w.catalogNotAllowed : errors[r.error] ?? w.searchFailed)
+          else setSearchError(r.error === 'not_allowed' ? w.catalogNotAllowed : searchErrorText(r.error))
         }
       } catch {
         setSearchError(w.searchFailed)

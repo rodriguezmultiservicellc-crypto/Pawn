@@ -11,7 +11,7 @@ import { CustomerContactCard, type ContactStart } from './CustomerContactCard'
 import { CustomerFollowupsCard } from './CustomerFollowupsCard'
 import { CustomerOpportunitiesCard } from './CustomerOpportunitiesCard'
 import { CustomerTimelineCard } from './CustomerTimelineCard'
-import { CustomerWishlistCard } from './CustomerWishlistCard'
+import { CustomerWishlistCard, CustomerWishlistUnavailable } from './CustomerWishlistCard'
 
 /**
  * The customer's Sales CRM (patches/0241), drawn on its own page,
@@ -38,6 +38,16 @@ export async function CustomerCrmTab({
   /** What the page's address asked the Contact card to open (shapes checked by the page). */
   start: ContactStart
 }) {
+  // The wish list fails on its own: a line on its card, never the whole page.
+  // Started first so it loads alongside the rest.
+  const wishlistRead: Promise<CustomerWishlist | null> = loadCustomerWishlist(
+    tenantId,
+    customerId,
+    can('inventory.supplier_catalog'),
+  ).catch((e: unknown) => {
+    console.error('[clienteling] wish list not loaded', e instanceof Error ? e.message : e)
+    return null
+  })
   // A failed read shows a line on the page; it never throws.
   let loaded: {
     crm: CustomerCrm
@@ -45,23 +55,22 @@ export async function CustomerCrmTab({
     followups: CustomerFollowups
     contact: ContactFacts
     opportunities: CustomerOpportunities
-    wishlist: CustomerWishlist
   } | null = null
   try {
-    const [crm, staff, followups, contact, opportunities, wishlist] = await Promise.all([
+    const [crm, staff, followups, contact, opportunities] = await Promise.all([
       loadCustomerCrm(tenantId, customerId),
       loadStaffOptions(tenantId),
       loadCustomerFollowups(tenantId, customerId),
       loadContactFacts(tenantId, customerId, userId),
       loadCustomerOpportunities(tenantId, customerId),
-      loadCustomerWishlist(tenantId, customerId, can('inventory.supplier_catalog')),
     ])
-    loaded = { crm, staff, followups, contact, opportunities, wishlist }
+    loaded = { crm, staff, followups, contact, opportunities }
   } catch (e) {
     console.error('[clienteling] customer CRM not loaded', e instanceof Error ? e.message : e)
   }
   if (!loaded) return <CustomerCrmUnavailable />
-  const { crm, staff, followups, contact, opportunities, wishlist } = loaded
+  const { crm, staff, followups, contact, opportunities } = loaded
+  const wishlist = await wishlistRead
   const canManage = can('clienteling.manage')
   // The open follow-ups of THIS customer that this person may mark done.
   const activeStaff = new Set(followups.staff.map((s) => s.id))
@@ -105,7 +114,7 @@ export async function CustomerCrmTab({
           opportunities={opportunities.open.map((o) => ({ id: o.id, title: o.title }))}
         />
       }
-      wishlist={<CustomerWishlistCard customerId={customerId} data={wishlist} />}
+      wishlist={wishlist ? <CustomerWishlistCard customerId={customerId} data={wishlist} /> : <CustomerWishlistUnavailable />}
       timeline={<CustomerTimelineCard customerId={customerId} />}
       notes={
         <RecordNotes

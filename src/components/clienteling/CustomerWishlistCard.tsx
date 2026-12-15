@@ -7,6 +7,23 @@ import type { CustomerWishlist } from '@/lib/clienteling/wishlist-server'
 import { WishAddForm } from './WishAddForm'
 import { WishRow } from './WishRow'
 
+/** The wish list card when its data could not be read: the rest of the page still shows. */
+export function CustomerWishlistUnavailable() {
+  const { t } = useI18n()
+  const l = t.clienteling.wishlist
+  return (
+    <section id="crm-wishlist" className="rounded-xl border border-border bg-card p-5">
+      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-navy">
+        <Heart size={16} weight="bold" />
+        {l.title}
+      </h3>
+      <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+        {l.loadFailed}
+      </p>
+    </section>
+  )
+}
+
 /** The customer's wish list on their Sales CRM page: open wishes with what is in stock, the add form, the latest removed / got. */
 export function CustomerWishlistCard({ customerId, data }: { customerId: string; data: CustomerWishlist }) {
   const { t } = useI18n()

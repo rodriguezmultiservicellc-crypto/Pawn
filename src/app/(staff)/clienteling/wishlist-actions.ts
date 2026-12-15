@@ -96,35 +96,49 @@ export async function searchWishCatalogAction(input: {
   if (!conns || conns.length === 0) return { ok: false, error: 'no_catalog' }
   const q = typedSearch(input.q)
   if (q === '') return { ok: true, hits: [] }
-  const markup = new Map(conns.map((c) => [c.id, Number(c.markup_pct)]))
-  const { data, error } = await s.admin.rpc('supplier_catalog_search', {
-    p_tenant_id: s.tenantId,
-    // NULL = every connection of the store (patches/0217); the generated type
-    // cannot say the argument takes NULL. Inactive ones are dropped below.
-    p_connection_id: conns.length === 1 ? conns[0].id : (null as unknown as string),
-    p_terms: q.split(/\s+/).filter(Boolean),
-    p_in_stock_only: false,
-    p_limit: WISH_SEARCH_MAX * 2,
-    p_offset: 0,
+  // One search per ACTIVE connection (a store has few), so a switched-off
+  // connection's rows never crowd out an active one's; merged in the order
+  // supplier_catalog_search uses (exact style first, live before
+  // discontinued, then style number).
+  const terms = q.split(/\s+/).filter(Boolean)
+  const answers = await Promise.all(
+    conns.map(async (c) => {
+      const { data, error } = await s.admin.rpc('supplier_catalog_search', {
+        p_tenant_id: s.tenantId,
+        p_connection_id: c.id,
+        p_terms: terms,
+        p_in_stock_only: false,
+        p_limit: WISH_SEARCH_MAX,
+        p_offset: 0,
+      })
+      if (error) throw new Error(error.message)
+      const m = Number(c.markup_pct)
+      return (data ?? []).map((r) => ({
+        exact: terms.length === 1 && r.style_number.toLowerCase() === terms[0].toLowerCase(),
+        hit: {
+          id: r.id,
+          style: r.style_number,
+          description: r.description,
+          price: customerPrice(r.cost == null ? null : Number(r.cost), m),
+          discontinued: r.discontinued_at != null,
+        } satisfies WishCatalogHit,
+      }))
+    }),
+  ).catch((e: unknown) => {
+    console.error('[clienteling] wish catalog search', e instanceof Error ? e.message : e)
+    return null
   })
-  if (error) {
-    console.error('[clienteling] wish catalog search', error.message)
-    return { ok: false, error: 'failed' }
-  }
-  const hits: WishCatalogHit[] = []
-  for (const r of data ?? []) {
-    const m = markup.get(r.connection_id)
-    // A connection that is switched off or removed is not offered.
-    if (m === undefined) continue
-    hits.push({
-      id: r.id,
-      style: r.style_number,
-      description: r.description,
-      price: customerPrice(r.cost == null ? null : Number(r.cost), m),
-      discontinued: r.discontinued_at != null,
-    })
-    if (hits.length === WISH_SEARCH_MAX) break
-  }
+  if (!answers) return { ok: false, error: 'failed' }
+  const hits: WishCatalogHit[] = answers
+    .flat()
+    .sort(
+      (a, b) =>
+        Number(b.exact) - Number(a.exact) ||
+        Number(a.hit.discontinued) - Number(b.hit.discontinued) ||
+        (a.hit.style < b.hit.style ? -1 : a.hit.style > b.hit.style ? 1 : 0),
+    )
+    .slice(0, WISH_SEARCH_MAX)
+    .map((x) => x.hit)
   return { ok: true, hits }
 }
 
