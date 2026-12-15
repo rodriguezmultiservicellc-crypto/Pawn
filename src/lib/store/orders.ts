@@ -24,6 +24,8 @@ import {
 } from '@/lib/stripe/payment-link'
 import { dispatchMessage } from '@/lib/comms/dispatch'
 import { formatMoney } from '@/lib/format/money'
+import { orderLinkFor, returnUrls } from '@/lib/storefront/sites'
+import { siteOrderTemplate } from '@/lib/storefront/links-server'
 import type { Database } from '@/types/database'
 
 type Fns = Database['public']['Functions']
@@ -41,6 +43,27 @@ export type CheckoutInput = {
   language: 'en' | 'es'
   fulfillment: 'pickup' | 'ship'
   address: { line1: string; line2: string | null; city: string; state: string; postal: string } | null
+  /** The order's public token. Made here when not given (the Storefront API makes it first, for its Idempotency-Key). */
+  token?: string
+  /**
+   * A website order (patches/0253): the pieces are named by sku and reserved
+   * through storefront_reserve(), which marks the order source = 'site';
+   * Stripe sends the shopper back to `returnUrl` (the site's order page,
+   * token filled in). `itemIds` is not used then.
+   */
+  site?: { id: string; skus: string[]; returnUrl: string } | null
+}
+
+/** What was reserved — the API answers with it. */
+export type StartedOrder = {
+  id: string
+  token: string
+  number: string
+  subtotal: number
+  tax: number
+  shipping: number
+  total: number
+  expiresAt: string
 }
 
 export function appBaseUrl(): string {
@@ -52,13 +75,102 @@ export function orderStatusPath(slug: string, token: string): string {
   return `/s/${slug}/order/${token}`
 }
 
+type ReserveRow = { o_order_id: string; o_order_number: string; o_total: number; o_expires_at: string }
+
+/**
+ * The one reserve: Sol's store (online_order_reserve / _zelle by piece id)
+ * or a website (storefront_reserve by sku, which calls the same two
+ * unchanged and marks the order source = 'site' — rule 42).
+ */
+async function reserveOrder(
+  input: CheckoutInput,
+  token: string,
+  zelle: boolean,
+): Promise<{ row: ReserveRow | null; error: string | null }> {
+  const admin = createAdminClient()
+  const contact = {
+    p_token: token,
+    p_name: input.name,
+    p_email: input.email,
+    p_phone: input.phone,
+    p_language: input.language,
+    p_fulfillment: input.fulfillment,
+    p_ship_line1: input.address?.line1 ?? null,
+    p_ship_line2: input.address?.line2 ?? null,
+    p_ship_city: input.address?.city ?? null,
+    p_ship_state: input.address?.state ?? null,
+    p_ship_postal: input.address?.postal ?? null,
+  }
+  if (input.site) {
+    const args = {
+      p_site_id: input.site.id,
+      p_tenant_id: input.tenantId,
+      p_skus: input.site.skus,
+      p_zelle: zelle,
+      ...contact,
+    } as unknown as Fns['storefront_reserve']['Args']
+    const r = await admin.rpc('storefront_reserve', args)
+    return { row: (r.data?.[0] as ReserveRow | undefined) ?? null, error: r.error?.message ?? null }
+  }
+  const args = { p_tenant_id: input.tenantId, p_item_ids: input.itemIds, ...contact }
+  const r = zelle
+    ? await admin.rpc('online_order_reserve_zelle', args as unknown as Fns['online_order_reserve_zelle']['Args'])
+    : await admin.rpc('online_order_reserve', args as unknown as Fns['online_order_reserve']['Args'])
+  return { row: (r.data?.[0] as ReserveRow | undefined) ?? null, error: r.error?.message ?? null }
+}
+
+/** The totals the database put on the order it just reserved. */
+async function readStartedOrder(tenantId: string, orderId: string, token: string): Promise<StartedOrder | null> {
+  const { data, error } = await createAdminClient()
+    .from('online_orders')
+    .select('order_number, subtotal, tax_amount, shipping_amount, total, expires_at')
+    .eq('tenant_id', tenantId)
+    .eq('id', orderId)
+    .maybeSingle()
+  if (error || !data) {
+    console.error('[store.checkout] could not read the reserved order', error?.message)
+    return null
+  }
+  return {
+    id: orderId,
+    token,
+    number: data.order_number,
+    subtotal: Number(data.subtotal),
+    tax: Number(data.tax_amount),
+    shipping: Number(data.shipping_amount),
+    total: Number(data.total),
+    expiresAt: data.expires_at,
+  }
+}
+
+/**
+ * A website order must answer with its totals: if they cannot be read, the
+ * reservation is let go (`null`). Sol's own store does not use them and does
+ * not read them (`order` is null) — its checkout is as before.
+ */
+async function startedOrderOrRelease(
+  input: CheckoutInput,
+  row: ReserveRow,
+  token: string,
+): Promise<{ order: StartedOrder | null } | null> {
+  if (!input.site) return { order: null }
+  const order = await readStartedOrder(input.tenantId, row.o_order_id, token)
+  if (!order) {
+    await releaseOrder(input.tenantId, row.o_order_id, 'cancelled')
+    return null
+  }
+  return { order }
+}
+
 /**
  * Reserve the pieces, open a Stripe Checkout session for the exact total,
  * and return its URL. If Stripe fails, the reservation is released at once.
+ * `order` is always set for a website order (input.site).
  */
-export async function startCheckout(input: CheckoutInput): Promise<{ ok: true; url: string } | { ok: false; error: OrderError }> {
-  const admin = createAdminClient()
-  const token = randomBytes(32).toString('base64url')
+export async function startCheckout(
+  input: CheckoutInput,
+): Promise<{ ok: true; url: string; order: StartedOrder | null } | { ok: false; error: OrderError }> {
+  const token = input.token ?? randomBytes(32).toString('base64url')
 
   // Fail before reserving if the shop cannot take cards.
   let stripe: OnlineStripe
@@ -68,43 +180,30 @@ export async function startCheckout(input: CheckoutInput): Promise<{ ok: true; u
     return { ok: false, error: 'stripe_not_connected' }
   }
 
-  const reserveArgs = {
-    p_tenant_id: input.tenantId,
-    p_item_ids: input.itemIds,
-    p_token: token,
-    p_name: input.name,
-    p_email: input.email,
-    p_phone: input.phone,
-    p_language: input.language,
-    p_fulfillment: input.fulfillment,
-    p_ship_line1: input.address?.line1 ?? null,
-    p_ship_line2: input.address?.line2 ?? null,
-    p_ship_city: input.address?.city ?? null,
-    p_ship_state: input.address?.state ?? null,
-    p_ship_postal: input.address?.postal ?? null,
-  } as unknown as Fns['online_order_reserve']['Args']
-  const { data: reserved, error: reserveErr } = await admin.rpc('online_order_reserve', reserveArgs)
-  const order = reserved?.[0]
-  if (reserveErr || !order) {
-    if (reserveErr) console.warn('[store.checkout] reserve refused', reserveErr.message)
-    return { ok: false, error: orderError(reserveErr?.message) }
+  const { row, error } = await reserveOrder(input, token, false)
+  if (error || !row) {
+    if (error) console.warn('[store.checkout] reserve refused', error)
+    return { ok: false, error: orderError(error) }
   }
+  const started = await startedOrderOrRelease(input, row, token)
+  if (!started) return { ok: false, error: 'generic' }
 
   try {
     const url = await openCheckoutSession({
       tenantId: input.tenantId,
       slug: input.slug,
       token,
-      orderId: order.o_order_id,
-      orderTotal: Number(order.o_total),
-      orderExpiresAt: order.o_expires_at,
+      orderId: row.o_order_id,
+      orderTotal: Number(row.o_total),
+      orderExpiresAt: row.o_expires_at,
       stripe,
-      idempotencyKey: `online-order-${order.o_order_id}`,
+      idempotencyKey: `online-order-${row.o_order_id}`,
+      returnUrl: input.site?.returnUrl,
     })
-    return { ok: true, url }
+    return { ok: true, url, order: started.order }
   } catch (err) {
     console.error('[store.checkout] session failed; releasing', err)
-    await releaseOrder(input.tenantId, order.o_order_id, 'cancelled')
+    await releaseOrder(input.tenantId, row.o_order_id, 'cancelled')
     return { ok: false, error: 'generic' }
   }
 }
@@ -112,32 +211,22 @@ export async function startCheckout(input: CheckoutInput): Promise<{ ok: true; u
 /**
  * The cart's "Zelle" (patches/0172): online_order_reserve_zelle — the same
  * reservation and price as card, held settings.zelle_hold_hours, no Stripe.
- * The shopper lands on their order page, which shows how to send the Zelle.
+ * The shopper lands on their order page (Sol's, or the website's), which
+ * shows how to send the Zelle. `order` is always set for a website order.
  */
-export async function startZelleOrder(input: CheckoutInput): Promise<{ ok: true; url: string } | { ok: false; error: OrderError | 'zelle_off' }> {
-  const token = randomBytes(32).toString('base64url')
-  const args = {
-    p_tenant_id: input.tenantId,
-    p_item_ids: input.itemIds,
-    p_token: token,
-    p_name: input.name,
-    p_email: input.email,
-    p_phone: input.phone,
-    p_language: input.language,
-    p_fulfillment: input.fulfillment,
-    p_ship_line1: input.address?.line1 ?? null,
-    p_ship_line2: input.address?.line2 ?? null,
-    p_ship_city: input.address?.city ?? null,
-    p_ship_state: input.address?.state ?? null,
-    p_ship_postal: input.address?.postal ?? null,
-  } as unknown as Fns['online_order_reserve_zelle']['Args']
-  const { data, error } = await createAdminClient().rpc('online_order_reserve_zelle', args)
-  if (error || !data?.[0]) {
-    if (error) console.warn('[store.zelle] reserve refused', error.message)
-    if (error?.message.includes('zelle_off')) return { ok: false, error: 'zelle_off' }
-    return { ok: false, error: orderError(error?.message) }
+export async function startZelleOrder(
+  input: CheckoutInput,
+): Promise<{ ok: true; url: string; order: StartedOrder | null } | { ok: false; error: OrderError | 'zelle_off' }> {
+  const token = input.token ?? randomBytes(32).toString('base64url')
+  const { row, error } = await reserveOrder(input, token, true)
+  if (error || !row) {
+    if (error) console.warn('[store.zelle] reserve refused', error)
+    if (error?.includes('zelle_off')) return { ok: false, error: 'zelle_off' }
+    return { ok: false, error: orderError(error) }
   }
-  return { ok: true, url: orderStatusPath(input.slug, token) }
+  const started = await startedOrderOrRelease(input, row, token)
+  if (!started) return { ok: false, error: 'generic' }
+  return { ok: true, url: input.site ? input.site.returnUrl : orderStatusPath(input.slug, token), order: started.order }
 }
 
 /** Stripe allows a Checkout session to live at most 24 hours. */
@@ -161,6 +250,8 @@ export async function openCheckoutSession(args: {
   /** Where the shop's online payments run (onlineStripe, patches/0183). */
   stripe: OnlineStripe
   idempotencyKey: string
+  /** A website order: Stripe returns to the site's order page (token filled in) instead of Sol's. */
+  returnUrl?: string
 }): Promise<string> {
   const admin = createAdminClient()
   const [{ data: row }, { data: lines }] = await Promise.all([
@@ -181,19 +272,23 @@ export async function openCheckoutSession(args: {
     now + 30 * 60 + 30,
   )
 
+  const back = args.returnUrl
+    ? returnUrls(args.returnUrl)
+    : { success: `${base}${statusPath}?paid=1`, cancel: `${base}${statusPath}?cancelled=1` }
+
   const body: Record<string, string | number> = {
     mode: 'payment',
     // Card only — see createCheckoutSession in lib/stripe/payment-link.ts.
     'allowed_payment_method_types[0]': 'card',
-    success_url: `${base}${statusPath}?paid=1`,
-    cancel_url: `${base}${statusPath}?cancelled=1`,
+    success_url: back.success,
+    cancel_url: back.cancel,
     client_reference_id: args.orderId,
     locale: row.language === 'es' ? 'es' : 'en',
     expires_at: expiresAt,
     'metadata[tenant_id]': args.tenantId,
     'metadata[kind]': 'online_order',
     'metadata[order_id]': args.orderId,
-    'payment_intent_data[description]': `${row.source === 'live' ? 'Live sale' : 'Online order'} ${row.order_number}`,
+    'payment_intent_data[description]': `${row.source === 'live' ? 'Live sale' : row.source === 'site' ? 'Website order' : 'Online order'} ${row.order_number}`,
   }
   if (row.contact_email) body.customer_email = row.contact_email
   let i = 0
@@ -316,6 +411,11 @@ export type PublicOrder = {
   carrier: string | null
   trackingNumber: string | null
   items: Array<{ sku: string; description: string; unitPrice: number }>
+  /** The website the order came from (patches/0253); null = Sol's store or a live sale. */
+  siteId: string | null
+  createdAt: string
+  /** What the order was quoted, by tax line (online_orders.tax_breakdown). */
+  taxBreakdown: unknown
 }
 
 /** The shopper's view of an order, by its unguessable token. Never staff fields. */
@@ -324,7 +424,7 @@ export async function loadOrderByToken(tenantId: string, token: string): Promise
   const admin = createAdminClient()
   const { data: o } = await admin
     .from('online_orders')
-    .select('id, tenant_id, order_number, status, source, live_handle, stripe_session_id, fulfillment, contact_name, language, subtotal, tax_amount, shipping_amount, total, expires_at, paid_at, ready_at, shipped_at, completed_at, carrier, tracking_number, payment_choice')
+    .select('id, tenant_id, order_number, status, source, live_handle, stripe_session_id, fulfillment, contact_name, language, subtotal, tax_amount, shipping_amount, total, expires_at, paid_at, ready_at, shipped_at, completed_at, carrier, tracking_number, payment_choice, created_at, tax_breakdown, storefront_site_id')
     .eq('tenant_id', tenantId)
     .eq('public_token', token)
     .maybeSingle()
@@ -362,25 +462,40 @@ export async function loadOrderByToken(tenantId: string, token: string): Promise
     carrier: o.carrier,
     trackingNumber: o.tracking_number,
     items: (items ?? []).map((i) => ({ sku: i.sku, description: i.description, unitPrice: Number(i.unit_price) })),
+    siteId: o.storefront_site_id ?? null,
+    createdAt: o.created_at,
+    taxBreakdown: o.tax_breakdown,
   }
 }
 
+export type CancelOutcome = 'cancelled' | 'already_cancelled' | 'not_pending' | 'paid' | 'failed' | 'not_found'
+
 /**
- * Cancel an unpaid order from the shopper's own page (Stripe "back" button).
- * A live hold is NOT cancelled: the piece stays held for the buyer until the
- * hold runs out, and the pay page lets them try again.
+ * Cancel an unpaid order from the shopper's own page (Stripe "back" button)
+ * or the website (POST /orders/{token}/cancel). A live hold is NOT
+ * cancelled: the piece stays held for the buyer until the hold runs out, and
+ * the pay page lets them try again.
  *
  * The Checkout session they came back from is still payable (another tab,
  * the browser's Back): it is expired at Stripe before the pieces are let go.
- * If Stripe says it was paid, or cannot be asked, nothing is released — the
- * webhook posts the payment, or the order runs out on its own.
+ * If Stripe says it was paid ('paid'), or cannot be asked ('failed'),
+ * nothing is released — the webhook posts the payment, or the order runs
+ * out on its own.
  */
-export async function cancelPendingByToken(tenantId: string, token: string): Promise<void> {
+export async function cancelPendingByToken(tenantId: string, token: string): Promise<CancelOutcome> {
   const order = await loadOrderByToken(tenantId, token)
-  if (order && order.source === 'store' && order.status === 'pending_payment') {
-    if ((await closeOrderCheckoutSession(tenantId, order.id)) !== 'closed') return
-    await releaseOrder(tenantId, order.id, 'cancelled')
-  }
+  if (!order) return 'not_found'
+  if (order.status === 'cancelled') return 'already_cancelled'
+  if (order.source !== 'store' || order.status !== 'pending_payment') return 'not_pending'
+  const closed = await closeOrderCheckoutSession(tenantId, order.id)
+  if (closed !== 'closed') return closed
+  if (await releaseOrder(tenantId, order.id, 'cancelled')) return 'cancelled'
+  // Not released: something else moved it first (paid, ran out, another
+  // cancel) — or the release failed, and the order is still waiting.
+  const now = await loadOrderByToken(tenantId, token)
+  if (now?.status === 'cancelled') return 'already_cancelled'
+  if (!now || now.status === 'pending_payment') return 'failed'
+  return 'not_pending'
 }
 
 type OrderMessageKind = 'online_order_confirmed' | 'online_order_ready' | 'online_order_shipped'
@@ -390,13 +505,16 @@ export async function sendOrderMessage(args: { tenantId: string; orderId: string
   const admin = createAdminClient()
   const { data: o } = await admin
     .from('online_orders')
-    .select('order_number, customer_id, total, public_token, fulfillment, language, carrier, tracking_number, tenant_id')
+    .select('order_number, customer_id, total, public_token, fulfillment, language, carrier, tracking_number, tenant_id, storefront_site_id')
     .eq('id', args.orderId)
     .eq('tenant_id', args.tenantId)
     .maybeSingle()
   if (!o?.customer_id) return
   const { data: t } = await admin.from('tenants').select('public_slug').eq('id', args.tenantId).maybeSingle()
-  const link = t?.public_slug ? `${appBaseUrl()}${orderStatusPath(t.public_slug, o.public_token)}` : ''
+  const solLink = t?.public_slug ? `${appBaseUrl()}${orderStatusPath(t.public_slug, o.public_token)}` : ''
+  // A website order links to the website while its site is live (contract decision 1).
+  const siteTemplate = o.storefront_site_id ? await siteOrderTemplate(args.tenantId, o.storefront_site_id) : null
+  const link = orderLinkFor({ solLink, siteTemplate, token: o.public_token })
   const es = o.language === 'es'
   try {
     await dispatchMessage({
