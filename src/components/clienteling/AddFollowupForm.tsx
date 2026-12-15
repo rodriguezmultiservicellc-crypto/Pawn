@@ -52,7 +52,8 @@ export function AddFollowupForm({
         setShowing(false)
         router.refresh()
       } else {
-        setError(errors[r.error] ?? errors.failed)
+        // Here 'not_allowed' is about who the follow-up is FOR.
+        setError(r.error === 'not_allowed' ? f.cannotGive : errors[r.error] ?? errors.failed)
       }
     })
 

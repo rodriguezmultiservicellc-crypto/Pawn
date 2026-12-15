@@ -2,6 +2,7 @@
 
 import { ListChecks } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { OUTCOME_CUSTOMER_DELETED } from '@/lib/clienteling/followups'
 import type { CustomerFollowups } from '@/lib/clienteling/followups-server'
 import { AddFollowupForm } from './AddFollowupForm'
 import { FollowupList } from './FollowupList'
@@ -12,12 +13,15 @@ export function CustomerFollowupsCard({
   userId,
   canManage,
   customerSalesperson,
+  doNotContact,
   data,
 }: {
   customerId: string
   userId: string
   canManage: boolean
   customerSalesperson: string | null
+  /** customer_preferences.no_followups: a warning line; it stops nothing. */
+  doNotContact: boolean
   data: CustomerFollowups
 }) {
   const { t } = useI18n()
@@ -29,6 +33,9 @@ export function CustomerFollowupsCard({
         {f.title}
       </h3>
       <div className="space-y-3">
+        {doNotContact ? (
+          <p className="rounded-md border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-warning">{f.doNotContact}</p>
+        ) : null}
         <FollowupList rows={data.open} userId={userId} canManage={canManage} staff={data.staff} today={data.today} showCustomer={false} empty={f.empty} />
         <AddFollowupForm
           customerId={customerId}
@@ -45,7 +52,7 @@ export function CustomerFollowupsCard({
               {data.recent.map((r) => (
                 <li key={r.id}>
                   <span className="font-mono">{r.due_on}</span> · {r.title} · {r.status === 'done' ? f.statusDone : f.statusDismissed}
-                  {r.outcome ? ` · ${r.outcome}` : ''}
+                  {r.outcome ? ` · ${r.outcome === OUTCOME_CUSTOMER_DELETED ? f.outcomeCustomerDeleted : r.outcome}` : ''}
                 </li>
               ))}
             </ul>

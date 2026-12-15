@@ -2101,11 +2101,26 @@ Never kill node processes by image name — always by PID.
       `teamSummary`. Reads in `followups-server.ts`: My day and the team page
       load the store's OPEN follow-ups once, paged, and bucket them in memory;
       "today" is `shopToday()` — the SHOP's day, and a store whose timezone
-      cannot be read throws (rule 18). Every write to a follow-up in
-      `src/app/(staff)/clienteling/actions.ts` — done, not needed, snooze and
-      assign alike — is a conditional update that matches "still open AND
-      still assigned to whom the action just read"; a write that lands on no
-      row answers `closed` or `taken` (`lostTo`), never `ok`.
+      cannot be read throws (rule 18). Done, not needed, snooze and assign in
+      `src/app/(staff)/clienteling/actions.ts` take what the page showed —
+      `expectedAssignedTo`, REQUIRED (null or a user id). `followupRefusal`
+      (tested) answers `closed`, then `taken` when the follow-up is no longer
+      whose the page showed — BEFORE the permission is looked at, so a
+      manager's stale page is refused too — then `not_allowed`. The write
+      itself is a conditional update that matches "still open AND still
+      assigned to whom the action just read"; one that lands on no row
+      answers `closed` or `taken` (`lostTo`), never `ok`. A new button on a
+      follow-up sends `expectedAssignedTo` the same way.
+    - **Who can hold a customer or a follow-up is `loadStaffOptions`**
+      (`src/lib/clienteling/server.ts`), whose rule is the tested
+      `clientelingStaffIds` (`model.ts`): the mirror of the database's
+      `clienteling_is_staff()` — an active membership at the store, never a
+      client or a phone locked to quick intake, OR an active `chain_admin` at
+      the store's HQ. Change one, change the other. On top of it the app asks
+      for `clienteling.use`; a person with an active row at the store is
+      judged by that row, an HQ chain admin without one holds every key. The
+      Hand-over list, `setSalespersonAction`, the follow-up actions and the
+      Sales team page all read this one list.
     - `customer_salesperson_set()` carries the customer's open follow-ups
       that were the old salesperson's (nobody's, when the customer had none);
       one given to a third person stays. `customer_salesperson_bulk()` moves
@@ -2114,11 +2129,11 @@ Never kill node processes by image name — always by PID.
       merge moves follow-ups to the kept customer; deleting a customer
       dismisses their open ones (a restore does not reopen them).
     - Pages `/clienteling` (My day, `clienteling.use`) and `/clienteling/team`
-      (`clienteling.manage`). The menu group is `clienteling` in `MENU_LINKS`
-      / the Sidebar: the `#clienteling` heading shows for `clienteling.use` OR
-      `clienteling.manage`, My day for `use`, Sales team for `manage`. The
-      store's switch reaches the menu as the OPTIONAL `has_clienteling` of the
-      modules object (not given = off).
+      (BOTH `clienteling.use` and `clienteling.manage`, like its actions). The
+      menu group is `clienteling` in `MENU_LINKS` / the Sidebar: the
+      `#clienteling` heading and My day show for `clienteling.use`, Sales team
+      only with BOTH keys. The store's switch reaches the menu as the OPTIONAL
+      `has_clienteling` of the modules object (not given = off).
     - A follow-up's `action` 'text' / 'email' is ONLY a label until phase 3:
       nothing is sent from a follow-up. The guide and What's new say so; do
       not describe sending before it is built.

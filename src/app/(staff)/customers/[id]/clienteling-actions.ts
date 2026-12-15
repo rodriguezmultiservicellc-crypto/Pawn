@@ -6,9 +6,8 @@ import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
 import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { shopMemberPermissions } from '@/lib/permissions/server'
 import { logAudit } from '@/lib/audit'
-import { clientelingOn, saveCustomerPreferences } from '@/lib/clienteling/server'
+import { clientelingOn, loadStaffOptions, saveCustomerPreferences } from '@/lib/clienteling/server'
 import {
   cleanDate,
   cleanPreferences,
@@ -74,14 +73,15 @@ export async function setSalespersonAction(input: {
   }
   // Someone else may be given a customer only if they can use the Sales CRM
   // themselves (they could not see the tab, and nobody but a manager could
-  // take the customer back). A failed read refuses.
+  // take the customer back): the same list the Hand-over box offers, the
+  // chain admins of the store's HQ included. A failed read refuses.
   if (to !== null && to !== s.userId) {
     try {
-      if (!(await shopMemberPermissions(s.tenantId)).get(to)?.has('clienteling.use')) {
+      if (!(await loadStaffOptions(s.tenantId)).some((p) => p.id === to)) {
         return { ok: false, error: 'not_staff' }
       }
     } catch (e) {
-      console.error('[clienteling] staff permissions not read', e instanceof Error ? e.message : e)
+      console.error('[clienteling] staff not read', e instanceof Error ? e.message : e)
       return { ok: false, error: 'failed' }
     }
   }

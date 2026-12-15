@@ -20,6 +20,21 @@ export default function MyDayContent({ day, userId, canManage }: { day: MyDay; u
       </section>
     ) : null
 
+  // "Coming up" starts closed: the day's work is what is overdue and due today.
+  const comingUp =
+    b.comingUp.length > 0 ? (
+      <details>
+        <summary className="cursor-pointer">
+          <h2 className="inline text-sm font-semibold text-navy">
+            {m.comingUp} <span className="font-mono text-xs text-muted">{b.comingUp.length}</span>
+          </h2>
+        </summary>
+        <div className="mt-2">
+          <FollowupList rows={b.comingUp} userId={userId} canManage={canManage} staff={day.staff} today={day.today} showCustomer />
+        </div>
+      </details>
+    ) : null
+
   return (
     <div className="space-y-6">
       <div>
@@ -29,7 +44,7 @@ export default function MyDayContent({ day, userId, canManage }: { day: MyDay; u
       {nothing ? <p className="rounded-xl border border-border bg-card p-5 text-sm text-muted">{m.allClear}</p> : null}
       {section(m.overdue, b.overdue, 'danger')}
       {section(m.today, b.today)}
-      {section(m.comingUp, b.comingUp)}
+      {comingUp}
       {section(m.unassigned, b.unassigned)}
     </div>
   )

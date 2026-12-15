@@ -9,6 +9,9 @@ import { bulkReassignAction } from '../actions'
 
 const input =
   'w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/10'
+/** The select's value for "Nobody (leave unassigned)". '' = nothing chosen yet. A staff id is a uuid. */
+const NOBODY = 'nobody'
+
 const small = 'rounded-md border border-border bg-card px-2.5 py-1.5 text-xs text-foreground hover:bg-background disabled:opacity-50'
 
 export default function TeamContent({ team, userId }: { team: Team; userId: string }) {
@@ -20,14 +23,17 @@ export default function TeamContent({ team, userId }: { team: Team; userId: stri
   const [pending, start] = useTransition()
   /** Whose everything is being reassigned (their id and name), or null. */
   const [from, setFrom] = useState<{ id: string; name: string } | null>(null)
+  /** What that person holds, as the page shows it now: what "Reassign" will move. */
+  const held = from ? team.lines.find((l) => l.id === from.id) ?? team.left.find((l) => l.id === from.id) ?? null : null
+  /** '' = not chosen yet, NOBODY, or a person's id. */
   const [to, setTo] = useState('')
   const [reason, setReason] = useState('')
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
 
   const reassign = () => {
-    if (!from) return
+    if (!from || to === '') return
     start(async () => {
-      const r = await bulkReassignAction({ fromUserId: from.id, toUserId: to === '' ? null : to, reason })
+      const r = await bulkReassignAction({ fromUserId: from.id, toUserId: to === NOBODY ? null : to, reason })
       if (r.ok) {
         setMessage({ ok: true, text: m.moved.replace('{n}', String(r.moved)) })
         setFrom(null)
@@ -116,12 +122,18 @@ export default function TeamContent({ team, userId }: { team: Team; userId: stri
 
       {from ? (
         <section className="rounded-xl border border-gold/40 bg-gold/5 p-4">
-          <h2 className="mb-3 text-sm font-semibold text-navy">{m.reassignTitle.replace('{name}', from.name)}</h2>
+          <h2 className="text-sm font-semibold text-navy">{m.reassignTitle.replace('{name}', from.name)}</h2>
+          <p className="mb-3 mt-1 font-mono text-xs text-text-secondary">
+            {m.customers}: {held?.customers ?? 0} · {m.open}: {held?.open ?? 0}
+          </p>
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="text-xs font-semibold text-text-secondary">
               {m.reassignTo}
               <select className={`${input} mt-1`} value={to} onChange={(e) => setTo(e.target.value)}>
-                <option value="">{m.toNobody}</option>
+                <option value="" disabled>
+                  {m.choose}
+                </option>
+                <option value={NOBODY}>{m.toNobody}</option>
                 {team.staff
                   .filter((s) => s.id !== from.id)
                   .map((s) => (
@@ -140,7 +152,7 @@ export default function TeamContent({ team, userId }: { team: Team; userId: stri
             <button
               type="button"
               className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg disabled:opacity-50"
-              disabled={pending}
+              disabled={pending || to === ''}
               onClick={reassign}
             >
               {pending ? m.working : m.confirmReassign}
@@ -156,6 +168,11 @@ export default function TeamContent({ team, userId }: { team: Team; userId: stri
         <h2 className="text-sm font-semibold text-navy">
           {m.unassigned} <span className="font-mono text-xs text-muted">{team.unassignedCount}</span>
         </h2>
+        {team.unassigned.length < team.unassignedCount ? (
+          <p className="text-xs text-muted">
+            {m.showingFirst.replace('{n}', String(team.unassigned.length)).replace('{total}', String(team.unassignedCount))}
+          </p>
+        ) : null}
         <FollowupList rows={team.unassigned} userId={userId} canManage staff={team.staff} today={team.today} showCustomer empty={c.followups.empty} />
       </section>
     </div>

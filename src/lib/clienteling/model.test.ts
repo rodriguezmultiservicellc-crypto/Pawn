@@ -3,6 +3,7 @@ import {
   autoAssignVerdict,
   cleanDate,
   cleanPreferences,
+  clientelingStaffIds,
   dateText,
   mayChangeSalesperson,
   salespersonHow,
@@ -23,6 +24,43 @@ describe('autoAssignVerdict', () => {
     expect(autoAssignVerdict({ ...ok, imported: true })).toEqual({ assign: false, why: 'imported' })
     expect(autoAssignVerdict({ ...ok, hasSalesperson: true })).toEqual({ assign: false, why: 'has_salesperson' })
     expect(autoAssignVerdict({ ...ok, canUse: false })).toEqual({ assign: false, why: 'no_permission' })
+  })
+})
+
+describe('clientelingStaffIds: the mirror of the database\'s clienteling_is_staff()', () => {
+  const row = (user_id: string | null, role: string, quick_intake_only = false) => ({ user_id, role, quick_intake_only })
+  const canUse = (id: string) => ['owner', 'clerk', 'locked', 'both'].includes(id)
+
+  it('this store: active staff who hold the key — never a client or a phone locked to quick intake', () => {
+    const ids = clientelingStaffIds({
+      store: [row('owner', 'owner'), row('clerk', 'pawn_clerk'), row('tech', 'repair_tech'), row('locked', 'pawn_clerk', true), row('portal', 'client'), row(null, 'manager')],
+      hq: [],
+      canUse,
+    })
+    expect(ids).toEqual(['owner', 'clerk'])
+  })
+
+  it('adds the chain admins of the HQ, who hold every key without a row at the store', () => {
+    const ids = clientelingStaffIds({
+      store: [row('clerk', 'pawn_clerk')],
+      hq: [row('chain', 'chain_admin'), row('hq-manager', 'manager'), row('hq-locked', 'chain_admin', true)],
+      canUse,
+    })
+    expect(ids).toEqual(['clerk', 'chain'])
+  })
+
+  it('a person with both rows is listed once', () => {
+    const ids = clientelingStaffIds({ store: [row('both', 'manager')], hq: [row('both', 'chain_admin')], canUse })
+    expect(ids).toEqual(['both'])
+  })
+
+  it('a chain admin with their own row at the store is judged by that row', () => {
+    const hq = (id: string) => [row(id, 'chain_admin')]
+    expect(clientelingStaffIds({ store: [row('tech', 'repair_tech')], hq: hq('tech'), canUse })).toEqual([])
+    expect(clientelingStaffIds({ store: [row('locked', 'pawn_clerk', true)], hq: hq('locked'), canUse })).toEqual([])
+    expect(clientelingStaffIds({ store: [row('portal', 'client')], hq: hq('portal'), canUse })).toEqual([])
+    // No active row at the store (the lists hold active rows only): the HQ row counts.
+    expect(clientelingStaffIds({ store: [], hq: hq('tech'), canUse })).toEqual(['tech'])
   })
 })
 

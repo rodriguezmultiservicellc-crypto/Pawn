@@ -59,6 +59,42 @@ export function autoAssignVerdict(f: AutoAssignFacts): AutoAssignVerdict {
   return { assign: true }
 }
 
+// ── Who can hold a customer or a follow-up ──────────────────────────────────
+
+export type MemberRow = { user_id: string | null; role: string; quick_intake_only: boolean }
+
+/**
+ * The people who can hold a customer or a follow-up at a store: the app's
+ * mirror of the database's clienteling_is_staff() (patches/0241) — change
+ * one, change the other. An ACTIVE membership that is not a client and not a
+ * phone locked to quick intake, at this store, or as chain_admin at the
+ * store's HQ.
+ *
+ * On top of the database's rule the app asks for 'clienteling.use'. A person
+ * with an active row at this store is judged by THAT row (as
+ * resolveTenantAccess does: their own membership comes first), so an HQ chain
+ * admin who is also, say, a repair technician here without the key is left
+ * out. An HQ chain admin with no active row here holds every key.
+ */
+export function clientelingStaffIds(a: {
+  /** This store's ACTIVE user_tenants rows. */
+  store: ReadonlyArray<MemberRow>
+  /** The ACTIVE user_tenants rows at the store's HQ (none for a store with no HQ). */
+  hq: ReadonlyArray<MemberRow>
+  /** Holds 'clienteling.use' through their own row at this store. */
+  canUse: (userId: string) => boolean
+}): string[] {
+  const here = new Set(a.store.map((m) => m.user_id).filter((id): id is string => !!id))
+  const out = new Set<string>()
+  for (const m of a.store) {
+    if (m.user_id && m.role !== 'client' && !m.quick_intake_only && a.canUse(m.user_id)) out.add(m.user_id)
+  }
+  for (const m of a.hq) {
+    if (m.user_id && m.role === 'chain_admin' && !m.quick_intake_only && !here.has(m.user_id)) out.add(m.user_id)
+  }
+  return [...out]
+}
+
 // ── Changing the salesperson by hand ────────────────────────────────────────
 
 /**

@@ -52,6 +52,7 @@ export async function CustomerCrmTab({
           userId={userId}
           canManage={can('clienteling.manage')}
           customerSalesperson={crm.salesperson?.id ?? null}
+          doNotContact={crm.preferences.no_followups}
           data={followups}
         />
       }

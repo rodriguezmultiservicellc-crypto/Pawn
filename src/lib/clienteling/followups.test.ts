@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addDays,
   cleanFollowup,
+  followupRefusal,
   isUnassigned,
   isYmd,
   mayActOnFollowup,
@@ -9,6 +10,7 @@ import {
   myDayBuckets,
   snoozeDate,
   teamSummary,
+  telHref,
 } from './followups'
 
 describe('dates', () => {
@@ -98,6 +100,60 @@ describe('who may act', () => {
     expect(mayAssignFollowupTo({ ...a, to: 'ana' })).toBe(true)
     expect(mayAssignFollowupTo({ ...a, to: 'luis' })).toBe(false)
     expect(mayAssignFollowupTo({ ...a, to: 'luis', canManage: true })).toBe(true)
+  })
+})
+
+describe('followupRefusal: what the server answers before it writes', () => {
+  const staff = new Set(['me', 'ana'])
+  const mine = { status: 'open', assignedTo: 'me', expectedAssignedTo: 'me', userId: 'me', canManage: false, activeStaff: staff }
+
+  it('lets the person act on what their page showed', () => {
+    expect(followupRefusal(mine)).toBeNull()
+    expect(followupRefusal({ ...mine, assignedTo: null, expectedAssignedTo: null })).toBeNull()
+    expect(followupRefusal({ ...mine, assignedTo: 'gone', expectedAssignedTo: 'gone' })).toBeNull()
+    expect(followupRefusal({ ...mine, assignedTo: 'ana', expectedAssignedTo: 'ana', canManage: true })).toBeNull()
+  })
+
+  it('a finished follow-up is closed, whoever asks', () => {
+    expect(followupRefusal({ ...mine, status: 'done' })).toBe('closed')
+    expect(followupRefusal({ ...mine, status: 'dismissed', assignedTo: 'ana', canManage: true })).toBe('closed')
+  })
+
+  it('changed hands since the page loaded: taken, before the permission is looked at', () => {
+    // The page showed nobody; Ana took it since.
+    expect(followupRefusal({ ...mine, assignedTo: 'ana', expectedAssignedTo: null })).toBe('taken')
+    // The page showed it as mine; it was given to nobody since (I could still act on it: refused anyway).
+    expect(followupRefusal({ ...mine, assignedTo: null, expectedAssignedTo: 'me' })).toBe('taken')
+    // A manager's stale page is refused too.
+    expect(followupRefusal({ ...mine, assignedTo: 'ana', expectedAssignedTo: 'me', canManage: true })).toBe('taken')
+  })
+
+  it('someone else\'s, as the page showed: not allowed', () => {
+    expect(followupRefusal({ ...mine, assignedTo: 'ana', expectedAssignedTo: 'ana' })).toBe('not_allowed')
+  })
+})
+
+describe('telHref', () => {
+  it('keeps the digits, and a leading +', () => {
+    expect(telHref('(813) 555-1212')).toBe('tel:8135551212')
+    expect(telHref('+1 813.555.1212')).toBe('tel:+18135551212')
+    expect(telHref('  +52 55 1234 5678 ')).toBe('tel:+525512345678')
+    expect(telHref('813+555')).toBe('tel:813555')
+  })
+
+  it('drops an extension: everything from the first letter on', () => {
+    expect(telHref('813-555-1212 x12')).toBe('tel:8135551212')
+    expect(telHref('813-555-1212 ext. 4')).toBe('tel:8135551212')
+    expect(telHref('+1 813 555 1212 Ext 99')).toBe('tel:+18135551212')
+    expect(telHref('8135551212 (casa)')).toBe('tel:8135551212')
+  })
+
+  it('null when no digits are left', () => {
+    expect(telHref('')).toBeNull()
+    expect(telHref('   ')).toBeNull()
+    expect(telHref('+')).toBeNull()
+    expect(telHref('call 813-555-1212')).toBeNull()
+    expect(telHref('ext 12')).toBeNull()
   })
 })
 

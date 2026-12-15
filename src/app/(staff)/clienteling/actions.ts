@@ -11,7 +11,7 @@ import { clientelingOn, loadStaffOptions } from '@/lib/clienteling/server'
 import { shopToday } from '@/lib/clienteling/followups-server'
 import {
   cleanFollowup,
-  mayActOnFollowup,
+  followupRefusal,
   mayAssignFollowupTo,
   snoozeDate,
   type FollowupError,
@@ -21,8 +21,16 @@ import {
  * Follow-ups of the Sales CRM (patches/0243; CLAUDE.md rule 68). Every
  * action: 'clienteling.use' first, then the store's switch, then the record
  * is in this store, then the write (service role: the table has no policy).
- * A write on a follow-up is a CONDITIONAL update (still open, still whose the
- * page showed), so two people acting at once never overwrite each other.
+ *
+ * Done, not needed, snooze and assign each take `expectedAssignedTo`: who had
+ * the follow-up on the page the person pressed the button on. The action
+ * reads the row and refuses — 'closed' when it is finished, 'taken' when it
+ * is no longer that person's, and only then 'not_allowed' — before it writes.
+ * The write is a CONDITIONAL update (still open, still assigned to whom the
+ * action just read, which is whom the page showed); one that lands on no row
+ * answers 'closed' or 'taken' too. So two people acting at once never
+ * overwrite each other, and a stale page never acts on a follow-up that
+ * changed hands.
  */
 
 export type FollowupActionError =
@@ -62,9 +70,17 @@ function refresh(customerId: string) {
   revalidatePath(`/customers/${customerId}`)
 }
 
-/** An OPEN follow-up of this store the person may act on, or why not. */
-async function actable(s: { tenantId: string; userId: string; canManage: boolean; admin: ReturnType<typeof createAdminClient> }, followupId: string) {
+/**
+ * An OPEN follow-up of this store, still whose the page showed
+ * (`expectedAssignedTo`), that the person may act on — or why not.
+ */
+async function actable(
+  s: { tenantId: string; userId: string; canManage: boolean; admin: ReturnType<typeof createAdminClient> },
+  followupId: string,
+  expectedAssignedTo: string | null,
+) {
   if (!uuid(followupId)) return { ok: false as const, error: 'not_found' as const }
+  if (expectedAssignedTo !== null && !uuid(expectedAssignedTo)) return { ok: false as const, error: 'failed' as const }
   const { data: f, error } = await s.admin
     .from('customer_followups')
     .select('id, customer_id, assigned_to, status, due_on')
@@ -73,16 +89,21 @@ async function actable(s: { tenantId: string; userId: string; canManage: boolean
     .maybeSingle()
   if (error) return { ok: false as const, error: 'failed' as const }
   if (!f) return { ok: false as const, error: 'not_found' as const }
-  if (f.status !== 'open') return { ok: false as const, error: 'closed' as const }
   let activeStaff: Set<string>
   try {
     activeStaff = await staffIds(s.tenantId)
   } catch {
     return { ok: false as const, error: 'failed' as const }
   }
-  if (!mayActOnFollowup({ assignedTo: f.assigned_to, userId: s.userId, canManage: s.canManage, activeStaff })) {
-    return { ok: false as const, error: 'not_allowed' as const }
-  }
+  const refused = followupRefusal({
+    status: f.status,
+    assignedTo: f.assigned_to,
+    expectedAssignedTo,
+    userId: s.userId,
+    canManage: s.canManage,
+    activeStaff,
+  })
+  if (refused) return { ok: false as const, error: refused }
   return { ok: true as const, f, activeStaff }
 }
 
@@ -168,6 +189,8 @@ export async function addFollowupAction(input: {
 /** Done, or not needed. Either way it leaves every list. */
 export async function closeFollowupAction(input: {
   followupId: string
+  /** Who had it on the page (null = nobody). */
+  expectedAssignedTo: string | null
   status: 'done' | 'dismissed'
   outcome: string
 }): Promise<Result> {
@@ -176,7 +199,7 @@ export async function closeFollowupAction(input: {
   if (input.status !== 'done' && input.status !== 'dismissed') return { ok: false, error: 'failed' }
   const outcome = String(input.outcome ?? '').trim()
   if (outcome.length > 300) return { ok: false, error: 'outcome_too_long' }
-  const a = await actable(s, input.followupId)
+  const a = await actable(s, input.followupId, input.expectedAssignedTo)
   if (!a.ok) return a
 
   let q = s.admin
@@ -205,10 +228,15 @@ export async function closeFollowupAction(input: {
 }
 
 /** `to` = 'tomorrow' | 'three_days' | 'next_week' | a YYYY-MM-DD day after the shop's today. */
-export async function snoozeFollowupAction(input: { followupId: string; to: string }): Promise<Result> {
+export async function snoozeFollowupAction(input: {
+  followupId: string
+  /** Who had it on the page (null = nobody). */
+  expectedAssignedTo: string | null
+  to: string
+}): Promise<Result> {
   const s = await scope()
   if (!s.ok) return s
-  const a = await actable(s, input.followupId)
+  const a = await actable(s, input.followupId, input.expectedAssignedTo)
   if (!a.ok) return a
   let today: string
   try {
@@ -249,12 +277,17 @@ export async function snoozeFollowupAction(input: { followupId: string; to: stri
  * only that it is unassigned; giving it to someone else needs
  * 'clienteling.manage'. The update matches the assignee the page showed.
  */
-export async function assignFollowupAction(input: { followupId: string; toUserId: string | null }): Promise<Result> {
+export async function assignFollowupAction(input: {
+  followupId: string
+  /** Who had it on the page (null = nobody). */
+  expectedAssignedTo: string | null
+  toUserId: string | null
+}): Promise<Result> {
   const s = await scope()
   if (!s.ok) return s
   const to = input.toUserId
   if (to !== null && !uuid(to)) return { ok: false, error: 'not_staff' }
-  const a = await actable(s, input.followupId)
+  const a = await actable(s, input.followupId, input.expectedAssignedTo)
   if (!a.ok) return a
   if (to !== s.userId && !s.canManage) return { ok: false, error: 'not_allowed' }
   if (to !== null && to !== s.userId && !a.activeStaff.has(to)) return { ok: false, error: 'not_staff' }
@@ -312,6 +345,8 @@ export async function bulkReassignAction(input: {
   }
 
   let moved = 0
+  let stopped: FollowupActionError | null = null
+  // 60 rounds of 500 customers a press: a larger book is finished by pressing again.
   for (let round = 0; round < 60; round++) {
     const { data, error } = await s.admin.rpc('customer_salesperson_bulk', {
       p_tenant: s.tenantId,
@@ -322,25 +357,38 @@ export async function bulkReassignAction(input: {
       p_limit: 500,
     })
     if (error) {
-      if (error.message.includes('salesperson_not_staff')) return { ok: false, error: 'not_staff' }
-      if (error.message.includes('clienteling_off')) return { ok: false, error: 'off' }
-      console.error('[clienteling] bulk reassign', error.message)
-      return { ok: false, error: 'failed' }
+      if (error.message.includes('salesperson_not_staff')) stopped = 'not_staff'
+      else if (error.message.includes('clienteling_off')) stopped = 'off'
+      else {
+        console.error('[clienteling] bulk reassign', error.message)
+        stopped = 'failed'
+      }
+      break
     }
     const n = Number(data ?? 0)
     moved += n
     if (n === 0) break
   }
+  // Nothing moved before it failed: nothing to record.
+  if (stopped && moved === 0) return { ok: false, error: stopped }
+  // A round that failed after others worked: what DID move is still recorded.
   await logAudit({
     tenantId: s.tenantId,
     userId: s.userId,
     action: 'update',
     tableName: 'customers',
     recordId: input.fromUserId,
-    changes: { bulk_reassign_from: input.fromUserId, bulk_reassign_to: to, customers_moved: moved, reason: reason || null },
+    changes: {
+      bulk_reassign_from: input.fromUserId,
+      bulk_reassign_to: to,
+      customers_moved: moved,
+      reason: reason || null,
+      ...(stopped ? { stopped_early: stopped } : {}),
+    },
   })
   revalidatePath('/clienteling')
   revalidatePath('/clienteling/team')
   revalidatePath('/dashboard')
+  if (stopped) return { ok: false, error: stopped }
   return { ok: true, moved }
 }

@@ -1,7 +1,7 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { shopMemberPermissions } from '@/lib/permissions/server'
-import type { CleanPreferences, DateKind, SalespersonHow } from './model'
+import { clientelingStaffIds, type CleanPreferences, type DateKind, type MemberRow, type SalespersonHow } from './model'
 
 /**
  * The Sales CRM's server side (patches/0241). Its tables have RLS on and NO
@@ -36,24 +36,38 @@ export async function namesOf(ids: ReadonlyArray<string>): Promise<Map<string, s
 }
 
 /**
- * The people a customer can be handed to: this store's active staff who can
- * use the Sales CRM themselves ('clienteling.use') — never a phone locked to
- * quick intake.
+ * The people a customer or a follow-up can be given to: this store's active
+ * staff who can use the Sales CRM themselves ('clienteling.use') — never a
+ * phone locked to quick intake — and the active chain admins of the store's
+ * HQ. The rule is `clientelingStaffIds` (./model), the mirror of the
+ * database's clienteling_is_staff(): change one, change the other.
+ * A failed read throws.
  */
 export async function loadStaffOptions(tenantId: string): Promise<StaffOption[]> {
-  const [{ data, error }, permissions] = await Promise.all([
-    createAdminClient()
-      .from('user_tenants')
-      .select('user_id, role, quick_intake_only')
-      .eq('tenant_id', tenantId)
-      .eq('is_active', true),
+  const admin = createAdminClient()
+  const [store, tenant, permissions] = await Promise.all([
+    admin.from('user_tenants').select('user_id, role, quick_intake_only').eq('tenant_id', tenantId).eq('is_active', true),
+    admin.from('tenants').select('parent_tenant_id').eq('id', tenantId).maybeSingle(),
     shopMemberPermissions(tenantId),
   ])
-  if (error) throw new Error(`clienteling staff: not read (${error.message})`)
-  const ids = (data ?? [])
-    .filter((m) => m.user_id && m.role !== 'client' && !m.quick_intake_only)
-    .map((m) => m.user_id as string)
-    .filter((id) => permissions.get(id)?.has('clienteling.use') === true)
+  if (store.error) throw new Error(`clienteling staff: not read (${store.error.message})`)
+  if (tenant.error) throw new Error(`clienteling staff: the store was not read (${tenant.error.message})`)
+  let hq: MemberRow[] = []
+  if (tenant.data?.parent_tenant_id) {
+    const r = await admin
+      .from('user_tenants')
+      .select('user_id, role, quick_intake_only')
+      .eq('tenant_id', tenant.data.parent_tenant_id)
+      .eq('role', 'chain_admin')
+      .eq('is_active', true)
+    if (r.error) throw new Error(`clienteling staff: the chain admins were not read (${r.error.message})`)
+    hq = r.data ?? []
+  }
+  const ids = clientelingStaffIds({
+    store: store.data ?? [],
+    hq,
+    canUse: (id) => permissions.get(id)?.has('clienteling.use') === true,
+  })
   const names = await namesOf(ids)
   return ids
     .map((id) => ({ id, name: names.get(id) ?? '—' }))

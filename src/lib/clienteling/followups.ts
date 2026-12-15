@@ -16,6 +16,13 @@ export type FollowupStatus = (typeof FOLLOWUP_STATUSES)[number]
 /** My day looks this many days ahead. */
 export const COMING_UP_DAYS = 7
 
+/**
+ * The outcome the database writes (in English) on a deleted customer's open
+ * follow-ups: trigger clienteling_customer_deleted, patches/0243. The screen
+ * shows its own words for it. Change one, change the other.
+ */
+export const OUTCOME_CUSTOMER_DELETED = 'customer deleted'
+
 // ── Dates ───────────────────────────────────────────────────────────────────
 
 const YMD = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -118,6 +125,42 @@ export function mayAssignFollowupTo(a: {
   canManage: boolean
 }): boolean {
   return a.canManage || a.to === null || a.to === a.userId || (a.customerSalesperson !== null && a.to === a.customerSalesperson)
+}
+
+/**
+ * Why a person may NOT act on a follow-up, or null when they may. In this
+ * order: it is finished ('closed'); it is no longer whose the person's page
+ * showed ('taken' — a stale page never acts on a follow-up that changed
+ * hands, a manager's page included); it is someone else's ('not_allowed').
+ */
+export function followupRefusal(a: {
+  status: string
+  assignedTo: string | null
+  /** Who had it on the page the person pressed the button on. */
+  expectedAssignedTo: string | null
+  userId: string
+  canManage: boolean
+  activeStaff: ReadonlySet<string>
+}): 'closed' | 'taken' | 'not_allowed' | null {
+  if (a.status !== 'open') return 'closed'
+  if (a.assignedTo !== a.expectedAssignedTo) return 'taken'
+  return mayActOnFollowup(a) ? null : 'not_allowed'
+}
+
+// ── The Call link ───────────────────────────────────────────────────────────
+
+/**
+ * The `tel:` link of a phone as it was typed, or null when it has no digits.
+ * An extension is dropped — everything from the first letter on
+ * ("813-555-1212 x12", "… ext. 4") — so it is never dialed as part of the
+ * number. A leading + is kept.
+ */
+export function telHref(phone: string): string | null {
+  const letter = phone.search(/[a-zÀ-ɏ]/i)
+  const main = (letter === -1 ? phone : phone.slice(0, letter)).trim()
+  const digits = main.replace(/\D/g, '')
+  if (digits === '') return null
+  return `tel:${main.startsWith('+') ? '+' : ''}${digits}`
 }
 
 // ── My day ──────────────────────────────────────────────────────────────────

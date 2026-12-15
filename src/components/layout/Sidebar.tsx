@@ -335,12 +335,13 @@ export function Sidebar({
   const defs: ItemDef[] = [
     { href: '/dashboard', label: t.nav.dashboard, icon: House },
     { href: '/customers', label: t.nav.customers, icon: Users },
-    // Sales CRM (patches/0241, 0243): My day for everyone who uses it, the team
-    // page for managers. The heading shows with either link (a role may hold
-    // one key without the other); with none left it goes too.
-    { href: '#clienteling', label: t.nav.salesCrm, icon: Handshake, visible: modules.has_clienteling === true && (can('clienteling.use') || can('clienteling.manage')), heading: true },
+    // Sales CRM (patches/0241, 0243): the heading and My day for everyone who
+    // uses it ('clienteling.use'); the team page needs 'clienteling.manage' ON
+    // TOP of it, as the page itself does. Without 'clienteling.use' the whole
+    // group is gone.
+    { href: '#clienteling', label: t.nav.salesCrm, icon: Handshake, visible: modules.has_clienteling === true && can('clienteling.use'), heading: true },
     { href: '/clienteling', label: t.nav.myDay, icon: SunHorizon, visible: modules.has_clienteling === true && can('clienteling.use') },
-    { href: '/clienteling/team', label: t.nav.crmTeam, icon: UsersThree, visible: modules.has_clienteling === true && can('clienteling.manage') },
+    { href: '/clienteling/team', label: t.nav.crmTeam, icon: UsersThree, visible: modules.has_clienteling === true && can('clienteling.use') && can('clienteling.manage') },
     // Inventory — a heading that opens / closes its group, not a link (Eddy,
     // 2026-12-04); "View inventory" under it is the link to the list. Its
     // key stays '/inventory' so saved menus and unticked links still match.

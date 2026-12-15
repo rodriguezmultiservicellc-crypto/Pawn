@@ -5,10 +5,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { CalendarCheck, Clock, HandGrabbing, Phone, X } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
-import { SNOOZE_CHOICES, isUnassigned, mayActOnFollowup } from '@/lib/clienteling/followups'
+import { SNOOZE_CHOICES, addDays, isUnassigned, mayActOnFollowup, telHref } from '@/lib/clienteling/followups'
 import type { FollowupView } from '@/lib/clienteling/followups-server'
 import type { StaffOption } from '@/lib/clienteling/server'
 import { assignFollowupAction, closeFollowupAction, snoozeFollowupAction } from '@/app/(staff)/clienteling/actions'
+
+type Box = 'done' | 'dismissed' | 'snooze' | 'give'
 
 const btn = 'inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs text-foreground hover:bg-background disabled:opacity-50'
 const input =
@@ -57,7 +59,7 @@ export function FollowupList({
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
   /** Which row has its "what happened" / snooze / give box open. */
-  const [open, setOpen] = useState<{ id: string; box: 'done' | 'dismissed' | 'snooze' | 'give' } | null>(null)
+  const [open, setOpen] = useState<{ id: string; box: Box } | null>(null)
   const [outcome, setOutcome] = useState('')
   const [day, setDay] = useState('')
   const [to, setTo] = useState('')
@@ -74,11 +76,23 @@ export function FollowupList({
         setTo('')
         router.refresh()
       } else {
-        setError(errors[r.error] ?? errors.failed)
+        // On a follow-up 'not_allowed' means it is someone else's (c.errors' own
+        // text for it is about a customer's salesperson).
+        setError(r.error === 'not_allowed' ? f.notYours : errors[r.error] ?? errors.failed)
       }
     })
-  const toggle = (id: string, box: 'done' | 'dismissed' | 'snooze' | 'give') =>
-    setOpen(open && open.id === id && open.box === box ? null : { id, box })
+  /**
+   * Opens a row's box (or closes the one that is open). What was typed in
+   * another row or box never carries over; "Give to" starts on the person who
+   * has the follow-up now, on Nobody when nobody on the staff list has it.
+   */
+  const toggle = (r: FollowupView, box: Box) => {
+    const closing = open !== null && open.id === r.id && open.box === box
+    setOpen(closing ? null : { id: r.id, box })
+    setOutcome('')
+    setDay('')
+    setTo(!closing && box === 'give' && r.assigned_to !== null && activeStaff.has(r.assigned_to) ? r.assigned_to : '')
+  }
 
   if (rows.length === 0) return empty ? <p className="text-sm text-muted">{empty}</p> : null
 
@@ -95,6 +109,9 @@ export function FollowupList({
           const nobody = isUnassigned(r.assigned_to, activeStaff)
           const mayAct = mayActOnFollowup({ assignedTo: r.assigned_to, userId, canManage, activeStaff })
           const box = open && open.id === r.id ? open.box : null
+          const tel = r.customer_phone ? telHref(r.customer_phone) : null
+          // What this page shows: the server refuses when it changed hands since.
+          const expectedAssignedTo = r.assigned_to
           return (
             <li key={r.id} className="p-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -123,32 +140,32 @@ export function FollowupList({
                 </div>
                 {mayAct ? (
                   <div className="flex flex-wrap gap-1.5">
-                    {r.customer_phone ? (
-                      <a href={`tel:${r.customer_phone.replace(/[^\d+]/g, '')}`} className={btn}>
+                    {tel ? (
+                      <a href={tel} className={btn}>
                         <Phone size={12} weight="bold" />
                         {f.callNow}
                       </a>
                     ) : null}
                     {nobody && r.assigned_to !== userId ? (
-                      <button type="button" className={btn} disabled={pending} onClick={() => run(() => assignFollowupAction({ followupId: r.id, toUserId: userId }))}>
+                      <button type="button" className={btn} disabled={pending} onClick={() => run(() => assignFollowupAction({ followupId: r.id, expectedAssignedTo, toUserId: userId }))}>
                         <HandGrabbing size={12} weight="bold" />
                         {f.take}
                       </button>
                     ) : null}
-                    <button type="button" className={btn} disabled={pending} onClick={() => toggle(r.id, 'done')}>
+                    <button type="button" className={btn} disabled={pending} onClick={() => toggle(r, 'done')}>
                       <CalendarCheck size={12} weight="bold" />
                       {f.done}
                     </button>
-                    <button type="button" className={btn} disabled={pending} onClick={() => toggle(r.id, 'snooze')}>
+                    <button type="button" className={btn} disabled={pending} onClick={() => toggle(r, 'snooze')}>
                       <Clock size={12} weight="bold" />
                       {f.snooze}
                     </button>
-                    <button type="button" className={btn} disabled={pending} onClick={() => toggle(r.id, 'dismissed')}>
+                    <button type="button" className={btn} disabled={pending} onClick={() => toggle(r, 'dismissed')}>
                       <X size={12} weight="bold" />
                       {f.dismiss}
                     </button>
                     {canManage ? (
-                      <button type="button" className={btn} disabled={pending} onClick={() => toggle(r.id, 'give')}>
+                      <button type="button" className={btn} disabled={pending} onClick={() => toggle(r, 'give')}>
                         {f.assign}
                       </button>
                     ) : null}
@@ -172,7 +189,7 @@ export function FollowupList({
                     type="button"
                     className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg disabled:opacity-50"
                     disabled={pending}
-                    onClick={() => run(() => closeFollowupAction({ followupId: r.id, status: box, outcome }))}
+                    onClick={() => run(() => closeFollowupAction({ followupId: r.id, expectedAssignedTo, status: box, outcome }))}
                   >
                     {pending ? f.saving : f.confirm}
                   </button>
@@ -182,15 +199,15 @@ export function FollowupList({
               {box === 'snooze' ? (
                 <div className="mt-2 flex flex-wrap items-end gap-2">
                   {SNOOZE_CHOICES.map((choice) => (
-                    <button key={choice} type="button" className={btn} disabled={pending} onClick={() => run(() => snoozeFollowupAction({ followupId: r.id, to: choice }))}>
+                    <button key={choice} type="button" className={btn} disabled={pending} onClick={() => run(() => snoozeFollowupAction({ followupId: r.id, expectedAssignedTo, to: choice }))}>
                       {f.snoozeTo[choice]}
                     </button>
                   ))}
                   <label className="text-xs font-semibold text-text-secondary">
                     {f.snoozeDate}
-                    <input type="date" className={`${input} mt-1`} value={day} min={today} onChange={(e) => setDay(e.target.value)} />
+                    <input type="date" className={`${input} mt-1`} value={day} min={addDays(today, 1)} onChange={(e) => setDay(e.target.value)} />
                   </label>
-                  <button type="button" className={btn} disabled={pending || day === ''} onClick={() => run(() => snoozeFollowupAction({ followupId: r.id, to: day }))}>
+                  <button type="button" className={btn} disabled={pending || day === ''} onClick={() => run(() => snoozeFollowupAction({ followupId: r.id, expectedAssignedTo, to: day }))}>
                     {f.confirm}
                   </button>
                 </div>
@@ -209,7 +226,7 @@ export function FollowupList({
                       ))}
                     </select>
                   </label>
-                  <button type="button" className={btn} disabled={pending} onClick={() => run(() => assignFollowupAction({ followupId: r.id, toUserId: to === '' ? null : to }))}>
+                  <button type="button" className={btn} disabled={pending} onClick={() => run(() => assignFollowupAction({ followupId: r.id, expectedAssignedTo, toUserId: to === '' ? null : to }))}>
                     {f.confirm}
                   </button>
                 </div>
