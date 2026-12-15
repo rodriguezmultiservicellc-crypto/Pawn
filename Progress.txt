@@ -68,6 +68,31 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
+  SESSION 110, NIGHT (2026-12-15), items 990-993:
+    990. [BUG] REGISTER CARD $215 UNDER STRIPE (Eddy's screenshots): a
+      voided sale gave back ALL its card payments, the DECLINED try too
+      (S-000129 $215 declined -> voided -> rung again as S-000130). Fix
+      f062db5: paymentTookMoney() in src/lib/pos/drawer-cash.ts is the ONE
+      rule for money in AND a void's money out. PUSHED. Earlier days
+      affected (stored closes NOT rewritten - Eddy to decide): 12/4 $27.50,
+      12/5 $290.25, 12/7 $1.08, 12/8 $26.88, 12/9 $21.50, 12/11 $806.25.
+    991. SALES CRM PHASE 6 (AUTOMATIC FOLLOW-UPS) BUILT, REVIEWED, PUSHED.
+      Patches 0251 (clienteling_rules, rule_vars, the one writer
+      clienteling_followups_auto_create, tenant_copy_setup copies rules +
+      snippets, won_layaway_id refuses a cancelled layaway) and 0252
+      (review fixes: one birthday per customer a year after a merge;
+      re-enabling a rule / the store switch starts from that day -
+      clienteling_rules.enabled_at, tenants.clienteling_on_since;
+      opportunity_stalled skipped when an open follow-up exists) APPLIED.
+      Cron /api/cron/clienteling-followups 11:30 UTC. FIRST REAL RUN is
+      the morning after the push: check cron_runs + what it created.
+    992. SALES CRM PROJECT DONE (phases 1-6). Left for later: duplicate
+      snippet titles in tenant_copy_setup; a per-store time budget in the
+      daily job (fine for one store); loadStaffOptions reads names the job
+      does not use.
+    993. NEXT: the STOREFRONT API, built by agents (plan being written:
+      docs/superpowers/plans/2026-12-16-storefront-api-v1.md). Then RFID.
+
   SESSION 110, LATER (2026-12-15 evening), items 985-989:
     985. SALES CRM MOVED TO ITS OWN PAGE (Eddy): /customers/<id>/sales-crm
       (d1ba65f), gold "Sales CRM" button on the customer page, old
