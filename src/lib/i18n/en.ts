@@ -11374,9 +11374,9 @@ export const en = {
       to: 'to {address}',
       blocks: {
         do_not_contact: 'This customer is marked "Do not contact for sales".',
-        no_contact: 'This customer asked for no contact at all (Preferences tab).',
-        no_marketing: 'This customer has not opted in to marketing. Ask them, then tick "Opted in to marketing" on the Preferences tab.',
-        no_text_consent: 'This customer has not said yes to texts. Ask them, then record the answer under "Text messages" on this page.',
+        no_contact: 'This customer asked for no contact at all (Preferences & notes tab).',
+        no_marketing: 'This customer has not opted in to marketing. Ask them, then tick "Opted in to marketing" on the Preferences & notes tab.',
+        no_text_consent: 'This customer has not said yes to texts. Ask them, then record the answer under "Agreed to texts" on this page.',
         no_phone: 'There is no phone number on file.',
         no_email: 'There is no email on file.',
       },
