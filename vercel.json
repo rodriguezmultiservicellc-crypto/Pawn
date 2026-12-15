@@ -88,6 +88,10 @@
     {
       "path": "/api/cron/health-check",
       "schedule": "30 9 * * *"
+    },
+    {
+      "path": "/api/cron/clienteling-followups",
+      "schedule": "30 11 * * *"
     }
   ]
 }
