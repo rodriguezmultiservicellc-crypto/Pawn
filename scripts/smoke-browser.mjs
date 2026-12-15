@@ -429,10 +429,25 @@ const ROUTES = [
     const tab = page.getByRole('tab', { name: T('Sales CRM') })
     if (!(await tab.count())) { console.log('   no Sales CRM tab: the store has it off'); return }
     await tab.first().click()
-    for (const title of ['Salesperson', 'Follow-ups', 'Important dates', 'What they like']) {
+    for (const title of ['Salesperson', 'Contact', 'Follow-ups', 'Important dates', 'What they like', 'Timeline']) {
       if (!(await page.getByRole('heading', { name: T(title) }).count())) fail(`section missing: ${title}`)
     }
     if (!(await page.getByRole('button', { name: T('Save preferences') }).count())) fail('no Save preferences button')
+    // Sales CRM phase 3 (patches/0245). Read-only: the log form is opened and
+    // cancelled; the message form is NOT opened here and Send is never pressed.
+    for (const name of ['Log a call or visit', 'Send text or email']) {
+      if (!(await page.getByRole('button', { name: T(name) }).count())) fail(`no button: ${name}`)
+    }
+    await page.getByRole('button', { name: T('Log a call or visit') }).click()
+    await page.getByText(T('How it went')).first().waitFor({ timeout: 10000 })
+    await page.getByRole('button', { name: TX('Cancel') }).first().click()
+    // The timeline loads once the tab is seen: wait for a line or "Nothing yet."
+    await page.getByRole('heading', { name: T('Timeline') }).scrollIntoViewIfNeeded()
+    await page.waitForFunction((src) => !new RegExp(src, 'i').test(document.body.innerText), T('Loading…').source, { timeout: 20000 })
+    const tabText = await page.locator('body').innerText()
+    if (T('The timeline could not be loaded.').test(tabText)) fail('the timeline did not load')
+    const gaps = tabText.match(/(?:Could not load|No se pudo cargar): [^\n]+/)
+    if (gaps) fail(`timeline gaps: ${gaps[0]}`)
     await page.screenshot({ path: resolve(OUT_DIR, 'customer-sales-crm.png'), fullPage: true })
   }],
   // Sales CRM phase 2 (patches/0243): My day and the team page. Read-only.
@@ -440,6 +455,8 @@ const ROUTES = [
   // the run reports as a redirect: expected there.
   ['sales crm my day', '/clienteling'],
   ['sales crm team', '/clienteling/team'],
+  // Sales CRM phase 3: Settings > Sales CRM (ready-made messages). Read-only.
+  ['sales crm settings', '/settings/clienteling'],
   ['customer alerts panel', ids.customer && `/customers/${ids.customer}`, async (page) => {
     await page.getByRole('heading', { name: T('Alerts') }).waitFor({ timeout: 15000 })
     await page.getByRole('button', { name: T('Add alert') }).click()
