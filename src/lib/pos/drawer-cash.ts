@@ -79,7 +79,13 @@ export type DrawerCashInput = {
   layawayRefunds: Array<{ amount: number | string }>
   /** Sales voided in the window, with ALL their payments and returns. */
   voidedSales: Array<{
-    sale_payments: Array<{ amount: number | string; payment_method: string; deleted_at: string | null }> | null
+    sale_payments: Array<{
+      amount: number | string
+      payment_method: string
+      deleted_at: string | null
+      card_present_status: string
+      card_entry: string | null
+    }> | null
     /** refunds = how each return went back (returns.refunds, patches/0211). */
     returns: Array<{ refunds: unknown; repaid?: unknown; deleted_at: string | null }> | null
   }>
@@ -103,12 +109,13 @@ export type DrawerCashInput = {
 export function summarizeDrawerCash(i: DrawerCashInput, tender: DrawerTender = 'cash'): DrawerCashLines {
   const sum = <T>(rows: ReadonlyArray<T>, f: (r: T) => number) => r4(rows.reduce((s, r) => s + f(r), 0))
 
-  // A voided sale gives back what it took in this tender, less what a
-  // return already gave back for it in the same tender (counted on its own
-  // line).
+  // A voided sale gives back what it TOOK in this tender — the same rule as
+  // money in (`paymentTookMoney`: a declined card try never came in, so it
+  // never goes out; S-000129, 2026-12-15) — less what a return already gave
+  // back for it in the same tender (counted on its own line).
   const voidedOut = sum(i.voidedSales, (s) => {
     const took = (s.sale_payments ?? [])
-      .filter((p) => p.payment_method === tender && p.deleted_at == null)
+      .filter((p) => p.payment_method === tender && p.deleted_at == null && paymentTookMoney(p))
       .reduce((a, p) => a + n(p.amount), 0)
     const returned = (s.returns ?? [])
       .filter((r) => r.deleted_at == null)
@@ -137,6 +144,16 @@ export function summarizeDrawerCash(i: DrawerCashInput, tender: DrawerTender = '
 
 /** A card tender that took money (a declined try is its own row). */
 export const CARD_TOOK_MONEY = new Set(['succeeded', 'not_used', 'refunded'])
+
+/**
+ * Did this sale payment put money in the drawer? Any tender but card: yes.
+ * Card: only when taken AT THE COUNTER (card_entry — never an online
+ * Checkout) and not a declined try. The ONE rule for money in (a payment)
+ * and money out (a voided sale giving its payments back).
+ */
+export function paymentTookMoney(p: { payment_method: string; card_present_status: string; card_entry: string | null }): boolean {
+  return p.payment_method !== 'card' || (p.card_entry != null && CARD_TOOK_MONEY.has(p.card_present_status))
+}
 
 const isTender = (m: string | null | undefined): m is DrawerTender =>
   (DRAWER_TENDERS as ReadonlyArray<string>).includes(m ?? '')
@@ -178,7 +195,7 @@ export function splitDrawerRows(raw: DrawerRawRows): Record<DrawerTender, Drawer
 
   for (const p of raw.salePayments) {
     if (!isTender(p.payment_method)) continue
-    if (p.payment_method === 'card' && (p.card_entry == null || !CARD_TOOK_MONEY.has(p.card_present_status))) continue
+    if (!paymentTookMoney(p)) continue
     out[p.payment_method].salePayments.push({ amount: p.amount })
   }
   // Each way a return went back counts on its own payment type (0211).
@@ -284,7 +301,7 @@ export async function loadDrawerTenders(args: {
     ),
     allRows<DrawerCashInput['voidedSales'][number]>('drawer_voided_sales', (a, b) =>
       supabase.from('sales')
-        .select('id, sale_payments(amount, payment_method, deleted_at), returns(refunds, repaid, deleted_at)')
+        .select('id, sale_payments(amount, payment_method, deleted_at, card_present_status, card_entry), returns(refunds, repaid, deleted_at)')
         .eq('tenant_id', tenantId).eq('status', 'voided').neq('channel', 'online').is('legacy_ref', null)
         .gte('voided_at', from).lt('voided_at', to).order('id').range(a, b),
     ),

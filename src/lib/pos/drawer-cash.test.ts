@@ -67,9 +67,9 @@ describe('summarizeDrawerCash', () => {
       voidedSales: [
         {
           sale_payments: [
-            { amount: 80, payment_method: 'cash', deleted_at: null },
-            { amount: 50, payment_method: 'card', deleted_at: null },
-            { amount: 20, payment_method: 'cash', deleted_at: '2026-11-24T10:00:00Z' },
+            { amount: 80, payment_method: 'cash', deleted_at: null, card_present_status: 'not_used', card_entry: null },
+            { amount: 50, payment_method: 'card', deleted_at: null, card_present_status: 'succeeded', card_entry: 'reader' },
+            { amount: 20, payment_method: 'cash', deleted_at: '2026-11-24T10:00:00Z', card_present_status: 'not_used', card_entry: null },
           ],
           returns: [{ refunds: [{ method: 'cash', amount: 30 }], deleted_at: null }],
         },
@@ -83,7 +83,7 @@ describe('summarizeDrawerCash', () => {
       ...none,
       voidedSales: [
         {
-          sale_payments: [{ amount: 100, payment_method: 'cash', deleted_at: null }],
+          sale_payments: [{ amount: 100, payment_method: 'cash', deleted_at: null, card_present_status: 'not_used', card_entry: null }],
           returns: [{ refunds: [{ method: 'card', amount: 40 }, { method: 'cash', amount: 10 }], deleted_at: null }],
         },
       ],

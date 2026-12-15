@@ -77,7 +77,7 @@ describe('summarizeDrawerTenders', () => {
       raw({
         voidedSales: [
           {
-            sale_payments: [{ amount: 60, payment_method: 'card', deleted_at: null }],
+            sale_payments: [{ amount: 60, payment_method: 'card', deleted_at: null, card_present_status: 'succeeded', card_entry: 'reader' }],
             returns: [],
           },
         ],
@@ -85,6 +85,24 @@ describe('summarizeDrawerTenders', () => {
     )
     expect(t.cash.posRefunds).toBe(0)
     expect(t.card.posRefunds).toBe(60)
+  })
+
+  it('a voided sale whose card was DECLINED gives nothing back (S-000129, 2026-12-15)', () => {
+    // The declined $215 try never came in (CARD_TOOK_MONEY), so voiding the
+    // sale must not take it out: the card line was $215 short of Stripe.
+    const t = summarizeDrawerTenders(
+      raw({
+        salePayments: [{ amount: 215, payment_method: 'card', card_present_status: 'failed', card_entry: 'reader' }],
+        voidedSales: [
+          {
+            sale_payments: [{ amount: 215, payment_method: 'card', deleted_at: null, card_present_status: 'failed', card_entry: 'reader' }],
+            returns: [],
+          },
+        ],
+      }),
+    )
+    expect(t.card.posSales).toBe(0)
+    expect(t.card.posRefunds).toBe(0)
   })
 })
 
