@@ -7,11 +7,13 @@
  * photo belongs to a piece in THIS shop's public catalog, then streams the
  * bytes. The bucket stays private: a photo of a piece that is sold, hidden
  * or unpublished answers 404, and storage itself is never exposed.
+ * ?w=400|800|1600 returns a JPEG that size (never larger than the original).
  */
 
 import { createClient } from '@/lib/supabase/server'
 import { fetchPublicTenant } from '@/lib/tenant-resolver'
 import { getSignedUrl, INVENTORY_PHOTOS_BUCKET } from '@/lib/supabase/storage'
+import { parsePhotoWidth } from '@/lib/storefront/photo-width'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -21,9 +23,11 @@ const notFound = () => new Response('not_found', { status: 404 })
 /** Storage that has not sent the photo by then: the request ends instead of hanging. */
 const TIMEOUT_MS = 15_000
 
-export async function GET(_req: Request, props: { params: Promise<{ slug: string; photoId: string }> }): Promise<Response> {
+export async function GET(req: Request, props: { params: Promise<{ slug: string; photoId: string }> }): Promise<Response> {
   const { slug, photoId } = await props.params
   if (!UUID.test(photoId)) return notFound()
+  // ?w=400|800|1600 (Storefront API): a smaller JPEG; any other value = the original.
+  const width = parsePhotoWidth(new URL(req.url).searchParams.get('w'))
   const tenant = await fetchPublicTenant(slug)
   if (!tenant?.public_catalog_enabled || !tenant.has_retail) return notFound()
 
@@ -56,6 +60,32 @@ export async function GET(_req: Request, props: { params: Promise<{ slug: string
     return new Response('upstream_unavailable', { status: 502 })
   }
   if (!upstream.ok || !upstream.body) return notFound()
+
+  if (width) {
+    try {
+      // The same dynamic import src/lib/branding/logo-server.ts uses for the logo.
+      const sharp = (await import('sharp')).default
+      const input = Buffer.from(await upstream.arrayBuffer())
+      const out = await sharp(input)
+        .rotate()
+        .resize({ width, height: width, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 82 })
+        .toBuffer()
+      return new Response(new Uint8Array(out), {
+        headers: {
+          'Content-Type': 'image/jpeg',
+          'Content-Length': String(out.length),
+          // The same caching as the original below.
+          'Cache-Control': 'public, max-age=3600, s-maxage=86400',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      })
+    } catch (err) {
+      // A passing failure, never cached as "gone".
+      console.error('[store.img] resize failed', err)
+      return new Response('resize_failed', { status: 502 })
+    }
+  }
 
   return new Response(upstream.body, {
     headers: {
