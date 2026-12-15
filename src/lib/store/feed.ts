@@ -10,6 +10,7 @@
 
 import { en } from '@/lib/i18n/en'
 import { categoryLabel } from '@/lib/inventory/labels'
+import { productPageUrl } from '@/lib/storefront/sites'
 import type { Database } from '@/types/database'
 
 type Category = Database['public']['Enums']['inventory_category']
@@ -39,6 +40,11 @@ export type FeedShop = {
   name: string
   /** storeBaseUrl(): custom domain or app URL + /s/<slug>. No trailing slash. */
   baseUrl: string
+  /**
+   * The shop's website with a product page (Storefront API, patches/0253):
+   * g:link goes there. Images stay on baseUrl (the site has no /img).
+   */
+  site?: { productTemplate: string } | null
   ship: { enabled: boolean; flatRate: number; freeOver: number | null }
 }
 
@@ -120,6 +126,16 @@ export function imageUrl(baseUrl: string, photoId: string): string {
   return `${baseUrl}/img/${encodeURIComponent(photoId)}`
 }
 
+/**
+ * The page a piece is listed at (Storefront API, contract decisions 3 and 4):
+ * the shop's website product page when the shop has a live site with one
+ * (`siteLinks()`), else Sol's own catalog page — exactly what it was before.
+ * The feed's g:link and the item page's canonical / og:url / JSON-LD url.
+ */
+export function productLink(baseUrl: string, sku: string, site: { productTemplate: string } | null): string {
+  return site ? productPageUrl(site.productTemplate, sku) : itemUrl(baseUrl, sku)
+}
+
 /** True when a piece can go in the feed (Google refuses an item without an image). */
 export function feedEligible(i: Pick<FeedItem, 'photoIds' | 'list_price'>): boolean {
   return i.photoIds.length > 0 && i.list_price > 0
@@ -145,7 +161,7 @@ export function buildFeedXml(shop: FeedShop, items: FeedItem[]): string {
       tag('g:id', i.sku),
       tag('g:title', feedTitle(i)),
       tag('g:description', feedDescription(i)),
-      tag('g:link', itemUrl(shop.baseUrl, i.sku)),
+      tag('g:link', productLink(shop.baseUrl, i.sku, shop.site ?? null)),
       tag('g:image_link', imageUrl(shop.baseUrl, primary)),
       ...extra.slice(0, EXTRA_IMAGES_MAX).map((p) => tag('g:additional_image_link', imageUrl(shop.baseUrl, p))),
       tag('g:availability', 'in_stock'),

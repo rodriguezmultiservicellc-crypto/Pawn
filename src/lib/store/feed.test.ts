@@ -5,6 +5,8 @@ import {
   feedTitle,
   googleCategory,
   googleCondition,
+  itemUrl,
+  productLink,
   shippingPrice,
   xmlEscape,
   type FeedItem,
@@ -94,5 +96,33 @@ describe('buildFeedXml', () => {
     const coin = xml.slice(xml.indexOf('<g:id>COIN-1</g:id>'))
     expect(coin).toContain('<g:price>0.00 USD</g:price></g:shipping>')
     expect(coin).not.toContain('google_product_category')
+  })
+})
+
+describe('product links (Storefront API, contract decisions 3 and 4)', () => {
+  const goldenShop: FeedShop = { name: 'Sol Pawn & Gold', baseUrl: 'https://shop.example.com', ship: { enabled: true, flatRate: 15, freeOver: 500 } }
+  const goldenItems: FeedItem[] = [
+    item({ sku: 'RNG 14K/0042', photoIds: ['p1', 'p2'] }),
+    item({ sku: 'COIN-1', description: 'Coin', category: 'coin', brand: 'Mint', model: 'Eagle', metal: 'gold', karat: '22K', weight_grams: 31.1, condition: 'new', list_price: 1200, photoIds: ['p3'] }),
+  ]
+  /** What buildFeedXml wrote for these items BEFORE websites existed (captured from the previous commit). */
+  const BEFORE_SITES = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:g=\"http://base.google.com/ns/1.0\">\n<channel>\n<title>Sol Pawn &amp; Gold</title>\n<link>https://shop.example.com</link>\n<description>Sol Pawn &amp; Gold</description>\n<item>\n<g:id>RNG 14K/0042</g:id>\n<g:title>14K yellow gold band</g:title>\n<g:description>14K yellow gold band. 14K yellow gold, 4.2 g.</g:description>\n<g:link>https://shop.example.com/catalog/RNG%2014K%2F0042</g:link>\n<g:image_link>https://shop.example.com/img/p1</g:image_link>\n<g:additional_image_link>https://shop.example.com/img/p2</g:additional_image_link>\n<g:availability>in_stock</g:availability>\n<g:price>389.50 USD</g:price>\n<g:condition>used</g:condition>\n<g:brand>Sol Pawn &amp; Gold</g:brand>\n<g:identifier_exists>no</g:identifier_exists>\n<g:google_product_category>200</g:google_product_category>\n<g:product_type>Ring</g:product_type>\n<g:shipping><g:country>US</g:country><g:price>15.00 USD</g:price></g:shipping>\n</item>\n<item>\n<g:id>COIN-1</g:id>\n<g:title>Mint Eagle Coin</g:title>\n<g:description>Coin. 22K gold, 31.1 g.</g:description>\n<g:link>https://shop.example.com/catalog/COIN-1</g:link>\n<g:image_link>https://shop.example.com/img/p3</g:image_link>\n<g:availability>in_stock</g:availability>\n<g:price>1200.00 USD</g:price>\n<g:condition>new</g:condition>\n<g:brand>Mint</g:brand>\n<g:identifier_exists>no</g:identifier_exists>\n<g:product_type>Coin</g:product_type>\n<g:shipping><g:country>US</g:country><g:price>0.00 USD</g:price></g:shipping>\n</item>\n</channel>\n</rss>\n"
+
+  it('a shop with no website gets byte-for-byte the feed it had before', () => {
+    expect(buildFeedXml(goldenShop, goldenItems)).toBe(BEFORE_SITES)
+    expect(buildFeedXml({ ...goldenShop, site: null }, goldenItems)).toBe(BEFORE_SITES)
+    expect(buildFeedXml({ ...goldenShop, site: undefined }, goldenItems)).toBe(BEFORE_SITES)
+  })
+  it("links to the site's product page when the shop has one; images and the rest stay on Sol", () => {
+    const xml = buildFeedXml({ ...goldenShop, site: { productTemplate: 'https://eddysjewelers.com/p/{sku}' } }, goldenItems)
+    expect(xml).toContain('<g:link>https://eddysjewelers.com/p/RNG%2014K%2F0042</g:link>')
+    expect(xml).toContain('<g:link>https://eddysjewelers.com/p/COIN-1</g:link>')
+    expect(xml).toContain('<g:image_link>https://shop.example.com/img/p1</g:image_link>')
+    // Nothing but the two g:link lines changed.
+    expect(xml.replaceAll('https://eddysjewelers.com/p/', 'https://shop.example.com/catalog/')).toBe(BEFORE_SITES)
+  })
+  it('productLink: the catalog page without a site, the site page with one', () => {
+    expect(productLink('https://shop.example.com', 'A B', null)).toBe(itemUrl('https://shop.example.com', 'A B'))
+    expect(productLink('https://shop.example.com', 'A B', { productTemplate: 'https://x.com/p/{sku}' })).toBe('https://x.com/p/A%20B')
   })
 })

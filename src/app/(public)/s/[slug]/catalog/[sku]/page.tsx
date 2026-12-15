@@ -9,7 +9,8 @@ import {
   storeBaseUrl,
   type PublicTenant,
 } from '@/lib/tenant-resolver'
-import { googleCondition, imageUrl, itemUrl } from '@/lib/store/feed'
+import { googleCondition, imageUrl, productLink } from '@/lib/store/feed'
+import { siteLinks } from '@/lib/storefront/links-server'
 import CatalogItemContent from './content'
 import SoldItemContent from './sold'
 
@@ -56,8 +57,9 @@ export default async function PublicCatalogItemPage({
     return <SoldItemContent tenant={tenant} item={sold} similar={similar} />
   }
 
-  const [store, base] = await Promise.all([fetchPublicStore(tenant.id), storeBaseUrl(slug)])
-  const url = itemUrl(base, item.sku)
+  const [store, base, site] = await Promise.all([fetchPublicStore(tenant.id), storeBaseUrl(slug), siteLinks(tenant.id)])
+  // The shop's own website, when it has one, is the page search engines should list (contract decision 4).
+  const url = productLink(base, item.sku, site)
   const photos = item.photos ?? []
 
   // Product structured data for search engines. Images use the stable
@@ -129,8 +131,8 @@ export async function generateMetadata({
       : item.metal && item.karat && item.weight_grams != null
       ? `${item.karat} ${item.metal} · ${item.weight_grams}g · ${priceStr}`
       : `${item.description} · ${priceStr}`
-  const base = await storeBaseUrl(slug)
-  const url = itemUrl(base, item.sku)
+  const [base, site] = await Promise.all([storeBaseUrl(slug), siteLinks(tenant.id)])
+  const url = productLink(base, item.sku, site)
   const first = item.photos?.[0]
   const image = first ? imageUrl(base, first.id) : null
 

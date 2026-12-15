@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { fetchPublicStore, fetchPublicTenant, type PublicTenant } from '@/lib/tenant-resolver'
 import { loadPublicReviews } from '@/lib/google-reviews/cache'
+import { siteLinks } from '@/lib/storefront/links-server'
 import LandingPageContent from './content'
 
 export const revalidate = 60
@@ -48,6 +49,9 @@ export async function generateMetadata({
   const { slug } = await params
   const tenant = await fetchPublicTenant(slug)
   if (!tenant) return { title: 'Not found' }
+  // The shop's own website, when it has one with a product page, is the home
+  // search engines should list (contract decision 4). No redirect.
+  const site = await siteLinks(tenant.id)
   const display = displayName(tenant)
   const cityState = [tenant.city, tenant.state].filter(Boolean).join(', ')
   const description =
@@ -63,6 +67,7 @@ export async function generateMetadata({
       description,
       type: 'website',
     },
+    ...(site ? { alternates: { canonical: site.home } } : {}),
   }
 }
 

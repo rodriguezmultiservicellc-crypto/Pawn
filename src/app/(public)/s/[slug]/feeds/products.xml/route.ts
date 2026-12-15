@@ -9,6 +9,7 @@
 import { fetchPublicStore, fetchPublicTenant, storeBaseUrl } from '@/lib/tenant-resolver'
 import { buildFeedXml } from '@/lib/store/feed'
 import { loadFeedItems } from '@/lib/store/feed-data'
+import { siteLinks } from '@/lib/storefront/links-server'
 
 export const revalidate = 3600
 
@@ -21,11 +22,17 @@ export async function GET(_req: Request, props: { params: Promise<{ slug: string
   const store = await fetchPublicStore(tenant.id)
   if (!store?.feedEnabled) return new Response('not_found', { status: 404 })
 
-  const [baseUrl, items] = await Promise.all([storeBaseUrl(tenant.public_slug), loadFeedItems(tenant.id)])
+  const [baseUrl, items, site] = await Promise.all([
+    storeBaseUrl(tenant.public_slug),
+    loadFeedItems(tenant.id),
+    // The shop's website product page, when it has one (contract decision 3).
+    siteLinks(tenant.id),
+  ])
   const body = buildFeedXml(
     {
       name: tenant.dba ?? tenant.name,
       baseUrl,
+      site,
       ship: { enabled: store.shipEnabled, flatRate: store.shipFlatRate, freeOver: store.shipFreeOver },
     },
     items,
