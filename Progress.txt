@@ -68,7 +68,8 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  Last session:   Session 109 (2026-12-14 19:20), items 963-973.
+  Last session:   Session 109 (2026-12-14 19:20; continued 2026-12-15),
+                  items 963-976.
   Context budget: high at save time (start fresh).
   Last worked on: New sale - a line's price is typed in the cart and the
     difference is booked as that line's discount; "Item discounts" in the
@@ -89,16 +90,16 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     for eddy's jewelers"): a "Sales CRM" tab on the customer page -
     salesperson (take / hand over / history; automatic from the next sale,
     layaway or custom quote), important dates, preferences, staff notes.
-    NEXT: Eddy tries the tab (PENDING IMMEDIATE). THE PHASE 2 PLAN IS
-    WRITTEN, NOT STARTED: docs/superpowers/plans/
-    2026-12-14-sales-crm-phase-2.md - 11 tasks: patches/0243
-    (customer_followups, the salesperson writer carries open follow-ups,
-    customer_salesperson_bulk), follow-up rules (My day buckets, snooze,
-    team summary), reads, actions, the follow-up list + add form, the
-    card on the customer tab, /clienteling (My day), /clienteling/team,
-    the Sales CRM menu group, the dashboard line, guide + rule 68. No new
-    permission. Waiting for Eddy to say go; build it a subagent per task
-    like phase 1 (migration applied by the controller after its dry run).
+    PHASE 2 IS BUILT, REVIEWED AND PUSHED TOO (2026-12-15, items 974-976;
+    plan docs/superpowers/plans/2026-12-14-sales-crm-phase-2.md,
+    patches/0243 APPLIED): follow-ups on the customer's Sales CRM tab,
+    My day (/clienteling), the Sales team page with Reassign everything
+    (/clienteling/team), the "Sales CRM" group in the side menu, a line on
+    the dashboard. No new permission (clienteling.use / .manage). It is
+    live at Eddy's Jewelers (the switch is on there). NEXT: Eddy tries it
+    (PENDING IMMEDIATE), then the PHASE 3 plan (the timeline, logging a
+    call or visit, sending a text or email) - the spec's first open
+    question (consent for sales texts) must be answered before phase 3.
 
   ACTIVE FILE(S) (109):
     - src/lib/pos/price-edit.ts (+ .test.ts): priceEdit, chargedPrice,
@@ -119,6 +120,13 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       customers/[id]/{clienteling-actions.ts,page.tsx,content.tsx},
       src/app/(staff)/record-notes-actions.ts, src/lib/notes/server.ts,
       docs/user-guides/sales-crm.md, CLAUDE.md rule 68
+    - SALES CRM PHASE 2: patches/0243-clienteling-phase-2.sql,
+      src/lib/clienteling/{followups,followups.test,followups-server}.ts,
+      src/app/(staff)/clienteling/{actions.ts,page.tsx,content.tsx,
+      team/page.tsx,team/content.tsx}, src/components/clienteling/
+      {FollowupList,AddFollowupForm,CustomerFollowupsCard}.tsx,
+      src/lib/nav/menu-links.ts, src/components/layout/Sidebar.tsx,
+      src/app/(staff)/dashboard/{page,content}.tsx
     - src/components/customers/QuickCustomerModal.tsx,
       src/app/(staff)/customers/new/inline-actions.ts, and the popup's
       callers: pawn/new/form.tsx, repair/new/form.tsx, pos/live/content.tsx,
@@ -1758,19 +1766,111 @@ sessions are there.)
        Admin Modules tab clean (the one failing check, New sale, was the
        store's sales register being closed for the night).
 
+  974. SALES CRM PHASE 2 PLAN. Eddy: "go write the phase 2 plan", then
+       "Go". docs/superpowers/plans/2026-12-14-sales-crm-phase-2.md, 11
+       tasks. Decisions made while planning (told to Eddy, not objected
+       to): who may act on a follow-up (its person; anyone when nobody has
+       it or its person left; a manager); a clerk gives a new one to
+       themselves, nobody or the customer's salesperson; a customer who
+       changes salesperson takes the old salesperson's open follow-ups
+       along; Reassign everything also moves that person's follow-ups on
+       other people's customers; a finished follow-up is frozen; a deleted
+       customer's open ones are closed as not needed.
+
+  975. SALES CRM PHASE 2 BUILT (patches/0243 APPLIED 2026-12-15). Built a
+       subagent per task; the migration applied by this session after its
+       dry run ("DRY RUN: appointment_needs_time=t no_delete=t
+       frozen_field=t closed_frozen=t bulk_moved=3", and a second one
+       through the real merge_customers(): stray_move_refused=t
+       real_merge_moved_open=t real_merge_kept_open=t
+       real_merge_moved_closed=t).
+       - 0243: customer_followups (never deleted, frozen once done /
+         dismissed, RLS on, NO policy; rule_key / occasion_key empty until
+         phase 6); customer_salesperson_set now carries the customer's
+         open follow-ups; customer_salesperson_bulk (500 customers a call);
+         clienteling_follow_merge moves follow-ups to the kept customer;
+         clienteling_customer_deleted dismisses a deleted customer's.
+       - src/lib/clienteling/followups.ts (pure, tested): cleanFollowup,
+         snoozeDate, myDayBuckets, mayActOnFollowup, mayAssignFollowupTo,
+         teamSummary. followups-server.ts: shopToday (the SHOP's day),
+         loadMyDay, loadCustomerFollowups, loadTeam, myOpenCount.
+       - src/app/(staff)/clienteling/actions.ts: add / done / not needed /
+         snooze / take / give / reassign everything.
+       - Screens: the Follow-ups card on the customer's Sales CRM tab
+         (?tab=crm opens the tab), /clienteling (My day), /clienteling/team
+         (Sales team), the "Sales CRM" menu group (MENU_LINKS + Sidebar;
+         the store's switch reaches the menu as the optional
+         has_clienteling), the dashboard's "follow-ups due" line.
+       - Guide docs/user-guides/sales-crm.md (+ customers.md,
+         getting-started.md), npm run kb, What's new
+         2026-12-15-sales-crm-follow-ups, CLAUDE.md rule 68.
+       No new permission: clienteling.use (manager + clerk) = follow-ups
+       and My day; clienteling.manage (manager) = the Sales team page, Give
+       to, Reassign everything. The assistant has NO lookup for follow-ups.
+
+  976. SALES CRM PHASE 2: WHAT THE CODE REVIEW FOUND, FIXED (no migration).
+       Independent review: no critical defect, nothing wrong in 0243.
+       1. [BUG] A chain admin at the HQ is staff for the database
+          (clienteling_is_staff) but was not in the app's staff list, so
+          their own follow-ups would have shown as "nobody's".
+          loadStaffOptions now mirrors the SQL (clientelingStaffIds in
+          model.ts, tested); setSalespersonAction uses the same list.
+       2. [BUG] A manager's stale page could take a follow-up someone had
+          just taken. The actions now take what the page showed
+          (expectedAssignedTo) and answer "taken" (followupRefusal,
+          tested); done / snooze also match the assignee in the update.
+       3. [BUG] "Reassign everything" started on "Nobody" and ran on one
+          click. It now starts on "Choose...", shows the counts, and the
+          button is off until a choice is made.
+       4. [BUG] Text typed under Done on one row stayed in the box when
+          another row was opened (a closed follow-up is frozen, so a wrong
+          outcome would be permanent). The box is cleared.
+       Also: the Sales team page and its menu row need BOTH keys; the
+       snooze picker starts tomorrow; a do-not-contact customer shows a
+       warning on the Follow-ups card; "Coming up" opens with a click (the
+       spec); the Call link drops a phone extension (telHref, tested); the
+       right words when a follow-up is not yours.
+       Verified: 184 files / 2,143 tests, typecheck, eslint. Read-only
+       browser checks (local dev against the live shop): customer Sales
+       CRM tab, My day, Sales team, dashboard - clean. NO button that
+       writes was pressed. Three other checks fail for reasons older than
+       this work and were left: "report problem button" (timeout),
+       "sign-out: next click" (run alone), the store-type theme picker
+       check (two themes now match "Rose").
+       KNOWN, LEFT: clienteling_is_staff accepts an HQ chain admin whose
+       own row at the store is locked to quick intake (the app list leaves
+       them out; needs a migration); a merge does not give the kept
+       customer's unassigned follow-ups to the salesperson it gains; the
+       same tel: extension bug is in ~9 other screens (collections, repair
+       ticket, the public /l /p /q /t pages, admin CRM); My day reads every
+       open follow-up of the store on each view (fine now; revisit with
+       phase 6's automatic follow-ups); an open follow-up cannot be edited
+       (only its day and its person); My day shows 7 days ahead.
+
 ================================================================================
 PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    SALES CRM - Eddy tries the customer's Sales CRM tab at his store (it
+    SALES CRM PHASE 2 - Eddy tries follow-ups at his store: side menu
+    Sales CRM > My day (empty: "Nothing due"); a customer > Sales CRM tab >
+    Add follow-up (Call, today, for Me) - it shows on the tab, on My day
+    under Today, and the dashboard shows the blue line; Snooze > Tomorrow;
+    Done with what happened ("Finished lately" on the tab); an Appointment
+    without a time is refused; one for "Nobody yet" shows a clerk "Take
+    it"; Hand over a customer with an open follow-up of yours (it now
+    reads for the new salesperson); as a manager Sales CRM > Sales team >
+    Reassign everything (must choose a person first); as a clerk there is
+    no Sales team link. Then write the PHASE 3 plan (answer the spec's
+    question 1, consent for sales texts, first).
+    SALES CRM PHASE 1 - Eddy tries the customer's Sales CRM tab at his store (it
     is ON): Make this my customer; Hand over to an employee with a reason;
     History; add an Anniversary and an "Other" date, remove one; fill What
     they like and Save preferences, reload; add a note; ring a sale for a
     customer with no salesperson signed in as a clerk and see the clerk on
     that customer's tab ("rang a sale"); as a clerk open a customer who
-    belongs to someone else - no Make this my customer / Hand over. Then
-    write the PHASE 2 plan. Still unanswered: the spec's five questions
+    belongs to someone else - no Make this my customer / Hand over.
+    Still unanswered: the spec's five questions
     (the first, consent for sales texts, before phase 3).
     Eddy tries live (items 963-967): on New sale lower the price of an
     inventory piece AND of a quick sale line with quantity 2 or more (the
