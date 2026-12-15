@@ -164,10 +164,11 @@ On the customer's **Sales CRM** tab, **Timeline** lists what happened with this 
 How it works:
 - It loads when you open the tab; while it does it says "Loading…". With nothing to show it says "Nothing yet."
 - It shows the newest 30 lines. Press **Show older** for the 30 before those.
-- A line about a sale, a return, a layaway, a repair ticket, a custom quote, a pawn ticket or an appraisal has **Open**, which opens that record.
+- A line about a sale, a return, a layaway, a repair ticket, a custom quote, a pawn ticket or an appraisal shows that record's number. Press the number to open the record (a return opens its sale).
+- The **Timeline** sits near the bottom of the tab, just above **Notes**.
 - Long notes and messages are cut short on the line.
 - After you log a call or visit, send a message or finish a follow-up, the timeline starts again from the newest line on its own.
-- If one kind of line could not be read, the timeline says which, for example "Could not load: repairs." The rest still shows. If it says "The timeline could not be loaded.", press **Try again**.
+- If one kind of line could not be read, the timeline says which, for example "Could not load: repairs." The rest still shows; press **Try again** next to it. If it says "The timeline could not be loaded.", press **Try again**.
 
 Remove a logged call or visit: press **Remove** on its line, then **Remove it** (or **Keep it** to leave it). Only the person who logged it, or a person who manages the Sales CRM, sees **Remove**. A text or an email that was sent has no **Remove**: it stays as the record of who wrote to the customer. The other lines are changed on their own records, not here.
 
@@ -288,7 +289,7 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 
 **The customer said yes to texts. Why can I still not text them?** A message from the Sales CRM also needs **Opted in to marketing** ticked on the **Preferences & notes** tab of their record. The yes to texts alone covers messages about their own tickets, such as reminders.
 
-**Why did my message not send?** The form says "Not sent:" and the reason. A reason about the customer (no yes to marketing or to texts, no phone, no email, no contact) means nothing left the store: fix it on the customer's record. "The message still has a {{…}} in it" means a ready-made message was not finished: replace it with the real words. "the text or email service refused it" means the phone or email company turned it down; that try shows on the **Timeline** as not delivered, with your name. Check the number or the address before you try again.
+**Why did my message not send?** The form says "Not sent:" and the reason. A reason about the customer (no yes to marketing or to texts, no phone, no email, no contact) means nothing left the store: fix it on the customer's record. "The message still has a {{…}} in it" means a ready-made message was not finished: replace it with the real words. "the text or email service refused it" means the phone or email company turned it down; that try shows on the **Timeline** marked "Not sent", with your name. Check the number or the address before you try again.
 
 **It says "Something went wrong while sending. The message may have gone out: check the timeline before you send it again." What do I do?** Do not press **Send** again yet. Look at the **Timeline**: when your text or email is there, it went. Send again only when it is not there.
 
@@ -308,7 +309,7 @@ Under **Notes**, type a note and press **Add note**. Notes are for the staff onl
 
 **I logged a call on the wrong customer. Can I remove it?** Yes. On that customer's **Timeline**, press **Remove** on the line, then **Remove it**. You can remove your own; a person who manages the Sales CRM can remove anyone's.
 
-**Why is something missing from the timeline?** The timeline shows the newest lines first: press **Show older**. Lines about pawn tickets, repairs or sales show only at a store that uses that part of the program, and appraisals only for a person allowed to use them. A line that says "Could not load:" names what could not be read; reload the page.
+**Why is something missing from the timeline?** The timeline shows the newest lines first: press **Show older**. Lines about pawn tickets, repairs or sales show only at a store that uses that part of the program, and appraisals only for a person allowed to use them. A line that says "Could not load:" names what could not be read; press **Try again** next to it.
 
 **I pressed Log on a follow-up but it is not chosen under Mark a follow-up done. Why?** The follow-up was finished, or changed hands, before the customer's page opened. Reload **My day** to see where it is now.
 
