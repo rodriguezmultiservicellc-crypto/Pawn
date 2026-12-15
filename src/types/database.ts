@@ -1102,6 +1102,67 @@ export type Database = {
           },
         ]
       }
+      clienteling_snippets: {
+        Row: {
+          body_en: string
+          body_es: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          id: string
+          is_active: boolean
+          tenant_id: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body_en: string
+          body_es?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          is_active?: boolean
+          tenant_id: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body_en?: string
+          body_es?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          is_active?: boolean
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clienteling_snippets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clienteling_snippets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comm_automation_sends: {
         Row: {
           automation_key: string
@@ -3307,6 +3368,88 @@ export type Database = {
           },
           {
             foreignKeyName: "customer_text_consent_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_touches: {
+        Row: {
+          body: string | null
+          by_user: string
+          created_at: string
+          customer_id: string
+          deleted_at: string | null
+          deleted_by: string | null
+          followup_id: string | null
+          id: string
+          kind: string
+          message_log_id: string | null
+          outcome: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          by_user: string
+          created_at?: string
+          customer_id: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          followup_id?: string | null
+          id?: string
+          kind: string
+          message_log_id?: string | null
+          outcome: string
+          tenant_id: string
+        }
+        Update: {
+          body?: string | null
+          by_user?: string
+          created_at?: string
+          customer_id?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          followup_id?: string | null
+          id?: string
+          kind?: string
+          message_log_id?: string | null
+          outcome?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_touches_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_touches_followup_id_fkey"
+            columns: ["followup_id"]
+            isOneToOne: false
+            referencedRelation: "customer_followups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_touches_message_log_id_fkey"
+            columns: ["message_log_id"]
+            isOneToOne: false
+            referencedRelation: "message_log"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_touches_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_touches_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -14837,6 +14980,7 @@ export type Database = {
         | "live_pay_link"
         | "support_ticket"
         | "repair_quote"
+        | "clienteling_message"
       message_status: "queued" | "sent" | "delivered" | "failed" | "opted_out"
       metal_purity:
         | "pure_24k"
@@ -15279,6 +15423,7 @@ export const Constants = {
         "live_pay_link",
         "support_ticket",
         "repair_quote",
+        "clienteling_message",
       ],
       message_status: ["queued", "sent", "delivered", "failed", "opted_out"],
       metal_purity: [

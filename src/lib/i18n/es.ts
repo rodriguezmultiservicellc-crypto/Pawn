@@ -5280,6 +5280,7 @@ export const es: Dictionary = {
       pawn_tracking_link: 'Enlace del boleto de empeño',
       layaway_tracking_link: 'Enlace del apartado',
       live_pay_link: 'Enlace de pago del live',
+      clienteling_message: 'Mensaje del CRM de ventas',
       support_ticket: 'Reporte de soporte (Sol Pawn)',
       custom_quote_link: 'Enlace de cotización personalizada',
       online_order_confirmed: 'Pedido en línea confirmado',
@@ -5321,6 +5322,8 @@ export const es: Dictionary = {
         'Se envía desde una orden de reparación ("Enviar por SMS"): la página pública de avance del cliente. Usa {{tracking_link}}.',
       live_pay_link:
         'Se envía desde Live sale ("Enviar texto") al número que pidió el comprador: el enlace de pago en inglés y español. Lo escribe Sol Pawn, no es una plantilla.',
+      clienteling_message:
+        'Un mensaje de texto o correo que un vendedor le escribió a un cliente desde el CRM de ventas. Lo escribe el vendedor, no es una plantilla.',
       support_ticket:
         'Correo sobre un reporte de problema de Ayuda y novedades: a Sol Pawn cuando se envía, al empleado cuando Sol Pawn responde. Lo escribe Sol Pawn, no es una plantilla.',
       layaway_tracking_link:

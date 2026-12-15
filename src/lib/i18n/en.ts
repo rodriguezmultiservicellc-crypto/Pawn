@@ -5284,6 +5284,7 @@ export const en = {
       pawn_tracking_link: 'Pawn ticket link',
       layaway_tracking_link: 'Layaway link',
       live_pay_link: 'Live sale pay link',
+      clienteling_message: 'Sales CRM message',
       support_ticket: 'Support ticket (Sol Pawn)',
       custom_quote_link: 'Custom quote link',
       online_order_confirmed: 'Online order confirmed',
@@ -5325,6 +5326,8 @@ export const en = {
         'Sent from a repair ticket ("Send by SMS") — the customer\'s public progress page. Uses {{tracking_link}}.',
       live_pay_link:
         'Sent from Live sale ("Send text") to the number the buyer asked for — the pay link in English and Spanish. Written by Sol Pawn, not a template.',
+      clienteling_message:
+        'A text or email a salesperson wrote to a customer from the Sales CRM. Written by the salesperson, not a template.',
       support_ticket:
         'Email about a problem report from Help & updates: to Sol Pawn when one is sent, to the employee when Sol Pawn answers. Written by Sol Pawn, not a template.',
       layaway_tracking_link:
