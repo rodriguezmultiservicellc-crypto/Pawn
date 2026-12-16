@@ -6,6 +6,7 @@
 
 import { amountToCents } from './addon-money'
 import {
+  ADDON_CHANNEL,
   ADDON_WEBSITE,
   addonEligibility,
   addonTotalCents,
@@ -29,6 +30,8 @@ export type AdminTenantRow = {
   website_billing_comp_at: string | null
 }
 export type AdminSubRow = { tenant_id: string; status: string; billing_cycle: string | null; stripe_subscription_id: string | null }
+/** A connected sales channel (patches/0275): status anything but 'disconnected' is billed. */
+export type AdminChannelRow = { tenant_id: string; status: string }
 export type AdminItemRow = { tenant_id: string; code: string; quantity: number; stripe_price_id: string | null }
 
 export type AdminPrice = {
@@ -69,6 +72,8 @@ export type AdminShop = {
   sites: number
   /** Websites waiting for Sol's approval or declined: not billed. */
   notApproved: number
+  /** Connected sales channels — Shopify / WooCommerce (billed per channel). */
+  channels: number
   suspended: number
   styles: Array<{ slug: string; count: number }>
   comp: boolean
@@ -87,6 +92,8 @@ export type AdminShop = {
 
 export type WebsitesAdminView = {
   website: AdminPrice
+  /** The per-channel price (patches/0275). */
+  channel: AdminPrice & { channels: number }
   styles: AdminStyle[]
   shops: AdminShop[]
   /** Items, across shops, on an older Price. */
@@ -116,10 +123,20 @@ export function buildWebsitesAdmin(input: {
   tenants: readonly AdminTenantRow[]
   subs: readonly AdminSubRow[]
   items: readonly AdminItemRow[]
+  /** Sales channels of every store (omitted = none). */
+  channels?: readonly AdminChannelRow[]
 }): WebsitesAdminView {
   // Billing starts at approval (patches/0265): every count below is of APPROVED sites.
   const approved = billableSites(input.sites)
   const website = adminPrice(ADDON_WEBSITE, priceOf(input.prices, ADDON_WEBSITE), input.items)
+  const channelsBy = new Map<string, number>()
+  for (const c of input.channels ?? []) {
+    if (c.status !== 'disconnected') channelsBy.set(c.tenant_id, (channelsBy.get(c.tenant_id) ?? 0) + 1)
+  }
+  const channel = {
+    ...adminPrice(ADDON_CHANNEL, priceOf(input.prices, ADDON_CHANNEL), input.items),
+    channels: [...channelsBy.values()].reduce((a, b) => a + b, 0),
+  }
 
   const styles: AdminStyle[] = [...input.styles]
     .sort((a, b) => Number(!!a.removed_at) - Number(!!b.removed_at) || a.sort - b.sort || a.slug.localeCompare(b.slug))
@@ -146,7 +163,13 @@ export function buildWebsitesAdmin(input: {
   )
 
   const shops: AdminShop[] = input.tenants
-    .filter((t) => (sitesBy.get(t.id)?.length ?? 0) > 0 || (notApprovedBy.get(t.id) ?? 0) > 0 || t.website_billing_comp)
+    .filter(
+      (t) =>
+        (sitesBy.get(t.id)?.length ?? 0) > 0 ||
+        (notApprovedBy.get(t.id) ?? 0) > 0 ||
+        (channelsBy.get(t.id) ?? 0) > 0 ||
+        t.website_billing_comp,
+    )
     .map((t) => {
       const sites = sitesBy.get(t.id) ?? []
       const sub = subBy.get(t.id)
@@ -160,7 +183,13 @@ export function buildWebsitesAdmin(input: {
       let perBillCents: number | null = null
       let wanted: Map<string, number> | null = null
       try {
-        const w = wantedAddonItems({ sites, prices: input.prices, interval, comp: t.website_billing_comp })
+        const w = wantedAddonItems({
+          sites,
+          channels: channelsBy.get(t.id) ?? 0,
+          prices: input.prices,
+          interval,
+          comp: t.website_billing_comp,
+        })
         perBillCents = addonTotalCents(w)
         wanted = new Map(w.map((x) => [x.code, x.quantity]))
       } catch {
@@ -179,6 +208,7 @@ export function buildWebsitesAdmin(input: {
         name: t.dba?.trim() || t.name,
         sites: sites.length,
         notApproved: notApprovedBy.get(t.id) ?? 0,
+        channels: channelsBy.get(t.id) ?? 0,
         suspended: sites.filter((s) => s.billing_suspended_at).length,
         styles: [...counts].map(([slug, count]) => ({ slug, count })).sort((a, b) => a.slug.localeCompare(b.slug)),
         comp: t.website_billing_comp,
@@ -197,6 +227,7 @@ export function buildWebsitesAdmin(input: {
   const allCurrent = new Set(pricedIds)
   return {
     website,
+    channel,
     styles,
     shops,
     olderPriceItems: input.items.filter((i) => i.quantity > 0 && i.stripe_price_id && !allCurrent.has(i.stripe_price_id)).length,

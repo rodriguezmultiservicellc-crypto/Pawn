@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { allRows } from '@/lib/reports/all-rows'
 import {
   buildWebsitesAdmin,
+  type AdminChannelRow,
   type AdminItemRow,
   type AdminSiteRow,
   type AdminSubRow,
@@ -34,7 +35,7 @@ export default async function AdminWebsitesBillingPage() {
   const configured = styleCatalogUrl() !== null
   let loaded: { view: WebsitesAdminView; catalog: CatalogRow | null; stores: StoreOption[] } | null = null
   try {
-    const [prices, styles, catalog, sites, subs, items, tenants] = await Promise.all([
+    const [prices, styles, catalog, sites, subs, items, tenants, channels] = await Promise.all([
       admin
         .from('billing_addon_prices')
         .select('code, amount_monthly, stripe_product_id, stripe_price_monthly_id, stripe_price_yearly_id, updated_at'),
@@ -75,6 +76,10 @@ export default async function AdminWebsitesBillingPage() {
           .order('id')
           .range(from, to),
       ),
+      // Sales channels (patches/0275): billed per connected channel.
+      allRows<AdminChannelRow>('websites_channels', (from, to) =>
+        admin.from('sales_channels').select('tenant_id, status').order('id').range(from, to),
+      ),
     ])
     const failed = prices.error ?? styles.error ?? catalog.error
     if (failed) throw new Error(failed.message)
@@ -86,6 +91,7 @@ export default async function AdminWebsitesBillingPage() {
       tenants,
       subs,
       items,
+      channels,
     })
     const stores = tenants
       .map((t) => ({ id: t.id, name: t.dba?.trim() || t.name, comp: t.website_billing_comp }))

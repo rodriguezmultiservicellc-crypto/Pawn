@@ -24,6 +24,13 @@
 import { amountToCents } from './addon-money'
 
 export const ADDON_WEBSITE = 'website'
+/**
+ * A connected sales channel — Shopify or WooCommerce (patches/0275; plan
+ * 2026-12-16 decision 4): `channel` × the shop's connected channels, every
+ * one billed (no channel is included with the plan). Same writer, same rules
+ * (comp = nothing, no proration).
+ */
+export const ADDON_CHANNEL = 'channel'
 /** `price.metadata.sol_kind` of an add-on Price — never 'plan' (planItemOf). */
 export const SOL_KIND_ADDON = 'addon'
 
@@ -87,10 +94,14 @@ export function wantedAddonItems(args: {
   prices: readonly AddonPriceRow[]
   interval: AddonInterval
   comp: boolean
+  /** Connected sales channels (patches/0275); omitted = none. */
+  channels?: number
 }): WantedItem[] {
-  if (args.comp || args.sites.length === 0) return []
+  const channels = Math.max(0, Math.trunc(args.channels ?? 0))
+  if (args.comp || (args.sites.length === 0 && channels === 0)) return []
   const count = new Map<string, number>()
   count.set(ADDON_WEBSITE, billedWebsites(args.sites.length))
+  count.set(ADDON_CHANNEL, channels)
   for (const s of args.sites) count.set(styleCode(s.style), (count.get(styleCode(s.style)) ?? 0) + 1)
 
   const out: WantedItem[] = []

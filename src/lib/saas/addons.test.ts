@@ -314,3 +314,25 @@ describe('billableSites (patches/0265)', () => {
     expect(billableSites(rows)).toEqual([rows[0]])
   })
 })
+
+describe('wantedAddonItems — sales channels (patches/0275)', () => {
+  const WITH_CHANNEL: AddonPriceRow[] = [
+    ...PRICES,
+    { code: 'channel', amount_monthly: '25', stripe_price_monthly_id: 'price_ch_m', stripe_price_yearly_id: 'price_ch_y' },
+  ]
+  it('channel × every connected channel (none included), with or without websites', () => {
+    expect(wantedAddonItems({ sites: [], channels: 2, prices: WITH_CHANNEL, interval: 'month', comp: false })).toEqual([
+      { code: 'channel', quantity: 2, priceId: 'price_ch_m', unitCents: 2500 },
+    ])
+    expect(wantedAddonItems({ sites: [{ style: 'luxe' }], channels: 1, prices: WITH_CHANNEL, interval: 'year', comp: false })).toEqual([
+      { code: 'channel', quantity: 1, priceId: 'price_ch_y', unitCents: 30000 },
+    ])
+  })
+  it('a complimentary store pays nothing; no channel and no site = nothing', () => {
+    expect(wantedAddonItems({ sites: [], channels: 3, prices: WITH_CHANNEL, interval: 'month', comp: true })).toEqual([])
+    expect(wantedAddonItems({ sites: [], channels: 0, prices: WITH_CHANNEL, interval: 'month', comp: false })).toEqual([])
+  })
+  it('a channel unpriced on Admin bills nothing', () => {
+    expect(wantedAddonItems({ sites: [], channels: 2, prices: PRICES, interval: 'month', comp: false })).toEqual([])
+  })
+})

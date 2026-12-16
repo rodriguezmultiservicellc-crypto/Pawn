@@ -34,6 +34,10 @@ function query(table: string) {
       filters.push((r) => (r[col] ?? null) === v)
       return q
     },
+    neq: (col: string, v: unknown) => {
+      filters.push((r) => r[col] !== v)
+      return q
+    },
     gt: (col: string, v: number) => {
       filters.push((r) => Number(r[col]) > v)
       return q
@@ -57,7 +61,7 @@ function query(table: string) {
       }
       return { error: null }
     },
-    then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows(), error: null }).then(ok),
+    then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows(), error: null, count: rows().length }).then(ok),
   }
   return q
 }
@@ -78,6 +82,8 @@ const PRICE_META: Record<string, { code: string; interval: 'month' | 'year' }> =
   price_web_y: { code: 'website', interval: 'year' },
   price_vit_m: { code: 'style:vitrina', interval: 'month' },
   price_vit_y: { code: 'style:vitrina', interval: 'year' },
+  price_ch_m: { code: 'channel', interval: 'month' },
+  price_ch_y: { code: 'channel', interval: 'year' },
 }
 const priceObj = (id: string) => ({
   id,
@@ -156,6 +162,7 @@ function setup(opts: { status?: string; cycle?: 'monthly' | 'yearly'; comp?: boo
   ]
   db.storefront_sites = (opts.sites ?? []).map((style, i) => ({ id: `site${i}`, tenant_id: T, style, approval: 'approved', deleted_at: null }))
   db.subscription_plans = [{ stripe_product_id: 'prod_basic' }]
+  db.sales_channels = []
   db.tenant_addon_items = []
   const yearly = opts.cycle === 'yearly'
   stripeSub = {
@@ -656,6 +663,43 @@ describe('moveAddonSubscribers', () => {
     PRICE_META.price_web_old = { code: 'website', interval: 'month' }
     stripeSub.items.data.push({ id: 'si_w', quantity: 1, metadata: {}, price: priceObj('price_web_old') })
     expect(await reconcileAddons()).toEqual({ checked: 1, applied: 0, failed: 0, notReady: 0 })
+    expect(updates).toHaveLength(0)
+  })
+})
+
+describe('sales channels on the bill (patches/0275)', () => {
+  const priceChannel = () =>
+    db.billing_addon_prices.push({ code: 'channel', amount_monthly: 25, stripe_price_monthly_id: 'price_ch_m', stripe_price_yearly_id: 'price_ch_y' })
+
+  it('a connected channel is billed × channels; a disconnected one is not', async () => {
+    setup({ sites: [] })
+    priceChannel()
+    db.sales_channels = [
+      { id: 'c1', tenant_id: T, kind: 'shopify', status: 'connected' },
+      { id: 'c2', tenant_id: T, kind: 'woocommerce', status: 'disconnected' },
+    ]
+    const r = await syncShopAddons(T, { reason: 'test' })
+    expect(r.status).toBe('applied')
+    expect(addonItems()).toEqual(['price_ch_m×1'])
+    expect(updates[0].body.proration_behavior).toBe('none')
+  })
+
+  it('connecting goes Stripe first through the same writer (nextChannels); a complimentary store pays nothing', async () => {
+    setup({ sites: [] })
+    priceChannel()
+    const write = vi.fn(async () => {
+      db.sales_channels.push({ id: 'c1', tenant_id: T, kind: 'shopify', status: 'connected' })
+      return { ok: true as const }
+    })
+    const r = await changeSitesWithBilling({ tenantId: T, actorId: 'u1', reason: 'channel_connect', next: (s) => [...s], nextChannels: (n) => n + 1, write })
+    expect(r).toEqual({ ok: true })
+    expect(addonItems()).toEqual(['price_ch_m×1'])
+
+    setup({ sites: [], comp: true })
+    priceChannel()
+    db.sales_channels = [{ id: 'c1', tenant_id: T, kind: 'shopify', status: 'connected' }]
+    updates.length = 0
+    expect((await syncShopAddons(T, { reason: 'test' })).status).toBe('unchanged')
     expect(updates).toHaveLength(0)
   })
 })
