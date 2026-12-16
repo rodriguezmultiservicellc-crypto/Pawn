@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-portal-own-address',
+    date: '2026-12-19',
+    en: {
+      title: 'Your customer portal on your own address',
+      body: 'On the Chain plan the customer portal can run on an address of your own domain, like account.yourstore.com. Type it in Settings > Customer portal, add the DNS record the page shows, and press Check now until it says Live. Then your website\'s "My account" button and the sign-in emails use it. That address shows only your portal — never Sol\'s staff screens.',
+    },
+    es: {
+      title: 'Su portal de clientes en su propia dirección',
+      body: 'En el plan Chain el portal de clientes puede estar en una dirección de su propio dominio, como cuenta.sutienda.com. Escríbala en Ajustes > Portal de clientes, agregue el registro DNS que muestra la página y pulse Comprobar ahora hasta que diga Activa. Desde entonces el botón "Mi cuenta" de su sitio web y los correos de inicio de sesión la usan. Esa dirección solo muestra su portal, nunca las pantallas del personal de Sol.',
+    },
+  },
+  {
     id: '2026-12-19-portal-link-website',
     date: '2026-12-19',
     en: {

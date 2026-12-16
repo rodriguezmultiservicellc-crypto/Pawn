@@ -327,6 +327,12 @@ export type AuditAction =
   | 'rfid_tag_replace'
   | 'rfid_tag_retire'
   | 'rfid_setting'
+  // The customer portal on the shop's own address (patches/0273): added to
+  // Sol's Vercel project, its state changed (pending ↔ live), removed. The
+  // host and the Vercel status line — never a token.
+  | 'portal_domain_add'
+  | 'portal_domain_state'
+  | 'portal_domain_remove'
 
 export async function logAudit(args: {
   tenantId: string

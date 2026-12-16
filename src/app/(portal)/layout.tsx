@@ -6,7 +6,7 @@ import { isLanguage } from '@/lib/i18n/config'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { PortalChrome } from '@/components/portal/PortalChrome'
 import { portalLoginPath } from '@/lib/portal/access'
-import { loadPortalAccess, portalShopById } from '@/lib/portal/access-server'
+import { loadPortalAccess, portalShopById, portalShopForRequest } from '@/lib/portal/access-server'
 
 /**
  * Customer portal route group. tenantRole='client' only.
@@ -53,6 +53,11 @@ export default async function PortalLayout({
     .maybeSingle()
 
   if (!tenant) redirect('/no-tenant')
+
+  // On a shop's own portal address (patches/0273) only THAT shop's customer
+  // sees a portal: anyone else goes back to its sign-in.
+  const onHost = await portalShopForRequest(null)
+  if (onHost.onOwnHost && onHost.shop?.tenantId !== tenant.id) redirect('/portal/login?error=other_shop')
 
   // The shop's logo (rule 41) and, where its plan has the portal link, its
   // own sign-in page to land on after signing out.

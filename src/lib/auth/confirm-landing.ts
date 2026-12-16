@@ -25,6 +25,20 @@ export function confirmLanding(redirectTo: string | null | undefined, fallback: 
   return safeNextPath(path, fallback)
 }
 
+/**
+ * Where /auth/confirm sends a link that failed (expired, used, bad): the
+ * portal's own sign-in for a portal link (its landing is a portal path) —
+ * on a shop's own portal address the staff /login does not exist — else
+ * the staff sign-in. A path on this site, like the landing.
+ */
+export function confirmErrorPath(redirectTo: string | null | undefined): string {
+  const landing = confirmLanding(redirectTo, '/')
+  const path = landing.split(/[?#]/)[0]
+  const portal =
+    path === '/portal' || path.startsWith('/portal/') || path === '/api/portal' || path.startsWith('/api/portal/')
+  return portal ? '/portal/login?error=session_expired' : '/login?error=link_expired'
+}
+
 /** The email link types /auth/confirm accepts. */
 export const CONFIRM_TYPES = ['recovery', 'magiclink', 'invite', 'signup', 'email', 'email_change'] as const
 export type ConfirmType = (typeof CONFIRM_TYPES)[number]

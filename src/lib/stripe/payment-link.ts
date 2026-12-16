@@ -68,13 +68,16 @@ export async function createCheckoutSession(args: {
   description: string
   /** Path to return to on success/cancel. We append ?session_id=... on success. */
   returnPath: string
+  /** Origin to return to instead of Sol's app — the shop's own portal
+   *  address when the customer paid from it (patches/0273). */
+  returnBase?: string
   customerEmail?: string | null
   metadata?: Record<string, string>
 }): Promise<CheckoutSession & { chargeAccountId: string }> {
   const target = await onlineStripe(args.tenantId)
   const cents = Math.max(1, Math.round(args.amount * 100))
   const currency = (args.currency ?? 'usd').toLowerCase()
-  const base = appBaseUrl()
+  const base = args.returnBase ?? appBaseUrl()
   const successUrl = `${base}${args.returnPath}?session_id={CHECKOUT_SESSION_ID}`
   const cancelUrl = `${base}${args.returnPath}?cancelled=1`
 

@@ -57,7 +57,7 @@ export type SettingsHubView = {
   /** How many ready-made messages the store offers its salespeople (Settings → Sales CRM). */
   clientelingSnippets: number
   /** Settings → Customer portal card (owner): the plan gives the website its "My account" link. */
-  portal: { link: boolean }
+  portal: { link: boolean; ownLive: boolean }
 }
 
 /** The store's unticked cards (patches/0230): a card in it is not drawn. */
@@ -465,7 +465,13 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
             title={t.portal.settings.title}
             description={t.portal.settings.hubDescription}
             status={view.portal.link ? 'configured' : 'needs_setup'}
-            statusDetail={view.portal.link ? t.portal.settings.hubReady : t.portal.settings.hubNotInPlan}
+            statusDetail={
+              view.portal.ownLive
+                ? t.portal.settings.hubOwnLive
+                : view.portal.link
+                  ? t.portal.settings.hubReady
+                  : t.portal.settings.hubNotInPlan
+            }
           />
         ) : null}
 

@@ -2862,7 +2862,7 @@ Never kill node processes by image name — always by PID.
       `docs/user-guides/rfid-tags.md`.
 
 72. **The customer portal from the shop's website: a LINK, never data**
-    (patches/0272; Eddy, 2026-12-16; plan
+    (patches/0272-0273; Eddy, 2026-12-16; plan
     `docs/superpowers/plans/2026-12-16-portal-on-website.md`). The portal's
     tickets, IDs, balances, repairs and layaways NEVER go through the
     Storefront API (rule 69) — the website only links to Sol's portal.
@@ -2886,6 +2886,37 @@ Never kill node processes by image name — always by PID.
     - Settings → Customer portal (`/settings/customer-portal`, owner /
       chain_admin, not a permission key; card in SETTINGS_CARDS) shows the
       link; guide `docs/user-guides/customer-portal.md`.
+    - **The portal on the shop's OWN address** (patches/0273, Chain):
+      `portal_domains` (one per shop, host unique, a SUBDOMAIN — CHECK and
+      `cleanPortalHost` in `src/lib/portal/own-domain.ts`, change both; RLS
+      on, NO policy) written ONLY by `saveOwnAddress` / `checkOwnAddress` /
+      `removeOwnAddress` (`own-domain-server.ts`): Vercel FIRST, then the row;
+      removing: Vercel first (404 = already off), then the row is DELETED
+      (audit keeps it). LIVE only when Vercel says verified AND
+      `misconfigured: false` (`portalDomainLive`) — never on a guess.
+      The Vercel calls (`vercel-domains.ts`, endpoints checked against
+      Vercel's docs) go to Sol's OWN project (rule 17) with
+      `VERCEL_DOMAINS_TOKEN` (write, server only — never the read-only
+      `VERCEL_API_TOKEN` of System health) + `VERCEL_PROJECT_ID` /
+      `VERCEL_TEAM_ID`; without the token the screen says "Not set up yet"
+      and nothing is called. Tests never call Vercel.
+    - **The proxy** (`src/proxy.ts`): a host listed in `public_portal_hosts`
+      (pending AND live, only while the shop has the feature — the rule is
+      INLINE in the view: a view's function calls are checked against the
+      caller) serves ONLY `portalHostDecision`'s paths: /portal…,
+      /auth/confirm, /no-tenant; '/' → /portal; everything else 404. /api is
+      outside the proxy (each route keeps its own check; that host's cookies
+      are a portal customer's). On that host the HOST names the shop for the
+      sign-in page, its action, the bridge and the (portal) layout
+      (`portalShopForRequest`), whatever ?shop= says.
+    - **Every portal email link** (sign-in, staff "sign-in link", invite) is
+      `/auth/confirm?token_hash=…` (`portalEmailLink`, generateLink's
+      `hashed_token`) on `portalAddressFor(tenant).origin` — the own address
+      while live, else Sol — never supabase.co. A failed portal link lands
+      on /portal/login (`confirmErrorPath`). Portal payments return to the
+      own address when paid from it (`portalReturnBase` → `returnBase`).
+      `GET /shop.portal.url` = the own address once live; going live /
+      changing / removing pings shop.changed (trigger, caught → WARNING).
 
 ---
 
@@ -3447,6 +3478,11 @@ TOCOLORO_API_URL=                 # "Create my website" calls <this>/api/sol/v1/
 
 # Cron
 CRON_SECRET=                      # for /api/cron/* endpoints
+
+# Vercel (the customer portal on a shop's own address, rule 72) — server only
+VERCEL_DOMAINS_TOKEN=             # may change Sol's project domains; unset = "Not set up yet"
+VERCEL_PROJECT_ID=                # Sol's own Vercel project (also read by System health)
+VERCEL_TEAM_ID=                   # its team, when the project is a team's
 ```
 
 Twilio creds + per-tenant Resend creds + Stripe Connect tokens live in

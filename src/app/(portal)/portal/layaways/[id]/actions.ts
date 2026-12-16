@@ -6,6 +6,7 @@ import { createCheckoutSession } from '@/lib/stripe/payment-link'
 import { logAudit } from '@/lib/audit'
 import { r4 } from '@/lib/pawn/math'
 import { insertStripeLink } from '@/lib/portal/stripe-payment-links'
+import { portalReturnBase } from '@/lib/portal/access-server'
 import type {
   LayawayRow,
   StripePaymentLinkInsert,
@@ -77,6 +78,8 @@ export async function createLayawayPaymentSession(args: {
       amount: capped,
       description: `Layaway ${layaway.layaway_number ?? ''} payment`.trim(),
       returnPath: `/portal/layaways/${layaway.id}`,
+      // Back to the shop's own portal address when paid from it (patches/0273).
+      returnBase: await portalReturnBase(portal.tenantId),
       customerEmail: portal.customerEmail,
       metadata: {
         layaway_number: layaway.layaway_number ?? '',

@@ -12,6 +12,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { loadAccountAccess } from '@/lib/auth/account-access'
 import { portalLinkHandoff } from '@/lib/auth/account-link-policy'
 import { logAudit } from '@/lib/audit'
+import { portalAddressFor } from '@/lib/portal/access-server'
+import { hashedTokenOf, portalEmailLink } from '@/lib/portal/sign-in-link'
 
 /**
  * Operator-side actions for the customer-portal invite flow. Owner /
@@ -224,20 +226,17 @@ export async function generatePortalSignInLinkAction(
 
   const appUrl = await resolveAppUrl()
   if (!appUrl) return { error: 'app_url_not_configured' }
-  const next = '/api/portal/sign-in-bridge'
-  const redirectTo = `${appUrl}/magic-link?next=${encodeURIComponent(next)}`
+  // The shop's own portal address while live (patches/0273), else Sol's:
+  // the link signs the customer in on the address they use.
+  const address = await portalAddressFor(customer.tenant_id)
+  const origin = address.ownHost ? address.origin : appUrl
 
-  type GenLinkResp = {
-    data?: { properties?: { action_link?: string } }
-    error?: { message?: string } | null
-  }
   let actionLink: string
   try {
-    const resp = (await admin.auth.admin.generateLink({
+    const resp = await admin.auth.admin.generateLink({
       type: 'magiclink',
       email: accountEmail,
-      options: { redirectTo },
-    })) as unknown as GenLinkResp
+    })
     if (resp.error) {
       console.error(
         '[portal.signin-link] generateLink error',
@@ -248,14 +247,15 @@ export async function generatePortalSignInLinkAction(
         details: resp.error.message ?? null,
       }
     }
-    const link = resp.data?.properties?.action_link
-    if (!link) {
+    const tokenHash = hashedTokenOf(resp)
+    if (!tokenHash) {
       return {
         error: 'auth_link_failed',
-        details: 'generateLink returned no action_link',
+        details: 'generateLink returned no hashed_token',
       }
     }
-    actionLink = link
+    // /auth/confirm on our own address — never a supabase.co link.
+    actionLink = portalEmailLink({ origin, tokenHash, type: 'magiclink', next: address.bridgePath })
   } catch (err) {
     console.error('[portal.signin-link] generateLink threw', err)
     return {
@@ -285,7 +285,7 @@ export async function generatePortalSignInLinkAction(
     customerName,
     magicLink: actionLink,
     expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-    signInUrl: `${appUrl}/portal/login`,
+    signInUrl: address.signInUrl,
   })
 
   const emailRes = await sendEmail({

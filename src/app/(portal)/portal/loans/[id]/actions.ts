@@ -16,6 +16,7 @@ import type {
 import type { PayoffActionResult } from './action-types'
 import { activePoliceHolds } from '@/lib/pawn/police-hold'
 import { loanFirearmCheck } from '@/lib/ffl/server'
+import { portalReturnBase } from '@/lib/portal/access-server'
 
 /**
  * Create a Stripe Checkout Session for the current payoff balance on a loan
@@ -115,6 +116,8 @@ export async function createLoanPayoffSession(args: {
       amount: payoff.payoff,
       description: `Loan ${loan.ticket_number ?? ''} payoff`.trim(),
       returnPath: `/portal/loans/${loan.id}`,
+      // Back to the shop's own portal address when paid from it (patches/0273).
+      returnBase: await portalReturnBase(portal.tenantId),
       customerEmail: portal.customerEmail,
       metadata: {
         ticket_number: loan.ticket_number ?? '',

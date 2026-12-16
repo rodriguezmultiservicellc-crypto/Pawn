@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ACTIVE_TENANT_COOKIE } from '@/lib/supabase/middleware'
 import { cleanShopParam } from '@/lib/portal/access'
-import { portalShopBySlug } from '@/lib/portal/access-server'
+import { portalShopForRequest } from '@/lib/portal/access-server'
 
 /**
  * GET /api/portal/sign-in-bridge
@@ -23,7 +23,8 @@ import { portalShopBySlug } from '@/lib/portal/access-server'
  * `?shop=<slug>`: the sign-in started on that shop's portal page (its
  * website's "My account" button). Only a customer OF THAT SHOP gets in; a
  * customer of another shop is signed out on this device and sent back to
- * that shop's sign-in page with error=other_shop.
+ * that shop's sign-in page with error=other_shop. On a shop's own portal
+ * address the host names the shop the same way, without ?shop=.
  */
 export async function GET(req: NextRequest) {
   const supabase = await createClient()
@@ -39,7 +40,12 @@ export async function GET(req: NextRequest) {
   }
   if (!user) return NextResponse.redirect(loginUrl('session_expired'))
 
-  const shop = shopSlug ? await portalShopBySlug(shopSlug) : null
+  // On a shop's own portal address the HOST names the shop (patches/0273).
+  const { shop, onOwnHost } = await portalShopForRequest(shopSlug)
+  if (onOwnHost && !shop) {
+    await supabase.auth.signOut({ scope: 'local' })
+    return NextResponse.redirect(loginUrl('other_shop'))
+  }
 
   const admin = createAdminClient()
   type CustomerLink = { id: string; tenant_id: string }

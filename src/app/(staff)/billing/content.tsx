@@ -557,6 +557,7 @@ const FEATURE_LABELS: Record<string, string> = {
   communications: 'SMS/WhatsApp/Email',
   customer_portal: 'Customer portal',
   portal_link: 'Portal link for the website',
+  portal_own_domain: 'Portal on your own address',
   appraisals: 'Appraisals',
   multi_shop: 'Multi-shop chain',
   chain_admin: 'Chain admin role',

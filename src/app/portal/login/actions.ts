@@ -5,7 +5,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/send'
 import { renderPortalInviteEmail } from '@/lib/portal/invite-email'
 import { cleanShopParam } from '@/lib/portal/access'
-import { portalShopBySlug } from '@/lib/portal/access-server'
+import { portalAddressFor, portalShopForRequest } from '@/lib/portal/access-server'
+import { hashedTokenOf, portalEmailLink } from '@/lib/portal/sign-in-link'
 
 /**
  * Portal sign-in via magic link. Customer-side action.
@@ -44,8 +45,8 @@ export async function requestPortalLoginAction(
   // customer OF THAT SHOP gets a link. The slug is checked again here — never
   // trusted from the form.
   const shopSlug = cleanShopParam(String(formData.get('shop') ?? ''))
-  const shop = shopSlug ? await portalShopBySlug(shopSlug) : null
-  if (shopSlug && !shop) return { ok: true }
+  const { shop, onOwnHost } = await portalShopForRequest(shopSlug)
+  if ((shopSlug || onOwnHost) && !shop) return { ok: true }
 
   // Find a customer record with this email + a portal account linked.
   // Without a shop: if the email has rows in multiple tenants we just use
@@ -93,33 +94,30 @@ export async function requestPortalLoginAction(
     console.error('[portal.login] resolveAppUrl returned empty')
     return { error: 'app_url_not_configured' }
   }
-  const next = shop
-    ? `/api/portal/sign-in-bridge?shop=${encodeURIComponent(shop.slug)}`
-    : '/api/portal/sign-in-bridge'
-  const redirectTo = `${appUrl}/magic-link?next=${encodeURIComponent(next)}`
+  // The link opens on the customer's shop's own portal address while it is
+  // live (patches/0273) — the session is then that host's — else on Sol.
+  const address = await portalAddressFor(customer.tenant_id)
+  const origin = address.ownHost ? address.origin : appUrl
+  const next = address.bridgePath
 
-  // Mint the magic link (existing user only — type='magiclink').
-  type GenLinkResp = {
-    data?: { properties?: { action_link?: string } }
-    error?: { message?: string } | null
-  }
+  // Mint the token (existing user only — type='magiclink'); the email links
+  // to /auth/confirm on our own address, never to supabase.co.
   let actionLink: string
   try {
-    const resp = (await admin.auth.admin.generateLink({
+    const resp = await admin.auth.admin.generateLink({
       type: 'magiclink',
       email: customer.email,
-      options: { redirectTo },
-    })) as unknown as GenLinkResp
+    })
     if (resp.error) {
       console.error('[portal.login] generateLink error', resp.error.message)
       return { ok: true } // silent
     }
-    const link = resp.data?.properties?.action_link
-    if (!link) {
-      console.error('[portal.login] generateLink missing action_link')
+    const tokenHash = hashedTokenOf(resp)
+    if (!tokenHash) {
+      console.error('[portal.login] generateLink missing hashed_token')
       return { ok: true }
     }
-    actionLink = link
+    actionLink = portalEmailLink({ origin, tokenHash, type: 'magiclink', next })
   } catch (err) {
     console.error('[portal.login] generateLink threw', err)
     return { ok: true }
@@ -146,6 +144,7 @@ export async function requestPortalLoginAction(
     customerName,
     magicLink: actionLink,
     expiresAt: new Date(Date.now() + 60 * 60 * 1000), // 1h
+    signInUrl: address.signInUrl,
   })
 
   // Fire and forget — we don't want to block the response on Resend

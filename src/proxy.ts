@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
 import { extractTenantSubdomain } from '@/lib/tenant-resolver'
 import { isAppHost, normalizeHost, slugForCustomDomain } from '@/lib/store/custom-domain'
+import { portalSlugForHost } from '@/lib/portal/host-lookup'
+import { portalHostDecision } from '@/lib/portal/own-domain'
 
 /**
  * Next 16 renamed `middleware.ts` → `proxy.ts` and the export name from
@@ -127,24 +129,41 @@ export async function proxy(request: NextRequest) {
   // URL — that's intentional.
   const baseDomain = process.env.NEXT_PUBLIC_BASE_DOMAIN
 
-  // A shop's own verified domain (patches/0079): everything on it is that
-  // shop's public site — `/` → `/s/<slug>`, `/catalog` → `/s/<slug>/catalog`.
-  // Staff and portal pages are never served on a shop's domain.
-  if (!pathname.startsWith('/s/') && !pathname.startsWith('/_next')) {
-    const host = normalizeHost(request.headers.get('host'))
-    if (!isAppHost(host, { appUrl: process.env.NEXT_PUBLIC_APP_URL, baseDomain })) {
-      const slug = await slugForCustomDomain(host)
-      if (slug) {
-        const url = request.nextUrl.clone()
-        url.pathname = `/s/${slug}${pathname === '/' ? '' : pathname}`
-        return NextResponse.rewrite(url)
-      }
+  const host = normalizeHost(request.headers.get('host'))
+  const foreignHost = !pathname.startsWith('/_next') && !isAppHost(host, { appUrl: process.env.NEXT_PUBLIC_APP_URL, baseDomain })
+
+  // A shop's own customer-portal address (patches/0273, Chain): that host
+  // serves ONLY that shop's portal — portalHostDecision allows the portal,
+  // /auth/confirm and /no-tenant; '/' goes to the portal; everything else
+  // (staff, admin, /s/, other shops) is not found there. What is allowed
+  // goes on through the normal gates below (the portal needs a client).
+  // The page itself decides the shop from the host (portalShopForRequest).
+  const portalHost = foreignHost ? (await portalSlugForHost(host)) !== null : false
+  if (portalHost) {
+    const decision = portalHostDecision(pathname)
+    if (decision === 'not_found') return new NextResponse('Not found', { status: 404 })
+    if (decision === 'home') {
+      const url = request.nextUrl.clone()
+      url.pathname = '/portal'
+      url.search = ''
+      return NextResponse.redirect(url)
     }
   }
 
-  if (baseDomain && !pathname.startsWith('/s/') && !pathname.startsWith('/_next')) {
-    const host = request.headers.get('host')
-    const tenantSub = extractTenantSubdomain(host, baseDomain)
+  // A shop's own verified domain (patches/0079): everything on it is that
+  // shop's public site — `/` → `/s/<slug>`, `/catalog` → `/s/<slug>/catalog`.
+  // Staff and portal pages are never served on a shop's domain.
+  if (foreignHost && !portalHost && !pathname.startsWith('/s/')) {
+    const slug = await slugForCustomDomain(host)
+    if (slug) {
+      const url = request.nextUrl.clone()
+      url.pathname = `/s/${slug}${pathname === '/' ? '' : pathname}`
+      return NextResponse.rewrite(url)
+    }
+  }
+
+  if (!portalHost && baseDomain && !pathname.startsWith('/s/') && !pathname.startsWith('/_next')) {
+    const tenantSub = extractTenantSubdomain(request.headers.get('host'), baseDomain)
     if (tenantSub) {
       const url = request.nextUrl.clone()
       url.pathname = `/s/${tenantSub}${pathname === '/' ? '' : pathname}`

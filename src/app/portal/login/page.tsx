@@ -1,7 +1,7 @@
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { cleanShopParam } from '@/lib/portal/access'
-import { portalShopBySlug } from '@/lib/portal/access-server'
+import { portalShopForRequest } from '@/lib/portal/access-server'
 import PortalLoginForm from './form'
 
 /**
@@ -15,6 +15,9 @@ import PortalLoginForm from './form'
  * src/lib/portal/access.ts): the page shows that shop's logo and name, and
  * the sign-in link goes only to a customer OF THAT SHOP. A customer of that
  * shop already signed in goes straight to their portal.
+ *
+ * On a shop's own portal address (patches/0273) the HOST names the shop,
+ * whatever ?shop= says (portalShopForRequest).
  */
 export default async function PortalLoginPage({
   searchParams,
@@ -23,7 +26,10 @@ export default async function PortalLoginPage({
 }) {
   const sp = await searchParams
   const slug = cleanShopParam(sp.shop)
-  const shop = slug ? await portalShopBySlug(slug) : null
+  const { shop, onOwnHost } = await portalShopForRequest(slug)
+  // A shop's own portal address whose shop cannot be shown (closed, no
+  // public address): nothing to sign in to here.
+  if (onOwnHost && !shop) notFound()
 
   if (shop) {
     const ctx = await getCtx()

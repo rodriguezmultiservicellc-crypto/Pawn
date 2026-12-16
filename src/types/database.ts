@@ -8335,6 +8335,64 @@ export type Database = {
         }
         Relationships: []
       }
+      portal_domains: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          dns_target: string | null
+          host: string
+          last_checked_at: string | null
+          last_error: string | null
+          live_at: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+          verification: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          dns_target?: string | null
+          host: string
+          last_checked_at?: string | null
+          last_error?: string | null
+          live_at?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          verification?: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          dns_target?: string | null
+          host?: string
+          last_checked_at?: string | null
+          last_error?: string | null
+          live_at?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          verification?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_domains_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_domains_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -14281,6 +14339,14 @@ export type Database = {
           host?: string | null
           slug?: string | null
         }
+        Relationships: []
+      }
+      public_portal_hosts: {
+        Row: {
+          host: string | null
+          slug: string | null
+        }
+        ComputedFields: never
         Relationships: []
       }
       public_sold_items: {

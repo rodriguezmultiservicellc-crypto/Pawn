@@ -4,6 +4,8 @@ import { sendEmail } from '@/lib/email/send'
 import { loadAccountAccessByEmail } from '@/lib/auth/account-access'
 import { portalLinkHandoff } from '@/lib/auth/account-link-policy'
 import { renderPortalInviteEmail } from './invite-email'
+import { portalAddressFor } from './access-server'
+import { hashedTokenOf, portalEmailLink } from './sign-in-link'
 
 /**
  * Customer-portal invite issuance + magic-link generation.
@@ -144,44 +146,30 @@ export async function createPortalInvite(args: {
   }
 
   const claimPath = `/portal/claim/${inviteRow.token}`
-  const redirectTo = `${args.appUrl}/magic-link?next=${encodeURIComponent(
-    claimPath,
-  )}`
+  // The shop's own portal address while live (patches/0273), else Sol's: the
+  // customer claims and signs in on the address they will use.
+  const address = await portalAddressFor(args.tenantId)
+  const origin = address.ownHost ? address.origin : args.appUrl
 
-  // 2. Ask Supabase Auth to mint the link. `invite` creates the auth.users
+  // 2. Ask Supabase Auth to mint the token. `invite` creates the auth.users
   //    row for a first-time portal user; `magiclink` is for an account that
   //    already exists (same customer invited before, or a portal customer of
   //    another shop). Which one applies was decided in step 0 from an exact
-  //    lookup — we no longer try `invite` and fall back blindly.
-  type GenerateLinkResp = {
-    properties?: { action_link?: string }
-    data?: { properties?: { action_link?: string } }
-  }
-  type GenerateLinkResult = {
-    data: GenerateLinkResp
-    error: { message: string; status?: number } | null
-  }
-
-  const tryGenerate = async (
-    type: 'invite' | 'magiclink',
-  ): Promise<GenerateLinkResult> => {
-    return (await admin.auth.admin.generateLink({
-      type,
-      email: customer.email!,
-      options: { redirectTo },
-    })) as unknown as GenerateLinkResult
-  }
-
+  //    lookup — we no longer try `invite` and fall back blindly. The email
+  //    links to /auth/confirm on our own address, never to supabase.co.
+  const linkType = accountExists ? 'magiclink' : 'invite'
   let magicLink: string
   try {
-    const resp = await tryGenerate(accountExists ? 'magiclink' : 'invite')
+    const resp = await admin.auth.admin.generateLink({
+      type: linkType,
+      email: customer.email!,
+    })
 
     if (resp.error) {
       console.error('[portal.invite] generateLink error', {
         message: resp.error.message,
         status: resp.error.status,
         email: customer.email,
-        redirectTo,
       })
       return {
         ok: false,
@@ -189,20 +177,16 @@ export async function createPortalInvite(args: {
         error: resp.error.message,
       }
     }
-    const link =
-      resp.data?.properties?.action_link ??
-      resp.data?.data?.properties?.action_link
-    if (!link) {
-      console.error('[portal.invite] generateLink missing action_link', {
-        respKeys: resp.data ? Object.keys(resp.data) : null,
-      })
+    const tokenHash = hashedTokenOf(resp)
+    if (!tokenHash) {
+      console.error('[portal.invite] generateLink missing hashed_token')
       return {
         ok: false,
         reason: 'auth_invite_failed',
-        error: 'generateLink missing action_link',
+        error: 'generateLink missing hashed_token',
       }
     }
-    magicLink = link
+    magicLink = portalEmailLink({ origin, tokenHash, type: linkType, next: claimPath })
   } catch (err) {
     console.error('[portal.invite] generateLink threw', err)
     return {
@@ -226,7 +210,7 @@ export async function createPortalInvite(args: {
     customerName,
     magicLink,
     expiresAt: expires,
-    signInUrl: `${args.appUrl}/portal/login`,
+    signInUrl: address.signInUrl,
   })
 
   const sendResult = await sendEmail({
