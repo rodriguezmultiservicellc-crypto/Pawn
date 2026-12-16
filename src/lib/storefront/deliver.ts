@@ -17,6 +17,9 @@
  *   a minute, never dropped, and not counted as a try.
  * - A site whose webhook is gone (deleted site, address removed): its pings
  *   are given up. A secret that cannot be read: tried again later.
+ * - A site suspended for billing (rule 70) is never POSTed to: its pings
+ *   wait (not a try) and go out when the suspension is lifted — or are given
+ *   up by the database's 7-day limit.
  * - Every claimed ping ends in exactly one `done` call. A `done` that fails
  *   is logged and the lease runs out: the ping is sent again (at least once).
  */
@@ -28,7 +31,7 @@ export type { PostResult } from './safe-post'
 
 /** `attempts` = POSTs made before this run's (patches/0255: the claim no longer counts one). */
 export type ClaimedEvent = EventRow & { site_id: string; tenant_id: string; attempts: number }
-export type Target = { kind: 'ok'; url: string; secret: string } | { kind: 'gone' } | { kind: 'no_secret' }
+export type Target = { kind: 'ok'; url: string; secret: string } | { kind: 'gone' } | { kind: 'no_secret' } | { kind: 'suspended' }
 /** posted = a request went (a try); site_down = not sent, the site failed another ping of this run; no = not sent. */
 export type Tried = 'posted' | 'site_down' | 'no'
 export type DoneArgs = {
@@ -62,6 +65,8 @@ export type DeliverSummary = {
 export const NOT_SENT_RETRY_S = 60
 /** A site whose signing secret is missing: looked at again this often. */
 export const NO_SECRET_RETRY_S = 900
+/** A site suspended for billing: its pings are not sent and are looked at again this often. */
+export const SUSPENDED_RETRY_S = 3600
 
 export async function deliverClaimed(
   events: ClaimedEvent[],
@@ -88,6 +93,12 @@ export async function deliverClaimed(
       if (target.kind === 'gone') {
         await finish({ id: e.id, ok: false, status: null, error: 'webhook_removed', retrySeconds: 0, giveUp: true, tried: 'no' })
         sum.dropped++
+        allOk = false
+        continue
+      }
+      if (target.kind === 'suspended') {
+        await finish({ id: e.id, ok: false, status: null, error: 'site_suspended', retrySeconds: SUSPENDED_RETRY_S, giveUp: false, tried: 'no' })
+        sum.skipped++
         allOk = false
         continue
       }

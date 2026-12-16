@@ -90,7 +90,7 @@ function PricesCard({ view }: { view: WebsitesAdminView }) {
       setNote(
         r.ok
           ? { ok: r.failed === 0 && r.notReady === 0, text: w.moveDone.replace('{applied}', String(r.applied)).replace('{checked}', String(r.checked)).replace('{failed}', String(r.failed + r.notReady)) }
-          : { ok: false, text: w.errors.failed },
+          : { ok: false, text: w.errors[r.error] },
       )
       router.refresh()
     })
@@ -473,7 +473,8 @@ function CompForm({ tenantId, turnOn, onDone }: { tenantId: string; turnOn: bool
         setError(w.errors[r.error])
         return
       }
-      if (r.billing === 'failed' || r.billing === 'not_ready') window.alert(w.compBillingLater)
+      if (r.billing === 'stripe_not_set_up') window.alert(w.compStripeNotSetUp)
+      else if (r.billing === 'failed' || r.billing === 'not_ready') window.alert(w.compBillingLater)
       onDone()
       router.refresh()
     })

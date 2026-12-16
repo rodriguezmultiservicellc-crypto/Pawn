@@ -80,6 +80,7 @@ export default function AdminDashboardContent({ data }: { data: DashboardData })
           value={r.mrrCents > 0 ? cents(r.mrrCents) : '$0'}
           sub={[
             r.mrrCents > 0 ? d.arr.replace('{amount}', cents(r.mrrCents * 12)) : d.mrrNone,
+            ...(r.addonUnavailable ? [d.addonUnavailable] : []),
             ...(r.addonMrrCents > 0 ? [d.addonMrr.replace('{amount}', cents(r.addonMrrCents))] : []),
             ...(r.addonTrialCents > 0 ? [d.addonTrial.replace('{amount}', cents(r.addonTrialCents))] : []),
             ...(r.trialing > 0

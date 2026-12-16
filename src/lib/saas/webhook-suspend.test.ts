@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
-vi.mock('./dunning', () => ({ sendDunningEmail: vi.fn() }))
+vi.mock('./dunning', () => ({ sendDunningEmail: vi.fn(async () => undefined) }))
 vi.mock('./admin-notify', () => ({ sendNewTenantSignupNotification: vi.fn() }))
 vi.mock('./addons-server', () => ({ syncShopAddons: vi.fn() }))
 const audit = vi.fn()
@@ -36,7 +36,7 @@ function query(table: string) {
 }
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: query }) }))
 
-const { suspendWebsitesForBilling } = await import('./webhook-handlers')
+const { suspendWebsitesForBilling, handleSubscriptionDeleted } = await import('./webhook-handlers')
 
 function setup(comp: boolean) {
   db.tenants = [{ id: 't1', website_billing_comp: comp }]
@@ -68,5 +68,48 @@ describe('suspendWebsitesForBilling', () => {
     expect(await suspendWebsitesForBilling('t1', 'sub_1')).toBe(0)
     expect(db.storefront_sites.every((s) => !s.billing_suspended_at)).toBe(true)
     expect(audit).not.toHaveBeenCalled()
+  })
+})
+
+describe('handleSubscriptionDeleted', () => {
+  const deleted = (id: string) =>
+    ({
+      id,
+      customer: 'cus_1',
+      status: 'canceled',
+      metadata: { tenant_id: 't1' },
+      items: { data: [] },
+      current_period_start: null,
+      current_period_end: null,
+      trial_end: null,
+      cancel_at_period_end: false,
+      canceled_at: 1_765_000_000,
+    }) as Parameters<typeof handleSubscriptionDeleted>[0]
+
+  it('an old / replaced subscription ending changes nothing: row, mirror and sites stay', async () => {
+    setup(false)
+    db.tenant_subscriptions = [{ tenant_id: 't1', status: 'active', stripe_subscription_id: 'sub_new' }]
+    expect(await handleSubscriptionDeleted(deleted('sub_old'))).toEqual({ ok: true, tenantId: 't1', reason: 'not_current_subscription' })
+    expect(db.tenant_subscriptions[0].status).toBe('active')
+    expect(db.tenant_addon_items[0]).toMatchObject({ quantity: 2, stripe_subscription_item_id: 'si_w' })
+    expect(db.storefront_sites.every((s) => !s.billing_suspended_at)).toBe(true)
+    expect(audit).not.toHaveBeenCalled()
+  })
+
+  it('the stored subscription ending: cancelled, mirror zeroed, sites suspended', async () => {
+    setup(false)
+    db.tenant_subscriptions = [{ tenant_id: 't1', status: 'active', stripe_subscription_id: 'sub_new' }]
+    expect(await handleSubscriptionDeleted(deleted('sub_new'))).toEqual({ ok: true, tenantId: 't1' })
+    expect(db.tenant_subscriptions[0].status).toBe('cancelled')
+    expect(db.tenant_addon_items[0].quantity).toBe(0)
+    expect(db.storefront_sites.find((s) => s.id === 's1')?.billing_suspended_at).toBeTruthy()
+  })
+
+  it('no stored subscription id: as before (cancelled + suspended)', async () => {
+    setup(false)
+    db.tenant_subscriptions = [{ tenant_id: 't1', status: 'active', stripe_subscription_id: null }]
+    expect((await handleSubscriptionDeleted(deleted('sub_x'))).ok).toBe(true)
+    expect(db.tenant_subscriptions[0].status).toBe('cancelled')
+    expect(db.storefront_sites.find((s) => s.id === 's1')?.billing_suspended_at).toBeTruthy()
   })
 })

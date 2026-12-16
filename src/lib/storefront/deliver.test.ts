@@ -70,6 +70,21 @@ describe('deliverClaimed', () => {
     expect(h.done.find((d) => d.error === 'no_secret')).toMatchObject({ giveUp: false, retrySeconds: 900, tried: 'no' })
   })
 
+  it('a site suspended for billing is never POSTed to: its pings wait an hour, not a try, never given up here', async () => {
+    const h = harness(
+      { sus: { kind: 'suspended' }, live: { kind: 'ok', url: 'https://live.example.com/h', secret: 's' } },
+      () => ok,
+    )
+    const sum = await deliverClaimed([ev('1', 'sus'), ev('2', 'sus'), ev('3', 'live')], h.deps, { concurrency: 2, deadlineMs: 1000 })
+    expect(h.posts.map((p) => p.url)).toEqual(['https://live.example.com/h'])
+    expect(sum).toMatchObject({ delivered: 1, skipped: 2, dropped: 0 })
+    const waits = h.done.filter((d) => d.error === 'site_suspended')
+    expect(waits).toHaveLength(2)
+    expect(waits.every((d) => !d.giveUp && d.retrySeconds === 3600 && d.tried === 'no' && !d.ok)).toBe(true)
+    // A suspended site never drains.
+    expect(h.claims).not.toContain('sus')
+  })
+
   it('a site that does not answer is tried once per run; its other pings wait without a request', async () => {
     const h = harness({ down: { kind: 'ok', url: 'https://down.example.com/h', secret: 's' } }, () => ({
       ok: false,

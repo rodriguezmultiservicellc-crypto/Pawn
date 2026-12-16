@@ -382,6 +382,22 @@ export async function handleSubscriptionDeleted(
   if (!tenantId) return { ok: false, tenantId: null, reason: 'no_tenant' }
 
   const admin = createAdminClient()
+
+  // Only the shop's CURRENT subscription ending means anything: an old or
+  // replaced one (a plan change made a new subscription, a test one…) ending
+  // must not cancel the row, zero the add-on mirror or suspend the websites.
+  // No stored id = today's behavior (nothing to compare with).
+  const { data: stored, error: readErr } = await admin
+    .from('tenant_subscriptions')
+    .select('stripe_subscription_id')
+    .eq('tenant_id', tenantId)
+    .maybeSingle()
+  if (readErr) throw new Error(`subscription_read: ${readErr.message}`)
+  if (stored?.stripe_subscription_id && stored.stripe_subscription_id !== sub.id) {
+    console.warn('[saas-webhook] subscription_deleted for a subscription that is not the stored one; ignored', tenantId, sub.id)
+    return { ok: true, tenantId, reason: 'not_current_subscription' }
+  }
+
   const cancelledAtIso =
     isoFromUnix(sub.canceled_at) ?? new Date().toISOString()
 

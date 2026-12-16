@@ -52,6 +52,8 @@ export type WebsiteError =
   | 'generic'
   | 'bad_webhook_url'
   | 'no_webhook'
+  /** Turned off for billing (rule 70): nothing is sent to it, a test included. */
+  | 'site_suspended'
   | 'bad_style'
   | 'style_unavailable'
   // Websites add-on billing (changeSitesWithBilling): nothing was written.
@@ -297,6 +299,7 @@ export async function deleteSiteAction(siteId: string): Promise<{ ok: true } | F
     tenantId: who.tenantId,
     actorId: who.userId,
     reason: 'site_delete',
+    onlyRemoves: true,
     next: (sites) => nextSites.removed(sites, site.style),
     write: async (): Promise<{ ok: true; name: string } | Fail> => {
       const { data, error } = await admin
@@ -586,6 +589,7 @@ export async function testWebhookAction(
   }
   if (target.kind === 'gone') return { ok: false, error: 'no_webhook' }
   if (target.kind === 'no_secret') return { ok: false, error: 'generic' }
+  if (target.kind === 'suspended') return { ok: false, error: 'site_suspended' }
   const body = JSON.stringify(
     eventEnvelope({ id: randomUUID(), type: 'shop.changed', created_at: new Date().toISOString(), data: {} }),
   )

@@ -10,8 +10,8 @@ import { siteStyleOf, type SiteStyle } from './styles'
 
 /**
  * The order page template of the order's site while that site is live, or
- * null (deleted, unknown, or another shop's) — the order's messages then
- * link to Sol's own order page.
+ * null (deleted, suspended for billing, unknown, or another shop's) — the
+ * order's messages then link to Sol's own order page.
  */
 export async function siteOrderTemplate(tenantId: string, siteId: string): Promise<string | null> {
   const { data, error } = await createAdminClient()
@@ -20,6 +20,7 @@ export async function siteOrderTemplate(tenantId: string, siteId: string): Promi
     .eq('tenant_id', tenantId)
     .eq('id', siteId)
     .is('deleted_at', null)
+    .is('billing_suspended_at', null)
     .maybeSingle()
   if (error) {
     console.error('[storefront.links] order template', error.message)
@@ -29,7 +30,8 @@ export async function siteOrderTemplate(tenantId: string, siteId: string): Promi
 }
 
 /**
- * The shop's oldest live site that has a product page template: where the
+ * The shop's oldest live site (not deleted, not suspended for billing) that
+ * has a product page template: where the
  * Google feed, the item page canonical and the home page canonical point.
  * Null when there is none — or when it cannot be read (a canonical link is
  * never worth failing a public page or the feed for).
@@ -40,6 +42,7 @@ export async function siteLinks(tenantId: string): Promise<{ productTemplate: st
     .select('hosts, product_page_template')
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
+    .is('billing_suspended_at', null)
     .not('product_page_template', 'is', null)
     .order('created_at', { ascending: true })
     .limit(1)

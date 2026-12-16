@@ -34,15 +34,18 @@ export function postSigned(url: string, secret: string, body: string): Promise<P
   return postSignedWith(url, secret, body)
 }
 
-/** Where a site's pings go: its live webhook and its secret. Throws when it could not be read (rule 53). */
+/** Where a site's pings go: its live webhook and its secret (none while the site is suspended). Throws when it could not be read (rule 53). */
 export async function webhookTarget(siteId: string): Promise<Target> {
   const { data, error } = await createAdminClient()
     .from('storefront_sites')
-    .select('tenant_id, webhook_url, deleted_at')
+    .select('tenant_id, webhook_url, deleted_at, billing_suspended_at')
     .eq('id', siteId)
     .maybeSingle()
   if (error) throw new Error(`storefront_sites: ${error.message}`)
   if (!data || data.deleted_at || !data.webhook_url) return { kind: 'gone' }
+  // Suspended for billing (rule 70): never POSTed; its pings wait (newer
+  // changes fold into them) and go out once the suspension is lifted.
+  if (data.billing_suspended_at) return { kind: 'suspended' }
   const secret = await readTenantSecret(data.tenant_id, storefrontSecretKind(siteId))
   if (!secret.ok) throw new Error('vault: secret not read')
   return secret.value ? { kind: 'ok', url: data.webhook_url, secret: secret.value } : { kind: 'no_secret' }

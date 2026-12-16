@@ -89,7 +89,13 @@ describe('revenueSummary — the Websites add-on', () => {
 
   it('no add-on data = the plans alone', () => {
     const r = revenueSummary(subs, plans, now)
-    expect(r).toMatchObject({ mrrCents: 9900 + 8250, addonMrrCents: 0, addonTrialCents: 0 })
+    expect(r).toMatchObject({ mrrCents: 9900 + 8250, addonMrrCents: 0, addonTrialCents: 0, addonUnavailable: false })
+  })
+
+  it('prices that could not be read (null): add-ons left out and marked unavailable, never counted as $0', () => {
+    const r = revenueSummary(subs, plans, now, { addonItems, addonPrices: null })
+    expect(r).toMatchObject({ mrrCents: 9900 + 8250, trialCents: 9900, addonMrrCents: 0, addonTrialCents: 0, addonUnavailable: true })
+    expect(revenueSummary(subs, plans, now, { addonItems, addonPrices }).addonUnavailable).toBe(false)
   })
 
   it('addonMonthlyCents: a yearly item is billed 12 × monthly once a year = the monthly price', () => {

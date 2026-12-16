@@ -12,7 +12,9 @@
  * revenue, a trialing one apart. A yearly subscription pays 12 × the monthly
  * price once a year: / 12 = the monthly price. Valued at today's price (an
  * item still on an older Price until "Move subscribers" counts at today's).
- * A complimentary shop has no items, so it adds nothing.
+ * A complimentary shop has no items, so it adds nothing. Sol's prices that
+ * could not be read (`addonPrices: null`) leave the add-ons OUT of both
+ * numbers and say so (`addonUnavailable`) — never counted as $0 (rule 53).
  */
 
 import { amountToCents, centsForInterval } from '@/lib/saas/addon-money'
@@ -60,6 +62,8 @@ export type RevenueSummary = {
   /** The Websites add-on's part of mrrCents / trialCents. */
   addonMrrCents: number
   addonTrialCents: number
+  /** Sol's add-on prices could not be read: the add-on line is "unavailable", not $0. */
+  addonUnavailable: boolean
   active: number
   trialing: number
   pastDue: number
@@ -70,14 +74,15 @@ export function revenueSummary(
   subs: SubLite[],
   plans: PlanLite[],
   nowIso: string,
-  opts: { soonDays?: number; addonItems?: AddonItemLite[]; addonPrices?: AddonPriceLite[] } = {},
+  opts: { soonDays?: number; addonItems?: AddonItemLite[]; addonPrices?: AddonPriceLite[] | null } = {},
 ): RevenueSummary {
   const byId = new Map(plans.map((p) => [p.id, p]))
+  const addonUnavailable = opts.addonPrices === null
   const priceBy = new Map((opts.addonPrices ?? []).map((p) => [p.code, p]))
   const itemsBy = new Map<string, AddonItemLite[]>()
   for (const i of opts.addonItems ?? []) itemsBy.set(i.tenant_id, [...(itemsBy.get(i.tenant_id) ?? []), i])
   const addons = (s: SubLite) =>
-    (itemsBy.get(s.tenant_id) ?? []).reduce((sum, i) => sum + addonMonthlyCents(i, s.billing_cycle, priceBy), 0)
+    addonUnavailable ? 0 : (itemsBy.get(s.tenant_id) ?? []).reduce((sum, i) => sum + addonMonthlyCents(i, s.billing_cycle, priceBy), 0)
   const now = Date.parse(nowIso)
   const soon = now + (opts.soonDays ?? 7) * 86_400_000
   const out: RevenueSummary = {
@@ -85,6 +90,7 @@ export function revenueSummary(
     trialCents: 0,
     addonMrrCents: 0,
     addonTrialCents: 0,
+    addonUnavailable,
     active: 0,
     trialing: 0,
     pastDue: 0,

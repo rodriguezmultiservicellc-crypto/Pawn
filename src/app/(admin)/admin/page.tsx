@@ -50,7 +50,7 @@ export default async function AdminDashboardPage() {
     contact,
     legal,
     addonItems,
-    { data: addonPrices },
+    addonPricesRes,
   ] = await Promise.all([
     admin
       .from('tenants')
@@ -86,6 +86,10 @@ export default async function AdminDashboardPage() {
     admin.from('billing_addon_prices').select('code, amount_monthly'),
   ])
 
+  // A failed read shows the add-on line as unavailable, never $0 (rule 53).
+  if (addonPricesRes.error) console.error('[admin.dashboard] addon prices', addonPricesRes.error.message)
+  const addonPrices = addonPricesRes.error ? null : (addonPricesRes.data ?? [])
+
   const shops = tenants ?? []
   const subsList = (subs ?? []) as SubLite[]
   const subByTenant = new Map(subsList.map((s) => [s.tenant_id, s.status]))
@@ -115,7 +119,7 @@ export default async function AdminDashboardPage() {
         status: subByTenant.get(s.id) ?? null,
       })),
     },
-    revenue: revenueSummary(subsList, plans ?? [], now, { addonItems, addonPrices: addonPrices ?? [] }),
+    revenue: revenueSummary(subsList, plans ?? [], now, { addonItems, addonPrices }),
     crm,
     sunbiz: { newWeek: sunbizNew.count ?? 0, lastFileAt: lastFile?.processed_at ?? null },
     activity: {

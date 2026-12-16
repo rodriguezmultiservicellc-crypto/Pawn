@@ -10,6 +10,10 @@ vi.mock('server-only', () => ({}))
 
 type Row = Record<string, unknown>
 const db: Record<string, Row[]> = {}
+/** Tables whose maybeSingle() read fails (rule 53 paths). */
+const failReads = new Set<string>()
+/** The order of writes across the fake database and the fake Stripe. */
+const events: string[] = []
 
 function query(table: string) {
   const filters: Array<(r: Row) => boolean> = []
@@ -34,7 +38,8 @@ function query(table: string) {
       filters.push((r) => Number(r[col]) > v)
       return q
     },
-    maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
+    maybeSingle: async () =>
+      failReads.has(table) ? { data: null, error: { message: 'connection reset' } } : { data: rows()[0] ?? null, error: null },
     update: (v: Row) => ({
       eq: async (col: string, val: unknown) => {
         for (const r of db[table] ?? []) if (r[col] === val) Object.assign(r, v)
@@ -42,6 +47,7 @@ function query(table: string) {
       },
     }),
     upsert: async (one: Row | Row[]) => {
+      events.push(`upsert ${table}`)
       const list = Array.isArray(one) ? one : [one]
       db[table] = db[table] ?? []
       for (const r of list) {
@@ -177,6 +183,9 @@ const addonItems = () =>
 
 beforeEach(() => {
   updates.length = 0
+  failReads.clear()
+  events.length = 0
+  process.env.STRIPE_SECRET_KEY = 'sk_test_fake'
   audit.mockReset()
   failUpdate = false
   nextItem = 1
@@ -330,6 +339,33 @@ describe('changeSitesWithBilling — removing', () => {
   })
 })
 
+describe('changeSitesWithBilling — billing cannot be read', () => {
+  it('a removal is still written (never refused); Stripe is left to the nightly reconcile', async () => {
+    setup({ sites: ['luxe'] })
+    failReads.add('tenants')
+    const write = vi.fn(async () => {
+      db.storefront_sites = []
+      return { ok: true as const }
+    })
+    const r = await changeSitesWithBilling({ tenantId: T, actorId: 'u1', reason: 'site_delete', onlyRemoves: true, next: () => [], write })
+    expect(r).toEqual({ ok: true })
+    expect(write).toHaveBeenCalledOnce()
+    expect(updates).toHaveLength(0)
+  })
+
+  it('anything that may bill more is refused, nothing written', async () => {
+    setup({ sites: [] })
+    failReads.add('tenants')
+    const write = addSite('vitrina')
+    expect(await changeSitesWithBilling({ tenantId: T, actorId: 'u1', reason: 'site_add', next: (s) => [...s, { style: 'vitrina' }], write })).toEqual({
+      ok: false,
+      error: 'billing_unavailable',
+    })
+    expect(write).not.toHaveBeenCalled()
+    expect(updates).toHaveLength(0)
+  })
+})
+
 describe('syncShopAddons', () => {
   it('is idempotent: the second run finds nothing to do', async () => {
     setup({ sites: ['vitrina', 'vitrina'] })
@@ -367,89 +403,6 @@ describe('syncShopAddons', () => {
   it('an ended subscription: nothing to do on Stripe', async () => {
     setup({ status: 'cancelled', sites: ['luxe'] })
     expect(await syncShopAddons(T, { reason: 't' })).toEqual({ status: 'no_subscription' })
-  })
-})
-
-describe('syncAddonPrices', () => {
-  it('a Product per code, a monthly Price and a yearly one at 12 ×, both marked add-on; ids written back', async () => {
-    setup()
-    db.billing_addon_prices = [
-      { code: 'website', amount_monthly: 20, stripe_product_id: null, stripe_price_monthly_id: null, stripe_price_yearly_id: null },
-      { code: 'style:vitrina', amount_monthly: 0, stripe_product_id: 'prod_v', stripe_price_monthly_id: 'price_old', stripe_price_yearly_id: null },
-    ]
-    db.storefront_styles = [{ slug: 'vitrina', name_en: 'Vitrina' }]
-    const s = await import('@/lib/stripe/saas')
-    vi.mocked(s.listAllProducts).mockResolvedValue([
-      { id: 'prod_v', active: true, name: 'Sol website style: Vitrina', description: null, metadata: { sol_kind: 'addon', sol_addon_code: 'style:vitrina' } },
-    ])
-    vi.mocked(s.createProduct).mockResolvedValue({ id: 'prod_w', active: true, name: 'Sol website', description: null, metadata: {} })
-    vi.mocked(s.listPricesForProduct).mockImplementation(async (id: string) =>
-      id === 'prod_v'
-        ? [{ id: 'price_old', product: 'prod_v', active: true, currency: 'usd', unit_amount: 1500, recurring: { interval: 'month', interval_count: 1 }, metadata: {} }]
-        : [],
-    )
-    let n = 0
-    vi.mocked(s.createRecurringPrice).mockImplementation(async (a) => ({
-      id: `price_new_${++n}`,
-      product: a.productId,
-      active: true,
-      currency: 'usd',
-      unit_amount: a.unitAmountCents,
-      recurring: { interval: a.interval, interval_count: 1 },
-      metadata: a.metadata,
-    }))
-    const { syncAddonPrices } = await import('./addons-server')
-    const report = await syncAddonPrices()
-    expect(report).toEqual([
-      { code: 'website', productId: 'prod_w', monthlyPriceId: 'price_new_1', yearlyPriceId: 'price_new_2' },
-      { code: 'style:vitrina', productId: 'prod_v', monthlyPriceId: null, yearlyPriceId: null },
-    ])
-    expect(vi.mocked(s.createRecurringPrice).mock.calls.map((c) => [c[0].interval, c[0].unitAmountCents, c[0].metadata])).toEqual([
-      ['month', 2000, { sol_kind: 'addon', sol_addon_code: 'website', cycle: 'monthly' }],
-      ['year', 24000, { sol_kind: 'addon', sol_addon_code: 'website', cycle: 'yearly' }],
-    ])
-    expect(vi.mocked(s.createProduct).mock.calls[0][0]).toEqual({ name: 'Sol website', metadata: { sol_kind: 'addon', sol_addon_code: 'website' } })
-    // Priced 0 now: its old Price is deactivated (subscribers on it keep it until moved).
-    expect(vi.mocked(s.deactivatePrice).mock.calls).toEqual([['price_old']])
-    expect(db.billing_addon_prices.map((r) => [r.code, r.stripe_product_id, r.stripe_price_monthly_id, r.stripe_price_yearly_id])).toEqual([
-      ['website', 'prod_w', 'price_new_1', 'price_new_2'],
-      ['style:vitrina', 'prod_v', null, null],
-    ])
-  })
-
-  it('a changed amount makes a new Price (the old one named in the key salt) and deactivates the old', async () => {
-    setup()
-    db.billing_addon_prices = [
-      { code: 'website', amount_monthly: 25, stripe_product_id: 'prod_w', stripe_price_monthly_id: 'price_m20', stripe_price_yearly_id: 'price_y240' },
-    ]
-    const s = await import('@/lib/stripe/saas')
-    vi.mocked(s.deactivatePrice).mockReset()
-    vi.mocked(s.createRecurringPrice).mockReset()
-    vi.mocked(s.listAllProducts).mockResolvedValue([
-      { id: 'prod_w', active: true, name: 'Sol website', description: null, metadata: { sol_kind: 'addon', sol_addon_code: 'website' } },
-    ])
-    const meta = { sol_kind: 'addon', sol_addon_code: 'website' }
-    vi.mocked(s.listPricesForProduct).mockResolvedValue([
-      { id: 'price_m20', product: 'prod_w', active: true, currency: 'usd', unit_amount: 2000, recurring: { interval: 'month', interval_count: 1 }, metadata: meta },
-      { id: 'price_y240', product: 'prod_w', active: true, currency: 'usd', unit_amount: 24000, recurring: { interval: 'year', interval_count: 1 }, metadata: meta },
-    ])
-    vi.mocked(s.createRecurringPrice).mockImplementation(async (a) => ({
-      id: `price_${a.interval}_${a.unitAmountCents}`,
-      product: a.productId,
-      active: true,
-      currency: 'usd',
-      unit_amount: a.unitAmountCents,
-      recurring: { interval: a.interval, interval_count: 1 },
-      metadata: a.metadata,
-    }))
-    const { syncAddonPrices } = await import('./addons-server')
-    await syncAddonPrices()
-    expect(vi.mocked(s.createRecurringPrice).mock.calls.map((c) => [c[0].unitAmountCents, c[0].replacesPriceId])).toEqual([
-      [2500, 'price_m20'],
-      [30000, 'price_y240'],
-    ])
-    expect(vi.mocked(s.deactivatePrice).mock.calls).toEqual([['price_m20'], ['price_y240']])
-    expect(db.billing_addon_prices[0]).toMatchObject({ stripe_price_monthly_id: 'price_month_2500', stripe_price_yearly_id: 'price_year_30000' })
   })
 })
 
@@ -536,6 +489,93 @@ describe('saveAddonPrice (Admin > Websites billing)', () => {
     expect(vi.mocked(s.activatePrice).mock.calls).toEqual([['pw20_m'], ['pw20_y']])
     expect(vi.mocked(s.deactivatePrice).mock.calls).toEqual([['pw25_m'], ['pw25_y']])
     expect(db.billing_addon_prices[0]).toMatchObject({ amount_monthly: 20, stripe_price_monthly_id: 'pw20_m', stripe_price_yearly_id: 'pw20_y' })
+  })
+
+  const websiteAt = async (s: Awaited<ReturnType<typeof stripeFakes>>) => {
+    db.billing_addon_prices = [
+      { code: 'website', amount_monthly: 20, stripe_product_id: 'prod_w', stripe_price_monthly_id: 'price_m20', stripe_price_yearly_id: 'price_y240' },
+    ]
+    vi.mocked(s.listAllProducts).mockResolvedValue([
+      { id: 'prod_w', active: true, name: 'Sol website', description: null, metadata: meta('website') },
+    ])
+    vi.mocked(s.listPricesForProduct).mockResolvedValue([
+      { id: 'price_m20', product: 'prod_w', active: true, currency: 'usd', unit_amount: 2000, recurring: { interval: 'month', interval_count: 1 }, metadata: meta('website') },
+      { id: 'price_y240', product: 'prod_w', active: true, currency: 'usd', unit_amount: 24000, recurring: { interval: 'year', interval_count: 1 }, metadata: meta('website') },
+    ])
+    vi.mocked(s.createRecurringPrice).mockImplementation(async (a) => {
+      events.push(`create ${a.interval}`)
+      return { id: `price_${a.interval}_${a.unitAmountCents}`, product: a.productId, active: true, currency: 'usd', unit_amount: a.unitAmountCents, recurring: { interval: a.interval, interval_count: 1 }, metadata: a.metadata }
+    })
+    vi.mocked(s.deactivatePrice).mockImplementation(async (id: string) => {
+      events.push(`deactivate ${id}`)
+      return { id, product: 'prod_w', active: false, currency: 'usd', unit_amount: 0, recurring: { interval: 'month', interval_count: 1 }, metadata: {} }
+    })
+  }
+
+  it('a changed amount: BOTH new Prices first, then Sol saves, and only then are the old ones deactivated', async () => {
+    setup()
+    const s = await stripeFakes()
+    await websiteAt(s)
+    const { saveAddonPrice } = await import('./addons-server')
+    expect(await saveAddonPrice({ code: 'website', amountText: '25', actorId: 'admin1' })).toEqual({ ok: true, changed: true, cents: 2500 })
+    expect(events).toEqual(['create month', 'create year', 'upsert billing_addon_prices', 'deactivate price_m20', 'deactivate price_y240'])
+    expect(vi.mocked(s.createRecurringPrice).mock.calls.map((c) => [c[0].unitAmountCents, c[0].replacesPriceId])).toEqual([
+      [2500, 'price_m20'],
+      [30000, 'price_y240'],
+    ])
+    expect(db.billing_addon_prices[0]).toMatchObject({ amount_monthly: 25, stripe_price_monthly_id: 'price_month_2500', stripe_price_yearly_id: 'price_year_30000' })
+    expect(platformAudit.mock.calls[0][0].changes).toMatchObject({ saved: true, retired: ['price_m20', 'price_y240'] })
+  })
+
+  it('the yearly Price fails half-way: nothing deactivated, Sol still on the old ACTIVE Prices', async () => {
+    setup()
+    const s = await stripeFakes()
+    await websiteAt(s)
+    vi.mocked(s.createRecurringPrice).mockImplementation(async (a) => {
+      if (a.interval === 'year') throw new Error('Stripe is down')
+      return { id: 'price_month_2500', product: a.productId, active: true, currency: 'usd', unit_amount: 2500, recurring: { interval: 'month', interval_count: 1 }, metadata: a.metadata }
+    })
+    const before = structuredClone(db.billing_addon_prices)
+    const { saveAddonPrice } = await import('./addons-server')
+    expect(await saveAddonPrice({ code: 'website', amountText: '25', actorId: 'admin1' })).toEqual({ ok: false, error: 'stripe_failed' })
+    expect(vi.mocked(s.deactivatePrice)).not.toHaveBeenCalled()
+    expect(db.billing_addon_prices).toEqual(before)
+  })
+
+  it('deactivating an old Price fails after the save: still ok (Sol points at the new Prices), logged in the audit', async () => {
+    setup()
+    const s = await stripeFakes()
+    await websiteAt(s)
+    vi.mocked(s.deactivatePrice).mockRejectedValueOnce(new Error('rate limited'))
+    const { saveAddonPrice } = await import('./addons-server')
+    expect(await saveAddonPrice({ code: 'website', amountText: '25', actorId: 'admin1' })).toEqual({ ok: true, changed: true, cents: 2500 })
+    expect(db.billing_addon_prices[0]).toMatchObject({ stripe_price_monthly_id: 'price_month_2500', stripe_price_yearly_id: 'price_year_30000' })
+    expect(vi.mocked(s.deactivatePrice).mock.calls).toEqual([['price_m20'], ['price_y240']])
+    expect(platformAudit.mock.calls[0][0].changes).toMatchObject({ saved: true, retired: ['price_y240'], not_retired: ['price_m20'] })
+  })
+
+  it('set to 0: no Price, Sol saved first, then the old Prices are deactivated', async () => {
+    setup()
+    const s = await stripeFakes()
+    await websiteAt(s)
+    const { saveAddonPrice } = await import('./addons-server')
+    expect(await saveAddonPrice({ code: 'website', amountText: '0', actorId: 'admin1' })).toEqual({ ok: true, changed: true, cents: 0 })
+    expect(events).toEqual(['upsert billing_addon_prices', 'deactivate price_m20', 'deactivate price_y240'])
+    expect(db.billing_addon_prices[0]).toMatchObject({ amount_monthly: 0, stripe_price_monthly_id: null, stripe_price_yearly_id: null })
+  })
+
+  it("Sol's own Stripe key is not set: stripe_not_set_up before anything is read or sent", async () => {
+    setup()
+    const s = await stripeFakes()
+    delete process.env.STRIPE_SECRET_KEY
+    const before = structuredClone(db.billing_addon_prices)
+    const { saveAddonPrice } = await import('./addons-server')
+    expect(await saveAddonPrice({ code: 'website', amountText: '25', actorId: 'admin1' })).toEqual({ ok: false, error: 'stripe_not_set_up' })
+    process.env.STRIPE_SECRET_KEY = '  '
+    expect(await saveAddonPrice({ code: 'website', amountText: '25', actorId: 'admin1' })).toEqual({ ok: false, error: 'stripe_not_set_up' })
+    expect(vi.mocked(s.listAllProducts)).not.toHaveBeenCalled()
+    expect(db.billing_addon_prices).toEqual(before)
+    expect(platformAudit).not.toHaveBeenCalled()
   })
 
   it('refused before Stripe: part of a cent, a style not in the catalog; the same amount changes nothing', async () => {

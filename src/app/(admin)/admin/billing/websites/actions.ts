@@ -4,7 +4,13 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireSuperAdmin } from '@/lib/supabase/guards'
 import { logPlatformAudit } from '@/lib/audit'
-import { moveAddonSubscribers, saveAddonPrice, syncShopAddons, type SaveAddonPriceResult } from '@/lib/saas/addons-server'
+import {
+  moveAddonSubscribers,
+  platformStripeReady,
+  saveAddonPrice,
+  syncShopAddons,
+  type SaveAddonPriceResult,
+} from '@/lib/saas/addons-server'
 import { refreshStyleCatalog } from '@/lib/storefront/style-catalog-server'
 
 /**
@@ -28,11 +34,12 @@ export async function saveAddonPriceAction(code: string, amountText: string): Pr
   return r
 }
 
-export type MoveResult = { ok: true; checked: number; applied: number; failed: number; notReady: number } | { ok: false; error: 'failed' }
+export type MoveResult = { ok: true; checked: number; applied: number; failed: number; notReady: number } | { ok: false; error: 'failed' | 'stripe_not_set_up' }
 
 /** Every subscriber's add-on items move to the current Prices, from the next bill. */
 export async function moveAddonSubscribersAction(): Promise<MoveResult> {
   const { userId } = await requireSuperAdmin()
+  if (!platformStripeReady()) return { ok: false, error: 'stripe_not_set_up' }
   try {
     const r = await moveAddonSubscribers(userId)
     await logPlatformAudit({ userId, action: 'website_addon_move', tableName: 'tenant_addon_items', changes: { ...r } })
@@ -79,7 +86,12 @@ const compSchema = z.object({
 })
 
 export type CompResult =
-  | { ok: true; changed: boolean; billing: 'no_subscription' | 'unchanged' | 'applied' | 'not_ready' | 'failed' | null }
+  | {
+      ok: true
+      changed: boolean
+      /** stripe_not_set_up = Sol's own Stripe key is not set: the comp was saved, Stripe was not touched. */
+      billing: 'no_subscription' | 'unchanged' | 'applied' | 'not_ready' | 'failed' | 'stripe_not_set_up' | null
+    }
   | { ok: false; error: 'invalid' | 'not_found' | 'failed' }
 
 /**
@@ -103,6 +115,12 @@ export async function setWebsiteCompAction(tenantId: string, comp: boolean, reas
     return { ok: false, error: error.message.includes('tenant_not_found') ? 'not_found' : 'failed' }
   }
   if (!data) return { ok: true, changed: false, billing: null }
+  // The comp itself is Sol's decision (database only); without Sol's own
+  // Stripe key the store's items are not touched — said on screen.
+  if (!platformStripeReady()) {
+    revalidatePath(PATH)
+    return { ok: true, changed: true, billing: 'stripe_not_set_up' }
+  }
   const sync = await syncShopAddons(parsed.data.tenantId, { actorId: userId, reason: parsed.data.comp ? 'comp_on' : 'comp_off' })
   revalidatePath(PATH)
   return { ok: true, changed: true, billing: sync.status }
