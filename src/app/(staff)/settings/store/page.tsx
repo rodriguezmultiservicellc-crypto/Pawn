@@ -6,6 +6,7 @@ import { onlineStripeReady } from '@/lib/stripe/online'
 import { storeBaseUrl } from '@/lib/tenant-resolver'
 import { feedEligible } from '@/lib/store/feed'
 import { loadFeedItems } from '@/lib/store/feed-data'
+import { flyerHref } from '@/lib/store/flyer'
 import StoreSettingsContent from './content'
 import type { StoreSettingsInput } from '@/lib/store/settings'
 
@@ -77,7 +78,9 @@ export default async function StoreSettingsPage() {
       canEdit={canEdit}
       catalogLive={catalogLive}
       stripeConnected={stripe}
-      storeUrl={t?.public_slug ? `/s/${t.public_slug}/catalog` : null}
+      storeUrl={catalogLive && t?.public_slug ? `/s/${t.public_slug}/catalog` : null}
+      // The QR flyer of the online store: catalog live + 'pos.sell' (the page checks both again).
+      flyerHref={catalogLive && ctx.can('pos.sell') ? flyerHref('portrait') : null}
       domain={{
         domain: t?.custom_domain ?? null,
         // The token is only for the owner to paste into DNS.

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
-import { Storefront, Warning } from '@phosphor-icons/react'
+import { ArrowSquareOut, QrCode, Storefront, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { StoreSettingsInput } from '@/lib/store/settings'
 import { saveStoreSettingsAction } from './actions'
@@ -22,6 +22,7 @@ export default function StoreSettingsContent({
   domain,
   feed,
   websitesHref,
+  flyerHref,
 }: {
   initial: StoreSettingsInput
   /** Total sales tax, e.g. "7.5" — set under Settings → Sales tax. */
@@ -34,6 +35,8 @@ export default function StoreSettingsContent({
   feed: FeedState
   /** Settings → Online store → Websites, for the owner only; null hides the card. */
   websitesHref: string | null
+  /** The QR flyer page (catalog live + 'pos.sell'); null hides the button. */
+  flyerHref: string | null
 }) {
   const { t } = useI18n()
   const s = t.storeSettings
@@ -110,10 +113,28 @@ export default function StoreSettingsContent({
           <h1 className="font-display text-2xl font-bold text-foreground">{s.title}</h1>
           <p className="text-sm text-muted">{s.subtitle}</p>
         </div>
-        {storeUrl ? (
-          <Link href={storeUrl} target="_blank" className="ml-auto text-sm text-blue hover:text-blue-2">
-            {storeUrl} ↗
-          </Link>
+        {storeUrl || flyerHref ? (
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {flyerHref ? (
+              <Link
+                href={flyerHref}
+                className="inline-flex items-center gap-2 rounded-xl bg-gold px-3 py-2 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg"
+              >
+                <QrCode size={16} weight="bold" /> {t.storeFlyer.printFlyer}
+              </Link>
+            ) : null}
+            {storeUrl ? (
+              <a
+                href={storeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={storeUrl}
+                className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground transition-all hover:-translate-y-0.5 hover:shadow-lg"
+              >
+                {t.storeFlyer.viewStore} <ArrowSquareOut size={16} />
+              </a>
+            ) : null}
+          </div>
         ) : null}
       </div>
 

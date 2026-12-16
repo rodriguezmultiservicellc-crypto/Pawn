@@ -983,6 +983,21 @@ const ROUTES = [
       }
     },
   ]),
+  // The dashboard's online store buttons (top right) open the flyer; Settings → Online store has them too.
+  ['dashboard online store buttons', '/dashboard', async (page) => {
+    const flyer = page.getByRole('link', { name: T('Print QR flyer') })
+    if (!(await flyer.count())) return // online store not public here
+    await page.getByRole('link', { name: T('QR flyer — landscape') }).waitFor()
+    await page.getByRole('link', { name: T('View public store') }).waitFor()
+    await page.screenshot({ path: resolve(OUT_DIR, 'dashboard-header-online-store.png'), clip: { x: 0, y: 0, width: 1440, height: 260 } })
+    await flyer.click()
+    await page.locator('.flyer-sheet').waitFor()
+  }],
+  ['settings online store buttons', '/settings/store', async (page) => {
+    if (!(await page.getByRole('link', { name: T('Print QR flyer') }).count())) return
+    await page.getByRole('link', { name: T('View public store') }).waitFor()
+    await page.screenshot({ path: resolve(OUT_DIR, 'settings-store-header-online-store.png') })
+  }],
   // The metal calculator opens at the buying rates; type 1 oz t of 14K.
   ['dashboard metal calculator', '/dashboard', async (page) => {
     await page.getByTitle(/^(Open the metal calculator|Abrir la calculadora de metales)$/).first().click()

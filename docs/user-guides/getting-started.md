@@ -19,6 +19,7 @@ What you see depends on what the store uses (pawns, repairs, sales):
 - **Live metals**: today's metal prices. If the prices are more than a day old the box turns red; refresh them before quoting. Press a metal to open the **Metal calculator** (a quote only, nothing is saved). **Spot prices →** opens the full prices page.
 - When website orders are waiting, a blue bar at the top says so; press it to open **Online orders**.
 - At a store with the Sales CRM, a blue bar also shows when you have follow-ups due today or overdue; press it to open **My day**.
+- When the store's online store is open to the public, the top right has **Print QR flyer**, **QR flyer — landscape** and **View public store** (for people who can sell at the counter). See the QR flyer guide.
 
 ## The side menu
 - The menu is in groups: **Sales CRM**, **Inventory**, **POS**, **Pawns**, **Repair**, **FFL**, **System tools**. Press a group's row to fold it closed or open it again. The menu remembers which groups you closed.

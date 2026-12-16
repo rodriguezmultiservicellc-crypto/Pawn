@@ -14,6 +14,7 @@ import { allRows } from '@/lib/reports/all-rows'
 import { loadLoanMoneyEvents } from '@/lib/pawn/load-money-events'
 import { layawayIdOf, saleHref } from '@/lib/pos/sale-href'
 import { myOpenCount } from '@/lib/clienteling/followups-server'
+import { flyerState } from '@/lib/store/flyer'
 
 
 export default async function DashboardPage() {
@@ -24,13 +25,17 @@ export default async function DashboardPage() {
   // Module gate for pawn / repair / retail cards.
   const { data: tenant } = await ctx.supabase
     .from('tenants')
-    .select('has_pawn, has_repair, has_retail, has_clienteling, timezone')
+    .select('has_pawn, has_repair, has_retail, has_clienteling, timezone, public_slug, public_landing_enabled, public_catalog_enabled')
     .eq('id', ctx.tenantId)
     .maybeSingle()
   const hasPawn = tenant?.has_pawn ?? false
   const hasRepair = tenant?.has_repair ?? false
   const hasRetail = tenant?.has_retail ?? false
   const tenantId: string = ctx.tenantId
+  // The online store's buttons (QR flyer, public store): the store open to the
+  // public + 'pos.sell' (the flyer page checks both again).
+  const store = flyerState(tenant)
+  const onlineStoreSlug = store.ok && ctx.can('pos.sell') ? store.slug : null
   // "Today" is the SHOP's day (rule 18), not the UTC date: after 7 PM
   // Eastern the UTC date is already tomorrow.
   const timezone = tenant?.timezone ?? 'UTC'
@@ -374,6 +379,7 @@ export default async function DashboardPage() {
       pledgeAlert={pledgeAlert}
       onlineOrdersWaiting={onlineOrdersWaiting ?? 0}
       followupsDue={followupsDue}
+      onlineStoreSlug={onlineStoreSlug}
     />
   )
 }

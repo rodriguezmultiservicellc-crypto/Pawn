@@ -22,6 +22,8 @@ import {
   TrendDown,
   TrendUp,
   Warning,
+  QrCode,
+  ArrowSquareOut,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { shortDateTime } from '@/lib/format/money'
@@ -30,6 +32,7 @@ import type { PledgeAlert } from '@/lib/counts/server'
 import { PledgeAlertBanner } from '@/components/counts/PledgeAlertBanner'
 import type { MetalType } from '@/types/database-aliases'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
+import { flyerHref } from '@/lib/store/flyer'
 
 
 export type TodayCard = {
@@ -99,6 +102,7 @@ export default function DashboardContent({
   pledgeAlert,
   onlineOrdersWaiting,
   followupsDue,
+  onlineStoreSlug,
 }: {
   hasPawn: boolean
   hasRepair: boolean
@@ -118,6 +122,8 @@ export default function DashboardContent({
   onlineOrdersWaiting: number
   /** Sales CRM: my follow-ups due today or overdue. */
   followupsDue: number
+  /** The online store's slug when it is public and the person holds pos.sell: the QR flyer + public store buttons. */
+  onlineStoreSlug: string | null
 }) {
   const { t, lang } = useI18n()
   const d = t.dashboard
@@ -128,11 +134,14 @@ export default function DashboardContent({
   return (
     <div className="space-y-2">
       {/* Header */}
-      <div className="flex items-baseline justify-between">
-        <h1 className="font-display text-2xl font-bold text-navy">{d.title}</h1>
-        <span className="text-sm font-semibold text-muted">
-          {formatDateLong(today, lang === 'es' ? 'es-US' : 'en-US')}
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h1 className="font-display text-2xl font-bold text-navy">{d.title}</h1>
+          <span className="text-sm font-semibold text-muted">
+            {formatDateLong(today, lang === 'es' ? 'es-US' : 'en-US')}
+          </span>
+        </div>
+        {onlineStoreSlug ? <OnlineStoreButtons slug={onlineStoreSlug} /> : null}
       </div>
 
       {pledgeAlert ? <PledgeAlertBanner alert={pledgeAlert} /> : null}
@@ -515,6 +524,30 @@ function TodayTile({ card, hasPawn, hasRepair }: { card: TodayCard; hasPawn: boo
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+/** The free online store: print its QR flyer (portrait / landscape) or open it (Eddy, 2026-12-16). */
+function OnlineStoreButtons({ slug }: { slug: string }) {
+  const { t } = useI18n()
+  const f = t.storeFlyer
+  const secondary =
+    'inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground transition-all hover:-translate-y-0.5 hover:shadow-lg'
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Link
+        href={flyerHref('portrait')}
+        className="inline-flex items-center gap-2 rounded-xl bg-gold px-3 py-2 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg"
+      >
+        <QrCode size={16} weight="bold" /> {f.printFlyer}
+      </Link>
+      <Link href={flyerHref('landscape')} className={secondary}>
+        <QrCode size={16} /> {f.flyerLandscape}
+      </Link>
+      <a href={`/s/${encodeURIComponent(slug)}/catalog`} target="_blank" rel="noopener noreferrer" className={secondary}>
+        {f.viewStore} <ArrowSquareOut size={16} />
+      </a>
     </div>
   )
 }

@@ -11,10 +11,14 @@ A one-page sign for the counter or the window. Customers point their phone camer
 The flyer shows the store's logo (or its name when there is no logo), "Shop from your phone", the store's tagline, the QR code, and the store's address on the web. The landscape flyer also shows the store's name, phone and street address.
 
 ## How to get there
-Open the flyer page: `/pos/online-store/flyer`. It works only when the online store is open to the public; if it is not, the page says what to turn on.
+- Dashboard (`/dashboard`): the buttons at the top right — **Print QR flyer** (portrait), **QR flyer — landscape**, and **View public store**, which opens the online store in a new tab.
+- Settings → Online store (`/settings/store`): **Print QR flyer** and **View public store** at the top right.
+- The flyer page itself is `/pos/online-store/flyer`.
+
+The buttons show only when the online store is open to the public. If they are missing, see Common questions.
 
 ## Print the flyer
-1. Open the flyer page.
+1. Press **Print QR flyer** (or **QR flyer — landscape**).
 2. Pick the layout: **Portrait** or **Landscape**.
 3. Pick the **Flyer language**: English or Español. It starts in the language of your own screens. One flyer is one language; print one of each for a bilingual counter.
 4. Press **Print**. In the print window choose Letter paper and turn on "Background graphics" so the dark blue and gold print.
@@ -31,7 +35,7 @@ Open the flyer page: `/pos/online-store/flyer`. It works only when the online st
 - Changing the tagline, the logo or the store's address changes the next flyer you print. The QR code stays the same as long as the store's web address (slug) does not change; if it changes, print new flyers.
 
 ## Common questions
-**Why does the flyer page say the online store is not open?** Turn on the public page and the public catalog in Settings → General, under Public landing page. A store that does not sell retail has no online store.
+**Why do I not see the flyer buttons on the dashboard?** The online store is not public yet (turn on the public page and public catalog in Settings → General), the store does not sell retail, or your role cannot sell at the counter.
 
 **Does the online store cost anything?** No. The online store is free. A separate website connected to Sol is billed (see the websites guide).
 
