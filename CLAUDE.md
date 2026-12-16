@@ -2571,9 +2571,9 @@ Never kill node processes by image name — always by PID.
       `storefront_items_page(p_site_id, …)` (list, updated_since, one sku),
       `storefront_sold_item` (the sold stub only for a piece of the set, else
       404), `storefront_quote(p_site_id, …)` (outside = `unavailable`),
-      `storefront_reserve` (outside = item_unavailable → 409). The OLD
-      no-site overloads of items_page / quote fail closed while any live site
-      of the shop is not 'all' — drop them in the next storefront patch. A
+      `storefront_reserve` (outside = item_unavailable → 409). There is no
+      version without a site: 0259's no-site items_page / quote were dropped
+      by patches/0274 — never add one back. A
       change fires shop.changed to THAT site (`trg_storefront_site_pieces_events`)
       and moves the site's updated_at (GET /shop); `GET /shop.site.pieces`
       reports it. Pings name only pieces of the site's set: the photo

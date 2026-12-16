@@ -51,7 +51,8 @@ export const itemsQuerySchema = z.object({
   updated_since: momentText.optional(),
   limit: z.coerce.number().int().min(1).max(STOREFRONT_LIMITS.itemsMax).default(STOREFRONT_LIMITS.itemsDefault),
   cursor: z.string().max(400).optional(),
-  lang: z.enum(['en', 'es']).optional(),
+  // No `lang`: pieces have no Spanish text. An unknown parameter (an old
+  // site's `lang` included) is dropped by z.object, never refused.
 })
 export type ItemsQuery = z.output<typeof itemsQuerySchema>
 

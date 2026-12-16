@@ -9,7 +9,7 @@ import { PHOTO_WIDTHS } from '@/lib/storefront/photo-width'
 import { SITE_PIECES } from '@/lib/storefront/pieces'
 import { API_ORDER_STATUSES, apiOrderStatus } from '@/lib/storefront/shape'
 import { RETRY_SECONDS, SIGNATURE_HEADER, SIGNATURE_TOLERANCE_S, signatureHeader } from '@/lib/storefront/signing'
-import { STOREFRONT_BODY_MAX, STOREFRONT_LIMITS } from '@/lib/storefront/validation'
+import { STOREFRONT_BODY_MAX, STOREFRONT_LIMITS, itemsQuerySchema } from '@/lib/storefront/validation'
 import { SANDBOX_LIMITS, SANDBOX_TEST_CARDS } from '@/lib/storefront/sandbox'
 import { TEST_TOKEN_PREFIX } from '@/lib/storefront/tokens'
 import { DOC_ENDPOINTS, buildDeveloperDoc, type DeveloperDoc } from './doc'
@@ -115,6 +115,14 @@ describe('/developers page', () => {
         expect(st).toContain('/developers/sandbox')
         expect(st).toContain('sandbox_card_off')
         expect(st).toContain('sf_live_')
+      })
+
+      it('GET /items documents exactly the query parameters the API reads', () => {
+        const items = endpoints.find((e) => e.method === 'GET' && e.path === '/items')
+        const table = items?.blocks.find((b) => b.kind === 'table')
+        if (!table || table.kind !== 'table') throw new Error('no parameter table')
+        const documented = table.rows.map((r) => r[0].replace(/`/g, '')).sort()
+        expect(documented).toEqual(Object.keys(itemsQuerySchema.shape).sort())
       })
 
       it('GET /shop documents `portal` (a link only) and shows it in the example', () => {

@@ -38,6 +38,13 @@ describe('itemsQuerySchema', () => {
     expect(itemsQuerySchema.safeParse({ min_price: '1e3' }).success).toBe(false)
     expect(itemsQuerySchema.safeParse({ updated_since: '2026-12-15' }).success).toBe(false)
   })
+  it('ignores an unknown parameter — `lang` included (pieces have no Spanish text)', () => {
+    const v = itemsQuerySchema.safeParse({ lang: 'es', foo: 'bar' })
+    expect(v.success).toBe(true)
+    expect(v.data).toEqual({ limit: 50 })
+    expect(itemsQuerySchema.safeParse({ lang: 'fr' }).success).toBe(true)
+    expect(Object.keys(itemsQuerySchema.shape)).not.toContain('lang')
+  })
 })
 
 describe('storefrontQuoteSchema', () => {
