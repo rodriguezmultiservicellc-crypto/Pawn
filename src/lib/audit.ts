@@ -293,6 +293,12 @@ export type AuditAction =
   | 'storefront_token_revoke'
   | 'storefront_webhook_save'
   | 'storefront_webhook_secret'
+  // Websites add-on (patches/0257): every change of the add-on items on the
+  // shop's Sol subscription (codes, quantities, cents, Stripe ids), a change
+  // Stripe refused or Sol could not finish, and the billing suspension.
+  | 'website_addon_sync'
+  | 'website_addon_sync_failed'
+  | 'website_billing_suspend'
 
 export async function logAudit(args: {
   tenantId: string

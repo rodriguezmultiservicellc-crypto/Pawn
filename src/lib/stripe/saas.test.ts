@@ -65,3 +65,31 @@ describe('updateSubscriptionPrice', () => {
     expect(stripeFetch.mock.calls[0][1].method).toBe('GET')
   })
 })
+
+describe('Idempotency-Keys name every parameter', () => {
+  it('a second Price for the same plan and interval at another amount gets another key', async () => {
+    const { createRecurringPrice } = await import('./saas')
+    stripeFetch.mockResolvedValue({ id: 'price_x' })
+    const base = { productId: 'prod_basic', interval: 'month' as const, metadata: { plan_code: 'basic', cycle: 'monthly', sol_kind: 'plan' } }
+    await createRecurringPrice({ ...base, unitAmountCents: 4900 })
+    await createRecurringPrice({ ...base, unitAmountCents: 5900 })
+    await createRecurringPrice({ ...base, unitAmountCents: 4900 })
+    await createRecurringPrice({ ...base, unitAmountCents: 4900, replacesPriceId: 'price_59' })
+    const keys = stripeFetch.mock.calls.map((c) => c[1].idempotencyKey as string)
+    expect(keys[0]).not.toBe(keys[1])
+    // The same request retried = the same key.
+    expect(keys[2]).toBe(keys[0])
+    // Back to an earlier amount, replacing a newer Price = a new key (no replay of the old Price).
+    expect(keys[3]).not.toBe(keys[0])
+    expect(keys.every((k) => k.startsWith('pawn_price_'))).toBe(true)
+  })
+
+  it('products: the key follows the name and metadata', async () => {
+    const { createProduct } = await import('./saas')
+    stripeFetch.mockResolvedValue({ id: 'prod_x' })
+    await createProduct({ name: 'Sol website', metadata: { sol_kind: 'addon', sol_addon_code: 'website' } })
+    await createProduct({ name: 'Sol website style: Vitrina', metadata: { sol_kind: 'addon', sol_addon_code: 'style:vitrina' } })
+    const keys = stripeFetch.mock.calls.map((c) => c[1].idempotencyKey as string)
+    expect(keys[0]).not.toBe(keys[1])
+  })
+})

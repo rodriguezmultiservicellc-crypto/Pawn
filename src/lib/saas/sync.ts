@@ -217,6 +217,7 @@ async function ensurePrice(args: {
     // sol_kind marks it as a PLAN price: how planItemOf tells the plan item
     // from add-on items on the same subscription.
     metadata: { plan_code: args.planCode, cycle: args.cycle, sol_kind: SOL_KIND_PLAN },
+    replacesPriceId: args.currentSavedId,
   })
   return { priceId: created.id, action: 'created' }
 }

@@ -26,8 +26,21 @@
  */
 
 import 'server-only'
+import { createHash } from 'node:crypto'
 import { stripeFetch } from './http'
 import { planItemOf } from '@/lib/saas/plan-item'
+
+/**
+ * An Idempotency-Key that names EVERY parameter of the request: the same
+ * request retried gets the same key (Stripe answers it once), a different one
+ * never does. A key built from only part of the request (the plan and the
+ * interval, before 2026-12-15) made Stripe refuse a second Price for the same
+ * plan + interval at another amount within 24 hours.
+ */
+export function idempotencyKeyFor(prefix: string, body: Record<string, unknown>): string {
+  const canonical = JSON.stringify(Object.keys(body).sort().map((k) => [k, body[k]]))
+  return `${prefix}_${createHash('sha256').update(canonical).digest('hex').slice(0, 40)}`
+}
 
 function appBaseUrl(): string {
   const u = process.env.NEXT_PUBLIC_APP_URL
@@ -116,7 +129,7 @@ export async function createProduct(args: {
   return stripeFetch<StripeProduct>('/products', {
     method: 'POST',
     body,
-    idempotencyKey: `pawn_product_${args.metadata.plan_code ?? args.name}`,
+    idempotencyKey: idempotencyKeyFor('pawn_product', body),
   })
 }
 
@@ -176,6 +189,10 @@ export async function createRecurringPrice(args: {
   currency?: string
   interval: 'month' | 'year'
   metadata: Record<string, string>
+  /** The Price this one replaces (the saved id), if any — only in the key, so
+   *  going back to an earlier amount within 24 hours makes a NEW Price instead
+   *  of Stripe replaying the old (deactivated) one. */
+  replacesPriceId?: string | null
 }): Promise<StripePrice> {
   const body: Record<string, string | number | boolean> = {
     product: args.productId,
@@ -190,7 +207,8 @@ export async function createRecurringPrice(args: {
   return stripeFetch<StripePrice>('/prices', {
     method: 'POST',
     body,
-    idempotencyKey: `pawn_price_${args.metadata.plan_code ?? args.productId}_${args.interval}`,
+    // Product, amount, currency, interval and metadata all in the key.
+    idempotencyKey: idempotencyKeyFor('pawn_price', { ...body, replaces: args.replacesPriceId ?? '' }),
   })
 }
 
@@ -299,6 +317,8 @@ export type StripeSubscription = {
   items: {
     data: Array<{
       id: string
+      quantity?: number | null
+      metadata?: Record<string, string> | null
       price: {
         id: string
         product: string | { id: string } | null
@@ -307,6 +327,24 @@ export type StripeSubscription = {
       }
     }>
   }
+}
+
+/**
+ * Change several items of a subscription in ONE request (Stripe applies it
+ * whole or not at all) — the Websites add-on's only write
+ * (`syncShopAddons`, src/lib/saas/addons-server.ts). `body` is
+ * `itemChangesBody()` (src/lib/saas/addons.ts): items[] + proration_behavior.
+ */
+export async function updateSubscriptionItems(args: {
+  subscriptionId: string
+  body: Record<string, string | number | boolean>
+  idempotencyKey: string
+}): Promise<StripeSubscription> {
+  return stripeFetch<StripeSubscription>(`/subscriptions/${args.subscriptionId}`, {
+    method: 'POST',
+    body: args.body,
+    idempotencyKey: args.idempotencyKey,
+  })
 }
 
 /** Retrieve a subscription so we can locate its PLAN item's id (needed
