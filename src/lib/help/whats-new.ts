@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-shopify-connect',
+    date: '2026-12-19',
+    en: {
+      title: 'Connect your Shopify store',
+      body: 'The owner can now connect the store\'s Shopify store: Settings > Integrations > Shopify > Open, type the Shopify address, approve Sol in Shopify, then pick the location. Pieces you publish from Inventory appear on Shopify with their price, text and photos, and leave it within seconds when they sell here. A paid Shopify order becomes a sale here by itself. Products already on Shopify can be linked by their exact SKU. Connecting adds the Sales channel add-on to your next Sol bill.',
+    },
+    es: {
+      title: 'Conecte su tienda de Shopify',
+      body: 'El dueño ya puede conectar la tienda de Shopify: Ajustes > Integraciones > Shopify > Abrir, escriba la dirección de Shopify, apruebe a Sol en Shopify y elija la ubicación. Las piezas que publica desde Inventario aparecen en Shopify con su precio, texto y fotos, y salen de allí en segundos cuando se venden aquí. Un pedido pagado en Shopify se convierte en una venta aquí por sí solo. Los productos que ya están en Shopify se pueden vincular por su SKU exacto. Conectar agrega el complemento Canal de venta a su próxima factura de Sol.',
+    },
+  },
+  {
     id: '2026-12-19-online-store-qr-flyer',
     date: '2026-12-19',
     en: {

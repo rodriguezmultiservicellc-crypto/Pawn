@@ -116,6 +116,13 @@ export function ChannelOrdersTable({ rows, attention }: { rows: ChannelOrderRow[
                       {r.status === 'ignored' && r.resolvedNote ? (
                         <div className="mt-1 text-xs text-muted">{c.handledNote.replace('{note}', r.resolvedNote)}</div>
                       ) : null}
+                      {/* Shopify told Sol afterwards (patches/0276): nothing is undone by itself. */}
+                      {r.channelCancelledAt ? (
+                        <div className="mt-1 text-xs text-warning">{c.channelCancelled.replace('{channel}', CHANNEL_LABEL[r.kind])}</div>
+                      ) : null}
+                      {r.channelRefundedAt ? (
+                        <div className="mt-1 text-xs text-warning">{c.channelRefunded.replace('{channel}', CHANNEL_LABEL[r.kind])}</div>
+                      ) : null}
                       {r.status === 'needs_attention' ? (
                         <span className="mt-2 flex flex-wrap gap-2">
                           <button

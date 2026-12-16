@@ -31,4 +31,17 @@ data model, phases C1–C4, must-not-break). This file = decisions + order. Buil
 - **C2 Shopify** — needs from Eddy: a Shopify Dev Dashboard app (client id + secret on Vercel), the
   store domain. GraphQL Admin API only, expiring offline tokens with refresh from day one,
   `inventorySetQuantities` compare-and-swap, webhooks with HMAC, link by SKU, nightly reconcile.
+  **Built 2026-12-16 (patches/0276, rule 73's Shopify bullets).** Eddy's setup steps are in the C2
+  report (Dev Dashboard app, App URL `<app>/api/channels/shopify/launch`, redirect
+  `<app>/api/channels/shopify/callback`, scopes write_products, write_inventory, read_locations,
+  read_orders, write_publications; env SHOPIFY_CLIENT_ID / SHOPIFY_CLIENT_SECRET).
+  **TODO (Eddy decides): multi-unit pieces.** Today every Sol PIECE is its own Shopify product at
+  quantity 1 / 0, even when several pieces are "the same item" (rule 62's `same_item_key`). Open
+  question: push ONE product per item with the grouped count ("Qty available") instead? That changes
+  linking (one Shopify variant ↔ many pieces), the order booking (which piece a line takes) and the
+  compare-and-swap base. Not coded — decide before C4.
+  **Open before go-live:** custom apps installed on a store OUTSIDE the app owner's organization
+  need an IP allowlist (Dev Dashboard → Settings → IP allowlist; Vercel has no static IPs → the
+  ASN option) — required for new installs from 2026-11-20 and all installs from 2027-01-01.
+  Distribution beyond one store (custom distribution = one store / one Plus org) is C4.
 - **C3 WooCommerce**, **C4 Shopify public listing** later.

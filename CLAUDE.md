@@ -2926,8 +2926,8 @@ Never kill node processes by image name — always by PID.
     master, a channel order becomes a sale ONLY through
     `channel_order_ingest()`** (patches/0275; Eddy, 2026-12-16; plan
     `docs/superpowers/plans/2026-12-16-shopify-woocommerce.md`, design
-    `PLAN-2026-12-15-rfid-and-sales-channels.md` PART 2). C1 (this) has NO
-    network: Shopify is C2, WooCommerce C3; no channel can be connected yet.
+    `PLAN-2026-12-15-rfid-and-sales-channels.md` PART 2). C1 is the shared layer (no
+    network); Shopify is C2 (patches/0276, the last bullets); WooCommerce C3.
     Everything is in `src/lib/channels/`.
     - Tables `sales_channels` (one per shop + kind; tokens ONLY in the Vault),
       `channel_listings`, `channel_outbox`, `channel_events`,
@@ -2998,6 +2998,63 @@ Never kill node processes by image name — always by PID.
       Websites billing.
     - Guide `docs/user-guides/sales-channels.md`. No assistant lookup (the
       tables have no policy).
+    - **Shopify (C2, patches/0276)** — `src/lib/channels/shopify/`, every
+      call checked against shopify.dev 2026-12-16. GraphQL Admin API ONLY,
+      version `SHOPIFY_API_VERSION` (config.ts, '2026-10'); scopes
+      `SHOPIFY_SCOPES` (write_products, write_inventory, read_locations,
+      read_orders, write_publications). Env `SHOPIFY_CLIENT_ID` /
+      `SHOPIFY_CLIENT_SECRET` (server only; unset = "Not set up yet", no call).
+    - **Connect = authorization code grant** (oauth.ts, tested):
+      `/api/channels/shopify/start` (owner / chain_admin, state cookie =
+      nonce|Sol shop|store) → Shopify → `/callback` (`checkCallback`: state,
+      hex query HMAC, anchored `*.myshopify.com`, fresh timestamp, same Sol
+      shop) → `expiring: '1'` token pair. Tokens ONLY in the Vault
+      (`shopify_access_token` / `shopify_refresh_token`), their clocks on
+      `sales_channels`; refresh 5 min early under a lease
+      (`token_refresh_lease_until`) — the refresh token ROTATES, never two
+      refreshes at once; a 401 refresh = 'error' `reconnect_needed`, tokens
+      cleared (tokens-server.ts). `/launch` (the App URL) only opens the
+      settings page with the store filled — the flow always starts in Sol.
+    - Lifecycle (connect-server.ts): OAuth → row 'disconnected' (not billed)
+      → location picked → `changeSitesWithBilling({ nextChannels })` (rule 70
+      order) → 'connected' + `location_ref` + Online Store `publication_ref`
+      → webhooks (`ensureWebhooks`, uri `/api/webhooks/shopify`). One store
+      ↔ one Sol shop (unique index on the domain while not disconnected).
+      Disconnect sets every listed piece to 0 on Shopify FIRST, deletes Sol's
+      webhooks, clears tokens, then 'disconnected' (a removal, never refused).
+    - **Push** (adapter.ts): a piece = ONE product, one variant (SKU, DENY,
+      tracked), quantity 1 / 0 at the location. Create = productSet (+ photos
+      by the stable public URL) → metafield `sol_jewelry.images` → publish.
+      Update = productUpdate + productVariantsBulkUpdate; photos only when the
+      metafield key differs. Quantity = `inventorySetQuantities` with
+      `changeFromQuantity` = `pushed_quantity` (claim answers it,
+      `o_pushed_quantity`) + `@idempotent`: stale → read; equal = done; Sol
+      wants less = set from the read count; Sol wants MORE than Shopify has =
+      NOT written (`channel_count_lower`, retried; an order is coming). End =
+      DRAFT, never deleted. Multi-unit grouping is Eddy's open TODO (plan
+      file) — never push a grouped count without his decision.
+    - **Webhooks**: HMAC (base64, client secret) on the RAW body or 401;
+      the shop from `X-Shopify-Shop-Domain`; dedupe key `X-Shopify-Webhook-Id`.
+      orders/create + orders/paid → `ingestChannelWebhook` (only
+      `financial_status = 'paid'` is booked). Everything else →
+      `channel_event_apply()` (raw body in channel_events, deduped):
+      orders/cancelled / refunds/create stamp `channel_cancelled_at` /
+      `channel_refunded_at` (shown on the order, nothing undone);
+      products/delete ends the listing; app/uninstalled → disconnect (after
+      the answer); privacy topics stored + audited. 64-bit ids: use
+      `admin_graphql_api_id`, or the raw text (`rawIdOf`) — never JSON numbers.
+    - **Link by SKU** (`integrations.channels`): exact SKU, one-variant
+      product, stocked at the location (`sortVariants`), written only by
+      `channel_listings_link()` (live, Shopify's count as `pushed_quantity`,
+      then an upsert — Sol overwrites). Never guessed, never imported.
+    - **Nightly** `/api/cron/channel-reconcile` (withCronLog, CRON_JOBS):
+      webhooks made again, `compareListings` → `fixesFor` (a count ABOVE
+      Sol's and price / SKU / status / publication → sent again via
+      `channel_outbox_queue()`, hash cleared; a count BELOW only reported),
+      report on `sales_channels.reconcile_report`.
+    - Before go-live outside the app owner's organization: the IP allowlist
+      (Dev Dashboard → Settings, ASN option for Vercel) — Shopify requires it
+      for custom apps (new installs 2026-11-20, all 2027-01-01).
 
 ---
 
