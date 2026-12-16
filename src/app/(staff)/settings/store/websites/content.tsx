@@ -3,13 +3,23 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Check, Copy, Globe, Key, Plus, Warning } from '@phosphor-icons/react'
+import { ArrowLeft, Bell, Check, Copy, Globe, Key, Plus, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { absoluteTimestamp } from '@/lib/format/datetime'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import type { SettingsSite } from '@/lib/storefront/sites-server'
 import type { SiteForm } from '@/lib/storefront/sites'
-import { createTokenAction, deleteSiteAction, revokeTokenAction, saveSiteAction, type WebsiteError } from './actions'
+import {
+  createTokenAction,
+  deleteSiteAction,
+  newWebhookSecretAction,
+  removeWebhookAction,
+  revokeTokenAction,
+  saveSiteAction,
+  saveWebhookAction,
+  testWebhookAction,
+  type WebsiteError,
+} from './actions'
 
 const inputCls =
   'w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue focus:outline-none'
@@ -306,6 +316,159 @@ function SiteCard({
         ) : null}
         {err ? <p className="text-sm text-danger">{err}</p> : null}
       </div>
+
+      <WebhookSection site={site} />
     </section>
+  )
+}
+
+/**
+ * Where Sol sends its pings (patches/0254). The signing secret lives only in
+ * this component's memory: shown once, never stored in the page.
+ */
+function WebhookSection({ site }: { site: SettingsSite }) {
+  const { t } = useI18n()
+  const w = t.storeSettings.websites
+  const h = w.webhook
+  const errorText = useErrorText()
+  const router = useRouter()
+  const tz = useShopTimeZone()
+  const [url, setUrl] = useState(site.webhookUrl ?? '')
+  const [secret, setSecret] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [pending, start] = useTransition()
+
+  const act = (fn: () => Promise<void>) => {
+    setErr(null)
+    setNote(null)
+    start(fn)
+  }
+
+  const copy = async () => {
+    if (!secret) return
+    try {
+      await navigator.clipboard.writeText(secret)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      /* clipboard blocked: the secret is selectable text */
+    }
+  }
+
+  return (
+    <div className="space-y-2 border-t border-border pt-4">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <Bell size={16} /> {h.title}
+      </h3>
+      <p className="text-xs text-muted">{h.help}</p>
+      <label className="block space-y-1 text-sm">
+        <span className="font-semibold text-foreground">{h.url}</span>
+        <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} className={`${inputCls} font-mono`} />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={plainBtn}
+          disabled={pending}
+          onClick={() =>
+            act(async () => {
+              const r = await saveWebhookAction(site.id, url)
+              if (!r.ok) return setErr(errorText(r.error))
+              if (r.secret) {
+                setCopied(false)
+                setSecret(r.secret)
+              }
+              router.refresh()
+            })
+          }
+        >
+          {h.save}
+        </button>
+        {site.webhookUrl ? (
+          <>
+            <button
+              type="button"
+              className={plainBtn}
+              disabled={pending}
+              onClick={() =>
+                act(async () => {
+                  const r = await testWebhookAction(site.id)
+                  if (!r.ok) return setErr(errorText(r.error))
+                  setNote(
+                    r.refused
+                      ? h.testAddressRefused
+                      : r.status == null
+                        ? h.testNoAnswer
+                        : h.testAnswered.replace('{status}', String(r.status)),
+                  )
+                })
+              }
+            >
+              {h.test}
+            </button>
+            <button
+              type="button"
+              className={plainBtn}
+              disabled={pending}
+              onClick={() => {
+                if (!window.confirm(h.newSecretConfirm)) return
+                act(async () => {
+                  const r = await newWebhookSecretAction(site.id)
+                  if (!r.ok) return setErr(errorText(r.error))
+                  setCopied(false)
+                  setSecret(r.secret)
+                  router.refresh()
+                })
+              }}
+            >
+              {h.newSecret}
+            </button>
+            <button
+              type="button"
+              className={`${plainBtn} text-danger`}
+              disabled={pending}
+              onClick={() => {
+                if (!window.confirm(h.removeConfirm)) return
+                act(async () => {
+                  const r = await removeWebhookAction(site.id)
+                  if (!r.ok) return setErr(errorText(r.error))
+                  setUrl('')
+                  setSecret(null)
+                  router.refresh()
+                })
+              }}
+            >
+              {h.remove}
+            </button>
+          </>
+        ) : null}
+      </div>
+      {secret ? (
+        <div className="space-y-2 rounded-xl border border-warning p-3">
+          <p className="text-xs font-semibold text-warning">{h.secretOnce}</p>
+          <div className="flex items-center gap-2">
+            <code className="min-w-0 flex-1 break-all rounded-xl border border-border bg-background px-3 py-2 font-mono text-xs text-foreground">
+              {secret}
+            </code>
+            <button type="button" className={plainBtn} onClick={copy}>
+              {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? w.copied : w.copy}
+            </button>
+          </div>
+          <button type="button" className={plainBtn} onClick={() => setSecret(null)}>
+            {w.done}
+          </button>
+        </div>
+      ) : null}
+      {site.lastDeliveredAt ? (
+        <p className="text-xs text-muted">{h.lastDelivered.replace('{date}', absoluteTimestamp(site.lastDeliveredAt, tz))}</p>
+      ) : null}
+      {site.failed24h > 0 ? (
+        <p className="text-xs text-warning">{h.failed.replace('{count}', String(site.failed24h))}</p>
+      ) : null}
+      {note ? <p className="text-xs text-muted">{note}</p> : null}
+      {err ? <p className="text-sm text-danger">{err}</p> : null}
+    </div>
   )
 }

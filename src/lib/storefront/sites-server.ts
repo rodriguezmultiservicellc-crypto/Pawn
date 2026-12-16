@@ -1,9 +1,10 @@
 import 'server-only'
 
 /**
- * Settings → Online store → Websites reads (patches/0253). Service role
- * after the owner check of the page (the tables have no policy); never the
- * token hash. A failed read throws (rule 53).
+ * Settings → Online store → Websites reads (patches/0253, 0254). Service
+ * role after the owner check of the page (the tables have no policy); never
+ * the token hash, never the webhook secret (Vault). A failed read throws
+ * (rule 53).
  */
 
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -24,13 +25,43 @@ export type SettingsSite = {
   productPageTemplate: string | null
   createdAt: string
   tokens: SettingsToken[]
+  webhookUrl: string | null
+  webhookSecretSetAt: string | null
+  /** Pings given up in the last 24 hours. */
+  failed24h: number
+  lastDeliveredAt: string | null
+}
+
+type Admin = ReturnType<typeof createAdminClient>
+
+async function deliveryStats(admin: Admin, tenantId: string, siteId: string) {
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
+  const [{ count, error: cErr }, { data: last, error: lErr }] = await Promise.all([
+    admin
+      .from('storefront_events')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', tenantId)
+      .eq('site_id', siteId)
+      .gte('failed_at', since),
+    admin
+      .from('storefront_events')
+      .select('delivered_at')
+      .eq('tenant_id', tenantId)
+      .eq('site_id', siteId)
+      .not('delivered_at', 'is', null)
+      .order('delivered_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ])
+  if (cErr || lErr) throw new Error(`storefront_events: ${cErr?.message ?? lErr?.message}`)
+  return { failed24h: count ?? 0, lastDeliveredAt: last?.delivered_at ?? null }
 }
 
 export async function loadSitesForSettings(tenantId: string): Promise<SettingsSite[]> {
   const admin = createAdminClient()
   const { data: sites, error } = await admin
     .from('storefront_sites')
-    .select('id, name, hosts, order_page_template, product_page_template, created_at')
+    .select('id, name, hosts, order_page_template, product_page_template, created_at, webhook_url, webhook_secret_set_at')
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
     .order('created_at', { ascending: true })
@@ -54,7 +85,9 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
     if (r.error) throw new Error(`storefront_tokens: ${r.error.message}`)
     tokens = r.data ?? []
   }
-  return (sites ?? []).map((s) => ({
+  // A store has at most 5 sites (STOREFRONT_LIMITS.sitesPerShop).
+  const stats = await Promise.all(ids.map((id) => deliveryStats(admin, tenantId, id)))
+  return (sites ?? []).map((s, i) => ({
     id: s.id,
     name: s.name,
     hosts: s.hosts ?? [],
@@ -70,5 +103,8 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
         lastUsedAt: k.last_used_at,
         revokedAt: k.revoked_at,
       })),
+    webhookUrl: s.webhook_url,
+    webhookSecretSetAt: s.webhook_secret_set_at,
+    ...stats[i],
   }))
 }

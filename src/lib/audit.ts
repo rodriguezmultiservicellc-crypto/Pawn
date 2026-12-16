@@ -290,6 +290,8 @@ export type AuditAction =
   | 'storefront_site_delete'
   | 'storefront_token_create'
   | 'storefront_token_revoke'
+  | 'storefront_webhook_save'
+  | 'storefront_webhook_secret'
 
 export async function logAudit(args: {
   tenantId: string

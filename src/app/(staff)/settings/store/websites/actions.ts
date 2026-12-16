@@ -1,20 +1,25 @@
 'use server'
 
 /**
- * Settings → Online store → Websites (patches/0253). The OWNER (owner /
+ * Settings → Online store → Websites (patches/0253, 0254). The OWNER (owner /
  * chain_admin, requireOwner) only — an API token is a login (rule 56:
  * integrations are owner powers, not permission keys). Service role after
  * the guard; every query is scoped to the active shop (rule 8). Audited,
  * never with the token: a new token is returned ONCE and only its SHA-256
- * is stored.
+ * is stored. The webhook's signing secret lives only in Vault and is
+ * returned ONCE, when it is made.
  */
 
+import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { requireOwner } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
+import { setTenantSecret } from '@/lib/secrets/vault'
+import { postSigned, webhookTarget } from '@/lib/storefront/deliver-server'
+import { checkWebhookUrl, eventEnvelope, newWebhookSecret, storefrontSecretKind } from '@/lib/storefront/signing'
 import { cleanSiteInput, type SiteError, type SiteForm } from '@/lib/storefront/sites'
 import { makeStorefrontToken } from '@/lib/storefront/tokens'
 import { STOREFRONT_LIMITS } from '@/lib/storefront/validation'
@@ -22,7 +27,15 @@ import { STOREFRONT_LIMITS } from '@/lib/storefront/validation'
 const PATH = '/settings/store/websites'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export type WebsiteError = SiteError | 'too_many_sites' | 'too_many_tokens' | 'not_found' | 'not_allowed' | 'generic'
+export type WebsiteError =
+  | SiteError
+  | 'too_many_sites'
+  | 'too_many_tokens'
+  | 'not_found'
+  | 'not_allowed'
+  | 'generic'
+  | 'bad_webhook_url'
+  | 'no_webhook'
 type Fail = { ok: false; error: WebsiteError }
 
 async function ownerWithRetail(): Promise<{ tenantId: string; userId: string } | null> {
@@ -159,6 +172,10 @@ export async function deleteSiteAction(siteId: string): Promise<{ ok: true } | F
     .is('revoked_at', null)
     .select('token_hint')
   if (tErr) console.error('[settings.websites] delete: revoke tokens', tErr.message)
+  // Its pings stop with the site (the cron gives up what was waiting); the
+  // signing secret has nothing left to sign.
+  const cleared = await setTenantSecret(who.tenantId, storefrontSecretKind(siteId), null)
+  if (!cleared.ok) console.error('[settings.websites] delete: webhook secret', cleared.error)
   await logAudit({
     tenantId: who.tenantId,
     userId: who.userId,
@@ -258,4 +275,160 @@ export async function revokeTokenAction(tokenId: string): Promise<{ ok: true } |
   })
   revalidatePath(PATH)
   return { ok: true }
+}
+
+// ---------------------------------------------------------------------------
+// The webhook (patches/0254): where Sol sends its pings, and the secret that
+// signs them.
+
+async function liveSite(tenantId: string, siteId: string) {
+  if (typeof siteId !== 'string' || !UUID_RE.test(siteId)) return null
+  const { data, error } = await createAdminClient()
+    .from('storefront_sites')
+    .select('id, webhook_url, webhook_secret_set_at')
+    .eq('id', siteId)
+    .eq('tenant_id', tenantId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (error) throw new Error(`storefront_sites: ${error.message}`)
+  return data
+}
+
+/** Save the address. The FIRST time, a signing secret is made and returned ONCE. */
+export async function saveWebhookAction(
+  siteId: string,
+  raw: string,
+): Promise<{ ok: true; secret: string | null } | Fail> {
+  const who = await ownerWithRetail()
+  if (!who) return { ok: false, error: 'not_allowed' }
+  const url = checkWebhookUrl(typeof raw === 'string' ? raw : '', {
+    appUrl: process.env.NEXT_PUBLIC_APP_URL,
+    baseDomain: process.env.NEXT_PUBLIC_BASE_DOMAIN,
+  })
+  if (!url) return { ok: false, error: 'bad_webhook_url' }
+  const site = await liveSite(who.tenantId, siteId)
+  if (!site) return { ok: false, error: 'not_found' }
+  let secret: string | null = null
+  if (!site.webhook_secret_set_at) {
+    secret = newWebhookSecret()
+    const saved = await setTenantSecret(who.tenantId, storefrontSecretKind(site.id), secret)
+    if (!saved.ok) {
+      console.error('[settings.websites] webhook secret', saved.error)
+      return { ok: false, error: 'generic' }
+    }
+  }
+  const { data, error } = await createAdminClient()
+    .from('storefront_sites')
+    .update({ webhook_url: url, ...(secret ? { webhook_secret_set_at: new Date().toISOString() } : {}) })
+    .eq('id', site.id)
+    .eq('tenant_id', who.tenantId)
+    .is('deleted_at', null)
+    .select('id')
+    .maybeSingle()
+  if (error) {
+    console.error('[settings.websites] webhook save', error.message)
+    return { ok: false, error: 'generic' }
+  }
+  if (!data) return { ok: false, error: 'not_found' }
+  await logAudit({
+    tenantId: who.tenantId,
+    userId: who.userId,
+    action: 'storefront_webhook_save',
+    tableName: 'storefront_sites',
+    recordId: site.id,
+    changes: { webhook_url: url, previous: site.webhook_url, new_secret: !!secret },
+  })
+  revalidatePath(PATH)
+  return { ok: true, secret }
+}
+
+/** A new signing secret, returned ONCE; the old one stops working at once. */
+export async function newWebhookSecretAction(siteId: string): Promise<{ ok: true; secret: string } | Fail> {
+  const who = await ownerWithRetail()
+  if (!who) return { ok: false, error: 'not_allowed' }
+  const site = await liveSite(who.tenantId, siteId)
+  if (!site) return { ok: false, error: 'not_found' }
+  if (!site.webhook_url) return { ok: false, error: 'no_webhook' }
+  const secret = newWebhookSecret()
+  const saved = await setTenantSecret(who.tenantId, storefrontSecretKind(site.id), secret)
+  if (!saved.ok) {
+    console.error('[settings.websites] webhook secret', saved.error)
+    return { ok: false, error: 'generic' }
+  }
+  const { error } = await createAdminClient()
+    .from('storefront_sites')
+    .update({ webhook_secret_set_at: new Date().toISOString() })
+    .eq('id', site.id)
+    .eq('tenant_id', who.tenantId)
+    .is('deleted_at', null)
+  // The secret is already the new one: only the date on the page is behind.
+  if (error) console.error('[settings.websites] webhook secret date', error.message)
+  await logAudit({
+    tenantId: who.tenantId,
+    userId: who.userId,
+    action: 'storefront_webhook_secret',
+    tableName: 'storefront_sites',
+    recordId: site.id,
+    changes: { rotated: true },
+  })
+  revalidatePath(PATH)
+  return { ok: true, secret }
+}
+
+/** No more pings: the address and the secret go; waiting pings are given up by the cron. */
+export async function removeWebhookAction(siteId: string): Promise<{ ok: true } | Fail> {
+  const who = await ownerWithRetail()
+  if (!who) return { ok: false, error: 'not_allowed' }
+  const site = await liveSite(who.tenantId, siteId)
+  if (!site) return { ok: false, error: 'not_found' }
+  const { error } = await createAdminClient()
+    .from('storefront_sites')
+    .update({ webhook_url: null, webhook_secret_set_at: null })
+    .eq('id', site.id)
+    .eq('tenant_id', who.tenantId)
+    .is('deleted_at', null)
+  if (error) {
+    console.error('[settings.websites] webhook remove', error.message)
+    return { ok: false, error: 'generic' }
+  }
+  const cleared = await setTenantSecret(who.tenantId, storefrontSecretKind(site.id), null)
+  if (!cleared.ok) console.error('[settings.websites] webhook remove: secret', cleared.error)
+  await logAudit({
+    tenantId: who.tenantId,
+    userId: who.userId,
+    action: 'storefront_webhook_save',
+    tableName: 'storefront_sites',
+    recordId: site.id,
+    changes: { webhook_url: null, previous: site.webhook_url },
+  })
+  revalidatePath(PATH)
+  return { ok: true }
+}
+
+/**
+ * Sends a signed shop.changed now (harmless: "read the shop again") and says
+ * what the site answered. Not an outbox row: nothing is retried.
+ */
+export async function testWebhookAction(
+  siteId: string,
+): Promise<{ ok: true; status: number | null; refused: boolean } | Fail> {
+  const who = await ownerWithRetail()
+  if (!who) return { ok: false, error: 'not_allowed' }
+  const site = await liveSite(who.tenantId, siteId)
+  if (!site) return { ok: false, error: 'not_found' }
+  if (!site.webhook_url) return { ok: false, error: 'no_webhook' }
+  let target: Awaited<ReturnType<typeof webhookTarget>>
+  try {
+    target = await webhookTarget(site.id)
+  } catch (err) {
+    console.error('[settings.websites] webhook test', err instanceof Error ? err.message : err)
+    return { ok: false, error: 'generic' }
+  }
+  if (target.kind === 'gone') return { ok: false, error: 'no_webhook' }
+  if (target.kind === 'no_secret') return { ok: false, error: 'generic' }
+  const body = JSON.stringify(
+    eventEnvelope({ id: randomUUID(), type: 'shop.changed', created_at: new Date().toISOString(), data: {} }),
+  )
+  const r = await postSigned(target.url, target.secret, body)
+  return { ok: true, status: r.status, refused: r.error === 'address_refused' }
 }
