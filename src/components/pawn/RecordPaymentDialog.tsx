@@ -60,8 +60,13 @@ export function RecordPaymentDialog({
   onStartReader,
   onReaderPaid,
   canPrincipalFirst = false,
+  startOnReaderForPayoff = false,
 }: {
   loanId: string
+  /** Opened from Redeem → "Card reader": the amount starts at the full
+   *  payoff and the card on the reader is chosen (the payment that leaves no
+   *  principal redeems the ticket — commitPayment). */
+  startOnReaderForPayoff?: boolean
   /** Owner / manager (permission pawn.principal_first): may put the payment on the
    *  principal before the interest owed. The server checks again. */
   canPrincipalFirst?: boolean
@@ -97,7 +102,8 @@ export function RecordPaymentDialog({
     () => moveChoices(loan, today, payoff),
     [loan, today, payoff],
   )
-  const [periods, setPeriods] = useState<number>(startPeriods)
+  // A payoff moves no due date ("Do not move it"): the ticket closes.
+  const [periods, setPeriods] = useState<number>(startOnReaderForPayoff ? 0 : startPeriods)
   // "Another date": the day the clerk wants the ticket due. Null = the move
   // is one of the listed periods.
   const [toDate, setToDate] = useState<string | null>(null)
@@ -106,9 +112,9 @@ export function RecordPaymentDialog({
   const dateOk = toDate != null && toDate >= minDate && toDate <= maxDate
   const dateCost = dateOk ? extensionCostToDate(loan, toDate) : null
   const [amountStr, setAmountStr] = useState<string>(
-    choices[startPeriods - 1].cost.toFixed(2),
+    (startOnReaderForPayoff ? payoff : choices[startPeriods - 1].cost).toFixed(2),
   )
-  const [method, setMethod] = useState<PaymentMethod>('cash')
+  const [method, setMethod] = useState<PaymentMethod>(startOnReaderForPayoff ? 'card' : 'cash')
   const [notes, setNotes] = useState<string>('')
   const [principalFirst, setPrincipalFirst] = useState(false)
   const canReader = !!reader && !!onStartReader

@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-redeem-card-reader',
+    date: '2026-12-19',
+    en: {
+      title: 'Redeem a pawn on the card reader',
+      body: 'On a pawn ticket, Redeem now offers "Card reader" first (when the store has one). Press "Continue on the card reader": the payment window opens with the full payoff on the reader. Once the card is approved, the ticket is redeemed. "Card machine (already charged)" still only records a card you ran on the card machine.',
+    },
+    es: {
+      title: 'Rescate un empeño con el lector de tarjetas',
+      body: 'En un empeño, Rescatar ahora ofrece primero "Lector de tarjetas" (si la tienda tiene uno). Pulse "Continuar en el lector de tarjetas": se abre la ventana de pago con el pago total en el lector. Cuando se aprueba la tarjeta, el empeño queda rescatado. "Máquina de tarjetas (ya cobrado)" sigue solo registrando una tarjeta que pasó en la máquina.',
+    },
+  },
+  {
     id: '2026-12-19-nfc-helper-startup',
     date: '2026-12-19',
     en: {

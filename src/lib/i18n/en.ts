@@ -3092,6 +3092,9 @@ export const en = {
       submitting: 'Redeeming…',
       bodyHelp:
         'Records full payment of the outstanding balance and releases the collateral.',
+      cardReader: 'Card reader',
+      cardMachine: 'Card machine (already charged)',
+      continueOnReader: 'Continue on the card reader',
     },
     forfeit: {
       title: 'Forfeit loan',

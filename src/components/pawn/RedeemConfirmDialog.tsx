@@ -18,9 +18,13 @@ export function RedeemConfirmDialog({
   payoff,
   onClose,
   onSubmit,
+  onUseReader,
 }: {
   loanId: string
   payoff: number
+  /** The shop has a card reader: "Card reader" hands the payoff to Record
+   *  payment on the reader (Eddy, 2026-12-16: Redeem never launched it). */
+  onUseReader?: () => void
   onClose: () => void
   onSubmit: (
     formData: FormData,
@@ -29,10 +33,14 @@ export function RedeemConfirmDialog({
   const { t } = useI18n()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const [method, setMethod] = useState<PaymentMethod>('cash')
+  const [method, setMethod] = useState<PaymentMethod | 'reader'>(onUseReader ? 'reader' : 'cash')
 
   function submit() {
     setError(null)
+    if (method === 'reader') {
+      onUseReader?.()
+      return
+    }
     const fd = new FormData()
     fd.set('loan_id', loanId)
     fd.set('payment_method', method)
@@ -78,11 +86,12 @@ export function RedeemConfirmDialog({
         </span>
         <select
           value={method}
-          onChange={(e) => setMethod(e.target.value as PaymentMethod)}
+          onChange={(e) => setMethod(e.target.value as PaymentMethod | 'reader')}
           className="block w-full rounded-xl border-2 border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-blue"
         >
+          {onUseReader ? <option value="reader">{t.pawn.redeem.cardReader}</option> : null}
           <option value="cash">{t.pawn.payment.methodCash}</option>
-          <option value="card">{t.pawn.payment.methodCard}</option>
+          <option value="card">{onUseReader ? t.pawn.redeem.cardMachine : t.pawn.payment.methodCard}</option>
           <option value="check">{t.pawn.payment.methodCheck}</option>
           <option value="other">{t.pawn.payment.methodOther}</option>
         </select>
@@ -103,7 +112,7 @@ export function RedeemConfirmDialog({
           className="inline-flex items-center gap-1 rounded-md bg-success px-4 py-2 text-sm text-white font-medium hover:opacity-90 disabled:opacity-50"
         >
           <CheckCircle size={14} weight="bold" />
-          {pending ? t.pawn.redeem.submitting : t.pawn.redeem.submit}
+          {method === 'reader' ? t.pawn.redeem.continueOnReader : pending ? t.pawn.redeem.submitting : t.pawn.redeem.submit}
         </button>
       </Footer>
     </Modal>

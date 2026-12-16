@@ -21,12 +21,14 @@ A closed ticket takes no more payments. The Collections page lists everyone who 
 1. Open the ticket. The **Payoff balance** box shows the **Total payoff today**. Any interest the customer paid ahead and did not use is already taken off.
 2. If the ticket has a firearm, record the firearm check first (see below).
 3. Press **Redeem**. The **Redeem loan** dialog shows **Payoff today**.
-4. Pick the **Payment method** and press **Mark redeemed**. **Card** here only records the payment: it does not charge the card, so run the card on your card machine first.
+4. Pick the **Payment method**:
+   - **Card reader** (shown when the store has a card reader, and picked first): press **Continue on the card reader**. The payment window opens with the full payoff on the card reader; send it to the reader. Once the card is approved the ticket is Redeemed.
+   - Any other method: press **Mark redeemed**. **Card machine (already charged)** only records the payment: run the card on your card machine first.
 5. The full payoff is recorded as a payment and the ticket becomes Redeemed; the items are released. A receipt dialog opens: choose **Letter** or **Thermal** to print the customer's receipt. To print it again later, press **Print receipt** on the payoff payment in the **Event log**.
 
 The register that takes pawn money must be open to redeem, the same as for any pawn payment. If it is closed, the dialog says which register to open.
 
-To take the payoff on the card reader, use **Payment / Extend** instead and enter the full payoff: the dialog says the payment pays everything owed and closes the ticket. See the pawn payments guide.
+You can also take the payoff on the card reader from **Payment / Extend**: enter the full payoff and the dialog says the payment pays everything owed and closes the ticket. See the pawn payments guide.
 
 The items never go into inventory when a ticket is redeemed: they belong to the customer.
 

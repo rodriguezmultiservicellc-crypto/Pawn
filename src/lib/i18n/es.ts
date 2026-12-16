@@ -3080,6 +3080,9 @@ export const es: Dictionary = {
       submitting: 'Rescatando…',
       bodyHelp:
         'Registra el pago total del saldo pendiente y libera la prenda.',
+      cardReader: 'Lector de tarjetas',
+      cardMachine: 'Máquina de tarjetas (ya cobrado)',
+      continueOnReader: 'Continuar en el lector de tarjetas',
     },
     forfeit: {
       title: 'No rescatar empeño',

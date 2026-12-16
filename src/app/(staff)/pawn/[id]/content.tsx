@@ -236,6 +236,8 @@ export default function PawnLoanDetail({
   const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const [dialog, setDialog] = useState<DialogKind>(null)
+  // Redeem → "Card reader" opens Record payment with the payoff on the reader.
+  const [payoffOnReader, setPayoffOnReader] = useState(false)
   // The amount sent to the reader, for the receipt once it is approved.
   const readerAmount = useRef(0)
   const [printPending, startPrintTransition] = useTransition()
@@ -539,11 +541,15 @@ export default function PawnLoanDetail({
           }}
           today={today}
           payoff={payoff.payoff}
-          onClose={() => setDialog(null)}
+          onClose={() => {
+            setDialog(null)
+            setPayoffOnReader(false)
+          }}
           onSubmit={(fd) =>
             thenReceipt(recordPaymentAction(fd), parseFloat(String(fd.get('amount') ?? '0')) || 0)
           }
           canPrincipalFirst={canPrincipalFirst}
+          startOnReaderForPayoff={payoffOnReader}
           reader={counterReader.reader}
           testMode={counterReader.testMode}
           onStartReader={(fd) => {
@@ -588,6 +594,14 @@ export default function PawnLoanDetail({
           payoff={payoff.payoff}
           onClose={() => setDialog(null)}
           onSubmit={(fd) => thenReceipt(redeemLoanAction(fd), payoff.payoff)}
+          onUseReader={
+            counterReader.reader
+              ? () => {
+                  setPayoffOnReader(true)
+                  setDialog('payment')
+                }
+              : undefined
+          }
         />
       ) : null}
       {voidFor && voidablePayment && voidFor.id === voidablePayment.eventId ? (
