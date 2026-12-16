@@ -9,8 +9,10 @@
 # It reads ONLY the tag's ID. It never writes to a tag and never sends anything
 # over the network.
 #
-# Start it with "Start Sol NFC reader.cmd" (same folder). Stop it with Ctrl+C or
-# by closing its window.
+# Start it with "Start Sol NFC reader.cmd" (same folder), or once with
+# "Start with Windows.cmd" so it opens by itself (minimized) every time Windows
+# starts. Only one copy runs at a time. Stop it with Ctrl+C or by closing its
+# window.
 
 $ErrorActionPreference = 'Stop'
 
@@ -79,6 +81,17 @@ public static class SolPcsc {
 
 function Write-Status($text) { Write-Host ("[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $text) }
 
+# Only ONE copy may run: started with Windows AND by hand, every tag would be
+# typed twice.
+$created = $false
+$script:SolMutex = New-Object System.Threading.Mutex($true, 'Local\SolNfcReaderHelper', [ref]$created)
+if (-not $created) {
+  Write-Host 'The Sol NFC reader is already running (look for its window in the taskbar).' -ForegroundColor Yellow
+  Write-Host 'El lector NFC de Sol ya esta abierto (busque su ventana en la barra de tareas).' -ForegroundColor Yellow
+  Start-Sleep -Seconds 5
+  exit 0
+}
+
 Write-Host ''
 Write-Host 'Sol NFC reader - leave this window open while you work in Sol.' -ForegroundColor Yellow
 Write-Host 'Lector NFC de Sol - deje esta ventana abierta mientras trabaja en Sol.' -ForegroundColor Yellow
@@ -91,11 +104,22 @@ try {
   if ($svc.Status -ne 'Running') { Start-Service SCardSvr -ErrorAction SilentlyContinue }
 } catch { }
 
-$ctx = [IntPtr]::Zero
-if ([SolPcsc]::SCardEstablishContext([SolPcsc]::SCOPE_USER, [IntPtr]::Zero, [IntPtr]::Zero, [ref]$ctx) -ne 0) {
-  Write-Status 'Windows smart card service is not available. Plug in the reader and start this again.'
-  exit 1
+# Started with Windows, the smart card service may not be up yet (it starts
+# when a reader is plugged in): wait for it instead of giving up.
+function Open-Context {
+  $c = [IntPtr]::Zero
+  $told = $false
+  while ([SolPcsc]::SCardEstablishContext([SolPcsc]::SCOPE_USER, [IntPtr]::Zero, [IntPtr]::Zero, [ref]$c) -ne 0) {
+    if (-not $told) {
+      Write-Status 'Waiting for the reader... Plug in the ACR122U. / Esperando el lector... Conecte el ACR122U.'
+      $told = $true
+    }
+    try { Start-Service SCardSvr -ErrorAction SilentlyContinue } catch { }
+    Start-Sleep -Seconds 5
+  }
+  return $c
 }
+$ctx = Open-Context
 
 try {
   $lastReaders = ''
@@ -129,7 +153,15 @@ try {
       }
       $states = $arr; continue
     }
-    if ($rc -ne 0) { $lastReaders = '__reset__'; Start-Sleep -Seconds 1; continue }
+    if ($rc -ne 0) {
+      # The reader was unplugged or the smart card service stopped: start over
+      # with a fresh connection to the service (it waits until it is back).
+      [void][SolPcsc]::SCardReleaseContext($ctx)
+      Start-Sleep -Seconds 1
+      $ctx = Open-Context
+      $lastReaders = '__reset__'
+      continue
+    }
 
     for ($i = 0; $i -lt $arr.Length; $i++) {
       $reader = $arr[$i].szReader

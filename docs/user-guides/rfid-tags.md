@@ -18,6 +18,8 @@ The ACR122U reads one tag at a time when the tag touches it. It does not type in
 2. Unzip it, double-click "Start Sol NFC reader" and leave its window open.
 3. Click any Sol scan box (New sale, a count, the inventory search, a link box) and place the tag on the reader. The helper types the tag's ID and presses Enter, like a barcode scanner.
 
+To have the helper open by itself every time the computer starts, double-click "Start with Windows" once (from the same unzipped folder). It opens minimized at sign-in and also starts right away; it waits for the reader if it is not plugged in yet. To stop that, double-click "Stop starting with Windows". Only one helper runs at a time: opening it again by hand while it is already open does nothing, so a tag is never typed twice.
+
 Counting a whole case in one sweep needs a UHF RFID reader; the NFC reader is for one piece at a time.
 
 ## Check a tag (Test read)
