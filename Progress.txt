@@ -100,7 +100,19 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       products created Basic / Pro / Chain; Luxe saved at $2 ($24/yr), on
       Stripe. Open: new sites default to Luxe (now premium) — Eddy to say if
       the default should be a free style; Stripe failed-payment setting.
-    1004. NEXT: RFID (SHORT plan).
+    1004. RFID R1 BUILT + PUSHED (patch 0261 applied; rule 71; guide
+      rfid-tags.md; plan docs/superpowers/plans/2026-12-16-rfid-r1-r4.md).
+      Reader = ACS ACR122U (NFC, touch range): tag IDs 8-64 hex, tag table
+      asked first; Windows helper scripts/nfc-reader/ (download
+      /downloads/sol-nfc-reader.zip) types the UID + Enter. Not yet tried
+      with the real reader. PAUSED by Eddy 2026-12-16 ("stop the rfid here,
+      continue later"): R2-R4 wait (R2 sweeps need a UHF reader).
+    1005. Websites: second-site fee (first included), pieces per site
+      (0259), self-registered webhook (0260, S-5), self-set addresses (T-3,
+      no patch). Channel with Tocoloro:
+      C:\ClaudeMemory\Sass Memory Coonection\sol-tocoloro-channel.md.
+    1006. NEXT: public developer page /developers (Storefront API docs for a
+      shop's own developer) — being built; then pending Eddy items.
 
   SESSION 110, LATE NIGHT (2026-12-15), items 994-999:
     994. STOREFRONT API v1 BUILT, REVIEWED, PUSHED (Eddy: "build the
