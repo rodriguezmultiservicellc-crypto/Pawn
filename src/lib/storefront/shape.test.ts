@@ -7,6 +7,7 @@ import {
   shapeShop,
   shapeUnavailable,
   type ItemRow,
+  type ShopSite,
 } from './shape'
 
 const row: ItemRow = {
@@ -181,7 +182,12 @@ describe('shapeShop', () => {
         store_tagline_en: 't', store_tagline_es: 'te', store_accent_color: '#C9A227',
       },
       zelle: false,
-      site: { style: 'modern', color: 'sand', pieces: 'with_photos', webhookUrl: 'https://hooks.example.com/sol' },
+      site: {
+        style: 'modern', color: 'sand', pieces: 'with_photos', webhookUrl: 'https://hooks.example.com/sol',
+        hosts: ['eddysjewelers.com', 'www.eddysjewelers.com'],
+        orderPageTemplate: 'https://eddysjewelers.com/order/{token}',
+        productPageTemplate: 'https://eddysjewelers.com/shop/{sku}',
+      },
       updatedAt: '2026-12-15T14:00:00+00:00',
       appBase: 'https://app.soljewelrysuite.com',
     })
@@ -194,7 +200,13 @@ describe('shapeShop', () => {
       updated_at: '2026-12-15T14:00:00.000Z',
     })
     // The calling site's style + its pieces, exactly these keys (contract: GET /shop.site; patches/0259).
-    expect(shop.site).toEqual({ style: 'modern', color: 'sand', pieces: 'with_photos', webhook: { url: 'https://hooks.example.com/sol' } })
+    expect(shop.site).toEqual({
+      style: 'modern', color: 'sand', pieces: 'with_photos', webhook: { url: 'https://hooks.example.com/sol' },
+      // T-3: the site's own addresses.
+      hosts: ['eddysjewelers.com', 'www.eddysjewelers.com'],
+      order_page: 'https://eddysjewelers.com/order/{token}',
+      product_page: 'https://eddysjewelers.com/shop/{sku}',
+    })
     expect(Object.keys(shop)).toContain('site')
   })
 
@@ -206,16 +218,15 @@ describe('shapeShop', () => {
       },
       store: null,
       zelle: false,
-      site: { style: 'luxe', color: 'noir', pieces: 'all', webhookUrl: null, hosts: ['x.com'], webhookSecret: 'whsec_x' } as unknown as {
-        style: 'luxe'
-        color: 'noir'
-        pieces: 'all'
-        webhookUrl: null
-      },
+      site: {
+        style: 'luxe', color: 'noir', pieces: 'all', webhookUrl: null, hosts: ['x.com'],
+        orderPageTemplate: 'https://x.com/o/{token}', productPageTemplate: null, webhookSecret: 'whsec_x', token_hash: 'h',
+      } as unknown as ShopSite,
       updatedAt: '2026-12-15T14:00:00+00:00',
       appBase: 'https://app.soljewelrysuite.com',
     })
-    expect(shop.site).toEqual({ style: 'luxe', color: 'noir', pieces: 'all', webhook: { url: null } })
+    // product_page null = the feed and canonicals stay on Sol's own pages.
+    expect(shop.site).toEqual({ style: 'luxe', color: 'noir', pieces: 'all', webhook: { url: null }, hosts: ['x.com'], order_page: 'https://x.com/o/{token}', product_page: null })
     expect(JSON.stringify(shop)).not.toContain('whsec_')
   })
 })

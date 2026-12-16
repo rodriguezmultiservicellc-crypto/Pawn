@@ -7,7 +7,8 @@ import 'server-only'
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sitePiecesOf, type SitePieces } from './pieces'
-import { siteStyleOf, type SiteStyle } from './styles'
+import { siteStyleOf } from './styles'
+import type { ShopSite } from './shape'
 
 /**
  * The order page template of the order's site while that site is live, or
@@ -73,14 +74,14 @@ export async function siteLinks(
 export async function shopMeta(
   tenantId: string,
   siteId: string,
-): Promise<{ updatedAt: string; zelle: boolean; site: SiteStyle & { pieces: SitePieces; webhookUrl: string | null } }> {
+): Promise<{ updatedAt: string; zelle: boolean; site: ShopSite }> {
   const admin = createAdminClient()
   const [{ data: t, error: tErr }, { data: s, error: sErr }, { data: site, error: wErr }] = await Promise.all([
     admin.from('tenants').select('updated_at').eq('id', tenantId).maybeSingle(),
     admin.from('settings').select('updated_at, zelle_recipient').eq('tenant_id', tenantId).maybeSingle(),
     admin
       .from('storefront_sites')
-      .select('style, style_variation, pieces, webhook_url, updated_at')
+      .select('style, style_variation, pieces, webhook_url, hosts, order_page_template, product_page_template, updated_at')
       .eq('tenant_id', tenantId)
       .eq('id', siteId)
       .is('deleted_at', null)
@@ -90,7 +91,18 @@ export async function shopMeta(
     throw new Error(`shop_meta: ${tErr?.message ?? sErr?.message ?? wErr?.message ?? 'no tenant'}`)
   }
   const updatedAt = latestOf(t.updated_at, [s?.updated_at, site?.updated_at])
-  return { updatedAt, zelle: !!s?.zelle_recipient?.trim(), site: { ...siteStyleOf(site ?? null), pieces: sitePiecesOf(site?.pieces), webhookUrl: site?.webhook_url ?? null } }
+  return {
+    updatedAt,
+    zelle: !!s?.zelle_recipient?.trim(),
+    site: {
+      ...siteStyleOf(site ?? null),
+      pieces: sitePiecesOf(site?.pieces),
+      webhookUrl: site?.webhook_url ?? null,
+      hosts: site?.hosts ?? [],
+      orderPageTemplate: site?.order_page_template ?? null,
+      productPageTemplate: site?.product_page_template ?? null,
+    },
+  }
 }
 
 function latestOf(first: string, rest: Array<string | null | undefined>): string {

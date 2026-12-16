@@ -54,16 +54,22 @@ export function checkTemplate(raw: string, hosts: readonly string[], placeholder
   return s
 }
 
-export function cleanSiteInput(
-  raw: SiteForm,
-  env: { appUrl?: string; baseDomain?: string },
-): { ok: true; value: SiteInput } | { ok: false; error: SiteError } {
-  const name = raw.name.trim()
-  if (!name || name.length > SITE_NAME_MAX) return { ok: false, error: 'name_required' }
+/** A site's addresses: what Settings' boxes and PUT /api/storefront/v1/site both save (T-3). */
+export type SiteAddresses = Omit<SiteInput, 'name'>
+export type SiteAddressError = Exclude<SiteError, 'name_required'>
+export type SiteEnv = { appUrl?: string; baseDomain?: string }
 
-  const typed = raw.hosts.split(/[\s,]+/).map((h) => h.trim()).filter(Boolean)
+/**
+ * THE rule for a site's hosts + page templates (the DB CHECKs
+ * storefront_hosts_ok / storefront_template_ok mirror it). Hosts already
+ * split; an empty / blank product template is none.
+ */
+export function cleanSiteAddresses(
+  raw: { hosts: readonly string[]; orderPageTemplate: string; productPageTemplate: string | null },
+  env: SiteEnv,
+): { ok: true; value: SiteAddresses } | { ok: false; error: SiteAddressError } {
   const hosts: string[] = []
-  for (const h of typed) {
+  for (const h of raw.hosts.map((x) => x.trim()).filter(Boolean)) {
     const clean = cleanDomainInput(h)
     if (!clean) return { ok: false, error: 'bad_hosts' }
     if (!hosts.includes(clean)) hosts.push(clean)
@@ -74,11 +80,36 @@ export function cleanSiteInput(
   const order = checkTemplate(raw.orderPageTemplate, hosts, TOKEN_PLACEHOLDER)
   if (!order) return { ok: false, error: 'bad_order_template' }
   let product: string | null = null
-  if (raw.productPageTemplate.trim()) {
+  if (raw.productPageTemplate?.trim()) {
     product = checkTemplate(raw.productPageTemplate, hosts, SKU_PLACEHOLDER)
     if (!product) return { ok: false, error: 'bad_product_template' }
   }
-  return { ok: true, value: { name, hosts, orderPageTemplate: order, productPageTemplate: product } }
+  return { ok: true, value: { hosts, orderPageTemplate: order, productPageTemplate: product } }
+}
+
+/** The field of PUT /site a refused address names (the API's `field`). */
+export function siteAddressField(e: SiteAddressError): 'hosts' | 'order_page' | 'product_page' {
+  if (e === 'bad_order_template') return 'order_page'
+  if (e === 'bad_product_template') return 'product_page'
+  return 'hosts'
+}
+
+export function cleanSiteInput(
+  raw: SiteForm,
+  env: SiteEnv,
+): { ok: true; value: SiteInput } | { ok: false; error: SiteError } {
+  const name = raw.name.trim()
+  if (!name || name.length > SITE_NAME_MAX) return { ok: false, error: 'name_required' }
+  const addresses = cleanSiteAddresses(
+    {
+      hosts: raw.hosts.split(/[\s,]+/),
+      orderPageTemplate: raw.orderPageTemplate,
+      productPageTemplate: raw.productPageTemplate,
+    },
+    env,
+  )
+  if (!addresses.ok) return addresses
+  return { ok: true, value: { name, ...addresses.value } }
 }
 
 /** POST /checkout's return_url: the site's template for this order, or null (bad_return_url). */

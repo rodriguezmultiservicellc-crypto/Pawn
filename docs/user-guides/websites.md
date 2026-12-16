@@ -26,6 +26,8 @@ A store with no website yet sees the form open, under **Add your website**. A st
 
 To change it later press **Edit** on its card. A store can connect up to 5 websites.
 
+The website can also set its own web addresses, order page and product page, with its token: once its token is saved in the website builder, there is nothing to type here. The same rules apply as in the form, and the card then shows what the website saved. Every change the website makes is recorded with its token. A website that is not public yet (not shown on Google) leaves its product page empty, so the Google product feed keeps pointing to Sol's own pages until it goes live.
+
 ## Choose the website's style
 The website's look is chosen in Sol: a style and one of its colors. The website switches within about a minute of saving (when updates are set up; otherwise at its next check).
 1. On the website's card, under **Style**, pick one of the styles. Each card shows a picture of the style, a line about it and its colors; **See the demo** opens that style's live demo. The one the website has now is marked **Current**.
@@ -120,6 +122,8 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 **I lost the signing secret. Can I see it again?** No. Press **New signing secret** and give the new one to the website builder — or, if the website set itself up, let it register again: it gets a new secret by itself.
 
 **Do I have to copy the webhook address and the secret?** No. Once the website's token is saved in the website builder, the website registers itself; its card says "Set by the website".
+
+**Do I have to type the website's web addresses?** No. Once the website's token is saved in the website builder, the website sends Sol its own web addresses, order page and product page. They can still be changed with **Edit** on its card, but the website may set them again the next time it checks.
 
 **I saved a new style. Why does the website still look the same?** With updates set up, it changes within about a minute; without them, at the website's next check. Press **Send a test** on the website's card to see whether the website answers.
 

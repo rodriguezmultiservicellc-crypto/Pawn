@@ -32,6 +32,7 @@ import {
   sendTestPing,
 } from '@/lib/storefront/webhook-server'
 import { cleanSiteInput, type SiteError, type SiteForm } from '@/lib/storefront/sites'
+import { saveSiteAddresses, siteEnv } from '@/lib/storefront/site-addresses-server'
 import { isSitePieces, type SitePieces } from '@/lib/storefront/pieces'
 import { cleanSiteStyle, firstOfferedStyle, isStylePair, type SiteStyle } from '@/lib/storefront/styles'
 import { loadStyleOptions } from '@/lib/storefront/styles-server'
@@ -106,10 +107,7 @@ export async function saveSiteAction(
   const who = await ownerWithRetail()
   if (!who) return { ok: false, error: 'not_allowed' }
   if (siteId !== null && (typeof siteId !== 'string' || !UUID_RE.test(siteId))) return { ok: false, error: 'not_found' }
-  const clean = cleanSiteInput(formOf(form), {
-    appUrl: process.env.NEXT_PUBLIC_APP_URL,
-    baseDomain: process.env.NEXT_PUBLIC_BASE_DOMAIN,
-  })
+  const clean = cleanSiteInput(formOf(form), siteEnv())
   if (!clean.ok) return clean
   let pickedStyle: SiteStyle | null = null
   if (!siteId) {
@@ -128,29 +126,20 @@ export async function saveSiteAction(
   const admin = createAdminClient()
 
   if (siteId) {
-    const { data, error } = await admin
-      .from('storefront_sites')
-      .update(row)
-      .eq('id', siteId)
-      .eq('tenant_id', who.tenantId)
-      .is('deleted_at', null)
-      .select('id')
-      .maybeSingle()
-    if (error) {
-      console.error('[settings.websites] save', error.message)
-      return { ok: false, error: 'generic' }
-    }
-    if (!data) return { ok: false, error: 'not_found' }
+    // The same writer as the website's own PUT /api/storefront/v1/site.
+    const { name, ...addresses } = clean.value
+    const saved = await saveSiteAddresses({ tenantId: who.tenantId, siteId, value: addresses, name })
+    if (!saved.ok) return saved
     await logAudit({
       tenantId: who.tenantId,
       userId: who.userId,
       action: 'storefront_site_save',
       tableName: 'storefront_sites',
-      recordId: data.id,
+      recordId: siteId,
       changes: row,
     })
     revalidatePath(PATH)
-    return { ok: true, id: data.id }
+    return { ok: true, id: siteId }
   }
 
   const { count, error: cErr } = await admin

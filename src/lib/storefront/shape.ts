@@ -207,6 +207,16 @@ export function shapeQuote(q: QuoteJson) {
   }
 }
 
+/** The calling token's site as GET /shop needs it (shopMeta reads it). */
+export type ShopSite = SiteStyle & {
+  pieces: SitePieces
+  webhookUrl: string | null
+  hosts: string[]
+  /** Always set on a live site (NOT NULL); null only when the row is gone. */
+  orderPageTemplate: string | null
+  productPageTemplate: string | null
+}
+
 export type ShopSource = {
   tenant: {
     name: string
@@ -244,9 +254,10 @@ export type ShopSource = {
   zelle: boolean
   /**
    * The calling token's site: its style (patches/0256), which pieces it shows
-   * (patches/0259) and its webhook address (patches/0260 — never the secret).
+   * (patches/0259), its webhook address (patches/0260 — never the secret) and
+   * its addresses (T-3: hosts, order page, product page — null = Sol's pages).
    */
-  site: SiteStyle & { pieces: SitePieces; webhookUrl: string | null }
+  site: ShopSite
   updatedAt: string
   /** appBaseUrl(): the logo route is a path on Sol (rule 41). */
   appBase: string
@@ -282,7 +293,15 @@ export function shapeShop(s: ShopSource) {
       tagline_es: st?.store_tagline_es ?? null,
       accent_color: st?.store_accent_color ?? null,
     },
-    site: { style: s.site.style, color: s.site.color, pieces: s.site.pieces, webhook: { url: s.site.webhookUrl } },
+    site: {
+      style: s.site.style,
+      color: s.site.color,
+      pieces: s.site.pieces,
+      webhook: { url: s.site.webhookUrl },
+      hosts: [...s.site.hosts],
+      order_page: s.site.orderPageTemplate,
+      product_page: s.site.productPageTemplate,
+    },
     updated_at: iso(s.updatedAt),
   }
 }

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   checkReturnUrl,
+  cleanSiteAddresses,
   cleanSiteInput,
+  siteAddressField,
   fillToken,
   isSiteOrder,
   orderLinkFor,
@@ -45,6 +47,36 @@ describe('cleanSiteInput', () => {
     expect(cleanSiteInput({ ...raw, orderPageTemplate: 'https://eddysjewelers.com/order/' }, env)).toEqual({ ok: false, error: 'bad_order_template' })
     expect(cleanSiteInput({ ...raw, orderPageTemplate: 'https://eddysjewelers.com/{token}/{token}' }, env)).toEqual({ ok: false, error: 'bad_order_template' })
     expect(cleanSiteInput({ ...raw, productPageTemplate: 'https://eddysjewelers.com/p/item' }, env)).toEqual({ ok: false, error: 'bad_product_template' })
+  })
+})
+
+describe('cleanSiteAddresses (Settings and PUT /site share it, T-3)', () => {
+  const raw = {
+    hosts: ['EddysJewelers.com', 'www.eddysjewelers.com', ' www.eddysjewelers.com '],
+    orderPageTemplate: 'https://eddysjewelers.com/order/{token}',
+    productPageTemplate: null as string | null,
+  }
+  it('takes a list: cleaned, deduped, order kept; null product page = none', () => {
+    expect(cleanSiteAddresses(raw, env)).toEqual({
+      ok: true,
+      value: { hosts, orderPageTemplate: 'https://eddysjewelers.com/order/{token}', productPageTemplate: null },
+    })
+    const blank = cleanSiteAddresses({ ...raw, productPageTemplate: ' ' }, env)
+    expect(blank.ok && blank.value.productPageTemplate).toBeNull()
+  })
+  it('refuses the same as the Settings form, and names the API field', () => {
+    const err = (over: Partial<typeof raw>) => {
+      const r = cleanSiteAddresses({ ...raw, ...over }, env)
+      return r.ok ? null : siteAddressField(r.error)
+    }
+    expect(err({ hosts: [] })).toBe('hosts')
+    expect(err({ hosts: ['a.com', 'b.com', 'c.com', 'd.com', 'e.com', 'f.com'] })).toBe('hosts')
+    expect(err({ hosts: ['10.0.0.1'] })).toBe('hosts')
+    expect(err({ hosts: ['app.soljewelrysuite.com'] })).toBe('hosts')
+    expect(err({ orderPageTemplate: 'https://{host}/order/{token}' })).toBe('order_page')
+    expect(err({ orderPageTemplate: 'https://other.com/order/{token}' })).toBe('order_page')
+    expect(err({ productPageTemplate: 'https://eddysjewelers.com/shop/item' })).toBe('product_page')
+    expect(err({ productPageTemplate: 'https://eddysjewelers.com:8443/shop/{sku}' })).toBe('product_page')
   })
 })
 

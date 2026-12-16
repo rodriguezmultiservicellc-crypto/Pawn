@@ -28,6 +28,7 @@ export const STOREFRONT_ERRORS = {
   order_over_limit: 422,
   cannot_checkout: 422,
   bad_return_url: 422,
+  bad_site: 422,
   rate_limited: 429,
   generic: 500,
   stripe_not_connected: 503,
@@ -54,6 +55,8 @@ const MESSAGES: Record<StorefrontErrorCode, string> = {
   order_over_limit: "The total is over the shop's online order limit.",
   cannot_checkout: 'This shopper cannot check out online. Ask them to call the store.',
   bad_return_url: 'return_url must be https on a registered host and contain {token} once.',
+  bad_site:
+    "hosts: 1 to 5 public DNS names, never Sol's own; order_page: https on one of those hosts with {token} once; product_page: null, or https on one of those hosts with {sku} once. No port, user info or #, at most 300 characters. `field` names the one refused.",
   rate_limited: 'Too many requests. Retry after Retry-After seconds.',
   generic: 'Something went wrong. Retry a read; retry a checkout only with the same Idempotency-Key.',
   stripe_not_connected: 'The shop cannot take a card payment right now.',

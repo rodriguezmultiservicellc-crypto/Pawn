@@ -299,6 +299,10 @@ export type AuditAction =
   // the Storefront API (patches/0260): user_id NULL, changes.by = 'site',
   // the url without its query string — never the secret.
   | 'storefront_webhook_registered'
+  // The website set its own hosts / order page / product page through the
+  // Storefront API (PUT /site, T-3): user_id NULL, changes.by = 'site', the
+  // token id, old / new. Only when something changed.
+  | 'storefront_site_registered'
   // Websites add-on (patches/0257): every change of the add-on items on the
   // shop's Sol subscription (codes, quantities, cents, Stripe ids), a change
   // Stripe refused or Sol could not finish, and the billing suspension.

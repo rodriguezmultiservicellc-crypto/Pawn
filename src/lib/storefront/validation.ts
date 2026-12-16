@@ -92,6 +92,17 @@ export type StorefrontCheckoutBody = z.output<typeof storefrontCheckoutSchema>
 export const storefrontWebhookSchema = z.object({ url: z.string().max(2000) })
 export type StorefrontWebhookBody = z.output<typeof storefrontWebhookSchema>
 
+/**
+ * PUT /site (T-3): the shape only — every key required, product_page may be
+ * null. Its RULE is cleanSiteAddresses (bad_site, 422, with the field).
+ */
+export const storefrontSiteSchema = z.object({
+  hosts: z.array(z.string().max(300)).max(20),
+  order_page: z.string().max(1000),
+  product_page: z.string().max(1000).nullable(),
+})
+export type StorefrontSiteBody = z.output<typeof storefrontSiteSchema>
+
 /** The first field a refused body got wrong, for the `field` of `invalid`. */
 export function firstIssueField(err: ZodError): string {
   const path = err.issues[0]?.path ?? []
