@@ -2,7 +2,9 @@
 
 import { useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Backspace, CheckCircle, Envelope, Plus, Sparkle, Trash } from '@phosphor-icons/react'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
+import { ArrowRight, Backspace, SignOut, CheckCircle, Envelope, Plus, Sparkle, Trash } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { useCan } from '@/lib/permissions/context'
 import { PhotoStrip, type StripPhoto } from '@/components/uploads/PhotoStrip'
@@ -32,6 +34,15 @@ export default function QuickIntakeContent({ tenantId }: { tenantId: string }) {
   // A phone signed in for quick intake only ('repair.quick_intake') has no
   // Drafts or Repair page to go to: those links show only with the rest of repair.
   const fullRepair = useCan()('repair.tickets')
+  const router = useRouter()
+
+  // A browser signed in as a person locked to quick intake can open nothing
+  // else, so this page is its only way to sign out (this device only).
+  async function onLogOut() {
+    await createClient().auth.signOut({ scope: 'local' })
+    router.push('/login')
+    router.refresh()
+  }
   const [step, setStep] = useState<Step>('envelope')
   const [envelope, setEnvelope] = useState('')
   const [items, setItems] = useState<StripPhoto[][]>([[]])
@@ -99,9 +110,15 @@ export default function QuickIntakeContent({ tenantId }: { tenantId: string }) {
 
   return (
     <div className="mx-auto w-full max-w-md space-y-4">
-      <div>
-        <h1 className="font-display text-2xl font-bold">{q.title}</h1>
-        <p className="mt-0.5 text-sm text-muted">{q.subtitle}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold">{q.title}</h1>
+          <p className="mt-0.5 text-sm text-muted">{q.subtitle}</p>
+        </div>
+        <button type="button" onClick={onLogOut} className={`shrink-0 ${OUTLINE_BTN}`}>
+          <SignOut size={16} />
+          {t.nav.logOut}
+        </button>
       </div>
 
       {step === 'envelope' ? (
