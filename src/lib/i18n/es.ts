@@ -9653,6 +9653,7 @@ export const es: Dictionary = {
       signature: 'Ver firma',
       tracking: '{carrier} · {number}',
       refundHelp: 'Se cobró al cliente pero el pedido no se pudo completar ({reason}). Reembolse el pago en su panel de Stripe y anótelo en el cliente.',
+      cancelledBySaleVoid: 'Cancelado porque se anuló su venta. La anulación reembolsó el pago y devolvió las piezas al inventario.',
     },
     actions: {
       startPicking: 'Empezar a preparar',

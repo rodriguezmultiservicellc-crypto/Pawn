@@ -9656,6 +9656,7 @@ export const en = {
       signature: 'View signature',
       tracking: '{carrier} · {number}',
       refundHelp: 'The customer was charged but the order could not be filled ({reason}). Refund the payment in your Stripe dashboard, then note it on the customer.',
+      cancelledBySaleVoid: 'Cancelled because its sale was voided. The void refunded the payment and put the pieces back in stock.',
     },
     actions: {
       startPicking: 'Start preparing',

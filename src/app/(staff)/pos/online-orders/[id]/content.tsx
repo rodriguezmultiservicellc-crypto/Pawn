@@ -101,6 +101,12 @@ export default function OnlineOrderDetail({ order }: { order: OrderDetail }) {
         </p>
       ) : null}
 
+      {s === 'cancelled' && order.refundReason === 'sale_voided' ? (
+        <p className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-text-secondary">
+          {d.cancelledBySaleVoid}
+        </p>
+      ) : null}
+
       {/* Next step */}
       {['paid', 'picking', 'ready', 'shipped'].includes(s) ? (
         <section className="space-y-3 rounded-xl border border-border bg-card p-5">
