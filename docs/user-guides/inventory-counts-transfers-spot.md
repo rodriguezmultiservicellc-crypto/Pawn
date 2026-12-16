@@ -23,6 +23,8 @@ Four inventory tools in one guide. **Counts** lets you scan a case or the pawn v
 7. When you are done, read **Review and close** — it shows what will be recorded. Press **Close count** and confirm. What is listed is recorded and cannot be edited afterwards.
 8. To throw a count away instead, press **Cancel count**. Nothing is reported.
 
+RFID tags: when the store uses RFID, read a piece's tag into the same scan box (the NFC reader reads one tag at a time). A piece read by barcode and by its tag counts once. A tag that no longer names a piece (the piece was sold, redeemed or the tag removed) shows as not expected, and a tag nobody linked as an unknown tag. Reading a tag also works in the scan box of a new transfer. See the RFID tags guide.
+
 A case count expects every available piece in that location (and shelf / category, if you picked them). A piece that is sold, put on hold or moved while you count is shown as **Sold, redeemed or moved during the count**, not as missing.
 
 ## Vault audit (pawn stores)

@@ -2665,6 +2665,46 @@ Never kill node processes by image name — always by PID.
       POSTs to it (`webhookTarget` → 'suspended': its pings wait hourly, not
       a try, until lifted or the 7-day limit).
 
+71. **An RFID tag is an ALIAS of a piece or a pledged item — the tag table
+    is asked first** (patches/0261; Eddy, 2026-12-16; plan
+    `docs/superpowers/plans/2026-12-16-rfid-r1-r4.md`, R1 built). `rfid_tags`
+    (column `epc` = the TAG ID: a UHF EPC or an NFC UID, upper-case hex,
+    8–64) → ONE `inventory_item_id` XOR `collateral_item_id`; UNIQUE (tenant,
+    epc) — a removed tag linked again re-points its row; ≤ 1 active per item.
+    RLS on, NO policy: `src/lib/rfid/server.ts` (service role) after the
+    check. The chip carries the opaque ID only, never a price / customer.
+    - Written ONLY by `rfid_link_tag` / `rfid_retire_tag` (service_role,
+      `src/app/(staff)/rfid-actions.ts`, permission `inventory.rfid_tags` —
+      manager + pawn clerk, catalog 19; audited `rfid_tag_link` / `_replace` /
+      `_retire`) and the lifecycle triggers: sold / scrapped / deleted →
+      retired; back in stock or restored → the latest tag re-activated when
+      it was retired automatically; a transfer moves it with the piece;
+      forfeit RE-POINTS the collateral's tag to the new piece (the inventory
+      insert's `source_collateral_item_id`); redeemed / voided → retired, a
+      reopened ticket gets it back. The triggers swallow errors (WARNING):
+      tag bookkeeping never blocks a sale.
+    - **Every hex code of 8–64 goes to the tag table FIRST** (`tagIdOf` →
+      `rfid_resolve` in `resolveScan`, and inside `count_add_reads`); a
+      linked tag wins, otherwise today's parsing. `parseScan` gives
+      `{ kind: 'rfid' }` only when the code cannot be an inventory number
+      (digits-only ≤ 12 stays one). `rfid_link_tag` refuses
+      (`rfid_tag_is_a_code`) a tag ID that is already a SKU / number / legacy
+      code / ticket number of the store — keep both sides.
+    - Counts: a linked tag is stored under the piece's canonical code (one
+      row with its barcode read); a retired tag is `unexpected` /
+      `retired_tag`, an unknown hex code `unknown_tag`.
+    - A link saves only when EXACTLY ONE tag ID arrived in the settle window
+      (`pickSingleTag`, `useTagRead`): "Two tags were read…".
+    - `settings.rfid_enabled` (off; owner, Settings → Tags & labels → RFID,
+      copied by `tenant_copy_setup`) hides the RFID controls; a link is
+      never hidden. The list's mark / "Needs RFID tag" read the computed
+      field `rfid_tagged(inventory_items)` (checks `my_is_staff` inside).
+    - Every RFID input is a plain text box a reader TYPES into. Eddy's
+      ACR122U (NFC, one tag at a time) needs the helper
+      `/downloads/sol-nfc-reader.zip`; bulk sweeps (R2) need a UHF reader.
+      No assistant lookup (no policy, rule 67); the guide is
+      `docs/user-guides/rfid-tags.md`.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

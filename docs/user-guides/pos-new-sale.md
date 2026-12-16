@@ -30,6 +30,8 @@ New sale is the counter screen where you sell items and take the payment. When t
 
 Pieces held for an online order or a live sale cannot be sold here until the hold is released.
 
+RFID tags: when the store uses RFID, reading a piece's tag in the scan box adds it like a barcode scan. Reading the same piece again does nothing. A tag on a sold or held piece, on a pledged item, or not linked to anything is not added, and the screen says why. See the RFID tags guide.
+
 ## The customer
 - A customer is optional for a plain sale. Leave it empty for a walk-in; the receipt then says "Anonymous walk-in".
 - Under **Customer**, search for the person. The plus button next to the search adds a new customer without leaving the sale; only the first and last name are required there (an address is asked only for a pawn or a buy). Once picked, the customer's earlier purchases and open layaways show under their name.

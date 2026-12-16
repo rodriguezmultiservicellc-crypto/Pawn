@@ -47,6 +47,12 @@ ONE read.
 
 Write the answers into this file before R2 starts. R1 does not depend on them.
 
+**Answer (2026-12-16):** an ACS ACR122U — NFC (13.56 MHz), PC/SC, touch
+range, one tag at a time, no keyboard mode. R1 therefore takes tag IDs of
+8–64 hex (NFC UIDs are 8 / 14 / 20 hex) and asks the tag table first for any
+hex code; a small Windows helper (`/downloads/sol-nfc-reader.zip`) types the
+UID + Enter into the box with the cursor. Bulk sweeps (R2) need a UHF reader.
+
 1. Brand and model. Handheld, pad/desktop, or fixed?
 2. Does it have a keyboard (HID) mode that types each EPC + Enter into a
    browser field with nothing installed? (If yes, R1 works on day one.)

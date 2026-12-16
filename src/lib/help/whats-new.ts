@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-rfid-tags',
+    date: '2026-12-19',
+    en: {
+      title: 'RFID / NFC tags on pieces and pawned items',
+      body: 'Stores can now link an RFID or NFC tag to a piece or a pawned item. The owner turns it on in Settings > Tags & labels > RFID, where you also download the helper for the ACR122U NFC reader and try a tag with "Test read". Then: "Link RFID tag" on a piece or on a pawn ticket\'s item, "Tag pieces" on the inventory list to tag many pieces (barcode, then tag), and "Needs RFID tag" to see what is left. A linked tag works in every scan box — New sale, counts, the inventory search and transfers — just like the barcode. A sold piece\'s tag stops working by itself, and a forfeited pawn\'s tag moves to the new piece.',
+    },
+    es: {
+      title: 'Etiquetas RFID / NFC en piezas y artículos empeñados',
+      body: 'Las tiendas ahora pueden vincular una etiqueta RFID o NFC a una pieza o a un artículo empeñado. El dueño lo enciende en Configuración > Etiquetas > RFID, donde también descarga el ayudante del lector NFC ACR122U y prueba una etiqueta con "Prueba de lectura". Luego: "Vincular etiqueta RFID" en una pieza o en un artículo de una boleta, "Etiquetar piezas" en la lista de inventario para etiquetar muchas piezas (código de barras, luego etiqueta), y "Sin etiqueta RFID" para ver lo que falta. Una etiqueta vinculada funciona en cada casilla de escaneo — Nueva venta, conteos, la búsqueda de inventario y traspasos — igual que el código de barras. La etiqueta de una pieza vendida deja de funcionar sola, y la de un empeño perdido pasa a la nueva pieza.',
+    },
+  },
+  {
     id: '2026-12-19-website-connects-itself',
     date: '2026-12-19',
     en: {

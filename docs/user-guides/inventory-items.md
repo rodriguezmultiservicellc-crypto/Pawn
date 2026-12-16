@@ -24,6 +24,7 @@ The columns are **SKU**, **Legacy code** (the code from the old system), **Descr
 2. If you scan a tag (or type one exact code with no spaces) and it matches a record, the program opens that record directly — the item, or a pawn ticket or repair ticket with that code. Anything else is searched as words.
 3. Use the drop-downs to filter by **Status**, **Source**, **Category**, **Condition** and **Coating**. **Any coating (not solid)** shows every plated, filled, vermeil or PVD piece.
 4. Press **Needs tag** to see only Available or Held pieces whose tag was never printed.
+   When the store uses RFID, **Needs RFID tag** lists the Available or Held pieces with no RFID tag (one row per piece), a tagged piece shows a small **RFID** mark next to its SKU, and reading an RFID tag in the search box opens its piece. **Tag pieces** at the top links tags in bulk. See the RFID tags guide.
 5. Press **Online** to see only the items that are showing on the online store right now. Press it again to see everything. The button is there only when the store has at least one item online. It works with the search and the other filters, by item and by piece.
 6. Press **Clear** to remove the search and every filter.
 
@@ -71,6 +72,9 @@ On the item page, in **Photos**:
 
 ## Stones
 In the **Metal & stones** card, fill **Count**, **Type**, **Cut**, **Carat**, **Color** and **Clarity** (tick **Total carat (across the row)** when the carat is for all the stones in the row) and press **Add stone**. **Remove** takes a stone row off.
+
+## RFID tag
+When the store uses RFID, the item page has an RFID tag box: **Link RFID tag** reads a tag and links it to the piece; **Replace** puts a new tag on; **Remove** takes it off. A linked tag is always shown, even while RFID is turned off. A sold or scrapped piece cannot get a tag. See the RFID tags guide.
 
 ## Print tags
 - One piece: on the item page press **Print tag** and pick the tag layout or printer.
