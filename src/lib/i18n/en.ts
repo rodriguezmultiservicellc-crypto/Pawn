@@ -12095,6 +12095,7 @@ export const en = {
       'inventory.spot_refresh': 'Refresh metal prices',
       'inventory.spot_rates': 'Change the metal pay and sell rates',
       'inventory.import': 'Import data',
+      'inventory.rfid_tags': 'RFID tags (link, replace, remove)',
       'inventory.supplier_catalog': 'Supplier catalog (connect, import, look up)',
       'inventory.consignment': 'Consigned items',
       'inventory.consignors_manage': 'Manage consignors and pay them',

@@ -12083,6 +12083,7 @@ export const es: Dictionary = {
       'inventory.spot_refresh': 'Actualizar precios de metales',
       'inventory.spot_rates': 'Cambiar los porcentajes de pago y venta de metales',
       'inventory.import': 'Importar datos',
+      'inventory.rfid_tags': 'Etiquetas RFID (vincular, reemplazar, quitar)',
       'inventory.supplier_catalog': 'Catálogo de proveedor (conectar, importar, consultar)',
       'inventory.consignment': 'Artículos en consignación',
       'inventory.consignors_manage': 'Manejar consignadores y pagarles',

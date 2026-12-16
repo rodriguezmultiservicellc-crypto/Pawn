@@ -1995,6 +1995,7 @@ export type Database = {
           read_count: number
           session_id: string
           source: string
+          tag_status: string | null
           tenant_id: string
         }
         ComputedFields: never
@@ -2010,6 +2011,7 @@ export type Database = {
           read_count?: number
           session_id: string
           source?: string
+          tag_status?: string | null
           tenant_id: string
         }
         Update: {
@@ -2024,6 +2026,7 @@ export type Database = {
           read_count?: number
           session_id?: string
           source?: string
+          tag_status?: string | null
           tenant_id?: string
         }
         Relationships: [
@@ -5229,9 +5232,13 @@ export type Database = {
           weight_grams: number | null
           wholesale_price: number | null
           on_online_store: boolean | null
+          rfid_tagged: boolean | null
           storefront_item_listed: boolean | null
         }
-        ComputedFields: "on_online_store" | "storefront_item_listed"
+        ComputedFields:
+          | "on_online_store"
+          | "rfid_tagged"
+          | "storefront_item_listed"
         Insert: {
           acquired_at?: string
           acquired_cost?: number | null
@@ -10198,6 +10205,94 @@ export type Database = {
           },
         ]
       }
+      rfid_tags: {
+        Row: {
+          collateral_item_id: string | null
+          created_at: string
+          epc: string
+          id: string
+          inventory_item_id: string | null
+          linked_at: string
+          linked_by: string | null
+          origin: string
+          retire_reason: string | null
+          retired_at: string | null
+          retired_by: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          collateral_item_id?: string | null
+          created_at?: string
+          epc: string
+          id?: string
+          inventory_item_id?: string | null
+          linked_at?: string
+          linked_by?: string | null
+          origin?: string
+          retire_reason?: string | null
+          retired_at?: string | null
+          retired_by?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          collateral_item_id?: string | null
+          created_at?: string
+          epc?: string
+          id?: string
+          inventory_item_id?: string | null
+          linked_at?: string
+          linked_by?: string | null
+          origin?: string
+          retire_reason?: string | null
+          retired_at?: string | null
+          retired_by?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rfid_tags_collateral_item_id_fkey"
+            columns: ["collateral_item_id"]
+            isOneToOne: false
+            referencedRelation: "loan_collateral_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rfid_tags_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rfid_tags_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rfid_tags_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rfid_tags_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sale_items: {
         Row: {
           created_at: string
@@ -10652,6 +10747,7 @@ export type Database = {
           repair_ready_auto_notify: boolean
           resend_from_email: string | null
           resend_from_name: string | null
+          rfid_enabled: boolean
           ship_flat_rate: number
           ship_free_over: number | null
           ship_signature_over: number | null
@@ -10745,6 +10841,7 @@ export type Database = {
           repair_ready_auto_notify?: boolean
           resend_from_email?: string | null
           resend_from_name?: string | null
+          rfid_enabled?: boolean
           ship_flat_rate?: number
           ship_free_over?: number | null
           ship_signature_over?: number | null
@@ -10837,6 +10934,7 @@ export type Database = {
           repair_ready_auto_notify?: boolean
           resend_from_email?: string | null
           resend_from_name?: string | null
+          rfid_enabled?: boolean
           ship_flat_rate?: number
           ship_free_over?: number | null
           ship_signature_over?: number | null
@@ -15337,6 +15435,49 @@ export type Database = {
           p_user_id: string
         }
         Returns: Json
+      }
+      rfid_canonical_code: {
+        Args: { p_collateral_item_id: string; p_inventory_item_id: string }
+        Returns: string
+      }
+      rfid_link_tag: {
+        Args: {
+          p_collateral_item_id?: string
+          p_epc: string
+          p_inventory_item_id?: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      rfid_resolve: {
+        Args: { p_codes: string[]; p_tenant_id: string }
+        Returns: {
+          o_code: string
+          o_collateral_item_id: string
+          o_epc: string
+          o_input: string
+          o_inventory_item_id: string
+          o_loan_id: string
+          o_retire_reason: string
+          o_status: string
+          o_tag_id: string
+        }[]
+      }
+      rfid_retire_tag: {
+        Args: {
+          p_reason?: string
+          p_tag_id: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      rfid_tagged: {
+        Args: { "": Database["public"]["Tables"]["inventory_items"]["Row"] }
+        Returns: {
+          error: true
+        } & "the function public.rfid_tagged with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
       sale_add_external_card_payment: {
         Args: {
