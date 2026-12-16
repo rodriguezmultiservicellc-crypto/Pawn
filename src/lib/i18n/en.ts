@@ -10136,6 +10136,16 @@ export const en = {
       revoke: 'Revoke',
       revokeConfirm: 'Revoke the token ending in {hint}? The website stops working until it gets a new one.',
       customDomainWarning: "{domain} is also set as this store's own domain on the Online store page. If that address now shows your website, remove it there.",
+      status: {
+        connected: 'Connected',
+        connectedAt: 'Connected · last update sent {date}',
+        failing: 'Not connected — Sol could not reach the website since {date}',
+        notConnected: 'Not connected',
+      },
+      developer: {
+        title: 'For your developer',
+        help: 'Only the person who builds or runs your website needs this part: its addresses, tokens and updates. You do not need to touch it.',
+      },
       webhook: {
         title: 'Updates to the website',
         help: "Sol tells the website's server right away when a piece sells, changes or comes back, when the store's details change, and when one of its orders moves. Paste the address the website's builder gives you.",
@@ -10183,7 +10193,7 @@ export const en = {
         states: { notAsked: 'Not live yet', waiting: 'Waiting for Sol', approved: 'Live — approved by Sol', declined: 'Not approved' },
         notAskedHelp: 'Sol reviews every website before it goes live. When the website is ready, press Ask Sol to go live. Until Sol approves it, no token can be made and it is not on your Sol bill. The person building it can test meanwhile with a sandbox token from the developer page.',
         waitingHelp: 'You asked Sol on {date}. Sol reviews it and emails you the answer. No token can be made until then.',
-        approvedHelp: 'Sol approved this website. Make its token below and give it to the person who builds the website.',
+        approvedHelp: 'Sol approved this website. Make its token under "For your developer" and give it to the person who builds the website.',
         declinedHelp: 'Sol did not approve this website: {reason}',
         declinedNext: 'Fix it, then ask Sol again.',
         ask: 'Ask Sol to go live',

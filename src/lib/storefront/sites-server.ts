@@ -11,6 +11,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sitePiecesOf, type SitePieces } from './pieces'
 import { siteStyleOf, type SiteStyle } from './styles'
 import { isBuildResult, type BuildResult } from './builder'
+import { CONNECTION_FAILURE_LOOKBACK_MS, siteConnectionState, type SiteConnection } from './connection'
 
 export type SettingsToken = {
   id: string
@@ -47,6 +48,8 @@ export type SettingsSite = {
   origin: 'owner' | 'builder' | 'sandbox'
   /** Builder websites (patches/0269): the last call's result, the address the builder answered. */
   builder: { result: BuildResult | null; resultAt: string | null; url: string | null; address: 'live' | 'pending' | null } | null
+  /** The card's one status line (siteConnectionState, Eddy 2026-12-16). */
+  connection: SiteConnection
 }
 
 /**
@@ -108,7 +111,26 @@ async function deliveryStats(admin: Admin, tenantId: string, siteId: string) {
       .maybeSingle(),
   ])
   if (cErr || lErr) throw new Error(`storefront_events: ${cErr?.message ?? lErr?.message}`)
-  return { failed24h: count ?? 0, lastDeliveredAt: last?.delivered_at ?? null }
+  const lastDeliveredAt = last?.delivered_at ?? null
+  // The card's status line (siteConnectionState): the earliest first try of an
+  // update Sol has not delivered (retrying or given up), after the last one it
+  // did deliver — and at most a week back.
+  const lookbackMs = Date.now() - CONNECTION_FAILURE_LOOKBACK_MS
+  const deliveredMs = lastDeliveredAt ? Date.parse(lastDeliveredAt) : NaN
+  const after = new Date(Number.isFinite(deliveredMs) && deliveredMs > lookbackMs ? deliveredMs : lookbackMs).toISOString()
+  const { data: failing, error: fErr } = await admin
+    .from('storefront_events')
+    .select('first_tried_at')
+    .eq('tenant_id', tenantId)
+    .eq('site_id', siteId)
+    .is('delivered_at', null)
+    .not('first_tried_at', 'is', null)
+    .gt('first_tried_at', after)
+    .order('first_tried_at', { ascending: true })
+    .limit(1)
+    .maybeSingle()
+  if (fErr) throw new Error(`storefront_events: ${fErr.message}`)
+  return { failed24h: count ?? 0, lastDeliveredAt, failingSince: failing?.first_tried_at ?? null }
 }
 
 export async function loadSitesForSettings(tenantId: string): Promise<SettingsSite[]> {
@@ -174,6 +196,14 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
             address: s.builder_address === 'live' || s.builder_address === 'pending' ? s.builder_address : null,
           }
         : null,
-    ...stats[i],
+    failed24h: stats[i].failed24h,
+    lastDeliveredAt: stats[i].lastDeliveredAt,
+    connection: siteConnectionState({
+      hasLiveToken: tokens.some((k) => k.site_id === s.id && !k.revoked_at),
+      hasWebhook: !!s.webhook_url,
+      suspended: !!s.billing_suspended_at,
+      lastDeliveredAt: stats[i].lastDeliveredAt,
+      failingSince: stats[i].failingSince,
+    }),
   }))
 }

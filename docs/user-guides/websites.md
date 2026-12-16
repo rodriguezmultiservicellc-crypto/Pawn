@@ -1,5 +1,5 @@
-<!-- summary: The store's own websites: Create my website, add one, Sol's approval, style and colors, which pieces each shows, cost, API tokens, updates (webhook) and website orders. -->
-<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio, premium, price, cost, Sol bill, add-on, second website, another website, first website included, segundo sitio, otro sitio web, suspended, turned off, precio, costo, factura de Sol, complemento, suspendido, apagado, pieces on the website, only pieces with photos, pieces without photos, which pieces, piezas en el sitio, solo piezas con fotos, piezas sin fotos, qué piezas, developer, web developer, developer documentation, API documentation, approval, approve, go live, waiting for Sol, not approved, declined, ask Sol, aprobación, aprobar, salir en vivo, esperando a Sol, no aprobado, rechazado, pedir a Sol, desarrollador, programador, documentación para desarrolladores, documentación de la API, create my website, build my website, make me a website, Sol builds my website, try again, open my website, crear mi sitio web, hacer mi sitio web, Sol me hace el sitio, intentar de nuevo, abrir mi sitio web -->
+<!-- summary: The store's own websites: Create my website, the card's Connected line, For your developer, approval, style, pieces, cost, tokens, updates and website orders. -->
+<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio, premium, price, cost, Sol bill, add-on, second website, another website, first website included, segundo sitio, otro sitio web, suspended, turned off, precio, costo, factura de Sol, complemento, suspendido, apagado, pieces on the website, only pieces with photos, pieces without photos, which pieces, piezas en el sitio, solo piezas con fotos, piezas sin fotos, qué piezas, developer, web developer, developer documentation, API documentation, approval, approve, go live, waiting for Sol, not approved, declined, ask Sol, aprobación, aprobar, salir en vivo, esperando a Sol, no aprobado, rechazado, pedir a Sol, desarrollador, programador, documentación para desarrolladores, documentación de la API, create my website, build my website, make me a website, Sol builds my website, try again, open my website, crear mi sitio web, hacer mi sitio web, Sol me hace el sitio, intentar de nuevo, abrir mi sitio web, connected, not connected, could not reach the website, status, for your developer, conectado, no conectado, no ha podido llegar al sitio, estado, para su desarrollador -->
 <!-- pages: /settings/store/websites -->
 <!-- module: retail -->
 <!-- owner: true -->
@@ -11,9 +11,17 @@ A website of the store's own, on its own address, can show the store's online ca
 The website's server talks to Sol with a token, like a password. Whoever runs the website puts the token in the website's server; it is never typed into a web page.
 
 ## How to get there
-**Settings** → **Online store** → the **Websites** card → **Manage websites** (`/settings/store/websites`). Only the owner sees it, and only in a store with retail. The page shows the **API address** to give whoever builds the website.
+**Settings** → **Online store** → the **Websites** card → **Manage websites** (`/settings/store/websites`). Only the owner sees it, and only in a store with retail.
 
-A store whose website is built by its own web developer sends them the **Developer documentation** link under it (`/developers`, a public page in English and Spanish): it explains everything the developer needs to connect the website to Sol, with the token the owner makes below.
+## The website's card: what the owner sees
+Each website has a simple card: its name, its address (and **Open my website** for a website Sol built), **Style**, **Pieces on this website**, what it costs, **Edit** and **Delete website**, and ONE status line under the name:
+- **Connected** — the website is working. When Sol has already sent it an update, the line says when: "Connected · last update sent" and the date and time.
+- "Not connected — Sol could not reach the website since" a date and time, in red: Sol has been trying to send the website its updates and the website does not answer. The website may be down: tell whoever runs it (for a website Sol built, contact Sol support).
+- **Not connected** — the website has no working token yet (for example, it is still waiting for Sol's approval), it has no address for updates yet, or it is turned off because the Sol subscription ended.
+
+The owner does not need to touch anything technical. On a website Sol built there is no technical part at all. A website added by hand (for an outside web developer) keeps everything technical — the **API address**, the **Developer documentation** link, its web addresses, its **API tokens** and **Updates to the website** — in ONE section at the bottom of its card, **For your developer**, closed until it is clicked. Open it only to make a token or when the developer asks for something.
+
+A store whose website is built by its own web developer sends them the **Developer documentation** link from **For your developer** (`/developers`, a public page in English and Spanish): it explains everything the developer needs to connect the website to Sol, with the token the owner makes there.
 
 ## Let Sol build your website (Create my website)
 A store without a web developer can have Sol build its website in one click. Sol's own website builder makes a website with the store's name, details (phone, email, address, hours, about) and pieces, at the store's address on soljewelrysuite.com (for example acme.soljewelrysuite.com, from the store's web address on the Online store page). It works only while the store's public catalog is on.
@@ -23,7 +31,7 @@ A store without a web developer can have Sol build its website in one click. Sol
 4. Press **Create my website**. It can take up to a minute: keep the page open.
 5. The website's card shows its address and **Open my website**. If it says the address is still being set up, the website is there but HTTPS may take a few minutes.
 
-A website made this way is live at once: Sol does not need to approve it, because Sol built it. Its token is made by Sol and given only to the website builder: nobody sees it, and there is nothing to copy. Do not revoke it — the website stops working. The store's name, phone, address and hours on the website follow Sol: change them in Sol.
+A website made this way is live at once: Sol does not need to approve it, because Sol built it. Its token and its updates are set up by Sol and the website builder: nobody sees them, there is nothing to copy, and its card has no technical part — just the status line, which should say **Connected**. The store's name, phone, address and hours on the website follow Sol: change them in Sol.
 
 If something went wrong (the builder was busy, the catalog was off, it did not answer in time), the card says what happened and shows **Try again**. Fix what it says first, then press **Try again**. Pressing it again never makes a second website.
 
@@ -45,7 +53,7 @@ The web addresses, order page and product page are under **Advanced — your dev
 - **Order page address**: the website's page for one order, starting with https:// on one of those addresses, with {token} where the order goes. Order emails and texts for orders made on the website link there.
 - **Product page address (optional)**: the website's page for one piece, with {sku} where the SKU goes. When it is set, the Google product feed and the store's catalog pages on Sol point to the website.
 
-To change it later press **Edit** on its card. A store can connect up to 5 websites.
+To change it later press **Edit** on its card (on a website Sol built, **Edit** changes only the name). A store can connect up to 5 websites. The card then shows the web addresses the website has under **For your developer**.
 
 A new website is NOT live yet: Sol approves every website before it goes live (see the next section).
 
@@ -57,7 +65,7 @@ Sol reviews every website before it goes live, so a store's website never starts
 Each website's card has a **Going live** box with where it stands:
 - **Not live yet**: added, not sent to Sol yet. When the website is ready (its builder has tested it), press **Ask Sol to go live**. Sol gets an email.
 - **Waiting for Sol**: Sol is reviewing it. The box says the day you asked. Sol emails you the answer, in English and Spanish.
-- **Live — approved by Sol**: make its token under **API tokens** and give it to whoever builds the website.
+- **Live — approved by Sol**: open **For your developer**, make its token under **API tokens** and give it to whoever builds the website.
 - **Not approved**: Sol said no and the box shows Sol's reason. Fix what it says, then press **Ask Sol again**. Sol can also withdraw an approval later (for example, a website showing something it should not): the website stops working at once and the box shows the reason.
 
 While a website waits, whoever builds it can test everything with a sandbox token from the developer page — a demo store with made-up pieces, where nothing is real.
@@ -91,8 +99,8 @@ A website is billed from the day Sol approves it, never while it waits or after 
 - If the store's Sol subscription ends (after the reminders about a failed payment), its websites are turned off; the card says so. While a website is turned off, the store's order messages link to Sol's own order page, and updates to the website wait; they are sent once it is back on. They come back on when the subscription starts again. Complimentary websites are never turned off; if Sol ends a store's complimentary websites while the store has no Sol subscription, they are turned off until it subscribes.
 
 ## Give the website its token
-Only a website Sol approved gets a token; until then the card says "Tokens can be made once Sol approves this website."
-1. On the website's card, under **API tokens**, press **Make a token**.
+Only a website Sol approved gets a token; until then the card says "Tokens can be made once Sol approves this website." A website Sol built gets its token from Sol: there is nothing to do.
+1. On the website's card, open **For your developer**, and under **API tokens** press **Make a token**.
 2. Press **Copy** and send the token to whoever runs the website. It is shown only ONCE: Sol keeps only a fingerprint of it and can never show it again.
 3. Press **Done**.
 
@@ -105,16 +113,16 @@ Each token is listed by its last four characters, when it was made, and when it 
 ## Updates to the website
 Sol can tell the website's server right away when a piece sells, changes or comes back, when the store's details change, and when one of the website's orders moves. The website then shows the change within about a minute instead of at its next check.
 
-The website sets this up by itself. Once its token is saved in the website builder, the website gives Sol its address and gets its signing secret directly from Sol — there is nothing to copy. The card then shows the address under **Webhook address** with the line "Set by the website". Sol sends the website a test right away.
+The website sets this up by itself. Once its token is saved in the website builder, the website gives Sol its address and gets its signing secret directly from Sol — there is nothing to copy. The card's status line then says **Connected**. On a website added by hand, **For your developer** shows the address under **Webhook address** with the line "Set by the website". Sol sends the website a test right away. On a website Sol built, all of it is set up by Sol and not shown.
 
-The owner can still do it by hand, or change it:
+On a website added by hand, the owner (or the developer, with the owner) can still do it by hand under **For your developer**, or change it:
 1. Paste the address the website's builder gives you in **Webhook address** and press **Save address**. It must be an https:// address with a public name (like hooks.example.com): no IP address, no port, not localhost, and not one of Sol's own addresses. A website hosted on Vercel (an address ending in .vercel.app) is fine.
 2. When the address was typed here the first time, a signing secret shows ONCE: copy it and give it to the website builder, then press **Done**. Sol keeps it only in its vault and can never show it again.
 3. **Send a test** sends one update now and shows what the website answered.
 
 **New signing secret** replaces the secret: the old one stops working at once, so the website must get the new one (a website that set itself up can simply register again). **Stop sending updates** turns the updates off and forgets the secret. The website keeps working either way. Every change is recorded: by the owner, or by the website with its token.
 
-Updates that cannot be delivered are tried again for 24 hours from the first try, then dropped. When many pieces change at once (a bulk price change, a large delivery), the website gets them all within minutes: Sol keeps sending while the website answers, and only the newest update of each piece is sent. The website's card shows when the last update was delivered and how many could not be delivered in the last 24 hours.
+Updates that cannot be delivered are tried again for 24 hours from the first try, then dropped. When many pieces change at once (a bulk price change, a large delivery), the website gets them all within minutes: Sol keeps sending while the website answers, and only the newest update of each piece is sent. The card's status line says when the last update was sent, or, in red, since when Sol could not reach the website; **Updates to the website** also shows how many could not be delivered in the last 24 hours.
 
 The website stays correct even without updates: it asks Sol again for what it shows, and a piece is checked again when the shopper pays, so a sold piece is never sold twice.
 
@@ -163,15 +171,19 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 
 **I lost the token. Can I see it again?** No. Make a new one, give it to whoever runs the website, then revoke the old one.
 
-**A piece sold. Why does the website still show it?** Without updates the website shows the change at its next check; with updates, within about a minute. The shopper still cannot buy it: Sol checks every piece when the shopper pays. If updates are set up, press **Send a test** on the website's card to see whether the website answers.
+**A piece sold. Why does the website still show it?** Without updates the website shows the change at its next check; with updates, within about a minute. The shopper still cannot buy it: Sol checks every piece when the shopper pays. Look at the status line on the website's card: **Connected** means the website takes its updates.
 
 **I lost the signing secret. Can I see it again?** No. Press **New signing secret** and give the new one to the website builder — or, if the website set itself up, let it register again: it gets a new secret by itself.
 
-**Do I have to copy the webhook address and the secret?** No. Once the website's token is saved in the website builder, the website registers itself; its card says "Set by the website".
+**Do I have to copy the webhook address and the secret?** No. Once the website's token is saved in the website builder, the website registers itself; under **For your developer** its card says "Set by the website", and the status line says **Connected**.
+
+**Do I need to open For your developer?** No. It is only for whoever builds or runs the website (to make a token, or when they ask for something). A website Sol built has no such section: Sol sets everything up.
+
+**The card says Not connected. What do I do?** If it says Sol could not reach the website since a date, the website is not answering: tell whoever runs it (for a website Sol built, contact Sol support). If it only says **Not connected**, the website has no token or no updates address yet — usually it is still waiting for Sol's approval, or the developer has not connected it yet — or it is turned off because the Sol subscription ended.
 
 **Do I have to type the website's web addresses?** No. Once the website's token is saved in the website builder, the website sends Sol its own web addresses, order page and product page. They can still be changed with **Edit** on its card, but the website may set them again the next time it checks.
 
-**I saved a new style. Why does the website still look the same?** With updates set up, it changes within about a minute; without them, at the website's next check. Press **Send a test** on the website's card to see whether the website answers.
+**I saved a new style. Why does the website still look the same?** With updates set up, it changes within about a minute; without them, at the website's next check. Look at the status line on the website's card: **Connected** means the website takes its updates.
 
 **Can each website have its own style?** Yes. The style is saved on each website's card.
 

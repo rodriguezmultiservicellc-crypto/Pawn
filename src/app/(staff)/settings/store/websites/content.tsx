@@ -3,7 +3,24 @@
 import { createContext, useContext, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowSquareOut, Bell, Check, Copy, Globe, Images, Key, MagicWand, PaintBrush, Plus, RocketLaunch, Warning } from '@phosphor-icons/react'
+import {
+  ArrowLeft,
+  ArrowSquareOut,
+  Bell,
+  Check,
+  CheckCircle,
+  Code,
+  Copy,
+  Globe,
+  Images,
+  Key,
+  MagicWand,
+  PaintBrush,
+  Plus,
+  RocketLaunch,
+  Warning,
+  WarningCircle,
+} from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { absoluteTimestamp } from '@/lib/format/datetime'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
@@ -11,6 +28,7 @@ import type { PieceCounts, SettingsSite } from '@/lib/storefront/sites-server'
 import { DEFAULT_SITE_PIECES, SITE_PIECES, type SitePieces } from '@/lib/storefront/pieces'
 import { BUILDER_CLAIM_STALE_MS, isBuilt, type BuildResult } from '@/lib/storefront/builder'
 import type { SiteForm } from '@/lib/storefront/sites'
+import type { SiteConnection } from '@/lib/storefront/connection'
 import {
   colorsOf,
   DEFAULT_SITE_STYLE,
@@ -73,8 +91,11 @@ export default function WebsitesContent({
   pieceCounts,
   builderHost,
   defaultName,
+  support,
 }: {
   sites: SettingsSite[]
+  /** The superadmin (support): every technical part shown, opened, on every website. */
+  support: boolean
   /** A new website's name without typing: the shop's name (+ " 2"… when taken; defaultSiteName). */
   defaultName: string
   /** The address "Create my website" gives this store (<slug>.soljewelrysuite.com); null = its public catalog is off. */
@@ -109,20 +130,9 @@ export default function WebsitesContent({
           </Link>
           <h1 className="mt-2 font-display text-2xl font-bold text-foreground">{w.title}</h1>
           <p className="mt-1 text-sm text-muted">{w.subtitle}</p>
-          <p className="mt-2 text-xs text-muted">
-            {w.apiBase}: <code className="font-mono text-foreground">{apiBase}</code>
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            <a
-              href={`/developers?lang=${lang}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-blue hover:text-blue-2"
-            >
-              {w.devDocs} <ArrowSquareOut size={12} />
-            </a>{' '}
-            — {w.devDocsHelp}
-          </p>
+          {/* The API address and developer link live in each hand-added website's
+              "For your developer" (Eddy, 2026-12-16); support sees them here too. */}
+          {support ? <DeveloperLinks apiBase={apiBase} lang={lang} /> : null}
           <BillingSummary />
         </div>
 
@@ -140,6 +150,8 @@ export default function WebsitesContent({
             tokensPerSite={tokensPerSite}
             styles={styles}
             pieceCounts={pieceCounts}
+            apiBase={apiBase}
+            support={support}
           />
         ))}
 
@@ -159,6 +171,59 @@ export default function WebsitesContent({
         )}
       </div>
     </BillingContext.Provider>
+  )
+}
+
+/** The API address + the developer documentation link (developer section; support also on top). */
+function DeveloperLinks({ apiBase, lang }: { apiBase: string; lang: string }) {
+  const { t } = useI18n()
+  const w = t.storeSettings.websites
+  return (
+    <>
+      <p className="mt-2 text-xs text-muted">
+        {w.apiBase}: <code className="font-mono text-foreground">{apiBase}</code>
+      </p>
+      <p className="mt-1 text-xs text-muted">
+        <a
+          href={`/developers?lang=${lang}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-semibold text-blue hover:text-blue-2"
+        >
+          {w.devDocs} <ArrowSquareOut size={12} />
+        </a>{' '}
+        — {w.devDocsHelp}
+      </p>
+    </>
+  )
+}
+
+/** The card's ONE status line, worked out on the server (siteConnectionState). */
+function ConnectionLine({ connection }: { connection: SiteConnection }) {
+  const { t } = useI18n()
+  const s = t.storeSettings.websites.status
+  const tz = useShopTimeZone()
+  if (connection.state === 'connected') {
+    return (
+      <p className="flex items-center gap-2 text-xs font-semibold text-success">
+        <CheckCircle size={16} className="shrink-0" />
+        {connection.lastSentAt ? s.connectedAt.replace('{date}', absoluteTimestamp(connection.lastSentAt, tz)) : s.connected}
+      </p>
+    )
+  }
+  if (connection.state === 'failing') {
+    return (
+      <p className="flex items-center gap-2 text-xs font-semibold text-danger">
+        <WarningCircle size={16} className="shrink-0" />
+        {s.failing.replace('{date}', absoluteTimestamp(connection.since, tz))}
+      </p>
+    )
+  }
+  return (
+    <p className="flex items-center gap-2 text-xs font-semibold text-warning">
+      <WarningCircle size={16} className="shrink-0" />
+      {s.notConnected}
+    </p>
   )
 }
 
@@ -251,11 +316,14 @@ function SiteEditor({
   styles,
   pieceCounts,
   liveSites = 0,
+  showAdvanced = true,
   onDone,
 }: {
   initial: SiteForm
   siteId: string | null
   styles: StyleOption[]
+  /** False on a website Sol built (its addresses are Sol's; the owner never needs them) — the values are still sent unchanged. */
+  showAdvanced?: boolean
   /** Adding only: the "Pieces on this website" choice. */
   pieceCounts?: PieceCounts
   /** Adding only: the store's APPROVED websites now (the first is included with the plan; patches/0265). */
@@ -314,15 +382,17 @@ function SiteEditor({
       {siteId === null ? <AddIntroText liveSites={liveSites} /> : null}
       {field('name', w.name, siteId === null ? w.nameHelp : undefined)}
       {/* The addresses are optional: the website sets them itself (PUT /site) once it has its token (patches/0270). */}
-      <details className="rounded-xl border border-border p-3" open={siteId !== null && !!initial.hosts.trim()}>
-        <summary className="cursor-pointer text-sm font-semibold text-foreground">{w.advanced}</summary>
-        <div className="mt-3 space-y-4">
-          <p className="text-xs text-muted">{w.advancedHelp}</p>
-          {field('hosts', w.hosts, w.hostsHelp, true)}
-          {field('orderPageTemplate', w.orderTemplate, w.orderTemplateHelp)}
-          {field('productPageTemplate', w.productTemplate, w.productTemplateHelp)}
-        </div>
-      </details>
+      {showAdvanced ? (
+        <details className="rounded-xl border border-border p-3" open={siteId !== null && !!initial.hosts.trim()}>
+          <summary className="cursor-pointer text-sm font-semibold text-foreground">{w.advanced}</summary>
+          <div className="mt-3 space-y-4">
+            <p className="text-xs text-muted">{w.advancedHelp}</p>
+            {field('hosts', w.hosts, w.hostsHelp, true)}
+            {field('orderPageTemplate', w.orderTemplate, w.orderTemplateHelp)}
+            {field('productPageTemplate', w.productTemplate, w.productTemplateHelp)}
+          </div>
+        </details>
+      ) : null}
       {siteId === null ? (
         <div className="space-y-2">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -376,14 +446,18 @@ function SiteCard({
   tokensPerSite,
   styles,
   pieceCounts,
+  apiBase,
+  support,
 }: {
   site: SettingsSite
   solCustomDomain: string | null
   tokensPerSite: number
   styles: StyleOption[]
   pieceCounts: PieceCounts
+  apiBase: string
+  support: boolean
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const w = t.storeSettings.websites
   const errorText = useErrorText()
   const router = useRouter()
@@ -395,12 +469,18 @@ function SiteCard({
   const [err, setErr] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const when = (iso: string) => absoluteTimestamp(iso, tz)
+  // Eddy, 2026-12-16: the owner sees a SIMPLE card. A website Sol built has no
+  // technical part for them at all; one added by hand keeps it in ONE closed
+  // "For your developer". Support (superadmin) sees everything, opened.
+  const builtBySol = site.origin === 'builder'
+  const showTechnical = !builtBySol || support
 
   if (editing) {
     return (
       <SiteEditor
         siteId={site.id}
         styles={styles}
+        showAdvanced={showTechnical}
         initial={{
           name: site.name,
           hosts: site.hosts.join('\n'),
@@ -459,17 +539,9 @@ function SiteCard({
           <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Globe size={18} /> {site.name}
           </h2>
-          {site.hosts.length ? (
-            <p className="mt-1 font-mono text-xs text-muted">{site.hosts.join(' · ')}</p>
-          ) : (
-            <p className="mt-1 text-xs text-muted">{w.addressesPending}</p>
-          )}
-          {site.orderPageTemplate ? (
-            <p className="mt-1 truncate font-mono text-xs text-muted">{site.orderPageTemplate}</p>
-          ) : null}
-          {site.productPageTemplate ? (
-            <p className="truncate font-mono text-xs text-muted">{site.productPageTemplate}</p>
-          ) : null}
+          <div className="mt-1">
+            <ConnectionLine connection={site.connection} />
+          </div>
         </div>
         <div className="flex shrink-0 gap-2">
           <button type="button" className={plainBtn} disabled={pending} onClick={() => setEditing(true)}>
@@ -497,7 +569,8 @@ function SiteCard({
 
       {site.builder ? <BuilderSection site={site} /> : null}
 
-      <ApprovalSection site={site} />
+      {/* A website Sol built is approved at once: the owner has nothing to ask. */}
+      {showTechnical ? <ApprovalSection site={site} /> : null}
 
       {clash ? (
         <p className="flex items-start gap-2 text-xs text-warning">
@@ -506,72 +579,104 @@ function SiteCard({
         </p>
       ) : null}
 
-      <div className="space-y-2">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Key size={16} /> {w.tokens}
-        </h3>
-        <p className="text-xs text-muted">{site.origin === 'builder' ? w.builder.tokensHelp : w.tokensHelp}</p>
-
-        {shown ? (
-          <div className="space-y-2 rounded-xl border border-warning p-3">
-            <p className="text-xs font-semibold text-warning">{w.tokenOnce}</p>
-            <div className="flex items-center gap-2">
-              <code className="min-w-0 flex-1 break-all rounded-xl border border-border bg-background px-3 py-2 font-mono text-xs text-foreground">
-                {shown}
-              </code>
-              <button type="button" className={plainBtn} onClick={copy}>
-                {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? w.copied : w.copy}
-              </button>
-            </div>
-            <button type="button" className={plainBtn} onClick={() => setShown(null)}>
-              {w.done}
-            </button>
-          </div>
-        ) : null}
-
-        <ul className="divide-y divide-border text-xs">
-          {site.tokens.map((k) => (
-            <li key={k.id} className="flex items-center justify-between gap-3 py-2">
-              <span className="font-mono text-foreground">{w.tokenEnds.replace('{hint}', k.hint)}</span>
-              <span className="flex-1 text-muted">
-                {w.created.replace('{date}', when(k.createdAt))} ·{' '}
-                {k.revokedAt
-                  ? w.revokedOn.replace('{date}', when(k.revokedAt))
-                  : k.lastUsedAt
-                    ? w.lastUsed.replace('{date}', when(k.lastUsedAt))
-                    : w.neverUsed}
-              </span>
-              {!k.revokedAt ? (
-                <button
-                  type="button"
-                  className={`${plainBtn} text-danger`}
-                  disabled={pending}
-                  onClick={() => {
-                    if (window.confirm(w.revokeConfirm.replace('{hint}', k.hint))) run(() => revokeTokenAction(k.id))
-                  }}
-                >
-                  {w.revoke}
-                </button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-
-        {site.approval.state !== 'approved' ? (
-          <p className="text-xs text-muted">{w.approval.tokensLocked}</p>
-        ) : live.length < tokensPerSite ? (
-          <button type="button" className={plainBtn} disabled={pending} onClick={makeToken}>
-            <Key size={14} /> {w.makeToken}
-          </button>
-        ) : null}
-        {err ? <p className="text-sm text-danger">{err}</p> : null}
-      </div>
-
       <StyleSection site={site} styles={styles} />
 
       <PiecesSection site={site} counts={pieceCounts} />
 
-      <WebhookSection site={site} />
+      {/* Kept mounted while closed (a <details> keeps its children): the token
+          and the signing secret shown once stay in memory. */}
+      {showTechnical ? (
+        <details className="rounded-xl border border-border p-3" open={support}>
+          <summary className="cursor-pointer text-sm font-semibold text-foreground">
+            <span className="inline-flex items-center gap-2">
+              <Code size={16} /> {w.developer.title}
+            </span>
+          </summary>
+          <div className="mt-3 space-y-4">
+            <p className="text-xs text-muted">{w.developer.help}</p>
+            <div>
+              <DeveloperLinks apiBase={apiBase} lang={lang} />
+            </div>
+            <div className="space-y-1">
+              {site.hosts.length ? (
+                <p className="font-mono text-xs text-muted">{site.hosts.join(' · ')}</p>
+              ) : (
+                <p className="text-xs text-muted">{w.addressesPending}</p>
+              )}
+              {site.orderPageTemplate ? (
+                <p className="truncate font-mono text-xs text-muted">{site.orderPageTemplate}</p>
+              ) : null}
+              {site.productPageTemplate ? (
+                <p className="truncate font-mono text-xs text-muted">{site.productPageTemplate}</p>
+              ) : null}
+            </div>
+            <div className="space-y-2 border-t border-border pt-4">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <Key size={16} /> {w.tokens}
+              </h3>
+              <p className="text-xs text-muted">{site.origin === 'builder' ? w.builder.tokensHelp : w.tokensHelp}</p>
+
+              {shown ? (
+                <div className="space-y-2 rounded-xl border border-warning p-3">
+                  <p className="text-xs font-semibold text-warning">{w.tokenOnce}</p>
+                  <div className="flex items-center gap-2">
+                    <code className="min-w-0 flex-1 break-all rounded-xl border border-border bg-background px-3 py-2 font-mono text-xs text-foreground">
+                      {shown}
+                    </code>
+                    <button type="button" className={plainBtn} onClick={copy}>
+                      {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? w.copied : w.copy}
+                    </button>
+                  </div>
+                  <button type="button" className={plainBtn} onClick={() => setShown(null)}>
+                    {w.done}
+                  </button>
+                </div>
+              ) : null}
+
+              <ul className="divide-y divide-border text-xs">
+                {site.tokens.map((k) => (
+                  <li key={k.id} className="flex items-center justify-between gap-3 py-2">
+                    <span className="font-mono text-foreground">{w.tokenEnds.replace('{hint}', k.hint)}</span>
+                    <span className="flex-1 text-muted">
+                      {w.created.replace('{date}', when(k.createdAt))} ·{' '}
+                      {k.revokedAt
+                        ? w.revokedOn.replace('{date}', when(k.revokedAt))
+                        : k.lastUsedAt
+                          ? w.lastUsed.replace('{date}', when(k.lastUsedAt))
+                          : w.neverUsed}
+                    </span>
+                    {!k.revokedAt ? (
+                      <button
+                        type="button"
+                        className={`${plainBtn} text-danger`}
+                        disabled={pending}
+                        onClick={() => {
+                          if (window.confirm(w.revokeConfirm.replace('{hint}', k.hint))) run(() => revokeTokenAction(k.id))
+                        }}
+                      >
+                        {w.revoke}
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+
+              {site.approval.state !== 'approved' ? (
+                <p className="text-xs text-muted">{w.approval.tokensLocked}</p>
+              ) : live.length < tokensPerSite ? (
+                <button type="button" className={plainBtn} disabled={pending} onClick={makeToken}>
+                  <Key size={14} /> {w.makeToken}
+                </button>
+              ) : null}
+            </div>
+
+            <WebhookSection site={site} />
+          </div>
+        </details>
+      ) : null}
+
+      {/* Delete's and the tokens' refusals: outside the closed section, so always seen. */}
+      {err ? <p className="text-sm text-danger">{err}</p> : null}
     </section>
   )
 }

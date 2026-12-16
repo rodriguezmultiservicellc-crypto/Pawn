@@ -10132,6 +10132,16 @@ export const es: Dictionary = {
       revoke: 'Revocar',
       revokeConfirm: '¿Revocar el token que termina en {hint}? El sitio deja de funcionar hasta que reciba uno nuevo.',
       customDomainWarning: '{domain} también está puesto como el dominio propio de esta tienda en la página Tienda en línea. Si esa dirección ahora muestra su sitio web, quítelo allí.',
+      status: {
+        connected: 'Conectado',
+        connectedAt: 'Conectado · último aviso enviado {date}',
+        failing: 'No conectado — Sol no ha podido llegar al sitio web desde {date}',
+        notConnected: 'No conectado',
+      },
+      developer: {
+        title: 'Para su desarrollador',
+        help: 'Solo la persona que construye o maneja su sitio web necesita esta parte: sus direcciones, tokens y avisos. Usted no tiene que tocarla.',
+      },
       webhook: {
         title: 'Avisos al sitio web',
         help: 'Sol le avisa al servidor del sitio enseguida cuando una pieza se vende, cambia o vuelve, cuando cambian los datos de la tienda, y cuando se mueve uno de sus pedidos. Pegue la dirección que le da quien hace el sitio.',
@@ -10179,7 +10189,7 @@ export const es: Dictionary = {
         states: { notAsked: 'Todavía no está en vivo', waiting: 'Esperando a Sol', approved: 'En vivo — aprobado por Sol', declined: 'No aprobado' },
         notAskedHelp: 'Sol revisa cada sitio web antes de publicarlo. Cuando el sitio esté listo, pulse Pedir a Sol que lo publique. Hasta que Sol lo apruebe no se puede crear un token y no está en su factura de Sol. Mientras tanto, quien lo construye puede probar con un token del sandbox desde la página para desarrolladores.',
         waitingHelp: 'Usted se lo pidió a Sol el {date}. Sol lo revisa y le manda la respuesta por correo. Hasta entonces no se puede crear un token.',
-        approvedHelp: 'Sol aprobó este sitio web. Cree su token abajo y déselo a quien construye el sitio web.',
+        approvedHelp: 'Sol aprobó este sitio web. Cree su token en "Para su desarrollador" y déselo a quien construye el sitio web.',
         declinedHelp: 'Sol no aprobó este sitio web: {reason}',
         declinedNext: 'Corríjalo y pídaselo a Sol de nuevo.',
         ask: 'Pedir a Sol que lo publique',

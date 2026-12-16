@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-website-card-simple',
+    date: '2026-12-19',
+    en: {
+      title: 'Website cards: one line says if it is connected',
+      body: 'In Settings > Online store > Manage websites, each website\'s card is simpler: one line under its name says "Connected" (and when the last update was sent) or, in red, since when Sol could not reach the website. The technical parts — tokens, updates address, web addresses — are gone from a website Sol built, and on a website your developer connects they are tucked into "For your developer". You do not need to touch them.',
+    },
+    es: {
+      title: 'Tarjetas de sitios web: una línea dice si está conectado',
+      body: 'En Ajustes > Tienda en línea > Administrar sitios web, la tarjeta de cada sitio es más sencilla: una línea bajo su nombre dice "Conectado" (y cuándo se envió el último aviso) o, en rojo, desde cuándo Sol no ha podido llegar al sitio. Las partes técnicas — tokens, dirección de avisos, direcciones web — ya no salen en un sitio que hizo Sol, y en un sitio que conecta su desarrollador quedan guardadas en "Para su desarrollador". Usted no tiene que tocarlas.',
+    },
+  },
+  {
     id: '2026-12-19-website-name-only',
     date: '2026-12-19',
     en: {

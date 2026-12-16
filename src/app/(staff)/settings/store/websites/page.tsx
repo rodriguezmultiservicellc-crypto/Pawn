@@ -49,6 +49,7 @@ export default async function WebsitesPage() {
       billing={billing}
       pieceCounts={pieceCounts}
       defaultName={defaultSiteName(t, sites.map((s) => s.name))}
+      support={ctx.globalRole === 'superadmin'}
       builderHost={t.public_catalog_enabled ? (builderStartAddresses(t.public_slug)?.hosts[0] ?? null) : null}
     />
   )
