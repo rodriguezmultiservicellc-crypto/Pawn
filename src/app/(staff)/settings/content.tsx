@@ -56,6 +56,8 @@ export type SettingsHubView = {
   hiddenCards: string[]
   /** How many ready-made messages the store offers its salespeople (Settings → Sales CRM). */
   clientelingSnippets: number
+  /** Settings → Customer portal card (owner): the plan gives the website its "My account" link. */
+  portal: { link: boolean }
 }
 
 /** The store's unticked cards (patches/0230): a card in it is not drawn. */
@@ -453,6 +455,17 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
             description={t.dataExport.hubDescription}
             status="configured"
             statusDetail={t.dataExport.hubDetail}
+          />
+        ) : null}
+
+        {isOwner ? (
+          <Card
+            href="/settings/customer-portal"
+            card="/settings/customer-portal"
+            title={t.portal.settings.title}
+            description={t.portal.settings.hubDescription}
+            status={view.portal.link ? 'configured' : 'needs_setup'}
+            statusDetail={view.portal.link ? t.portal.settings.hubReady : t.portal.settings.hubNotInPlan}
           />
         ) : null}
 

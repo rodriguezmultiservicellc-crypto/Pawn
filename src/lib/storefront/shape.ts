@@ -272,6 +272,13 @@ export type ShopSource = {
    * its addresses (T-3: hosts, order page, product page — null = Sol's pages).
    */
   site: ShopSite
+  /**
+   * The customer portal the website may link to ("My account"): Sol's portal
+   * opened for the shop, or its own portal address once live — null when the
+   * shop's plan has no portal link (src/lib/portal/access.ts). A LINK only:
+   * no customer data ever goes through this API.
+   */
+  portal: { url: string } | null
   updatedAt: string
   /** appBaseUrl(): the logo route is a path on Sol (rule 41). */
   appBase: string
@@ -316,6 +323,7 @@ export function shapeShop(s: ShopSource) {
       order_page: s.site.orderPageTemplate,
       product_page: s.site.productPageTemplate,
     },
+    portal: s.portal ? { url: s.portal.url } : null,
     updated_at: iso(s.updatedAt),
   }
 }

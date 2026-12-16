@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-portal-link-website',
+    date: '2026-12-19',
+    en: {
+      title: 'Your website can open your customer portal',
+      body: 'On the Pro and Chain plans your website shows a "My account" button: it opens your customer portal with your logo and name, and only your customers can sign in there. Their tickets and balances stay in Sol — the website never sees them. The link is in Settings > Customer portal (owner).',
+    },
+    es: {
+      title: 'Su sitio web puede abrir su portal de clientes',
+      body: 'En los planes Pro y Chain su sitio web muestra un botón "Mi cuenta": abre su portal de clientes con su logo y su nombre, y solo sus clientes pueden entrar allí. Sus boletos y saldos se quedan en Sol; el sitio web nunca los ve. El enlace está en Ajustes > Portal de clientes (dueño).',
+    },
+  },
+  {
     id: '2026-12-19-website-card-simple',
     date: '2026-12-19',
     en: {

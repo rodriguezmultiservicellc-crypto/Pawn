@@ -21,9 +21,15 @@ import { createClient } from '@/lib/supabase/client'
 export function PortalChrome({
   tenantName,
   customerName,
+  logoUrl = null,
+  loginPath = '/portal/login',
 }: {
   tenantName: string
   customerName: string | null
+  /** The shop's public logo route (rule 41), or null. */
+  logoUrl?: string | null
+  /** Where signing out lands: the shop's own sign-in page when it has one. */
+  loginPath?: string
 }) {
   const { t, lang, setLang } = useI18n()
   const pathname = usePathname()
@@ -36,20 +42,27 @@ export function PortalChrome({
     await supabase.auth.signOut({ scope: 'local' })
     // Hard nav so the proxy sees the cleared cookie. Customers land
     // back on the portal sign-in page, not the staff /login.
-    window.location.assign('/portal/login')
+    window.location.assign(loginPath)
   }
 
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-border bg-card">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
-          <Link href="/portal/loans" className="flex flex-col leading-tight">
-            <span className="font-display text-lg font-bold text-navy">
-              {tenantName}
-            </span>
-            {customerName ? (
-              <span className="truncate text-xs text-muted">{customerName}</span>
+          <Link href="/portal/loans" className="flex min-w-0 items-center gap-3">
+            {logoUrl ? (
+              // The shop's own logo route — a plain img, no optimizer.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logoUrl} alt="" className="h-10 w-auto max-w-[8rem] shrink-0 object-contain" />
             ) : null}
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="font-display text-lg font-bold text-navy">
+                {tenantName}
+              </span>
+              {customerName ? (
+                <span className="truncate text-xs text-muted">{customerName}</span>
+              ) : null}
+            </span>
           </Link>
           <div className="flex items-center gap-2">
             <button

@@ -13,6 +13,7 @@
  */
 
 import { getDictionary, type Language } from '@/lib/i18n/config'
+import { portalLinkUrl } from '@/lib/portal/access'
 import { STOREFRONT_ERRORS, type StorefrontErrorCode } from '@/lib/storefront/errors'
 import { ITEM_UNAVAILABLE_STATES, STOREFRONT_EVENT_TYPES, TEST_PING_TYPE } from '@/lib/storefront/events'
 import { PHOTO_WIDTHS } from '@/lib/storefront/photo-width'
@@ -153,6 +154,7 @@ function exampleShop() {
       orderPageTemplate: EX_ORDER_PAGE,
       productPageTemplate: EX_PRODUCT_PAGE,
     },
+    portal: { url: portalLinkUrl({ appBase: DOCS_APP_URL, slug: EX_SLUG }) },
     updatedAt: '2026-12-16T14:30:00.000Z',
     appBase: DOCS_APP_URL,
   })
@@ -335,6 +337,7 @@ export function buildDeveloperDoc(lang: Language): DeveloperDoc {
       { kind: 'p', text: e.shop.p1 },
       { kind: 'p', text: fill(e.shop.p2, { pieces: codeList(SITE_PIECES) }) },
       { kind: 'p', text: e.shop.p3 },
+      { kind: 'p', text: e.shop.p4 },
       req(curl('GET', '/shop')),
       res(200, exampleShop()),
     ], ['catalog_off', ...authErrors]),

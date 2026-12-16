@@ -102,6 +102,16 @@ async function resolveActivePlan(tenantId: string): Promise<SubscriptionPlan | n
   return defaultPlan
 }
 
+/**
+ * The feature keys of the tenant's plan (the same plan checkPlanFeature
+ * reads: its subscription's, else the lowest active plan). [] when no plan
+ * is seeded.
+ */
+export async function activePlanFeatures(tenantId: string): Promise<string[]> {
+  const plan = await resolveActivePlan(tenantId)
+  return plan ? planFeatures(plan) : []
+}
+
 export async function checkPlanFeature(
   tenantId: string,
   feature: string,

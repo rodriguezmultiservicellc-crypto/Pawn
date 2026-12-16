@@ -5,6 +5,8 @@ import { I18nProvider } from '@/lib/i18n/context'
 import { isLanguage } from '@/lib/i18n/config'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { PortalChrome } from '@/components/portal/PortalChrome'
+import { portalLoginPath } from '@/lib/portal/access'
+import { loadPortalAccess, portalShopById } from '@/lib/portal/access-server'
 
 /**
  * Customer portal route group. tenantRole='client' only.
@@ -52,6 +54,14 @@ export default async function PortalLayout({
 
   if (!tenant) redirect('/no-tenant')
 
+  // The shop's logo (rule 41) and, where its plan has the portal link, its
+  // own sign-in page to land on after signing out.
+  const [shop, access] = await Promise.all([
+    portalShopById(tenant.id),
+    loadPortalAccess(tenant.id).catch(() => null),
+  ])
+  const loginPath = shop && access?.link ? portalLoginPath(shop.slug) : '/portal/login'
+
   const { data: profile } = await ctx.supabase
     .from('profiles')
     .select('language, full_name')
@@ -75,6 +85,8 @@ export default async function PortalLayout({
         <PortalChrome
           tenantName={tenant.dba ?? tenant.name}
           customerName={customerName}
+          logoUrl={shop?.logoUrl ?? null}
+          loginPath={loginPath}
         />
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 pb-24 sm:pb-6">
           {children}

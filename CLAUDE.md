@@ -2861,6 +2861,32 @@ Never kill node processes by image name — always by PID.
       No assistant lookup (no policy, rule 67); the guide is
       `docs/user-guides/rfid-tags.md`.
 
+72. **The customer portal from the shop's website: a LINK, never data**
+    (patches/0272; Eddy, 2026-12-16; plan
+    `docs/superpowers/plans/2026-12-16-portal-on-website.md`). The portal's
+    tickets, IDs, balances, repairs and layaways NEVER go through the
+    Storefront API (rule 69) — the website only links to Sol's portal.
+    - By plan feature key (`subscription_plans.features`, shown on Admin >
+      Billing): Basic nothing; Pro `portal_link`; Chain `portal_link` +
+      `portal_own_domain`. Read ONLY through `loadPortalAccess()`
+      (`src/lib/portal/access-server.ts`, rules in the pure tested
+      `portalAccess`): a shop with `tenants.website_billing_comp` (rule 70 —
+      Eddy's Jewelers, no subscription) gets both, whatever its plan; a shop
+      with no subscription otherwise gets the lowest plan, as gates.ts does.
+    - `GET /shop.portal` = `{ url }` | null (`portalLinkForShop`): Sol's
+      `/portal/login?shop=<public_slug>` (`portalLinkUrl`). Documented on
+      /developers (doc.test.ts checks it).
+    - `/portal/login?shop=<slug>` shows the shop's logo + name
+      (`portalShopBySlug`: active shop whose plan has the link, else the plain
+      page) and the sign-in link goes ONLY to a customer of THAT shop (the
+      action resolves the slug again, never trusts the form). The bridge
+      (`/api/portal/sign-in-bridge?shop=`) looks the customer up AT that shop
+      and signs out (this device) and refuses (`error=other_shop`) anyone
+      else — magic link and password alike.
+    - Settings → Customer portal (`/settings/customer-portal`, owner /
+      chain_admin, not a permission key; card in SETTINGS_CARDS) shows the
+      link; guide `docs/user-guides/customer-portal.md`.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

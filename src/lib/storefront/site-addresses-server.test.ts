@@ -229,6 +229,7 @@ describe('GET /shop site', () => {
         store: null,
         zelle: false,
         site: (await shopMeta('t1', SITE)).site,
+        portal: null,
         updatedAt: '2026-12-15T14:00:00+00:00',
         appBase: 'https://app.soljewelrysuite.com',
       }).site

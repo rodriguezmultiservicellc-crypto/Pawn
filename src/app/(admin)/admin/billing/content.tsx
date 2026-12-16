@@ -9,6 +9,7 @@ import {
 } from './actions'
 import {
   formatCents,
+  planFeatures,
   statusTone,
   type SubscriptionPlan,
   type TenantBillingRow,
@@ -106,6 +107,21 @@ function PlanSummary({ plans }: { plans: SubscriptionPlan[] }) {
               {formatCents(p.price_yearly_cents)} / yr
             </p>
           ) : null}
+          {/* The plan's feature keys — what the server gates on (e.g.
+              portal_link, portal_own_domain: the customer portal from the
+              shop's website). */}
+          <ul className="mt-3 flex flex-wrap gap-1" aria-label="Features">
+            {planFeatures(p).map((f) => (
+              <li
+                key={f}
+                className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
+                  f.startsWith('portal_') ? 'bg-gold/15 text-foreground' : 'bg-background text-muted'
+                }`}
+              >
+                {f}
+              </li>
+            ))}
+          </ul>
           <dl className="mt-3 space-y-0.5 font-mono text-[10px] text-muted">
             <div className="flex justify-between">
               <dt>product</dt>

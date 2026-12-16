@@ -10,7 +10,9 @@ import 'server-only'
  * this website") is never listed and never found (404).
  * storefront-reads.test.ts fails if this file names anything else.
  * The order view and the shop's Zelle / updated_at come from orders.ts,
- * live-orders.ts and links-server.ts, which already serve Sol's own pages.
+ * live-orders.ts and links-server.ts, which already serve Sol's own pages;
+ * GET /shop.portal (a LINK to the customer portal, never customer data) from
+ * src/lib/portal/access-server.ts.
  */
 
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -20,6 +22,7 @@ import { catalogSearchLiteral } from '@/lib/tenant-resolver'
 import type { Database } from '@/types/database'
 import { decodeCursor, encodeCursor } from './cursor'
 import { shopMeta } from './links-server'
+import { portalLinkForShop } from '@/lib/portal/access-server'
 import { isSiteOrder } from './sites'
 import {
   shapeItem,
@@ -70,13 +73,15 @@ export async function loadStoreFlags(tenantId: string): Promise<{ checkout: bool
 export async function loadShopForApi(tenantId: string, siteId: string) {
   const t = await publicTenantRow(tenantId)
   if (!t?.id || !t.name || !t.public_slug || !t.has_retail || !t.public_catalog_enabled) return null
-  const [{ data: store, error }, meta] = await Promise.all([
+  const [{ data: store, error }, meta, portal] = await Promise.all([
     createAdminClient()
       .from('public_store_settings')
       .select('checkout_enabled, pickup_enabled, ship_enabled, ship_flat_rate, ship_free_over, order_max, store_return_policy_en, store_return_policy_es, store_shipping_policy_en, store_shipping_policy_es, store_tagline_en, store_tagline_es, store_accent_color')
       .eq('tenant_id', tenantId)
       .maybeSingle(),
     shopMeta(tenantId, siteId),
+    // A link to the portal only — never customer data (portal plan, decision 1).
+    portalLinkForShop(tenantId, t.public_slug),
   ])
   if (error) throw new Error(`public_store_settings: ${error.message}`)
   return shapeShop({
@@ -116,6 +121,7 @@ export async function loadShopForApi(tenantId: string, siteId: string) {
       : null,
     zelle: meta.zelle,
     site: meta.site,
+    portal,
     updatedAt: meta.updatedAt,
     appBase: appBaseUrl(),
   })

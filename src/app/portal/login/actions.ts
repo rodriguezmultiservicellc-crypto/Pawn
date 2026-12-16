@@ -4,6 +4,8 @@ import { headers } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/send'
 import { renderPortalInviteEmail } from '@/lib/portal/invite-email'
+import { cleanShopParam } from '@/lib/portal/access'
+import { portalShopBySlug } from '@/lib/portal/access-server'
 
 /**
  * Portal sign-in via magic link. Customer-side action.
@@ -38,10 +40,17 @@ export async function requestPortalLoginAction(
 
   const admin = createAdminClient()
 
+  // The page was opened for one shop (?shop=<slug> from its website): only a
+  // customer OF THAT SHOP gets a link. The slug is checked again here — never
+  // trusted from the form.
+  const shopSlug = cleanShopParam(String(formData.get('shop') ?? ''))
+  const shop = shopSlug ? await portalShopBySlug(shopSlug) : null
+  if (shopSlug && !shop) return { ok: true }
+
   // Find a customer record with this email + a portal account linked.
-  // If the email has rows in multiple tenants we just use the most
-  // recently-created one (multi-shop portal customers are out of scope
-  // for v1).
+  // Without a shop: if the email has rows in multiple tenants we just use
+  // the most recently-created one (multi-shop portal customers are out of
+  // scope for v1).
   type CustomerLite = {
     id: string
     tenant_id: string
@@ -58,12 +67,14 @@ export async function requestPortalLoginAction(
   // with none (a sister-store copy, a duplicate) must not hide the one
   // that can sign in.
   const emailPattern = rawEmail.replace(/[\\%_]/g, (c) => `\\${c}`)
-  const { data: rows } = await admin
+  let lookup = admin
     .from('customers')
     .select('id, tenant_id, first_name, last_name, email, language, auth_user_id')
     .ilike('email', emailPattern)
     .not('auth_user_id', 'is', null)
     .is('deleted_at', null)
+  if (shop) lookup = lookup.eq('tenant_id', shop.tenantId)
+  const { data: rows } = await lookup
     .order('created_at', { ascending: false })
     .limit(1)
   const customer = ((rows ?? [])[0] ?? null) as CustomerLite | null
@@ -82,7 +93,9 @@ export async function requestPortalLoginAction(
     console.error('[portal.login] resolveAppUrl returned empty')
     return { error: 'app_url_not_configured' }
   }
-  const next = '/api/portal/sign-in-bridge'
+  const next = shop
+    ? `/api/portal/sign-in-bridge?shop=${encodeURIComponent(shop.slug)}`
+    : '/api/portal/sign-in-bridge'
   const redirectTo = `${appUrl}/magic-link?next=${encodeURIComponent(next)}`
 
   // Mint the magic link (existing user only — type='magiclink').

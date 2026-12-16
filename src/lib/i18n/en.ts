@@ -5048,6 +5048,23 @@ export const en = {
       firearmInStore: 'A ticket with a firearm is paid off in the store: you will fill out a federal form and a background check at pickup.',
       amountInvalid: 'Enter a valid amount greater than zero.',
     },
+    /** Settings → Customer portal (staff, owner): the link a website uses and the shop's own portal address. */
+    settings: {
+      title: 'Customer portal',
+      hubDescription: 'The "My account" link for your website, and your own portal address.',
+      hubReady: 'Link ready',
+      hubNotInPlan: 'Not in your plan',
+      subtitle:
+        "Your customers see their pawn tickets, repairs and layaways on Sol's customer portal. Your website only links to it: their information never goes to the website.",
+      linkTitle: 'Link for your website',
+      linkHelp:
+        'Your website shows a "My account" button that opens this address. The portal opens with your logo and name, and only your customers can sign in there.',
+      linkNotInPlan: 'Your plan does not include the portal link for your website. It comes with the Pro and Chain plans.',
+      noPublicAddress: 'Your store has no public address yet. Set it in Settings → General (public page).',
+      copy: 'Copy',
+      copied: 'Copied',
+      open: 'Open',
+    },
     login: {
       title: 'Sign in to your portal',
       help: 'Sign in with your password, or leave it blank and we will email you a one-time link.',
@@ -5069,6 +5086,9 @@ export const en = {
         'Email or password is incorrect. Try again — or leave the password blank to get a magic link.',
       errAppUrlMissing:
         'The portal is misconfigured on the server. Please contact the shop.',
+      errOtherShop:
+        'That account is not a customer of this shop. Sign in with the email this shop has for you, or ask the shop to send you an invite.',
+      errSessionExpired: 'Your sign-in expired. Sign in again.',
     },
     account: {
       title: 'Your account',
@@ -12566,6 +12586,7 @@ export const en = {
         p1: 'Read it when your site starts and again on every `shop.changed` ping. `store` says whether online checkout is on (`checkout`), which deliveries the shop offers (`pickup`, `ship`, with `ship_flat_rate` and `ship_free_over`), the most one online order may total (`order_max`), the payments it takes (`payments`) and its policies and tagline in English and Spanish.',
         p2: "`site` is THIS token's website: `style` and `color` (the look the owner picked in Sol — render with it), `pieces` ({pieces}: which pieces this website shows — Sol applies it, so you do not filter), `webhook.url` (where pings go, or null) and its addresses: `hosts`, `order_page` (with {token}) and `product_page` (with {sku}, or null).",
         p3: "`logo_url` is a stable address on Sol. `hours` is the shop's own text, as entered.",
+        p4: "`portal` is the shop's customer portal: when it is `{ url }`, show a \"My account\" button that opens that address (a plain link, in the same tab or a new one). Customers sign in there, on Sol — their tickets, balances and IDs never come through this API. `null` = the shop's plan has no portal link: show no button.",
       },
       items: {
         summary: 'The pieces this website shows, most recently changed first.',

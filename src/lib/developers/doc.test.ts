@@ -117,6 +117,13 @@ describe('/developers page', () => {
         expect(st).toContain('sf_live_')
       })
 
+      it('GET /shop documents `portal` (a link only) and shows it in the example', () => {
+        const shop = endpoints.find((e) => e.path === '/shop')
+        const st = JSON.stringify(shop)
+        expect(st).toContain('`portal`')
+        expect(st).toContain('/portal/login?shop=')
+      })
+
       it('leaves no placeholder unfilled', () => {
         expect(text).not.toMatch(/\{(read|write|max|min|def|list|sites|tokens|prefix|pieces|states|header|tolerance|minutes|timeout|retries|last|widths|skus|status|n|ip|email|days)\}/)
       })

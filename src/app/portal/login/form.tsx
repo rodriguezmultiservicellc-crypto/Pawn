@@ -20,8 +20,19 @@ import {
  * Customers who never set a password just leave the password field
  * blank and use the magic link. The "I forgot my password" path is
  * the same: leave it blank, get the magic link.
+ *
+ * `shopSlug` = the shop the page was opened for (?shop=, or its own portal
+ * address): the link goes only to that shop's customer, and the bridge
+ * refuses a password sign-in of another shop's customer.
  */
-export default function PortalLoginForm() {
+export default function PortalLoginForm({
+  shopSlug,
+  pageError = null,
+}: {
+  shopSlug: string | null
+  /** ?error= the bridge sent back: other_shop | session_expired. */
+  pageError?: 'other_shop' | 'session_expired' | null
+}) {
   const { t, lang, setLang } = useLangLocal()
   const [magicState, magicAction, magicPending] = useActionState<
     PortalLoginState,
@@ -79,7 +90,12 @@ export default function PortalLoginForm() {
           return
         }
         // Hard-nav so the proxy + layout see the fresh session cookie.
-        window.location.assign('/api/portal/sign-in-bridge')
+        // The bridge refuses a customer of another shop on a shop's own page.
+        window.location.assign(
+          shopSlug
+            ? `/api/portal/sign-in-bridge?shop=${encodeURIComponent(shopSlug)}`
+            : '/api/portal/sign-in-bridge',
+        )
       } finally {
         setPwBusy(false)
       }
@@ -89,6 +105,7 @@ export default function PortalLoginForm() {
     // No password → magic-link path. Fall through to the form action.
     const fd = new FormData()
     fd.set('email', email.trim().toLowerCase())
+    if (shopSlug) fd.set('shop', shopSlug)
     magicAction(fd)
   }
 
@@ -100,6 +117,13 @@ export default function PortalLoginForm() {
         </h2>
         <p className="text-sm text-muted">{t.portal.login.help}</p>
       </div>
+
+      {pageError && !pwError && !magicState.error ? (
+        <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/5 px-3 py-2 text-sm text-foreground">
+          <Warning size={14} weight="bold" />
+          <span>{pageError === 'other_shop' ? t.portal.login.errOtherShop : t.portal.login.errSessionExpired}</span>
+        </div>
+      ) : null}
 
       {pwError ? (
         <div className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">

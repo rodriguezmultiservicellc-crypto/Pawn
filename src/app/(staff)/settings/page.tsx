@@ -7,6 +7,7 @@ import { deriveConnectStatus } from '@/lib/stripe/connect-status'
 import SettingsContent, { type SettingsHubView } from './content'
 import { canOpenSettings } from '@/lib/permissions/catalog'
 import { loadStoreMenu } from '@/lib/nav/store-menu-server'
+import { loadPortalAccess } from '@/lib/portal/access-server'
 
 /**
  * Settings landing page. Hub of links to each settings subsection,
@@ -101,6 +102,12 @@ export default async function SettingsPage() {
     clientelingSnippets = count ?? 0
   }
 
+  // Settings → Customer portal card (owner / chain_admin): whether the plan
+  // gives the website its "My account" link. A failed read shows "not in
+  // plan" — the page itself says the real state.
+  const isOwnerHere = ctx.tenantRole === 'owner' || ctx.tenantRole === 'chain_admin'
+  const portalAccess = isOwnerHere ? await loadPortalAccess(tenant.id).catch(() => null) : null
+
   const view: SettingsHubView = {
     tenantId: tenant.id,
     tenantName: tenant.dba ?? tenant.name,
@@ -160,6 +167,7 @@ export default async function SettingsPage() {
       : null,
     hiddenCards,
     clientelingSnippets,
+    portal: { link: portalAccess?.link === true },
   }
 
   return <SettingsContent view={view} />

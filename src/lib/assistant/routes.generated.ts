@@ -167,6 +167,7 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/settings/compliance",
   "/settings/consignment",
   "/settings/custom-quotes",
+  "/settings/customer-portal",
   "/settings/data",
   "/settings/general",
   "/settings/import",

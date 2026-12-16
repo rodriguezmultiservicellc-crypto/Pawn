@@ -5043,6 +5043,22 @@ export const es: Dictionary = {
       firearmInStore: 'Una boleta con arma de fuego se liquida en la tienda: llenarás un formulario federal y una verificación de antecedentes al recogerla.',
       amountInvalid: 'Ingresa un monto válido mayor que cero.',
     },
+    settings: {
+      title: 'Portal de clientes',
+      hubDescription: 'El enlace "Mi cuenta" de su sitio web y la dirección propia de su portal.',
+      hubReady: 'Enlace listo',
+      hubNotInPlan: 'No incluido en su plan',
+      subtitle:
+        'Sus clientes ven sus boletos de empeño, reparaciones y apartados en el portal de clientes de Sol. Su sitio web solo enlaza al portal: la información de ellos nunca llega al sitio web.',
+      linkTitle: 'Enlace para su sitio web',
+      linkHelp:
+        'Su sitio web muestra un botón "Mi cuenta" que abre esta dirección. El portal se abre con su logo y su nombre, y solo sus clientes pueden entrar allí.',
+      linkNotInPlan: 'Su plan no incluye el enlace al portal para su sitio web. Viene con los planes Pro y Chain.',
+      noPublicAddress: 'Su tienda todavía no tiene una dirección pública. Configúrela en Ajustes → General (página pública).',
+      copy: 'Copiar',
+      copied: 'Copiado',
+      open: 'Abrir',
+    },
     login: {
       title: 'Inicia sesión en tu portal',
       help: 'Inicia sesión con tu contraseña, o déjala en blanco y te enviaremos un enlace de un solo uso.',
@@ -5065,6 +5081,9 @@ export const es: Dictionary = {
         'Correo o contraseña incorrectos. Inténtalo otra vez — o deja la contraseña en blanco para recibir un enlace mágico.',
       errAppUrlMissing:
         'El portal no está configurado en el servidor. Contacta a la tienda.',
+      errOtherShop:
+        'Esa cuenta no es cliente de esta tienda. Entra con el correo que esta tienda tiene de ti, o pide a la tienda que te envíe una invitación.',
+      errSessionExpired: 'Tu sesión expiró. Inicia sesión de nuevo.',
     },
     account: {
       title: 'Tu cuenta',
@@ -12554,6 +12573,7 @@ export const es: Dictionary = {
         p1: 'Léala cuando arranca su sitio y otra vez con cada aviso `shop.changed`. `store` dice si el pago en línea está encendido (`checkout`), qué entregas ofrece la tienda (`pickup`, `ship`, con `ship_flat_rate` y `ship_free_over`), el máximo de un pedido en línea (`order_max`), los pagos que acepta (`payments`) y sus políticas y lema en inglés y español.',
         p2: '`site` es el sitio web de ESTE token: `style` y `color` (el aspecto que eligió el dueño en Sol; úselo al mostrar el sitio), `pieces` ({pieces}: qué piezas muestra este sitio; Sol lo aplica, usted no filtra), `webhook.url` (adónde van los avisos, o null) y sus direcciones: `hosts`, `order_page` (con {token}) y `product_page` (con {sku}, o null).',
         p3: '`logo_url` es una dirección fija en Sol. `hours` es el texto de la tienda, tal como lo escribió.',
+        p4: '`portal` es el portal de clientes de la tienda: cuando es `{ url }`, muestre un botón "Mi cuenta" que abra esa dirección (un enlace simple, en la misma pestaña o en una nueva). Los clientes entran allí, en Sol; sus boletos, saldos e identificaciones nunca pasan por esta API. `null` = el plan de la tienda no incluye el enlace al portal: no muestre el botón.',
       },
       items: {
         summary: 'Las piezas que muestra este sitio web, las que cambiaron más recientemente primero.',

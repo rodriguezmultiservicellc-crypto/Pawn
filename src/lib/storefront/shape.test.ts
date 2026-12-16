@@ -198,6 +198,7 @@ describe('shapeShop', () => {
         orderPageTemplate: 'https://eddysjewelers.com/order/{token}',
         productPageTemplate: 'https://eddysjewelers.com/shop/{sku}',
       },
+      portal: { url: 'https://app.soljewelrysuite.com/portal/login?shop=eddys' },
       updatedAt: '2026-12-15T14:00:00+00:00',
       appBase: 'https://app.soljewelrysuite.com',
     })
@@ -218,6 +219,8 @@ describe('shapeShop', () => {
       product_page: 'https://eddysjewelers.com/shop/{sku}',
     })
     expect(Object.keys(shop)).toContain('site')
+    // The portal is a LINK only (portal plan, decision 1).
+    expect(shop.portal).toEqual({ url: 'https://app.soljewelrysuite.com/portal/login?shop=eddys' })
   })
 
   it('site comes through as the pair + pieces, never other fields of the site row', () => {
@@ -232,11 +235,14 @@ describe('shapeShop', () => {
         style: 'luxe', color: 'noir', pieces: 'all', webhookUrl: null, hosts: ['x.com'],
         orderPageTemplate: 'https://x.com/o/{token}', productPageTemplate: null, webhookSecret: 'whsec_x', token_hash: 'h',
       } as unknown as ShopSite,
+      portal: null,
       updatedAt: '2026-12-15T14:00:00+00:00',
       appBase: 'https://app.soljewelrysuite.com',
     })
     // product_page null = the feed and canonicals stay on Sol's own pages.
     expect(shop.site).toEqual({ style: 'luxe', color: 'noir', pieces: 'all', webhook: { url: null }, hosts: ['x.com'], order_page: 'https://x.com/o/{token}', product_page: null })
     expect(JSON.stringify(shop)).not.toContain('whsec_')
+    // A plan without the portal link: null, never left out.
+    expect(shop.portal).toBeNull()
   })
 })
