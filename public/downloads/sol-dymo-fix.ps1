@@ -22,7 +22,7 @@
   HKLM\SOFTWARE\Policies\Google\Chrome\<policy name> (it prints them).
 #>
 
-param([switch]$NoElevate)
+param([switch]$NoElevate, [switch]$Pause)
 
 $ErrorActionPreference = 'Stop'
 
@@ -128,3 +128,5 @@ Write-Host '  - Close EVERY Chrome window (check the tray too), then open Chrome
 Write-Host '  - Open chrome://policy and press "Reload policies": the policies above show with status OK'
 Write-Host '    (one may say "Unknown policy" on this Chrome version - that is fine).'
 Write-Host '  - In Sol: Settings > Tags & labels > pick the DYMO printer again and print a test label.'
+
+if ($Pause) { [void](Read-Host 'Press Enter to close / Pulse Enter para cerrar') }

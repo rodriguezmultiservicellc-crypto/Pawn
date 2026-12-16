@@ -8830,7 +8830,7 @@ export const es: Dictionary = {
       pdfInstead: 'Abrir el PDF',
       errors: {
         not_running: 'Zebra Browser Print no está abierto en esta computadora. Ábralo (o instálelo) e intente de nuevo.',
-        blocked: 'Chrome no deja que Sol se comunique con la aplicación de la impresora en esta computadora. Haga clic en el ícono a la izquierda de la dirección → Configuración del sitio → Acceso a la red local → Permitir, recargue e intente de nuevo.',
+        blocked: 'Chrome no deja que Sol se comunique con la aplicación de la impresora en esta computadora. Haga clic en el ícono a la izquierda de la dirección → Configuración del sitio → Acceso a la red local → Permitir, recargue e intente de nuevo. Para arreglarlo para siempre en esta computadora, corra “Set up this computer” (Ajustes → Etiquetas → RFID → Descargar la configuración de la computadora).',
         no_printer: 'No hay una Zebra elegida para esta computadora. Elíjala en Configuración → Etiquetas.',
         write_failed: 'La Zebra no recibió la etiqueta. Revise que esté encendida, con etiquetas, y que sea la elegida.',
         fetch_failed: 'No se pudo crear la etiqueta. Intente de nuevo.',
@@ -8854,7 +8854,7 @@ export const es: Dictionary = {
       sending: 'Enviando a la DYMO…',
       errors: {
         not_running: 'DYMO Connect no está abierto en esta computadora. Ábralo (o instálelo) e intente de nuevo.',
-        blocked: 'Chrome no deja que Sol se comunique con la aplicación de la impresora en esta computadora. Haga clic en el ícono a la izquierda de la dirección → Configuración del sitio → Acceso a la red local → Permitir, recargue e intente de nuevo.',
+        blocked: 'Chrome no deja que Sol se comunique con la aplicación de la impresora en esta computadora. Haga clic en el ícono a la izquierda de la dirección → Configuración del sitio → Acceso a la red local → Permitir, recargue e intente de nuevo. Para arreglarlo para siempre en esta computadora, corra “Set up this computer” (Ajustes → Etiquetas → RFID → Descargar la configuración de la computadora).',
         no_printer: 'No hay una DYMO elegida para esta computadora. Elíjala en Configuración → Etiquetas.',
         print_failed: 'La DYMO no recibió la etiqueta. Revise que esté encendida, con etiquetas 30373, y que sea la elegida.',
         fetch_failed: 'No se pudo crear la etiqueta. Intente de nuevo.',
@@ -8990,8 +8990,8 @@ export const es: Dictionary = {
         testRetired: 'Etiqueta conocida, ya no está en una pieza ({reason}).',
         open: 'Abrir',
         nfcTitle: 'Con un lector NFC (ACR122U)',
-        nfcDownload: 'Descargar el ayudante del lector NFC (Windows)',
-        nfcSteps: 'Descomprímalo, haga doble clic en "Start Sol NFC reader" y deje su ventana abierta. Luego haga clic en una casilla de escaneo de Sol y ponga la etiqueta en el lector.',
+        nfcDownload: 'Descargar la configuración de la computadora (Windows)',
+        nfcSteps: 'Una vez por computadora: descomprímalo y haga doble clic en "Set up this computer". Instala este ayudante del lector NFC (luego se abre con Windows, como un ícono junto al reloj, sin ventana) y deja que Chrome llegue a la impresora de etiquetas DYMO / Zebra. Luego haga clic en una casilla de escaneo de Sol y ponga la etiqueta en el lector.',
         uhfNote: 'Un lector NFC lee una etiqueta a la vez, tocándola. Contar una vitrina entera de una pasada necesita un lector RFID UHF.',
       },
     },

@@ -14,8 +14,8 @@ An RFID tag (or NFC tag) is a small chip on a piece. Each chip has its own ID. O
 
 ## Using an NFC reader (ACR122U)
 The ACR122U reads one tag at a time when the tag touches it. It does not type into the browser by itself, so the store runs a small helper on the computer:
-1. In the **RFID** card press **Download the NFC reader helper (Windows)**.
-2. Unzip it and double-click "Start with Windows" once. From then on the helper starts by itself every time the computer starts, and it starts right away too. ("Start Sol NFC reader" starts it once, without the startup part.)
+1. On that computer, in the **RFID** card press **Download the computer setup (Windows)**.
+2. Unzip it (right-click → Extract All) and double-click "Set up this computer". If Windows says it protected your PC, press More info → Run anyway. It installs the helper so it starts by itself every time the computer starts (and right away), checks DYMO Connect is installed (it opens dymo.com when it is not), and lets Chrome reach the DYMO / Zebra label printer — Windows asks for administrator once for that part. Then close every Chrome window and open Chrome again. Running it again is safe.
 3. Click any Sol scan box (New sale, a count, the inventory search, a link box) and place the tag on the reader. The helper types the tag's ID and presses Enter, like a barcode scanner.
 
 The helper has no window: it is a small icon next to the clock (in the hidden icons arrow if Windows tucks it away). Point at it to see its status; it pops up a note only when it needs you (no reader plugged in, a tag it could not read). Right-click it → Exit to stop it. It waits for the reader if it is not plugged in yet. Only one helper runs at a time: starting it again while it runs only says so, so a tag is never typed twice. To stop it starting with Windows, double-click "Stop starting with Windows".

@@ -2928,7 +2928,7 @@ Never kill node processes by image name — always by PID.
       field `rfid_tagged(inventory_items)` (checks `my_is_staff` inside).
     - Every RFID input is a plain text box a reader TYPES into. Eddy's
       ACR122U (NFC, one tag at a time) needs the helper
-      `/downloads/sol-nfc-reader.zip`; bulk sweeps (R2) need a UHF reader.
+      `/downloads/sol-computer-setup.zip` ("Set up this computer": the helper at Windows startup as a tray icon + the Chrome fix for DYMO / Zebra, built by `scripts/computer-setup/build-zip.ps1` — rebuild it when a script in it changes); bulk sweeps (R2) need a UHF reader.
       No assistant lookup (no policy, rule 67); the guide is
       `docs/user-guides/rfid-tags.md`.
 

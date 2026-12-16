@@ -92,7 +92,7 @@ export default function RfidSettingsCard({
       <div className="space-y-1 rounded-xl border border-border bg-background p-3 text-sm">
         <p className="font-semibold text-foreground">{ts.nfcTitle}</p>
         <a
-          href="/downloads/sol-nfc-reader.zip"
+          href="/downloads/sol-computer-setup.zip"
           download
           className="inline-flex items-center gap-1 text-blue hover:text-blue-2"
         >

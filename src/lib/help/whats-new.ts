@@ -26,12 +26,12 @@ export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
     id: '2026-12-19-nfc-helper-startup',
     date: '2026-12-19',
     en: {
-      title: 'The NFC reader helper starts by itself, with no window',
-      body: 'Download the NFC reader helper again (Settings → Tags & labels → RFID) and double-click "Start with Windows" once: from then on it starts every time the computer starts. It has no window any more, just a small icon next to the clock (point at it for its status, right-click → Exit to stop it), and it waits for the reader if it is not plugged in yet.',
+      title: 'Set up a shop computer in one step: NFC reader + label printer',
+      body: 'On each shop computer: Settings → Tags & labels → RFID → Download the computer setup, unzip it and double-click "Set up this computer" once. It installs the NFC reader helper (it starts with the computer, as a small icon next to the clock — no window; right-click → Exit stops it) and fixes Chrome so the DYMO / Zebra label printer prints. Then close every Chrome window and open it again.',
     },
     es: {
-      title: 'El programa del lector NFC se abre solo, sin ventana',
-      body: 'Descargue otra vez el programa del lector NFC (Ajustes → Etiquetas → RFID) y haga doble clic una vez en "Start with Windows": desde entonces se abre cada vez que se enciende la computadora. Ya no tiene ventana, solo un pequeño icono junto al reloj (apunte a él para ver su estado, clic derecho → Salir para cerrarlo), y espera el lector si todavía no está conectado.',
+      title: 'Configure una computadora en un paso: lector NFC + impresora de etiquetas',
+      body: 'En cada computadora de la tienda: Ajustes → Etiquetas → RFID → Descargar la configuración de la computadora, descomprímala y haga doble clic una vez en "Set up this computer". Instala el programa del lector NFC (se abre con la computadora, como un pequeño icono junto al reloj, sin ventana; clic derecho → Salir lo cierra) y arregla Chrome para que imprima la impresora de etiquetas DYMO / Zebra. Luego cierre todas las ventanas de Chrome y ábralo otra vez.',
     },
   },
   {
