@@ -2564,6 +2564,18 @@ Never kill node processes by image name — always by PID.
       `saveSitePiecesAction` (owner, audit `storefront_site_pieces` old / new);
       counts on the card from `storefront_site_piece_counts`. Never change a
       live site's choice for the shop — the owner picks it.
+    - **The website sets its own addresses** (T-3, 2026-12-16):
+      `PUT /api/storefront/v1/site { hosts, order_page, product_page | null }`
+      (write bucket, the token's own site) REPLACES `hosts` /
+      `order_page_template` / `product_page_template`; 200 `{ hosts,
+      order_page, product_page, changed }`. The rule is `cleanSiteAddresses`
+      (`sites.ts`, shared with Settings' `cleanSiteInput`; the DB CHECKs
+      again); refused = 422 `bad_site` + `field`. ONE writer,
+      `saveSiteAddresses` (`site-addresses-server.ts`), for Settings' edit and
+      the API. The same addresses again write nothing; a change is audited
+      `storefront_site_registered` (by 'site', token id, old / new).
+      `product_page: null` while the site is noindex = feed + canonicals stay
+      on Sol. `GET /shop.site` shows `hosts`, `order_page`, `product_page`.
     - **The website registers its own webhook** (patches/0260; Eddy,
       2026-12-16: "the system should be able to connect everything itself").
       `PUT /webhook { url }` (write bucket) → 200 `{ url, secret, created }`:

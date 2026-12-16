@@ -35,6 +35,18 @@ export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
     },
   },
   {
+    id: '2026-12-19-website-sets-addresses',
+    date: '2026-12-19',
+    en: {
+      title: 'Your website sets its own addresses',
+      body: 'Your website can now set its own web addresses, order page and product page in Sol — nothing to type in Settings > Online store > Manage websites. The card shows what the website saved.',
+    },
+    es: {
+      title: 'Su sitio web registra sus propias direcciones',
+      body: 'Su sitio web ahora puede registrar en Sol sus propias direcciones web, página de pedido y página de producto; no hay que escribir nada en Ajustes > Tienda en línea > Administrar sitios web. La tarjeta muestra lo que guardó el sitio.',
+    },
+  },
+  {
     id: '2026-12-19-website-connects-itself',
     date: '2026-12-19',
     en: {
