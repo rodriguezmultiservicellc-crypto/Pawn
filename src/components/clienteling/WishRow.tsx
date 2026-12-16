@@ -89,9 +89,12 @@ export function WishRow({ customerId, w, retail }: { customerId: string; w: Wish
           </Link>
         ) : null}
         {w.catalog ? <span className="font-mono text-xs text-muted">{w.catalog.style}</span> : null}
+        {w.from_website ? <span className="rounded-full bg-info/10 px-2 py-0.5 text-xs font-semibold text-info">{l.websiteTag}</span> : null}
       </div>
       <p className="text-xs text-muted">
-        {l.addedBy.replace('{date}', shortDate(w.created_at, timeZone)).replace('{name}', w.added_by_name ?? '—')}
+        {w.from_website
+          ? l.addedOnWebsite.replace('{date}', shortDate(w.created_at, timeZone))
+          : l.addedBy.replace('{date}', shortDate(w.created_at, timeZone)).replace('{name}', w.added_by_name ?? '—')}
       </p>
 
       {/* Price then vs now */}
@@ -139,7 +142,9 @@ export function WishRow({ customerId, w, retail }: { customerId: string; w: Wish
       {/* How it ended */}
       {w.removed_at ? (
         <p className="text-xs text-muted">
-          {l.removedBy.replace('{date}', shortDate(w.removed_at, timeZone)).replace('{name}', w.removed_by_name ?? '—')}
+          {w.removed_on_website
+            ? l.removedOnWebsite.replace('{date}', shortDate(w.removed_at, timeZone))
+            : l.removedBy.replace('{date}', shortDate(w.removed_at, timeZone)).replace('{name}', w.removed_by_name ?? '—')}
         </p>
       ) : null}
       {w.fulfilled_at ? (

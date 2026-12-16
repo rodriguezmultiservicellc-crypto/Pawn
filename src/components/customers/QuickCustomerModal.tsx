@@ -37,12 +37,15 @@ export default function QuickCustomerModal({
   onClose,
   onCreated,
   prefill = null,
+  contact = null,
   addressRequired,
 }: {
   open: boolean
   onClose: () => void
   onCreated: (customer: PickerCustomerResult) => void
   prefill?: CustomerScan | null
+  /** Name / phone / email to start from (a website wish of a shopper not on file, patches/0277). */
+  contact?: { first_name: string; last_name: string; phone: string; email: string } | null
   /**
    * Whether the popup refuses a customer without an address. REQUIRED, never
    * defaulted: true ONLY on New pawn ticket, where the address prints on the
@@ -209,19 +212,19 @@ export default function QuickCustomerModal({
               <input
                 ref={firstFieldRef}
                 name="first_name"
-                defaultValue={v?.first_name ?? ''}
+                defaultValue={v?.first_name ?? contact?.first_name ?? ''}
                 required
                 className={inputCls(!!fe.first_name)}
               />
             </Field>
             <Field label={tc.lastName} required error={fe.last_name}>
-              <input name="last_name" defaultValue={v?.last_name ?? ''} required className={inputCls(!!fe.last_name)} />
+              <input name="last_name" defaultValue={v?.last_name ?? contact?.last_name ?? ''} required className={inputCls(!!fe.last_name)} />
             </Field>
             <Field label={tc.phone} error={fe.phone}>
-              <input name="phone" type="tel" inputMode="tel" autoComplete="off" className={inputCls(!!fe.phone)} />
+              <input name="phone" defaultValue={contact?.phone ?? ''} type="tel" inputMode="tel" autoComplete="off" className={inputCls(!!fe.phone)} />
             </Field>
             <Field label={tc.email} error={fe.email}>
-              <input name="email" type="email" className={inputCls(!!fe.email)} />
+              <input name="email" defaultValue={contact?.email ?? ''} type="email" className={inputCls(!!fe.email)} />
             </Field>
             <Field label={tc.dob} error={fe.date_of_birth}>
               <input

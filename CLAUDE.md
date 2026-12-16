@@ -2396,6 +2396,21 @@ Never kill node processes by image name — always by PID.
       lookup. The automatic birthday MESSAGE (`comm_automations`) is separate
       and keeps running; Settings says whether the store sends it.
 
+    - **Website wishes** (patches/0277; Eddy, 2026-12-16). POST / DELETE
+      `/api/storefront/v1/wishlist` (rule 69) → `storefront_wish_add` /
+      `_remove` ONLY (flag `app.storefront_wish`): ONE live customer matching
+      the email or phone (last 10 digits, `storefront_wish_match`) gets a wish
+      `source = 'website'` (`added_by` NULL, `storefront_site_id`; CHECK);
+      none or several → `storefront_wish_leads` (RLS on, NO policy;
+      `LEAD_STATUSES` AND the CHECK), handled on `/clienteling/website-wishes`
+      (`clienteling.use` + the switch) by `storefront_wish_lead_link` /
+      `_dismiss`, or linked by the customers trigger
+      `trg_storefront_wish_leads_claim` (exactly one match; never blocks a
+      customer write). The website removes only its own wishes
+      (`removed_via_site`). The API answers the same whether or not the
+      shopper is a customer — never change that. Nothing sends a message or
+      creates a customer. `GET /shop.wishlist` = `has_clienteling`.
+
 69. **A shop's own website reads Sol and checks out through Sol — the
     Storefront API** (patches/0253; Eddy, 2026-12-15; contract with the
     Tocoloro website session, plan

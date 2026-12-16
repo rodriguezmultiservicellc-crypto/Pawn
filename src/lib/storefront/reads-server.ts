@@ -101,6 +101,7 @@ export async function loadShopForApi(tenantId: string, siteId: string) {
       has_pawn: t.has_pawn === true,
       has_repair: t.has_repair === true,
       has_retail: true,
+      has_clienteling: meta.wishlist,
     },
     store: store
       ? {

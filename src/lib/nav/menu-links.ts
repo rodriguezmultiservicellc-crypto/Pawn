@@ -59,6 +59,7 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '#clienteling', label: 'salesCrm', group: 'clienteling', isGroup: true, module: 'clienteling' },
   { key: '/clienteling', label: 'myDay', group: 'clienteling', module: 'clienteling' },
   { key: '/clienteling/pipeline', label: 'crmPipeline', group: 'clienteling', module: 'clienteling' },
+  { key: '/clienteling/website-wishes', label: 'crmWebsiteWishes', group: 'clienteling', module: 'clienteling' },
   { key: '/clienteling/team', label: 'crmTeam', group: 'clienteling', module: 'clienteling' },
 
   { key: '/inventory', label: 'inventory', group: 'inventory', isGroup: true },

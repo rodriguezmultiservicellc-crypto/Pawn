@@ -30,6 +30,8 @@ export type WishView = {
   item_key: string | null
   created_at: string
   added_by_name: string | null
+  /** Hearted by the shopper on the shop's website (patches/0277). */
+  from_website: boolean
   /** The piece it was picked from (its SKU as it is now), when it was picked from stock. */
   inventory_item_id: string | null
   inventory_sku: string | null
@@ -37,6 +39,8 @@ export type WishView = {
   catalog: { style: string; price_now: number | null; discontinued: boolean } | null
   removed_at: string | null
   removed_by_name: string | null
+  /** The shopper took the heart off on the website. */
+  removed_on_website: boolean
   fulfilled_at: string | null
   fulfilled_by_name: string | null
   fulfilled_sale: { id: string; number: string } | null
@@ -67,7 +71,9 @@ type Raw = {
   stock_when_added: string[]
   inventory_item_id: string | null
   supplier_catalog_item_id: string | null
-  added_by: string
+  added_by: string | null
+  source: string
+  removed_via_site: boolean
   created_at: string
   removed_at: string | null
   removed_by: string | null
@@ -77,7 +83,7 @@ type Raw = {
 }
 
 const COLS =
-  'id, kind, description, occasion, price_when_added, item_key, stock_when_added, inventory_item_id, supplier_catalog_item_id, added_by, created_at, removed_at, removed_by, fulfilled_at, fulfilled_by, fulfilled_sale_id'
+  'id, kind, description, occasion, price_when_added, item_key, stock_when_added, inventory_item_id, supplier_catalog_item_id, added_by, source, removed_via_site, created_at, removed_at, removed_by, fulfilled_at, fulfilled_by, fulfilled_sale_id'
 
 const num = (v: unknown): number | null => (v == null ? null : Number(v))
 
@@ -246,12 +252,14 @@ export async function loadCustomerWishlist(tenantId: string, customerId: string,
       price_when_added: price,
       item_key: w.item_key,
       created_at: w.created_at,
-      added_by_name: nameOf(w.added_by),
+      added_by_name: w.added_by ? nameOf(w.added_by) : null,
+      from_website: w.source === 'website',
       inventory_item_id: w.inventory_item_id,
       inventory_sku: w.inventory_item_id ? skus.get(w.inventory_item_id) ?? null : null,
       catalog: w.supplier_catalog_item_id ? catalog.get(w.supplier_catalog_item_id) ?? null : null,
       removed_at: w.removed_at,
       removed_by_name: nameOf(w.removed_by),
+      removed_on_website: w.removed_via_site === true,
       fulfilled_at: w.fulfilled_at,
       fulfilled_by_name: nameOf(w.fulfilled_by),
       fulfilled_sale: w.fulfilled_sale_id ? { id: w.fulfilled_sale_id, number: sales.get(w.fulfilled_sale_id) ?? '' } : null,

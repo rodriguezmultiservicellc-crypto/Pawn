@@ -54,6 +54,7 @@ import {
   Handshake,
   SunHorizon,
   Kanban,
+  Heart,
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
@@ -343,6 +344,7 @@ export function Sidebar({
     { href: '#clienteling', label: t.nav.salesCrm, icon: Handshake, visible: modules.has_clienteling === true && can('clienteling.use'), heading: true },
     { href: '/clienteling', label: t.nav.myDay, icon: SunHorizon, visible: modules.has_clienteling === true && can('clienteling.use') },
     { href: '/clienteling/pipeline', label: t.nav.crmPipeline, icon: Kanban, visible: modules.has_clienteling === true && can('clienteling.use') },
+    { href: '/clienteling/website-wishes', label: t.nav.crmWebsiteWishes, icon: Heart, visible: modules.has_clienteling === true && can('clienteling.use') },
     { href: '/clienteling/team', label: t.nav.crmTeam, icon: UsersThree, visible: modules.has_clienteling === true && can('clienteling.use') && can('clienteling.manage') },
     // Inventory — a heading that opens / closes its group, not a link (Eddy,
     // 2026-12-04); "View inventory" under it is the link to the list. Its

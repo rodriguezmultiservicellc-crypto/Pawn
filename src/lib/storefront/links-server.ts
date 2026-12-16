@@ -78,10 +78,10 @@ export async function siteLinks(
 export async function shopMeta(
   tenantId: string,
   siteId: string,
-): Promise<{ updatedAt: string; zelle: boolean; site: ShopSite }> {
+): Promise<{ updatedAt: string; zelle: boolean; wishlist: boolean; site: ShopSite }> {
   const admin = createAdminClient()
   const [{ data: t, error: tErr }, { data: s, error: sErr }, { data: site, error: wErr }] = await Promise.all([
-    admin.from('tenants').select('updated_at').eq('id', tenantId).maybeSingle(),
+    admin.from('tenants').select('updated_at, has_clienteling').eq('id', tenantId).maybeSingle(),
     admin.from('settings').select('updated_at, zelle_recipient').eq('tenant_id', tenantId).maybeSingle(),
     admin
       .from('storefront_sites')
@@ -98,6 +98,8 @@ export async function shopMeta(
   return {
     updatedAt,
     zelle: !!s?.zelle_recipient?.trim(),
+    // The Sales CRM keeps website wishes (patches/0277): GET /shop.wishlist.
+    wishlist: t.has_clienteling === true,
     site: {
       id: siteId,
       ...siteStyleOf(site ?? null),

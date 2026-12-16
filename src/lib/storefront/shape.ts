@@ -250,6 +250,8 @@ export type ShopSource = {
     has_pawn: boolean
     has_repair: boolean
     has_retail: boolean
+    /** The Sales CRM is on: website wishes are kept (POST /wishlist, patches/0277). */
+    has_clienteling?: boolean
   }
   store: {
     checkout_enabled: boolean
@@ -300,6 +302,8 @@ export function shapeShop(s: ShopSource) {
     address: { line1: t.address, city: t.city, state: t.state, postal: t.zip },
     logo_url: t.logo_url ? (t.logo_url.startsWith('/') ? `${s.appBase}${t.logo_url}` : t.logo_url) : null,
     modules: { pawn: t.has_pawn, repair: t.has_repair, retail: t.has_retail },
+    // Show a heart and send POST /wishlist only when true (patches/0277).
+    wishlist: t.has_clienteling === true,
     store: {
       checkout: st?.checkout_enabled === true,
       pickup: st?.pickup_enabled === true,

@@ -291,6 +291,8 @@ export type AuditAction =
   // Which pieces the website shows (patches/0259): old / new.
   | 'storefront_site_pieces'
   | 'storefront_site_delete'
+  | 'website_wish_link'
+  | 'website_wish_dismiss'
   | 'storefront_token_create'
   | 'storefront_site_approval_request'
   | 'storefront_site_approval_decide'

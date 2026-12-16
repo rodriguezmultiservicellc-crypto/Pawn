@@ -94,6 +94,24 @@ export type StorefrontCheckoutBody = z.output<typeof storefrontCheckoutSchema>
 
 /** PUT /webhook: the address only. Its RULE is checkWebhookUrl (bad_webhook_url, 400), not this shape. */
 export const storefrontWebhookSchema = z.object({ url: z.string().max(2000) })
+
+/**
+ * POST / DELETE /wishlist (patches/0277): the piece and the shopper — an
+ * email and/or a phone (at least one; the database normalizes and checks
+ * them again). name / language only matter for a shopper who is not a
+ * customer yet.
+ */
+export const storefrontWishSchema = z
+  .object({
+    sku: skuText,
+    email: z.string().trim().max(254).email().optional(),
+    phone: z.string().trim().max(30).regex(/^[0-9+().\s-]*$/).optional(),
+    name: z.string().trim().min(1).max(120).optional(),
+    language: z.enum(['en', 'es']).optional(),
+  })
+  .strict()
+  .refine((b) => !!b.email || (b.phone ?? '').replace(/\D/g, '').length >= 10, { path: ['email'] })
+export type StorefrontWishBody = z.output<typeof storefrontWishSchema>
 export type StorefrontWebhookBody = z.output<typeof storefrontWebhookSchema>
 
 /**

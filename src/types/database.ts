@@ -4205,7 +4205,7 @@ export type Database = {
       }
       customer_wishlist_items: {
         Row: {
-          added_by: string
+          added_by: string | null
           created_at: string
           customer_id: string
           description: string
@@ -4220,13 +4220,16 @@ export type Database = {
           price_when_added: number | null
           removed_at: string | null
           removed_by: string | null
+          removed_via_site: boolean
+          source: string
           stock_when_added: string[]
+          storefront_site_id: string | null
           supplier_catalog_item_id: string | null
           tenant_id: string
         }
         ComputedFields: never
         Insert: {
-          added_by: string
+          added_by?: string | null
           created_at?: string
           customer_id: string
           description?: string
@@ -4241,12 +4244,15 @@ export type Database = {
           price_when_added?: number | null
           removed_at?: string | null
           removed_by?: string | null
+          removed_via_site?: boolean
+          source?: string
           stock_when_added?: string[]
+          storefront_site_id?: string | null
           supplier_catalog_item_id?: string | null
           tenant_id: string
         }
         Update: {
-          added_by?: string
+          added_by?: string | null
           created_at?: string
           customer_id?: string
           description?: string
@@ -4261,7 +4267,10 @@ export type Database = {
           price_when_added?: number | null
           removed_at?: string | null
           removed_by?: string | null
+          removed_via_site?: boolean
+          source?: string
           stock_when_added?: string[]
+          storefront_site_id?: string | null
           supplier_catalog_item_id?: string | null
           tenant_id?: string
         }
@@ -4292,6 +4301,13 @@ export type Database = {
             columns: ["inventory_item_id"]
             isOneToOne: false
             referencedRelation: "public_catalog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_wishlist_items_storefront_site_id_fkey"
+            columns: ["storefront_site_id"]
+            isOneToOne: false
+            referencedRelation: "storefront_sites"
             referencedColumns: ["id"]
           },
           {
@@ -12541,6 +12557,120 @@ export type Database = {
           },
         ]
       }
+      storefront_wish_leads: {
+        Row: {
+          closed_at: string | null
+          closed_by: string | null
+          created_at: string
+          customer_id: string | null
+          description: string
+          email: string | null
+          id: string
+          inventory_item_id: string | null
+          language: string | null
+          last_hearted_at: string
+          name: string | null
+          phone: string | null
+          price_when_added: number | null
+          site_id: string
+          sku: string
+          status: string
+          tenant_id: string
+          wish_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          customer_id?: string | null
+          description: string
+          email?: string | null
+          id?: string
+          inventory_item_id?: string | null
+          language?: string | null
+          last_hearted_at?: string
+          name?: string | null
+          phone?: string | null
+          price_when_added?: number | null
+          site_id: string
+          sku: string
+          status?: string
+          tenant_id: string
+          wish_id?: string | null
+        }
+        Update: {
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          customer_id?: string | null
+          description?: string
+          email?: string | null
+          id?: string
+          inventory_item_id?: string | null
+          language?: string | null
+          last_hearted_at?: string
+          name?: string | null
+          phone?: string | null
+          price_when_added?: number | null
+          site_id?: string
+          sku?: string
+          status?: string
+          tenant_id?: string
+          wish_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storefront_wish_leads_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storefront_wish_leads_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storefront_wish_leads_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storefront_wish_leads_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "storefront_sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storefront_wish_leads_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storefront_wish_leads_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storefront_wish_leads_wish_id_fkey"
+            columns: ["wish_id"]
+            isOneToOne: false
+            referencedRelation: "customer_wishlist_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stripe_payment_links: {
         Row: {
           amount: number
@@ -16906,6 +17036,55 @@ export type Database = {
         Returns: boolean
       }
       storefront_tenant_listed: { Args: { p_tenant: string }; Returns: boolean }
+      storefront_wish_add: {
+        Args: {
+          p_email: string
+          p_language: string
+          p_name: string
+          p_phone: string
+          p_site_id: string
+          p_sku: string
+        }
+        Returns: string
+      }
+      storefront_wish_lead_dismiss: {
+        Args: { p_actor: string; p_lead_id: string; p_tenant_id: string }
+        Returns: string
+      }
+      storefront_wish_lead_link: {
+        Args: {
+          p_actor: string
+          p_customer_id: string
+          p_lead_id: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
+      storefront_wish_match: {
+        Args: { p_email: string; p_phone: string; p_tenant_id: string }
+        Returns: string
+      }
+      storefront_wish_norm_email: { Args: { p: string }; Returns: string }
+      storefront_wish_norm_phone: { Args: { p: string }; Returns: string }
+      storefront_wish_put: {
+        Args: {
+          p_customer_id: string
+          p_description: string
+          p_item_id: string
+          p_site_id: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
+      storefront_wish_remove: {
+        Args: {
+          p_email: string
+          p_phone: string
+          p_site_id: string
+          p_sku: string
+        }
+        Returns: string
+      }
       supplier_catalog_counts: {
         Args: { p_connection_id: string; p_tenant_id: string }
         Returns: Json

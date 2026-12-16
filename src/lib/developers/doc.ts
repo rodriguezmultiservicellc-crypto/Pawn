@@ -77,6 +77,8 @@ export const DOC_ENDPOINTS = [
   { id: 'put-webhook', method: 'PUT', path: '/webhook' },
   { id: 'delete-webhook', method: 'DELETE', path: '/webhook' },
   { id: 'put-site', method: 'PUT', path: '/site' },
+  { id: 'post-wishlist', method: 'POST', path: '/wishlist' },
+  { id: 'delete-wishlist', method: 'DELETE', path: '/wishlist' },
 ] as const satisfies ReadonlyArray<{ id: string; method: DocEndpoint['method']; path: string }>
 
 function fill(s: string, vars: Record<string, string | number>): string {
@@ -128,6 +130,7 @@ function exampleShop() {
       has_pawn: true,
       has_repair: true,
       has_retail: true,
+      has_clienteling: true,
     },
     store: {
       checkout_enabled: true,
@@ -459,6 +462,26 @@ export function buildDeveloperDoc(lang: Language): DeveloperDoc {
       req(curl('PUT', '/site', { hosts: EX_HOSTS, order_page: EX_ORDER_PAGE, product_page: EX_PRODUCT_PAGE })),
       res(200, { hosts: EX_HOSTS, order_page: EX_ORDER_PAGE, product_page: EX_PRODUCT_PAGE, changed: true }),
     ], ['invalid', 'bad_site', ...authErrors]),
+
+    ep('post-wishlist', e.wishlist.summary, [
+      { kind: 'p', text: e.wishlist.p1 },
+      { kind: 'h3', text: L.body },
+      fields([
+        ['sku', e.wishlist.body.sku],
+        ['email', e.wishlist.body.email],
+        ['phone', e.wishlist.body.phone],
+        ['name', e.wishlist.body.name],
+        ['language', e.wishlist.body.language],
+      ]),
+      req(curl('POST', '/wishlist', { sku: EX_SKU, email: 'ana@example.com', name: 'Ana Pérez', language: 'es' })),
+      res(202, { accepted: true }),
+    ], ['invalid', 'not_found', 'wishlist_off', ...authErrors]),
+
+    ep('delete-wishlist', e.wishlistDelete.summary, [
+      { kind: 'p', text: e.wishlistDelete.p1 },
+      req(curl('DELETE', '/wishlist', { sku: EX_SKU, email: 'ana@example.com' })),
+      res(200, { removed: true }),
+    ], ['invalid', 'wishlist_off', ...authErrors]),
   ]
 
   const sections: DocSection[] = [
