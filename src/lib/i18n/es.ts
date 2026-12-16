@@ -12017,6 +12017,7 @@ export const es: Dictionary = {
       help: 'Lo que este cliente está buscando.',
       empty: 'No hay oportunidades abiertas.',
       add: 'Agregar oportunidad',
+      fromHeart: 'Guardada en línea',
       what: 'Qué está buscando',
       whatPlaceholder: 'Anillo de compromiso, ovalado, cerca de 1.5 ct',
       kind: 'Tipo',

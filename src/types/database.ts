@@ -3632,6 +3632,7 @@ export type Database = {
           title: string
           updated_at: string
           updated_by: string | null
+          wish_id: string | null
           won_layaway_id: string | null
           won_sale_id: string | null
         }
@@ -3656,6 +3657,7 @@ export type Database = {
           title: string
           updated_at?: string
           updated_by?: string | null
+          wish_id?: string | null
           won_layaway_id?: string | null
           won_sale_id?: string | null
         }
@@ -3679,6 +3681,7 @@ export type Database = {
           title?: string
           updated_at?: string
           updated_by?: string | null
+          wish_id?: string | null
           won_layaway_id?: string | null
           won_sale_id?: string | null
         }
@@ -3709,6 +3712,13 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_opportunities_wish_id_fkey"
+            columns: ["wish_id"]
+            isOneToOne: false
+            referencedRelation: "customer_wishlist_items"
             referencedColumns: ["id"]
           },
           {
@@ -17343,6 +17353,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      wish_heart_open_opportunity: { Args: { p_wish: string }; Returns: string }
       write_market_data_point: {
         Args: {
           p_amount: number

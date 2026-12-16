@@ -12030,6 +12030,7 @@ export const en = {
       help: 'What this customer is shopping for.',
       empty: 'No open opportunities.',
       add: 'Add opportunity',
+      fromHeart: 'Saved online',
       what: 'What they are looking for',
       whatPlaceholder: 'Engagement ring, oval, about 1.5 ct',
       kind: 'Kind',

@@ -106,6 +106,7 @@ Side menu: **Sales CRM** → **Pipeline** (`/clienteling/pipeline`). It shows on
 - **Won** and **Lost** show the latest closed ones as a list, newest first, with the day each was closed (and, for a lost one, the reason).
 - **Mine and nobody's** and **Everyone** show only for a person who manages the Sales CRM. Everyone else always sees their own opportunities and the ones nobody has (on **Open**), or their own won or lost ones (on **Won** and **Lost**).
 - **Every kind**, **Bridal**, **Custom piece**, **Watch** and **Other** show only that kind.
+- Hearts open opportunities by themselves. When a piece saved on your website or online store goes on a customer's wish list (matched by itself, or put on the customer from **Website wishes**), a **New** card appears: the piece as the title, kind **Other**, how they came **Website**, the price as its value, for the customer's salesperson (else nobody). It is marked **Saved online**. A customer gets only one open card per piece: hearting the same piece again adds none. Taking the heart off on the website does not close the card: move it to **Lost** yourself if they are no longer interested.
 
 Each card shows the customer's name (press it to open the customer's **Sales CRM** page), what they are looking for, the kind, the estimated value, the expected day, who has it, and the next follow-up about it or "No follow-up planned". The buttons on a card are the ones described in "Work an opportunity". There is no dragging: use **Move to**.
 

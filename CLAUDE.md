@@ -2445,6 +2445,16 @@ Never kill node processes by image name — always by PID.
       `user_tenants.website_wishes_seen_at` (`loadNewHearts` — leaves out wishes
       staff linked from a lead), cleared by "Got it" (`markHeartsSeenAction`,
       the person's own row). A failed read shows no banner, never an error.
+      **A heart opens a New opportunity** (patches/0282; Eddy, 2026-12-16):
+      AFTER INSERT on customer_wishlist_items (source website / store) →
+      `wish_heart_open_opportunity()` — the ONE writer (also the back-fill):
+      stage new, title = the piece, kind other, source website, value = the
+      price, owner = the salesperson when `clienteling_is_staff`, created_by
+      NULL. `customer_opportunities.wish_id` set once (guard), unique; skipped
+      while the customer has an OPEN heart opportunity on the same piece
+      (inventory id or item_key), with the switch off, or for a deleted /
+      merged customer. Errors are WARNINGs (a heart is never refused). An
+      un-heart does NOT close it. Cards show "Saved online" (`from_heart`).
 
 69. **A shop's own website reads Sol and checks out through Sol — the
     Storefront API** (patches/0253; Eddy, 2026-12-15; contract with the

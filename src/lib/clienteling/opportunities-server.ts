@@ -30,6 +30,8 @@ export type OpportunityView = {
   owner_id: string | null
   owner_name: string | null
   source: OppSource
+  /** Opened by a heart on the website / online store (patches/0282). */
+  from_heart: boolean
   lost_reason: string | null
   closed_at: string | null
   created_at: string
@@ -50,9 +52,10 @@ type Raw = {
   lost_reason: string | null
   closed_at: string | null
   created_at: string
+  wish_id: string | null
 }
 
-const COLS = 'id, customer_id, title, kind, stage, estimated_value, expected_on, owner_id, source, lost_reason, closed_at, created_at'
+const COLS = 'id, customer_id, title, kind, stage, estimated_value, expected_on, owner_id, source, lost_reason, closed_at, created_at, wish_id'
 
 /** The earliest open follow-up day per opportunity. */
 async function nextFollowups(tenantId: string, ids: ReadonlyArray<string>): Promise<Map<string, string>> {
@@ -107,6 +110,7 @@ async function withPeople(tenantId: string, rows: ReadonlyArray<Raw>): Promise<O
     owner_id: r.owner_id,
     owner_name: r.owner_id ? names.get(r.owner_id) ?? '—' : null,
     source: r.source as OppSource,
+    from_heart: r.wish_id != null,
     lost_reason: r.lost_reason,
     closed_at: r.closed_at,
     created_at: r.created_at,

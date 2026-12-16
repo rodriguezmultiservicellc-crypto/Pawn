@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-hearts-in-pipeline',
+    date: '2026-12-19',
+    en: {
+      title: 'Every heart is a New opportunity in the Pipeline',
+      body: 'When a customer saves a piece on your website or online store, a New card for that piece appears in Sales CRM → Pipeline, marked Saved online, for their salesperson. Work it like any other: contact them, set an appointment, and mark it Won or Lost.',
+    },
+    es: {
+      title: 'Cada corazón es una oportunidad nueva',
+      body: 'Cuando un cliente guarda una pieza en su sitio web o tienda en línea, aparece una tarjeta Nueva para esa pieza en CRM de ventas → Oportunidades, marcada Guardada en línea, para su vendedor. Trabájela como cualquier otra: contáctelo, haga una cita y márquela Ganada o Perdida.',
+    },
+  },
+  {
     id: '2026-12-19-website-wishes-banner',
     date: '2026-12-19',
     en: {

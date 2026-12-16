@@ -189,6 +189,7 @@ export function OpportunityCard({
       <p className="font-medium text-foreground">{o.title}</p>
       <p className="flex flex-wrap gap-x-2 text-xs text-text-secondary">
         {showStage ? <span className="font-semibold text-navy">{p.stages[o.stage]}</span> : null}
+        {o.from_heart ? <span className="font-semibold">♥ {p.fromHeart}</span> : null}
         <span>{p.kinds[o.kind]}</span>
         {o.estimated_value != null ? <span className="font-mono">{formatMoney(o.estimated_value)}</span> : null}
         {o.expected_on ? <span>{p.expected.replace('{date}', shortDate(o.expected_on, timeZone))}</span> : null}
