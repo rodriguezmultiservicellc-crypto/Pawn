@@ -11285,11 +11285,13 @@ export type Database = {
           dedupe_key: string
           delivered_at: string | null
           failed_at: string | null
+          first_tried_at: string | null
           id: string
           last_error: string | null
           last_status: number | null
           leased_until: string | null
           next_attempt_at: string
+          ping_key: string
           site_id: string
           tenant_id: string
           type: string
@@ -11302,11 +11304,13 @@ export type Database = {
           dedupe_key: string
           delivered_at?: string | null
           failed_at?: string | null
+          first_tried_at?: string | null
           id?: string
           last_error?: string | null
           last_status?: number | null
           leased_until?: string | null
           next_attempt_at?: string
+          ping_key: string
           site_id: string
           tenant_id: string
           type: string
@@ -11318,11 +11322,13 @@ export type Database = {
           dedupe_key?: string
           delivered_at?: string | null
           failed_at?: string | null
+          first_tried_at?: string | null
           id?: string
           last_error?: string | null
           last_status?: number | null
           leased_until?: string | null
           next_attempt_at?: string
+          ping_key?: string
           site_id?: string
           tenant_id?: string
           type?: string
@@ -15369,6 +15375,10 @@ export type Database = {
           o_token_id: string
         }[]
       }
+      storefront_coalesce_type: {
+        Args: { p_new: string; p_waiting: string }
+        Returns: string
+      }
       storefront_enqueue: {
         Args: {
           p_data: Json
@@ -15387,6 +15397,7 @@ export type Database = {
           p_ok: boolean
           p_retry_seconds: number
           p_status: number
+          p_tried: string
         }
         Returns: undefined
       }
@@ -15399,11 +15410,13 @@ export type Database = {
           dedupe_key: string
           delivered_at: string | null
           failed_at: string | null
+          first_tried_at: string | null
           id: string
           last_error: string | null
           last_status: number | null
           leased_until: string | null
           next_attempt_at: string
+          ping_key: string
           site_id: string
           tenant_id: string
           type: string
@@ -15414,6 +15427,37 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      storefront_events_claim_site: {
+        Args: { p_limit: number; p_site_id: string }
+        Returns: {
+          attempts: number
+          created_at: string
+          data: NonNullable<Json>
+          dedupe_key: string
+          delivered_at: string | null
+          failed_at: string | null
+          first_tried_at: string | null
+          id: string
+          last_error: string | null
+          last_status: number | null
+          leased_until: string | null
+          next_attempt_at: string
+          ping_key: string
+          site_id: string
+          tenant_id: string
+          type: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "storefront_events"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      storefront_events_tidy: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       storefront_has_pings: { Args: { p_tenant: string }; Returns: boolean }
       storefront_hosts_ok: { Args: { p_hosts: string[] }; Returns: boolean }
@@ -15520,6 +15564,10 @@ export type Database = {
           o_order_number: string
           o_total: number
         }[]
+      }
+      storefront_restore_key: {
+        Args: { p_id: string; p_ping_key: string }
+        Returns: string
       }
       storefront_template_ok: {
         Args: { p_hosts: string[]; p_placeholder: string; p_template: string }

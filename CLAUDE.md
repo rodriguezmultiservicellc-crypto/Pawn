@@ -2472,38 +2472,64 @@ Never kill node processes by image name — always by PID.
       `STOREFRONT_ERRORS` (`errors.ts`).
     - `GET /s/<slug>/img/<photo>?w=400|800|1600` resizes with sharp
       (`parsePhotoWidth`).
-    - **Pings** (patches/0254) only refresh the site's cache — `/checkout`
-      stays the gate. The outbox `storefront_events` (RLS on, NO policy) is
-      filled ONLY by the AFTER triggers on inventory_items,
-      inventory_item_photos, inventory_item_stones, tenants, settings and
-      online_orders (a site's own orders, `WHEN storefront_site_id IS NOT
-      NULL`), through `storefront_enqueue` (one waiting ping per site, type
-      and sku / order token / 'shop'; newer data wins). Each trigger's WHOLE
-      body, the `storefront_has_pings` gate included, is one BEGIN …
-      EXCEPTION WHEN OTHERS → RAISE WARNING: never block a write; a shop
-      with no live site with a webhook inserts nothing. "On the website" =
-      `storefront_item_listed` + `storefront_tenant_listed`, the predicate of
-      `public_catalog_items`; `storefront_order_status` mirrors
-      `apiOrderStatus` — change one, change the other.
+    - **Pings** (patches/0254-0255) only refresh the site's cache —
+      `/checkout` stays the gate. The outbox `storefront_events` (RLS on, NO
+      policy) is filled ONLY by triggers: STATEMENT-level on inventory_items,
+      inventory_item_photos, inventory_item_stones and online_orders
+      (`REFERENCING OLD / NEW TABLE AS sf_old / sf_new`, one trigger per
+      event; the order one pings only a site's own orders whose status
+      changed, checked in the body), row-level on tenants and settings
+      (`storefront_enqueue`). ONE BEGIN … EXCEPTION WHEN OTHERS → RAISE
+      WARNING per STATEMENT, the whole body inside: never block a write, and
+      never one subtransaction per row (a bulk write would overflow the
+      subtransaction cache — never go back to row-level there); one
+      set-based upsert per statement; a shop with no live site with a
+      webhook inserts nothing. "On the website" = `storefront_item_listed` +
+      `storefront_tenant_listed`, the predicate of `public_catalog_items`;
+      `storefront_order_status` mirrors `apiOrderStatus` — change one,
+      change the other.
+    - **One waiting ping per (site, `ping_key`)** — `sku:<sku>` /
+      `order:<token>` / `shop` — NOT per type: a newer change of a piece
+      replaces its type + data (`storefront_coalesce_type`: "changed" never
+      hides a waiting "available"), so available → sold → back to stock is
+      one row with the latest type; a row already POSTed gets a NEW id when a
+      change folds into it (the site dedupes on the id). A ping is never
+      claimed while an older
+      one of the same thing is being sent; a failed one waits again under its
+      key; one a newer ping replaces is deleted. So one piece's / order's
+      pings arrive in order. shop.changed waits under `shop:<transaction
+      id>` (never waits on another transaction: tenants + settings updated
+      in two transactions could deadlock on one shared row) and the claim
+      folds duplicates (`storefront_events_tidy`).
     - Delivered ONLY by the cron `storefront-deliver` (every minute,
       `maxDuration` 60, nothing new after 40 s): `deliverDueEvents`
       (`deliver-server.ts`) → `storefront_events_claim(limit 50, per site
-      5)` (lease 2 min, key renamed `claimed:<id>` so a change during
-      delivery queues a fresh ping; deletes ended rows > 7 days) → signed
-      POST (`postSigned`: 10 s, `redirect: 'manual'`, every address the
-      name resolves to checked with `isPrivateAddress` at send time) →
-      `storefront_event_done` (retries `nextRetrySeconds`, given up 24 h
-      after the ping was made, or at once when the webhook is gone). The run
-      logic is `deliverClaimed` (`deliver.ts`, tested).
+      5)` (lease 2 min, key renamed `claimed:<id>`) → signed POST
+      (`postSigned` → `postSignedWith`, `safe-post.ts`: node https, 10 s, no
+      redirects, `guardedLookup` checks EVERY address with
+      `isPrivateAddress` WHEN THE CONNECTION IS MADE — DNS rebinding — with
+      a 5 s lookup timeout; Settings' test goes the same way; never post to
+      a webhook with plain fetch) → `storefront_event_done(…, p_tried)`. A
+      site that answers 2xx keeps draining (`storefront_events_claim_site`,
+      20 at a time) once no other site waits for a lane. `attempts` counts
+      POSTs only; retries `nextRetrySeconds`; given up 24 h after the FIRST
+      TRY (`first_tried_at`; a site found down in the run starts the clock,
+      running out of time does not), 7 days after the change whatever
+      happened, at once when the webhook is gone; a claim whose run died is
+      given up past 24 h, else waits again. The run logic is
+      `deliverClaimed` (`deliver.ts`, tested).
     - Signature `X-Sol-Signature: t=<unix s>,v1=<hex HMAC-SHA256 of
       "<t>.<raw body>">` (`signatureHeader` / `verifySignatureHeader`,
       `signing.ts`); envelope `{ id: evt_…, type, created_at, data }`, id
-      the same on every retry. Secret = Vault kind
+      the same on every retry of the same content. Secret = Vault kind
       `storefront_webhook_secret:<site id>` (`storefrontSecretKind`), shown
       ONCE, never in a table, the log or the audit; cleared when the webhook
       or the site is removed. The webhook address = `checkWebhookUrl`
-      (https, public DNS name, no IP / port / localhost / *.vercel.app / Sol)
-      AND the CHECK `storefront_sites_webhook_url` — change both.
+      (https, public DNS name, no IP / port / localhost / Sol — `isSolHost`:
+      the app, the base domain, Sol's own `pawn-*.vercel.app` deployments;
+      another site's *.vercel.app is fine) AND the CHECK
+      `storefront_sites_webhook_url` — change both. Audit rows keep it
+      without its query string (`webhookUrlForAudit`).
     - No assistant lookup (the tables have no policy); the guide is
       `docs/user-guides/websites.md`.
 

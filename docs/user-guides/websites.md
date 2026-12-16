@@ -36,13 +36,13 @@ Each token is listed by its last four characters, when it was made, and when it 
 
 ## Updates to the website
 Sol can tell the website's server right away when a piece sells, changes or comes back, when the store's details change, and when one of the website's orders moves. The website then shows the change within about a minute instead of at its next check.
-1. Paste the address the website's builder gives you in **Webhook address** and press **Save address**. It must be an https:// address with a public name (like hooks.example.com): no IP address, no port, not localhost, and not a .vercel.app address.
+1. Paste the address the website's builder gives you in **Webhook address** and press **Save address**. It must be an https:// address with a public name (like hooks.example.com): no IP address, no port, not localhost, and not one of Sol's own addresses. A website hosted on Vercel (an address ending in .vercel.app) is fine.
 2. The first time, a signing secret shows ONCE: copy it and give it to the website builder, then press **Done**. Sol keeps it only in its vault and can never show it again.
 3. **Send a test** sends one update now and shows what the website answered.
 
 **New signing secret** replaces the secret: the old one stops working at once, so the website builder must get the new one. **Stop sending updates** turns the updates off and forgets the secret. The website keeps working either way.
 
-Updates that cannot be delivered are tried again for 24 hours, then dropped. The website's card shows when the last update was delivered and how many could not be delivered in the last 24 hours.
+Updates that cannot be delivered are tried again for 24 hours from the first try, then dropped. When many pieces change at once (a bulk price change, a large delivery), the website gets them all within minutes: Sol keeps sending while the website answers, and only the newest update of each piece is sent. The website's card shows when the last update was delivered and how many could not be delivered in the last 24 hours.
 
 The website stays correct even without updates: it asks Sol again for what it shows, and a piece is checked again when the shopper pays, so a sold piece is never sold twice.
 

@@ -19,7 +19,13 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { setTenantSecret } from '@/lib/secrets/vault'
 import { postSigned, webhookTarget } from '@/lib/storefront/deliver-server'
-import { checkWebhookUrl, eventEnvelope, newWebhookSecret, storefrontSecretKind } from '@/lib/storefront/signing'
+import {
+  checkWebhookUrl,
+  eventEnvelope,
+  newWebhookSecret,
+  storefrontSecretKind,
+  webhookUrlForAudit,
+} from '@/lib/storefront/signing'
 import { cleanSiteInput, type SiteError, type SiteForm } from '@/lib/storefront/sites'
 import { makeStorefrontToken } from '@/lib/storefront/tokens'
 import { STOREFRONT_LIMITS } from '@/lib/storefront/validation'
@@ -304,6 +310,7 @@ export async function saveWebhookAction(
   const url = checkWebhookUrl(typeof raw === 'string' ? raw : '', {
     appUrl: process.env.NEXT_PUBLIC_APP_URL,
     baseDomain: process.env.NEXT_PUBLIC_BASE_DOMAIN,
+    vercelHosts: [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL],
   })
   if (!url) return { ok: false, error: 'bad_webhook_url' }
   const site = await liveSite(who.tenantId, siteId)
@@ -336,7 +343,12 @@ export async function saveWebhookAction(
     action: 'storefront_webhook_save',
     tableName: 'storefront_sites',
     recordId: site.id,
-    changes: { webhook_url: url, previous: site.webhook_url, new_secret: !!secret },
+    // No query string in the audit (it may carry a key of the site's).
+    changes: {
+      webhook_url: webhookUrlForAudit(url),
+      previous: webhookUrlForAudit(site.webhook_url),
+      new_secret: !!secret,
+    },
   })
   revalidatePath(PATH)
   return { ok: true, secret }
@@ -399,7 +411,7 @@ export async function removeWebhookAction(siteId: string): Promise<{ ok: true } 
     action: 'storefront_webhook_save',
     tableName: 'storefront_sites',
     recordId: site.id,
-    changes: { webhook_url: null, previous: site.webhook_url },
+    changes: { webhook_url: null, previous: webhookUrlForAudit(site.webhook_url) },
   })
   revalidatePath(PATH)
   return { ok: true }
@@ -407,7 +419,9 @@ export async function removeWebhookAction(siteId: string): Promise<{ ok: true } 
 
 /**
  * Sends a signed shop.changed now (harmless: "read the shop again") and says
- * what the site answered. Not an outbox row: nothing is retried.
+ * what the site answered — through postSigned, the cron's own path (the
+ * address checked when the connection is made). Not an outbox row: nothing
+ * is retried.
  */
 export async function testWebhookAction(
   siteId: string,

@@ -5,11 +5,13 @@ import {
   checkWebhookUrl,
   eventEnvelope,
   isPrivateAddress,
+  isSolHost,
   newWebhookSecret,
   nextRetrySeconds,
   signatureHeader,
   storefrontSecretKind,
   verifySignatureHeader,
+  webhookUrlForAudit,
 } from './signing'
 
 const env = { appUrl: 'https://app.soljewelrysuite.com', baseDomain: undefined }
@@ -96,10 +98,20 @@ describe('checkWebhookUrl', () => {
       'https://api.tocoloro.com/h#x',
       'https://app.soljewelrysuite.com/api/x',
       'https://pawn-three.vercel.app/api/x',
+      'https://pawn.vercel.app/api/x',
+      'https://pawn-git-main-rms.vercel.app/api/x',
+      'https://pawn-a1b2c3d4e-rms.vercel.app/api/x',
       `https://api.tocoloro.com/${'x'.repeat(500)}`,
       'not a url',
       '',
     ]) expect(checkWebhookUrl(u, env), u).toBeNull()
+  })
+  it("takes another site's *.vercel.app address, never Sol's own deployment", () => {
+    expect(checkWebhookUrl('https://tocoloro.vercel.app/api/sol', env)).toBe('https://tocoloro.vercel.app/api/sol')
+    expect(checkWebhookUrl('https://tocoloro-git-main-acme.vercel.app/h', env)).toBe('https://tocoloro-git-main-acme.vercel.app/h')
+    expect(checkWebhookUrl('https://pawnshop-site.vercel.app/h', env)).toBe('https://pawnshop-site.vercel.app/h')
+    expect(checkWebhookUrl('https://custom-x.vercel.app/h', { ...env, vercelHosts: ['custom-x.vercel.app', undefined] })).toBeNull()
+    expect(isSolHost('hooks.sol.example', { baseDomain: 'sol.example' })).toBe(true)
   })
   it('matches the database CHECK (patches/0254) on what it accepts', () => {
     const dbRule = /^https:\/\/([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(\/[^\s#]*)?$/
@@ -118,10 +130,30 @@ describe('isPrivateAddress', () => {
       '::ffff:10.0.0.1', '64:ff9b::a00:1', 'nonsense',
     ]) expect(isPrivateAddress(ip), ip).toBe(true)
   })
+  it('judges an IPv6 that carries an IPv4 as that IPv4, and refuses the tunnels', () => {
+    for (const ip of [
+      '::127.0.0.1', '::a9fe:a9fe', '::169.254.169.254', '0:0:0:0:0:ffff:7f00:1', '::ffff:a9fe:a9fe',
+      '::ffff:0:10.0.0.1', '0:0:0:0:0:0:0:1', '2002:7f00:1::', '2002:808:808::1', '2001:0:4136:e378:8000:63bf:3fff:fdd2',
+      '2001:db8::1', '64:ff9b:1::1', 'fec0::1', '100::1', 'fe80::1%eth0', '198.51.100.7', '203.0.113.9', '192.0.2.1',
+      '192.88.99.1',
+    ]) expect(isPrivateAddress(ip), ip).toBe(true)
+  })
   it('lets public addresses through', () => {
-    for (const ip of ['8.8.8.8', '172.32.0.1', '100.128.0.1', '76.76.21.21', '2606:4700::1111', '::ffff:8.8.8.8']) {
+    for (const ip of [
+      '8.8.8.8', '172.32.0.1', '100.128.0.1', '76.76.21.21', '2606:4700::1111', '::ffff:8.8.8.8', '::8.8.8.8',
+      '2001:4860:4860::8888', '2a00:1450:4001::200e',
+    ]) {
       expect(isPrivateAddress(ip), ip).toBe(false)
     }
+  })
+})
+
+describe('webhookUrlForAudit', () => {
+  it('keeps the address without its query string', () => {
+    expect(webhookUrlForAudit('https://api.tocoloro.com/hooks/sol?key=secret&x=1')).toBe('https://api.tocoloro.com/hooks/sol')
+    expect(webhookUrlForAudit('https://api.tocoloro.com/')).toBe('https://api.tocoloro.com/')
+    expect(webhookUrlForAudit(null)).toBeNull()
+    expect(webhookUrlForAudit('junk')).toBeNull()
   })
 })
 
