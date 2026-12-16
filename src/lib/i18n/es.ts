@@ -10004,16 +10004,9 @@ export const es: Dictionary = {
         current: 'Actual',
         save: 'Guardar estilo',
         saved: 'Estilo guardado. El sitio web lo recibe con su próximo aviso.',
-        styles: {
-          luxe: { name: 'Luxe', description: 'Oscuro, letra elegante, detalles dorados y fotos grandes. Para joyería fina y novias.' },
-          modern: { name: 'Modern', description: 'Blanco y sencillo, con fotos grandes. Para oro, plata y diamantes del día a día.' },
-          deals: { name: 'Deals', description: 'Llamativo y con el precio primero. Para casas de empeño y mercancía variada.' },
-        },
-        colors: {
-          noir: 'Negro', ivory: 'Marfil', emerald: 'Esmeralda',
-          white: 'Blanco', sand: 'Arena', mist: 'Bruma',
-          classic: 'Clásico', royal: 'Real', green: 'Verde',
-        },
+        demo: 'Ver demostración',
+        retired: 'Este estilo ya no se ofrece. El sitio puede quedarse con él; si lo cambia, no puede volver a él.',
+        noStyles: 'No hay estilos disponibles en este momento.',
       },
       errors: {
         name_required: 'Póngale un nombre al sitio web.',
@@ -10026,6 +10019,7 @@ export const es: Dictionary = {
         bad_webhook_url: 'Escriba una dirección https:// del servidor de quien hace el sitio (sin puerto).',
         no_webhook: 'Este sitio todavía no tiene dirección de webhook.',
         bad_style: 'Elija uno de los estilos y uno de sus colores.',
+        style_unavailable: 'Ese estilo o color ya no se ofrece. Vuelva a cargar la página y elija otro.',
         not_found: 'Ese sitio web o token ya no existe. Vuelva a cargar la página.',
         not_allowed: 'Solo el dueño puede cambiar los sitios web.',
         generic: 'Algo salió mal. Intente de nuevo.',

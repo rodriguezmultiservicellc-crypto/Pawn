@@ -12,10 +12,12 @@ import type { SiteForm } from '@/lib/storefront/sites'
 import {
   colorsOf,
   DEFAULT_SITE_STYLE,
-  SITE_STYLES,
+  firstOfferedStyle,
   STYLES_DEMO_URL,
+  styleDescription,
+  styleName,
   type SiteStyle,
-  type SiteStyleKey,
+  type StyleOption,
 } from '@/lib/storefront/styles'
 import {
   createTokenAction,
@@ -48,8 +50,11 @@ export default function WebsitesContent({
   solCustomDomain,
   apiBase,
   tokensPerSite,
+  styles,
 }: {
   sites: SettingsSite[]
+  /** loadStyleOptions: the catalog's styles with Sol's prices. */
+  styles: StyleOption[]
   /** tenants.custom_domain, normalized — warned about when a site uses it. */
   solCustomDomain: string | null
   apiBase: string
@@ -75,11 +80,11 @@ export default function WebsitesContent({
       {sites.length === 0 && !adding ? <p className="text-sm text-muted">{w.none}</p> : null}
 
       {sites.map((s) => (
-        <SiteCard key={s.id} site={s} solCustomDomain={solCustomDomain} tokensPerSite={tokensPerSite} />
+        <SiteCard key={s.id} site={s} solCustomDomain={solCustomDomain} tokensPerSite={tokensPerSite} styles={styles} />
       ))}
 
       {adding ? (
-        <SiteEditor initial={EMPTY} siteId={null} onDone={() => setAdding(false)} />
+        <SiteEditor initial={EMPTY} siteId={null} styles={styles} onDone={() => setAdding(false)} />
       ) : (
         <button type="button" className={goldBtn} onClick={() => setAdding(true)}>
           <Plus size={16} /> {w.add}
@@ -94,14 +99,24 @@ function useErrorText() {
   return (e: WebsiteError) => t.storeSettings.websites.errors[e]
 }
 
-function SiteEditor({ initial, siteId, onDone }: { initial: SiteForm; siteId: string | null; onDone: () => void }) {
+function SiteEditor({
+  initial,
+  siteId,
+  styles,
+  onDone,
+}: {
+  initial: SiteForm
+  siteId: string | null
+  styles: StyleOption[]
+  onDone: () => void
+}) {
   const { t } = useI18n()
   const w = t.storeSettings.websites
   const errorText = useErrorText()
   const router = useRouter()
   const [v, setV] = useState(initial)
   // Chosen here only when ADDING; a saved website changes its style on its card.
-  const [style, setStyle] = useState<SiteStyle>(DEFAULT_SITE_STYLE)
+  const [style, setStyle] = useState<SiteStyle>(() => firstOfferedStyle(styles) ?? DEFAULT_SITE_STYLE)
   const [err, setErr] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const set = (k: keyof SiteForm, val: string) => setV((p) => ({ ...p, [k]: val }))
@@ -148,7 +163,7 @@ function SiteEditor({ initial, siteId, onDone }: { initial: SiteForm; siteId: st
             <PaintBrush size={16} /> {w.style.title}
           </h3>
           <StyleHelp />
-          <StylePicker value={style} current={null} onChange={setStyle} disabled={pending} />
+          <StylePicker options={styles} value={style} current={null} onChange={setStyle} disabled={pending} />
         </div>
       ) : null}
       {err ? <p className="text-sm text-danger">{err}</p> : null}
@@ -168,10 +183,12 @@ function SiteCard({
   site,
   solCustomDomain,
   tokensPerSite,
+  styles,
 }: {
   site: SettingsSite
   solCustomDomain: string | null
   tokensPerSite: number
+  styles: StyleOption[]
 }) {
   const { t } = useI18n()
   const w = t.storeSettings.websites
@@ -190,6 +207,7 @@ function SiteCard({
     return (
       <SiteEditor
         siteId={site.id}
+        styles={styles}
         initial={{
           name: site.name,
           hosts: site.hosts.join('\n'),
@@ -337,7 +355,7 @@ function SiteCard({
         {err ? <p className="text-sm text-danger">{err}</p> : null}
       </div>
 
-      <StyleSection site={site} />
+      <StyleSection site={site} styles={styles} />
 
       <WebhookSection site={site} />
     </section>
@@ -364,81 +382,112 @@ function StyleHelp() {
 }
 
 /**
- * The three styles as cards (name + one line), then the chosen style's colors
- * as two-color swatches. `current` = what the website has now (marked).
- * Buttons only — no <form> (rule 44).
+ * The catalog's styles as cards (preview, name, one line, demo link, swatches),
+ * then the chosen style's colors as two-color swatches. Only styles that may be
+ * chosen now are listed, plus the website's own (`current`, marked) even when
+ * the catalog removed it — a removed style or color can be kept, never picked
+ * again. Buttons only — no <form> (rule 44).
  */
 function StylePicker({
+  options,
   value,
   current,
   onChange,
   disabled,
 }: {
+  options: StyleOption[]
   value: SiteStyle
   current: SiteStyle | null
   onChange: (v: SiteStyle) => void
   disabled: boolean
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const st = t.storeSettings.websites.style
-  const pickStyle = (key: SiteStyleKey) => {
-    if (key === value.style) return
-    const color = current && current.style === key ? current.color : colorsOf(key)[0].key
-    onChange({ style: key, color } as SiteStyle)
+  const shown = options.filter((o) => o.offered || o.slug === current?.style)
+  const pickStyle = (o: StyleOption) => {
+    if (o.slug === value.style) return
+    const live = o.colors.filter((c) => !c.removed)
+    const color = current && current.style === o.slug ? current.color : (live[0] ?? o.colors[0])?.slug
+    if (color) onChange({ style: o.slug, color })
   }
+  if (shown.length === 0) return <p className="text-xs text-muted">{st.noStyles}</p>
   return (
     <div className="space-y-3">
       <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={st.styleLabel}>
-        {SITE_STYLES.map((s) => {
-          const on = s.key === value.style
+        {shown.map((o) => {
+          const on = o.slug === value.style
           return (
-            <button
-              key={s.key}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              disabled={disabled}
-              onClick={() => pickStyle(s.key)}
-              className={`flex flex-col rounded-xl border p-3 text-left transition-all hover:-translate-y-1 hover:shadow-lg disabled:opacity-50 ${
+            <div
+              key={o.slug}
+              className={`flex flex-col overflow-hidden rounded-xl border transition-all hover:-translate-y-1 hover:shadow-lg ${
                 on ? 'border-blue ring-2 ring-blue' : 'border-border'
               }`}
             >
-              <span className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-foreground">{st.styles[s.key].name}</span>
-                {current?.style === s.key ? (
-                  <span className="rounded-full bg-background px-2 py-0.5 text-xs text-muted">{st.current}</span>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={disabled}
+                onClick={() => pickStyle(o)}
+                className="flex flex-1 flex-col text-left disabled:opacity-50"
+              >
+                {o.previewImageUrl ? (
+                  // The catalog's own https preview (Tocoloro's site) — not an uploaded file.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={o.previewImageUrl} alt="" loading="lazy" className="aspect-[4/3] w-full bg-background object-cover" />
                 ) : null}
-              </span>
-              <span className="mt-1 block text-xs text-muted">{st.styles[s.key].description}</span>
-              <span className="mt-2 flex gap-1" aria-hidden>
-                {s.colors.map((c) => (
-                  <Swatch key={c.key} swatch={c.swatch} size="sm" />
-                ))}
-              </span>
-            </button>
+                <span className="flex flex-col p-3">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-foreground">{styleName(o, lang)}</span>
+                    {current?.style === o.slug ? (
+                      <span className="rounded-full bg-background px-2 py-0.5 text-xs text-muted">{st.current}</span>
+                    ) : null}
+                  </span>
+                  {styleDescription(o, lang) ? (
+                    <span className="mt-1 block text-xs text-muted">{styleDescription(o, lang)}</span>
+                  ) : null}
+                  {o.removed ? <span className="mt-1 block text-xs text-warning">{st.retired}</span> : null}
+                  <span className="mt-2 flex gap-1" aria-hidden>
+                    {o.colors.map((c) => (
+                      <Swatch key={c.slug} swatch={c.swatch} size="sm" />
+                    ))}
+                  </span>
+                </span>
+              </button>
+              {o.demoUrl ? (
+                <a
+                  href={o.demoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-3 pb-3 text-xs font-semibold text-blue hover:text-blue-2"
+                >
+                  {st.demo} <ArrowSquareOut size={12} />
+                </a>
+              ) : null}
+            </div>
           )
         })}
       </div>
       <div className="space-y-1">
         <span className="text-xs font-semibold text-foreground">{st.colorLabel}</span>
         <div className="flex flex-wrap gap-3" role="radiogroup" aria-label={st.colorLabel}>
-          {colorsOf(value.style).map((c) => {
-            const on = c.key === value.color
-            const isCurrent = current?.style === value.style && current.color === c.key
+          {colorsOf(options, value.style).map((c) => {
+            const on = c.slug === value.color
+            const isCurrent = current?.style === value.style && current.color === c.slug
             return (
               <button
-                key={c.key}
+                key={c.slug}
                 type="button"
                 role="radio"
                 aria-checked={on}
-                disabled={disabled}
-                onClick={() => onChange({ style: value.style, color: c.key } as SiteStyle)}
+                disabled={disabled || (c.removed && !isCurrent)}
+                onClick={() => onChange({ style: value.style, color: c.slug })}
                 className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold text-foreground hover:bg-background disabled:opacity-50 ${
                   on ? 'border-blue ring-2 ring-blue' : 'border-border'
                 }`}
               >
                 <Swatch swatch={c.swatch} size="md" />
-                {st.colors[c.key as keyof typeof st.colors]}
+                {styleName(c, lang)}
                 {isCurrent ? <Check size={14} className="text-success" aria-label={st.current} /> : null}
               </button>
             )
@@ -460,7 +509,7 @@ function Swatch({ swatch, size }: { swatch: readonly [string, string]; size: 'sm
 }
 
 /** A saved website's style: pick, then Save (shop.changed tells the website). */
-function StyleSection({ site }: { site: SettingsSite }) {
+function StyleSection({ site, styles }: { site: SettingsSite; styles: StyleOption[] }) {
   const { t } = useI18n()
   const st = t.storeSettings.websites.style
   const errorText = useErrorText()
@@ -492,6 +541,7 @@ function StyleSection({ site }: { site: SettingsSite }) {
       </h3>
       <StyleHelp />
       <StylePicker
+        options={styles}
         value={value}
         current={site.style}
         onChange={(v) => {

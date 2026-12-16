@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { colorsOf, STYLE_PAIRS, type SiteStyleKey } from './styles'
 import {
   catalogDiff,
   catalogForDatabase,
@@ -149,18 +148,20 @@ describe('parseStyleCatalog', () => {
 })
 
 describe("Tocoloro's published catalog (fixture, 2026-12-15)", () => {
-  it('parses, and holds exactly the 9 pairs + swatches of styles.ts', () => {
+  it('parses, and holds exactly the 9 pairs + swatches seeded by patches/0257 (change both)', () => {
     const r = parseStyleCatalogText(readFileSync(resolve(__dirname, 'style-catalog.fixture.json'), 'utf8'))
     if (!r.ok) throw new Error(`refused: ${r.error} ${r.at ?? ''}`)
     expect(r.catalog.version).toBe('b64a21e1fdff')
     expect(r.catalog.styles.every((s) => !s.premium && s.previewImageUrl && s.demoUrl && s.descriptionEs)).toBe(true)
-    const pairs = r.catalog.styles.flatMap((s) => s.colors.map((c) => [s.slug, c.slug] as const))
-    expect(pairs).toEqual(STYLE_PAIRS)
-    for (const s of r.catalog.styles) {
-      for (const c of s.colors) {
-        expect([s.slug, c.slug, c.swatch]).toEqual([s.slug, c.slug, [...colorsOf(s.slug as SiteStyleKey).find((x) => x.key === c.slug)!.swatch]])
-      }
-    }
+    const sql = readFileSync(resolve(__dirname, '../../../patches/0257-website-addon-catalog.sql'), 'utf8')
+    const seed = sql.slice(sql.indexOf('INSERT INTO public.storefront_style_colors'))
+    const seeded = [
+      ...seed.slice(0, seed.indexOf(';')).matchAll(/\('([a-z]+)', '([a-z]+)', '[^']+', '[^']+', ARRAY\['(#[0-9a-f]{6})', '(#[0-9a-f]{6})'\]/g),
+    ].map((m) => `${m[1]}:${m[2]}:${m[3]}:${m[4]}`)
+    expect(seeded).toHaveLength(9)
+    expect(r.catalog.styles.flatMap((s) => s.colors.map((c) => `${s.slug}:${c.slug}:${c.swatch[0]}:${c.swatch[1]}`))).toEqual(
+      seeded,
+    )
   })
 })
 

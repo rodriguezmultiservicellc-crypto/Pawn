@@ -10008,16 +10008,9 @@ export const en = {
         current: 'Current',
         save: 'Save style',
         saved: 'Style saved. The website gets it with its next update.',
-        styles: {
-          luxe: { name: 'Luxe', description: 'Dark, elegant type, gold accents and large photos. For fine jewelry and bridal.' },
-          modern: { name: 'Modern', description: 'White and minimal, with big photos. For everyday gold, silver and diamonds.' },
-          deals: { name: 'Deals', description: 'Bold and price-first. For pawn shops and mixed goods.' },
-        },
-        colors: {
-          noir: 'Noir', ivory: 'Ivory', emerald: 'Emerald',
-          white: 'White', sand: 'Sand', mist: 'Mist',
-          classic: 'Classic', royal: 'Royal', green: 'Green',
-        },
+        demo: 'See the demo',
+        retired: 'This style is no longer offered. The website may keep it; once changed, it cannot go back to it.',
+        noStyles: 'No styles are available right now.',
       },
       errors: {
         name_required: 'Give the website a name.',
@@ -10030,6 +10023,7 @@ export const en = {
         bad_webhook_url: "Enter an https:// address of the website builder's server (no port).",
         no_webhook: 'This website has no webhook address yet.',
         bad_style: 'Pick one of the styles and one of its colors.',
+        style_unavailable: 'That style or color is no longer offered. Reload the page and pick another.',
         not_found: 'That website or token is gone. Reload the page.',
         not_allowed: 'Only the owner can change websites.',
         generic: 'Something went wrong. Try again.',

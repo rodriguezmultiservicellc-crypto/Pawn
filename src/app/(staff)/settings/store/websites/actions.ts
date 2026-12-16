@@ -27,7 +27,8 @@ import {
   webhookUrlForAudit,
 } from '@/lib/storefront/signing'
 import { cleanSiteInput, type SiteError, type SiteForm } from '@/lib/storefront/sites'
-import { cleanSiteStyle, DEFAULT_SITE_STYLE, type SiteStyle } from '@/lib/storefront/styles'
+import { cleanSiteStyle, firstOfferedStyle, isStylePair, type SiteStyle } from '@/lib/storefront/styles'
+import { loadStyleOptions } from '@/lib/storefront/styles-server'
 import { makeStorefrontToken } from '@/lib/storefront/tokens'
 import { STOREFRONT_LIMITS } from '@/lib/storefront/validation'
 
@@ -44,6 +45,7 @@ export type WebsiteError =
   | 'bad_webhook_url'
   | 'no_webhook'
   | 'bad_style'
+  | 'style_unavailable'
 type Fail = { ok: false; error: WebsiteError }
 
 async function ownerWithRetail(): Promise<{ tenantId: string; userId: string } | null> {
@@ -72,10 +74,16 @@ function formOf(raw: unknown): SiteForm {
   }
 }
 
+/** The trigger of 0257 refused the pair: it is not (or no longer) a live pair of the catalog. */
+function isStyleUnknown(e: { message?: string } | null | undefined): boolean {
+  return !!e?.message?.includes('storefront_style_unknown')
+}
+
 /**
- * Add or edit a website. `style` is taken only when ADDING (null = Luxe ·
- * Noir, the columns' default); an existing site's style changes through
- * saveSiteStyleAction.
+ * Add or edit a website. `style` is taken only when ADDING (null = the first
+ * style offered, Luxe · Noir while the catalog has it); an existing site's
+ * style changes through saveSiteStyleAction. The pair must be one the shop may
+ * choose now (isStylePair over loadStyleOptions); the database checks it again.
  */
 export async function saveSiteAction(
   form: SiteForm,
@@ -90,8 +98,14 @@ export async function saveSiteAction(
     baseDomain: process.env.NEXT_PUBLIC_BASE_DOMAIN,
   })
   if (!clean.ok) return clean
-  const pickedStyle = style === null || siteId ? DEFAULT_SITE_STYLE : cleanSiteStyle(style)
-  if (!pickedStyle) return { ok: false, error: 'bad_style' }
+  let pickedStyle: SiteStyle | null = null
+  if (!siteId) {
+    const options = await loadStyleOptions(who.tenantId)
+    const asked = style === null ? firstOfferedStyle(options) : cleanSiteStyle(style)
+    if (!asked) return { ok: false, error: style === null ? 'style_unavailable' : 'bad_style' }
+    if (!isStylePair(options, asked.style, asked.color)) return { ok: false, error: 'style_unavailable' }
+    pickedStyle = asked
+  }
   const row = {
     name: clean.value.name,
     hosts: clean.value.hosts,
@@ -136,6 +150,7 @@ export async function saveSiteAction(
     return { ok: false, error: 'generic' }
   }
   if ((count ?? 0) >= STOREFRONT_LIMITS.sitesPerShop) return { ok: false, error: 'too_many_sites' }
+  if (!pickedStyle) return { ok: false, error: 'bad_style' }
   const styleCols = { style: pickedStyle.style, style_variation: pickedStyle.color }
   const { data, error } = await admin
     .from('storefront_sites')
@@ -143,6 +158,7 @@ export async function saveSiteAction(
     .select('id')
     .single()
   if (error || !data) {
+    if (isStyleUnknown(error)) return { ok: false, error: 'style_unavailable' }
     console.error('[settings.websites] add', error?.message)
     return { ok: false, error: 'generic' }
   }
@@ -159,9 +175,11 @@ export async function saveSiteAction(
 }
 
 /**
- * The website's style and color (patches/0256): one of the 9 pairs (isStylePair — the
- * database's CHECK refuses anything else too). A change sends shop.changed to
- * that site (trigger); saving the same pair writes nothing.
+ * The website's style and color (patches/0256, 0257): a pair the shop may
+ * choose now (isStylePair over loadStyleOptions — the database's trigger
+ * refuses anything else too, `storefront_style_unknown`). A change sends
+ * shop.changed to that site (trigger); saving the same pair writes nothing —
+ * so a site on a style the catalog removed keeps it until it leaves it.
  */
 export async function saveSiteStyleAction(
   siteId: string,
@@ -186,6 +204,9 @@ export async function saveSiteStyleAction(
   }
   if (!site) return { ok: false, error: 'not_found' }
   if (site.style === picked.style && site.style_variation === picked.color) return { ok: true, changed: false }
+  if (!isStylePair(await loadStyleOptions(who.tenantId), picked.style, picked.color)) {
+    return { ok: false, error: 'style_unavailable' }
+  }
   const { data, error } = await admin
     .from('storefront_sites')
     .update({ style: picked.style, style_variation: picked.color })
@@ -195,6 +216,7 @@ export async function saveSiteStyleAction(
     .select('id')
     .maybeSingle()
   if (error) {
+    if (isStyleUnknown(error)) return { ok: false, error: 'style_unavailable' }
     console.error('[settings.websites] style save', error.message)
     return { ok: false, error: 'generic' }
   }

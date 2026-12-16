@@ -19,21 +19,21 @@ The website's server talks to Sol with a token, like a password. Whoever runs th
 3. **Web addresses**: the website's addresses, one per line, for example the address with and without www. Up to 5.
 4. **Order page address**: the website's page for one order, starting with https:// on one of those addresses, with {token} where the order goes. Order emails and texts for orders made on the website link there.
 5. **Product page address (optional)**: the website's page for one piece, with {sku} where the SKU goes. When it is set, the Google product feed and the store's catalog pages on Sol point to the website.
-6. Under **Style**, pick how the website looks (see below). A new website starts as Luxe · Noir.
+6. Under **Style**, pick how the website looks (see below). A new website starts on the first style of the list (Luxe · Noir today).
 7. Press **Save website**.
 
 To change it later press **Edit** on its card. A store can connect up to 5 websites.
 
 ## Choose the website's style
 The website's look is chosen in Sol: a style and one of its colors. The website switches within about a minute of saving (when updates are set up; otherwise at its next check).
-1. On the website's card, under **Style**, pick one of the three styles. The one the website has now is marked **Current**.
-   - **Luxe**: dark, elegant type, gold accents and large photos. Colors **Noir** (black and gold), **Ivory** (cream and gold), **Emerald** (deep green and gold).
-   - **Modern**: white and minimal, with big photos. Colors **White**, **Sand**, **Mist**.
-   - **Deals**: bold and price-first, for pawn shops and mixed goods. Colors **Classic**, **Royal**, **Green**.
+1. On the website's card, under **Style**, pick one of the styles. Each card shows a picture of the style, a line about it and its colors; **See the demo** opens that style's live demo. The one the website has now is marked **Current**.
+   - The list comes from the website builder and can grow: a new style shows up here on its own, no Sol update needed. Today there are Luxe (dark, elegant, gold accents), Modern (white and minimal) and Deals (bold and price-first, for pawn shops).
 2. Under **Colors**, pick one. Each color shows as a two-color dot: the background and the accent.
 3. Press **Save style**.
 
 **See the styles** opens the live demos of every style in a new tab. Every change of style is recorded with who made it and when.
+
+When the builder stops offering a style, a website already on it keeps it and keeps working; the card says so. Once the website is changed to another style it cannot go back to the old one.
 
 ## Give the website its token
 1. On the website's card, under **API tokens**, press **Make a token**.
