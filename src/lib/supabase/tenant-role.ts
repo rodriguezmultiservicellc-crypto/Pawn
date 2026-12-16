@@ -69,20 +69,38 @@ async function chainAdminRole(
 }
 
 /**
- * The shop to open when the browser has no active-shop cookie and the
- * profile no home shop: the person's first active membership (Eddy,
- * 2026-12-04 — a clerk added on Team, username-only or not, landed on
- * /no-tenant on their first sign-in). getCtx() and the proxy both use it.
+ * The shop a request works in: the active-store cookie, else the person's
+ * home shop (profiles.tenant_id), else the first shop they belong to — but
+ * ONLY a shop that is active and not deleted (patches/0200). Before this a
+ * stale cookie or a home shop that was deleted since was used as is: the
+ * switcher (which hides deleted shops) showed one store while every page
+ * worked in the deleted one (2026-12-16, a Shopify connection landed on the
+ * deleted TEST HQ). ONE resolver for getCtx() and the proxy.
  */
-export async function firstMembershipTenant(
+export async function resolveActiveTenantId(
   supabase: SupabaseClient<Database>,
   userId: string,
+  candidates: Array<string | null | undefined>,
 ): Promise<string | null> {
+  const ids = [...new Set(candidates.filter((c): c is string => !!c))]
+  if (ids.length > 0) {
+    const { data } = await supabase
+      .from('tenants')
+      .select('id')
+      .in('id', ids)
+      .eq('is_active', true)
+      .is('deleted_at', null)
+    const live = new Set((data ?? []).map((t) => t.id))
+    const hit = ids.find((id) => live.has(id))
+    if (hit) return hit
+  }
   const { data } = await supabase
     .from('user_tenants')
-    .select('tenant_id')
+    .select('tenant_id, tenants!inner(id)')
     .eq('user_id', userId)
     .eq('is_active', true)
+    .eq('tenants.is_active', true)
+    .is('tenants.deleted_at', null)
     .order('created_at', { ascending: true })
     .limit(1)
     .maybeSingle()

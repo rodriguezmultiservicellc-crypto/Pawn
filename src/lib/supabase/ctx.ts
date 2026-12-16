@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import { createClient } from './server'
-import { firstMembershipTenant, resolveTenantAccess } from './tenant-role'
+import { resolveActiveTenantId, resolveTenantAccess } from './tenant-role'
 import { permissionsFor } from '@/lib/permissions/server'
 import { QUICK_INTAKE_KEYS, type PermissionKey } from '@/lib/permissions/catalog'
 import type { GlobalRole, TenantRole } from '@/types/database-aliases'
@@ -58,7 +58,7 @@ export async function getCtx(): Promise<UserCtx | null> {
   const globalRole = (profile?.role as GlobalRole) ?? null
   // Neither: the first shop they belong to (tenant-role.ts).
   const tenantId =
-    cookieTenantId ?? (profile?.tenant_id as string | null) ?? (await firstMembershipTenant(supabase, user.id))
+    await resolveActiveTenantId(supabase, user.id, [cookieTenantId, profile?.tenant_id as string | null])
 
   // Own membership, else chain_admin at the shop's HQ (resolveTenantAccess).
   const { role: tenantRole, quickIntakeOnly } = tenantId

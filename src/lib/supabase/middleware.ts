@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import type { Database } from '@/types/database'
 import type { GlobalRole, TenantRole } from '@/types/database-aliases'
-import { firstMembershipTenant, resolveTenantAccess } from './tenant-role'
+import { resolveActiveTenantId, resolveTenantAccess } from './tenant-role'
 
 export const ACTIVE_TENANT_COOKIE = 'pawn-active-tenant'
 
@@ -75,7 +75,7 @@ export async function updateSession(request: NextRequest): Promise<{
   // Resolve active tenant: cookie wins; fall back to profile.tenant_id.
   // Neither: the first shop they belong to.
   const activeTenantId =
-    cookieTenantId ?? (profile?.tenant_id as string | null) ?? (await firstMembershipTenant(supabase, user.id))
+    await resolveActiveTenantId(supabase, user.id, [cookieTenantId, profile?.tenant_id as string | null])
 
   // Own membership, else chain_admin at the shop's HQ (resolveTenantAccess).
   const { role: tenantRole, quickIntakeOnly } = activeTenantId
