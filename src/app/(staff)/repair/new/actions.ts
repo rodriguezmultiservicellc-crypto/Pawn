@@ -13,6 +13,7 @@ import { confirmIntakePhotos } from '@/lib/uploads/intake-photos-server'
 import { logAudit } from '@/lib/audit'
 import { applyRepairQuote, approveRepairQuote } from '@/lib/repair/quote'
 import { collectRepairDeposit } from '@/lib/repair/deposit'
+import { cardIdGate } from '@/lib/pos/card-id-server'
 import { depositMethodOf, readIntakeDeposit } from '@/lib/repair/deposit-methods'
 import { r4 } from '@/lib/repair/billing'
 import { envelopeNumberSchema } from '@/lib/validations/envelope'
@@ -190,6 +191,13 @@ export async function createRepairTicketAction(
   const alertGate = await customerAlertGate({ tenantId, customerId: v.customer_id, kind: 'repair', userId })
   if (!alertGate.ok) return { error: alertGate.error }
 
+  // ID for card payments (patches/0284): a card deposit is checked BEFORE the
+  // ticket is written, so the form can say so (booking checks it again).
+  if (intakeDeposit.kind === 'deposit' && depositMethod === 'card') {
+    const idGate = await cardIdGate({ tenantId, userId, kind: 'repair', customerId: v.customer_id, cardAmount: intakeDeposit.amount })
+    if (!idGate.ok) return { error: idGate.error }
+  }
+
   // 1. Insert the ticket. Trigger assigns ticket_number.
   const { data: ticket, error: tErr } = await supabase
     .from('repair_tickets')
@@ -334,6 +342,7 @@ export async function createRepairTicketAction(
       amount: intakeDeposit.amount,
       method: depositMethod,
       notes: null,
+      customerId: v.customer_id,
     })
     if ('error' in taken) {
       console.error('[repair.create] deposit not recorded', taken.error)

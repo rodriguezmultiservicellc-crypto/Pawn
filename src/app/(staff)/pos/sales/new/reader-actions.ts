@@ -38,7 +38,9 @@ import {
   tenantStripeReady,
   tenantStripeTestMode,
 } from '@/lib/stripe/terminal'
-import { applyStoreCredit, checkStoreCredit, counterContext, createRetailSale, parseRetail, readStoreCredit } from './sale-core'
+import { applyStoreCredit, checkStoreCredit, counterContext, createRetailSale, parseRetail, readCardAmount, readStoreCredit } from './sale-core'
+import { cardIdGate, recordCardIdCheck } from '@/lib/pos/card-id-server'
+import { cardPartOf } from '@/lib/pos/card-id'
 
 export type StartReaderResult =
   | { ok: true; paymentId: string; saleId: string; saleNumber: string | null; total: number }
@@ -74,6 +76,14 @@ export async function startReaderChargeAction(formData: FormData): Promise<Start
   if (!reader) return { ok: false, error: 'readerNotPaired' }
   if (!(await tenantStripeReady(c.tenantId))) return { ok: false, error: 'tenantStripeNotConnected' }
 
+  // ID for card payments (patches/0284): the amount the popup showed, before
+  // anything is written; checked again below with the real amount.
+  const shown = readCardAmount(formData)
+  if (shown != null) {
+    const pre = await cardIdGate({ tenantId: c.tenantId, userId: c.userId, kind: 'sale', customerId: parsed.v.customer_id, cardAmount: shown })
+    if (!pre.ok) return { ok: false, error: pre.error }
+  }
+
   const created = await createRetailSale(c, parsed.v)
   if (!created.ok) return { ok: false, error: created.error }
   const sale = created.sale
@@ -97,10 +107,23 @@ export async function startReaderChargeAction(formData: FormData): Promise<Start
 
   // The other tenders, booked in one transaction; the reader charges what
   // they leave, exactly.
-  if (split) {
-    const planned = planTenders(split, chargeAmount)
-    if (!planned.ok) return { ok: false, error: planned.error, saleId: sale.saleId }
-    if (planned.plan.remaining <= 0) return { ok: false, error: 'readerNothingToCharge', saleId: sale.saleId }
+  // The real card amount (the reader's share + any card machine part of the
+  // split) is checked BEFORE any tender is booked — the check that counts.
+  // Refused = nothing charged or recorded; the sale stays open on its page.
+  const planned = split ? planTenders(split, chargeAmount) : null
+  if (planned && !planned.ok) return { ok: false, error: planned.error, saleId: sale.saleId }
+  const readerShare = planned?.ok ? planned.plan.remaining : chargeAmount
+  if (readerShare <= 0) return { ok: false, error: 'readerNothingToCharge', saleId: sale.saleId }
+  const idGate = await cardIdGate({
+    tenantId: c.tenantId,
+    userId: c.userId,
+    kind: 'sale',
+    customerId: parsed.v.customer_id,
+    cardAmount: readerShare + (planned?.ok ? cardPartOf(planned.plan.lines) : 0),
+  })
+  if (!idGate.ok) return { ok: false, error: idGate.error, saleId: sale.saleId }
+
+  if (planned?.ok) {
     const booked = await saleAddTenders({ tenantId: c.tenantId, userId: c.userId, saleId: sale.saleId, lines: planned.plan.lines })
     if (!booked.ok) return { ok: false, error: posErrorKey(booked.error), saleId: sale.saleId }
     await logAudit({
@@ -156,6 +179,7 @@ export async function startReaderChargeAction(formData: FormData): Promise<Start
     recordId: sale.saleId,
     changes: { amount: chargeAmount, payment_method: 'card', card_entry: 'reader', card_present_status: 'pending', payment_intent: piId },
   })
+  await recordCardIdCheck({ tenantId: c.tenantId, userId: c.userId, pass: idGate.pass, recordId: sale.saleId, paymentRef: `sale_payment:${paid.data.paymentId}` })
 
   try {
     await processPaymentIntentOnReader({

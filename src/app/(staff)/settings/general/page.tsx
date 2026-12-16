@@ -6,6 +6,7 @@ import { loadAgingConfig } from '@/lib/collections/load'
 import GeneralSettingsContent from './content'
 import { chainSisterStores } from '@/lib/customers/sister-store-server'
 import { shopRequiresVoidReason } from '@/lib/voids/reason-server'
+import { loadCardIdLimits } from '@/lib/pos/card-id-server'
 
 const SETTINGS_ROLES = new Set(['owner', 'chain_admin'])
 
@@ -61,10 +62,11 @@ export default async function GeneralSettingsPage() {
   // Inventory pricing default (patches/0067) lives on settings, not tenants.
   // Owner / chain_admin checked above (SETTINGS_ROLES). Rule 51.
   const sister = await chainSisterStores(ctx.tenantId)
-  const [targetMarginPct, aging, voidReasonRequired] = await Promise.all([
+  const [targetMarginPct, aging, voidReasonRequired, cardId] = await Promise.all([
     loadInventoryTargetMargin(admin, ctx.tenantId),
     loadAgingConfig(admin, ctx.tenantId),
     shopRequiresVoidReason(ctx.tenantId),
+    loadCardIdLimits(ctx.tenantId),
   ])
 
   return (
@@ -72,6 +74,10 @@ export default async function GeneralSettingsPage() {
       sisterSharing={sister.stores.length ? { sharing: sister.sharingHere, stores: sister.stores } : null}
       targetMarginPct={targetMarginPct}
       voidReasonRequired={voidReasonRequired}
+      cardIdLimits={{
+        idAmount: cardId.idCents != null ? cardId.idCents / 100 : null,
+        detailsAmount: cardId.detailsCents != null ? cardId.detailsCents / 100 : null,
+      }}
       aging={aging}
       tenant={{
         id: tenant.id,

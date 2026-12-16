@@ -23,6 +23,8 @@ import { defaultCancelFee } from '@/lib/pos/layaway-move'
 import { startTicketReaderCharge, type StartTicketReaderResult } from '@/lib/pos/reader-charges-server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { refundCardPayment } from '@/lib/stripe/terminal'
+import { cardIdGate, recordCardIdCheck } from '@/lib/pos/card-id-server'
+import { cardPartOf } from '@/lib/pos/card-id'
 import type {
   PaymentMethod,
 } from '@/types/database-aliases'
@@ -82,6 +84,11 @@ export async function addLayawayPaymentAction(
     const planned = planTenders(tendersRaw, v.amount)
     if (!planned.ok) return { error: planned.error }
     if (planned.plan.remaining > 0 && !restOnReader) return { error: 'balanceRemaining' }
+    // ID for card payments (patches/0284): the card part + the reader's share,
+    // before anything is booked (the reader checks its share again).
+    const machineCard = cardPartOf(planned.plan.lines)
+    const idGate = await cardIdGate({ tenantId: lay.tenant_id, userId, kind: 'layaway', customerId: lay.customer_id, cardAmount: machineCard + planned.plan.remaining })
+    if (!idGate.ok) return { error: idGate.error }
     const booked = await layawayAddTenders({
       tenantId: lay.tenant_id,
       userId,
@@ -90,6 +97,9 @@ export async function addLayawayPaymentAction(
       notes: v.notes ?? null,
     })
     if (!booked.ok) return { error: posErrorKey(booked.error) }
+    if (machineCard > 0) {
+      await recordCardIdCheck({ tenantId: lay.tenant_id, userId, pass: idGate.pass, recordId: lay.id, paymentRef: `layaway_payment_group:${booked.data.groupId}` })
+    }
     const last = booked.data.payments.at(-1)
     await afterLayawayPayment({
       tenantId: lay.tenant_id,
@@ -117,6 +127,12 @@ export async function addLayawayPaymentAction(
   // balance, sale completion (stock to sold, consignor accrual). A card at
   // the layaway counter is run on the shop's own terminal: there is no
   // PaymentIntent to settle later, so it is recorded as money in hand.
+  // ID for card payments (patches/0284) first.
+  const idGate =
+    v.payment_method === 'card'
+      ? await cardIdGate({ tenantId: lay.tenant_id, userId, kind: 'layaway', customerId: lay.customer_id, cardAmount: v.amount })
+      : ({ ok: true, pass: null } as const)
+  if (!idGate.ok) return { error: idGate.error }
   const paid = await layawayAddPayment({
     tenantId: lay.tenant_id,
     userId,
@@ -127,6 +143,7 @@ export async function addLayawayPaymentAction(
     notes: v.notes ?? null,
   })
   if (!paid.ok) return { error: posErrorKey(paid.error) }
+  await recordCardIdCheck({ tenantId: lay.tenant_id, userId, pass: idGate.pass, recordId: lay.id, paymentRef: `layaway:${lay.id}:card_machine` })
   await afterLayawayPayment({
     tenantId: lay.tenant_id,
     userId,
@@ -174,6 +191,7 @@ export async function startLayawayPaymentOnReaderAction(formData: FormData): Pro
     amount: v.amount,
     request: { notes: v.notes ?? null },
     description: `Layaway ${sale?.sale_number ?? lay.id} payment`,
+    cardId: { kind: 'layaway', customerId: lay.customer_id },
   })
 }
 

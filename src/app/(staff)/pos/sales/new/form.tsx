@@ -19,6 +19,7 @@ import type { QuickSaleButton, QuickSaleLayout } from '@/lib/pos/quick-sale'
 import type { CardSlip } from '@/components/pos/CardSlipFields'
 import { createSaleAction } from './actions'
 import { startReaderChargeAction, withdrawUnpaidReaderSaleAction } from './reader-actions'
+import { cardIdOr, shownCardAmount } from '@/lib/pos/card-id'
 import { formatMoney } from '@/lib/format/money'
 import type { LayawayTerm } from '@/lib/pos/layaway-terms'
 import { computeCartTotals, taxModeFor, type ShopTax, type TaxExemption } from '@/lib/pos/sales-tax'
@@ -176,6 +177,11 @@ export default function NewSaleForm({
       exempt,
     )
     fd.set('tender', tender)
+    // What goes on a card, for the store's ID check before the sale is written.
+    fd.set(
+      'card_amount',
+      shownCardAmount({ total: cartTotal(lines, taxRate, discount, exempt), credit: storeCredit ?? 0, tender, tendersJson }).toFixed(2),
+    )
     if (storeCredit && storeCredit > 0) fd.set('store_credit', storeCredit.toFixed(2))
     if (tender === 'split' && tendersJson) fd.set('tenders', tendersJson)
     if (tender === 'card' && card) {
@@ -259,6 +265,16 @@ export default function NewSaleForm({
     if (res.reader && res.redirectTo) return { ok: true, reader: { ...res.reader, redirectTo: res.redirectTo } }
     if (res.redirectTo) router.push(res.redirectTo)
     return { ok: true }
+  }
+
+  /** The cart's total as the screen shows it (same math as layawayTotal). */
+  function cartTotal(lines: CartLineState[], taxRate: string, discount: string, exempt: TaxExemption | null): number {
+    return computeCartTotals({
+      lines: lines.map((l) => ({ quantity: l.quantity, unit_price: l.unit_price, line_discount: l.line_discount })),
+      discount: parseFloat(discount || '0') || 0,
+      taxFraction: exempt ? 0 : parseFloat(taxRate || '0') || 0,
+      shop: exempt ? null : shopTax,
+    }).total
   }
 
   const layawayTotal = layawayDraft
@@ -352,6 +368,10 @@ export default function NewSaleForm({
           if (tendersJson) fd.set('tenders', tendersJson)
           // Store credit is spent first; the reader takes what it leaves.
           if (storeCredit && storeCredit > 0) fd.set('store_credit', storeCredit.toFixed(2))
+          fd.set(
+            'card_amount',
+            shownCardAmount({ total: cartTotal(lines, taxRate, discount, exempt), credit: storeCredit ?? 0, tender: 'reader', tendersJson }).toFixed(2),
+          )
           return startReaderChargeAction(fd)
         }}
         onReaderApproved={(r) => {
@@ -407,5 +427,7 @@ function translateError(
   const errors = t.pos.errors as Record<string, string>
   // Store credit chosen in the Charge popup has its own wording.
   const credit = t.storeCredit.errors as Record<string, string>
-  return errors[code] ?? credit[code] ?? errors.generic
+  // The store's ID limit for card payments stays its code: the error box shows
+  // <CardIdNotice> for it (patches/0284).
+  return cardIdOr(code, errors[code] ?? credit[code] ?? errors.generic)
 }

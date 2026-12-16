@@ -6,6 +6,7 @@ import { ArrowLeft, CheckCircle, Warning } from '@phosphor-icons/react'
 import { ShopLogoCard } from '@/components/settings/ShopLogoCard'
 import { SisterSharingCard } from '@/components/settings/SisterSharingCard'
 import { VoidReasonCard } from '@/components/settings/VoidReasonCard'
+import { CardIdLimitCard } from '@/components/settings/CardIdLimitCard'
 import type { ChainSisterStore } from '@/lib/customers/sister-store-server'
 import { useI18n } from '@/lib/i18n/context'
 import {
@@ -79,7 +80,10 @@ export default function GeneralSettingsContent({
   aging,
   sisterSharing,
   voidReasonRequired,
+  cardIdLimits,
 }: {
+  /** settings.card_id_min_amount / card_details_min_amount (patches/0284). */
+  cardIdLimits: { idAmount: number | null; detailsAmount: number | null }
   /** settings.void_reason_required (patches/0208). */
   voidReasonRequired: boolean
   /** Share customers with the owner's other stores (rule 51); null = no other stores. */
@@ -135,6 +139,8 @@ export default function GeneralSettingsContent({
       <ShopLogoCard logoUrl={tenant.logo_url} />
 
       <VoidReasonCard required={voidReasonRequired} />
+
+      <CardIdLimitCard idAmount={cardIdLimits.idAmount} detailsAmount={cardIdLimits.detailsAmount} />
 
       {sisterSharing ? <SisterSharingCard sharing={sisterSharing.sharing} stores={sisterSharing.stores} /> : null}
 

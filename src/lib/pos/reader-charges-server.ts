@@ -8,6 +8,8 @@ import { commitPayment, PAYMENT_LOAN_COLUMNS, payLoansTogether, planPayment, typ
 import { layawayAddPayments, layawayAddTenders, posErrorKey } from './money'
 import { afterLayawayGroupPayment, afterLayawayPayment } from './layaway-payment-after'
 import { loadShopReader, readerActionView } from './reader-server'
+import { cardIdGate, recordCardIdCheck } from './card-id-server'
+import type { CardIdKind } from './card-id'
 import { mapStripeBrand, readerChargeState } from './reader'
 import {
   chargeMatchesPayment,
@@ -96,10 +98,23 @@ export async function startTicketReaderCharge(args: {
   amount: number
   request: Record<string, unknown>
   description: string
+  /** ID for card payments (patches/0284): REQUIRED, so no reader path skips
+   *  it — the transaction kind and the customer whose ID is checked. */
+  cardId: { kind: CardIdKind; customerId: string | null }
 }): Promise<StartTicketReaderResult> {
   const reader = await loadShopReader(args.tenantId)
   if (!reader) return { ok: false, error: 'readerNotPaired' }
   if (!(await tenantStripeReady(args.tenantId))) return { ok: false, error: 'tenantStripeNotConnected' }
+
+  // Before the card is charged: the customer's ID on file, or an override.
+  const idGate = await cardIdGate({
+    tenantId: args.tenantId,
+    userId: args.userId,
+    kind: args.cardId.kind,
+    customerId: args.cardId.customerId,
+    cardAmount: args.amount,
+  })
+  if (!idGate.ok) return { ok: false, error: idGate.error }
 
   let piId: string
   try {
@@ -149,6 +164,13 @@ export async function startTicketReaderCharge(args: {
     tableName: 'reader_charges',
     recordId: row.id,
     changes: { kind: args.kind, loan_id: args.loanId ?? null, layaway_id: args.layawayId ?? null, customer_id: args.customerId ?? null, amount: args.amount, payment_intent: piId },
+  })
+  await recordCardIdCheck({
+    tenantId: args.tenantId,
+    userId: args.userId,
+    pass: idGate.pass,
+    recordId: args.loanId ?? args.layawayId ?? null,
+    paymentRef: `reader_charge:${row.id}`,
   })
 
   try {

@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { CardIdNotice } from '@/components/pos/CardIdNotice'
+import { cardIdOr, isCardIdRefusal } from '@/lib/pos/card-id'
 import { CashRegister, CreditCard } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { Modal, Footer } from './Modal'
@@ -84,7 +86,7 @@ export function AddPaymentDialog({
       const res = await onSubmit(fd)
       if (res.error) {
         const errors = t.pos.errors as Record<string, string>
-        setError(errors[res.error] ?? errors.generic)
+        setError(cardIdOr(res.error, errors[res.error] ?? errors.generic))
       } else if ((res.change ?? 0) > 0) setChange(res.change!)
       else onClose()
     })
@@ -113,7 +115,11 @@ export function AddPaymentDialog({
 
   return (
     <Modal title={t.pos.payment.title} onClose={onClose}>
-      {error ? (
+      {error && isCardIdRefusal(error) ? (
+        <div className="mb-3">
+          <CardIdNotice code={error} />
+        </div>
+      ) : error ? (
         <div className="mb-3 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {error}
         </div>

@@ -911,6 +911,89 @@ export type Database = {
           },
         ]
       }
+      card_id_checks: {
+        Row: {
+          approved_by: string | null
+          card_amount: number
+          checked_by: string
+          created_at: string
+          customer_id: string | null
+          details_limit: number | null
+          evidence: NonNullable<Json>
+          how: string
+          id: string
+          id_limit: number
+          kind: string
+          payment_ref: string | null
+          reason: string | null
+          record_id: string | null
+          tenant_id: string
+          used_at: string | null
+          via: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by?: string | null
+          card_amount: number
+          checked_by: string
+          created_at?: string
+          customer_id?: string | null
+          details_limit?: number | null
+          evidence?: NonNullable<Json>
+          how: string
+          id?: string
+          id_limit: number
+          kind: string
+          payment_ref?: string | null
+          reason?: string | null
+          record_id?: string | null
+          tenant_id: string
+          used_at?: string | null
+          via?: string | null
+        }
+        Update: {
+          approved_by?: string | null
+          card_amount?: number
+          checked_by?: string
+          created_at?: string
+          customer_id?: string | null
+          details_limit?: number | null
+          evidence?: NonNullable<Json>
+          how?: string
+          id?: string
+          id_limit?: number
+          kind?: string
+          payment_ref?: string | null
+          reason?: string | null
+          record_id?: string | null
+          tenant_id?: string
+          used_at?: string | null
+          via?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_id_checks_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_id_checks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_id_checks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chain_customer_flag_acks: {
         Row: {
           acknowledged_at: string
@@ -11403,6 +11486,8 @@ export type Database = {
         Row: {
           abandoned_repair_days: number
           buy_hold_period_days: number
+          card_details_min_amount: number | null
+          card_id_min_amount: number | null
           collections_slight_days: number
           collections_very_days: number
           consignment_default_commission_pct: number
@@ -11497,6 +11582,8 @@ export type Database = {
         Insert: {
           abandoned_repair_days?: number
           buy_hold_period_days?: number
+          card_details_min_amount?: number | null
+          card_id_min_amount?: number | null
           collections_slight_days?: number
           collections_very_days?: number
           consignment_default_commission_pct?: number
@@ -11590,6 +11677,8 @@ export type Database = {
         Update: {
           abandoned_repair_days?: number
           buy_hold_period_days?: number
+          card_details_min_amount?: number | null
+          card_id_min_amount?: number | null
           collections_slight_days?: number
           collections_very_days?: number
           consignment_default_commission_pct?: number

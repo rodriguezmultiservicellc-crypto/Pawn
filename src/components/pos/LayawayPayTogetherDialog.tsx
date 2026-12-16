@@ -1,5 +1,7 @@
 'use client'
 
+import { CardIdNotice } from '@/components/pos/CardIdNotice'
+import { cardIdOr, isCardIdRefusal } from '@/lib/pos/card-id'
 import { useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { CashRegister, CheckCircle, Printer } from '@phosphor-icons/react'
@@ -150,7 +152,7 @@ export function LayawayPayTogetherDialog({
       )
       if (!res.ok) {
         const errs = t.pos.errors as Record<string, string>
-        setError(errs[res.error] ?? errs.generic ?? res.error)
+        setError(cardIdOr(res.error, errs[res.error] ?? errs.generic ?? res.error))
         return
       }
       setResult(res)
@@ -294,7 +296,11 @@ export function LayawayPayTogetherDialog({
   return (
     <Modal title={tl.payTogetherTitle.replace('{name}', customerName)} onClose={onClose} size="lg">
       <p className="mb-3 text-sm text-muted">{tl.payTogetherHelp}</p>
-      {error ? (
+      {error && isCardIdRefusal(error) ? (
+        <div className="mb-3">
+          <CardIdNotice code={error} />
+        </div>
+      ) : error ? (
         <div role="alert" className="mb-3 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {error}
         </div>

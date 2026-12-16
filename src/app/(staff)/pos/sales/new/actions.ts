@@ -21,12 +21,15 @@ import type { PaymentMethod } from '@/types/database-aliases'
 import { setNewLayawayEnvelope } from '@/lib/envelope/save'
 import { customerAlertGate, markOverrideUsed } from '@/lib/customers/alerts-server'
 import { autoAssignSalesperson } from '@/lib/clienteling/assign-server'
+import { cardIdGate, recordCardIdCheck, type CardIdPass } from '@/lib/pos/card-id-server'
+import { cardPartOf } from '@/lib/pos/card-id'
 import {
   counterContext,
   applyStoreCredit,
   checkStoreCredit,
   createRetailSale,
   readStoreCredit,
+  readCardAmount,
   parseRetail,
   readItems,
   toLines,
@@ -109,6 +112,14 @@ export async function createSaleAction(
   const creditRefused = await checkStoreCredit(c, parsed.v.customer_id ?? null, credit.amount)
   if (creditRefused) return { error: creditRefused }
 
+  // ID for card payments (patches/0284): the card amount the popup showed,
+  // checked before anything is written; again below with the real amount.
+  const shownCard = tender.kind === 'cash' ? null : readCardAmount(formData)
+  if (shownCard != null) {
+    const pre = await cardIdGate({ tenantId: c.tenantId, userId: c.userId, kind: 'sale', customerId: parsed.v.customer_id, cardAmount: shownCard })
+    if (!pre.ok) return { error: pre.error }
+  }
+
   // One database transaction (0076 sale_create): totals in cents, every
   // linked piece row-locked and still available — two registers cannot sell
   // the same item (REVIEW-2026-11-11 finding 13).
@@ -130,7 +141,23 @@ export async function createSaleAction(
     due = Math.round((sale.total - spent.applied) * 100) / 100
   }
 
+  // The real card amount — the check that counts. Refused = no card is
+  // recorded; the sale stays open on its page (its Add payment checks again).
+  let idPass: CardIdPass | null = null
+  if (tender.kind !== 'cash' && due > 0) {
+    const planned = tender.kind === 'split' ? planTenders(tender.raw, due) : null
+    const cardAmount = tender.kind === 'card' ? due : planned?.ok ? cardPartOf(planned.plan.lines) : 0
+    const gate = await cardIdGate({ tenantId: c.tenantId, userId: c.userId, kind: 'sale', customerId: parsed.v.customer_id, cardAmount })
+    if (!gate.ok) {
+      revalidatePath('/pos/sales')
+      return { redirectTo: `/pos/sales/${sale.saleId}` }
+    }
+    idPass = gate.pass
+  }
+
   const settled = await settleAtCounter(c, sale.saleId, due, tender)
+  // Kept even when a later step refused (the card may already be on the sale).
+  await recordCardIdCheck({ tenantId: c.tenantId, userId: c.userId, pass: idPass, recordId: sale.saleId, paymentRef: `sale:${sale.saleId}:charge` })
 
   revalidatePath('/sessions')
   revalidatePath('/pos/sales')
@@ -236,6 +263,25 @@ async function createLayawayInternal(args: {
     if (downTenders.plan.remaining > 0 && !onReader) return { error: 'balanceRemaining' }
   }
   const readerAmount = onReader ? (downTenders?.ok ? downTenders.plan.remaining : v.down_payment) : 0
+
+  // ID for card payments (patches/0284), before anything is written: the card
+  // machine part of the down payment + what goes on the reader. The reader's
+  // share is checked again when it is charged (the layaway's reader action).
+  const machineCard =
+    downTenders && downTenders.ok
+      ? cardPartOf(downTenders.plan.lines)
+      : !onReader && v.down_payment_method === 'card'
+        ? v.down_payment
+        : 0
+  const idGate = await cardIdGate({
+    tenantId: args.tenantId,
+    userId: args.userId,
+    kind: 'layaway',
+    customerId: v.customer_id,
+    cardAmount: machineCard + readerAmount,
+  })
+  if (!idGate.ok) return { error: idGate.error }
+
   const r =
     downTenders && downTenders.ok
       ? await layawayCreateTenders({ ...common, downLines: downTenders.plan.lines })
@@ -246,6 +292,11 @@ async function createLayawayInternal(args: {
         })
   if (!r.ok) return { error: posErrorKey(r.error) }
   await markOverrideUsed(args.tenantId, alertGate.overrideId, r.data.layawayId)
+  // The evidence for the card machine part (the reader's share keeps its own
+  // when it is charged).
+  if (machineCard > 0) {
+    await recordCardIdCheck({ tenantId: args.tenantId, userId: args.userId, pass: idGate.pass, recordId: r.data.layawayId, paymentRef: `layaway:${r.data.layawayId}:down` })
+  }
   // Sales CRM: a customer nobody has becomes this clerk's (never fails the layaway).
   await autoAssignSalesperson({ tenantId: args.tenantId, customerId: v.customer_id, userId: args.userId, how: 'auto_layaway' })
 

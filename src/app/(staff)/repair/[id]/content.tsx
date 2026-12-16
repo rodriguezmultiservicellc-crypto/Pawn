@@ -1,5 +1,7 @@
 'use client'
 
+import { CardIdNotice } from '@/components/pos/CardIdNotice'
+import { isCardIdRefusal } from '@/lib/pos/card-id'
 import { useRef, useState, useTransition } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -767,7 +769,11 @@ export default function RepairTicketDetail({
             </div>
           </div>
         ) : null}
-        {error ? (
+        {error && isCardIdRefusal(error) ? (
+        <div className="mb-3">
+          <CardIdNotice code={error} />
+        </div>
+      ) : error ? (
           <div
             role="alert"
             className="border-t border-danger/30 bg-danger/5 px-5 py-2.5 text-sm text-danger"

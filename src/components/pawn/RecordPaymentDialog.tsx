@@ -1,5 +1,7 @@
 'use client'
 
+import { CardIdNotice } from '@/components/pos/CardIdNotice'
+import { cardIdOr, isCardIdRefusal } from '@/lib/pos/card-id'
 import { useMemo, useRef, useState, useTransition } from 'react'
 import { useBodyScrollLock } from '@/components/ui/use-body-scroll-lock'
 import { CalendarCheck, CashRegister, DeviceMobileSpeaker, X } from '@phosphor-icons/react'
@@ -189,7 +191,7 @@ export function RecordPaymentDialog({
     }
     startTransition(async () => {
       const res = await onSubmit(fd)
-      if (res.error) setError(translateError(res.error))
+      if (res.error) setError(cardIdOr(res.error, translateError(res.error)))
       else onClose()
     })
   }
@@ -262,7 +264,11 @@ export function RecordPaymentDialog({
           {ticketLabel}
         </p>
       ) : null}
-      {error ? (
+      {error && isCardIdRefusal(error) ? (
+        <div className="mb-3">
+          <CardIdNotice code={error} />
+        </div>
+      ) : error ? (
         <div className="mb-3 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {error}
         </div>

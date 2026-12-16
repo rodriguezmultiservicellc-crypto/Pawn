@@ -4,6 +4,7 @@ import { logAudit } from '@/lib/audit'
 import type { requirePermission } from '@/lib/supabase/guards'
 import type { PaymentMethod } from '@/types/database-aliases'
 import { computeBalanceDue, r4 } from './billing'
+import { cardIdGate, recordCardIdCheck } from '@/lib/pos/card-id-server'
 
 type StaffClient = Awaited<ReturnType<typeof requirePermission>>['supabase']
 
@@ -28,10 +29,20 @@ export async function collectRepairDeposit(args: {
   amount: number
   method: PaymentMethod
   notes: string | null
+  /** The ticket's customer — a card deposit over the store's ID limit needs
+   *  their ID on file (patches/0284). REQUIRED so no caller skips it. */
+  customerId: string | null
 }): Promise<{ ok: true } | { error: string }> {
   const { supabase, tenantId, userId, ticket } = args
   const prevDeposit = Number(ticket.deposit_amount ?? 0)
   const moved = r4(args.amount - prevDeposit)
+
+  // ID for card payments: only money taken now on a card counts.
+  const idGate =
+    args.method === 'card' && moved > 0
+      ? await cardIdGate({ tenantId, userId, kind: 'repair', customerId: args.customerId, cardAmount: moved })
+      : ({ ok: true, pass: null } as const)
+  if (!idGate.ok) return { error: idGate.error }
 
   // What the ticket shows now, to put back if the event cannot be written.
   const { data: before, error: beforeErr } = await supabase
@@ -95,6 +106,7 @@ export async function collectRepairDeposit(args: {
       }
       return { error: eventErr.message }
     }
+    await recordCardIdCheck({ tenantId, userId, pass: idGate.pass, recordId: ticket.id, paymentRef: `repair:${ticket.id}:deposit` })
   }
 
   await logAudit({

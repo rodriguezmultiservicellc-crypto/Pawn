@@ -159,6 +159,22 @@ export async function createRetailSale(
   return { ok: true, sale: r.data }
 }
 
+// ── ID for card payments (patches/0284) ────────────────────────────────────
+//
+// The card amount is only known for sure once the sale is written (the
+// database prices it). So the form sends the amount it shows (`card_amount`)
+// and Charge checks it BEFORE writing anything — a refusal leaves nothing
+// behind — and checks again with the real amount right before the card is
+// charged or recorded (cardIdGate). The second check is the one that counts.
+
+/** The card amount the Charge popup showed (form field card_amount); null = none sent. */
+export function readCardAmount(fd: FormData): number | null {
+  const text = String(fd.get('card_amount') ?? '').trim()
+  if (text === '') return null
+  const n = Number(text)
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+
 // ── Store credit as a tender at the counter (Eddy, 2026-12-14) ─────────────
 //
 // New sale completes the sale at once, and store credit could only be spent

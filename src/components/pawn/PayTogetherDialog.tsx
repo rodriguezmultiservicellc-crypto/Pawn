@@ -1,5 +1,7 @@
 'use client'
 
+import { CardIdNotice } from '@/components/pos/CardIdNotice'
+import { cardIdOr, isCardIdRefusal } from '@/lib/pos/card-id'
 import { useMemo, useRef, useState, useTransition } from 'react'
 import { CashRegister, DeviceMobileSpeaker } from '@phosphor-icons/react'
 import { TicketReaderPanel } from '@/components/pos/TicketReaderPanel'
@@ -256,7 +258,7 @@ export function PayTogetherDialog({
           .join(', ')
         setError(te.partly_saved.replace('{tickets}', paid || '—'))
       } else {
-        setError(registerErrorOrNull(res.error ?? '', t) ?? te[res.error ?? ''] ?? te.generic)
+        setError(cardIdOr(res.error, registerErrorOrNull(res.error ?? '', t) ?? te[res.error ?? ''] ?? te.generic))
       }
     })
   }
@@ -315,7 +317,11 @@ export function PayTogetherDialog({
         {tt.subtitle.replace('{name}', customerName).replace('{count}', String(tickets.length))}
       </p>
       <p className="mb-3 text-xs text-muted">{tt.help}</p>
-      {error ? (
+      {error && isCardIdRefusal(error) ? (
+        <div className="mb-3">
+          <CardIdNotice code={error} />
+        </div>
+      ) : error ? (
         <div className="mb-3 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {error}
         </div>

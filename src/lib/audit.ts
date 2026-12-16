@@ -72,6 +72,9 @@ export type AuditAction =
   | 'customer_alert_add'
   | 'customer_alert_remove'
   | 'customer_alert_override'
+  // ID for card payments (patches/0284)
+  | 'card_id_override'
+  | 'card_id_evidence_failed'
   // Chain warnings (patches/0224)
   | 'chain_flag_file'
   | 'chain_flag_review'

@@ -53,6 +53,8 @@ import type { RepairQuoteNotice } from '@/lib/repair/notify-types'
 import { applyRepairQuote, approveRepairQuote } from '@/lib/repair/quote'
 import { collectRepairDeposit } from '@/lib/repair/deposit'
 import { planTenders } from '@/lib/pos/tenders'
+import { cardIdGate, recordCardIdCheck } from '@/lib/pos/card-id-server'
+import { cardPartOf } from '@/lib/pos/card-id'
 import type { RpcTenderLine } from '@/lib/pos/money-types'
 import { loadPaymentTypes } from '@/lib/pos/payment-types-server'
 import type {
@@ -303,6 +305,7 @@ export async function collectDepositAction(
     amount: v.deposit_amount,
     method: v.payment_method,
     notes: v.notes ?? null,
+    customerId: ticket.customer_id,
   })
   if ('error' in res) return { error: res.error }
 
@@ -597,6 +600,15 @@ export async function recordPickupAction(
     }
   }
 
+  // ID for card payments (patches/0284): the card part of what is paid now,
+  // checked BEFORE anything is written.
+  const pickupCard = tenderLines ? cardPartOf(tenderLines) : v.payment_method === 'card' ? Number(v.paid_amount ?? 0) : 0
+  const idGate =
+    pickupCard > 0
+      ? await cardIdGate({ tenantId, userId, kind: 'repair', customerId: ticket.customer_id, cardAmount: pickupCard })
+      : ({ ok: true, pass: null } as const)
+  if (!idGate.ok) return { error: idGate.error }
+
   // Optional signature upload to repair-photos bucket under pickup folder.
   let signaturePath: string | null = null
   const sigFile = formData.get('signature_file')
@@ -689,6 +701,7 @@ export async function recordPickupAction(
     )
     if (payErr) console.error('[repair.pickup] split payment events failed', ticket.id, payErr.message)
   }
+  await recordCardIdCheck({ tenantId, userId, pass: idGate.pass, recordId: ticket.id, paymentRef: `repair:${ticket.id}:pickup` })
 
   await logAudit({
     tenantId,

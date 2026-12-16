@@ -21,6 +21,8 @@ import {
   processPaymentIntentOnReader,
 } from '@/lib/stripe/terminal'
 import { loadShopReader } from '@/lib/pos/reader-server'
+import { cardIdGate, recordCardIdCheck, type CardIdPass } from '@/lib/pos/card-id-server'
+import { cardPartOf } from '@/lib/pos/card-id'
 import { planCardRefund, totalRefundable } from '@/lib/pos/card-refund'
 import { loadRefundableCharges, runCardRefunds } from '@/lib/pos/card-refund-server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -99,6 +101,13 @@ export async function addPaymentAction(
   // a reader id typed in the browser.
   const shopReader = v.payment_method === 'card' ? await loadShopReader(tenantId) : null
   if (v.payment_method === 'card' && !shopReader) return { error: 'readerNotPaired' }
+  // ID for card payments (patches/0284): before the card is charged.
+  let idPass: CardIdPass | null = null
+  if (v.payment_method === 'card') {
+    const gate = await cardIdGate({ tenantId, userId, kind: 'sale', customerId: sale.customer_id, cardAmount: v.amount })
+    if (!gate.ok) return { error: gate.error }
+    idPass = gate.pass
+  }
   if (v.payment_method === 'card') {
     try {
       const pi = await createCardPresentPaymentIntent({
@@ -146,6 +155,7 @@ export async function addPaymentAction(
     return { error: posErrorKey(paid.error) }
   }
   const newPaid = paid.data.paidTotal
+  await recordCardIdCheck({ tenantId, userId, pass: idPass, recordId: sale.id, paymentRef: `sale_payment:${paid.data.paymentId}` })
 
   await logAudit({
     tenantId,
@@ -204,9 +214,17 @@ async function addTendersPayment(formData: FormData, tendersRaw: string): Promis
   if (!planned.ok) return { error: planned.error }
   if (planned.plan.remaining > 0 && !restOnReader) return { error: 'balanceRemaining' }
 
+  // ID for card payments (patches/0284): the card machine / card-type part +
+  // what goes on the reader, before anything is booked. The reader's share is
+  // checked again by the reader path.
+  const machineCard = cardPartOf(planned.plan.lines)
+  const idGate = await cardIdGate({ tenantId, userId, kind: 'sale', customerId: sale.customer_id, cardAmount: machineCard + planned.plan.remaining })
+  if (!idGate.ok) return { error: idGate.error }
+
   if (planned.plan.lines.length > 0) {
     const paid = await saleAddTenders({ tenantId, userId, saleId: sale.id, lines: planned.plan.lines })
     if (!paid.ok) return { error: posErrorKey(paid.error) }
+    if (machineCard > 0) await recordCardIdCheck({ tenantId, userId, pass: idGate.pass, recordId: sale.id, paymentRef: `sale:${sale.id}:tenders` })
     await logAudit({
       tenantId,
       userId,
@@ -251,6 +269,10 @@ async function addExternalCardPayment(formData: FormData): Promise<SaleActionRes
   const { sale, userId, tenantId } = await resolveSaleScope(amount.data.sale_id)
   if (sale.status !== 'open') return { error: 'saleNotOpen' }
 
+  // ID for card payments (patches/0284).
+  const idGate = await cardIdGate({ tenantId, userId, kind: 'sale', customerId: sale.customer_id, cardAmount: amount.data.amount })
+  if (!idGate.ok) return { error: idGate.error }
+
   // The database re-checks the balance under a row lock (pending cards included).
   const paid = await saleAddExternalCard({
     tenantId,
@@ -263,6 +285,7 @@ async function addExternalCardPayment(formData: FormData): Promise<SaleActionRes
     notes: amount.data.notes ?? null,
   })
   if (!paid.ok) return { error: posErrorKey(paid.error) }
+  await recordCardIdCheck({ tenantId, userId, pass: idGate.pass, recordId: sale.id, paymentRef: `sale:${sale.id}:card_machine` })
 
   await logAudit({
     tenantId,

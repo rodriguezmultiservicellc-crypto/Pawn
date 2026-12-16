@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-card-id-limit',
+    date: '2026-12-19',
+    en: {
+      title: "Card payments over a set amount need the customer's ID",
+      body: "Protects the store against chargebacks. The owner sets an amount in Settings → General → ID for card payments (for example 200). A card payment at the counter of that amount or more (card reader, card machine, the card part of a split) then needs a customer whose ID is on file and not expired; above an optional second amount, also their phone and full address. Sol keeps the customer, their ID and who took the payment with each one, as proof. If something is missing the card is not charged and the screen says what to fix. A manager can let one payment through with a reason (or with their PIN on the clerk's screen).",
+    },
+    es: {
+      title: 'Los pagos con tarjeta sobre un monto piden la identificación del cliente',
+      body: 'Protege a la tienda contra contracargos. El dueño fija un monto en Ajustes → General → Identificación para pagos con tarjeta (por ejemplo 200). Un pago con tarjeta en el mostrador de ese monto o más (lector de tarjetas, máquina de tarjetas, la parte con tarjeta de un pago dividido) necesita entonces un cliente con identificación en el expediente y sin vencer; sobre un segundo monto opcional, también su teléfono y dirección completa. Sol guarda el cliente, su identificación y quién tomó el pago con cada uno, como prueba. Si falta algo no se cobra la tarjeta y la pantalla dice qué completar. Un gerente puede dejar pasar un pago con un motivo (o con su PIN en la pantalla del empleado).',
+    },
+  },
+  {
     id: '2026-12-19-redeem-card-reader',
     date: '2026-12-19',
     en: {

@@ -1,5 +1,7 @@
 'use client'
 
+import { CardIdNotice } from '@/components/pos/CardIdNotice'
+import { isCardIdRefusal } from '@/lib/pos/card-id'
 import { useState, useTransition } from 'react'
 import { registerErrorOrNull } from '@/lib/pos/register-errors'
 import { CheckCircle } from '@phosphor-icons/react'
@@ -59,7 +61,11 @@ export function RedeemConfirmDialog({
 
   return (
     <Modal title={t.pawn.redeem.title} onClose={onClose}>
-      {error ? (
+      {error && isCardIdRefusal(error) ? (
+        <div className="mb-3">
+          <CardIdNotice code={error} />
+        </div>
+      ) : error ? (
         <div className="mb-3 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {error}
         </div>

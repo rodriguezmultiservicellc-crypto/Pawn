@@ -14,6 +14,8 @@ import {
 } from '@/app/(staff)/pos/sales/new/reader-actions'
 import { Modal, Footer } from './Modal'
 import { CardSlipFields, EMPTY_SLIP, slipComplete, type CardSlip } from './CardSlipFields'
+import { CardIdNotice } from './CardIdNotice'
+import { cardIdOr, isCardIdRefusal } from '@/lib/pos/card-id'
 
 export type ReaderApproved = {
   saleId: string
@@ -129,10 +131,10 @@ export function CardChargeDialog({
       if (r.saleId) {
         // The sale was saved but the card charge could not start.
         setCharge({ paymentId: '', saleId: r.saleId, saleNumber: null })
-        setError(errors[r.error] ?? errors.generic)
+        setError(cardIdOr(r.error, errors[r.error] ?? errors.generic))
         setPhase({ k: 'canceled' })
       } else {
-        setError(errors[r.error] ?? errors.generic)
+        setError(cardIdOr(r.error, errors[r.error] ?? errors.generic))
         setPhase({ k: 'idle' })
       }
       return
@@ -216,7 +218,11 @@ export function CardChargeDialog({
         </div>
       ) : null}
 
-      {error ? (
+      {error && isCardIdRefusal(error) ? (
+        <div className="mb-3">
+          <CardIdNotice code={error} />
+        </div>
+      ) : error ? (
         <div role="alert" className="mb-3 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {error}
         </div>

@@ -13,6 +13,8 @@ import {
   ticketReaderStatusAction,
   type TicketReaderStatus,
 } from '@/app/(staff)/pos/reader-ticket-actions'
+import { CardIdNotice } from './CardIdNotice'
+import { cardIdOr, isCardIdRefusal } from '@/lib/pos/card-id'
 
 type Phase =
   | { k: 'starting' }
@@ -91,7 +93,7 @@ export function TicketReaderPanel({
     started.current = true
     void start().then((r) => {
       if (!r.ok) {
-        setPhase({ k: 'failed', error: translateError(r.error) })
+        setPhase({ k: 'failed', error: cardIdOr(r.error, translateError(r.error)) })
         return
       }
       setChargeId(r.chargeId)
@@ -176,6 +178,20 @@ export function TicketReaderPanel({
         : phase.k === 'paid'
           ? 'text-success'
           : 'text-foreground'
+
+  // The store's ID limit for card payments (patches/0284): the notice, not a line.
+  if (phase.k === 'failed' && isCardIdRefusal(phase.error)) {
+    return (
+      <div>
+        <CardIdNotice code={phase.error} />
+        <div className="mt-5 flex items-center justify-end gap-2">
+          <button type="button" onClick={onBack} className={BTN}>
+            {backLabel ?? c.backToPayment}
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div>

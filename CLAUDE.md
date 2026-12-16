@@ -3168,6 +3168,39 @@ Never kill node processes by image name — always by PID.
       shared `fixesFor` / `queueFixes` (`src/lib/channels/reconcile-server.ts`,
       shared with Shopify).
 
+74. **A counter card payment over the store's ID limit needs the customer's
+    ID — and Sol keeps the proof** (patches/0284; Eddy, 2026-12-16: "to
+    prevent chargebacks … we have proof of the customer"). Settings → General
+    (owner / chain_admin, not a key): `settings.card_id_min_amount` (ID on file
+    and current) and the optional `card_details_min_amount` (+ phone and full
+    address); NULL = off; a CHECK keeps the second ≥ the first. Only the CARD
+    part counts (reader, card machine, a card payment type, a split's card
+    lines — `cardPartOf`); online payments are not covered.
+    - **Every counter path that takes a card calls `cardIdGate` BEFORE it
+      charges or records the card, and `recordCardIdCheck` after**
+      (`src/lib/pos/card-id-server.ts`; rules pure + tested in
+      `src/lib/pos/card-id.ts`). Wired: New sale (card machine, split, reader —
+      the form sends `card_amount` so it is checked before the sale is
+      written, then again with the real amount), New layaway down payment, the
+      sale page's Add payment (reader, card machine, tenders), layaway payment
+      and Pay together, pawn Record payment / Pay together / Redeem, repair
+      deposit (`collectRepairDeposit` takes a REQUIRED `customerId`) and
+      pickup. Every reader ticket charge goes through `startTicketReaderCharge`,
+      whose `cardId` argument is REQUIRED. A new card path does the same.
+    - `card_id_checks` is the evidence: one row per card payment over the
+      limit (customer + ID as it was, phone, email, address, ID scan paths,
+      who, when, amount, `record_id` + `payment_ref`), or a manager OVERRIDE
+      (permission `pos.card_id_override`, catalog 22, managers by default; the
+      person signed in or a counter PIN, reason ≥ 3) taken by the clerk who
+      asked, same kind + customer, up to its amount, 30 min, once. Append-only
+      (guard trigger: an override gets used_at / record_id / payment_ref once).
+      RLS on, NO policy. A failed evidence write never undoes the payment: it
+      is audited `card_id_evidence_failed`.
+    - A refusal is ONE code string (`card_id_required|kind|cents|customer|
+      missing|need`, `cardIdRefusalCode`) — never translated (`cardIdOr`); the
+      screens show `<CardIdNotice code>` (what is missing, a link to the
+      customer, the override). Not copied by `tenant_copy_setup`.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

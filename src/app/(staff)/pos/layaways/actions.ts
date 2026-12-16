@@ -11,6 +11,8 @@ import { startTicketReaderCharge, type StartTicketReaderResult } from '@/lib/pos
 import { r2 } from '@/lib/pos/cart'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { PaymentMethod } from '@/types/database-aliases'
+import { cardIdGate, recordCardIdCheck } from '@/lib/pos/card-id-server'
+import { cardPartOf } from '@/lib/pos/card-id'
 
 export type PayTogetherResult =
   | {
@@ -52,6 +54,11 @@ export async function payLayawaysTogetherAction(
     const planned = planTenders(split.tenders, total)
     if (!planned.ok) return { ok: false, error: planned.error }
     if (planned.plan.remaining > 0 && !split.restOnReader) return { ok: false, error: 'balanceRemaining' }
+    // ID for card payments (patches/0284): the card part + the reader's share,
+    // before anything is booked (the reader checks its share again).
+    const machineCard = cardPartOf(planned.plan.lines)
+    const idGate = await cardIdGate({ tenantId, userId, kind: 'layaway', customerId: v.customer_id, cardAmount: machineCard + planned.plan.remaining })
+    if (!idGate.ok) return { ok: false, error: idGate.error }
     const { booked, rest } = splitLinesAt(
       v.lines.map((l) => ({ layaway_id: l.layaway_id, amount: r2(l.amount) })),
       planned.plan.paid,
@@ -65,6 +72,9 @@ export async function payLayawaysTogetherAction(
       notes: v.notes ?? null,
     })
     if (!paidSplit.ok) return { ok: false, error: posErrorKey(paidSplit.error) }
+    if (machineCard > 0) {
+      await recordCardIdCheck({ tenantId, userId, pass: idGate.pass, recordId: null, paymentRef: `layaway_payment_group:${paidSplit.data.groupId}` })
+    }
     await afterLayawayGroupPayment({
       tenantId,
       userId,
@@ -86,6 +96,13 @@ export async function payLayawaysTogetherAction(
     }
   }
 
+  // ID for card payments (patches/0284): a card on the card machine.
+  const idGate =
+    v.payment_method === 'card'
+      ? await cardIdGate({ tenantId, userId, kind: 'layaway', customerId: v.customer_id, cardAmount: r2(v.lines.reduce((s, l) => s + r2(l.amount), 0)) })
+      : ({ ok: true, pass: null } as const)
+  if (!idGate.ok) return { ok: false, error: idGate.error }
+
   const paid = await layawayAddPayments({
     tenantId,
     userId,
@@ -95,6 +112,7 @@ export async function payLayawaysTogetherAction(
     notes: v.notes ?? null,
   })
   if (!paid.ok) return { ok: false, error: posErrorKey(paid.error) }
+  await recordCardIdCheck({ tenantId, userId, pass: idGate.pass, recordId: null, paymentRef: `layaway_payment_group:${paid.data.groupId}` })
 
   await afterLayawayGroupPayment({
     tenantId,
@@ -153,5 +171,6 @@ export async function startPayTogetherOnReaderAction(input: LayawayPayTogetherIn
     amount: total,
     request: { lines: v.lines.map((l) => ({ layaway_id: l.layaway_id, amount: r2(l.amount) })), notes: v.notes ?? null },
     description: `Layaway payments (${v.lines.length})`,
+    cardId: { kind: 'layaway', customerId: v.customer_id },
   })
 }

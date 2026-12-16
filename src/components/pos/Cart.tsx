@@ -1,5 +1,7 @@
 'use client'
 
+import { CardIdNotice } from '@/components/pos/CardIdNotice'
+import { isCardIdRefusal } from '@/lib/pos/card-id'
 import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowCounterClockwise, CreditCard, MagnifyingGlass, Minus, Plus, Trash } from '@phosphor-icons/react'
@@ -569,7 +571,11 @@ export function Cart({
     // As tall as the window, the checkout bar docked at the bottom (sticky:
     // a long cart scrolls behind it) — Eddy, 2026-12-09.
     <div className="flex min-h-[calc(100dvh-6rem)] flex-col gap-4">
-      {error ? (
+      {error && isCardIdRefusal(error) ? (
+        <div className="mb-3">
+          <CardIdNotice code={error} />
+        </div>
+      ) : error ? (
         <div className="rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {error}
         </div>

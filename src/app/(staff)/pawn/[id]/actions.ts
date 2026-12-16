@@ -45,6 +45,7 @@ import {
   type PaymentRequest,
 } from '@/lib/pawn/payment-commit'
 import { startTicketReaderCharge, type StartTicketReaderResult } from '@/lib/pos/reader-charges-server'
+import { cardIdGate, recordCardIdCheck } from '@/lib/pos/card-id-server'
 import type { LoanStatus, PaymentMethod } from '@/types/database-aliases'
 import { allPhotoPaths } from '@/lib/uploads/intake-photos'
 import { requireOpenRegister } from '@/lib/pos/registers-server'
@@ -151,7 +152,15 @@ export async function recordPaymentAction(
 
   const planned = await planPayment({ supabase, loan, today, charge, input: v })
   if ('error' in planned) return { error: planned.error }
-  return commitPayment({ supabase, userId, tenantId, loan, today, charge, input: v, plan: planned.plan, groupId: null })
+  // ID for card payments (patches/0284): a card run on the card machine.
+  const idGate =
+    v.payment_method === 'card'
+      ? await cardIdGate({ tenantId, userId, kind: 'loan', customerId: loan.customer_id, cardAmount: v.amount })
+      : ({ ok: true, pass: null } as const)
+  if (!idGate.ok) return { error: idGate.error }
+  const done = await commitPayment({ supabase, userId, tenantId, loan, today, charge, input: v, plan: planned.plan, groupId: null })
+  if (!done.error) await recordCardIdCheck({ tenantId, userId, pass: idGate.pass, recordId: loan.id, paymentRef: `loan:${loan.id}:card_machine` })
+  return done
 }
 
 /**
@@ -200,6 +209,7 @@ export async function startPaymentOnReaderAction(formData: FormData): Promise<St
     request: { periods: v.periods, new_due_date: v.new_due_date ?? null, notes: v.notes ?? null, principal_first: v.principal_first },
     // Stripe shows just the ticket number (Eddy, 2026-12-02).
     description: t?.ticket_number ?? loan.id,
+    cardId: { kind: 'loan', customerId: loan.customer_id },
   })
 }
 
@@ -261,6 +271,19 @@ export async function recordPaymentsAction(input: unknown): Promise<PayTogetherR
     new_due_date: p.new_due_date,
     notes: v.notes,
   }))
+  // ID for card payments (patches/0284): a card run on the card machine.
+  const idGate =
+    v.payment_method === 'card'
+      ? await cardIdGate({
+          tenantId,
+          userId,
+          kind: 'loan',
+          customerId: scopes[0].loan.customer_id,
+          cardAmount: v.payments.reduce((s, p) => s + p.amount, 0),
+        })
+      : ({ ok: true, pass: null } as const)
+  if (!idGate.ok) return { error: idGate.error }
+
   const out = await payLoansTogether({
     supabase,
     userId,
@@ -272,6 +295,7 @@ export async function recordPaymentsAction(input: unknown): Promise<PayTogetherR
   })
   if ('refused' in out) return { refused: out.refused }
   if ('error' in out) return out
+  await recordCardIdCheck({ tenantId, userId, pass: idGate.pass, recordId: null, paymentRef: `loan_payment_group:${out.groupId}` })
 
   revalidatePath('/pawn')
   return { ok: true, groupId: out.groupId }
@@ -336,6 +360,7 @@ export async function startPayTogetherOnReaderAction(input: unknown): Promise<St
     },
     // Stripe shows just the ticket numbers (Eddy, 2026-12-02).
     description: ids.map(numberOf).join(', '),
+    cardId: { kind: 'loan', customerId },
   })
 }
 
@@ -822,6 +847,13 @@ export async function redeemLoanAction(
     interest_paid: toMoney(payoff.payoff - payoff.principalOutstanding),
   }
 
+  // ID for card payments (patches/0284): a card run on the card machine.
+  const idGate =
+    method === 'card'
+      ? await cardIdGate({ tenantId, userId, kind: 'loan', customerId: loan.customer_id, cardAmount: payoff.payoff })
+      : ({ ok: true, pass: null } as const)
+  if (!idGate.ok) return { error: idGate.error }
+
   const { data: payoffEvent, error: payoffErr } = await supabase
     .from('loan_events')
     .insert({
@@ -843,6 +875,7 @@ export async function redeemLoanAction(
     console.error('[pawn.redeem] payoff event insert failed', loan.id, payoffErr?.message)
     return { error: 'generic' }
   }
+  await recordCardIdCheck({ tenantId, userId, pass: idGate.pass, recordId: loan.id, paymentRef: `loan_event:${payoffEvent.id}` })
 
   // The money is on the ticket from here on. If either step below fails the
   // loan is still open: say so, never answer ok.

@@ -1,5 +1,7 @@
 'use client'
 
+import { CardIdNotice } from '@/components/pos/CardIdNotice'
+import { isCardIdRefusal } from '@/lib/pos/card-id'
 import {
   useActionState,
   useCallback,
@@ -385,7 +387,12 @@ export default function NewRepairTicketForm({
         </div>
       ) : null}
 
-      {state.error ? (
+      {state.error && isCardIdRefusal(state.error) ? (
+        // A card deposit over the store's ID limit (patches/0284).
+        <div className="mb-6">
+          <CardIdNotice code={state.error} />
+        </div>
+      ) : state.error ? (
         <div className="mb-6 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           {state.error === 'photos_invalid'
             ? tn.photosInvalid
