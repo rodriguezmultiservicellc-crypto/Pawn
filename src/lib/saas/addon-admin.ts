@@ -1,0 +1,194 @@
+/**
+ * Admin > Websites billing (/admin/billing/websites): what the screen shows,
+ * built from rows the page read. Pure, display only — every action decides
+ * again on the server (addons-server.ts).
+ */
+
+import { amountToCents } from './addon-money'
+import {
+  ADDON_WEBSITE,
+  addonEligibility,
+  addonTotalCents,
+  styleCode,
+  wantedAddonItems,
+  type AddonInterval,
+  type AddonPriceRow,
+} from './addons'
+
+export type AdminPriceRow = AddonPriceRow & { stripe_product_id: string | null; updated_at: string | null }
+export type AdminStyleRow = { slug: string; name_en: string; premium_hint: boolean; removed_at: string | null; sort: number }
+export type AdminSiteRow = { tenant_id: string; style: string; billing_suspended_at: string | null }
+export type AdminTenantRow = {
+  id: string
+  name: string
+  dba: string | null
+  website_billing_comp: boolean
+  website_billing_comp_reason: string | null
+  website_billing_comp_at: string | null
+}
+export type AdminSubRow = { tenant_id: string; status: string; billing_cycle: string | null; stripe_subscription_id: string | null }
+export type AdminItemRow = { tenant_id: string; code: string; quantity: number; stripe_price_id: string | null }
+
+export type AdminPrice = {
+  code: string
+  /** Monthly; null = no price saved (a style: free, unless the catalog hints premium — then not offered). */
+  cents: number | null
+  /** Both Stripe Prices exist (or the price is 0: nothing to put on Stripe). */
+  onStripe: boolean
+  /** Shops whose item of this code is on an older Price (reached by "Move subscribers"). */
+  olderPriceShops: number
+}
+
+export type AdminStyle = AdminPrice & {
+  slug: string
+  name: string
+  premiumHint: boolean
+  removed: boolean
+  /** Shops can pick it: live, and not a hinted-premium style with no price. */
+  offered: boolean
+  /** Live websites on this style now (pricing it bills them from their next bill). */
+  sites: number
+}
+
+export type ShopBilling =
+  /** Websites are free for this store (comp). */
+  | 'comp'
+  /** Billed on the Sol subscription. */
+  | 'billed'
+  /** Trial: on the first bill after it. */
+  | 'trial'
+  /** past_due / unpaid / ended / none: nothing new may be added. */
+  | 'refused'
+
+export type AdminShop = {
+  tenantId: string
+  name: string
+  sites: number
+  suspended: number
+  styles: Array<{ slug: string; count: number }>
+  comp: boolean
+  compReason: string | null
+  compAt: string | null
+  status: string | null
+  interval: AddonInterval
+  billing: ShopBilling
+  /** What Sol bills for its websites per bill (its interval) at today's prices; null = a price Sol cannot read. */
+  perBillCents: number | null
+  /** What Sol last saw on Stripe differs from what it should bill (the nightly check fixes it). */
+  outOfStep: boolean
+  /** One of its items is on an older Price. */
+  olderPrice: boolean
+}
+
+export type WebsitesAdminView = {
+  website: AdminPrice
+  styles: AdminStyle[]
+  shops: AdminShop[]
+  /** Items, across shops, on an older Price. */
+  olderPriceItems: number
+}
+
+function priceOf(prices: readonly AdminPriceRow[], code: string): AdminPriceRow | undefined {
+  return prices.find((p) => p.code === code)
+}
+
+function adminPrice(code: string, row: AdminPriceRow | undefined, items: readonly AdminItemRow[]): AdminPrice {
+  const cents = row ? amountToCents(row.amount_monthly) : null
+  const current = new Set([row?.stripe_price_monthly_id, row?.stripe_price_yearly_id].filter((x): x is string => !!x))
+  const older = items.filter((i) => i.code === code && i.quantity > 0 && i.stripe_price_id && !current.has(i.stripe_price_id))
+  return {
+    code,
+    cents,
+    onStripe: cents === 0 || (!!row?.stripe_price_monthly_id && !!row?.stripe_price_yearly_id),
+    olderPriceShops: new Set(older.map((i) => i.tenant_id)).size,
+  }
+}
+
+export function buildWebsitesAdmin(input: {
+  prices: readonly AdminPriceRow[]
+  styles: readonly AdminStyleRow[]
+  sites: readonly AdminSiteRow[]
+  tenants: readonly AdminTenantRow[]
+  subs: readonly AdminSubRow[]
+  items: readonly AdminItemRow[]
+}): WebsitesAdminView {
+  const website = adminPrice(ADDON_WEBSITE, priceOf(input.prices, ADDON_WEBSITE), input.items)
+
+  const styles: AdminStyle[] = [...input.styles]
+    .sort((a, b) => Number(!!a.removed_at) - Number(!!b.removed_at) || a.sort - b.sort || a.slug.localeCompare(b.slug))
+    .map((s) => {
+      const p = adminPrice(styleCode(s.slug), priceOf(input.prices, styleCode(s.slug)), input.items)
+      return {
+        ...p,
+        slug: s.slug,
+        name: s.name_en,
+        premiumHint: s.premium_hint,
+        removed: !!s.removed_at,
+        offered: !s.removed_at && !(s.premium_hint && p.cents === null),
+        sites: input.sites.filter((x) => x.style === s.slug).length,
+      }
+    })
+
+  const sitesBy = new Map<string, AdminSiteRow[]>()
+  for (const s of input.sites) sitesBy.set(s.tenant_id, [...(sitesBy.get(s.tenant_id) ?? []), s])
+  const subBy = new Map(input.subs.map((s) => [s.tenant_id, s]))
+  const pricedIds = new Set(
+    input.prices.flatMap((p) => [p.stripe_price_monthly_id, p.stripe_price_yearly_id]).filter((x): x is string => !!x),
+  )
+
+  const shops: AdminShop[] = input.tenants
+    .filter((t) => (sitesBy.get(t.id)?.length ?? 0) > 0 || t.website_billing_comp)
+    .map((t) => {
+      const sites = sitesBy.get(t.id) ?? []
+      const sub = subBy.get(t.id)
+      const interval: AddonInterval = sub?.billing_cycle === 'yearly' ? 'year' : 'month'
+      const eligibility = addonEligibility(
+        sub ? { status: sub.status, stripeSubscriptionId: sub.stripe_subscription_id } : null,
+        t.website_billing_comp,
+      )
+      const billing: ShopBilling =
+        eligibility.kind === 'comp' ? 'comp' : eligibility.kind === 'refused' ? 'refused' : eligibility.trial ? 'trial' : 'billed'
+      let perBillCents: number | null = null
+      let wanted: Map<string, number> | null = null
+      try {
+        const w = wantedAddonItems({ sites, prices: input.prices, interval, comp: t.website_billing_comp })
+        perBillCents = addonTotalCents(w)
+        wanted = new Map(w.map((x) => [x.code, x.quantity]))
+      } catch {
+        perBillCents = null
+      }
+      const mine = input.items.filter((i) => i.tenant_id === t.id && i.quantity > 0)
+      const onStripe = new Map(mine.map((i) => [i.code, i.quantity]))
+      const outOfStep =
+        (billing === 'billed' || billing === 'trial') &&
+        wanted !== null &&
+        (wanted.size !== onStripe.size || [...wanted].some(([code, q]) => onStripe.get(code) !== q))
+      const counts = new Map<string, number>()
+      for (const s of sites) counts.set(s.style, (counts.get(s.style) ?? 0) + 1)
+      return {
+        tenantId: t.id,
+        name: t.dba?.trim() || t.name,
+        sites: sites.length,
+        suspended: sites.filter((s) => s.billing_suspended_at).length,
+        styles: [...counts].map(([slug, count]) => ({ slug, count })).sort((a, b) => a.slug.localeCompare(b.slug)),
+        comp: t.website_billing_comp,
+        compReason: t.website_billing_comp_reason,
+        compAt: t.website_billing_comp_at,
+        status: sub?.status ?? null,
+        interval,
+        billing,
+        perBillCents: billing === 'comp' ? 0 : perBillCents,
+        outOfStep,
+        olderPrice: mine.some((i) => i.stripe_price_id && !pricedIds.has(i.stripe_price_id)),
+      }
+    })
+    .sort((a, b) => a.name.localeCompare(b.name))
+
+  const allCurrent = new Set(pricedIds)
+  return {
+    website,
+    styles,
+    shops,
+    olderPriceItems: input.items.filter((i) => i.quantity > 0 && i.stripe_price_id && !allCurrent.has(i.stripe_price_id)).length,
+  }
+}

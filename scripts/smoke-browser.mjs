@@ -713,6 +713,16 @@ const ROUTES = [
     for (const r of await page.locator('main a[href^="/help/tickets/"]').allInnerTexts()) console.log('   report:', r.replace(/\s+/g, ' '))
   }],
   ['admin tickets', '/admin/tickets'],
+  // Admin > Websites billing (patches/0257). READ-ONLY: never presses Save,
+  // Move, Refresh or a comp switch (each calls Stripe or writes).
+  ['admin websites billing', '/admin/billing/websites', async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    await page.locator('main h1', { hasText: T('Websites billing') }).waitFor({ timeout: 10000 })
+    if (await page.locator('main [role=alert]').count()) fail('the screen could not read its data')
+    const prices = await page.locator('main section').first().locator('tbody tr').count()
+    console.log('   price rows:', prices, '| stores:', await page.locator('main section').nth(2).locator('tbody tr').count())
+    if (prices < 2) fail('the website + style prices are missing')
+  }],
   // Admin > System health (patches/0234): the checks show; "Run a checkup
   // now" saves one checkup row (no email).
   ['admin health', '/admin/health', async (page) => {

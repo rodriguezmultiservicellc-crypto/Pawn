@@ -190,6 +190,14 @@ describe('itemChanges', () => {
     expect(itemChanges(want(['luxe']), [item('website', 1)], 'month')).toEqual([])
   })
 
+  it('Move subscribers: an item on an older Price moves to the current one (and only then)', () => {
+    expect(itemChanges(want(['luxe']), [item('website', 2)], 'month', { moveToCurrent: true })).toEqual([
+      { kind: 'set', code: 'website', itemId: 'si_website', quantity: 1, priceId: 'price_web_m' },
+    ])
+    const current = [{ itemId: 'si_w', code: 'website', priceId: 'price_web_m', quantity: 1, interval: 'month' }]
+    expect(itemChanges(want(['luxe']), current, 'month', { moveToCurrent: true })).toEqual([])
+  })
+
   it('an item on the wrong interval moves to the right Price', () => {
     expect(itemChanges(want(['luxe'], 'year'), [item('website', 1, 'month')], 'year')).toEqual([
       { kind: 'set', code: 'website', itemId: 'si_website', quantity: 1, priceId: 'price_web_y' },

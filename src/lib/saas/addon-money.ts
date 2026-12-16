@@ -35,6 +35,29 @@ export function amountToCents(amount: number | string | null | undefined): numbe
   return cents
 }
 
+/** Integer cents → the dollars text the database stores: 1234 → "12.34", 500 → "5.00". */
+export function centsToAmount(cents: number): string {
+  if (!Number.isSafeInteger(cents) || cents < 0 || cents > MAX_CENTS) throw new Error(`bad_cents:${cents}`)
+  return `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`
+}
+
+export type AmountParse = { ok: true; cents: number } | { ok: false; error: 'amount_invalid' | 'amount_fraction' }
+
+/**
+ * What the superadmin typed as a monthly price → cents. Blank = 0 (free /
+ * included). "$1,234.5" is read as 1234.50. A part of a cent (12.345) is
+ * refused, never rounded; so is a negative or anything that is not a number.
+ */
+export function parseAdminAmount(text: string): AmountParse {
+  const t = text.trim().replace(/^\$/, '').replace(/,/g, '').trim()
+  if (t === '') return { ok: true, cents: 0 }
+  if (!/^\d{1,7}(?:\.\d*)?$/.test(t) && !/^\.\d+$/.test(t)) return { ok: false, error: 'amount_invalid' }
+  const normalized = t.startsWith('.') ? `0${t}` : t.endsWith('.') ? t.slice(0, -1) : t
+  const cents = amountToCents(normalized)
+  if (cents === null) return { ok: false, error: /\.\d{3,}/.test(normalized) ? 'amount_fraction' : 'amount_invalid' }
+  return { ok: true, cents }
+}
+
 /** The amount charged per billing interval: the monthly cents, or 12 × for a yearly subscription. */
 export function centsForInterval(monthlyCents: number, interval: 'month' | 'year'): number {
   return interval === 'year' ? monthlyCents * YEARLY_MONTHS : monthlyCents

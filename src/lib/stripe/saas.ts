@@ -234,6 +234,15 @@ export async function deactivatePrice(priceId: string): Promise<StripePrice> {
   })
 }
 
+/** Turn a deactivated price back on (going back to an amount Sol had
+ *  before: the same Price is used again instead of a new one). */
+export async function activatePrice(priceId: string): Promise<StripePrice> {
+  return stripeFetch<StripePrice>(`/prices/${priceId}`, {
+    method: 'POST',
+    body: { active: true },
+  })
+}
+
 // ── Customers ────────────────────────────────────────────────────────────
 
 export async function createCustomer(args: {

@@ -299,6 +299,12 @@ export type AuditAction =
   | 'website_addon_sync'
   | 'website_addon_sync_failed'
   | 'website_billing_suspend'
+  // Admin > Websites billing (platform rows, tenant_id NULL): a price saved
+  // (cents before / after, Stripe ids), subscribers moved to the current
+  // prices, the style catalog read by hand.
+  | 'website_addon_price'
+  | 'website_addon_move'
+  | 'website_style_catalog_refresh'
 
 export async function logAudit(args: {
   tenantId: string
@@ -340,3 +346,31 @@ export async function logAudit(args: {
   }
 }
 
+
+/**
+ * An audit row about the PLATFORM, not one store (tenant_id and record_id
+ * NULL): Sol's own prices and catalog on Admin screens. Staff never read these
+ * (their policy is per store); the superadmin reads them with the service role.
+ */
+export async function logPlatformAudit(args: {
+  userId: string | null
+  action: AuditAction
+  tableName: string
+  changes?: Record<string, unknown> | null
+}): Promise<void> {
+  try {
+    const changes: AuditChanges =
+      args.changes == null ? null : (JSON.parse(JSON.stringify(args.changes)) as AuditChanges)
+    const { error } = await createAdminClient().from('audit_log').insert({
+      tenant_id: null,
+      user_id: args.userId,
+      action: args.action,
+      table_name: args.tableName,
+      record_id: null,
+      changes,
+    })
+    if (error) console.error('[audit] platform insert failed', error.message, { action: args.action })
+  } catch (err) {
+    console.error('[audit] platform unexpected error', err)
+  }
+}

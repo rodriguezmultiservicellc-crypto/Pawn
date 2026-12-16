@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import type { Icon } from '@phosphor-icons/react'
 import {
   AddressBook,
+  Browser,
   Buildings,
   ChartLineUp,
   CreditCard,
@@ -46,6 +47,8 @@ export function AdminSidebar() {
         { href: '/admin/tenants', label: n.tenants, icon: Buildings },
         { href: '/admin/store-types', label: n.storeTypes, icon: Tag },
         { href: '/admin/billing', label: n.billing, icon: CreditCard },
+        // Websites add-on: prices, the style catalog, comp (patches/0257).
+        { href: '/admin/billing/websites', label: n.websites, icon: Browser },
       ],
     },
     {
@@ -92,8 +95,13 @@ export function AdminSidebar() {
     },
   ]
 
+  const hrefs = groups.flatMap((g) => g.items.map((it) => it.href))
+  const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
+  // The most specific link wins (Billing is not lit on Billing → Websites).
   const isActive = (href: string) =>
-    href === '/admin' ? pathname === '/admin' : pathname === href || pathname.startsWith(`${href}/`)
+    href === '/admin'
+      ? pathname === '/admin'
+      : under(href) && !hrefs.some((h) => h !== href && h.startsWith(`${href}/`) && under(h))
 
   const linkCls = (active: boolean) =>
     `flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${

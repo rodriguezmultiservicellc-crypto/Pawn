@@ -24,12 +24,17 @@ import 'server-only'
  *   and the nightly `reconcileAddons` retries it.
  * After a successful change Stripe is synced once more from the database (two
  * owners adding at the same moment end on the right quantity).
+ *
+ * Admin > Websites billing: `saveAddonPrice` (one price, Stripe first) and
+ * `moveAddonSubscribers` (items on an older Price move to the current one,
+ * through `syncShopAddons` like everything else).
  */
 
 import { randomUUID } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { logAudit } from '@/lib/audit'
+import { logAudit, logPlatformAudit } from '@/lib/audit'
 import {
+  activatePrice,
   createProduct,
   createRecurringPrice,
   deactivatePrice,
@@ -43,7 +48,7 @@ import {
   type StripeProduct,
   type StripeSubscription,
 } from '@/lib/stripe/saas'
-import { amountToCents, centsForInterval } from './addon-money'
+import { amountToCents, centsForInterval, centsToAmount, parseAdminAmount } from './addon-money'
 import {
   ADDON_WEBSITE,
   addonEligibility,
@@ -154,7 +159,13 @@ function auditOps(ops: readonly ItemOp[], wanted: readonly WantedItem[]) {
  */
 export async function syncShopAddons(
   tenantId: string,
-  opts: { sites?: readonly BillableSite[]; actorId?: string | null; reason: string },
+  opts: {
+    sites?: readonly BillableSite[]
+    actorId?: string | null
+    reason: string
+    /** Items on an older Price of their code move to the current one (Admin > Websites billing only). */
+    movePrices?: boolean
+  },
 ): Promise<SyncOutcome> {
   const admin = createAdminClient()
   const fail = async (error: string): Promise<SyncOutcome> => {
@@ -196,7 +207,10 @@ export async function syncShopAddons(
   const current = addonItemsOf(sub.items?.data ?? [])
   try {
     wanted = wantedAddonItems({ sites: opts.sites ?? state.sites, prices: state.prices, interval, comp: state.comp })
-    ops = state.eligibility.kind === 'refused' ? shrinkOps(wanted, current) : itemChanges(wanted, current, interval)
+    ops =
+      state.eligibility.kind === 'refused'
+        ? shrinkOps(wanted, current)
+        : itemChanges(wanted, current, interval, { moveToCurrent: opts.movePrices === true })
   } catch (e) {
     if (e instanceof AddonNotReadyError) return { status: 'not_ready', codes: e.codes }
     return fail(e instanceof AddonPriceError ? e.message : e instanceof Error ? e.message : 'plan')
@@ -341,25 +355,44 @@ export type ReconcileReport = { checked: number; applied: number; failed: number
  * `reconcile`).
  */
 export async function reconcileAddons(): Promise<ReconcileReport> {
-  const admin = createAdminClient()
-  const { data, error } = await admin
+  return syncEverySubscription({ reason: 'reconcile' })
+}
+
+/** The shops whose Sol subscription is still on Stripe (items can change). */
+async function editableSubscriptionTenants(): Promise<string[]> {
+  const { data, error } = await createAdminClient()
     .from('tenant_subscriptions')
     .select('tenant_id, status, stripe_subscription_id')
-  if (error) throw new Error(`reconcile read: ${error.message}`)
-  const tenants = [
+  if (error) throw new Error(`subscriptions read: ${error.message}`)
+  return [
     ...new Set(
       (data ?? [])
         .filter((s) => subscriptionEditable({ status: s.status, stripeSubscriptionId: s.stripe_subscription_id }))
         .map((s) => s.tenant_id),
     ),
   ].sort()
+}
+
+/**
+ * "Move subscribers to the new price" (Admin > Websites billing): every shop
+ * that may add gets its add-on items moved to the current Prices, from the
+ * next bill (no proration). A shop that may not add (past due…) is only
+ * lowered, as always. Each shop's change is its own audit row
+ * (`website_addon_sync`, reason `move_price`).
+ */
+export async function moveAddonSubscribers(actorId: string): Promise<ReconcileReport> {
+  return syncEverySubscription({ reason: 'move_price', actorId, movePrices: true })
+}
+
+async function syncEverySubscription(opts: { reason: string; actorId?: string; movePrices?: boolean }): Promise<ReconcileReport> {
+  const tenants = await editableSubscriptionTenants()
   const report: ReconcileReport = { checked: 0, applied: 0, failed: 0, notReady: 0 }
   for (const tenantId of tenants) {
     report.checked++
-    const r = await syncShopAddons(tenantId, { reason: 'reconcile' })
+    const r = await syncShopAddons(tenantId, opts)
     if (r.status === 'applied') {
       report.applied++
-      console.warn('[website-addons] reconcile fixed drift', tenantId, JSON.stringify(r.ops))
+      console.warn(`[website-addons] ${opts.reason} changed items`, tenantId, JSON.stringify(r.ops))
     } else if (r.status === 'failed') report.failed++
     else if (r.status === 'not_ready') report.notReady++
   }
@@ -393,56 +426,94 @@ export function addonProductName(code: string, styleNames: ReadonlyMap<string, s
  */
 export async function syncAddonPrices(): Promise<AddonPriceSyncReport> {
   const admin = createAdminClient()
-  const [{ data: rows, error }, { data: styles, error: sErr }] = await Promise.all([
+  const [{ data: rows, error }, styleNames] = await Promise.all([
     admin
       .from('billing_addon_prices')
       .select('code, amount_monthly, stripe_product_id, stripe_price_monthly_id, stripe_price_yearly_id')
       .order('code'),
-    admin.from('storefront_styles').select('slug, name_en'),
+    loadStyleNames(admin),
   ])
-  if (error || sErr) throw new Error(`addon prices read: ${(error ?? sErr)?.message}`)
+  if (error) throw new Error(`addon prices read: ${error.message}`)
   if (!rows?.length) return []
-  const styleNames = new Map((styles ?? []).map((s) => [s.slug, s.name_en]))
 
   const products = await listAllProducts()
   const out: AddonPriceSyncReport = []
   for (const row of rows) {
     const cents = amountToCents(row.amount_monthly)
     if (cents === null) throw new Error(`addon_price_invalid:${row.code}`)
-    const name = addonProductName(row.code, styleNames)
-    const metadata = { sol_kind: SOL_KIND_ADDON, sol_addon_code: row.code }
-
-    const existing =
-      (row.stripe_product_id ? products.find((p) => p.id === row.stripe_product_id) : null) ??
-      products.find((p) => p.metadata?.sol_addon_code === row.code && p.metadata?.sol_kind === SOL_KIND_ADDON) ??
-      null
-    let product: StripeProduct
-    if (!existing) product = await createProduct({ name, metadata })
-    else if (existing.name !== name || existing.metadata?.sol_addon_code !== row.code || !existing.active) {
-      product = await updateProduct(existing.id, { name, metadata, active: true })
-    } else product = existing
-
-    const prices = await listPricesForProduct(product.id)
-    const monthly = await ensureAddonPrice({ product, prices, code: row.code, interval: 'month', cents, saved: row.stripe_price_monthly_id })
-    const yearly = await ensureAddonPrice({
-      product,
-      prices,
-      code: row.code,
-      interval: 'year',
-      cents: centsForInterval(cents, 'year'),
-      saved: row.stripe_price_yearly_id,
-    })
-
-    if (product.id !== row.stripe_product_id || monthly !== row.stripe_price_monthly_id || yearly !== row.stripe_price_yearly_id) {
+    const ids = await stripeAddonPrices({ code: row.code, cents, saved: row, products, styleNames })
+    if (ids.productId !== row.stripe_product_id || ids.monthlyPriceId !== row.stripe_price_monthly_id || ids.yearlyPriceId !== row.stripe_price_yearly_id) {
       const { error: upErr } = await admin
         .from('billing_addon_prices')
-        .update({ stripe_product_id: product.id, stripe_price_monthly_id: monthly, stripe_price_yearly_id: yearly })
+        .update({ stripe_product_id: ids.productId, stripe_price_monthly_id: ids.monthlyPriceId, stripe_price_yearly_id: ids.yearlyPriceId })
         .eq('code', row.code)
       if (upErr) throw new Error(`addon prices write (${row.code}): ${upErr.message}`)
     }
-    out.push({ code: row.code, productId: product.id, monthlyPriceId: monthly, yearlyPriceId: yearly })
+    out.push({ code: row.code, ...ids })
   }
   return out
+}
+
+async function loadStyleNames(admin: Admin): Promise<Map<string, string>> {
+  const { data, error } = await admin.from('storefront_styles').select('slug, name_en')
+  if (error) throw new Error(`styles read: ${error.message}`)
+  return new Map((data ?? []).map((s) => [s.slug, s.name_en]))
+}
+
+type SavedPriceIds = {
+  stripe_product_id: string | null
+  stripe_price_monthly_id: string | null
+  stripe_price_yearly_id: string | null
+}
+
+/**
+ * The Stripe Product + monthly + yearly Prices of ONE code at `cents` a
+ * month. Creates the Product only when there is something to charge. Throws
+ * on a Stripe failure (the caller writes nothing then).
+ */
+async function stripeAddonPrices(args: {
+  code: string
+  cents: number
+  saved: SavedPriceIds | null
+  products: readonly StripeProduct[]
+  styleNames: ReadonlyMap<string, string>
+}): Promise<{ productId: string | null; monthlyPriceId: string | null; yearlyPriceId: string | null }> {
+  const saved = args.saved
+  const name = addonProductName(args.code, args.styleNames)
+  const metadata = { sol_kind: SOL_KIND_ADDON, sol_addon_code: args.code }
+
+  const existing =
+    (saved?.stripe_product_id ? args.products.find((p) => p.id === saved.stripe_product_id) : null) ??
+    args.products.find((p) => p.metadata?.sol_addon_code === args.code && p.metadata?.sol_kind === SOL_KIND_ADDON) ??
+    null
+  if (!existing && args.cents === 0) {
+    // Nothing to charge and nothing on Stripe yet: no Product.
+    return { productId: null, monthlyPriceId: null, yearlyPriceId: null }
+  }
+  let product: StripeProduct
+  if (!existing) product = await createProduct({ name, metadata })
+  else if (existing.name !== name || existing.metadata?.sol_addon_code !== args.code || !existing.active) {
+    product = await updateProduct(existing.id, { name, metadata, active: true })
+  } else product = existing
+
+  const prices = await listPricesForProduct(product.id)
+  const monthly = await ensureAddonPrice({
+    product,
+    prices,
+    code: args.code,
+    interval: 'month',
+    cents: args.cents,
+    saved: saved?.stripe_price_monthly_id ?? null,
+  })
+  const yearly = await ensureAddonPrice({
+    product,
+    prices,
+    code: args.code,
+    interval: 'year',
+    cents: centsForInterval(args.cents, 'year'),
+    saved: saved?.stripe_price_yearly_id ?? null,
+  })
+  return { productId: product.id, monthlyPriceId: monthly, yearlyPriceId: yearly }
 }
 
 async function ensureAddonPrice(args: {
@@ -458,18 +529,20 @@ async function ensureAddonPrice(args: {
     if (savedPrice?.active) await deactivatePrice(savedPrice.id)
     return null
   }
-  const match = args.prices.find(
-    (p) =>
-      p.active &&
-      p.recurring?.interval === args.interval &&
-      p.recurring.interval_count === 1 &&
-      p.unit_amount === args.cents &&
-      p.currency === 'usd' &&
-      p.metadata?.sol_kind === SOL_KIND_ADDON &&
-      p.metadata?.sol_addon_code === args.code,
-  )
+  const same = (p: StripePrice) =>
+    p.recurring?.interval === args.interval &&
+    p.recurring.interval_count === 1 &&
+    p.unit_amount === args.cents &&
+    p.currency === 'usd' &&
+    p.metadata?.sol_kind === SOL_KIND_ADDON &&
+    p.metadata?.sol_addon_code === args.code
+  const match = args.prices.find((p) => p.active && same(p))
   if (match) return match.id
+  // Back to an amount Sol charged before: the same Price is turned on again
+  // (never a second Price for the same amount, never a replayed create).
+  const earlier = args.prices.find((p) => !p.active && same(p))
   if (savedPrice?.active) await deactivatePrice(savedPrice.id)
+  if (earlier) return (await activatePrice(earlier.id)).id
   const created = await createRecurringPrice({
     productId: args.product.id,
     unitAmountCents: args.cents,
@@ -482,4 +555,103 @@ async function ensureAddonPrice(args: {
     replacesPriceId: args.saved,
   })
   return created.id
+}
+
+// ── Admin > Websites billing: one price ─────────────────────────────────
+
+export type SaveAddonPriceResult =
+  | { ok: true; changed: boolean; cents: number }
+  | { ok: false; error: 'amount_invalid' | 'amount_fraction' | 'unknown_code' | 'read_failed' | 'stripe_failed' | 'save_failed' }
+
+/** `website` or `style:<slug>` of a style the catalog holds (removed ones included: their sites are still billed). */
+export function isAddonCode(code: string): boolean {
+  return code === ADDON_WEBSITE || /^style:[a-z0-9-]{1,40}$/.test(code)
+}
+
+/**
+ * Save ONE add-on price (Admin > Websites billing; requireSuperAdmin FIRST).
+ * Stripe first, then the database: the Product / Prices for the new amount
+ * are made (or the old Price turned back on, or deactivated for 0), and only
+ * when Stripe answered are the amount and the ids written together — a Stripe
+ * failure leaves Sol's price as it was. Shops already on the old Price keep it
+ * until "Move subscribers to the new price". Audited (`website_addon_price`:
+ * cents before / after, Stripe ids before / after).
+ */
+export async function saveAddonPrice(args: { code: string; amountText: string; actorId: string }): Promise<SaveAddonPriceResult> {
+  const parsed = parseAdminAmount(args.amountText)
+  if (!parsed.ok) return { ok: false, error: parsed.error }
+  if (!isAddonCode(args.code)) return { ok: false, error: 'unknown_code' }
+
+  const admin = createAdminClient()
+  let row: (SavedPriceIds & { amount_monthly: number | string }) | null
+  let styleNames: Map<string, string>
+  try {
+    const [r, names] = await Promise.all([
+      admin
+        .from('billing_addon_prices')
+        .select('amount_monthly, stripe_product_id, stripe_price_monthly_id, stripe_price_yearly_id')
+        .eq('code', args.code)
+        .maybeSingle(),
+      loadStyleNames(admin),
+    ])
+    if (r.error) throw new Error(r.error.message)
+    row = r.data
+    styleNames = names
+  } catch (e) {
+    console.error('[website-addons] price read', args.code, e instanceof Error ? e.message : e)
+    return { ok: false, error: 'read_failed' }
+  }
+  if (args.code !== ADDON_WEBSITE && !styleNames.has(args.code.slice('style:'.length))) {
+    return { ok: false, error: 'unknown_code' }
+  }
+
+  const before = row ? amountToCents(row.amount_monthly) : null
+  const onStripe = parsed.cents === 0 || (!!row?.stripe_price_monthly_id && !!row?.stripe_price_yearly_id)
+  if (row && before === parsed.cents && onStripe) return { ok: true, changed: false, cents: parsed.cents }
+
+  let ids: Awaited<ReturnType<typeof stripeAddonPrices>>
+  try {
+    ids = await stripeAddonPrices({
+      code: args.code,
+      cents: parsed.cents,
+      saved: row,
+      products: await listAllProducts(),
+      styleNames,
+    })
+  } catch (e) {
+    console.error('[website-addons] price → Stripe', args.code, e instanceof Error ? e.message : e)
+    return { ok: false, error: 'stripe_failed' }
+  }
+
+  const { error } = await admin.from('billing_addon_prices').upsert(
+    {
+      code: args.code,
+      // A whole-cents decimal below $10M: its JSON form is exactly the text
+      // ("12.34"), so numeric(18,4) receives no float error.
+      amount_monthly: Number(centsToAmount(parsed.cents)),
+      stripe_product_id: ids.productId,
+      stripe_price_monthly_id: ids.monthlyPriceId,
+      stripe_price_yearly_id: ids.yearlyPriceId,
+      updated_by: args.actorId,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'code' },
+  )
+  const changes = {
+    code: args.code,
+    from_cents: before,
+    to_cents: parsed.cents,
+    stripe_before: row
+      ? { product: row.stripe_product_id, monthly: row.stripe_price_monthly_id, yearly: row.stripe_price_yearly_id }
+      : null,
+    stripe_after: { product: ids.productId, monthly: ids.monthlyPriceId, yearly: ids.yearlyPriceId },
+  }
+  if (error) {
+    // Stripe changed and Sol did not: say so in the audit; saving again repairs it.
+    console.error('[website-addons] price write', args.code, error.message)
+    await logPlatformAudit({ userId: args.actorId, action: 'website_addon_price', tableName: 'billing_addon_prices', changes: { ...changes, saved: false, error: error.message.slice(0, 300) } })
+    return { ok: false, error: 'save_failed' }
+  }
+  await logPlatformAudit({ userId: args.actorId, action: 'website_addon_price', tableName: 'billing_addon_prices', changes: { ...changes, saved: true } })
+  return { ok: true, changed: true, cents: parsed.cents }
 }

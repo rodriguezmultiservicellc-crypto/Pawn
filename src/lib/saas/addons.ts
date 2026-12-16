@@ -251,11 +251,16 @@ export class AddonNotReadyError extends Error {
  * right one. A second item of the same code is removed. Throws
  * `AddonNotReadyError` when an item must be added / moved and the code has no
  * Stripe Price for the interval.
+ *
+ * `moveToCurrent` (only "Move subscribers to the new price" on Admin >
+ * Websites billing): an item on an older Price of its code moves to the
+ * current one — from the next bill, no proration like every change.
  */
 export function itemChanges(
   wanted: readonly WantedItem[],
   current: readonly CurrentAddonItem[],
   interval: AddonInterval,
+  opts: { moveToCurrent?: boolean } = {},
 ): ItemOp[] {
   const ops: ItemOp[] = []
   const missing: string[] = []
@@ -269,7 +274,7 @@ export function itemChanges(
       continue
     }
     seen.add(c.code)
-    if (c.interval !== interval) {
+    if (c.interval !== interval || (opts.moveToCurrent && c.priceId !== w.priceId)) {
       if (!w.priceId) missing.push(c.code)
       else ops.push({ kind: 'set', code: c.code, itemId: c.itemId, quantity: w.quantity, priceId: w.priceId })
     } else if (c.quantity !== w.quantity) {
