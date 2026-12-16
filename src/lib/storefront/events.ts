@@ -21,3 +21,10 @@ export const ITEM_UNAVAILABLE_STATES = ['sold', 'reserved', 'removed'] as const
 
 /** Sent once after PUT /webhook registers an address (webhook/route.ts). */
 export const TEST_PING_TYPE = 'ping.test' as const
+
+/**
+ * Sent once when the owner deletes the website (T-5), signed with its secret
+ * before the secret is cleared — not an outbox type. Every later call with
+ * that website's tokens answers 410 site_deleted.
+ */
+export const SITE_DELETED_TYPE = 'site.deleted' as const

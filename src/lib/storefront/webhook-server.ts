@@ -11,8 +11,9 @@ import 'server-only'
 
 import { randomUUID } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { setTenantSecret } from '@/lib/secrets/vault'
+import { readTenantSecret, setTenantSecret } from '@/lib/secrets/vault'
 import { postSigned, webhookTarget } from './deliver-server'
+import { SITE_DELETED_TYPE } from './events'
 import { logAudit } from '@/lib/audit'
 import { STOREFRONT_ERRORS, errorBody } from './errors'
 import {
@@ -173,6 +174,35 @@ export async function sendTestPing(
   const body = JSON.stringify(eventEnvelope({ id: randomUUID(), type, created_at: new Date().toISOString(), data: {} }))
   const r = await postSigned(target.url, target.secret, body)
   return { ok: true, status: r.status, refused: r.error === 'address_refused' }
+}
+
+/**
+ * T-5: the ONE signed `site.deleted` ping, sent by deleteSiteAction right
+ * AFTER the website is soft-deleted and BEFORE its secret is cleared
+ * (webhookTarget answers "gone" for a deleted site, so this reads the row
+ * itself). Only a website that was approved and has a webhook gets it; a
+ * billing-suspended one too (the delete is final either way). Never throws:
+ * a lost ping is caught by the 410 site_deleted on the website's next call.
+ */
+export async function sendSiteDeletedPing(tenantId: string, siteId: string): Promise<void> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from('storefront_sites')
+      .select('webhook_url, approval, deleted_at')
+      .eq('id', siteId)
+      .eq('tenant_id', tenantId)
+      .maybeSingle()
+    if (error) throw new Error(`storefront_sites: ${error.message}`)
+    if (!data?.deleted_at || !data.webhook_url || data.approval !== 'approved') return
+    const secret = await readTenantSecret(tenantId, storefrontSecretKind(siteId))
+    if (!secret.ok || !secret.value) return
+    const body = JSON.stringify(
+      eventEnvelope({ id: randomUUID(), type: SITE_DELETED_TYPE, created_at: new Date().toISOString(), data: {} }),
+    )
+    await postSigned(data.webhook_url, secret.value, body)
+  } catch (err) {
+    console.error('[storefront.webhook] site.deleted', err instanceof Error ? err.message : err)
+  }
 }
 
 // ---------------------------------------------------------------------------

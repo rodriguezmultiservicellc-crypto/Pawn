@@ -193,7 +193,7 @@ describe('shapeShop', () => {
       },
       zelle: false,
       site: {
-        style: 'modern', color: 'sand', pieces: 'with_photos', webhookUrl: 'https://hooks.example.com/sol',
+        id: 'site-1', style: 'modern', color: 'sand', pieces: 'with_photos', webhookUrl: 'https://hooks.example.com/sol',
         hosts: ['eddysjewelers.com', 'www.eddysjewelers.com'],
         orderPageTemplate: 'https://eddysjewelers.com/order/{token}',
         productPageTemplate: 'https://eddysjewelers.com/shop/{sku}',
@@ -212,7 +212,7 @@ describe('shapeShop', () => {
     })
     // The calling site's style + its pieces, exactly these keys (contract: GET /shop.site; patches/0259).
     expect(shop.site).toEqual({
-      style: 'modern', color: 'sand', pieces: 'with_photos', webhook: { url: 'https://hooks.example.com/sol' },
+      id: 'site-1', style: 'modern', color: 'sand', pieces: 'with_photos', webhook: { url: 'https://hooks.example.com/sol' },
       // T-3: the site's own addresses.
       hosts: ['eddysjewelers.com', 'www.eddysjewelers.com'],
       order_page: 'https://eddysjewelers.com/order/{token}',
@@ -232,7 +232,7 @@ describe('shapeShop', () => {
       store: null,
       zelle: false,
       site: {
-        style: 'luxe', color: 'noir', pieces: 'all', webhookUrl: null, hosts: ['x.com'],
+        id: 'site-2', style: 'luxe', color: 'noir', pieces: 'all', webhookUrl: null, hosts: ['x.com'],
         orderPageTemplate: 'https://x.com/o/{token}', productPageTemplate: null, webhookSecret: 'whsec_x', token_hash: 'h',
       } as unknown as ShopSite,
       portal: null,
@@ -240,7 +240,7 @@ describe('shapeShop', () => {
       appBase: 'https://app.soljewelrysuite.com',
     })
     // product_page null = the feed and canonicals stay on Sol's own pages.
-    expect(shop.site).toEqual({ style: 'luxe', color: 'noir', pieces: 'all', webhook: { url: null }, hosts: ['x.com'], order_page: 'https://x.com/o/{token}', product_page: null })
+    expect(shop.site).toEqual({ id: 'site-2', style: 'luxe', color: 'noir', pieces: 'all', webhook: { url: null }, hosts: ['x.com'], order_page: 'https://x.com/o/{token}', product_page: null })
     expect(JSON.stringify(shop)).not.toContain('whsec_')
     // A plan without the portal link: null, never left out.
     expect(shop.portal).toBeNull()

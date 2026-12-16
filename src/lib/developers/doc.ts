@@ -15,7 +15,7 @@
 import { getDictionary, type Language } from '@/lib/i18n/config'
 import { portalLinkUrl } from '@/lib/portal/access'
 import { STOREFRONT_ERRORS, type StorefrontErrorCode } from '@/lib/storefront/errors'
-import { ITEM_UNAVAILABLE_STATES, STOREFRONT_EVENT_TYPES, TEST_PING_TYPE } from '@/lib/storefront/events'
+import { ITEM_UNAVAILABLE_STATES, SITE_DELETED_TYPE, STOREFRONT_EVENT_TYPES, TEST_PING_TYPE } from '@/lib/storefront/events'
 import { PHOTO_WIDTHS } from '@/lib/storefront/photo-width'
 import { SITE_PIECES } from '@/lib/storefront/pieces'
 import { API_ORDER_STATUSES, shapeItem, shapeOrder, shapeQuote, shapeShop, shapeUnavailable, type ApiOrderStatus } from '@/lib/storefront/shape'
@@ -146,6 +146,7 @@ function exampleShop() {
     },
     zelle: true,
     site: {
+      id: '8aea0374-0b1e-4c2f-9d3a-5f6e7a8b9c0d',
       style: 'luxe',
       color: 'noir',
       pieces: 'with_photos',
@@ -306,7 +307,7 @@ export function buildDeveloperDoc(lang: Language): DeveloperDoc {
   const L = d.labels
   const meanings: Record<StorefrontErrorCode, string> = d.errors.meanings
   const statusMeanings: Record<ApiOrderStatus, string> = d.statuses.meanings
-  const eventMeanings: Record<(typeof STOREFRONT_EVENT_TYPES)[number] | typeof TEST_PING_TYPE, string> = d.webhooks.events
+  const eventMeanings: Record<(typeof STOREFRONT_EVENT_TYPES)[number] | typeof TEST_PING_TYPE | typeof SITE_DELETED_TYPE, string> = d.webhooks.events
   const e = d.endpoints
   const lim = STOREFRONT_LIMITS
   const fields = (rows: Array<[string, string]>): DocBlock => ({
@@ -570,7 +571,7 @@ export function buildDeveloperDoc(lang: Language): DeveloperDoc {
         {
           kind: 'table',
           head: [L.event, L.data, L.meaning],
-          rows: [...STOREFRONT_EVENT_TYPES, TEST_PING_TYPE].map((t) => [
+          rows: [...STOREFRONT_EVENT_TYPES, TEST_PING_TYPE, SITE_DELETED_TYPE].map((t) => [
             `\`${t}\``,
             `\`${JSON.stringify(EVENT_DATA[t])}\``,
             fill(eventMeanings[t], { states: codeList(ITEM_UNAVAILABLE_STATES) }),
@@ -639,11 +640,12 @@ export function buildDeveloperDoc(lang: Language): DeveloperDoc {
 }
 
 /** What each ping's `data` carries (patches/0254 / 0259 storefront_enqueue calls). */
-const EVENT_DATA: Record<(typeof STOREFRONT_EVENT_TYPES)[number] | typeof TEST_PING_TYPE, unknown> = {
+const EVENT_DATA: Record<(typeof STOREFRONT_EVENT_TYPES)[number] | typeof TEST_PING_TYPE | typeof SITE_DELETED_TYPE, unknown> = {
   'item.available': { sku: EX_SKU },
   'item.changed': { sku: EX_SKU },
   'item.unavailable': { sku: EX_SKU, state: 'sold' },
   'shop.changed': {},
   'order.updated': { order_token: EX_TOKEN, status: 'paid' },
   'ping.test': {},
+  'site.deleted': {},
 }

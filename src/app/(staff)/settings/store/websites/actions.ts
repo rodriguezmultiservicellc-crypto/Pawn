@@ -35,6 +35,7 @@ import {
   clearSiteWebhook,
   rotateSiteWebhookSecret,
   saveSiteWebhook,
+  sendSiteDeletedPing,
   sendTestPing,
 } from '@/lib/storefront/webhook-server'
 import { cleanSiteInput, type SiteError, type SiteForm } from '@/lib/storefront/sites'
@@ -431,6 +432,8 @@ export async function deleteSiteAction(siteId: string): Promise<{ ok: true } | F
   })
   if (!result.ok) return result
   const data = { name: result.name }
+  // T-5: tell the website once, signed with its secret, before the secret goes.
+  await sendSiteDeletedPing(who.tenantId, siteId)
   const { data: revoked, error: tErr } = await admin
     .from('storefront_tokens')
     .update({ revoked_by: who.userId })

@@ -223,6 +223,8 @@ export function shapeQuote(q: QuoteJson) {
 
 /** The calling token's site as GET /shop needs it (shopMeta reads it). */
 export type ShopSite = SiteStyle & {
+  /** The website's stable id in Sol (T-6): a new token each connect, the same site. */
+  id: string
   pieces: SitePieces
   webhookUrl: string | null
   hosts: string[]
@@ -315,6 +317,7 @@ export function shapeShop(s: ShopSource) {
       accent_color: st?.store_accent_color ?? null,
     },
     site: {
+      id: s.site.id,
       style: s.site.style,
       color: s.site.color,
       pieces: s.site.pieces,

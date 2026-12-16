@@ -99,6 +99,7 @@ export async function shopMeta(
     updatedAt,
     zelle: !!s?.zelle_recipient?.trim(),
     site: {
+      id: siteId,
       ...siteStyleOf(site ?? null),
       pieces: sitePiecesOf(site?.pieces),
       webhookUrl: site?.webhook_url ?? null,

@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { STOREFRONT_ERRORS } from '@/lib/storefront/errors'
-import { ITEM_UNAVAILABLE_STATES, STOREFRONT_EVENT_TYPES, TEST_PING_TYPE } from '@/lib/storefront/events'
+import { ITEM_UNAVAILABLE_STATES, SITE_DELETED_TYPE, STOREFRONT_EVENT_TYPES, TEST_PING_TYPE } from '@/lib/storefront/events'
 import { PHOTO_WIDTHS } from '@/lib/storefront/photo-width'
 import { SITE_PIECES } from '@/lib/storefront/pieces'
 import { API_ORDER_STATUSES, apiOrderStatus } from '@/lib/storefront/shape'
@@ -81,7 +81,7 @@ describe('/developers page', () => {
       })
 
       it('names every webhook event type, item.unavailable state and order status', () => {
-        for (const t of [...STOREFRONT_EVENT_TYPES, TEST_PING_TYPE]) expect(text, t).toContain(`\`${t}\``)
+        for (const t of [...STOREFRONT_EVENT_TYPES, TEST_PING_TYPE, SITE_DELETED_TYPE]) expect(text, t).toContain(`\`${t}\``)
         for (const s of ITEM_UNAVAILABLE_STATES) expect(text, s).toContain(`\`${s}\``)
         for (const s of API_ORDER_STATUSES) expect(text, s).toContain(`\`${s}\``)
         for (const p of SITE_PIECES) expect(text, p).toContain(`\`${p}\``)

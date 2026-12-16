@@ -108,7 +108,7 @@ Each token is listed by its last four characters, when it was made, and when it 
 
 ## Stop a token or a website
 - **Revoke** on a token: that token stops working at once. The website stops working until it gets a new token.
-- **Delete website**: its tokens stop working at once and its order emails link to Sol's own order page again. It cannot be undone; add the website again if needed. Orders already made stay on Online orders.
+- **Delete website**: Sol tells the website it was deleted (a website Sol built takes its store down by itself), its tokens stop working at once and its order emails link to Sol's own order page again. It cannot be undone; add the website again if needed. Orders already made stay on Online orders.
 
 ## Updates to the website
 Sol can tell the website's server right away when a piece sells, changes or comes back, when the store's details change, and when one of the website's orders moves. The website then shows the change within about a minute instead of at its next check.

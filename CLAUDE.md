@@ -2614,6 +2614,13 @@ Never kill node processes by image name — always by PID.
       never a second way to save an address or make a secret. Audit
       `storefront_webhook_registered` (user NULL, `by: 'site'`, token id, url
       without its query string, never the secret).
+    - **A deleted website is told, and answers 410** (T-5, 2026-12-16):
+      `deleteSiteAction` soft-deletes, then sends ONE signed `site.deleted`
+      (`sendSiteDeletedPing`, webhook-server.ts; `SITE_DELETED_TYPE` — not an
+      outbox type, like `ping.test`) BEFORE the secret is cleared; every later
+      call with any token of a deleted site answers 410 `site_deleted`
+      (`tokenOfDeletedSite`, auth-server.ts). A revoked or unknown token stays
+      401. `GET /shop.site.id` = the site's stable id (T-6).
     - No assistant lookup (the tables have no policy); the guide is
       `docs/user-guides/websites.md`.
     - **Sol approves every website before it goes live** (patches/0265;
