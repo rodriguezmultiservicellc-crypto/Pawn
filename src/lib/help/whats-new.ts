@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-store-websites',
+    date: '2026-12-19',
+    en: {
+      title: 'Your own website, connected to Sol',
+      body: 'The owner can now connect the store\'s own website to Sol, in Settings > Online store > Manage websites. The website shows your online catalog live and sends its checkout to Sol: the pieces, prices, tax and payments stay in Sol, and a piece is held the moment the shopper starts paying, so it is never sold twice. Orders from the website show on Online orders with a "Website" tag and are handled like any online order.',
+    },
+    es: {
+      title: 'Su propio sitio web, conectado a Sol',
+      body: 'El dueño ahora puede conectar el sitio web propio de la tienda a Sol, en Ajustes > Tienda en línea > Administrar sitios web. El sitio muestra su catálogo en línea al momento y manda el pago a Sol: las piezas, los precios, el impuesto y los pagos se quedan en Sol, y una pieza queda apartada en cuanto el cliente empieza a pagar, así que nunca se vende dos veces. Los pedidos del sitio aparecen en Pedidos en línea con la etiqueta "Sitio web" y se atienden como cualquier pedido en línea.',
+    },
+  },
+  {
     id: '2026-12-19-sales-crm-automatic-follow-ups',
     date: '2026-12-19',
     en: {

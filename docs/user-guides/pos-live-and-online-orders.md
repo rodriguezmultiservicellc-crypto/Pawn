@@ -53,7 +53,7 @@ If **Send text** is refused: the number replied STOP (use **Copy link**), textin
 Press **Release** on the hold and confirm. The pieces go back to stock and the link stops working. If the buyer's card payment page could not be closed first (they may be paying right now), the release is refused and the pieces stay held; try again in a minute.
 
 ## Online orders
-The list has tabs: **Needs action**, **Waiting for Zelle**, **Needs refund**, **Completed**, **All**. Each row shows the **Order**, **Customer**, **Delivery** (**Pickup** or **Ship**), **Status**, **Paid** and **Total**. Click the order number to open it.
+The list has tabs: **Needs action**, **Waiting for Zelle**, **Needs refund**, **Completed**, **All**. Each row shows the **Order**, **Customer**, **Delivery** (**Pickup** or **Ship**), **Status**, **Paid** and **Total**. Click the order number to open it. An order started on the store's own website has a **Website** tag next to the customer; it is handled the same way (see the Websites guide).
 
 ### Pickup order
 1. **Start preparing** (optional) marks it **Being prepared**.

@@ -99,6 +99,8 @@ Owner only (`/settings/data`).
 ## Other cards
 **Card reader** (see the card payments guide), **Communications**, **Integrations**, **Data import**, store credit, loyalty and consignment each have their own card and guide.
 
+The owner also connects the store's own website on the **Online store** page: **Manage websites** (`/settings/store/websites`, see the Websites guide).
+
 At a store with the Sales CRM, the **Sales CRM** card (`/settings/clienteling`) holds the ready-made messages salespeople start from when they text or email a customer, and the automatic follow-ups: which of the seven occasions (a birthday or a saved date coming, a thank-you after a sale, a custom quote with no answer, a layaway paid off, a wish-list piece in stock, an opportunity going cold) add a follow-up every morning, how many days, and the thank-you's minimum. The program only adds follow-ups; it never texts or emails anyone. It shows only for a person who holds both Sales CRM permissions (to use it and to manage it). See the Sales CRM guide.
 
 ## Rules to know

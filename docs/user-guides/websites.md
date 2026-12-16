@@ -1,0 +1,67 @@
+<!-- summary: Connecting the store's own website to Sol: add a website, make or revoke its API token, what the website can and cannot see, and website orders. -->
+<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web -->
+<!-- pages: /settings/store/websites -->
+<!-- module: retail -->
+<!-- owner: true -->
+# Your own website (Websites)
+
+## What it is
+A website of the store's own, on its own address, can show the store's online catalog and take orders through Sol. The website does not keep a copy of the stock: it asks Sol for the pieces and prices every time. When a shopper checks out, Sol holds the pieces, takes the card payment on the store's own Stripe account (or holds the pieces for Zelle), and records the sale, the same way as an order from the store's catalog page on Sol.
+
+The website's server talks to Sol with a token, like a password. Whoever runs the website puts the token in the website's server; it is never typed into a web page.
+
+## How to get there
+**Settings** → **Online store** → the **Websites** card → **Manage websites** (`/settings/store/websites`). Only the owner sees it, and only in a store with retail. The page shows the **API address** to give whoever builds the website.
+
+## Add a website
+1. Press **Add a website**.
+2. **Name**: any name, for you.
+3. **Web addresses**: the website's addresses, one per line, for example the address with and without www. Up to 5.
+4. **Order page address**: the website's page for one order, starting with https:// on one of those addresses, with {token} where the order goes. Order emails and texts for orders made on the website link there.
+5. **Product page address (optional)**: the website's page for one piece, with {sku} where the SKU goes. When it is set, the Google product feed and the store's catalog pages on Sol point to the website.
+6. Press **Save website**.
+
+To change it later press **Edit** on its card. A store can connect up to 5 websites.
+
+## Give the website its token
+1. On the website's card, under **API tokens**, press **Make a token**.
+2. Press **Copy** and send the token to whoever runs the website. It is shown only ONCE: Sol keeps only a fingerprint of it and can never show it again.
+3. Press **Done**.
+
+Each token is listed by its last four characters, when it was made, and when it was last used. A website can have 2 tokens at once, so a new one can be put in place before the old one is revoked.
+
+## Stop a token or a website
+- **Revoke** on a token: that token stops working at once. The website stops working until it gets a new token.
+- **Delete website**: its tokens stop working at once and its order emails link to Sol's own order page again. It cannot be undone; add the website again if needed. Orders already made stay on Online orders.
+
+## Your own domain and the website
+If the store's domain is set under **Your own domain** on the Online store page (Sol serves the store's catalog there), that domain cannot also show the website. Before the domain is pointed at the website, open **Settings** → **Online store**, go to **Your own domain** and press **Remove**. The Websites page warns about it when a website uses the same address.
+
+For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before eddysjewelers.com is pointed at the new website.
+
+## What the website can and cannot see
+- It sees ONLY what the store's public catalog shows: the piece's description, online description, category, metal, karat, weight, stones, condition, list price and photos, and the store's public details (name, logo, address, phone, email, hours, delivery choices, policies, and whether it takes Zelle).
+- It never sees cost, consignors, customers, serial numbers, staff notes, firearms, hidden pieces (**Hide from public catalog**), pawned items, or pieces held for an order.
+- For an order, it sees only that order: the pieces, the amounts, the status and the tracking number. It never sees other orders or the customer's record.
+- It cannot change a price, a piece or a setting. Prices are changed in Sol, on the piece.
+
+## Website orders
+- Orders started on the website show on **Online orders** with a **Website** tag next to the customer, and are handled exactly like the other online orders (preparing, pickup, shipping, Zelle, refunds).
+- The price, the sales tax, shipping and the order limit are Sol's, from the store's settings. A piece is held the moment the shopper starts paying, so it cannot be sold twice. If the shopper does not pay, the pieces go back to stock when the hold runs out, or at once when the website cancels the order.
+- After paying by card, Stripe sends the shopper back to the website's order page.
+
+## Rules to know
+- Only the owner can add websites and make or revoke tokens. A token is like a password: whoever has it can read the catalog and start checkouts for the store. If it may have leaked, make a new one and revoke the old one.
+- Every change on this page is recorded with who made it and when (never the token itself).
+- The website works only while the store's public catalog is on; it takes orders only while **Online checkout** is on.
+
+## Common questions
+**Do I have to put the pieces on the website?** No. Every piece on the public catalog shows there by itself, with its price, photos and online description. Photos make a big difference.
+
+**A shopper paid on the website. Where is the sale?** Like any online order: on **Online orders**, with the **Website** tag. The sale is recorded when the payment comes in.
+
+**Can the website change a price?** No. Prices are changed in Sol, on the piece.
+
+**I lost the token. Can I see it again?** No. Make a new one, give it to whoever runs the website, then revoke the old one.
+
+**Why did the website stop working?** Check that its token was not revoked, that the website was not deleted, and that the store's public catalog and online checkout are on.

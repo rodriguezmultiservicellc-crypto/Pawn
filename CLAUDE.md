@@ -2396,6 +2396,76 @@ Never kill node processes by image name — always by PID.
       lookup. The automatic birthday MESSAGE (`comm_automations`) is separate
       and keeps running; Settings says whether the store sends it.
 
+69. **A shop's own website reads Sol and checks out through Sol — the
+    Storefront API** (patches/0253; Eddy, 2026-12-15; contract with the
+    Tocoloro website session, plan
+    `docs/superpowers/plans/2026-12-16-storefront-api-v1.md`).
+    `/api/storefront/v1` (`shop`, `items`, `items/{sku}`, `quote`,
+    `checkout`, `orders/{token}`, `orders/{token}/cancel`), server to server,
+    `Authorization: Bearer sf_live_…`, CORS OFF (never send an
+    `Access-Control-*` header), money as four-decimal strings (`dec4`,
+    from the database's numbers — never figured in TS).
+    - Every route is `storefrontRoute(bucket, handler)`
+      (`src/lib/storefront/route.ts`): `storefront_authenticate()` checks the
+      token (live, its site live, its shop active) AND counts the request
+      (`STOREFRONT_LIMITS`: read 600 / write 30 a minute per token; 429 +
+      Retry-After). A failed check THROWS (500), never passes and never
+      answers 401. A throw is 500 `generic` with `X-Request-Id`, never a
+      database or Stripe message, never the token or the body in the log.
+      The shop is ALWAYS the token's `tenantId` — never a tenant or site id
+      from the request.
+    - **Reads come ONLY from the public views** (`reads-server.ts`;
+      `storefront-reads.test.ts` fails otherwise) and
+      `storefront_items_page()` (keyset on `changed_at`, which moves on photo
+      / stone changes; `q` = `catalogSearchLiteral`, the store's search;
+      serial number searched, never returned). Text from the website never
+      goes raw into `.or()` / `.ilike()` / `.in()` (rule 53).
+    - **ONE pricing, ONE reserve, ONE booking** (rule 42): `/quote` =
+      `storefront_quote()` → `online_order_quote()` (consignment floor
+      applied like the reserve); `/checkout` = `startCheckout` /
+      `startZelleOrder` (`src/lib/store/orders.ts`) with `site` →
+      `storefront_reserve()` → `online_order_reserve()` / `_zelle`
+      UNCHANGED; the sale = the Stripe webhook → `online_order_settle()`.
+      Never a second path.
+    - `online_orders.source = 'site'` + `storefront_site_id` are written ONLY
+      by `storefront_reserve()` (guard `online_orders_site_guard`, flag
+      `app.storefront_reserve`; a live site of the order's own shop), never
+      changed. Everything else treats `'site'` like `'store'` (code branches
+      on `'live'`); only the Online orders "Website" tag and the Stripe
+      description name it. Keep it that way.
+    - `POST /checkout` is idempotent per `Idempotency-Key`
+      (`storefront_idem_claim / _finish / _release`, per site, 24 h): same
+      body = the kept answer, other body = 409 `idempotency_conflict`,
+      running = 409 `idempotency_in_progress`; a 5xx or a throw releases
+      the key (never kept).
+    - `return_url` = `checkReturnUrl()` (`src/lib/storefront/sites.ts`):
+      https, a registered host, `{token}` once, no port / user / `#`. Stripe
+      returns there (`returnUrls`: paid=1 / cancelled=1). Never loosen it
+      (open redirect).
+    - Order messages link to the site's order page while the order's site
+      is live (`orderLinkFor`, `siteOrderTemplate`), else Sol's; the feed's
+      product links and the item / home canonical go to the oldest live
+      site with a product template (`siteLinks`) — images stay on Sol.
+      `/s/<slug>` stays up.
+    - `storefront_sites` (soft delete only), `storefront_tokens` (SHA-256 +
+      last 4 only, shown ONCE, revoked once, never edited / deleted),
+      `storefront_idempotency`, `storefront_rate_windows`: RLS on, NO
+      policy, service role after the token check or `requireOwner`.
+      Settings → Online store → Websites (`/settings/store/websites`) is
+      OWNER / chain_admin only, NOT a permission key (a token is a login,
+      rule 56); audited (`storefront_*`), never the token. The CHECK helpers
+      `storefront_hosts_ok` / `storefront_template_ok` mirror
+      `cleanSiteInput` / `checkTemplate` — change both. The token tables
+      are in `EXCLUDED_TABLES` (rule 57); nothing is copied by
+      `tenant_copy_setup`.
+    - Order statuses on the API: `apiOrderStatus()` (`shape.ts`) — a new
+      online order status gets a mapping there; a new error code goes in
+      `STOREFRONT_ERRORS` (`errors.ts`).
+    - `GET /s/<slug>/img/<photo>?w=400|800|1600` resizes with sharp
+      (`parsePhotoWidth`).
+    - No assistant lookup (the tables have no policy); the guide is
+      `docs/user-guides/websites.md`.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

@@ -420,6 +420,20 @@ const ROUTES = [
     await page.waitForURL(/\/login\?.*ended=gone/, { timeout: 15000 })
     await page.getByText(/Your sign-in on this device ended|Su sesión en este dispositivo terminó/).waitFor()
   }],
+  // Storefront API (patches/0253): the Websites page opens read-only (nothing
+  // pressed), and the API answers 401 JSON without a token — never a
+  // redirect, never a CORS header.
+  ['storefront websites', '/settings/store/websites', async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    await page.getByRole('heading', { name: T('Websites'), level: 1 }).waitFor({ timeout: 15000 })
+    if (!(await page.getByRole('button', { name: T('Add a website') }).count())) fail('no Add a website button')
+    const r = await fetch(`${BASE}/api/storefront/v1/shop`, { redirect: 'manual' })
+    if (r.status !== 401) fail(`storefront API without a token answered ${r.status}`)
+    if ((await r.json()).error !== 'unauthorized') fail('storefront API error code')
+    if (r.headers.get('access-control-allow-origin')) fail('storefront API sent a CORS header')
+    if (!r.headers.get('x-request-id')) fail('storefront API sent no X-Request-Id')
+    await page.screenshot({ path: resolve(OUT_DIR, 'storefront-websites.png') })
+  }],
   // Customer alerts (patches/0222): the Alerts section and its add form open.
   // Read-only: the form is cancelled, nothing is saved.
   // The customer's Sales CRM page (patches/0241; its own page since
@@ -1002,6 +1016,7 @@ const ROUTES = [
   ['T3 online orders', '/pos/online-orders'],
   ['T3 online orders all', '/pos/online-orders?tab=all'],
   ['T3 store settings', '/settings/store'],
+  ['Storefront websites', '/settings/store/websites'],
   ['Quick sale buttons', '/settings/quick-sale'],
   ['Card reader', '/settings/card-reader'],
   ['T3 daily register', '/reports/daily-register'],
