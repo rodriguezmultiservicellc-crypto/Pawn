@@ -44,8 +44,8 @@ const cust = (id: string, o: Partial<CustomerFact> = {}): CustomerFact => ({
 const people = (...cs: CustomerFact[]) => new Map(cs.map((c) => [c.id, c]))
 
 describe('the rules and their settings', () => {
-  it('lists the seven rules, in order', () => {
-    expect(RULE_KEYS).toEqual(['birthday', 'date', 'sale_thanks', 'quote_no_answer', 'layaway_paid', 'wishlist', 'opportunity_stalled'])
+  it('lists the eight rules, in order', () => {
+    expect(RULE_KEYS).toEqual(['birthday', 'date', 'sale_thanks', 'quote_no_answer', 'layaway_paid', 'wishlist', 'opportunity_stalled', 'website_heart'])
     expect(LOOKBACK_DAYS).toBe(14)
     expect(FOLLOWUP_RULES.birthday.onlyWithSalesperson).toBe(true)
     expect(FOLLOWUP_RULES.date.onlyWithSalesperson).toBe(false)
@@ -511,6 +511,47 @@ describe('opportunity_stalled', () => {
   })
 })
 
+describe('website_heart', () => {
+  const heart = (id: string, o: Partial<HeartFact> = {}): HeartFact => ({
+    id,
+    customer_id: 'c1',
+    description: '14k Cuban link 22in',
+    source: 'website',
+    created_at: '2026-12-19T18:00:00Z',
+    removed_at: null,
+    fulfilled_at: null,
+    ...o,
+  })
+  it('the day it was saved, for the salesperson; one per heart', () => {
+    const r = planFollowups(ctx({}, { days: null }), {
+      rule: 'website_heart',
+      hearts: [heart('h1'), heart('h2', { source: 'store', created_at: '2026-12-20T15:00:00Z' })],
+      customers: people(cust('c1')),
+    })
+    expect(r.map((x) => [x.occasion_key, x.due_on, x.assigned_to, x.rule_vars])).toEqual([
+      ['heart:h1', '2026-12-19', 'u1', { wish: '14k Cuban link 22in', where: 'website' }],
+      ['heart:h2', '2026-12-20', 'u1', { wish: '14k Cuban link 22in', where: 'store' }],
+    ])
+  })
+  it('never for a heart taken off, got, made by staff, before the window, or for a customer who asked not to be contacted', () => {
+    const r = planFollowups(ctx({}, { days: null }), {
+      rule: 'website_heart',
+      hearts: [
+        heart('a', { removed_at: '2026-12-19T19:00:00Z' }),
+        heart('b', { fulfilled_at: '2026-12-19T19:00:00Z' }),
+        heart('c', { source: 'staff' }),
+        heart('d', { created_at: '2026-11-20T18:00:00Z' }),
+        heart('e', { customer_id: 'c2' }),
+      ],
+      customers: people(cust('c1'), cust('c2', { no_followups: true })),
+    })
+    expect(r).toEqual([])
+  })
+  it('a rule that is off adds nothing', () => {
+    expect(planFollowups(ctx({}, { days: null, enabled: false }), { rule: 'website_heart', hearts: [heart('h1')], customers: people(cust('c1')) })).toEqual([])
+  })
+})
+
 describe('autoTitle and ruleVarsOf', () => {
   const words = (d: typeof en) => ({ titles: d.clienteling.auto.titles, dayMonth: d.clienteling.auto.dayMonth, dateKinds: d.clienteling.dates.kinds })
   const E = (rule: string, vars: Record<string, string>) => autoTitle(rule, vars, words(en), en.clienteling.months)
@@ -525,6 +566,8 @@ describe('autoTitle and ruleVarsOf', () => {
     expect(E('wishlist', { wish: 'Cuban link', why: 'in', count: '2' })).toBe('Wish list: Cuban link is in stock (2)')
     expect(E('wishlist', { wish: 'Cuban link', why: 'price', price_cents: '40000' })).toBe('Wish list: Cuban link is now $400.00')
     expect(E('opportunity_stalled', { title: 'Engagement ring', since: '2026-12-10' })).toBe('Nothing done on "Engagement ring" since December 10')
+    expect(E('website_heart', { wish: 'Cuban link', where: 'website' })).toBe('Saved Cuban link on the website: reach out')
+    expect(E('website_heart', { wish: 'Cuban link', where: 'store' })).toBe('Saved Cuban link on the online store: reach out')
     expect(E('nope', {})).toBeNull()
   })
 

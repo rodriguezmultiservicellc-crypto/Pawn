@@ -2434,6 +2434,9 @@ Never kill node processes by image name — always by PID.
       both doors through `storefront_wish_add_core`. A public page: 20 hearts an
       hour per visitor (`storefront_wish_hits`, SHA-256 of the address only —
       never store an address).
+      **Automatic follow-up per heart** (patches/0280): rule `website_heart` (no days,
+      like `wishlist`; occasion `heart:<wish id>`; for the customer's salesperson) —
+      RULE_KEYS AND the two CHECKs AND `clienteling_rules_days` list it.
 
 69. **A shop's own website reads Sol and checks out through Sol — the
     Storefront API** (patches/0253; Eddy, 2026-12-15; contract with the

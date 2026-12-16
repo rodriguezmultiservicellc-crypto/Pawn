@@ -12340,6 +12340,10 @@ export const en = {
           name: 'Wish list piece in stock',
           help: 'The day a piece of something on a customer\'s wish list comes in, or is priced lower than when it was added.',
         },
+        website_heart: {
+          name: 'Saved a piece online',
+          help: 'The day a customer saves a piece to their wish list on your online store or your website.',
+        },
         opportunity_stalled: {
           name: 'Opportunity going cold',
           help: 'An open opportunity with no follow-up planned and nothing done on it (no call, visit, message or move) for this many days.',
@@ -12357,6 +12361,8 @@ export const en = {
         wishlist_in: 'Wish list: {wish} is in stock ({count})',
         wishlist_price: 'Wish list: {wish} is now {price}',
         opportunity_stalled: 'Nothing done on "{title}" since {date}',
+        heart_website: 'Saved {wish} on the website: reach out',
+        heart_store: 'Saved {wish} on the online store: reach out',
       },
     },
     notes: 'Notes',

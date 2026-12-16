@@ -18,6 +18,7 @@ import {
   type BirthdayFact,
   type CustomerFact,
   type DateFact,
+  type HeartFact,
   type LayawayFact,
   type OppFact,
   type PlannedFollowup,
@@ -293,6 +294,22 @@ async function loadFacts(
         prior: prior.map((p) => ({ occasion_key: p.occasion_key, rule_vars: ruleVarsOf(p.rule_vars) })),
         customers,
       }
+    }
+    case 'website_heart': {
+      // Hearts saved since the window opened (the planner keeps those inside it).
+      const hearts = await allRows<HeartFact>('clienteling_auto_hearts', (lo, hi) =>
+        admin
+          .from('customer_wishlist_items')
+          .select('id, customer_id, description, source, created_at, removed_at, fulfilled_at')
+          .eq('tenant_id', t)
+          .in('source', ['website', 'store'])
+          .is('removed_at', null)
+          .is('fulfilled_at', null)
+          .gte('created_at', from)
+          .order('id')
+          .range(lo, hi),
+      )
+      return { rule, hearts, customers: await customerFacts(admin, t, hearts.map((h) => h.customer_id), dnc) }
     }
     case 'opportunity_stalled': {
       const opps = await allRows<Omit<OppFact, 'activity' | 'has_open_followup'>>('clienteling_auto_opps', (lo, hi) =>

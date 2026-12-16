@@ -89,7 +89,7 @@ A won or lost opportunity cannot be changed or reopened. Its buttons are gone. I
 ## Website wishes: hearts from the store's website
 A shopper can save a piece with **Save to my wish list** on your Sol online store (each piece's page, at a store with the Sales CRM on), or with the heart on the store's own website when that website has one. They give their email or phone once, and the piece comes to Sol:
 
-- The shopper is on file as one customer (same email, or same phone): the piece goes straight onto that customer's wish list, tagged **Website** or **Online store**. The line under it says when and where it was saved. If the shopper takes the heart off on the website, it leaves the list by itself. A wish your staff added is never removed by the website.
+- The shopper is on file as one customer (same email, or same phone): the piece goes straight onto that customer's wish list, tagged **Website** or **Online store**, and the next morning their salesperson gets a follow-up to reach out (**Saved a piece online**, see "Automatic follow-ups"). The line under it says when and where it was saved. If the shopper takes the heart off on the website, it leaves the list by itself. A wish your staff added is never removed by the website.
 - Not on file yet (or more than one customer has that email or phone): it waits on side menu **Sales CRM** → **Website wishes** (`/clienteling/website-wishes`), newest heart first, with the name, email, phone and the piece. For each one:
   - **Put on a customer**: search the customer, then **Put it on this customer**. The piece moves to that customer's wish list.
   - **New customer**: the new-customer form opens with the name, phone and email filled in. Check them (the last name may be empty) and save. The piece moves to the new customer.
@@ -297,6 +297,7 @@ The seven:
 - **Custom quote with no answer**: a number of days after a custom quote was sent (3 unless changed), while the customer has neither accepted nor declined it.
 - **Layaway paid off**: a number of days after a customer finishes paying a layaway (1 unless changed).
 - **Wish list piece in stock**: the morning after a piece of something on a customer's wish list comes in, or is priced lower than when it was added. One follow-up per wish at a time; the same piece or the same price is never announced twice. A typed wish never fires.
+- **Saved a piece online**: the morning after a customer on file saves a piece to their wish list on your online store or your website (see "Website wishes"). One follow-up per piece saved, for the customer's salesperson (else nobody). Not when they took it off again before the morning.
 - **Opportunity going cold**: an open opportunity with no follow-up planned and nothing done on it (no call, visit, message, stage move or finished follow-up) for a number of days (7 unless changed). It goes to the person who has the opportunity, else the customer's salesperson, else nobody. It is tied to the opportunity, so it becomes its next step.
 
 The program skips customers who were deleted, merged or banned, and customers marked **Do not contact for sales**.

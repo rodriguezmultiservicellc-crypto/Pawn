@@ -21,7 +21,7 @@ import { addDays, isYmd, type FollowupAction } from './followups'
 import { cents } from './opportunities'
 import { wishMatch, type StockPiece } from './wishlist'
 
-export const RULE_KEYS = ['birthday', 'date', 'sale_thanks', 'quote_no_answer', 'layaway_paid', 'wishlist', 'opportunity_stalled'] as const
+export const RULE_KEYS = ['birthday', 'date', 'sale_thanks', 'quote_no_answer', 'layaway_paid', 'wishlist', 'opportunity_stalled', 'website_heart'] as const
 export type RuleKey = (typeof RULE_KEYS)[number]
 
 export function isRuleKey(v: unknown): v is RuleKey {
@@ -51,6 +51,8 @@ export const FOLLOWUP_RULES: Record<RuleKey, RuleDef> = {
   layaway_paid: { days: { anchor: 'after', default: 1, min: 0, max: 30 }, minimum: null, onlyWithSalesperson: false, action: 'call' },
   wishlist: { days: null, minimum: null, onlyWithSalesperson: false, action: 'call' },
   opportunity_stalled: { days: { anchor: 'idle', default: 7, min: 1, max: 90 }, minimum: null, onlyWithSalesperson: false, action: 'call' },
+  // A customer saved a piece on the website or the online store (patches/0280): the day it happens.
+  website_heart: { days: null, minimum: null, onlyWithSalesperson: false, action: 'call' },
 }
 
 // ── A store's settings ──────────────────────────────────────────────────────
@@ -197,6 +199,16 @@ export type WishFact = {
   fulfilled_at: string | null
 }
 export type WishPiece = StockPiece & { sku: string }
+/** A wish the shopper saved on the website or Sol's online store (patches/0277 / 0279). */
+export type HeartFact = {
+  id: string
+  customer_id: string
+  description: string
+  source: string
+  created_at: string
+  removed_at: string | null
+  fulfilled_at: string | null
+}
 /** An earlier wish-list follow-up of the store (any status). */
 export type PriorAuto = { occasion_key: string; rule_vars: Record<string, string> | null }
 export type OppFact = {
@@ -218,6 +230,7 @@ export type RuleFacts =
   | { rule: 'layaway_paid'; layaways: LayawayFact[]; customers: ReadonlyMap<string, CustomerFact> }
   | { rule: 'wishlist'; wishes: WishFact[]; pieces: WishPiece[]; prior: PriorAuto[]; customers: ReadonlyMap<string, CustomerFact> }
   | { rule: 'opportunity_stalled'; opportunities: OppFact[]; customers: ReadonlyMap<string, CustomerFact> }
+  | { rule: 'website_heart'; hearts: HeartFact[]; customers: ReadonlyMap<string, CustomerFact> }
 
 export type PlanContext = {
   /** The shop's today, YYYY-MM-DD. */
@@ -494,6 +507,26 @@ export function planFollowups(ctx: PlanContext, facts: RuleFacts): PlannedFollow
       }
       break
     }
+    case 'website_heart': {
+      // One follow-up per heart, the day it was saved; still on the list (not taken off, not got).
+      for (const h of facts.hearts) {
+        if (h.removed_at !== null || h.fulfilled_at !== null) continue
+        if (h.source !== 'website' && h.source !== 'store') continue
+        const c = facts.customers.get(h.customer_id)
+        if (!usable(c)) continue
+        const when = afterEvent(ctx, h.created_at, 0)
+        if (!when) continue
+        add({
+          customer_id: h.customer_id,
+          occasion_key: `heart:${h.id}`,
+          due_on: when.fire,
+          assigned_to: assignee(ctx, c.salesperson_id),
+          opportunity_id: null,
+          rule_vars: { wish: short(h.description), where: h.source },
+        })
+      }
+      break
+    }
   }
   return out
 }
@@ -502,7 +535,16 @@ export function planFollowups(ctx: PlanContext, facts: RuleFacts): PlannedFollow
 
 export type AutoTitleWords = {
   titles: Record<
-    'birthday' | 'date' | 'sale_thanks' | 'quote_no_answer' | 'layaway_paid' | 'wishlist_in' | 'wishlist_price' | 'opportunity_stalled',
+    | 'birthday'
+    | 'date'
+    | 'sale_thanks'
+    | 'quote_no_answer'
+    | 'layaway_paid'
+    | 'wishlist_in'
+    | 'wishlist_price'
+    | 'opportunity_stalled'
+    | 'heart_website'
+    | 'heart_store',
     string
   >
   /** '{month} {day}' in English, '{day} de {month}' in Spanish. */
@@ -544,6 +586,8 @@ export function autoTitle(
         : fill(T.wishlist_in, { wish: v('wish'), count: v('count') })
     case 'opportunity_stalled':
       return fill(T.opportunity_stalled, { title: v('title'), date: day(vars.since) })
+    case 'website_heart':
+      return fill(vars.where === 'store' ? T.heart_store : T.heart_website, { wish: v('wish') })
     default:
       return null
   }

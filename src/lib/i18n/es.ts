@@ -12327,6 +12327,10 @@ export const es: Dictionary = {
           name: 'Llegó algo de la lista de deseos',
           help: 'El día en que llega una pieza de algo que está en la lista de deseos de un cliente, o baja de precio desde que se agregó.',
         },
+        website_heart: {
+          name: 'Guardó una pieza en línea',
+          help: 'El día que un cliente guarda una pieza en su lista de deseos en su tienda en línea o en su sitio web.',
+        },
         opportunity_stalled: {
           name: 'Oportunidad que se enfría',
           help: 'Una oportunidad abierta sin seguimiento planeado y sin nada hecho (ni llamada, ni visita, ni mensaje, ni cambio de etapa) durante estos días.',
@@ -12344,6 +12348,8 @@ export const es: Dictionary = {
         wishlist_in: 'Lista de deseos: {wish} está en existencia ({count})',
         wishlist_price: 'Lista de deseos: {wish} ahora cuesta {price}',
         opportunity_stalled: 'Nada hecho en "{title}" desde el {date}',
+        heart_website: 'Guardó {wish} en el sitio web: comuníquese',
+        heart_store: 'Guardó {wish} en la tienda en línea: comuníquese',
       },
     },
     notes: 'Notas',
