@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-sales-channels',
+    date: '2026-12-19',
+    en: {
+      title: 'Getting ready for Shopify and WooCommerce',
+      body: 'Sol is getting ready to sell your pieces on your own Shopify or WooCommerce store. Settings > Integrations now has a card for each (connecting is coming soon). Once one is connected: tick pieces in Inventory and press Publish to… to put them on it; a piece sold here leaves the channel within seconds; and an order paid there becomes a sale here by itself, outside the cash drawer. Online orders has two new tabs, Shopify / WooCommerce and Needs attention, for an order Sol could not turn into a sale (for example a piece already sold at the counter).',
+    },
+    es: {
+      title: 'Preparando Shopify y WooCommerce',
+      body: 'Sol se prepara para vender sus piezas en su propia tienda de Shopify o WooCommerce. Configuración > Integraciones ya tiene una tarjeta para cada una (conectar estará disponible pronto). Una vez conectada: marque piezas en Inventario y pulse Publicar en… para ponerlas allí; una pieza vendida aquí sale del canal en segundos; y un pedido pagado allí se convierte en una venta aquí por sí solo, fuera de la caja. Pedidos en línea tiene dos pestañas nuevas, Shopify / WooCommerce y Requieren atención, para un pedido que Sol no pudo convertir en venta (por ejemplo, una pieza ya vendida en el mostrador).',
+    },
+  },
+  {
     id: '2026-12-19-portal-own-address',
     date: '2026-12-19',
     en: {

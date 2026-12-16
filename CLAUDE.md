@@ -2918,6 +2918,83 @@ Never kill node processes by image name — always by PID.
       `GET /shop.portal.url` = the own address once live; going live /
       changing / removing pings shop.changed (trigger, caught → WARNING).
 
+73. **Shopify / WooCommerce are mirrors with a cash register: Sol is the
+    master, a channel order becomes a sale ONLY through
+    `channel_order_ingest()`** (patches/0275; Eddy, 2026-12-16; plan
+    `docs/superpowers/plans/2026-12-16-shopify-woocommerce.md`, design
+    `PLAN-2026-12-15-rfid-and-sales-channels.md` PART 2). C1 (this) has NO
+    network: Shopify is C2, WooCommerce C3; no channel can be connected yet.
+    Everything is in `src/lib/channels/`.
+    - Tables `sales_channels` (one per shop + kind; tokens ONLY in the Vault),
+      `channel_listings`, `channel_outbox`, `channel_events`,
+      `channel_orders`, `channel_order_items`: RLS on, NO policy — service
+      role after the check (`channels-server.ts`). Their value lists
+      (`types.ts`) are CHECKs in 0275 — change both. Not copied by
+      `tenant_copy_setup`; `channel_outbox` is in `EXCLUDED_TABLES` (a job).
+    - **What may go out = the public view's predicate**
+      (`storefront_item_listed` + `storefront_tenant_listed`, rule 69):
+      pledged, held, hidden, unpriced, firearm → never published.
+      `channel_listings_publish` / `_remove` (permission
+      `integrations.channels`, managers by default; owner / chain_admin
+      always) write listings and queue work. Connecting a channel is owner /
+      chain_admin, NOT a key (a login + a bill, like Websites).
+    - **ONE hook for "left available"**: the STATEMENT-level trigger
+      `trg_channel_inventory_upd` (rule 69's discipline: set-based, one
+      BEGIN … EXCEPTION per statement, never blocks the write) queues
+      `set_quantity` for every live / pending listing whose sellability
+      changed and `upsert_product` when a listed field changed. Never add a
+      per-path "push gone" call: every path that sells, holds, reserves,
+      transfers, hides or deletes a piece is covered by it. ONE waiting row
+      per (listing, kind); a change after a claim sends again (`requeued_at`).
+      The QUANTITY is worked out when the row is claimed
+      (`channel_outbox_claim`), never stored.
+    - **The outbox**: `/api/cron/channel-outbox` every minute (withCronLog,
+      CRON_JOBS) + `kickChannelOutbox(tenantId)` with `after()` right after a
+      counter sale (`sale-core.ts`). The run logic is `runOutbox` /
+      `planStep` (`outbox.ts`, tested with the FAKE adapter); results through
+      `channel_outbox_done` only (sent / skipped / ended / wait / failed;
+      gives up 24 h after the first try, 7 days after the change). A channel
+      with no adapter (`registry.ts` — none in C1) WAITS, nothing is lost.
+    - **Every channel is ONE interface, `ChannelAdapter`** (upsertProduct,
+      setQuantity, endListing, verifyWebhook, parseWebhook — `types.ts`).
+      `FakeChannelAdapter` is for tests only, never registered. Products come
+      from `channelProduct()` (the feed's mapping, public view only, stable
+      image route; `productHash` skips an unchanged push).
+    - **An order in**: verifyWebhook → parseWebhook → `orderPayload` (shape
+      only, amounts as decimal strings) → `channel_order_ingest()`
+      (`ingest.ts` / `ingest-server.ts` — C2's routes call it; the channel is
+      found from the verified delivery, never the body). The database: event
+      UNIQUE per channel + remote id (the same delivery twice = the first
+      answer, one sale), order UNIQUE per channel + remote order id, then
+      `channel_order_try_book()` locks the pieces in id order and re-checks
+      everything (available, public view, listed there, consignment floor
+      INCLUDING the order-discount share, banned customer, totals add up, USD,
+      > 0). All good → the sale is booked like `online_order_settle` (NOT
+      `sale_create`: no register, and the tax is what the channel COLLECTED —
+      never recomputed): `sales.channel` = kind, lines + Shipping line, ONE
+      payment method 'other' of the shop's "Shopify" / "WooCommerce"
+      `payment_types` row (made INACTIVE so the counter never offers it),
+      pieces sold, `sale_complete`. Anything wrong → `needs_attention` with
+      the reason + per-line detail, NO sale. The booking is a sub-block: any
+      trigger refusal rolls the whole sale back (`sale_refused`) — never
+      half. "Try again" = `channel_order_retry` (same function); "Mark
+      handled" = `channel_order_resolve` (note required); both 'pos.sell'.
+      The reasons are `ATTENTION_REASONS` AND the CHECK — change both (and
+      the words in en / es).
+    - **Not drawer money**: `loadDrawerCash` counts `sales.channel =
+      'counter'` ONLY (an online or channel sale's money is the website's /
+      channel's). The Daily register shows Shopify / WooCommerce on their own
+      tiles; sales and sales tax reports count them like any sale (flat, one
+      rate). A refund on the channel does not come back by itself (staff run
+      the Sol return).
+    - **Billing** (decision 4): add-on code `channel` × connected channels
+      (status ≠ disconnected), none included, through `syncShopAddons` /
+      `changeSitesWithBilling({ nextChannels })` (rule 70: Stripe first when
+      it bills more, no proration, comp pays nothing). Price on Admin >
+      Websites billing.
+    - Guide `docs/user-guides/sales-channels.md`. No assistant lookup (the
+      tables have no policy).
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN
