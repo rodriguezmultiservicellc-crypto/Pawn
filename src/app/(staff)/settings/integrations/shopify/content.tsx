@@ -164,7 +164,9 @@ export default function ShopifySettingsContent({ view }: { view: ShopifyView }) 
         <p className="text-sm text-muted">{s.subtitle}</p>
       </div>
 
-      {view.connectedParam ? (
+      {/* "Now pick the location" only while a location is still to pick: the
+          address keeps ?connected= after Finish connecting. */}
+      {view.connectedParam && (view.connectedParam === 'reauthorized' || needsLocation) ? (
         <div className="flex items-center gap-2 rounded-xl border border-success/30 bg-success/5 px-3 py-2 text-sm text-success">
           <CheckCircle size={16} weight="fill" />
           {view.connectedParam === 'authorized' ? s.authorizedToast : s.reauthorizedToast}
