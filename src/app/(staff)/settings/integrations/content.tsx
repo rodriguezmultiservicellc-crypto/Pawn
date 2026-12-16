@@ -17,7 +17,9 @@ import {
   Clock,
   Lightning,
   ShieldCheck,
+  ShoppingBag,
 } from '@phosphor-icons/react'
+import { CHANNEL_LABEL, type ChannelSummary } from '@/lib/channels/types'
 import { useI18n } from '@/lib/i18n/context'
 import { useCan } from '@/lib/permissions/context'
 import {
@@ -76,6 +78,8 @@ export type IntegrationsView = {
     styleCount: number
     openOrders: number
   }
+  /** Shopify / WooCommerce (patches/0275): one per kind, connected or not. */
+  channels: ChannelSummary[]
   /** LeadsOnline web service login (patches/0123). */
   leadsonline: {
     connected: boolean
@@ -338,6 +342,38 @@ export default function IntegrationsContent({
             )}
           </Card>
         ) : null}
+
+        {/* Shopify / WooCommerce (patches/0275): the connect flow is C2 / C3;
+            until then each card says Not connected and why. */}
+        {view.hasRetail
+          ? view.channels.map((ch) => (
+              <Card
+                key={ch.kind}
+                icon={<ShoppingBag size={22} weight="regular" />}
+                title={CHANNEL_LABEL[ch.kind]}
+                tagline={t.salesChannels.taglines[ch.kind]}
+                status={ch.status === 'connected' ? 'connected' : ch.status === 'error' ? 'incomplete' : 'disconnected'}
+                statusLabel={t.salesChannels.status[ch.status]}
+                actionHref="/settings/integrations"
+                actionLabel={t.salesChannels.connectSoon}
+                actionDisabled
+                actionDisabledReason={t.salesChannels.connectSoon}
+              >
+                {ch.status === 'disconnected' ? (
+                  <p className="mt-2 text-xs text-muted">{t.salesChannels.notConnectedHelp}</p>
+                ) : (
+                  <KvList
+                    rows={[
+                      { k: t.salesChannels.liveListings, v: String(ch.liveListings) },
+                      { k: t.salesChannels.lastOk, v: dateOnly(ch.lastOkAt, timeZone) },
+                      ...(ch.lastError ? [{ k: t.salesChannels.lastError, v: ch.lastError }] : []),
+                    ]}
+                  />
+                )}
+                <p className="mt-2 text-xs text-muted">{t.salesChannels.windowWarning}</p>
+              </Card>
+            ))
+          : null}
 
         <Card
           icon={<Star size={22} weight="regular" />}

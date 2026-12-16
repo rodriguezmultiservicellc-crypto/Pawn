@@ -33,6 +33,9 @@ import { loadTenantRules } from '@/lib/jurisdictions/load'
 import type { EbayPanelListing } from '@/components/ebay/InventoryEbayPanel'
 import RfidTagControl from '@/components/rfid/RfidTagControl'
 import { isRfidEnabled, loadActiveTags } from '@/lib/rfid/server'
+import { ItemChannelListings } from '@/components/channels/ItemChannelListings'
+import { loadChannelSummaries, loadItemListings } from '@/lib/channels/channels-server'
+import { channelUsable } from '@/lib/channels/types'
 
 type Params = Promise<{ id: string }>
 type SearchParams = Promise<{ saved?: string }>
@@ -243,6 +246,21 @@ export default async function InventoryItemPage(props: {
       ? `/s/${storeTenant.public_slug}/catalog/${encodeURIComponent(onStore.sku)}`
       : null
 
+  // Sales channels (patches/0275): shown when the shop has one or the piece has a listing.
+  const [channelSummaries, itemListings] = await Promise.all([
+    loadChannelSummaries(item.tenant_id),
+    loadItemListings(item.tenant_id, item.id),
+  ])
+  const channelsNode =
+    channelSummaries.some(channelUsable) || itemListings.length > 0 ? (
+      <ItemChannelListings
+        itemId={item.id}
+        channels={channelSummaries}
+        listings={itemListings}
+        canPublish={ctx.can('integrations.channels')}
+      />
+    ) : null
+
   return (
     <InventoryDetail
       item={item}
@@ -253,6 +271,7 @@ export default async function InventoryItemPage(props: {
           <RfidTagControl target={{ inventoryItemId: item.id }} tag={rfidTag} canEdit={rfidCanEdit} />
         ) : null
       }
+      channels={channelsNode}
       firearm={item.is_firearm ? <FirearmSaleCard tenantId={item.tenant_id} itemId={item.id} /> : null}
       photos={photos}
       stones={stones}

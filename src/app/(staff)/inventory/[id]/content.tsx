@@ -280,6 +280,7 @@ export default function InventoryDetail({
   usedOnRepair = null,
   firearm = null,
   rfid = null,
+  channels = null,
   canDelete = false,
   storeUrl = null,
 }: {
@@ -291,6 +292,8 @@ export default function InventoryDetail({
   firearm?: React.ReactNode
   /** The piece's RFID tag (RfidTagControl, patches/0261); null = nothing to show. */
   rfid?: React.ReactNode
+  /** The piece on Shopify / WooCommerce (ItemChannelListings, patches/0275); null = no channel. */
+  channels?: React.ReactNode
   /** The repair ticket this item went into as a part (status used_in_repair). */
   usedOnRepair?: { id: string; ticket_number: string } | null
   /** Set when the piece came from an import (source + shop-day date). */
@@ -533,6 +536,7 @@ export default function InventoryDetail({
       {/* Has forms of its own: outside the edit form. */}
       {firearm}
       {rfid ? <div className="rounded-xl border border-border bg-card p-4">{rfid}</div> : null}
+      {channels}
 
       {/* Everything inside is the edit form — the photo, stone and eBay
           pieces in it hold no <form> and no named input of their own. */}

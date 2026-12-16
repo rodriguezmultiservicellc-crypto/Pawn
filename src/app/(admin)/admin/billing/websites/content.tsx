@@ -113,6 +113,7 @@ function PricesCard({ view }: { view: WebsitesAdminView }) {
           </thead>
           <tbody>
             <PriceRow label={w.websitePrice} sub={w.websitePriceHelp} price={view.website} sites={null} />
+            <PriceRow label={w.channelPrice} sub={w.channelPriceHelp} price={view.channel} sites={view.channel.channels} />
             {view.styles.map((s) => (
               <PriceRow
                 key={s.slug}
@@ -416,7 +417,12 @@ function ShopRow({ shop }: { shop: AdminShop }) {
           </div>
         ) : null}
       </td>
-      <td className="px-3 py-3 font-mono">{shop.sites}</td>
+      <td className="px-3 py-3 font-mono">
+        {shop.sites}
+        {shop.channels > 0 ? (
+          <div className="font-sans text-xs text-muted">{w.shopChannels.replace('{n}', String(shop.channels))}</div>
+        ) : null}
+      </td>
       <td className="px-3 py-3 text-xs">
         {shop.styles.length ? shop.styles.map((s) => `${s.slug} × ${s.count}`).join(', ') : '—'}
       </td>

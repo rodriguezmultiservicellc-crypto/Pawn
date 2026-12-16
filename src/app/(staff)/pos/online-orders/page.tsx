@@ -1,11 +1,12 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { orderBuyerLabel } from '@/lib/store/live'
+import { countNeedsAttention, loadChannelOrders } from '@/lib/channels/channels-server'
 import OnlineOrdersContent, { type OrderRow, type OrderTab } from './content'
 
 export const dynamic = 'force-dynamic'
 
-const TAB_STATUSES: Record<OrderTab, string[] | null> = {
+const TAB_STATUSES: Record<Exclude<OrderTab, 'channel' | 'attention'>, string[] | null> = {
   action: ['paid', 'picking', 'ready', 'shipped'],
   // Chose Zelle and not paid yet (patches/0172); filtered on payment_choice below.
   zelle: ['pending_payment'],
@@ -23,7 +24,17 @@ export default async function OnlineOrdersPage(props: { searchParams: Promise<{ 
 
   const sp = await props.searchParams
   const tab: OrderTab =
-    sp.tab === 'refund' || sp.tab === 'done' || sp.tab === 'all' || sp.tab === 'zelle' ? sp.tab : 'action'
+    sp.tab === 'refund' || sp.tab === 'done' || sp.tab === 'all' || sp.tab === 'zelle' || sp.tab === 'channel' || sp.tab === 'attention'
+      ? sp.tab
+      : 'action'
+
+  // Shopify / WooCommerce orders (patches/0275): their own list, read with the
+  // service role after the 'pos.sell' check (the tables have no policy).
+  const attentionCount = await countNeedsAttention(ctx.tenantId)
+  if (tab === 'channel' || tab === 'attention') {
+    const channelRows = await loadChannelOrders(ctx.tenantId, tab)
+    return <OnlineOrdersContent rows={[]} tab={tab} channelRows={channelRows} attentionCount={attentionCount} />
+  }
 
   let q = ctx.supabase
     .from('online_orders')
@@ -49,5 +60,5 @@ export default async function OnlineOrdersPage(props: { searchParams: Promise<{ 
     // Started on the shop's own website through the Storefront API (patches/0253).
     fromWebsite: o.source === 'site',
   }))
-  return <OnlineOrdersContent rows={rows} tab={tab} />
+  return <OnlineOrdersContent rows={rows} tab={tab} channelRows={[]} attentionCount={attentionCount} />
 }

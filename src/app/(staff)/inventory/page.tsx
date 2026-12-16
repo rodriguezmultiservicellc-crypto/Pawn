@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
+import { loadChannelSummaries } from '@/lib/channels/channels-server'
 import {
   INVENTORY_PHOTOS_BUCKET,
   getSignedUrls,
@@ -277,6 +278,7 @@ export default async function InventoryPage(props: {
       showOnlineFilter={onlineOnly || (anyOnline ?? []).length > 0}
       tagChoices={templateChoices(tagTemplates, 'inventory')}
       canSeeDeleted={ctx.can('inventory.delete')}
+      channels={ctx.can('integrations.channels') ? await loadChannelSummaries(ctx.tenantId) : null}
     />
   )
 }

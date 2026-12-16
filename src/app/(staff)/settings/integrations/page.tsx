@@ -8,6 +8,7 @@ import {
   deriveConnectStatus,
   type ConnectRedirectFlag,
 } from '@/lib/stripe/connect-status'
+import { loadChannelSummaries } from '@/lib/channels/channels-server'
 import IntegrationsContent, { type IntegrationsView } from './content'
 
 const STRIPE_FLAGS: ReadonlySet<string> = new Set<ConnectRedirectFlag>([
@@ -58,7 +59,7 @@ export default async function IntegrationsPage(props: {
 
   const admin = createAdminClient()
 
-  const [billingRes, settingsRes, ebayRes, tenantRes, googleRevRes, secrets, laserOpenRes] = await Promise.all([
+  const [billingRes, settingsRes, ebayRes, tenantRes, googleRevRes, secrets, laserOpenRes, channels] = await Promise.all([
     admin
       .from('tenant_billing_settings')
       .select(
@@ -95,6 +96,7 @@ export default async function IntegrationsPage(props: {
       .eq('tenant_id', ctx.tenantId)
       .is('deleted_at', null)
       .in('status', [...OPEN_LASER_STATUSES]),
+    loadChannelSummaries(ctx.tenantId),
   ])
 
   const billing = billingRes.data
@@ -156,6 +158,7 @@ export default async function IntegrationsPage(props: {
       styleCount: settings?.orocut_style_names?.length ?? 0,
       openOrders: laserOpenRes.count ?? 0,
     },
+    channels,
     leadsonline: {
       connected:
         !!settings?.leadsonline_api_store_id &&

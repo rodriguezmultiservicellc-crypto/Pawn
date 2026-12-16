@@ -131,6 +131,13 @@ export default function DailyRegisterContent({
       label: tt.onlineSales,
       value: `${formatMoney(totals.online_sales ?? 0)} · ${totals.online_count ?? 0}`,
     },
+    // Shopify / WooCommerce (patches/0275): shown only when there were some.
+    ...((totals.shopify_count ?? 0) > 0
+      ? [{ label: tt.shopifySales, value: `${formatMoney(totals.shopify_sales ?? 0)} · ${totals.shopify_count ?? 0}` }]
+      : []),
+    ...((totals.woocommerce_count ?? 0) > 0
+      ? [{ label: tt.woocommerceSales, value: `${formatMoney(totals.woocommerce_sales ?? 0)} · ${totals.woocommerce_count ?? 0}` }]
+      : []),
   ]
 
   return (

@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 19
+export const CATALOG_VERSION = 20
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -48,6 +48,7 @@ export const PERMISSION_GROUPS = [
   'tools',
   'settings',
   'team',
+  'integrations',
   'help',
 ] as const
 export type PermissionGroup = (typeof PERMISSION_GROUPS)[number]
@@ -201,6 +202,11 @@ export const PERMISSIONS = {
   // store has it switched on (tenants.has_clienteling).
   'clienteling.use': { group: 'clienteling', defaults: MC, grant: 'any', since: 18 }, // the customer's Sales CRM page; take / hand over your own customers
   'clienteling.manage': { group: 'clienteling', defaults: M, grant: 'any', since: 18 }, // change someone else's customer (later: the team's lists, settings)
+  // ── Sales channels (since 20; patches/0275, Eddy 2026-12-16): publish pieces
+  // to Shopify / WooCommerce and take them off (Inventory list bulk, item
+  // page). Connecting a channel is a login + a bill: owner / chain_admin only,
+  // not a key (like Websites, rule 69). The channel orders queue is 'pos.sell'.
+  'integrations.channels': { group: 'integrations', defaults: M, grant: 'any', since: 20 },
   // ── Help & updates (since 14; Eddy, 2026-12-10: "every employee"): file a
   // problem ticket to Sol Pawn (patches/0229). Reading What's new needs no key.
   'help.report_problem': { group: 'help', defaults: ALL, grant: 'any', since: 14 },

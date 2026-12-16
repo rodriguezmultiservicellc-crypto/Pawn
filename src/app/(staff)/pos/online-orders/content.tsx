@@ -11,8 +11,10 @@ import { ORDER_STATUS_TONE } from '@/components/store/order-status'
 import { releaseZelleOrderAction, zelleReceivedOrderAction } from './actions'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import { PickupCodeScanBox } from './scan-box'
+import { ChannelOrdersTable } from '@/components/channels/ChannelOrdersTable'
+import type { ChannelOrderRow } from '@/lib/channels/channels-server'
 
-export type OrderTab = 'action' | 'zelle' | 'refund' | 'done' | 'all'
+export type OrderTab = 'action' | 'zelle' | 'refund' | 'done' | 'all' | 'channel' | 'attention'
 
 export type OrderRow = {
   id: string
@@ -28,9 +30,21 @@ export type OrderRow = {
   fromWebsite: boolean
 }
 
-const TABS: OrderTab[] = ['action', 'zelle', 'refund', 'done', 'all']
+const TABS: OrderTab[] = ['action', 'zelle', 'refund', 'done', 'all', 'channel', 'attention']
 
-export default function OnlineOrdersContent({ rows, tab }: { rows: OrderRow[]; tab: OrderTab }) {
+export default function OnlineOrdersContent({
+  rows,
+  tab,
+  channelRows,
+  attentionCount,
+}: {
+  rows: OrderRow[]
+  tab: OrderTab
+  /** Shopify / WooCommerce orders (patches/0275), on the two channel tabs. */
+  channelRows: ChannelOrderRow[]
+  /** Channel orders waiting for staff (Needs attention). */
+  attentionCount: number
+}) {
   const timeZone = useShopTimeZone()
   const { t } = useI18n()
   const o = t.onlineOrders
@@ -83,6 +97,9 @@ export default function OnlineOrdersContent({ rows, tab }: { rows: OrderRow[]; t
             }`}
           >
             {o.tabs[k]}
+            {k === 'attention' && attentionCount > 0 ? (
+              <span className="ml-1 rounded-full bg-warning/15 px-1.5 text-xs font-semibold text-warning">{attentionCount}</span>
+            ) : null}
           </Link>
         ))}
       </div>
@@ -90,6 +107,9 @@ export default function OnlineOrdersContent({ rows, tab }: { rows: OrderRow[]; t
       {tab === 'zelle' ? <p className="text-sm text-muted">{o.zelleHelp}</p> : null}
       {msg ? <p className={`text-sm ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</p> : null}
 
+      {tab === 'channel' || tab === 'attention' ? (
+        <ChannelOrdersTable rows={channelRows} attention={tab === 'attention'} />
+      ) : (
       <section className="rounded-xl border border-border bg-card">
         {rows.length === 0 ? (
           <p className="px-5 py-6 text-sm text-muted">{o.empty}</p>
@@ -163,6 +183,7 @@ export default function OnlineOrdersContent({ rows, tab }: { rows: OrderRow[]; t
           </div>
         )}
       </section>
+      )}
     </div>
   )
 }

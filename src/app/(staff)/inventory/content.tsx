@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Broadcast, MagnifyingGlass, Plus, Image as ImageIcon, Storefront, Tag, Trash, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { ChannelBulkMenu } from '@/components/channels/ChannelBulkMenu'
+import type { ChannelSummary } from '@/lib/channels/types'
 import { inventorySourceLabel } from '@/lib/inventory/source-label'
 import { categoryLabel, inventoryStatusLabel } from '@/lib/inventory/labels'
 import { COATINGS, isSolidMetal, type Coating } from '@/lib/spot-prices/purity'
@@ -97,7 +99,10 @@ export default function InventoryContent({
   canSeeDeleted = false,
   grouped,
   itemKey,
+  channels = null,
 }: {
+  /** Sales channels for Publish to / Remove from (patches/0275); null = no 'integrations.channels'. */
+  channels?: ChannelSummary[] | null
   /** One row per item (default) vs one per piece (patches/0223). */
   grouped: boolean
   /** Showing one item's pieces (?item=). */
@@ -467,6 +472,7 @@ export default function InventoryContent({
               setTimeout(() => router.refresh(), 2500)
             }}
           />
+          {channels ? <ChannelBulkMenu channels={channels} itemIds={selectedIds} /> : null}
           <button
             type="button"
             onClick={() => setSelected(new Set())}
