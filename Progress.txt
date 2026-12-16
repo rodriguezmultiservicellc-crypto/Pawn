@@ -68,24 +68,56 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  RESUME POINT (saved 2026-12-16 ~21:30 local, session 113 checkpoint):
+  RESUME POINT (saved 2026-12-16 ~23:30 local, session 113 checkpoint 3):
     Everything is committed AND pushed (main = feature/sol-pawn-brief, last
-    code commit 3bff56e, production READY). Nothing half-built. ACTIVE
-    FILES: none. Patches applied live this session: 0281, 0282.
-    Waiting on Eddy: try (1) Change principal on a fresh pawn ticket, (2)
-    the DYMO fix: Claude Desktop on the main computer follows
-    scripts/dymo-fix/CLAUDE-DESKTOP-DYMO-FIX.md (runs sol-dymo-fix.ps1 as
-    admin, restarts Chrome, checks chrome://policy, test label) — not run
-    yet anywhere, (3) a new heart on eddysjewelers.com as a
-    KNOWN customer: blue "saved a piece" bar + Got it, a New "Saved online"
-    card in Sales CRM > Pipeline, the line under Website wishes > Saved by
-    customers. Restore a TEST shop if he wants Tocoloro's end-to-end
-    "Create my website" + delete test. Tocoloro: S-8 closed both sides
-    (entry 20:45). Shopify: paid order step waits on a store with Shopify
-    Payments. Lesson: run `npm run typecheck` before every push — Vercel's
-    build type-checks test files too (item 1036).
+    code commit ef31a44, production READY). Nothing half-built. ACTIVE
+    FILES: none. Patches applied live this session: 0281, 0282, 0283.
+    NEXT: Tocoloro is building a WooCommerce TEST SITE for Sol. When Eddy
+    gives the site address + a Read/Write REST key: Settings > Integrations
+    > WooCommerce > Connect on a TEST shop (never Eddy's Jewelers), publish
+    a piece, check it appears, ring it at the counter -> 0 on the site, place
+    a test order -> Sol sale, turn the webhooks off -> the 5-min poll still
+    books an order. Fix what breaks (first real WooCommerce calls).
+    Also waiting on Eddy: run "Set up this computer" on each shop computer
+    (Settings > Tags & labels > RFID > Download the computer setup) — not
+    run on a real shop computer yet; Change principal on a fresh pawn; a
+    heart from a known customer (bar + Pipeline card + Saved by customers);
+    a Shopify paid order (needs Shopify Payments; then post to the channel).
+    Decisions: see PENDING. Lesson: `npm run typecheck` before every push.
 
-  SESSION 113 (2026-12-16 evening), items 1034-1042:
+  SESSION 113 (2026-12-16 evening), items 1034-1049:
+    1043. WOOCOMMERCE C3 BUILT (dc328c9, 0cd789a, cc28fda; patches/0283
+      applied): src/lib/channels/woocommerce/ (config, http-server wooCaller
+      via guardedLookup, adapter, webhook, ops, connect-server, poll-server,
+      reconcile-server), route /api/webhooks/woocommerce/[channelId], cron
+      channel-poll (5 min), Settings > Integrations > WooCommerce. Shared:
+      channels/money.ts, product.ts (imagesKey, descriptionHtml),
+      reconcile-server.ts, ChannelSettingsParts. Photo route takes <id>.jpg.
+      Facts verified against WooCommerce source by a research agent; poll
+      sorts by date (orderby=modified undocumented for orders), watermark
+      moves only after a complete error-free read. Rule 73 bullets. NOT tried
+      on a real site.
+    1044. Tocoloro channel: S-9 sent — C8 ("a paid Shopify order became a
+      Sol sale") was FALSE (no channel order in the DB); Eddy keeps the
+      Shopify block on their sites anyway; WooCommerce stays off them.
+    1045. NFC HELPER STARTS WITH WINDOWS (c88f115): sol-nfc-startup.ps1 →
+      %LOCALAPPDATA%\SolNfcReader + Startup shortcut; single-instance mutex;
+      waits for the smart card service instead of quitting.
+    1046. NFC HELPER HAS NO WINDOW (4f4e44a): tray icon (status tooltip,
+      balloons only when needed, right-click Exit), hidden VBS launcher.
+      Running on THIS computer (old windowed copy stopped by PID).
+    1047. ONE-CLICK COMPUTER SETUP (ef31a44): scripts/computer-setup/
+      (setup.ps1 + "Set up this computer.cmd" + build-zip.ps1) →
+      public/downloads/sol-computer-setup.zip = NFC helper at startup + DYMO
+      Connect check + sol-dymo-fix.ps1 elevated (-Pause). Tags > RFID link now
+      points at it (sol-nfc-reader.zip removed); the "Chrome blocked" label
+      errors mention it. Rebuild the zip with build-zip.ps1 when a script
+      changes. Claude Desktop could NOT run the DYMO fix (Eddy).
+    1048. PERL + NON-ASCII: a perl -0 edit double-encoded whats-new.ts and a
+      .*? regex once deleted Shopify functions (both caught before commit,
+      restored from git). Use Edit or perl -CSD for non-ASCII; review diffs
+      of every bulk edit.
+    1049. Pending decisions listed for Eddy (see PENDING).
     1042. DYMO FIX SCRIPT (ae1cd51): scripts/dymo-fix/sol-dymo-fix.ps1 (+ a
       copy at public/downloads/sol-dymo-fix.ps1, signed-in download) sets
       HKLM Chrome policies LocalNetworkAccessAllowedForUrls /
@@ -2392,12 +2424,19 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    Ask Eddy how the tries went (principal change, DYMO permission, a heart
-    as a known customer -> banner + Pipeline card + Saved by customers) and
-    fix what he reports. Then: Shopify paid order on a store with Shopify
-    Payments (verify booking, then void); WooCommerce C3; RFID R6 badge
-    quick switch. Open: should an un-heart close its Pipeline card (today it
-    stays open)?
+    WooCommerce live test on Tocoloro's test site (see RESUME POINT), on a
+    TEST shop. Then ask Eddy how the shop tries went (computer setup on each
+    shop computer, principal change, heart as a known customer) and fix what
+    he reports. Then RFID R6 (badge quick switch).
+    Decisions waiting on Eddy: (1) un-heart closes its Pipeline card? (today
+    stays open) (2) default website style Luxe is paid — a free default?
+    (3) Sol's Stripe failed-payment setting (4) restore a TEST shop for
+    Tocoloro's Create-my-website test (5) Shopify multi-unit: one product per
+    item with the grouped count, or per piece (before C4) (6) Sales CRM
+    messages require marketing opt-in (careful default, never answered).
+    Housekeeping: delete HANDOFF-2026-12-15-soljewelrysuite-site-fixes-for-
+    tocoloro.md (applied by Tocoloro) once Eddy says OK; rotate the Resend key
+    pasted in chat; Eddy's Jewelers' own Twilio + A2P to replace Luna Azul's.
 
   OLDER (still open):
     SALES CRM PHASE 3 - Eddy tries it at his store (it is live there). On
