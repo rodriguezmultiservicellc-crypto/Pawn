@@ -5,6 +5,7 @@ import { appBaseUrl } from '@/lib/store/orders'
 import { normalizeHost } from '@/lib/store/custom-domain'
 import { loadSitesForSettings } from '@/lib/storefront/sites-server'
 import { loadStyleOptions } from '@/lib/storefront/styles-server'
+import { loadWebsiteBillingView } from '@/lib/saas/addons-server'
 import { STOREFRONT_LIMITS } from '@/lib/storefront/validation'
 import WebsitesContent from './content'
 
@@ -29,7 +30,11 @@ export default async function WebsitesPage() {
     .maybeSingle()
   if (error) throw new Error(`tenants: ${error.message}`)
   if (!t?.has_retail) redirect('/settings')
-  const [sites, styles] = await Promise.all([loadSitesForSettings(ctx.tenantId), loadStyleOptions(ctx.tenantId)])
+  const [sites, styles, billing] = await Promise.all([
+    loadSitesForSettings(ctx.tenantId),
+    loadStyleOptions(ctx.tenantId),
+    loadWebsiteBillingView(ctx.tenantId),
+  ])
   const customDomain = t.custom_domain ? normalizeHost(t.custom_domain) : ''
   return (
     <WebsitesContent
@@ -38,6 +43,7 @@ export default async function WebsitesPage() {
       apiBase={`${appBaseUrl()}/api/storefront/v1`}
       tokensPerSite={STOREFRONT_LIMITS.tokensPerSite}
       styles={styles}
+      billing={billing}
     />
   )
 }

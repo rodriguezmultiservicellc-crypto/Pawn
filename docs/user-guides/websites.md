@@ -35,6 +35,14 @@ The website's look is chosen in Sol: a style and one of its colors. The website 
 
 When the builder stops offering a style, a website already on it keeps it and keeps working; the card says so. Once the website is changed to another style it cannot go back to the old one.
 
+## What a website costs
+A website can add to the store's Sol bill; the page says how much under its title. Some styles are premium: their card shows their price, like +$15/month (or per year on a yearly plan). A style with no price is free.
+- Adding a website, or moving a website onto a premium style, shows what it adds and asks before saving. Nothing is charged that day: it starts with the next Sol bill (after the trial, during a trial).
+- Moving off a premium style, or deleting a website, takes its price off from the next bill. The current bill is not refunded.
+- When the store's Sol subscription is not active (not started, past due or ended), the page says so with **Open Billing**, and a website or premium style cannot be added. Deleting a website or leaving a premium style always works.
+- A store whose websites are complimentary sees **Included**: nothing is added to its bill.
+- If the store's Sol subscription ends, its websites are turned off; the card says so. They come back on when the subscription starts again.
+
 ## Give the website its token
 1. On the website's card, under **API tokens**, press **Make a token**.
 2. Press **Copy** and send the token to whoever runs the website. It is shown only ONCE: Sol keeps only a fingerprint of it and can never show it again.

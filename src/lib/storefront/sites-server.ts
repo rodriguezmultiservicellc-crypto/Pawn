@@ -33,6 +33,8 @@ export type SettingsSite = {
   /** Pings given up in the last 24 hours. */
   failed24h: number
   lastDeliveredAt: string | null
+  /** Turned off because the shop's Sol subscription ended (patches/0257). */
+  billingSuspendedAt: string | null
 }
 
 type Admin = ReturnType<typeof createAdminClient>
@@ -64,7 +66,7 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
   const admin = createAdminClient()
   const { data: sites, error } = await admin
     .from('storefront_sites')
-    .select('id, name, hosts, order_page_template, product_page_template, created_at, webhook_url, webhook_secret_set_at, style, style_variation')
+    .select('id, name, hosts, order_page_template, product_page_template, created_at, webhook_url, webhook_secret_set_at, style, style_variation, billing_suspended_at')
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
     .order('created_at', { ascending: true })
@@ -109,6 +111,7 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
     style: siteStyleOf(s),
     webhookUrl: s.webhook_url,
     webhookSecretSetAt: s.webhook_secret_set_at,
+    billingSuspendedAt: s.billing_suspended_at,
     ...stats[i],
   }))
 }

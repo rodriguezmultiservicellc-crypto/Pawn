@@ -66,6 +66,7 @@ import {
   type WantedItem,
 } from './addons'
 import { PlanItemError, planItemOf } from './plan-item'
+import type { WebsiteBillingView } from '@/lib/storefront/website-billing'
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -107,6 +108,19 @@ export async function loadAddonState(tenantId: string, admin: Admin = createAdmi
     eligibility: addonEligibility(subscription, comp),
     prices: prices.data ?? [],
     sites: (sites.data ?? []).map((s) => ({ style: s.style })),
+  }
+}
+
+/** What Settings → Websites shows about billing (display only; the actions decide again). */
+export async function loadWebsiteBillingView(tenantId: string): Promise<WebsiteBillingView> {
+  const state = await loadAddonState(tenantId)
+  const row = state.prices.find((p) => p.code === ADDON_WEBSITE)
+  const monthly = row ? amountToCents(row.amount_monthly) : null
+  return {
+    status: state.eligibility.kind,
+    trial: state.eligibility.kind === 'billable' && state.eligibility.trial,
+    interval: state.interval,
+    websiteCents: monthly ? centsForInterval(monthly, state.interval) : null,
   }
 }
 

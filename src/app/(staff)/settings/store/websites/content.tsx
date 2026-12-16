@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { createContext, useContext, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowSquareOut, Bell, Check, Copy, Globe, Key, PaintBrush, Plus, Warning } from '@phosphor-icons/react'
@@ -19,6 +19,14 @@ import {
   type SiteStyle,
   type StyleOption,
 } from '@/lib/storefront/styles'
+import { formatAddonCents } from '@/lib/saas/addon-money'
+import {
+  newSiteCost,
+  styleBadge,
+  styleChangeCost,
+  type CostNote,
+  type WebsiteBillingView,
+} from '@/lib/storefront/website-billing'
 import {
   createTokenAction,
   deleteSiteAction,
@@ -41,6 +49,9 @@ const plainBtn =
 
 const EMPTY: SiteForm = { name: '', hosts: '', orderPageTemplate: '', productPageTemplate: '' }
 
+/** What the Sol bill says about websites (loadWebsiteBillingView) — display only; the actions decide again. */
+const BillingContext = createContext<WebsiteBillingView>({ status: 'refused', trial: false, interval: 'month', websiteCents: null })
+
 /**
  * Settings → Online store → Websites. No <form> anywhere on this page: every
  * button calls its action directly (rule 44 — never a form inside a form).
@@ -51,10 +62,12 @@ export default function WebsitesContent({
   apiBase,
   tokensPerSite,
   styles,
+  billing,
 }: {
   sites: SettingsSite[]
   /** loadStyleOptions: the catalog's styles with Sol's prices. */
   styles: StyleOption[]
+  billing: WebsiteBillingView
   /** tenants.custom_domain, normalized — warned about when a site uses it. */
   solCustomDomain: string | null
   apiBase: string
@@ -65,32 +78,100 @@ export default function WebsitesContent({
   const [adding, setAdding] = useState(false)
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6">
-      <div>
-        <Link href="/settings/store" className="inline-flex items-center gap-1 text-sm text-blue hover:text-blue-2">
-          <ArrowLeft size={14} /> {t.storeSettings.title}
-        </Link>
-        <h1 className="mt-2 font-display text-2xl font-bold text-foreground">{w.title}</h1>
-        <p className="mt-1 text-sm text-muted">{w.subtitle}</p>
-        <p className="mt-2 text-xs text-muted">
-          {w.apiBase}: <code className="font-mono text-foreground">{apiBase}</code>
-        </p>
+    <BillingContext.Provider value={billing}>
+      <div className="mx-auto max-w-3xl space-y-6 p-6">
+        <div>
+          <Link href="/settings/store" className="inline-flex items-center gap-1 text-sm text-blue hover:text-blue-2">
+            <ArrowLeft size={14} /> {t.storeSettings.title}
+          </Link>
+          <h1 className="mt-2 font-display text-2xl font-bold text-foreground">{w.title}</h1>
+          <p className="mt-1 text-sm text-muted">{w.subtitle}</p>
+          <p className="mt-2 text-xs text-muted">
+            {w.apiBase}: <code className="font-mono text-foreground">{apiBase}</code>
+          </p>
+          <BillingSummary />
+        </div>
+
+        {sites.length === 0 && !adding ? <p className="text-sm text-muted">{w.none}</p> : null}
+
+        {sites.map((s) => (
+          <SiteCard key={s.id} site={s} solCustomDomain={solCustomDomain} tokensPerSite={tokensPerSite} styles={styles} />
+        ))}
+
+        {adding ? (
+          <SiteEditor initial={EMPTY} siteId={null} styles={styles} onDone={() => setAdding(false)} />
+        ) : (
+          <button type="button" className={goldBtn} onClick={() => setAdding(true)}>
+            <Plus size={16} /> {w.add}
+          </button>
+        )}
       </div>
+    </BillingContext.Provider>
+  )
+}
 
-      {sites.length === 0 && !adding ? <p className="text-sm text-muted">{w.none}</p> : null}
+/** "+$X/month" or "+$X/year" — the bill's own period. */
+function usePerBill() {
+  const { t } = useI18n()
+  const b = t.storeSettings.websites.billing
+  const billing = useContext(BillingContext)
+  const period = billing.interval === 'year' ? b.year : b.month
+  return (text: string, cents: number) => text.replace('{amount}', formatAddonCents(cents)).replace('{period}', period)
+}
 
-      {sites.map((s) => (
-        <SiteCard key={s.id} site={s} solCustomDomain={solCustomDomain} tokensPerSite={tokensPerSite} styles={styles} />
-      ))}
+/** One line under the page title: what a website costs on this store's Sol bill. */
+function BillingSummary() {
+  const { t } = useI18n()
+  const b = t.storeSettings.websites.billing
+  const billing = useContext(BillingContext)
+  const perBill = usePerBill()
+  if (billing.status === 'comp') return <p className="mt-2 text-xs text-muted">{b.compSummary}</p>
+  if (billing.status === 'refused') {
+    return (
+      <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-warning">
+        <Warning size={14} /> {b.blockedSummary} <BillingLink />
+      </p>
+    )
+  }
+  if (billing.websiteCents) return <p className="mt-2 text-xs text-muted">{perBill(b.perSite, billing.websiteCents)}</p>
+  return null
+}
 
-      {adding ? (
-        <SiteEditor initial={EMPTY} siteId={null} styles={styles} onDone={() => setAdding(false)} />
-      ) : (
-        <button type="button" className={goldBtn} onClick={() => setAdding(true)}>
-          <Plus size={16} /> {w.add}
-        </button>
-      )}
-    </div>
+function BillingLink() {
+  const { t } = useI18n()
+  return (
+    <Link href="/billing" className="inline-flex items-center gap-1 font-semibold text-blue hover:text-blue-2">
+      {t.storeSettings.websites.billing.openBilling}
+    </Link>
+  )
+}
+
+/** What a change does to the Sol bill (nothing is charged today: it starts with the next bill). */
+function CostLine({ note }: { note: CostNote }) {
+  const { t } = useI18n()
+  const b = t.storeSettings.websites.billing
+  const perBill = usePerBill()
+  if (note.kind === 'none') return null
+  if (note.kind === 'included') return <p className="text-xs text-muted">{b.includedNote}</p>
+  if (note.kind === 'removes') return <p className="text-xs text-muted">{perBill(b.removes, note.cents)}</p>
+  if (note.kind === 'blocked') {
+    return (
+      <p className="flex flex-wrap items-center gap-2 text-xs text-warning">
+        <Warning size={14} /> {perBill(b.blocked, note.cents)} <BillingLink />
+      </p>
+    )
+  }
+  return <p className="text-xs font-semibold text-foreground">{perBill(note.trial ? b.addsTrial : b.adds, note.cents)}</p>
+}
+
+/** An action's refusal; a billing one links to the Billing page. */
+function ErrorLine({ error }: { error: WebsiteError | null }) {
+  const errorText = useErrorText()
+  if (!error) return null
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-sm text-danger">
+      {errorText(error)} {error === 'billing_required' ? <BillingLink /> : null}
+    </p>
   )
 }
 
@@ -112,21 +193,25 @@ function SiteEditor({
 }) {
   const { t } = useI18n()
   const w = t.storeSettings.websites
-  const errorText = useErrorText()
   const router = useRouter()
+  const billing = useContext(BillingContext)
+  const perBill = usePerBill()
   const [v, setV] = useState(initial)
   // Chosen here only when ADDING; a saved website changes its style on its card.
   const [style, setStyle] = useState<SiteStyle>(() => firstOfferedStyle(styles) ?? DEFAULT_SITE_STYLE)
-  const [err, setErr] = useState<string | null>(null)
+  const [err, setErr] = useState<WebsiteError | null>(null)
   const [pending, start] = useTransition()
   const set = (k: keyof SiteForm, val: string) => setV((p) => ({ ...p, [k]: val }))
+  // Only a NEW website changes the bill (editing a saved one's name or addresses does not).
+  const cost: CostNote = siteId === null ? newSiteCost(billing, styles.find((o) => o.slug === style.style)) : { kind: 'none' }
 
   const save = () => {
     setErr(null)
+    if (cost.kind === 'adds' && !window.confirm(perBill(w.billing.confirmAdd, cost.cents))) return
     start(async () => {
       const r = await saveSiteAction(v, siteId, siteId ? null : style)
       if (!r.ok) {
-        setErr(errorText(r.error))
+        setErr(r.error)
         return
       }
       router.refresh()
@@ -166,9 +251,10 @@ function SiteEditor({
           <StylePicker options={styles} value={style} current={null} onChange={setStyle} disabled={pending} />
         </div>
       ) : null}
-      {err ? <p className="text-sm text-danger">{err}</p> : null}
+      <CostLine note={cost} />
+      <ErrorLine error={err} />
       <div className="flex items-center gap-2">
-        <button type="button" className={goldBtn} disabled={pending} onClick={save}>
+        <button type="button" className={goldBtn} disabled={pending || cost.kind === 'blocked'} onClick={save}>
           {pending ? w.saving : w.save}
         </button>
         <button type="button" className={plainBtn} disabled={pending} onClick={onDone}>
@@ -289,6 +375,13 @@ function SiteCard({
         </div>
       </div>
 
+      {site.billingSuspendedAt ? (
+        <p className="flex flex-wrap items-start gap-2 text-xs text-warning">
+          <Warning size={16} className="mt-0.5 shrink-0" />
+          {w.billing.suspended} <BillingLink />
+        </p>
+      ) : null}
+
       {clash ? (
         <p className="flex items-start gap-2 text-xs text-warning">
           <Warning size={16} className="mt-0.5 shrink-0" />
@@ -403,6 +496,9 @@ function StylePicker({
 }) {
   const { t, lang } = useI18n()
   const st = t.storeSettings.websites.style
+  const b = t.storeSettings.websites.billing
+  const billing = useContext(BillingContext)
+  const perBill = usePerBill()
   const shown = options.filter((o) => o.offered || o.slug === current?.style)
   const pickStyle = (o: StyleOption) => {
     if (o.slug === value.style) return
@@ -439,9 +535,12 @@ function StylePicker({
                 <span className="flex flex-col p-3">
                   <span className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-foreground">{styleName(o, lang)}</span>
-                    {current?.style === o.slug ? (
-                      <span className="rounded-full bg-background px-2 py-0.5 text-xs text-muted">{st.current}</span>
-                    ) : null}
+                    <span className="flex shrink-0 items-center gap-1">
+                      <StyleBadgeChip badge={styleBadge(o, billing)} perBill={perBill} badgeText={b.badge} includedText={b.included} />
+                      {current?.style === o.slug ? (
+                        <span className="rounded-full bg-background px-2 py-0.5 text-xs text-muted">{st.current}</span>
+                      ) : null}
+                    </span>
                   </span>
                   {styleDescription(o, lang) ? (
                     <span className="mt-1 block text-xs text-muted">{styleDescription(o, lang)}</span>
@@ -498,6 +597,26 @@ function StylePicker({
   )
 }
 
+/** "+$X/month" on a premium style, "Included" for a complimentary store; nothing on a free style. */
+function StyleBadgeChip({
+  badge,
+  perBill,
+  badgeText,
+  includedText,
+}: {
+  badge: ReturnType<typeof styleBadge>
+  perBill: (text: string, cents: number) => string
+  badgeText: string
+  includedText: string
+}) {
+  if (!badge) return null
+  return (
+    <span className="rounded-full border border-gold px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
+      {badge.kind === 'included' ? includedText : perBill(badgeText, badge.cents)}
+    </span>
+  )
+}
+
 /** A two-color dot: the color's background and accent, split on the diagonal. */
 function Swatch({ swatch, size }: { swatch: readonly [string, string]; size: 'sm' | 'md' }) {
   return (
@@ -512,21 +631,28 @@ function Swatch({ swatch, size }: { swatch: readonly [string, string]; size: 'sm
 function StyleSection({ site, styles }: { site: SettingsSite; styles: StyleOption[] }) {
   const { t } = useI18n()
   const st = t.storeSettings.websites.style
-  const errorText = useErrorText()
   const router = useRouter()
+  const billing = useContext(BillingContext)
+  const perBill = usePerBill()
   const [value, setValue] = useState<SiteStyle>(site.style)
   const [note, setNote] = useState<string | null>(null)
-  const [err, setErr] = useState<string | null>(null)
+  const [err, setErr] = useState<WebsiteError | null>(null)
   const [pending, start] = useTransition()
   const dirty = value.style !== site.style.style || value.color !== site.style.color
+  const cost = styleChangeCost(
+    billing,
+    styles.find((o) => o.slug === site.style.style),
+    styles.find((o) => o.slug === value.style),
+  )
 
   const save = () => {
     setErr(null)
     setNote(null)
+    if (cost.kind === 'adds' && !window.confirm(perBill(t.storeSettings.websites.billing.confirmAdd, cost.cents))) return
     start(async () => {
       const r = await saveSiteStyleAction(site.id, value)
       if (!r.ok) {
-        setErr(errorText(r.error))
+        setErr(r.error)
         return
       }
       setNote(st.saved)
@@ -550,8 +676,9 @@ function StyleSection({ site, styles }: { site: SettingsSite; styles: StyleOptio
         }}
         disabled={pending}
       />
+      {dirty ? <CostLine note={cost} /> : null}
       <div className="flex items-center gap-2">
-        <button type="button" className={plainBtn} disabled={pending || !dirty} onClick={save}>
+        <button type="button" className={plainBtn} disabled={pending || !dirty || cost.kind === 'blocked'} onClick={save}>
           {pending ? t.storeSettings.websites.saving : st.save}
         </button>
         {dirty ? (
@@ -561,7 +688,7 @@ function StyleSection({ site, styles }: { site: SettingsSite; styles: StyleOptio
         ) : null}
       </div>
       {note ? <p className="text-xs text-muted">{note}</p> : null}
-      {err ? <p className="text-sm text-danger">{err}</p> : null}
+      <ErrorLine error={err} />
     </div>
   )
 }
