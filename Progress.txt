@@ -2481,8 +2481,7 @@ PENDING — NEXT UP
     Tocoloro's Create-my-website test (5) Shopify multi-unit: one product per
     item with the grouped count, or per piece (before C4) (6) Sales CRM
     messages require marketing opt-in (careful default, never answered).
-    Housekeeping: delete HANDOFF-2026-12-15-soljewelrysuite-site-fixes-for-
-    tocoloro.md (applied by Tocoloro) once Eddy says OK; rotate the Resend key
+    Housekeeping: rotate the Resend key
     pasted in chat; Eddy's Jewelers' own Twilio + A2P to replace Luna Azul's.
 
   OLDER (still open):
