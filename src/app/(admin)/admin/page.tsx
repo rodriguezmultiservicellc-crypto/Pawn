@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { allRows } from '@/lib/reports/all-rows'
-import { revenueSummary, type CrmLite, type SubLite } from '@/lib/admin/dashboard'
+import { revenueSummary, type AddonItemLite, type CrmLite, type SubLite } from '@/lib/admin/dashboard'
 import { announcementState, type Announcement } from '@/lib/announcements/model'
 import { loadAllAnnouncements } from '@/lib/announcements/server'
 import { getPlatformContact } from '@/lib/platform/contact-server'
@@ -49,6 +49,8 @@ export default async function AdminDashboardPage() {
     announcements,
     contact,
     legal,
+    addonItems,
+    { data: addonPrices },
   ] = await Promise.all([
     admin
       .from('tenants')
@@ -77,6 +79,11 @@ export default async function AdminDashboardPage() {
     loadAllAnnouncements(),
     getPlatformContact(),
     getPlatformSetting('legal_pages'),
+    // Websites add-on (patches/0257): what is on each shop's Stripe subscription.
+    allRows<AddonItemLite>('addon_items', (from, to) =>
+      admin.from('tenant_addon_items').select('tenant_id, code, quantity').order('tenant_id').order('code').range(from, to),
+    ),
+    admin.from('billing_addon_prices').select('code, amount_monthly'),
   ])
 
   const shops = tenants ?? []
@@ -108,7 +115,7 @@ export default async function AdminDashboardPage() {
         status: subByTenant.get(s.id) ?? null,
       })),
     },
-    revenue: revenueSummary(subsList, plans ?? [], now),
+    revenue: revenueSummary(subsList, plans ?? [], now, { addonItems, addonPrices: addonPrices ?? [] }),
     crm,
     sunbiz: { newWeek: sunbizNew.count ?? 0, lastFileAt: lastFile?.processed_at ?? null },
     activity: {

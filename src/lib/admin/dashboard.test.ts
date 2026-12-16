@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { crmSummary, monthlyCents, revenueSummary, type PlanLite, type SubLite } from './dashboard'
+import { addonMonthlyCents, crmSummary, monthlyCents, revenueSummary, type PlanLite, type SubLite } from './dashboard'
 
 const plans: PlanLite[] = [
   { id: 'basic', price_monthly_cents: 9900, price_yearly_cents: 99000 },
@@ -49,6 +49,54 @@ describe('revenueSummary', () => {
     expect(r.trialCents).toBe(9900 * 3)
     expect(r.trialsEndingSoon).toBe(1)
     expect(r.pastDue).toBe(2)
+  })
+})
+
+describe('revenueSummary — the Websites add-on', () => {
+  const now = '2026-12-01T12:00:00Z'
+  const addonPrices = [
+    { code: 'website', amount_monthly: '20.0000' },
+    { code: 'style:gala', amount_monthly: 15 },
+    { code: 'style:bad', amount_monthly: '1.005' },
+  ]
+  const subs = [
+    sub({ tenant_id: 'm' }),
+    sub({ tenant_id: 'y', billing_cycle: 'yearly' }),
+    sub({ tenant_id: 't', status: 'trialing', trial_ends_at: '2026-12-20T00:00:00Z' }),
+    sub({ tenant_id: 'p', status: 'past_due' }),
+    sub({ tenant_id: 'c', status: 'cancelled' }),
+  ]
+  const addonItems = [
+    { tenant_id: 'm', code: 'website', quantity: 2 },
+    { tenant_id: 'm', code: 'style:gala', quantity: 1 },
+    { tenant_id: 'm', code: 'style:bad', quantity: 1 },
+    { tenant_id: 'y', code: 'website', quantity: 1 },
+    { tenant_id: 'y', code: 'style:gone', quantity: 1 },
+    { tenant_id: 't', code: 'website', quantity: 1 },
+    { tenant_id: 'p', code: 'website', quantity: 3 },
+    { tenant_id: 'c', code: 'website', quantity: 1 },
+    { tenant_id: 'm', code: 'style:gala', quantity: 0 },
+    { tenant_id: 'nobody', code: 'website', quantity: 5 },
+  ]
+
+  it('active only in revenue (yearly = 12 × / 12), trials apart; past due, cancelled, unknown shops and bad prices add nothing', () => {
+    const r = revenueSummary(subs, plans, now, { addonItems, addonPrices })
+    expect(r.addonMrrCents).toBe(2 * 2000 + 1500 + 2000)
+    expect(r.addonTrialCents).toBe(2000)
+    expect(r.mrrCents).toBe(9900 + 8250 + r.addonMrrCents)
+    expect(r.trialCents).toBe(9900 + 2000)
+  })
+
+  it('no add-on data = the plans alone', () => {
+    const r = revenueSummary(subs, plans, now)
+    expect(r).toMatchObject({ mrrCents: 9900 + 8250, addonMrrCents: 0, addonTrialCents: 0 })
+  })
+
+  it('addonMonthlyCents: a yearly item is billed 12 × monthly once a year = the monthly price', () => {
+    const prices = new Map(addonPrices.map((p) => [p.code, p]))
+    expect(addonMonthlyCents({ code: 'style:gala', quantity: 2 }, 'yearly', prices)).toBe(3000)
+    expect(addonMonthlyCents({ code: 'style:gala', quantity: 2 }, 'monthly', prices)).toBe(3000)
+    expect(addonMonthlyCents({ code: 'style:bad', quantity: 1 }, 'monthly', prices)).toBe(0)
   })
 })
 

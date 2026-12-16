@@ -5,7 +5,17 @@
  * monthly revenue. `trialing` is shown apart as what trials would bring if
  * they convert — never folded into revenue. Plan prices are whole cents
  * (subscription_plans); a yearly plan counts as its yearly price / 12.
+ *
+ * The Websites add-on (patches/0257) adds to the same two numbers, on the
+ * same rule: `tenant_addon_items` (what Sol last put on the shop's Stripe
+ * subscription) × Sol's price of the code, for an ACTIVE subscription in
+ * revenue, a trialing one apart. A yearly subscription pays 12 × the monthly
+ * price once a year: / 12 = the monthly price. Valued at today's price (an
+ * item still on an older Price until "Move subscribers" counts at today's).
+ * A complimentary shop has no items, so it adds nothing.
  */
+
+import { amountToCents, centsForInterval } from '@/lib/saas/addon-money'
 
 export type SubLite = {
   tenant_id: string
@@ -26,27 +36,71 @@ export function monthlyCents(sub: Pick<SubLite, 'plan_id' | 'billing_cycle'>, pl
   return plan.price_monthly_cents
 }
 
+export type AddonItemLite = { tenant_id: string; code: string; quantity: number }
+export type AddonPriceLite = { code: string; amount_monthly: number | string }
+
+/** One add-on item's monthly value in cents for a subscription on `cycle`; 0 for a price Sol cannot read. */
+export function addonMonthlyCents(
+  item: Pick<AddonItemLite, 'code' | 'quantity'>,
+  cycle: SubLite['billing_cycle'],
+  prices: Map<string, AddonPriceLite>,
+): number {
+  const p = prices.get(item.code)
+  const monthly = p ? amountToCents(p.amount_monthly) : null
+  if (!monthly || item.quantity <= 0) return 0
+  const perBill = centsForInterval(monthly, cycle === 'yearly' ? 'year' : 'month')
+  return (cycle === 'yearly' ? perBill / 12 : perBill) * item.quantity
+}
+
 export type RevenueSummary = {
+  /** Plans + add-ons of ACTIVE subscriptions, per month. */
   mrrCents: number
+  /** Plans + add-ons of trialing subscriptions (never revenue). */
   trialCents: number
+  /** The Websites add-on's part of mrrCents / trialCents. */
+  addonMrrCents: number
+  addonTrialCents: number
   active: number
   trialing: number
   pastDue: number
   trialsEndingSoon: number
 }
 
-export function revenueSummary(subs: SubLite[], plans: PlanLite[], nowIso: string, soonDays = 7): RevenueSummary {
+export function revenueSummary(
+  subs: SubLite[],
+  plans: PlanLite[],
+  nowIso: string,
+  opts: { soonDays?: number; addonItems?: AddonItemLite[]; addonPrices?: AddonPriceLite[] } = {},
+): RevenueSummary {
   const byId = new Map(plans.map((p) => [p.id, p]))
+  const priceBy = new Map((opts.addonPrices ?? []).map((p) => [p.code, p]))
+  const itemsBy = new Map<string, AddonItemLite[]>()
+  for (const i of opts.addonItems ?? []) itemsBy.set(i.tenant_id, [...(itemsBy.get(i.tenant_id) ?? []), i])
+  const addons = (s: SubLite) =>
+    (itemsBy.get(s.tenant_id) ?? []).reduce((sum, i) => sum + addonMonthlyCents(i, s.billing_cycle, priceBy), 0)
   const now = Date.parse(nowIso)
-  const soon = now + soonDays * 86_400_000
-  const out: RevenueSummary = { mrrCents: 0, trialCents: 0, active: 0, trialing: 0, pastDue: 0, trialsEndingSoon: 0 }
+  const soon = now + (opts.soonDays ?? 7) * 86_400_000
+  const out: RevenueSummary = {
+    mrrCents: 0,
+    trialCents: 0,
+    addonMrrCents: 0,
+    addonTrialCents: 0,
+    active: 0,
+    trialing: 0,
+    pastDue: 0,
+    trialsEndingSoon: 0,
+  }
   for (const s of subs) {
     if (s.status === 'active') {
       out.active++
-      out.mrrCents += monthlyCents(s, byId)
+      const a = addons(s)
+      out.addonMrrCents += a
+      out.mrrCents += monthlyCents(s, byId) + a
     } else if (s.status === 'trialing') {
       out.trialing++
-      out.trialCents += monthlyCents(s, byId)
+      const a = addons(s)
+      out.addonTrialCents += a
+      out.trialCents += monthlyCents(s, byId) + a
       const end = s.trial_ends_at ? Date.parse(s.trial_ends_at) : NaN
       if (end >= now && end <= soon) out.trialsEndingSoon++
     } else if (s.status === 'past_due' || s.status === 'unpaid') {
