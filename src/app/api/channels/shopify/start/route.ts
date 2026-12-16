@@ -45,6 +45,13 @@ export async function GET(req: NextRequest) {
   const ctx = await getCtx()
   if (!ctx) return NextResponse.redirect(new URL('/login', req.url))
   if (!ctx.tenantId) return NextResponse.redirect(new URL('/no-tenant', req.url))
+  // The settings page sends the shop it was opened in. Each address keeps its
+  // own active shop, so after the hop above the active shop can be another one
+  // (2026-12-16: started in a test store on pawn-three, it connected Eddy's
+  // Jewelers on app.soljewelrysuite.com). Never connect a shop other than the
+  // one the owner was looking at.
+  const store = new URL(req.url).searchParams.get('store')
+  if (store && store !== ctx.tenantId) return back(req, 'store_changed')
   if (ctx.tenantRole !== 'owner' && ctx.tenantRole !== 'chain_admin') return back(req, 'forbidden')
 
   const cfg = shopifyAppConfig()

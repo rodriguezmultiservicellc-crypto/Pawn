@@ -22,6 +22,7 @@ Once connected, the page and the card show the store, whether Shopify's Online S
 - **Test connection** asks Shopify for the store, checks the location still exists, and sets up again any order notification Shopify dropped.
 - **Disconnect** sets every piece Sol put on Shopify to 0 first, then Sol stops updating the store and the add-on comes off the next bill. To remove Sol from Shopify too, uninstall the app in the Shopify admin. If someone uninstalls the app in Shopify, Sol disconnects by itself.
 - If the page says Shopify no longer accepts Sol's access, press **Connect again** and approve Sol once more: the pieces stay linked.
+- Shopify always finishes on app.soljewelrysuite.com. If that address has another shop open, nothing is connected and the page says so: switch to the shop you want there and press Connect again. Shopify is only ever connected to the shop where you pressed Connect.
 
 ## Connecting WooCommerce
 Side menu: **Settings** → **Integrations** → the WooCommerce card → **Open**. Only the owner connects or disconnects a site. WooCommerce needs no app: the site gives Sol a key.

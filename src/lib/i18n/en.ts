@@ -12601,6 +12601,7 @@ export const en = {
         state_mismatch: 'The answer from Shopify did not match this request. Start again.',
         shop_mismatch: 'Shopify answered for another store. Start again.',
         tenant_mismatch: 'You switched shops in between. Start again from this shop.',
+        store_changed: 'Nothing was connected: this is not the shop you started from. Switch to that shop here, then press Connect again.',
         bad_hmac: 'The answer was not signed by Shopify.',
         stale: 'The answer from Shopify was too old. Start again.',
         exchange_failed: 'Shopify did not give Sol its access. Start again.',

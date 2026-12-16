@@ -23,6 +23,7 @@ export default async function ShopifySettingsPage(props: { searchParams: SearchP
   const report = (row?.reconcileReport ?? null) as { checked?: number; drift_count?: number; queued?: number } | null
 
   const view: ShopifyView = {
+    tenantId: ctx.tenantId,
     configured: !!shopifyAppConfig(),
     isOwner: ctx.tenantRole === 'owner' || ctx.tenantRole === 'chain_admin',
     canLink: ctx.can('integrations.channels'),

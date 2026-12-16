@@ -19,6 +19,8 @@ import {
 } from './actions'
 
 export type ShopifyView = {
+  /** The shop this page was opened in — the connect must stay on it. */
+  tenantId: string
   configured: boolean
   isOwner: boolean
   canLink: boolean
@@ -134,6 +136,7 @@ export default function ShopifySettingsContent({ view }: { view: ShopifyView }) 
   const connectForm = (label: string) =>
     view.isOwner ? (
       <form action="/api/channels/shopify/start" method="get" className="flex flex-wrap items-end gap-2">
+        <input type="hidden" name="store" value={view.tenantId} />
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-semibold text-foreground">{s.domainLabel}</span>
           <input

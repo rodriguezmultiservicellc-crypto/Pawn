@@ -12588,6 +12588,7 @@ export const es: Dictionary = {
         state_mismatch: 'La respuesta de Shopify no corresponde a esta solicitud. Empiece de nuevo.',
         shop_mismatch: 'Shopify respondió por otra tienda. Empiece de nuevo.',
         tenant_mismatch: 'Cambió de tienda en el medio. Empiece de nuevo desde esta tienda.',
+        store_changed: 'No se conectó nada: esta no es la tienda desde donde empezó. Cambie aquí a esa tienda y vuelva a pulsar Conectar.',
         bad_hmac: 'La respuesta no venía firmada por Shopify.',
         stale: 'La respuesta de Shopify era muy vieja. Empiece de nuevo.',
         exchange_failed: 'Shopify no le dio a Sol su acceso. Empiece de nuevo.',
