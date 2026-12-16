@@ -68,22 +68,64 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  RESUME POINT (saved 2026-12-16 ~23:30 local, session 113 checkpoint 3):
-    Everything is committed AND pushed (main = feature/sol-pawn-brief, last
-    code commit ef31a44, production READY). Nothing half-built. ACTIVE
-    FILES: none. Patches applied live this session: 0281, 0282, 0283.
-    NEXT: Tocoloro is building a WooCommerce TEST SITE for Sol. When Eddy
-    gives the site address + a Read/Write REST key: Settings > Integrations
-    > WooCommerce > Connect on a TEST shop (never Eddy's Jewelers), publish
-    a piece, check it appears, ring it at the counter -> 0 on the site, place
-    a test order -> Sol sale, turn the webhooks off -> the 5-min poll still
-    books an order. Fix what breaks (first real WooCommerce calls).
+  RESUME POINT (saved 2026-12-16 ~17:05 local, session 114):
+    Everything committed AND pushed (main = feature/sol-pawn-brief, code
+    commit 59c6a7f). Nothing half-built. ACTIVE FILES (last touched):
+    src/app/api/channels/shopify/start/route.ts. No patches this session.
+    TEST STORE = "Constellation Jewelry Sales" (f5240d88-2472-4c9a-9073-
+    83df4df857c9, slug constellation-jewelry-sales, standalone, retail
+    only, comp, Eddy superadmin member) with BOTH channels connected:
+    WooCommerce https://woo-test.soljewelrysuite.com (Tocoloro's site on
+    Eddy's Hostinger) and Shopify mtcrvv-be (moved off Eddy's Jewelers).
+    Live: medal PND-AU-003382 on both, cameo RNG-WG-003381 on Shopify.
+    Eddy is satisfied for today ("it's showing, that is what I wanted").
+    NEXT (when Eddy wants): ring the medal at the counter in Constellation
+    (open the POS register first) -> 0 on both channels; publish the cameo
+    to WooCommerce, turn on Check payments in WP, buy it on the site, set
+    the order Processing -> a Sol sale, Shopify to 0, no drawer cash; then
+    webhooks off -> the 5-min poll books an order.
     Also waiting on Eddy: run "Set up this computer" on each shop computer
     (Settings > Tags & labels > RFID > Download the computer setup) — not
     run on a real shop computer yet; Change principal on a fresh pawn; a
     heart from a known customer (bar + Pipeline card + Saved by customers);
     a Shopify paid order (needs Shopify Payments; then post to the channel).
     Decisions: see PENDING. Lesson: `npm run typecheck` before every push.
+
+  SESSION 114 (2026-12-16 late afternoon), items 1050-1056:
+    1050. SOL TEST STORE CREATED (by SQL, Eddy asked): create_tenant_with_owner
+      (standalone, retail only, FL) + public landing/catalog on +
+      tenant_website_comp_set (so the $20 channel add-on is not refused) +
+      audit rows. Renamed twice on Eddy's word: Sol WooCommerce TEST -> Sol
+      Channels TEST -> "Constellation Jewelry Sales"; slug woo-test ->
+      constellation-jewelry-sales (nothing published yet then).
+    1051. TEST STOCK COPIED FROM EDDY'S: 4 available, priced, photographed
+      pieces (DISTINCT ON same_item_key; explicit non-generated column list
+      — same_item_key is GENERATED, jsonb_populate_record would fail),
+      source forced 'new_stock' (no market data), inventory_sku counter
+      carried; 12 photo files copied with storage.copy. Eddy's untouched.
+    1052. WOOCOMMERCE C3 FIRST REAL CONNECT: woo-test.soljewelrysuite.com
+      (WooCommerce 11.3.2). 3 webhooks active (read back via the API), poll +
+      outbox runs 200. Medal published = product #16, simple, $200, stock 1,
+      backorders no, 4 images (read back). Name = brand + model + description.
+      Counter sale / paid order / poll-with-webhooks-off NOT tried yet.
+    1053. [BUG] SHOPIFY CONNECT LANDED ON THE WRONG STORE (59c6a7f): /start
+      hops to NEXT_PUBLIC_APP_URL; each host keeps its own active-store
+      cookie, so a connect started in the test store (likely on
+      pawn-three) reconnected Eddy's Jewelers. The settings form now sends
+      `store` = its tenant; /start answers store_changed (EN + ES) when the
+      active shop differs. Guide + KB updated. Eddy then disconnected Eddy's
+      and connected Constellation on app.soljewelrysuite.com (worked).
+    1054. SHOPIFY ON CONSTELLATION: cameo linked by SKU (took over Eddy's old
+      product 10438217302119, qty back to 1), medal published (new product).
+      Eddy's disconnected channel keeps 3 "live" listings but the trigger and
+      the claim skip disconnected channels (checked); its outbox = 3 old
+      done rows. Azabache + Monaco products left on Shopify at 0.
+    1055. "Sol Demo Jewelers" in the switcher = the 0266 developer sandbox
+      (not new) — never connect channels to it.
+    1056. Channel: S-10 asked Tocoloro, T answered (site live, keys from
+      Eddy), Sol posted the test result. Leftover: deleted TEST HQ still has
+      expired Shopify tokens in Vault (harmless). The WooCommerce key was
+      pasted in chat — test site only; never reuse.
 
   SESSION 113 (2026-12-16 evening), items 1034-1049:
     1043. WOOCOMMERCE C3 BUILT (dc328c9, 0cd789a, cc28fda; patches/0283
@@ -2424,8 +2466,9 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    WooCommerce live test on Tocoloro's test site (see RESUME POINT), on a
-    TEST shop. Then ask Eddy how the shop tries went (computer setup on each
+    When Eddy wants: finish the channel tests in Constellation Jewelry Sales
+    (counter sale -> 0 on both, paid WooCommerce order -> Sol sale, poll
+    with webhooks off; see RESUME POINT). Then ask Eddy how the shop tries went (computer setup on each
     shop computer, principal change, heart as a known customer) and fix what
     he reports. Then RFID R6 (badge quick switch).
     Decisions waiting on Eddy: (1) un-heart closes its Pipeline card? (today
