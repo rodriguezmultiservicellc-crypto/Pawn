@@ -4,6 +4,7 @@ import type { Database } from '@/types/database'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { mergedCustomerIds, namesOf } from './server'
 import { mayRemoveTouch } from './touches'
+import { loggedAsNotSetUp } from '@/lib/comms/set-up'
 import {
   eventKey,
   mergeTimeline,
@@ -543,14 +544,21 @@ export async function loadCustomerTimeline(a: {
   // customer: a merge moves a touch to the kept customer, its message_log
   // row keeps the merged record's id.
   const messageIds = events.map((e) => e.detail.messageLogId).filter((id): id is string => !!id)
-  const messages = new Map<string, { status: string; body: string }>()
+  const messages = new Map<string, { status: string; body: string; notSetUp: boolean }>()
   if (messageIds.length > 0) {
-    const { data, error } = await admin.from('message_log').select('id, status, body_rendered').eq('tenant_id', t).in('id', messageIds)
+    const { data, error } = await admin
+      .from('message_log')
+      .select('id, status, body_rendered, error_text')
+      .eq('tenant_id', t)
+      .in('id', messageIds)
     if (error) {
       console.error('[clienteling] timeline: sent messages not read', error.message)
       if (!failed.includes('message')) failed.push('message')
     }
-    for (const m of data ?? []) messages.set(m.id, { status: m.status, body: m.body_rendered })
+    for (const m of data ?? []) {
+      // Failed because the store had no email / texting set up: nothing was sent, and no service refused it.
+      messages.set(m.id, { status: m.status, body: m.body_rendered, notSetUp: m.status === 'failed' && loggedAsNotSetUp(m.error_text) })
+    }
   }
 
   const people = new Set<string>()
@@ -570,7 +578,7 @@ export async function loadCustomerTimeline(a: {
     const sent = e.source === 'touch' && e.detail.messageLogId ? messages.get(e.detail.messageLogId) : undefined
     if (sent) {
       text = cut(sent.body)
-      detail = { ...detail, status: sent.status }
+      detail = { ...detail, status: sent.status, notSetUp: sent.notSetUp ? 'yes' : null }
     }
     if (e.source === 'assignment') detail = { ...detail, from: nameOf(e.detail.from), to: nameOf(e.detail.to) }
     return {

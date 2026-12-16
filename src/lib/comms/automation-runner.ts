@@ -120,12 +120,15 @@ async function settle(
     await admin.from('comm_automation_sends').delete().eq('id', claimId)
     return
   }
-  if (res.reason === 'provider_failed') counts.failed++
+  // A store without email / texting set up ('not_configured') is a failed
+  // send like a refusal: message_log already says 'failed' for it.
+  const failed = res.reason === 'provider_failed' || res.reason === 'not_configured'
+  if (failed) counts.failed++
   else counts.skipped++
   await admin
     .from('comm_automation_sends')
     .update({
-      status: res.reason === 'provider_failed' ? 'failed' : 'skipped',
+      status: failed ? 'failed' : 'skipped',
       reason: res.reason,
       message_log_id: res.messageLogId,
     })

@@ -123,8 +123,11 @@ export function SendMessageForm({
         // A reason a customer cannot be written to first, then the other errors.
         const why = r.error === 'not_allowed' ? c.followups.notYours : blocks[r.error] ?? errors[r.error] ?? errors.failed
         setError(k.notSent.replace('{reason}', why))
-        // A refusal by the text / email service is on the timeline too.
-        if (r.error === 'send_failed') window.dispatchEvent(new Event(TIMELINE_CHANGED))
+        // A refusal by the text / email service — or a channel the store has
+        // not set up — is on the timeline too (its message_log row).
+        if (r.error === 'send_failed' || r.error === 'email_not_set_up' || r.error === 'text_not_set_up') {
+          window.dispatchEvent(new Event(TIMELINE_CHANGED))
+        }
         return
       }
       // It went: the lock stays on and the card closes this form, so the same words cannot go twice.

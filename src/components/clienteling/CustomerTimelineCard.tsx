@@ -150,8 +150,12 @@ export function CustomerTimelineCard({ customerId }: { customerId: string }) {
       add((tl.channels as Record<string, string>)[e.detail.channel ?? ''])
       add(status, undelivered ? 'bad' : 'plain')
     } else if (e.source === 'touch') {
-      // A text / email the service refused was NOT sent: the row says so.
-      if (e.detail.outcome === 'failed') add(c.contact.notSent.replace('{reason}', errors.send_failed), 'bad')
+      // A text / email that was NOT sent says why: the store had that channel
+      // not set up (nothing went to any service), else the service refused it.
+      if (e.detail.outcome === 'failed') {
+        const why = e.detail.notSetUp ? c.contact.blocks[e.what === 'email' ? 'email_not_set_up' : 'text_not_set_up'] : errors.send_failed
+        add(c.contact.notSent.replace('{reason}', why), 'bad')
+      }
       // The service never confirmed (patches/0246): it may be with the customer —
       // neither "sent" nor "not sent", whatever message_log's own status says.
       else if (e.detail.outcome === 'unknown') add(c.contact.outcomes.unknown, 'warn')

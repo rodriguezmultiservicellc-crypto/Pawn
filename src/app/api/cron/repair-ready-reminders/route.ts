@@ -87,7 +87,8 @@ async function handle(req: NextRequest) {
         related: { repairTicketId: ticket.id },
       })
       if (res.ok) queued++
-      else if (res.reason === 'provider_failed') failed++
+      // Not set up (no email / texting for the store) is a failed send too: message_log says 'failed'.
+      else if (res.reason === 'provider_failed' || res.reason === 'not_configured') failed++
       else skipped++ // stopped on this ticket, no consent, no destination…
     }
   }

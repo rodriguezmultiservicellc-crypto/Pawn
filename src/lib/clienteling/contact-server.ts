@@ -1,13 +1,15 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { emailSetUp } from '@/lib/email/send'
+import { textSetUp } from '@/lib/twilio/sms'
 import {
+  contactBlock,
   defaultSubject,
   fillSnippet,
-  messageBlock,
   signingName,
   snippetText,
   textEnding,
-  type MessageBlock,
+  type ContactBlock,
   type MessageFacts,
 } from './messages'
 
@@ -104,9 +106,9 @@ export type ContactFacts = {
   language: 'en' | 'es'
   phone: string | null
   email: string | null
-  /** Why a text / an email cannot go, or null when it can. */
-  textBlock: MessageBlock | null
-  emailBlock: MessageBlock | null
+  /** Why a text / an email cannot go (the customer's reason, or the store has not set it up), or null when it can. */
+  textBlock: ContactBlock | null
+  emailBlock: ContactBlock | null
   /** The line the program adds after a text, in the customer's language ('' = none). */
   textEnding: string
   defaultSubject: string
@@ -130,10 +132,14 @@ async function senderName(userId: string): Promise<string | null> {
 
 /** Throws when anything could not be read, or the customer is not this store's. */
 export async function loadContactFacts(tenantId: string, customerId: string, userId: string): Promise<ContactFacts> {
-  const [party, snippets, salesperson] = await Promise.all([
+  const [party, snippets, salesperson, emailReady, textReady] = await Promise.all([
     loadMessageParty(tenantId, customerId),
     loadSnippets(tenantId, { activeOnly: true }),
     senderName(userId),
+    // Is the store's email / texting set up? The senders' own test; null =
+    // not read (the channel stays usable and the send says whether it is).
+    emailSetUp(tenantId).catch((): null => null),
+    textSetUp(tenantId).catch((): null => null),
   ])
   if (!party) throw new Error('clienteling contact: the customer was not found')
   const { customer, facts, shop } = party
@@ -150,8 +156,8 @@ export async function loadContactFacts(tenantId: string, customerId: string, use
     language: customer.language,
     phone: customer.phone,
     email: customer.email,
-    textBlock: messageBlock('sms', facts),
-    emailBlock: messageBlock('email', facts),
+    textBlock: contactBlock('sms', facts, textReady),
+    emailBlock: contactBlock('email', facts, emailReady),
     textEnding: textEnding(customer.language, shop.phone),
     defaultSubject: defaultSubject(customer.language, shop.name),
     snippets: snippets.map((s) => ({ id: s.id, title: s.title, body: fillSnippet(snippetText(s, customer.language), vars) })),

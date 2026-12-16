@@ -4,6 +4,7 @@ import {
   TEXT_MAX,
   cleanClientMessage,
   cleanSnippet,
+  contactBlock,
   defaultSubject,
   fillSnippet,
   hasVariable,
@@ -56,6 +57,23 @@ describe('messageBlock', () => {
   it('both need the yes to marketing', () => {
     expect(messageBlock('sms', { ...ok, marketingOptIn: false })).toBe('no_marketing')
     expect(messageBlock('email', { ...ok, marketingOptIn: false })).toBe('no_marketing')
+  })
+})
+
+describe('contactBlock', () => {
+  it('a store without email / texting set up draws that channel disabled', () => {
+    expect(contactBlock('email', ok, false)).toBe('email_not_set_up')
+    expect(contactBlock('sms', ok, false)).toBe('text_not_set_up')
+  })
+  it('set up, or not known (a failed read): the channel stays usable', () => {
+    expect(contactBlock('email', ok, true)).toBeNull()
+    expect(contactBlock('email', ok, null)).toBeNull()
+    expect(contactBlock('sms', ok, null)).toBeNull()
+  })
+  it('the customer\'s reason comes first', () => {
+    expect(contactBlock('email', { ...ok, hasEmail: false }, false)).toBe('no_email')
+    expect(contactBlock('sms', { ...ok, textConsent: 'no' }, false)).toBe('no_text_consent')
+    expect(contactBlock('email', { ...ok, noFollowups: true }, true)).toBe('do_not_contact')
   })
 })
 

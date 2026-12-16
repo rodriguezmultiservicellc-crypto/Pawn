@@ -14,6 +14,7 @@ import { extensionForUpload as pickExt, resolveUploadMime } from '@/lib/uploads/
 import { prepareUpload } from '@/lib/uploads/convert'
 import { logAudit } from '@/lib/audit'
 import { dispatchMessage } from '@/lib/comms/dispatch'
+import { dispatchErrorCode } from '@/lib/comms/set-up'
 import { formatMoney } from '@/lib/format/money'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
@@ -647,7 +648,7 @@ export async function quoteLinkAction(formData: FormData): Promise<QuoteActionSt
       channelOverride: 'sms',
       vars: { quote_number: q.quote_number, amount: formatMoney(q.price_total), quote_link: link },
     })
-    if (!res.ok) return { error: res.reason }
+    if (!res.ok) return { error: dispatchErrorCode(res) }
     // A quote the customer has received is "sent".
     if (q.status === 'draft') {
       await supabase

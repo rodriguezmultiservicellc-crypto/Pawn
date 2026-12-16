@@ -27,6 +27,11 @@
  * text / email service and no answer was read (a timeout): the message may
  * be with the customer. Never tell a person "not sent" for it.
  *
+ * 'not_configured' (+ the channel) = the store has not set that channel up
+ * (Settings → Communications; the senders' missing_creds / missing_from):
+ * nothing went to any service. Screens say "not set up" — `dispatchErrorCode`
+ * (./set-up) — never "the service refused it".
+ *
  * A send Twilio refuses because the number replied STOP (21610) records the
  * customer's 'no' (source stop_reply).
  *
@@ -42,6 +47,7 @@ import { sendWhatsApp } from '@/lib/twilio/whatsapp'
 import { sendEmail } from '@/lib/email/send'
 import { escapeHtml, renderTemplate, renderEmailTemplate, textToSimpleHtml, type RenderVars } from './render'
 import { chooseChannel } from './channel'
+import { isNotConfigured } from './set-up'
 import { holdTargetOf, importedLoanHeld, loadOpenHold } from './holds'
 import type {
   CommPreference,
@@ -75,6 +81,18 @@ export type DispatchResult =
       messageLogId: string | null
       /** With 'provider_failed' only: the request went and no answer was read — it may have been delivered. */
       uncertain?: boolean
+    }
+  | {
+      ok: false
+      /**
+       * The store has not set this channel up (Settings → Communications):
+       * nothing went to any service. message_log keeps the row, 'failed'.
+       * Never `uncertain`. Screens say "not set up", never "refused".
+       */
+      reason: 'not_configured'
+      channel: MessageChannel
+      error: string | null
+      messageLogId: string | null
     }
 
 export type DispatchArgs = {
@@ -222,7 +240,7 @@ export async function dispatchMessage(
       })
       return res.ok
         ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'email' }
-        : providerFailed(res)
+        : providerFailed(res, 'email')
     }
     const res = await sendSms({
       tenantId: args.tenantId,
@@ -239,7 +257,7 @@ export async function dispatchMessage(
     }
     return res.ok
       ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'sms' }
-      : providerFailed(res)
+      : providerFailed(res, 'sms')
   }
 
   // 5. Pick template (preferred lang then fallback to en).
@@ -301,7 +319,7 @@ export async function dispatchMessage(
     }
     return res.ok
       ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'sms' }
-      : providerFailed(res)
+      : providerFailed(res, 'sms')
   }
 
   if (channel === 'whatsapp') {
@@ -323,7 +341,7 @@ export async function dispatchMessage(
     }
     return res.ok
       ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'whatsapp' }
-      : providerFailed(res)
+      : providerFailed(res, 'whatsapp')
   }
 
   // email
@@ -346,15 +364,23 @@ export async function dispatchMessage(
   })
   return res.ok
     ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'email' }
-    : providerFailed(res)
+    : providerFailed(res, 'email')
 }
 
 /**
- * A sender's failure as dispatch answers it. `uncertain` is carried through:
- * the request went and no answer was read, so the message may be with the
- * customer.
+ * A sender's failure as dispatch answers it. A store without that channel set
+ * up (`missing_creds` / `missing_from`) is 'not_configured' with the channel:
+ * nothing was sent. Otherwise 'provider_failed'; `uncertain` is carried
+ * through: the request went and no answer was read, so the message may be
+ * with the customer.
  */
-function providerFailed(res: { error: string | null; messageLogId: string | null; uncertain?: boolean }): DispatchResult {
+function providerFailed(
+  res: { reason: string; error: string | null; messageLogId: string | null; uncertain?: boolean },
+  channel: MessageChannel,
+): DispatchResult {
+  if (isNotConfigured(res.reason)) {
+    return { ok: false, reason: 'not_configured', channel, error: res.error, messageLogId: res.messageLogId }
+  }
   return {
     ok: false,
     reason: 'provider_failed',
@@ -406,7 +432,7 @@ export async function dispatchLiveOrderText(args: {
   const reason =
     res.reason === 'opted_out'
       ? 'opted_out'
-      : res.reason === 'missing_creds' || res.reason === 'missing_from'
+      : isNotConfigured(res.reason)
         ? 'not_configured'
         : 'provider_failed'
   return { ok: false, reason, error: res.error }

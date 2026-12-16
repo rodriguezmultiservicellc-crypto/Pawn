@@ -8,6 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { setTenantSecret } from '@/lib/secrets/vault'
 import { logAudit } from '@/lib/audit'
 import { dispatchMessage } from '@/lib/comms/dispatch'
+import { dispatchErrorCode } from '@/lib/comms/set-up'
 import { getAutomationDef } from '@/lib/comms/automations'
 import { renderEmailTemplate, renderTemplate } from '@/lib/comms/render'
 import { sendSms } from '@/lib/twilio/sms'
@@ -458,9 +459,10 @@ export async function manualSendAction(
     },
   })
 
-  // A reason code (t.comms.sendErrors) — except a provider failure, whose
+  // A reason code (t.comms.sendErrors; a channel the store has not set up =
+  // email_not_set_up / text_not_set_up) — except a provider failure, whose
   // own text (Twilio / Resend) says more.
-  if (!res.ok) return { error: res.reason === 'provider_failed' ? (res.error ?? res.reason) : res.reason }
+  if (!res.ok) return { error: res.reason === 'provider_failed' ? (res.error ?? res.reason) : dispatchErrorCode(res) }
 
   await logAudit({
     tenantId: ctx.tenantId,

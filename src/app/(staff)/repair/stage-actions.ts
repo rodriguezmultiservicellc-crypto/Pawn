@@ -7,6 +7,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { requirePermission } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { dispatchMessage } from '@/lib/comms/dispatch'
+import { dispatchErrorCode } from '@/lib/comms/set-up'
 import { nextStage, trackingUrl, type RepairStageLite } from '@/lib/repair/stages'
 
 /**
@@ -227,7 +228,7 @@ export async function sendTrackingLinkAction(
     },
     related: { repairTicketId: ticket.id },
   })
-  if (!res.ok) return { error: res.reason }
+  if (!res.ok) return { error: dispatchErrorCode(res) }
 
   await supabase.from('repair_ticket_events').insert({
     ticket_id: ticket.id,

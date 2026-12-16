@@ -2,6 +2,7 @@ import 'server-only'
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { dispatchMessage } from '@/lib/comms/dispatch'
+import { dispatchErrorCode } from '@/lib/comms/set-up'
 import { formatMoney } from '@/lib/format/money'
 import { trackingUrl } from './stages'
 import type { RepairQuoteNotice } from './notify-types'
@@ -114,7 +115,9 @@ export async function sendRepairQuote(args: {
     })
     if (res.ok) return { sent: res.channel }
     if (res.reason !== 'held') console.error('[repair.notify] quote not sent', res.reason, res.error)
-    return { notSent: res.reason }
+    // A store without that channel set up says so ('email_not_set_up' /
+    // 'text_not_set_up'), never "could not be sent".
+    return { notSent: dispatchErrorCode(res) }
   } catch (err) {
     console.error('[repair.notify] quote unexpected', err)
     return { notSent: 'provider_failed' }

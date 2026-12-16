@@ -49,6 +49,18 @@ export async function getTenantSecret(
   tenantId: string,
   kind: SecretKind,
 ): Promise<string | null> {
+  const read = await readTenantSecret(tenantId, kind)
+  return read.ok ? read.value : null
+}
+
+/**
+ * The same read, saying whether it FAILED — for a caller where "not read"
+ * and "not set" must not be confused (rule 53). value null = no secret.
+ */
+export async function readTenantSecret(
+  tenantId: string,
+  kind: SecretKind,
+): Promise<{ ok: true; value: string | null } | { ok: false }> {
   const admin = createAdminClient()
   const { data, error } = await admin.rpc('get_tenant_secret', {
     p_tenant_id: tenantId,
@@ -56,10 +68,10 @@ export async function getTenantSecret(
   })
   if (error) {
     console.error('[vault] get_tenant_secret failed', kind, error.message)
-    return null
+    return { ok: false }
   }
-  if (typeof data !== 'string' || data.length === 0) return null
-  return data
+  if (typeof data !== 'string' || data.length === 0) return { ok: true, value: null }
+  return { ok: true, value: data }
 }
 
 /**

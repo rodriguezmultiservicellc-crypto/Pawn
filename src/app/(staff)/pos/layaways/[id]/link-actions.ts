@@ -8,6 +8,7 @@ import { requirePermission } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { dispatchMessage } from '@/lib/comms/dispatch'
+import { dispatchErrorCode } from '@/lib/comms/set-up'
 import { layawayTrackingUrl } from '@/lib/pos/layaway-public'
 import { createPublicToken, ensurePublicToken, revokePublicTokens } from '@/lib/pawn/public-link-server'
 import type { CustomerLinkResult } from '@/components/comms/CustomerLinkPanel'
@@ -98,7 +99,7 @@ export async function sendLayawayLinkAction(layawayId: string): Promise<Customer
     vars: { layaway_number: lay.layaway_number ?? '', tracking_link: link },
     related: { layawayId: lay.id },
   })
-  if (!res.ok) return { error: res.reason, link }
+  if (!res.ok) return { error: dispatchErrorCode(res), link }
 
   await logAudit({
     tenantId,

@@ -49,7 +49,7 @@ Rules:
 
 The details (ticket number, amounts, due date, the customer's page) are filled in from the ticket. On a pawn ticket the reminder says the payoff and what it takes to bring the ticket up to date. Every staff member can send by hand. A message sent by hand goes out even when automatic messages are stopped on that ticket.
 
-If it is refused, the window says why: the customer has not agreed to texts (record their answer first, or pick **Email**), the customer opted out of messages, there is no phone or email for that channel, or the message is missing or turned off in Settings → Communications.
+If it is refused, the window says why: the customer has not agreed to texts (record their answer first, or pick **Email**), the customer opted out of messages, there is no phone or email for that channel, the message is missing or turned off in Settings → Communications, or the store has no email or texting set up ("Email is not set up for this store yet (Settings → Communications)." / "Texting is not set up for this store yet (Settings → Communications)."). The owner or a chain admin enters the store's accounts under **Provider credentials** there.
 
 The **Customer link** panel on a pawn ticket and a layaway sends the customer their own page (due date, amount to pick up, payments) with **Send by text**. It is always a text, so it goes only when the customer's answer is Yes (it never falls back to email).
 
@@ -111,3 +111,5 @@ Open with the permission "Automatic messages" (managers by default). On the page
 **Why are imported tickets not getting reminders?** They are held until the store switches over; the owner turns it off in Settings → Communications.
 
 **Can I see the exact text that was sent?** Yes, click the message in the ticket's **Messages** panel.
+
+**Why does it say texting or email is not set up?** The store has no texting (Twilio) or email (Resend) account entered, so nothing can go that way to any customer: nothing was sent, and no company refused it. The owner or a chain admin enters it under **Provider credentials** on Settings → Communications (`/settings/communications`), then you send again.

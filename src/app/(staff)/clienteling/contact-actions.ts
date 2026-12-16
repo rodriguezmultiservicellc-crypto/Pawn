@@ -19,6 +19,7 @@ import {
   type MessageError,
 } from '@/lib/clienteling/messages'
 import { cleanTouch, followupOutcomeFrom, mayRemoveTouch, type TouchError } from '@/lib/clienteling/touches'
+import { sendRefusalOf, type SendRefusal } from '@/lib/clienteling/send-refusal'
 
 /**
  * Contacts of the Sales CRM (patches/0245; CLAUDE.md rules 39 and 68):
@@ -190,27 +191,10 @@ export async function removeTouchAction(input: {
 /**
  * 'send_unknown': nobody knows whether the message went — sending threw, or
  * the text / email service never confirmed. Never told as "not sent".
- * 'send_failed': the service refused it.
+ * 'send_failed': the service refused it. 'email_not_set_up' /
+ * 'text_not_set_up': the store has not set that channel up (nothing was sent).
  */
-export type SendError = ContactActionError | MessageError | MessageBlock | 'send_failed' | 'send_unknown'
-
-/** Why dispatchMessage refused, in the Sales CRM's words. */
-function refusalOf(reason: Extract<DispatchResult, { ok: false }>['reason'], channel: MessageChannelChoice): SendError {
-  switch (reason) {
-    case 'no_text_consent':
-      return 'no_text_consent'
-    case 'opted_out_preference':
-      return 'no_contact'
-    case 'no_destination':
-      return channel === 'sms' ? 'no_phone' : 'no_email'
-    case 'customer_not_found':
-      return 'not_found'
-    case 'provider_failed':
-      return 'send_failed'
-    default:
-      return 'failed'
-  }
-}
+export type SendError = ContactActionError | MessageError | MessageBlock | SendRefusal | 'send_unknown'
 
 export async function sendClientMessageAction(input: {
   customerId: string
@@ -348,7 +332,7 @@ export async function sendClientMessageAction(input: {
       console.error('[clienteling] send message: the service did not confirm', res.error)
       return { ok: false, error: 'send_unknown' }
     }
-    const error = refusalOf(res.reason, channel)
+    const error = sendRefusalOf(res.reason, channel)
     // The service's own words are English and for the log, not for the screen (rule 6).
     if (error === 'send_failed') console.error('[clienteling] send message: refused by the service', res.error)
     return { ok: false, error }

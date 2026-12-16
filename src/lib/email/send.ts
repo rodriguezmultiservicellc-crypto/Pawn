@@ -14,7 +14,8 @@
 
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getTenantSecret } from '@/lib/secrets/vault'
+import { readTenantSecret } from '@/lib/secrets/vault'
+import { NOT_SET_UP_LOG_TEXT, resendCredsProblem, setUpVerdict } from '@/lib/comms/set-up'
 import type {
   MessageKind,
   MessageLogInsert,
@@ -101,8 +102,10 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
   }
 
   const creds = await resolveResendCreds(args.tenantId)
-  if (!creds.apiKey) {
-    await markFailed(logRow.id, 'missing_creds', 'Resend API key not configured')
+  // The same test `emailSetUp` answers screens with (src/lib/comms/set-up.ts).
+  const problem = resendCredsProblem(creds)
+  if (problem === 'missing_creds' || !creds.apiKey) {
+    await markFailed(logRow.id, 'missing_creds', NOT_SET_UP_LOG_TEXT.resendKey)
     return {
       ok: false,
       messageLogId: logRow.id,
@@ -110,8 +113,8 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
       error: 'Resend not configured',
     }
   }
-  if (!creds.fromEmail) {
-    await markFailed(logRow.id, 'missing_from', 'Resend From email not configured')
+  if (problem === 'missing_from' || !creds.fromEmail) {
+    await markFailed(logRow.id, 'missing_from', NOT_SET_UP_LOG_TEXT.resendFrom)
     return {
       ok: false,
       messageLogId: logRow.id,
@@ -189,27 +192,48 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
   }
 }
 
-export async function resolveResendCreds(tenantId: string): Promise<{
+type ResendCreds = {
   apiKey: string | null
   fromEmail: string | null
   fromName: string | null
-}> {
+}
+
+export async function resolveResendCreds(tenantId: string): Promise<ResendCreds> {
+  return (await readResendCreds(tenantId)).creds
+}
+
+/** The store's Resend login, and whether any part of it could not be read. */
+async function readResendCreds(tenantId: string): Promise<{ creds: ResendCreds; readFailed: boolean }> {
   const admin = createAdminClient()
-  const [{ data }, apiKey] = await Promise.all([
+  const [{ data, error }, secret] = await Promise.all([
     admin
       .from('settings')
       .select('email_from, resend_from_email, resend_from_name')
       .eq('tenant_id', tenantId)
       .maybeSingle<SettingsCommsColumns>(),
-    getTenantSecret(tenantId, 'resend_api_key'),
+    readTenantSecret(tenantId, 'resend_api_key'),
   ])
+  if (error) console.error('[email.resend] settings not read', error.message)
 
   const row = data ?? null
   return {
-    apiKey,
-    fromEmail: row?.resend_from_email ?? row?.email_from ?? null,
-    fromName: row?.resend_from_name ?? null,
+    creds: {
+      apiKey: secret.ok ? secret.value : null,
+      fromEmail: row?.resend_from_email ?? row?.email_from ?? null,
+      fromName: row?.resend_from_name ?? null,
+    },
+    readFailed: !!error || !secret.ok,
   }
+}
+
+/**
+ * Is email set up for this store? true / false, or null when it could not
+ * be read (a screen then leaves Email usable; the send says whether it is
+ * set up). The SAME test as sendEmail's.
+ */
+export async function emailSetUp(tenantId: string): Promise<boolean | null> {
+  const { creds, readFailed } = await readResendCreds(tenantId)
+  return setUpVerdict(resendCredsProblem(creds), readFailed)
 }
 
 async function markSent(logId: string, providerId: string) {

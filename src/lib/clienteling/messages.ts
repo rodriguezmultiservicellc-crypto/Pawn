@@ -4,6 +4,8 @@
  * Pure — the browser may import it.
  */
 
+import { notSetUpCode, type NotSetUpCode } from '@/lib/comms/set-up'
+
 export type MessageChannelChoice = 'sms' | 'email'
 
 /** The longest text the Sales CRM sends; also the CHECK on clienteling_snippets' bodies. */
@@ -49,6 +51,21 @@ export function messageBlock(channel: MessageChannelChoice, f: MessageFacts): Me
   }
   if (!f.marketingOptIn) return 'no_marketing'
   return null
+}
+
+/** A reason about the customer (`messageBlock`), or the store has not set the channel up. */
+export type ContactBlock = MessageBlock | NotSetUpCode
+
+/**
+ * Why the Contact card draws a channel disabled: the customer's reason first
+ * (`messageBlock`), then the store's — email / texting not set up in Settings
+ * → Communications. `storeSetUp` null = not known (a read failed): the
+ * channel stays usable and the send itself says whether it is set up.
+ */
+export function contactBlock(channel: MessageChannelChoice, f: MessageFacts, storeSetUp: boolean | null): ContactBlock | null {
+  const block = messageBlock(channel, f)
+  if (block) return block
+  return storeSetUp === false ? notSetUpCode(channel) : null
 }
 
 // ── The message a person typed ──────────────────────────────────────────────

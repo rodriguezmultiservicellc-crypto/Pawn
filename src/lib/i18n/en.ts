@@ -2760,6 +2760,7 @@ export const en = {
 
           no_text_consent: 'This customer has not agreed to receive texts. Record their answer under Messages first.',
           provider_failed: 'The text could not be sent.',
+          text_not_set_up: 'Texting is not set up for this store yet (Settings → Communications).',
           template_missing: 'No text template for the pawn ticket link: check Settings → Communications.',
           template_disabled: 'The pawn ticket link text is turned off: turn it on in Settings → Communications.',
           customer_not_found: 'Customer not found.',
@@ -3216,6 +3217,7 @@ export const en = {
         no_destination: 'This customer has no phone number on file.',
         link_revoked: 'The link is revoked — generate a new one first.',
         provider_failed: 'The message could not be sent.',
+        text_not_set_up: 'Texting is not set up for this store yet (Settings → Communications).',
         opted_out_preference: 'This customer has opted out of messages.',
 
         no_text_consent: 'This customer has not agreed to receive texts. Record their answer under Messages first.',
@@ -4419,6 +4421,7 @@ export const en = {
           opted_out_preference: 'This customer has opted out of messages.',
           no_text_consent: 'This customer has not agreed to receive texts. Record their answer under Messages first.',
           provider_failed: 'The text could not be sent.',
+          text_not_set_up: 'Texting is not set up for this store yet (Settings → Communications).',
           template_missing: 'No text template for the layaway link: check Settings → Communications.',
           template_disabled: 'The layaway link text is turned off: turn it on in Settings → Communications.',
           customer_not_found: 'Customer not found.',
@@ -5417,6 +5420,8 @@ export const en = {
       opted_out_preference: 'This customer has opted out of messages.',
       no_destination: 'This customer has no phone or email on file for that channel.',
       provider_failed: 'The message could not be sent.',
+      email_not_set_up: 'Email is not set up for this store yet (Settings → Communications).',
+      text_not_set_up: 'Texting is not set up for this store yet (Settings → Communications).',
       template_missing: 'No template for this message — check Settings → Communications.',
       template_disabled: 'This message is turned off in Settings → Communications.',
       customer_not_found: 'Customer not found.',
@@ -7167,6 +7172,7 @@ export const en = {
       template_missing: 'No SMS template for the quote link — check Settings → Communications.',
       template_disabled: 'The quote-link SMS template is disabled — enable it in Settings → Communications.',
       provider_failed: 'The message could not be sent.',
+      text_not_set_up: 'Texting is not set up for this store yet (Settings → Communications).',
     },
     // Customer-facing PDF labels (bilingual on one page).
     print: {
@@ -11577,6 +11583,8 @@ export const en = {
         no_text_consent: 'This customer has not said yes to texts. Ask them, then record the answer under "Agreed to texts" on this page.',
         no_phone: 'There is no phone number on file.',
         no_email: 'There is no email on file.',
+        email_not_set_up: 'Email is not set up for this store yet (Settings → Communications).',
+        text_not_set_up: 'Texting is not set up for this store yet (Settings → Communications).',
       },
       readyMade: 'Ready-made message',
       readyMadeNone: 'Write my own',

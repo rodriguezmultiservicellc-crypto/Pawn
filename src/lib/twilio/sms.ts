@@ -16,7 +16,8 @@
 
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getTenantSecret } from '@/lib/secrets/vault'
+import { readTenantSecret } from '@/lib/secrets/vault'
+import { NOT_SET_UP_LOG_TEXT, setUpVerdict, smsCredsProblem } from '@/lib/comms/set-up'
 import { runTwilioSend } from './core'
 import { withComplianceFooter } from './compliance'
 import type { MessageKind, SettingsCommsColumns } from '@/types/database-aliases'
@@ -63,20 +64,22 @@ export async function sendSms(args: SendSmsArgs): Promise<SendSmsResult> {
     },
     prepare: async () => {
       const creds = await resolveTwilioCreds(args.tenantId)
-      if (!creds.accountSid || !creds.authToken) {
+      // The same test `textSetUp` answers screens with (src/lib/comms/set-up.ts).
+      const problem = smsCredsProblem(creds)
+      if (problem === 'missing_creds' || !creds.accountSid || !creds.authToken) {
         return {
           ok: false,
           reason: 'missing_creds',
-          error: 'Twilio account credentials not configured for this tenant',
+          error: NOT_SET_UP_LOG_TEXT.twilioCreds,
         }
       }
       const from = creds.smsFrom
       const messagingServiceSid = creds.messagingServiceSid
-      if (!from && !messagingServiceSid) {
+      if (problem === 'missing_from' || (!from && !messagingServiceSid)) {
         return {
           ok: false,
           reason: 'missing_from',
-          error: 'Neither twilio_sms_from nor twilio_messaging_service_sid is set',
+          error: NOT_SET_UP_LOG_TEXT.twilioFrom,
         }
       }
 
@@ -95,15 +98,22 @@ export async function sendSms(args: SendSmsArgs): Promise<SendSmsResult> {
 }
 
 /** Resolve per-tenant Twilio creds. Auth token comes from the Vault. */
-export async function resolveTwilioCreds(tenantId: string): Promise<{
+type TwilioCreds = {
   accountSid: string | null
   authToken: string | null
   smsFrom: string | null
   whatsappFrom: string | null
   messagingServiceSid: string | null
-}> {
+}
+
+export async function resolveTwilioCreds(tenantId: string): Promise<TwilioCreds> {
+  return (await readTwilioCreds(tenantId)).creds
+}
+
+/** The store's Twilio login, and whether any part of it could not be read. */
+async function readTwilioCreds(tenantId: string): Promise<{ creds: TwilioCreds; readFailed: boolean }> {
   const admin = createAdminClient()
-  const [{ data }, authToken] = await Promise.all([
+  const [{ data, error }, secret] = await Promise.all([
     admin
       .from('settings')
       .select(
@@ -111,15 +121,29 @@ export async function resolveTwilioCreds(tenantId: string): Promise<{
       )
       .eq('tenant_id', tenantId)
       .maybeSingle<SettingsCommsColumns>(),
-    getTenantSecret(tenantId, 'twilio_auth_token'),
+    readTenantSecret(tenantId, 'twilio_auth_token'),
   ])
+  if (error) console.error('[twilio.sms] settings not read', error.message)
 
   const row = data ?? null
   return {
-    accountSid: row?.twilio_account_sid ?? null,
-    authToken,
-    smsFrom: row?.twilio_sms_from ?? row?.twilio_phone_number ?? null,
-    whatsappFrom: row?.twilio_whatsapp_from ?? row?.twilio_whatsapp_number ?? null,
-    messagingServiceSid: row?.twilio_messaging_service_sid ?? null,
+    creds: {
+      accountSid: row?.twilio_account_sid ?? null,
+      authToken: secret.ok ? secret.value : null,
+      smsFrom: row?.twilio_sms_from ?? row?.twilio_phone_number ?? null,
+      whatsappFrom: row?.twilio_whatsapp_from ?? row?.twilio_whatsapp_number ?? null,
+      messagingServiceSid: row?.twilio_messaging_service_sid ?? null,
+    },
+    readFailed: !!error || !secret.ok,
   }
+}
+
+/**
+ * Is texting set up for this store? true / false, or null when it could not
+ * be read (a screen then leaves Text usable; the send says whether it is set
+ * up). The SAME test as sendSms's.
+ */
+export async function textSetUp(tenantId: string): Promise<boolean | null> {
+  const { creds, readFailed } = await readTwilioCreds(tenantId)
+  return setUpVerdict(smsCredsProblem(creds), readFailed)
 }
