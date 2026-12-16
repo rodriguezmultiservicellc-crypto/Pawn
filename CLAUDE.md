@@ -2589,7 +2589,30 @@ Never kill node processes by image name — always by PID.
       Stripe's dunning) sets `storefront_sites.billing_suspended_at` → the
       API answers 403 `site_suspended`; active / trialing again lifts it.
     - Revenue (rule 50): add-on items × price count only for ACTIVE
-      subscriptions (`revenueSummary`), trials apart.
+      subscriptions (`revenueSummary`), trials apart. Prices that cannot be
+      read show the add-on line "unavailable" and leave it out — never $0.
+    - A plan change of INTERVAL prorates per Stripe (the plan's own
+      behavior): the add-on items moved with it are charged that day with
+      the plan — Eddy was told. Every other add-on change has no proration.
+    - A price set to 0 takes that item off every subscriber at the next
+      nightly reconcile (it is no longer wanted) — it does not wait for Move
+      subscribers. Saving a price makes / turns on the NEW Prices first, saves,
+      and deactivates the old ones LAST (a failure there is logged + audited
+      `not_retired`, never fatal).
+    - Every admin add-on action that calls Stripe checks Sol's own key FIRST
+      (`platformStripeReady`, STRIPE_SECRET_KEY): `stripe_not_set_up`
+      before anything is touched (the comp switch still saves — database only
+      — and says Stripe was not updated).
+    - `customer.subscription.deleted` for a subscription that is NOT the
+      stored `tenant_subscriptions.stripe_subscription_id` is ignored (row,
+      mirror and sites untouched); NULL stored = handled as before.
+    - Billing unreadable in `changeSitesWithBilling`: a removal
+      (`onlyRemoves`) is still written (left to the reconcile); anything else
+      is refused `billing_unavailable`.
+    - A suspended site is NOT live for links or pings: `siteOrderTemplate` /
+      `siteLinks` skip it (Sol's own pages instead), and the ping cron never
+      POSTs to it (`webhookTarget` → 'suspended': its pings wait hourly, not
+      a try, until lifted or the 7-day limit).
 
 ---
 
