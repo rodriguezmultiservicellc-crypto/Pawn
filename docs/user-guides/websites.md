@@ -67,11 +67,15 @@ Each token is listed by its last four characters, when it was made, and when it 
 
 ## Updates to the website
 Sol can tell the website's server right away when a piece sells, changes or comes back, when the store's details change, and when one of the website's orders moves. The website then shows the change within about a minute instead of at its next check.
+
+The website sets this up by itself. Once its token is saved in the website builder, the website gives Sol its address and gets its signing secret directly from Sol — there is nothing to copy. The card then shows the address under **Webhook address** with the line "Set by the website". Sol sends the website a test right away.
+
+The owner can still do it by hand, or change it:
 1. Paste the address the website's builder gives you in **Webhook address** and press **Save address**. It must be an https:// address with a public name (like hooks.example.com): no IP address, no port, not localhost, and not one of Sol's own addresses. A website hosted on Vercel (an address ending in .vercel.app) is fine.
-2. The first time, a signing secret shows ONCE: copy it and give it to the website builder, then press **Done**. Sol keeps it only in its vault and can never show it again.
+2. When the address was typed here the first time, a signing secret shows ONCE: copy it and give it to the website builder, then press **Done**. Sol keeps it only in its vault and can never show it again.
 3. **Send a test** sends one update now and shows what the website answered.
 
-**New signing secret** replaces the secret: the old one stops working at once, so the website builder must get the new one. **Stop sending updates** turns the updates off and forgets the secret. The website keeps working either way.
+**New signing secret** replaces the secret: the old one stops working at once, so the website must get the new one (a website that set itself up can simply register again). **Stop sending updates** turns the updates off and forgets the secret. The website keeps working either way. Every change is recorded: by the owner, or by the website with its token.
 
 Updates that cannot be delivered are tried again for 24 hours from the first try, then dropped. When many pieces change at once (a bulk price change, a large delivery), the website gets them all within minutes: Sol keeps sending while the website answers, and only the newest update of each piece is sent. The website's card shows when the last update was delivered and how many could not be delivered in the last 24 hours.
 
@@ -113,7 +117,9 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 
 **A piece sold. Why does the website still show it?** Without updates the website shows the change at its next check; with updates, within about a minute. The shopper still cannot buy it: Sol checks every piece when the shopper pays. If updates are set up, press **Send a test** on the website's card to see whether the website answers.
 
-**I lost the signing secret. Can I see it again?** No. Press **New signing secret** and give the new one to the website builder.
+**I lost the signing secret. Can I see it again?** No. Press **New signing secret** and give the new one to the website builder — or, if the website set itself up, let it register again: it gets a new secret by itself.
+
+**Do I have to copy the webhook address and the secret?** No. Once the website's token is saved in the website builder, the website registers itself; its card says "Set by the website".
 
 **I saved a new style. Why does the website still look the same?** With updates set up, it changes within about a minute; without them, at the website's next check. Press **Send a test** on the website's card to see whether the website answers.
 

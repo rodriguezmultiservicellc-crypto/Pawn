@@ -242,8 +242,11 @@ export type ShopSource = {
   } | null
   /** The shop offers Zelle (settings.zelle_recipient set). */
   zelle: boolean
-  /** The calling token's site: its style (patches/0256) and which pieces it shows (patches/0259). */
-  site: SiteStyle & { pieces: SitePieces }
+  /**
+   * The calling token's site: its style (patches/0256), which pieces it shows
+   * (patches/0259) and its webhook address (patches/0260 — never the secret).
+   */
+  site: SiteStyle & { pieces: SitePieces; webhookUrl: string | null }
   updatedAt: string
   /** appBaseUrl(): the logo route is a path on Sol (rule 41). */
   appBase: string
@@ -279,7 +282,7 @@ export function shapeShop(s: ShopSource) {
       tagline_es: st?.store_tagline_es ?? null,
       accent_color: st?.store_accent_color ?? null,
     },
-    site: { style: s.site.style, color: s.site.color, pieces: s.site.pieces },
+    site: { style: s.site.style, color: s.site.color, pieces: s.site.pieces, webhook: { url: s.site.webhookUrl } },
     updated_at: iso(s.updatedAt),
   }
 }

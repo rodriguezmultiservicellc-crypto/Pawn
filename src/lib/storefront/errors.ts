@@ -10,6 +10,7 @@
 import type { OrderError } from '@/lib/store/orders-errors'
 
 export const STOREFRONT_ERRORS = {
+  bad_webhook_url: 400,
   unauthorized: 401,
   catalog_off: 403,
   site_suspended: 403,
@@ -35,6 +36,7 @@ export const STOREFRONT_ERRORS = {
 export type StorefrontErrorCode = keyof typeof STOREFRONT_ERRORS
 
 const MESSAGES: Record<StorefrontErrorCode, string> = {
+  bad_webhook_url: 'url must be https on a public DNS name: no IP address, port, user info, fragment, localhost or Sol address; at most 500 characters.',
   unauthorized: 'Missing, wrong or revoked token.',
   catalog_off: "The shop's public catalog is off.",
   site_suspended: "This website is turned off: the shop's Sol subscription has ended.",

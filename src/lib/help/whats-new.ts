@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-website-connects-itself',
+    date: '2026-12-19',
+    en: {
+      title: 'Your website connects its updates by itself',
+      body: "For stores with their own website connected to Sol: once the website's token is saved in the website builder, the website now gives Sol its updates address and gets its signing secret by itself — nothing to copy. In Settings > Online store > Manage websites, the website's card shows the address with \"Set by the website\". You can still change it or stop the updates there.",
+    },
+    es: {
+      title: 'Su sitio web conecta sus avisos por sí solo',
+      body: 'Para las tiendas con su propio sitio web conectado a Sol: una vez guardado el token del sitio en el creador del sitio, el sitio ahora le da a Sol su dirección de avisos y recibe su secreto de firma por sí solo — no hay nada que copiar. En Ajustes > Tienda en línea > Administrar sitios web, la tarjeta del sitio muestra la dirección con "Puesta por el sitio web". Aún puede cambiarla o detener los avisos ahí.',
+    },
+  },
+  {
     id: '2026-12-19-website-pieces',
     date: '2026-12-19',
     en: {

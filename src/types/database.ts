@@ -11478,6 +11478,7 @@ export type Database = {
           tenant_id: string
           updated_at: string
           webhook_secret_set_at: string | null
+          webhook_set_by: string | null
           webhook_url: string | null
         }
         ComputedFields: never
@@ -11498,6 +11499,7 @@ export type Database = {
           tenant_id: string
           updated_at?: string
           webhook_secret_set_at?: string | null
+          webhook_set_by?: string | null
           webhook_url?: string | null
         }
         Update: {
@@ -11517,6 +11519,7 @@ export type Database = {
           tenant_id?: string
           updated_at?: string
           webhook_secret_set_at?: string | null
+          webhook_set_by?: string | null
           webhook_url?: string | null
         }
         Relationships: [

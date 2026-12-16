@@ -2564,6 +2564,23 @@ Never kill node processes by image name — always by PID.
       `saveSitePiecesAction` (owner, audit `storefront_site_pieces` old / new);
       counts on the card from `storefront_site_piece_counts`. Never change a
       live site's choice for the shop — the owner picks it.
+    - **The website registers its own webhook** (patches/0260; Eddy,
+      2026-12-16: "the system should be able to connect everything itself").
+      `PUT /webhook { url }` (write bucket) → 200 `{ url, secret, created }`:
+      the same `checkWebhookUrl` as Settings (400 `bad_webhook_url`), saved on
+      the TOKEN's site, a NEW secret in Vault every call (a repeat rotates
+      it), shown only in that answer; `created` = that address was not the
+      one on file. After answering, ONE signed `ping.test` (`after()`; never
+      blocks or fails the PUT). `DELETE /webhook` → 200 `{ url: null }`.
+      `GET /shop.site.webhook = { url }` (never the secret).
+      `storefront_sites.webhook_set_by` 'owner' | 'site' (NULL exactly when no
+      address on a live site, CHECK); the card says "Set by the website" and
+      stays editable. Settings and the API share ONE module,
+      `src/lib/storefront/webhook-server.ts` (`saveSiteWebhook`,
+      `rotateSiteWebhookSecret`, `clearSiteWebhook`, `sendTestPing`) —
+      never a second way to save an address or make a secret. Audit
+      `storefront_webhook_registered` (user NULL, `by: 'site'`, token id, url
+      without its query string, never the secret).
     - No assistant lookup (the tables have no policy); the guide is
       `docs/user-guides/websites.md`.
 

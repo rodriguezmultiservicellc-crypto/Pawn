@@ -295,6 +295,10 @@ export type AuditAction =
   | 'storefront_token_revoke'
   | 'storefront_webhook_save'
   | 'storefront_webhook_secret'
+  // The website registered (PUT) or removed (DELETE) its own webhook through
+  // the Storefront API (patches/0260): user_id NULL, changes.by = 'site',
+  // the url without its query string — never the secret.
+  | 'storefront_webhook_registered'
   // Websites add-on (patches/0257): every change of the add-on items on the
   // shop's Sol subscription (codes, quantities, cents, Stripe ids), a change
   // Stripe refused or Sol could not finish, and the billing suspension.

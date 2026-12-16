@@ -32,6 +32,8 @@ export type SettingsSite = {
   /** Which pieces the website shows (patches/0259). */
   pieces: SitePieces
   webhookUrl: string | null
+  /** Who set the address on file: the owner here, or the website itself through the API (patches/0260). */
+  webhookSetBy: 'owner' | 'site' | null
   webhookSecretSetAt: string | null
   /** Pings given up in the last 24 hours. */
   failed24h: number
@@ -79,7 +81,7 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
   const admin = createAdminClient()
   const { data: sites, error } = await admin
     .from('storefront_sites')
-    .select('id, name, hosts, order_page_template, product_page_template, created_at, webhook_url, webhook_secret_set_at, style, style_variation, pieces, billing_suspended_at')
+    .select('id, name, hosts, order_page_template, product_page_template, created_at, webhook_url, webhook_secret_set_at, webhook_set_by, style, style_variation, pieces, billing_suspended_at')
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
     .order('created_at', { ascending: true })
@@ -124,6 +126,7 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
     style: siteStyleOf(s),
     pieces: sitePiecesOf(s.pieces),
     webhookUrl: s.webhook_url,
+    webhookSetBy: s.webhook_set_by === 'site' || s.webhook_set_by === 'owner' ? s.webhook_set_by : null,
     webhookSecretSetAt: s.webhook_secret_set_at,
     billingSuspendedAt: s.billing_suspended_at,
     ...stats[i],

@@ -67,19 +67,20 @@ export async function siteLinks(
  * recipient is set — the recipient itself is shown only on a payable Zelle
  * order), and the calling site's style + color (luxe / noir if the row holds
  * something else: both are always set) and which pieces it shows (patches/0259;
- * a change of it moves the site's updated_at and sends shop.changed).
+ * a change of it moves the site's updated_at and sends shop.changed) and its
+ * webhook address (patches/0260; never the secret).
  */
 export async function shopMeta(
   tenantId: string,
   siteId: string,
-): Promise<{ updatedAt: string; zelle: boolean; site: SiteStyle & { pieces: SitePieces } }> {
+): Promise<{ updatedAt: string; zelle: boolean; site: SiteStyle & { pieces: SitePieces; webhookUrl: string | null } }> {
   const admin = createAdminClient()
   const [{ data: t, error: tErr }, { data: s, error: sErr }, { data: site, error: wErr }] = await Promise.all([
     admin.from('tenants').select('updated_at').eq('id', tenantId).maybeSingle(),
     admin.from('settings').select('updated_at, zelle_recipient').eq('tenant_id', tenantId).maybeSingle(),
     admin
       .from('storefront_sites')
-      .select('style, style_variation, pieces, updated_at')
+      .select('style, style_variation, pieces, webhook_url, updated_at')
       .eq('tenant_id', tenantId)
       .eq('id', siteId)
       .is('deleted_at', null)
@@ -89,7 +90,7 @@ export async function shopMeta(
     throw new Error(`shop_meta: ${tErr?.message ?? sErr?.message ?? wErr?.message ?? 'no tenant'}`)
   }
   const updatedAt = latestOf(t.updated_at, [s?.updated_at, site?.updated_at])
-  return { updatedAt, zelle: !!s?.zelle_recipient?.trim(), site: { ...siteStyleOf(site ?? null), pieces: sitePiecesOf(site?.pieces) } }
+  return { updatedAt, zelle: !!s?.zelle_recipient?.trim(), site: { ...siteStyleOf(site ?? null), pieces: sitePiecesOf(site?.pieces), webhookUrl: site?.webhook_url ?? null } }
 }
 
 function latestOf(first: string, rest: Array<string | null | undefined>): string {

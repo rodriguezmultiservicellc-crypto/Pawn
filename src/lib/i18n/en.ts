@@ -10007,6 +10007,7 @@ export const en = {
         testAddressRefused: 'Sol does not send to that address: it leads to a private network.',
         lastDelivered: 'Last update delivered {date}',
         failed: '{count} update(s) could not be delivered in the last 24 hours.',
+        setBySite: 'Set by the website. You can still change or remove it here.',
       },
       style: {
         title: 'Style',

@@ -88,6 +88,10 @@ export const storefrontCheckoutSchema = z
   .refine((v) => v.fulfillment === 'pickup' || !!v.address, { path: ['address'], message: 'address_required' })
 export type StorefrontCheckoutBody = z.output<typeof storefrontCheckoutSchema>
 
+/** PUT /webhook: the address only. Its RULE is checkWebhookUrl (bad_webhook_url, 400), not this shape. */
+export const storefrontWebhookSchema = z.object({ url: z.string().max(2000) })
+export type StorefrontWebhookBody = z.output<typeof storefrontWebhookSchema>
+
 /** The first field a refused body got wrong, for the `field` of `invalid`. */
 export function firstIssueField(err: ZodError): string {
   const path = err.issues[0]?.path ?? []

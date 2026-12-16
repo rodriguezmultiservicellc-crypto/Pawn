@@ -878,6 +878,7 @@ function WebhookSection({ site }: { site: SettingsSite }) {
         <span className="font-semibold text-foreground">{h.url}</span>
         <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} className={`${inputCls} font-mono`} />
       </label>
+      {site.webhookUrl && site.webhookSetBy === 'site' ? <p className="text-xs text-muted">{h.setBySite}</p> : null}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"

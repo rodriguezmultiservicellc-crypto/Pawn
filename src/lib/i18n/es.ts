@@ -10003,6 +10003,7 @@ export const es: Dictionary = {
         testAddressRefused: 'Sol no envía a esa dirección: lleva a una red privada.',
         lastDelivered: 'Último aviso entregado {date}',
         failed: '{count} aviso(s) no se pudieron entregar en las últimas 24 horas.',
+        setBySite: 'Puesta por el sitio web. Aún puede cambiarla o quitarla aquí.',
       },
       style: {
         title: 'Estilo',

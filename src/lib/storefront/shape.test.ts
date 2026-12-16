@@ -181,7 +181,7 @@ describe('shapeShop', () => {
         store_tagline_en: 't', store_tagline_es: 'te', store_accent_color: '#C9A227',
       },
       zelle: false,
-      site: { style: 'modern', color: 'sand', pieces: 'with_photos' },
+      site: { style: 'modern', color: 'sand', pieces: 'with_photos', webhookUrl: 'https://hooks.example.com/sol' },
       updatedAt: '2026-12-15T14:00:00+00:00',
       appBase: 'https://app.soljewelrysuite.com',
     })
@@ -194,7 +194,7 @@ describe('shapeShop', () => {
       updated_at: '2026-12-15T14:00:00.000Z',
     })
     // The calling site's style + its pieces, exactly these keys (contract: GET /shop.site; patches/0259).
-    expect(shop.site).toEqual({ style: 'modern', color: 'sand', pieces: 'with_photos' })
+    expect(shop.site).toEqual({ style: 'modern', color: 'sand', pieces: 'with_photos', webhook: { url: 'https://hooks.example.com/sol' } })
     expect(Object.keys(shop)).toContain('site')
   })
 
@@ -206,10 +206,16 @@ describe('shapeShop', () => {
       },
       store: null,
       zelle: false,
-      site: { style: 'luxe', color: 'noir', pieces: 'all', hosts: ['x.com'] } as unknown as { style: 'luxe'; color: 'noir'; pieces: 'all' },
+      site: { style: 'luxe', color: 'noir', pieces: 'all', webhookUrl: null, hosts: ['x.com'], webhookSecret: 'whsec_x' } as unknown as {
+        style: 'luxe'
+        color: 'noir'
+        pieces: 'all'
+        webhookUrl: null
+      },
       updatedAt: '2026-12-15T14:00:00+00:00',
       appBase: 'https://app.soljewelrysuite.com',
     })
-    expect(shop.site).toEqual({ style: 'luxe', color: 'noir', pieces: 'all' })
+    expect(shop.site).toEqual({ style: 'luxe', color: 'noir', pieces: 'all', webhook: { url: null } })
+    expect(JSON.stringify(shop)).not.toContain('whsec_')
   })
 })
