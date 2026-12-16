@@ -68,6 +68,34 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
+  SESSION 110, AFTER MIDNIGHT (2026-12-16), items 1000-1004:
+    1000. WEBSITES PAID ADD-ON + PREMIUM STYLES BUILT, REVIEWED, PUSHED
+      (4296392). Plan docs/superpowers/plans/2026-12-16-website-addon-
+      billing.md (Eddy's answers at its end); CLAUDE.md rule 70. Patches 0257
+      (style catalog cache, add-on prices, tenant_addon_items, comp,
+      billing_suspended_at; Eddy's Jewelers comp) and 0258 (comp OFF with no
+      live subscription suspends the sites — Eddy: "go with your
+      recommendations") APPLIED. Admin > Websites billing; cron style-catalog
+      (TOCOLORO_STYLE_CATALOG_URL set on Vercel prod + dev). Review fixes
+      95ab5b1: deleted event of a non-stored subscription ignored, new Prices
+      before old ones are deactivated, suspended sites not live for links /
+      pings, removal never refused, dashboard add-on line unavailable on error.
+    1001. SITE eddys-jewelers.com created (storefront_sites 8aea0374…,
+      Luxe/Noir, product_page_template NULL while it is a noindex test). No
+      token yet: Eddy makes it in Manage websites and hands it to Tocoloro.
+    1002. [BLOCKER] SOL'S OWN STRIPE IS NOT CONNECTED: Vercel prod has no
+      STRIPE_SECRET_KEY (removed 2026-11-21, rule 17), so Eddy's Luxe $2 save
+      failed. Now answers stripe_not_set_up. Eddy to make the Sol Jewelry
+      Suite Stripe account and set STRIPE_SECRET_KEY,
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, STRIPE_SAAS_WEBHOOK_SECRET (endpoint
+      /api/stripe/saas/webhook, API 2026-11-18.endive, subscription + invoice
+      + checkout.session.completed events); failed payments → "Cancel the
+      subscription". Then redeploy, test the key read-only, re-save the price,
+      and recreate the plans' Stripe prices on the new account.
+    1003. Tocoloro addendum (403 site_suspended): scratchpad
+      HANDOFF-storefront-addon-for-tocoloro.md.
+    1004. NEXT: item 1002 when Eddy has the keys; then RFID (SHORT plan).
+
   SESSION 110, LATE NIGHT (2026-12-15), items 994-999:
     994. STOREFRONT API v1 BUILT, REVIEWED, PUSHED (Eddy: "build the
       storefront api with an agent"). Plan docs/superpowers/plans/
