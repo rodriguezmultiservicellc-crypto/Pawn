@@ -27,6 +27,9 @@ export type ExceptionKind = (typeof EXCEPTION_KINDS)[number]
 
 export const EXCEPTION_REASONS = [
   'unknown_code',
+  // RFID (patches/0261): a hex code no tag here has, and a tag that no longer names its piece.
+  'unknown_tag',
+  'retired_tag',
   'not_on_transfer',
   'not_in_stock',
   'not_in_scope',

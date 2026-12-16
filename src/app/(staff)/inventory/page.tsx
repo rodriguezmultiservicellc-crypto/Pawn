@@ -22,9 +22,10 @@ import {
   inventoryWordSpecs,
 } from '@/lib/inventory/search'
 import { allRows, chunks } from '@/lib/reports/all-rows'
+import { isRfidEnabled } from '@/lib/rfid/server'
 
 const LIST_COLUMNS =
-  'id, sku, sku_number, description, category, brand, model, serial_number, source, status, list_price, sale_price, created_at, coating, condition, legacy_code, shelf_location, tag_printed_at, karat, weight_grams, same_item_key'
+  'id, sku, sku_number, description, category, brand, model, serial_number, source, status, list_price, sale_price, created_at, coating, condition, legacy_code, shelf_location, tag_printed_at, karat, weight_grams, same_item_key, rfid_tagged'
 
 type SearchParams = Promise<{
   q?: string
@@ -34,6 +35,8 @@ type SearchParams = Promise<{
   condition?: string
   coating?: string
   tag?: string
+  /** 'needed' = stock with no RFID tag (patches/0261). */
+  rfid?: string
   /** '1' = only what the online store shows (patches/0240). */
   online?: string
   page?: string
@@ -61,12 +64,16 @@ export default async function InventoryPage(props: {
   // 'needed' = sellable stock that has never had a tag printed (patches/0074).
   const needsTag = params.tag === 'needed'
   const onlineOnly = params.online === '1'
+  // RFID (patches/0261): the filter and the mark only while the store has it on.
+  const rfidOn = await isRfidEnabled(tenantId)
+  const needsRfid = rfidOn && params.rfid === 'needed'
   const page = Math.max(1, Math.floor(Number(params.page)) || 1)
   const from = (page - 1) * INVENTORY_PAGE_SIZE
   // One row per ITEM (Eddy, 2026-12-10: "not one per piece") unless the clerk
   // asks for every piece, or opens one item's pieces.
   const itemKey = (params.item ?? '').slice(0, 600)
-  const everyPiece = params.pieces === '1' || itemKey !== ''
+  // A tag goes on a piece: "Needs RFID tag" always lists pieces.
+  const everyPiece = params.pieces === '1' || itemKey !== '' || needsRfid
 
   // One page at a time, with the total for the pager.
   let query = ctx.supabase
@@ -88,6 +95,10 @@ export default async function InventoryPage(props: {
 
   if (needsTag) {
     query = query.is('tag_printed_at', null).in('status', ['available', 'held'])
+  }
+  // rfid_tagged: computed field (patches/0261) — the piece has an active tag.
+  if (needsRfid) {
+    query = query.eq('rfid_tagged', false).in('status', ['available', 'held'])
   }
   // on_online_store = the piece is in public_catalog_items (patches/0240).
   if (onlineOnly) query = query.eq('on_online_store', true)
@@ -241,6 +252,7 @@ export default async function InventoryPage(props: {
     item_key: r.same_item_key ?? '',
     pieces: listed.pieces?.get(r.id) ?? null,
     online: onlineIds.has(r.id) || (!everyPiece && onlineKeys.has(r.same_item_key ?? '')),
+    rfid_tagged: rfidOn && r.rfid_tagged === true,
   }))
 
   return (
@@ -258,6 +270,9 @@ export default async function InventoryPage(props: {
       conditionFilter={conditionFilter}
       coatingFilter={coatingFilter}
       needsTag={needsTag}
+      needsRfid={needsRfid}
+      rfidOn={rfidOn}
+      canTagRfid={ctx.can('inventory.rfid_tags')}
       onlineOnly={onlineOnly}
       showOnlineFilter={onlineOnly || (anyOnline ?? []).length > 0}
       tagChoices={templateChoices(tagTemplates, 'inventory')}

@@ -315,6 +315,12 @@ export type AuditAction =
   | 'website_addon_price'
   | 'website_addon_move'
   | 'website_style_catalog_refresh'
+  // RFID tags (patches/0261): a tag linked, replaced (link on a piece that had
+  // one) or removed; the store's RFID switch.
+  | 'rfid_tag_link'
+  | 'rfid_tag_replace'
+  | 'rfid_tag_retire'
+  | 'rfid_setting'
 
 export async function logAudit(args: {
   tenantId: string

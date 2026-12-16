@@ -11,7 +11,8 @@ import {
   Package,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
-import { parseScan } from '@/lib/labels/scan'
+import { parseScan, tagIdOf } from '@/lib/labels/scan'
+import { resolveScanAction } from '@/app/(staff)/scan-actions'
 import {
   createTransferAction,
   type CreateTransferState,
@@ -57,8 +58,9 @@ export default function NewTransferForm({
   const [scanMsg, setScanMsg] = useState<string | null>(null)
 
   // Scanning a tag ticks its item. Only items listed here can move, so
-  // the lookup is local; anything else is reported, never added.
-  function onScan() {
+  // the lookup is local; anything else is reported, never added. An RFID
+  // tag (patches/0261) is asked of the server, then matched by piece.
+  async function onScan() {
     const q = scanQ.trim()
     if (!q) return
     const parsed = parseScan(q)
@@ -67,11 +69,17 @@ export default function NewTransferForm({
       const s = i.sku.toLowerCase()
       return s === q.toLowerCase() || s === want
     })
-    if (!hit) {
+    let id = hit?.id ?? null
+    if (!id && tagIdOf(q)) {
+      const r = await resolveScanAction(q)
+      if (r.kind === 'inventory') id = availableItems.find((i) => i.id === r.id)?.id ?? null
+    }
+    if (!id) {
       setScanMsg(t.tags.scan.notFound.replace('{code}', q))
       return
     }
-    setSelected((prev) => new Set(prev).add(hit.id))
+    const picked = id
+    setSelected((prev) => new Set(prev).add(picked))
     setScanMsg(null)
     setScanQ('')
   }
@@ -261,7 +269,7 @@ export default function NewTransferForm({
                   // Enter must not submit the transfer form.
                   if (e.key === 'Enter') {
                     e.preventDefault()
-                    onScan()
+                    void onScan()
                   }
                 }}
                 placeholder={t.tags.scan.placeholder}

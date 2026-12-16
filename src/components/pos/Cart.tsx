@@ -396,11 +396,36 @@ export function Cart({
       return
     }
 
-    // 1b. Not in the loaded list (older stock, or not sellable): ask the
+    // 1b. Not in the loaded list (older stock, or not sellable), or an RFID
+    //     tag (patches/0261 — the server asks the tag table first): ask the
     //     server for the exact code before falling back to text search.
-    if (parsed.kind === 'inventory') {
+    if (parsed.kind === 'inventory' || parsed.kind === 'rfid') {
       const hit = await resolveScanAction(q)
+      // A reader repeats itself: another read of a piece already in the
+      // cart is ignored, never a second line or a question.
+      if (hit.kind === 'inventory' && hit.viaTag && lines.some((l) => l.inventory_item_id === hit.id)) {
+        setScanQ('')
+        return
+      }
+      if (hit.kind === 'collateral') {
+        setScanMsg(t.tags.scan.pledged.replace('{code}', `${hit.ticketNumber}-${hit.position}`))
+        setScanQ('')
+        return
+      }
+      if (hit.kind === 'none' && hit.tag) {
+        setScanMsg(
+          hit.tag.status === 'unknown'
+            ? t.tags.scan.tagUnknown
+            : t.tags.scan.tagRetired.replace(
+                '{reason}',
+                hit.tag.reason ? t.tags.rfid.retireReasons[hit.tag.reason] : t.tags.rfid.retireReasons.manual,
+              ),
+        )
+        setScanQ('')
+        return
+      }
       if (hit.kind === 'inventory') {
+        if (hit.viaTag) setScanQ('')
         if (hit.status === 'available') {
           addInventoryLine({
             id: hit.id,

@@ -83,6 +83,7 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/inventory/receiving/vendors/[id]",
   "/inventory/spot-prices",
   "/inventory/supplier-catalog",
+  "/inventory/tag-pieces",
   "/inventory/transfers",
   "/inventory/transfers/[id]",
   "/inventory/transfers/new",

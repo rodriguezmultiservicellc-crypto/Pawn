@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { CODE128_PATTERNS, Code128Error, encodeCode128 } from './code128'
 import { checkCostCodeWord, encodeCost } from './cost-code'
-import { parseScan, collateralCode } from './scan'
+import { parseScan, collateralCode, tagIdOf } from './scan'
 import {
   buildCollateralTag,
   buildInventoryTag,
@@ -84,6 +84,23 @@ describe('parseScan', () => {
   it('passes legacy SKU text through untouched', () => {
     expect(parseScan('  A-77b ')).toEqual({ kind: 'inventory', sku: 'A-77b', skuNumber: null })
     expect(parseScan('   ')).toEqual({ kind: 'empty' })
+  })
+  it('reads RFID / NFC tag IDs (8–64 hex)', () => {
+    expect(parseScan('e28011910000abcd12345678\r\n')).toEqual({ kind: 'rfid', epc: 'E28011910000ABCD12345678' })
+    expect(parseScan('04A1B2C3D4E5F6')).toEqual({ kind: 'rfid', epc: '04A1B2C3D4E5F6' }) // 7-byte NFC UID
+    expect(parseScan('A1B2C3D4')).toEqual({ kind: 'rfid', epc: 'A1B2C3D4' }) // 4-byte NFC UID
+    expect(parseScan('1234567890123')).toEqual({ kind: 'rfid', epc: '1234567890123' })
+    expect(parseScan('F'.repeat(65))).toEqual({ kind: 'inventory', sku: 'F'.repeat(65), skuNumber: null })
+  })
+  it('a digits-only code of 12 or fewer stays an inventory number (the resolver asks tags first)', () => {
+    expect(parseScan('123456789012')).toEqual({ kind: 'inventory', sku: 'INV-123456789012', skuNumber: 123456789012 })
+    expect(parseScan('12345678')).toEqual({ kind: 'inventory', sku: 'INV-12345678', skuNumber: 12345678 })
+    // …but it is still a tag-ID candidate, so a linked tag wins.
+    expect(tagIdOf('12345678')).toBe('12345678')
+    expect(tagIdOf(' 04a1b2c3 \n')).toBe('04A1B2C3')
+    expect(tagIdOf('123')).toBeNull()
+    expect(tagIdOf('INV-000123')).toBeNull()
+    expect(tagIdOf('PT-000045-2')).toBeNull()
   })
   it('collateral codes are 1-based', () => {
     expect(collateralCode('PT-000045', 0)).toBe('PT-000045-1')

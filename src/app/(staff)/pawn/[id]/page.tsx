@@ -26,6 +26,7 @@ import { FirearmReleaseCard } from '@/components/ffl/FirearmPanels'
 import { PoliceHoldCard } from '@/components/pawn/PoliceHoldCard'
 import { counterReaderView } from '@/lib/pos/reader-server'
 import { activePoliceHolds } from '@/lib/pawn/police-hold'
+import { isRfidEnabled, loadActiveTags } from '@/lib/rfid/server'
 
 type Params = Promise<{ id: string }>
 
@@ -98,6 +99,17 @@ export default async function PawnLoanDetailPage(props: {
       : Promise.resolve(null),
   ])
 
+  // RFID (patches/0261): each pledged item's tag (vault audit by reader).
+  // Link / Replace / Remove while the store has RFID on and the ticket is open.
+  const [rfidOn, rfidTags] = await Promise.all([
+    isRfidEnabled(ctx.tenantId),
+    loadActiveTags(ctx.tenantId, { collateralItemIds: (collateralRows ?? []).map((c) => c.id) }),
+  ])
+  const rfidCanEdit =
+    rfidOn &&
+    ctx.can('inventory.rfid_tags') &&
+    ['active', 'extended', 'partial_paid'].includes(String(loan.status))
+
   const collateral: LoanCollateralView[] = await Promise.all(
     (collateralRows ?? []).map(async (c) => ({
       id: c.id,
@@ -152,6 +164,10 @@ export default async function PawnLoanDetailPage(props: {
       general_model: c.general_model,
       general_serial: c.general_serial,
       item_size: c.item_size,
+      rfid: {
+        tag: rfidTags.get(c.id) ?? null,
+        canEdit: rfidCanEdit,
+      },
     })),
   )
 

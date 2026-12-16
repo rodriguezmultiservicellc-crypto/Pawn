@@ -60,6 +60,8 @@ import type {
 } from '@/types/database-aliases'
 import { shortDateTime } from '@/lib/format/money'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
+import RfidTagControl from '@/components/rfid/RfidTagControl'
+import type { ItemTag } from '@/lib/rfid/tags'
 
 const PAWN_LINK_ACTIONS = {
   ensure: ensurePawnLinkAction,
@@ -92,6 +94,8 @@ export type LoanView = {
 
 export type LoanCollateralView = {
   id: string
+  /** Its RFID tag (patches/0261) and whether this person may link / replace / remove it now. */
+  rfid?: { tag: ItemTag | null; canEdit: boolean }
   description: string
   category: InventoryCategory
   metal_type: MetalType | null
@@ -893,6 +897,11 @@ function CollateralPanel({
                 <div className="mt-1 font-mono text-xs text-foreground">
                   Est. {fmtMoney(c.est_value)}
                 </div>
+                {c.rfid && (c.rfid.tag || c.rfid.canEdit) ? (
+                  <div className="mt-1.5">
+                    <RfidTagControl compact target={{ collateralItemId: c.id }} tag={c.rfid.tag} canEdit={c.rfid.canEdit} />
+                  </div>
+                ) : null}
                 {(() => {
                   const details = detailsFor(c)
                   if (details.length === 0) return null

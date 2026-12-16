@@ -31,6 +31,8 @@ import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { r4, toMoney } from '@/lib/money'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
 import type { EbayPanelListing } from '@/components/ebay/InventoryEbayPanel'
+import RfidTagControl from '@/components/rfid/RfidTagControl'
+import { isRfidEnabled, loadActiveTags } from '@/lib/rfid/server'
 
 type Params = Promise<{ id: string }>
 type SearchParams = Promise<{ saved?: string }>
@@ -226,6 +228,16 @@ export default async function InventoryItemPage(props: {
       .eq('tenant_id', item.tenant_id)
       .maybeSingle(),
   ])
+  // RFID (patches/0261): the linked tag is always shown; Link / Replace /
+  // Remove only while the store has RFID on, for 'inventory.rfid_tags'.
+  const [rfidOn, rfidTags] = await Promise.all([
+    isRfidEnabled(item.tenant_id),
+    loadActiveTags(item.tenant_id, { inventoryItemIds: [item.id] }),
+  ])
+  const rfidTag = rfidTags.get(item.id) ?? null
+  const rfidCanEdit =
+    rfidOn && ctx.can('inventory.rfid_tags') && item.status !== 'sold' && item.status !== 'scrapped'
+
   const storeUrl =
     storeTenant?.public_slug && onStore?.sku
       ? `/s/${storeTenant.public_slug}/catalog/${encodeURIComponent(onStore.sku)}`
@@ -236,6 +248,11 @@ export default async function InventoryItemPage(props: {
       item={item}
       storeUrl={storeUrl}
       usedOnRepair={usedOnRepair}
+      rfid={
+        rfidTag || rfidCanEdit ? (
+          <RfidTagControl target={{ inventoryItemId: item.id }} tag={rfidTag} canEdit={rfidCanEdit} />
+        ) : null
+      }
       firearm={item.is_firearm ? <FirearmSaleCard tenantId={item.tenant_id} itemId={item.id} /> : null}
       photos={photos}
       stones={stones}

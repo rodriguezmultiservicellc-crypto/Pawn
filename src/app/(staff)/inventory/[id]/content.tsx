@@ -279,6 +279,7 @@ export default function InventoryDetail({
   justSaved = false,
   usedOnRepair = null,
   firearm = null,
+  rfid = null,
   canDelete = false,
   storeUrl = null,
 }: {
@@ -288,6 +289,8 @@ export default function InventoryDetail({
   canDelete?: boolean
   /** A firearm: its gun-log line + the buyer's 4473 before sale (FirearmSaleCard, patches/0153). */
   firearm?: React.ReactNode
+  /** The piece's RFID tag (RfidTagControl, patches/0261); null = nothing to show. */
+  rfid?: React.ReactNode
   /** The repair ticket this item went into as a part (status used_in_repair). */
   usedOnRepair?: { id: string; ticket_number: string } | null
   /** Set when the piece came from an import (source + shop-day date). */
@@ -529,6 +532,7 @@ export default function InventoryDetail({
 
       {/* Has forms of its own: outside the edit form. */}
       {firearm}
+      {rfid ? <div className="rounded-xl border border-border bg-card p-4">{rfid}</div> : null}
 
       {/* Everything inside is the edit form — the photo, stone and eBay
           pieces in it hold no <form> and no named input of their own. */}

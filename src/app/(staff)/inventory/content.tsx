@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { MagnifyingGlass, Plus, Image as ImageIcon, Storefront, Tag, Trash, Warning } from '@phosphor-icons/react'
+import { Broadcast, MagnifyingGlass, Plus, Image as ImageIcon, Storefront, Tag, Trash, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { inventorySourceLabel } from '@/lib/inventory/source-label'
 import { categoryLabel, inventoryStatusLabel } from '@/lib/inventory/labels'
@@ -59,6 +59,8 @@ export type InventoryListRow = {
   pieces: number | null
   /** Showing on the online store now (public_catalog_items). */
   online: boolean
+  /** The piece has an active RFID tag (rfid_tagged, patches/0261). */
+  rfid_tagged: boolean
 }
 
 const STATUS_BADGE: Record<InventoryStatus, { bg: string; text: string }> = {
@@ -86,6 +88,9 @@ export default function InventoryContent({
   conditionFilter,
   coatingFilter,
   needsTag,
+  needsRfid = false,
+  rfidOn = false,
+  canTagRfid = false,
   onlineOnly,
   showOnlineFilter,
   tagChoices,
@@ -109,6 +114,12 @@ export default function InventoryContent({
   conditionFilter: InventoryConditionFilter
   coatingFilter: InventoryCoatingFilter
   needsTag: boolean
+  /** ?rfid=needed: stock with no RFID tag (patches/0261; always one row per piece). */
+  needsRfid?: boolean
+  /** The store has RFID on (settings.rfid_enabled). */
+  rfidOn?: boolean
+  /** 'inventory.rfid_tags': the Tag pieces button. */
+  canTagRfid?: boolean
   /** Only what the online store shows (?online=1, patches/0240). */
   onlineOnly: boolean
   /** The store has something online, or the filter is on. */
@@ -183,6 +194,7 @@ export default function InventoryContent({
     !!conditionFilter ||
     !!coatingFilter ||
     needsTag ||
+    needsRfid ||
     onlineOnly
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
@@ -193,6 +205,15 @@ export default function InventoryContent({
       <div className="flex items-center justify-between">
         <h1 className="font-display text-2xl font-bold">{t.inventory.title}</h1>
         <div className="flex items-center gap-2">
+          {rfidOn && canTagRfid ? (
+            <Link
+              href="/inventory/tag-pieces"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-4 py-2 font-medium text-foreground hover:border-blue"
+            >
+              <Broadcast size={16} weight="bold" />
+              <span>{t.tags.rfid.tagPieces}</span>
+            </Link>
+          ) : null}
           {canSeeDeleted ? (
             <Link
               href="/inventory/deleted"
@@ -374,6 +395,22 @@ export default function InventoryContent({
           {t.tags.needsTag}
         </button>
 
+        {rfidOn || needsRfid ? (
+          <button
+            type="button"
+            aria-pressed={needsRfid}
+            onClick={() => pushParams({ rfid: needsRfid ? null : 'needed' })}
+            className={`sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-sm ${
+              needsRfid
+                ? 'border-gold bg-gold/10 font-semibold text-foreground'
+                : 'border-border bg-card text-foreground hover:bg-background'
+            }`}
+          >
+            <Broadcast size={14} weight={needsRfid ? 'fill' : 'regular'} />
+            {t.tags.rfid.needsRfid}
+          </button>
+        ) : null}
+
         {showOnlineFilter ? (
           <button
             type="button"
@@ -541,6 +578,15 @@ export default function InventoryContent({
                         <span className="mt-1 flex w-fit items-center gap-1 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 font-sans text-[10px] font-semibold text-warning">
                           <Tag size={10} weight="bold" />
                           {t.tags.needsTag}
+                        </span>
+                      ) : null}
+                      {it.rfid_tagged && (it.pieces == null || it.pieces === 1) ? (
+                        <span
+                          title={t.tags.rfid.markTitle}
+                          className="mt-1 flex w-fit items-center gap-1 rounded-full border border-blue/30 bg-blue/5 px-2 py-0.5 font-sans text-[10px] font-semibold text-blue"
+                        >
+                          <Broadcast size={10} weight="bold" />
+                          {t.tags.rfid.mark}
                         </span>
                       ) : null}
                       {it.pieces != null && it.pieces > 1 ? (

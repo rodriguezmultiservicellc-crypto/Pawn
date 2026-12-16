@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { loadTagShopContext, loadTagTemplates } from '@/lib/labels/load'
 import TagsSettingsContent, { type TagSamples } from './content'
+import RfidSettingsCard from '@/components/rfid/RfidSettingsCard'
+import { isRfidEnabled } from '@/lib/rfid/server'
 
 const EDIT_ROLES = new Set(['owner', 'chain_admin'])
 
@@ -18,9 +20,10 @@ export default async function TagsSettingsPage() {
   const tenantId = ctx.tenantId
   const canEdit = !!ctx.tenantRole && EDIT_ROLES.has(ctx.tenantRole)
 
-  const [templates, shop] = await Promise.all([
+  const [templates, shop, rfidOn] = await Promise.all([
     loadTagTemplates(ctx.supabase, tenantId),
     loadTagShopContext(ctx.supabase, tenantId),
+    isRfidEnabled(tenantId),
   ])
 
   // Something real to test print with, per kind (newest record).
@@ -52,6 +55,10 @@ export default async function TagsSettingsPage() {
       canEdit={canEdit}
       kinds={{ inventory: true, collateral: shop.hasPawn, pawn: shop.hasPawn, repair: shop.hasRepair }}
       samples={samples}
+      rfidCard={
+        // RFID (patches/0261): the owner's switch + Test read ('inventory.rfid_tags').
+        <RfidSettingsCard enabled={rfidOn} canSwitch={canEdit} canTest={ctx.can('inventory.rfid_tags')} />
+      }
     />
   )
 }

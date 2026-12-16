@@ -91,12 +91,15 @@ export default function TagsSettingsContent({
   canEdit,
   kinds,
   samples,
+  rfidCard = null,
 }: {
   templates: TagTemplate[]
   costCodeWord: string | null
   canEdit: boolean
   kinds: Record<TagKind, boolean>
   samples: TagSamples
+  /** Settings → Tags → RFID (RfidSettingsCard, patches/0261). */
+  rfidCard?: React.ReactNode
 }) {
   const { t } = useI18n()
   const ts = t.tags.settings
@@ -156,6 +159,7 @@ export default function TagsSettingsContent({
 
       <ZebraPrinterCard />
       <DymoPrinterCard />
+      {rfidCard}
 
       <p className="text-sm text-muted">{ts.builtinNote}</p>
 

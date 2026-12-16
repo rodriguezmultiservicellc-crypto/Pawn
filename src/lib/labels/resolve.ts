@@ -1,12 +1,19 @@
 /**
  * Resolve a scanned code to a record in the active tenant. Server-only;
  * callers gate with requireStaff() first. Pure parsing lives in scan.ts.
+ *
+ * RFID (patches/0261): every hex code of 8–64 characters is looked up in the
+ * tag table FIRST (service role — the caller has already checked the person):
+ * a linked tag answers as its piece / pledged item (viaTag). Otherwise today's
+ * parsing. A tag ID nobody can place answers 'none' with why (tag).
  */
 
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
-import { parseScan } from './scan'
+import { parseScan, tagIdOf } from './scan'
+import { resolveTags } from '@/lib/rfid/server'
+import type { RetireReason } from '@/lib/rfid/tags'
 
 type Db = SupabaseClient<Database>
 
@@ -20,11 +27,18 @@ export type ResolvedScan =
       list_price: number | null
       category: Database['public']['Enums']['inventory_category']
       href: string
+      /** Read through its RFID tag. */
+      viaTag?: boolean
     }
-  | { kind: 'collateral'; loanId: string; ticketNumber: string; position: number; href: string }
+  | { kind: 'collateral'; loanId: string; ticketNumber: string; position: number; href: string; viaTag?: boolean }
   | { kind: 'repair'; ticketId: string; ticketNumber: string; href: string }
   | { kind: 'pawn'; loanId: string; ticketNumber: string; href: string }
-  | { kind: 'none'; code: string }
+  | {
+      kind: 'none'
+      code: string
+      /** A tag ID: not linked here ('unknown'), or no longer naming its piece. */
+      tag?: { status: 'unknown' | 'retired' | 'lost'; reason: RetireReason | null }
+    }
 
 function escapeLike(s: string): string {
   return s.replace(/[\\%_]/g, (m) => `\\${m}`)
@@ -34,6 +48,26 @@ export async function resolveScan(supabase: Db, tenantId: string, raw: string): 
   const parsed = parseScan(raw)
   const code = raw.trim()
   if (parsed.kind === 'empty') return { kind: 'none', code }
+
+  // A tag first (any 8–64 hex code, digits-only ones included).
+  const tagId = tagIdOf(raw)
+  let tagMiss: { status: 'unknown' | 'retired' | 'lost'; reason: RetireReason | null } | undefined
+  if (tagId) {
+    const [hit] = await resolveTags(tenantId, [tagId])
+    if (hit && hit.status === 'active') {
+      if (hit.inventoryItemId) {
+        const viaTag = await inventoryById(supabase, tenantId, hit.inventoryItemId)
+        if (viaTag) return { ...viaTag, viaTag: true }
+      } else if (hit.collateralItemId && hit.loanId) {
+        const c = await collateralById(supabase, tenantId, hit.collateralItemId)
+        if (c) return { ...c, viaTag: true }
+      }
+    } else if (hit) {
+      tagMiss = { status: hit.status === 'active' ? 'unknown' : hit.status, reason: hit.retireReason }
+    }
+  }
+  const none = (): ResolvedScan =>
+    parsed.kind === 'rfid' ? { kind: 'none', code, tag: tagMiss ?? { status: 'unknown', reason: null } } : { kind: 'none', code }
 
   if (parsed.kind === 'collateral') {
     const { data: loan } = await supabase
@@ -94,7 +128,7 @@ export async function resolveScan(supabase: Db, tenantId: string, raw: string): 
     .from('inventory_items')
     .select(cols)
     .eq('tenant_id', tenantId)
-    .ilike('sku', escapeLike(parsed.sku))
+    .ilike('sku', escapeLike(parsed.kind === 'rfid' ? code : parsed.sku))
     .is('deleted_at', null)
     .limit(1)
     .maybeSingle()
@@ -115,7 +149,7 @@ export async function resolveScan(supabase: Db, tenantId: string, raw: string): 
       .limit(1)
       .maybeSingle())
   }
-  if (!item && parsed.skuNumber) {
+  if (!item && parsed.kind === 'inventory' && parsed.skuNumber) {
     ;({ data: item } = await supabase
       .from('inventory_items')
       .select(cols)
@@ -125,7 +159,7 @@ export async function resolveScan(supabase: Db, tenantId: string, raw: string): 
       .limit(1)
       .maybeSingle())
   }
-  if (!item) return { kind: 'none', code }
+  if (!item) return none()
   return {
     kind: 'inventory',
     id: item.id,
@@ -135,5 +169,47 @@ export async function resolveScan(supabase: Db, tenantId: string, raw: string): 
     list_price: item.list_price == null ? null : Number(item.list_price),
     category: item.category,
     href: `/inventory/${item.id}`,
+  }
+}
+
+/** A piece of this store by id, shaped as a scan result. */
+async function inventoryById(supabase: Db, tenantId: string, id: string): Promise<Extract<ResolvedScan, { kind: 'inventory' }> | null> {
+  const { data: item } = await supabase
+    .from('inventory_items')
+    .select('id, sku, description, status, list_price, category')
+    .eq('tenant_id', tenantId)
+    .eq('id', id)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (!item) return null
+  return {
+    kind: 'inventory',
+    id: item.id,
+    sku: item.sku,
+    description: item.description,
+    status: item.status,
+    list_price: item.list_price == null ? null : Number(item.list_price),
+    category: item.category,
+    href: `/inventory/${item.id}`,
+  }
+}
+
+/** A pledged item of this store by id, shaped as a scan result. */
+async function collateralById(supabase: Db, tenantId: string, id: string): Promise<Extract<ResolvedScan, { kind: 'collateral' }> | null> {
+  const { data: c } = await supabase
+    .from('loan_collateral_items')
+    .select('id, position, loan_id, loans!inner(ticket_number, deleted_at)')
+    .eq('tenant_id', tenantId)
+    .eq('id', id)
+    .is('deleted_at', null)
+    .maybeSingle()
+  const loan = c?.loans as { ticket_number: string | null; deleted_at: string | null } | null | undefined
+  if (!c || !loan || loan.deleted_at) return null
+  return {
+    kind: 'collateral',
+    loanId: c.loan_id,
+    ticketNumber: loan.ticket_number ?? '',
+    position: c.position + 1,
+    href: `/pawn/${c.loan_id}`,
   }
 }
