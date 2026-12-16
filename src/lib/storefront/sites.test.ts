@@ -3,9 +3,11 @@ import {
   checkReturnUrl,
   cleanSiteInput,
   fillToken,
+  isSiteOrder,
   orderLinkFor,
   productPageUrl,
   returnUrls,
+  siteCancelRefusal,
 } from './sites'
 
 const env = { appUrl: 'https://app.soljewelrysuite.com', baseDomain: undefined }
@@ -79,5 +81,24 @@ describe('links', () => {
   it('an order message links to the site while it has one, else to Sol', () => {
     expect(orderLinkFor({ solLink: 'https://app/s/eddys/order/T', siteTemplate: 'https://e.com/order/{token}', token: 'T' })).toBe('https://e.com/order/T')
     expect(orderLinkFor({ solLink: 'https://app/s/eddys/order/T', siteTemplate: null, token: 'T' })).toBe('https://app/s/eddys/order/T')
+  })
+})
+
+describe('isSiteOrder / siteCancelRefusal', () => {
+  const card = { siteId: 'site-1', paymentChoice: null }
+  it('only the calling site\'s orders', () => {
+    expect(isSiteOrder(card, 'site-1')).toBe(true)
+    expect(isSiteOrder(card, 'site-2')).toBe(false)
+    expect(isSiteOrder({ siteId: null }, 'site-1')).toBe(false)
+    expect(isSiteOrder(null, 'site-1')).toBe(false)
+  })
+  it('another site, Sol\'s store or no order = not_found', () => {
+    expect(siteCancelRefusal(card, 'site-2')).toBe('not_found')
+    expect(siteCancelRefusal({ siteId: null, paymentChoice: null }, 'site-1')).toBe('not_found')
+    expect(siteCancelRefusal(null, 'site-1')).toBe('not_found')
+  })
+  it('a Zelle order of the site = not_pending (the transfer may be sent); a card order goes on', () => {
+    expect(siteCancelRefusal({ siteId: 'site-1', paymentChoice: 'zelle' }, 'site-1')).toBe('not_pending')
+    expect(siteCancelRefusal(card, 'site-1')).toBeNull()
   })
 })

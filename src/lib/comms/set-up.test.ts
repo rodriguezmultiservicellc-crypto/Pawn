@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import {
   NOT_SET_UP_LOG_TEXT,
+  SETTINGS_READ_FAILED_LOG_TEXT,
+  credsFailure,
   dispatchErrorCode,
   isNotConfigured,
   loggedAsNotSetUp,
@@ -72,6 +74,26 @@ describe('notSetUpCode / dispatchErrorCode', () => {
     expect(dispatchErrorCode({ ok: false, reason: 'not_configured', channel: 'sms', error: null, messageLogId: 'm' })).toBe('text_not_set_up')
     expect(dispatchErrorCode({ ok: false, reason: 'provider_failed', error: 'x', messageLogId: 'm' })).toBe('provider_failed')
     expect(dispatchErrorCode({ ok: false, reason: 'no_text_consent', error: null, messageLogId: null })).toBe('no_text_consent')
+  })
+})
+
+describe('credsFailure', () => {
+  const texts = { missing_creds: NOT_SET_UP_LOG_TEXT.resendKey, missing_from: NOT_SET_UP_LOG_TEXT.resendFrom }
+  test('nothing missing = go ahead, even after a failed read', () => {
+    expect(credsFailure(null, false, texts)).toBeNull()
+    expect(credsFailure(null, true, texts)).toBeNull()
+  })
+  test('missing after a good read = not set up, with the set-up text', () => {
+    expect(credsFailure('missing_creds', false, texts)).toEqual({ reason: 'missing_creds', logText: NOT_SET_UP_LOG_TEXT.resendKey })
+    expect(credsFailure('missing_from', false, texts)).toEqual({ reason: 'missing_from', logText: NOT_SET_UP_LOG_TEXT.resendFrom })
+  })
+  test('missing after a FAILED read = a read failure, never "not set up" (rule 53)', () => {
+    for (const p of ['missing_creds', 'missing_from'] as const) {
+      const f = credsFailure(p, true, texts)
+      expect(f).toEqual({ reason: 'provider_error', logText: SETTINGS_READ_FAILED_LOG_TEXT })
+      expect(isNotConfigured(f!.reason)).toBe(false)
+      expect(loggedAsNotSetUp(f!.logText)).toBe(false)
+    }
   })
 })
 

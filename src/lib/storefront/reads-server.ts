@@ -17,6 +17,7 @@ import { catalogSearchLiteral } from '@/lib/tenant-resolver'
 import type { Database } from '@/types/database'
 import { decodeCursor, encodeCursor } from './cursor'
 import { shopMeta } from './links-server'
+import { isSiteOrder } from './sites'
 import {
   shapeItem,
   shapeOrder,
@@ -220,10 +221,13 @@ export async function loadItemForApi(tenantId: string, slug: string, sku: string
   })
 }
 
-/** The shopper's view of one of this shop's orders (Sol's own order page's data). */
-export async function loadOrderForApi(tenantId: string, token: string) {
+/**
+ * The shopper's view of one of THIS SITE's orders (Sol's own order page's
+ * data). An order of Sol's store, a live sale or another site = null (404).
+ */
+export async function loadOrderForApi(tenantId: string, siteId: string, token: string) {
   const order = await loadOrderByToken(tenantId, token)
-  if (!order) return null
+  if (!order || !isSiteOrder(order, siteId)) return null
   const zelle = order.zellePayable ? await loadShopZelle(tenantId) : null
   return shapeOrder(order, zelle)
 }

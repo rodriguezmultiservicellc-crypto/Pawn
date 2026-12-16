@@ -163,13 +163,65 @@ async function startedOrderOrRelease(
 }
 
 /**
+ * storefront_reserve() refused because the website was deleted after its
+ * token was checked: the API answers 401 unauthorized (not a 500, which would
+ * free the Idempotency-Key and invite retries). Sol's own store never sees it.
+ */
+function siteGone(input: CheckoutInput, error: string | null): boolean {
+  return !!input.site && !!error?.includes('storefront_site_gone')
+}
+
+/**
+ * The 201 a website checkout answered, rebuilt from its order — for a retry
+ * whose first try reserved and then could not keep its answer (the process
+ * died, storefront_idem_finish failed). Only an order of THIS site. A card
+ * order needs its Checkout session still OPEN (its url is the answer);
+ * otherwise — no session yet, paid, expired, Stripe not answering — null:
+ * the API keeps answering idempotency_in_progress, never a second reserve.
+ */
+export async function resumeSiteOrder(
+  tenantId: string,
+  siteId: string,
+  token: string,
+): Promise<{ order: StartedOrder; payment: 'card' | 'zelle'; checkoutUrl: string | null } | null> {
+  const { data: o, error } = await createAdminClient()
+    .from('online_orders')
+    .select('id, order_number, status, payment_choice, stripe_session_id, storefront_site_id, subtotal, tax_amount, shipping_amount, total, expires_at')
+    .eq('tenant_id', tenantId)
+    .eq('public_token', token)
+    .maybeSingle()
+  if (error) throw new Error(`online_orders: ${error.message}`)
+  if (!o || o.storefront_site_id !== siteId) return null
+  const order: StartedOrder = {
+    id: o.id,
+    token,
+    number: o.order_number,
+    subtotal: Number(o.subtotal),
+    tax: Number(o.tax_amount),
+    shipping: Number(o.shipping_amount),
+    total: Number(o.total),
+    expiresAt: o.expires_at,
+  }
+  if (o.payment_choice === 'zelle') return { order, payment: 'zelle', checkoutUrl: null }
+  if (o.status !== 'pending_payment' || !o.stripe_session_id) return null
+  try {
+    const session = await retrieveCheckoutSession({ tenantId, sessionId: o.stripe_session_id })
+    if (session.status !== 'open' || !session.url) return null
+    return { order, payment: 'card', checkoutUrl: session.url }
+  } catch (err) {
+    console.error('[store.checkout] could not read the checkout session', err)
+    return null
+  }
+}
+
+/**
  * Reserve the pieces, open a Stripe Checkout session for the exact total,
  * and return its URL. If Stripe fails, the reservation is released at once.
  * `order` is always set for a website order (input.site).
  */
 export async function startCheckout(
   input: CheckoutInput,
-): Promise<{ ok: true; url: string; order: StartedOrder | null } | { ok: false; error: OrderError }> {
+): Promise<{ ok: true; url: string; order: StartedOrder | null } | { ok: false; error: OrderError | 'site_gone' }> {
   const token = input.token ?? randomBytes(32).toString('base64url')
 
   // Fail before reserving if the shop cannot take cards.
@@ -183,6 +235,7 @@ export async function startCheckout(
   const { row, error } = await reserveOrder(input, token, false)
   if (error || !row) {
     if (error) console.warn('[store.checkout] reserve refused', error)
+    if (siteGone(input, error)) return { ok: false, error: 'site_gone' }
     return { ok: false, error: orderError(error) }
   }
   const started = await startedOrderOrRelease(input, row, token)
@@ -216,11 +269,12 @@ export async function startCheckout(
  */
 export async function startZelleOrder(
   input: CheckoutInput,
-): Promise<{ ok: true; url: string; order: StartedOrder | null } | { ok: false; error: OrderError | 'zelle_off' }> {
+): Promise<{ ok: true; url: string; order: StartedOrder | null } | { ok: false; error: OrderError | 'zelle_off' | 'site_gone' }> {
   const token = input.token ?? randomBytes(32).toString('base64url')
   const { row, error } = await reserveOrder(input, token, true)
   if (error || !row) {
     if (error) console.warn('[store.zelle] reserve refused', error)
+    if (siteGone(input, error)) return { ok: false, error: 'site_gone' }
     if (error?.includes('zelle_off')) return { ok: false, error: 'zelle_off' }
     return { ok: false, error: orderError(error) }
   }

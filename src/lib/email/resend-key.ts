@@ -9,12 +9,12 @@ import 'server-only'
  * The shape is the pure `resendKeyShape` (resend-key-shape.ts, tested). Then
  * ONE call to Resend: a key restricted to sending answers 401
  * `restricted_api_key` to GET /domains — that key is good; an unknown key
- * answers `validation_error` / 401 / 403 — refused. No answer = 'unreachable':
- * nothing is stored, the person tries again.
+ * answers `validation_error` / 401 / 403 — refused. No answer, 429 or 5xx =
+ * 'unreachable' (`resendKeyAnswer`): nothing is stored, the person tries again.
  */
 
 export { resendKeyShape } from './resend-key-shape'
-import { resendKeyShape } from './resend-key-shape'
+import { resendKeyAnswer, resendKeyShape } from './resend-key-shape'
 
 export type ResendKeyCheck = 'ok' | 'bad_shape' | 'refused' | 'unreachable'
 
@@ -37,7 +37,5 @@ export async function checkResendKey(key: string): Promise<ResendKeyCheck> {
   } catch {
     /* no body */
   }
-  if (name === 'restricted_api_key') return 'ok'
-  if (res.status >= 500) return 'unreachable'
-  return 'refused'
+  return resendKeyAnswer(res.status, name)
 }

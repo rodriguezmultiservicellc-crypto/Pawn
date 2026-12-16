@@ -9,11 +9,17 @@ vi.mock('server-only', () => ({}))
 
 const rpc = vi.fn()
 const siteRow = vi.fn()
+const idemRow = vi.fn()
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     rpc,
-    from: () => {
-      const q = { select: () => q, eq: () => q, is: () => q, maybeSingle: siteRow }
+    from: (table: string) => {
+      const q = {
+        select: () => q,
+        eq: () => q,
+        is: () => q,
+        maybeSingle: table === 'storefront_idempotency' ? idemRow : siteRow,
+      }
       return q
     },
   }),
@@ -22,9 +28,11 @@ vi.mock('@/lib/supabase/admin', () => ({
 const startCheckout = vi.fn()
 const startZelleOrder = vi.fn()
 const cancelPendingByToken = vi.fn()
+const loadOrderByToken = vi.fn()
+const resumeSiteOrder = vi.fn()
 vi.mock('@/lib/store/orders', async () => {
   const errors = await import('@/lib/store/orders-errors')
-  return { startCheckout, startZelleOrder, cancelPendingByToken, orderError: errors.orderError }
+  return { startCheckout, startZelleOrder, cancelPendingByToken, loadOrderByToken, resumeSiteOrder, orderError: errors.orderError }
 })
 
 const requireCatalog = vi.fn()
@@ -58,6 +66,8 @@ beforeEach(() => {
   requireCatalog.mockResolvedValue({ slug: 'eddys' })
   loadStoreFlags.mockResolvedValue({ checkout: true, pickup: true, ship: false })
   siteRow.mockResolvedValue({ data: { hosts: ['shop.example.com'] }, error: null })
+  idemRow.mockResolvedValue({ data: null, error: null })
+  loadOrderByToken.mockResolvedValue({ siteId: 'site-1', paymentChoice: null })
 })
 
 describe('checkoutForStorefront', () => {
@@ -121,6 +131,15 @@ describe('checkoutForStorefront', () => {
     expect(r.body).toMatchObject({ error: 'item_unavailable', skus: ['R-2'] })
   })
 
+  it('the site deleted between the token check and the reserve = 401 unauthorized, kept (not a 5xx)', async () => {
+    rpcAnswers({ storefront_idem_claim: { data: [{ o_state: 'new', o_status: null, o_body: null }], error: null } })
+    startCheckout.mockResolvedValue({ ok: false, error: 'site_gone' })
+    const r = await checkoutForStorefront(ctx, body, 'key-12345')
+    expect(r.status).toBe(401)
+    expect((r.body as { error: string }).error).toBe('unauthorized')
+    expect(rpc).not.toHaveBeenCalledWith('storefront_idem_release', expect.anything())
+  })
+
   it('Zelle goes through startZelleOrder and has no checkout_url', async () => {
     rpcAnswers({ storefront_idem_claim: { data: [{ o_state: 'new', o_status: null, o_body: null }], error: null } })
     startZelleOrder.mockResolvedValue({ ...started, url: 'https://shop.example.com/order/tok' })
@@ -128,6 +147,71 @@ describe('checkoutForStorefront', () => {
     expect(r.status).toBe(201)
     expect(r.body).toMatchObject({ payment: 'zelle', checkout_url: null })
     expect(startCheckout).not.toHaveBeenCalled()
+  })
+})
+
+describe('checkoutForStorefront — a key left pending', () => {
+  const inProgress = () =>
+    rpcAnswers({ storefront_idem_claim: { data: [{ o_state: 'in_progress', o_status: null, o_body: null }], error: null } })
+  const old = new Date(Date.now() - 3 * 60 * 1000).toISOString()
+  const resumed = { order: started.order, payment: 'card', checkoutUrl: 'https://checkout.stripe.com/c/pay/x' }
+
+  it('under 2 minutes: 409 in_progress, the order is not looked at', async () => {
+    inProgress()
+    idemRow.mockResolvedValue({ data: { state: 'pending', order_token: 'tok', created_at: new Date().toISOString() }, error: null })
+    const r = await checkoutForStorefront(ctx, body, 'key-12345')
+    expect(r.status).toBe(409)
+    expect(r.headers).toEqual({ 'Retry-After': '5' })
+    expect(resumeSiteOrder).not.toHaveBeenCalled()
+  })
+
+  it('older, with its order: the 201 rebuilt from the order and kept, nothing reserved', async () => {
+    inProgress()
+    idemRow.mockResolvedValue({ data: { state: 'pending', order_token: 'tok', created_at: old }, error: null })
+    resumeSiteOrder.mockResolvedValue(resumed)
+    const r = await checkoutForStorefront(ctx, body, 'key-12345')
+    expect(r.status).toBe(201)
+    expect(r.body).toMatchObject({
+      order_token: 'tok',
+      order_number: 'WO-1',
+      total: '107.5000',
+      payment: 'card',
+      checkout_url: resumed.checkoutUrl,
+    })
+    expect(resumeSiteOrder).toHaveBeenCalledWith('shop-1', 'site-1', 'tok')
+    expect(rpc).toHaveBeenCalledWith('storefront_idem_finish', expect.objectContaining({ p_status: 201, p_key: 'key-12345' }))
+    expect(startCheckout).not.toHaveBeenCalled()
+    expect(rpc).not.toHaveBeenCalledWith('storefront_idem_release', expect.anything())
+  })
+
+  it('a Zelle order is rebuilt with no checkout_url', async () => {
+    inProgress()
+    idemRow.mockResolvedValue({ data: { state: 'pending', order_token: 'tok', created_at: old }, error: null })
+    resumeSiteOrder.mockResolvedValue({ ...resumed, payment: 'zelle', checkoutUrl: null })
+    const r = await checkoutForStorefront(ctx, { ...body, payment: 'zelle' }, 'key-12345')
+    expect(r.status).toBe(201)
+    expect(r.body).toMatchObject({ payment: 'zelle', checkout_url: null })
+  })
+
+  it.each([
+    ['cannot be rebuilt (no open session)', () => resumeSiteOrder.mockResolvedValue(null)],
+    ['the order read fails', () => resumeSiteOrder.mockRejectedValue(new Error('boom'))],
+    ['its payment differs', () => resumeSiteOrder.mockResolvedValue({ ...resumed, payment: 'zelle', checkoutUrl: null })],
+  ])('older but %s: 409 in_progress, the key never released', async (_n, setup) => {
+    inProgress()
+    idemRow.mockResolvedValue({ data: { state: 'pending', order_token: 'tok', created_at: old }, error: null })
+    setup()
+    const r = await checkoutForStorefront(ctx, body, 'key-12345')
+    expect(r.status).toBe(409)
+    expect(rpc).not.toHaveBeenCalledWith('storefront_idem_finish', expect.anything())
+    expect(rpc).not.toHaveBeenCalledWith('storefront_idem_release', expect.anything())
+  })
+
+  it('the key cannot be read: 409 in_progress', async () => {
+    inProgress()
+    idemRow.mockResolvedValue({ data: null, error: { message: 'down' } })
+    expect((await checkoutForStorefront(ctx, body, 'key-12345')).status).toBe(409)
+    expect(resumeSiteOrder).not.toHaveBeenCalled()
   })
 })
 
@@ -162,6 +246,26 @@ describe('cancelForStorefront', () => {
     ['failed', 500],
   ])('%s → %i', async (out, status) => {
     cancelPendingByToken.mockResolvedValue(out)
-    expect((await cancelForStorefront('shop-1', 'tok')).status).toBe(status)
+    expect((await cancelForStorefront(ctx, 'tok')).status).toBe(status)
+  })
+
+  it('a Zelle order of the site = 409 not_pending, nothing cancelled', async () => {
+    loadOrderByToken.mockResolvedValue({ siteId: 'site-1', paymentChoice: 'zelle' })
+    const r = await cancelForStorefront(ctx, 'tok')
+    expect(r.status).toBe(409)
+    expect((r.body as { error: string }).error).toBe('not_pending')
+    expect(cancelPendingByToken).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['another site', { siteId: 'site-2', paymentChoice: null }],
+    ["Sol's own store or a live sale", { siteId: null, paymentChoice: null }],
+    ['no such order', null],
+  ])('%s = 404 not_found, nothing cancelled', async (_n, order) => {
+    loadOrderByToken.mockResolvedValue(order)
+    const r = await cancelForStorefront(ctx, 'tok')
+    expect(r.status).toBe(404)
+    expect((r.body as { error: string }).error).toBe('not_found')
+    expect(cancelPendingByToken).not.toHaveBeenCalled()
   })
 })

@@ -112,3 +112,27 @@ export function productPageUrl(template: string, sku: string): string {
 export function orderLinkFor(args: { solLink: string; siteTemplate: string | null; token: string }): string {
   return args.siteTemplate ? fillToken(args.siteTemplate, args.token) : args.solLink
 }
+
+/**
+ * A website reads and cancels ONLY its own orders: one of Sol's store, a live
+ * sale or another site of the shop is not found (404) for it.
+ */
+export function isSiteOrder(order: { siteId: string | null } | null, siteId: string): boolean {
+  return !!order && order.siteId !== null && order.siteId === siteId
+}
+
+/**
+ * POST /orders/{token}/cancel takes a CARD order only (contract section 4):
+ * a Zelle the shopper may already have sent cannot be taken back, so its
+ * pieces stay held until the shop records it or the hold runs out. Sol's own
+ * order page keeps its cancel as it was (cancelPendingByToken).
+ * null = go on to cancelPendingByToken.
+ */
+export function siteCancelRefusal(
+  order: { siteId: string | null; paymentChoice: 'zelle' | null } | null,
+  siteId: string,
+): 'not_found' | 'not_pending' | null {
+  if (!isSiteOrder(order, siteId)) return 'not_found'
+  if (order!.paymentChoice === 'zelle') return 'not_pending'
+  return null
+}

@@ -66,6 +66,30 @@ export const NOT_SET_UP_LOG_TEXT = {
 
 const NOT_SET_UP_TEXTS: ReadonlySet<string> = new Set(Object.values(NOT_SET_UP_LOG_TEXT))
 
+/**
+ * What a sender writes when the store's settings / Vault could not be READ
+ * (rule 53): nothing was sent, but this is not "not set up" — a screen must
+ * never tell the store to set up something that is set up. Never in
+ * NOT_SET_UP_LOG_TEXT. Never change the value: older rows carry it.
+ */
+export const SETTINGS_READ_FAILED_LOG_TEXT = 'Settings could not be read; nothing was sent'
+
+/**
+ * Why a sender stops before calling the service, or null to go ahead.
+ * A problem seen after a FAILED read is 'provider_error' with
+ * SETTINGS_READ_FAILED_LOG_TEXT; after a good read, the "not set up" reason
+ * with its NOT_SET_UP_LOG_TEXT (`texts`).
+ */
+export function credsFailure(
+  problem: CredsProblem | null,
+  readFailed: boolean,
+  texts: Record<CredsProblem, string>,
+): { reason: CredsProblem | 'provider_error'; logText: string } | null {
+  if (problem === null) return null
+  if (readFailed) return { reason: 'provider_error', logText: SETTINGS_READ_FAILED_LOG_TEXT }
+  return { reason: problem, logText: texts[problem] }
+}
+
 /** A message_log row that failed because the store had not set the channel up (nothing was sent). */
 export function loggedAsNotSetUp(errorText: string | null | undefined): boolean {
   return errorText != null && NOT_SET_UP_TEXTS.has(errorText)

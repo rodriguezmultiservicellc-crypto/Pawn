@@ -12,13 +12,22 @@ import 'server-only'
 
 import { randomBytes } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { cancelPendingByToken, orderError, startCheckout, startZelleOrder, type CheckoutInput } from '@/lib/store/orders'
+import {
+  cancelPendingByToken,
+  loadOrderByToken,
+  orderError,
+  resumeSiteOrder,
+  startCheckout,
+  startZelleOrder,
+  type CheckoutInput,
+  type StartedOrder,
+} from '@/lib/store/orders'
 import type { Database, Json } from '@/types/database'
 import { dec4 } from './money'
 import { STOREFRONT_ERRORS, errorBody, fromOrderError, type StorefrontErrorCode } from './errors'
 import { loadStoreFlags, requireCatalog } from './reads-server'
 import { shapeQuote, type QuoteJson } from './shape'
-import { checkReturnUrl, fillToken } from './sites'
+import { checkReturnUrl, fillToken, siteCancelRefusal } from './sites'
 import type { StorefrontCtx } from './route'
 import {
   STOREFRONT_LIMITS,
@@ -106,26 +115,82 @@ async function runCheckout(
   }
   const r = body.payment === 'zelle' ? await startZelleOrder(input) : await startCheckout(input)
   if (!r.ok) {
+    // The site was deleted after its token was checked: like a revoked token.
+    if (r.error === 'site_gone') return fail('unauthorized')
     const code = fromOrderError(r.error)
     if (code === 'item_unavailable') return fail(code, { skus: await unavailableSkus(ctx.tenantId, skus) })
     return fail(code)
   }
   // A website order always carries its totals (startedOrderOrRelease in orders.ts).
   if (!r.order) throw new Error('storefront checkout: reserved order has no totals')
+  return created(r.order, body.payment, body.payment === 'card' ? r.url : null)
+}
+
+/** POST /checkout's 201 — the same whether just reserved or rebuilt from the order (resumeSiteOrder). */
+function created(order: StartedOrder, payment: 'card' | 'zelle', checkoutUrl: string | null): ApiResult {
   return {
     status: 201,
     body: {
-      order_token: r.order.token,
-      order_number: r.order.number,
-      subtotal: dec4(r.order.subtotal),
-      tax: dec4(r.order.tax),
-      shipping: dec4(r.order.shipping),
-      total: dec4(r.order.total),
-      expires_at: new Date(r.order.expiresAt).toISOString(),
-      payment: body.payment,
-      checkout_url: body.payment === 'card' ? r.url : null,
+      order_token: order.token,
+      order_number: order.number,
+      subtotal: dec4(order.subtotal),
+      tax: dec4(order.tax),
+      shipping: dec4(order.shipping),
+      total: dec4(order.total),
+      expires_at: new Date(order.expiresAt).toISOString(),
+      payment,
+      checkout_url: payment === 'card' ? checkoutUrl : null,
     },
   }
+}
+
+/** A claim older than this with its order on file is not running any more (storefront_idem_claim's own 2 minutes). */
+const STUCK_CLAIM_MS = 2 * 60 * 1000
+
+async function keepAnswer(ctx: StorefrontCtx, idemKey: string, result: ApiResult) {
+  const { error } = await createAdminClient().rpc('storefront_idem_finish', {
+    p_site_id: ctx.siteId,
+    p_key: idemKey,
+    p_status: result.status,
+    p_body: result.body as Json,
+  })
+  // The order exists either way; a lost answer is rebuilt from it on a retry (resumeStuckClaim).
+  if (error) console.error('[storefront.checkout] could not keep the answer', ctx.requestId, error.message)
+}
+
+/**
+ * A retry found the key still pending. Under 2 minutes, the first try may be
+ * running: 409 in_progress. Older, with its order on file, the first try
+ * reserved and then lost its answer (process died, storefront_idem_finish
+ * failed): answer from the order and keep that answer. Anything that cannot
+ * be rebuilt safely stays 409 in_progress — the key is NEVER released here
+ * (its order exists: a release would reserve twice).
+ */
+async function resumeStuckClaim(ctx: StorefrontCtx, body: StorefrontCheckoutBody, idemKey: string): Promise<ApiResult> {
+  const inProgress = fail('idempotency_in_progress', undefined, { 'Retry-After': '5' })
+  const { data: row, error } = await createAdminClient()
+    .from('storefront_idempotency')
+    .select('state, order_token, created_at')
+    .eq('site_id', ctx.siteId)
+    .eq('idem_key', idemKey)
+    .maybeSingle()
+  if (error) {
+    console.error('[storefront.checkout] could not read the key', ctx.requestId, error.message)
+    return inProgress
+  }
+  if (!row || row.state !== 'pending') return inProgress
+  if (Date.now() - new Date(row.created_at).getTime() < STUCK_CLAIM_MS) return inProgress
+  let resumed: Awaited<ReturnType<typeof resumeSiteOrder>>
+  try {
+    resumed = await resumeSiteOrder(ctx.tenantId, ctx.siteId, row.order_token)
+  } catch (err) {
+    console.error('[storefront.checkout] could not read the order of a stuck key', ctx.requestId, err)
+    return inProgress
+  }
+  if (!resumed || resumed.payment !== body.payment) return inProgress
+  const result = created(resumed.order, resumed.payment, resumed.checkoutUrl)
+  await keepAnswer(ctx, idemKey, result)
+  return result
 }
 
 async function releaseKey(siteId: string, key: string) {
@@ -161,7 +226,7 @@ export async function checkoutForStorefront(ctx: StorefrontCtx, body: Storefront
   const claim = claimRows?.[0]
   if (!claim) throw new Error('storefront_idem_claim: no answer')
   if (claim.o_state === 'conflict') return fail('idempotency_conflict')
-  if (claim.o_state === 'in_progress') return fail('idempotency_in_progress', undefined, { 'Retry-After': '5' })
+  if (claim.o_state === 'in_progress') return resumeStuckClaim(ctx, body, idemKey)
   if (claim.o_state === 'replay') {
     if (!claim.o_status || claim.o_body == null) throw new Error('storefront_idem_claim: replay without an answer')
     return { status: claim.o_status, body: claim.o_body }
@@ -178,21 +243,20 @@ export async function checkoutForStorefront(ctx: StorefrontCtx, body: Storefront
   if (result.status >= 500) {
     await releaseKey(ctx.siteId, idemKey)
   } else {
-    const { error } = await admin.rpc('storefront_idem_finish', {
-      p_site_id: ctx.siteId,
-      p_key: idemKey,
-      p_status: result.status,
-      p_body: result.body as Json,
-    })
-    // The order exists either way; a lost answer only means a retry waits (in_progress).
-    if (error) console.error('[storefront.checkout] could not keep the answer', ctx.requestId, error.message)
+    await keepAnswer(ctx, idemKey, result)
   }
   return result
 }
 
-/** The shopper came back without paying (contract section 4). Safe to call twice. */
-export async function cancelForStorefront(tenantId: string, token: string): Promise<ApiResult> {
-  const out = await cancelPendingByToken(tenantId, token)
+/**
+ * The shopper came back from Stripe without paying (contract section 4).
+ * Safe to call twice. Only a CARD order of the calling site: another site's
+ * or Sol's own = 404; a Zelle order = 409 not_pending (siteCancelRefusal).
+ */
+export async function cancelForStorefront(ctx: Pick<StorefrontCtx, 'tenantId' | 'siteId'>, token: string): Promise<ApiResult> {
+  const refusal = siteCancelRefusal(await loadOrderByToken(ctx.tenantId, token), ctx.siteId)
+  if (refusal) return fail(refusal)
+  const out = await cancelPendingByToken(ctx.tenantId, token)
   switch (out) {
     case 'cancelled':
     case 'already_cancelled':

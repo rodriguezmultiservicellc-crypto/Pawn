@@ -15,7 +15,7 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { readTenantSecret } from '@/lib/secrets/vault'
-import { NOT_SET_UP_LOG_TEXT, resendCredsProblem, setUpVerdict } from '@/lib/comms/set-up'
+import { NOT_SET_UP_LOG_TEXT, credsFailure, resendCredsProblem, setUpVerdict } from '@/lib/comms/set-up'
 import type {
   MessageKind,
   MessageLogInsert,
@@ -101,9 +101,18 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
     }
   }
 
-  const creds = await resolveResendCreds(args.tenantId)
+  const { creds, readFailed } = await readResendCreds(args.tenantId)
   // The same test `emailSetUp` answers screens with (src/lib/comms/set-up.ts).
   const problem = resendCredsProblem(creds)
+  // A failed read is not "not set up" (rule 53): logged as a read failure.
+  const failure = credsFailure(problem, readFailed, {
+    missing_creds: NOT_SET_UP_LOG_TEXT.resendKey,
+    missing_from: NOT_SET_UP_LOG_TEXT.resendFrom,
+  })
+  if (failure?.reason === 'provider_error') {
+    await markFailed(logRow.id, failure.reason, failure.logText)
+    return { ok: false, messageLogId: logRow.id, reason: 'provider_error', error: failure.logText }
+  }
   if (problem === 'missing_creds' || !creds.apiKey) {
     await markFailed(logRow.id, 'missing_creds', NOT_SET_UP_LOG_TEXT.resendKey)
     return {

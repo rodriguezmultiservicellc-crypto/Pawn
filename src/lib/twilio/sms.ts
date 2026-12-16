@@ -17,7 +17,7 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { readTenantSecret } from '@/lib/secrets/vault'
-import { NOT_SET_UP_LOG_TEXT, setUpVerdict, smsCredsProblem } from '@/lib/comms/set-up'
+import { NOT_SET_UP_LOG_TEXT, credsFailure, setUpVerdict, smsCredsProblem } from '@/lib/comms/set-up'
 import { runTwilioSend } from './core'
 import { withComplianceFooter } from './compliance'
 import type { MessageKind, SettingsCommsColumns } from '@/types/database-aliases'
@@ -63,9 +63,17 @@ export async function sendSms(args: SendSmsArgs): Promise<SendSmsResult> {
       body_rendered: body,
     },
     prepare: async () => {
-      const creds = await resolveTwilioCreds(args.tenantId)
+      const { creds, readFailed } = await readTwilioCreds(args.tenantId)
       // The same test `textSetUp` answers screens with (src/lib/comms/set-up.ts).
       const problem = smsCredsProblem(creds)
+      // A failed read is not "not set up" (rule 53): logged as a read failure.
+      const failure = credsFailure(problem, readFailed, {
+        missing_creds: NOT_SET_UP_LOG_TEXT.twilioCreds,
+        missing_from: NOT_SET_UP_LOG_TEXT.twilioFrom,
+      })
+      if (failure?.reason === 'provider_error') {
+        return { ok: false, reason: 'provider_error', error: failure.logText }
+      }
       if (problem === 'missing_creds' || !creds.accountSid || !creds.authToken) {
         return {
           ok: false,

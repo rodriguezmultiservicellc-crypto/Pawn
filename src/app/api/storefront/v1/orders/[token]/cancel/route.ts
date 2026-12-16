@@ -8,6 +8,6 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export const POST = storefrontRoute<{ token: string }>('write', async (_req, ctx, params) => {
-  const r = await cancelForStorefront(ctx.tenantId, params.token)
+  const r = await cancelForStorefront(ctx, params.token)
   return sfJson(r.body, { requestId: ctx.requestId, status: r.status, headers: r.headers })
 })
