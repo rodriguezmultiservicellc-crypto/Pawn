@@ -24,6 +24,8 @@ import { TransactionMessages } from '@/components/comms/TransactionMessages'
 import { RecordNotes } from '@/components/notes/RecordNotes'
 import { FirearmReleaseCard } from '@/components/ffl/FirearmPanels'
 import { PoliceHoldCard } from '@/components/pawn/PoliceHoldCard'
+import { PrincipalChangeCard } from '@/components/pawn/PrincipalChangeCard'
+import { loadPrincipalChange } from '@/lib/pawn/principal-change-server'
 import { counterReaderView } from '@/lib/pos/reader-server'
 import { activePoliceHolds } from '@/lib/pawn/police-hold'
 import { isRfidEnabled, loadActiveTags } from '@/lib/rfid/server'
@@ -264,6 +266,15 @@ export default async function PawnLoanDetailPage(props: {
       ? planFreeTimeVoid({ loan: voidLoan, events: eventRows ?? [], eventId: voidable.id })
       : null
 
+  // Same-day principal change (patches/0278): the database decides if it is allowed.
+  const principalChange = await loadPrincipalChange({
+    tenantId: ctx.tenantId,
+    loanId: loan.id,
+    canChange: ctx.can('pawn.change_principal'),
+    printedAt: loan.printed_at,
+    isPrinted: loan.is_printed,
+  })
+
   // The customer page link (patches/0127). Its table has no staff policy:
   // read with the service role for this shop's own loan only.
   const { data: liveLink } = await createAdminClient()
@@ -290,6 +301,8 @@ export default async function PawnLoanDetailPage(props: {
       notes={<RecordNotes tenantId={ctx.tenantId} kind="loan" recordId={loan.id} userId={ctx.userId} can={ctx.can} />}
       firearms={<FirearmReleaseCard tenantId={ctx.tenantId} loanId={loan.id} loanStatus={loan.status} />}
       policeHold={<PoliceHoldCard tenantId={ctx.tenantId} loanId={loan.id} loanStatus={loan.status} canHold={ctx.can('pawn.police_hold')} canRelease={ctx.can('pawn.police_release')} />}
+      principalChange={<PrincipalChangeCard loanId={loan.id} principal={Number(loan.principal)} view={principalChange} />}
+      reprintNeeded={principalChange.reprintNeeded}
       policeHoldActive={(await activePoliceHolds(ctx.tenantId, loan.id)).length > 0}
       loan={view}
       collateral={collateral}

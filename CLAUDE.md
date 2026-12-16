@@ -113,6 +113,24 @@ Never kill node processes by image name — always by PID.
     been printed and signed, the loan record's core fields (collateral
     description, principal, interest rate, due date, customer) freeze.
     Corrections require voiding the original and writing a new ticket.
+    **One exception — the principal, the same day** (patches/0278; Eddy,
+    2026-12-16: "managers by default, principal only"). ONLY
+    `loan_principal_change()` (`changePrincipalAction`, permission
+    `pawn.change_principal`, the pawn drawer open), and only while: a
+    Pawn-made ticket, status active, written < 24 h ago, no event but the
+    issue, its pawn_intake police record not exported and not accepted by
+    LeadsOnline (`p_check_only` decides whether the ticket page offers the
+    button). Keeps the ticket number; rate cap + shop minimum re-checked for
+    the new amount. One transaction: loans.principal (+ `principal_at_issue`
+    = the first amount, set once), the issued event's amount, the
+    compliance_log intake amount (flag `app.loan_principal_change` — the two
+    freezes allow only that), market data, and an append-only
+    `loan_principal_changes` row (RLS on, NO policy). The drawer counts
+    `principal_at_issue` on the loan's day and each change's `delta` on its
+    own day (`principalChanges` in `loadDrawerCash`). The ticket page asks
+    for a reprint until it is printed after the last change
+    (`printTicketAction` stamps `printed_at`). Collateral, rate, customer:
+    still void and rewrite.
 
 15. **Police-report data is its own surface.** Every pawn-loan and
     buy-outright transaction emits a row in a dedicated `compliance_log`

@@ -1164,7 +1164,28 @@ export async function printTicketAction(loanId: string): Promise<ActionResult> {
   const { loan, supabase, userId, tenantId } = await resolveLoanScope(loanId)
 
   if (loan.is_printed) {
-    return { ok: true } // already locked; silent no-op
+    // Printed again after a same-day principal change (patches/0278): the
+    // new ticket is the one the customer signs — stamp when it was printed.
+    const { data: lastChange } = await createAdminClient()
+      .from('loan_principal_changes')
+      .select('created_at')
+      .eq('tenant_id', tenantId)
+      .eq('loan_id', loan.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    const { data: printed } = await supabase.from('loans').select('printed_at').eq('id', loan.id).maybeSingle()
+    if (lastChange && (!printed?.printed_at || Date.parse(printed.printed_at) < Date.parse(lastChange.created_at))) {
+      const { error } = await supabase
+        .from('loans')
+        .update({ printed_at: new Date().toISOString(), updated_by: userId })
+        .eq('id', loan.id)
+        .eq('tenant_id', tenantId)
+      if (error) return { error: error.message }
+      await logAudit({ tenantId, userId, action: 'update', tableName: 'loans', recordId: loan.id, changes: { kind: 'reprint_after_principal_change' } })
+      revalidatePath(`/pawn/${loan.id}`)
+    }
+    return { ok: true }
   }
 
   const { error } = await supabase

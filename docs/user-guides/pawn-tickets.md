@@ -1,5 +1,5 @@
-<!-- summary: Finding a pawn ticket on the Pawns list and reading the ticket page: payoff, due date, items, payment history, printing, customer link, messages, notes, police hold. -->
-<!-- keywords: pawns list, pawn ticket, find ticket, search ticket, payoff, due date, reprint, customer link, messages, notes, police hold, imported ticket, old system, xPawn, empeños, boleta, buscar boleta, saldo, fecha de vencimiento, reimprimir, mensajes, notas, retención policial, boleta vieja -->
+<!-- summary: Finding a pawn ticket on the Pawns list and reading the ticket page: payoff, due date, items, payment history, printing, same-day principal change, customer link, messages, notes, police hold. -->
+<!-- keywords: pawns list, pawn ticket, find ticket, search ticket, payoff, due date, reprint, customer link, messages, notes, police hold, imported ticket, old system, xPawn, change principal, change the loan amount, more money, less money, wrong amount, empeños, cambiar el capital, cambiar el monto, más dinero, monto equivocado, boleta, buscar boleta, saldo, fecha de vencimiento, reimprimir, mensajes, notas, retención policial, boleta vieja -->
 <!-- pages: /pawn -->
 <!-- module: pawn -->
 <!-- permission: pawn.tickets -->
@@ -33,6 +33,16 @@ Side menu: **Pawns** → **Pawns** (`/pawn`). Click any row to open that ticket.
 3. The legal ticket is in English. A Spanish-speaking customer's ticket also includes a Spanish courtesy translation stamped "NOT LEGALLY VALID". **Spanish copy** prints only that translation; it never locks the ticket.
 4. **Envelope label** prints the label for the bag the items go in. **Collateral labels** prints tags for the items.
 
+## Change the principal the same day
+The customer took $100 and, before leaving (or later that day), wants $200 against the same items. You do not have to void the ticket:
+
+1. On the ticket page press **Change principal**. It shows only for people allowed to change a pawn's principal (managers by default, and the owner), and only while it is allowed: the ticket was written here (not brought from the old system), it is active, nothing was done on it yet (no payment, no free time), less than 24 hours have passed, and LeadsOnline does not have it yet. Tickets go to LeadsOnline overnight, so in practice it is the same day.
+2. Type the **New principal** and **Why**. Sol shows how much to give the customer or take back. The drawer that takes pawn money must be open: the difference goes out of it (more) or back in (less).
+3. Press **Save new principal**. The ticket keeps its number; the interest follows the new principal, and LeadsOnline gets the new amount.
+4. A yellow line says to print the ticket again. Press **Print ticket** (or **Reprint**) and have the customer sign the new one.
+
+Every change is listed on the ticket page with the old and new amounts, who made it, when and why. A change is refused when the new amount is below the shop's minimum loan, or when the ticket's rate is over the state's limit for the new amount: then void the ticket and write a new one.
+
 ## The customer's own page (Customer link)
 The **Customer link** box on the ticket page gives the customer a page for this ticket, with no login: the due date, the amount to pick up today, the items and the payments.
 - **Send by text** texts the link to the customer. The customer must have agreed to texts first.
@@ -60,7 +70,7 @@ Tickets imported from the store's previous pawn software keep the number printed
 
 ## Rules to know
 - Who: anyone with "Write pawn tickets, take payments, redeem, print" (managers and pawn clerks by default, and the owner).
-- A printed ticket is locked. Mistakes are fixed by voiding it and writing a new one.
+- A printed ticket is locked. Mistakes are fixed by voiding it and writing a new one. The one exception is the principal, the same day (see "Change the principal the same day").
 - Nothing on a ticket is ever erased: voids and reversals stay in the Event log.
 
 ## Common questions

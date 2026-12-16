@@ -47,6 +47,20 @@ describe('summarizeDrawerCash', () => {
     expect(l.pawnPayments).toBe(45)
   })
 
+  it('a same-day principal change counts on top of the loan (patches/0278)', () => {
+    // John took $100, then wanted $200: $100 more out of the drawer.
+    expect(summarizeDrawerCash({ ...none, loansWritten: [{ principal: 100 }], principalChanges: [{ delta: 100 }] }).pawnLoans).toBe(200)
+    // Lowered from $300 to $250: $50 comes back in.
+    expect(summarizeDrawerCash({ ...none, loansWritten: [{ principal: 300 }], principalChanges: [{ delta: '-50.0000' }] }).pawnLoans).toBe(250)
+    // A change made the next morning, in the next drawer: only the change.
+    expect(summarizeDrawerCash({ ...none, principalChanges: [{ delta: 100 }] }).pawnLoans).toBe(100)
+  })
+
+  it('a loan changed then voided nets to zero', () => {
+    const l = summarizeDrawerCash({ ...none, loansWritten: [{ principal: 100 }], principalChanges: [{ delta: 100 }], loansVoided: [{ principal: 200 }] })
+    expect(drawerCashNet(l)).toBe(0)
+  })
+
   it('a loan written and voided the same day nets to zero', () => {
     const l = summarizeDrawerCash({ ...none, loansWritten: [{ principal: 65.39 }], loansVoided: [{ principal: 65.39 }] })
     expect(drawerCashNet(l)).toBe(0)

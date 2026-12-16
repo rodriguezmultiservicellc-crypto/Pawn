@@ -7714,6 +7714,65 @@ export type Database = {
           },
         ]
       }
+      loan_principal_changes: {
+        Row: {
+          changed_by: string
+          created_at: string
+          delta: number | null
+          id: string
+          loan_id: string
+          new_principal: number
+          old_principal: number
+          reason: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_by: string
+          created_at?: string
+          delta?: never
+          id?: string
+          loan_id: string
+          new_principal: number
+          old_principal: number
+          reason: string
+          tenant_id: string
+        }
+        Update: {
+          changed_by?: string
+          created_at?: string
+          delta?: never
+          id?: string
+          loan_id?: string
+          new_principal?: number
+          old_principal?: number
+          reason?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loan_principal_changes_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loan_principal_changes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loan_principal_changes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       loan_public_links: {
         Row: {
           created_at: string
@@ -7785,6 +7844,7 @@ export type Database = {
           min_monthly_charge: number | null
           notes: string | null
           principal: number
+          principal_at_issue: number | null
           printed_at: string | null
           signature_path: string | null
           source_loan_id: string | null
@@ -7810,6 +7870,7 @@ export type Database = {
           min_monthly_charge?: number | null
           notes?: string | null
           principal: number
+          principal_at_issue?: number | null
           printed_at?: string | null
           signature_path?: string | null
           source_loan_id?: string | null
@@ -7834,6 +7895,7 @@ export type Database = {
           min_monthly_charge?: number | null
           notes?: string | null
           principal?: number
+          principal_at_issue?: number | null
           printed_at?: string | null
           signature_path?: string | null
           source_loan_id?: string | null
@@ -16061,6 +16123,17 @@ export type Database = {
       }
       loan_forfeit_eligible_date: {
         Args: { p_due_date: string; p_tenant_id: string }
+        Returns: string
+      }
+      loan_principal_change: {
+        Args: {
+          p_actor: string
+          p_check_only?: boolean
+          p_loan_id: string
+          p_new_principal: number
+          p_reason: string
+          p_tenant_id: string
+        }
         Returns: string
       }
       market_data_pawn_point: {

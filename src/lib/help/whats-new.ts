@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-pawn-principal-change',
+    date: '2026-12-19',
+    en: {
+      title: "Change a pawn's principal the same day",
+      body: 'The customer took $100 and now wants $200 on the same items? A manager opens the ticket and presses Change principal: type the new amount and why, give the customer the difference from the pawn drawer (or take it back), then print the ticket again and have the customer sign it. The ticket keeps its number. It works until LeadsOnline has the ticket (overnight) or 24 hours pass, and before any payment.',
+    },
+    es: {
+      title: 'Cambiar el capital de un empeño el mismo día',
+      body: '¿El cliente se llevó $100 y ahora quiere $200 por las mismas piezas? Un gerente abre el empeño y presiona Cambiar el capital: escriba el monto nuevo y por qué, dele al cliente la diferencia de la caja de empeños (o recíbala de vuelta), y luego imprima el empeño otra vez y que el cliente lo firme. El empeño conserva su número. Funciona hasta que LeadsOnline tenga el empeño (de noche) o pasen 24 horas, y antes de cualquier pago.',
+    },
+  },
+  {
     id: '2026-12-19-website-wishes',
     date: '2026-12-19',
     en: {

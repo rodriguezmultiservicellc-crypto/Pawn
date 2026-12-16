@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 20
+export const CATALOG_VERSION = 21
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -83,6 +83,10 @@ export const PERMISSIONS = {
   'pawn.free_time': any('pawn', M), // FREE_TIME_ROLES (give and void free time)
   'pawn.void_payment': any('pawn', M), // voidPaymentAction
   'pawn.principal_first': any('pawn', M), // PRINCIPAL_FIRST_ROLES
+  // Change a pawn ticket's principal the same day (since 21; patches/0278, Eddy
+  // 2026-12-16: "managers by default, principal only"): before LeadsOnline
+  // has it, under 24 hours, no payment yet. loan_principal_change().
+  'pawn.change_principal': { group: 'pawn', defaults: M, grant: 'any', since: 21 },
   'pawn.void_ticket': any('pawn', MC), // voidLoanAction (was STAFF_LOAN_ROLES)
   'pawn.forfeit': any('pawn', MC), // forfeitLoanAction (was STAFF_LOAN_ROLES)
   'pawn.old_spot_prices': any('pawn', M), // STALE_SPOT_CONFIRM_ROLES

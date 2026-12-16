@@ -190,6 +190,8 @@ export default function PawnLoanDetail({
   notes,
   firearms,
   policeHold,
+  principalChange,
+  reprintNeeded = false,
   policeHoldActive = false,
   counterReader = { reader: null, testMode: false },
   canPrincipalFirst = false,
@@ -224,6 +226,10 @@ export default function PawnLoanDetail({
   firearms?: React.ReactNode
   /** The Police hold panel (PoliceHoldCard, patches/0157). */
   policeHold?: React.ReactNode
+  /** Same-day principal change (patches/0278). */
+  principalChange?: React.ReactNode
+  /** The principal changed since the ticket was printed: Print stamps the new one. */
+  reprintNeeded?: boolean
   /** An active police hold: no Redeem, no Forfeit (the database refuses them too). */
   policeHoldActive?: boolean
 }) {
@@ -262,7 +268,7 @@ export default function PawnLoanDetail({
       // Open the PDF in a new tab so the user can preview, save, or print.
       window.open(`/api/print/loan/${loan.id}`, '_blank', 'noopener,noreferrer')
     }
-    if (loan.is_printed) {
+    if (loan.is_printed && !reprintNeeded) {
       // Already locked — just re-render the PDF without firing the action.
       open()
       return
@@ -434,6 +440,9 @@ export default function PawnLoanDetail({
           {printToast}
         </div>
       ) : null}
+
+      {/* Same-day principal change (patches/0278) */}
+      {principalChange}
 
       {/* Payoff + collateral grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

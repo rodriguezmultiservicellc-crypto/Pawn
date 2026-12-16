@@ -30,6 +30,10 @@
  *                        it out (rule 23)
  *   OUT  pawnLoans       principal of loans written in the window (Pawn
  *                        hands the loan out in cash; imported loans never)
+ *                        — the amount FIRST handed out (principal_at_issue)
+ *                        — plus each same-day principal change made in the
+ *                        window (loan_principal_changes.delta, patches/0278:
+ *                        more = cash out, less = cash back in)
  *   IN   pawnLoanVoids   principal of a Pawn-made loan voided in the window
  *                        — the customer hands the loan back
  *   IN   repairPayments  repair deposits and pickup payments
@@ -91,6 +95,8 @@ export type DrawerCashInput = {
   }>
   loanPayments: Array<{ amount: number | string | null }>
   loansWritten: Array<{ principal: number | string }>
+  /** Same-day principal changes made in the window (patches/0278). Optional: older callers have none. */
+  principalChanges?: Array<{ delta: number | string }>
   loansVoided: Array<{ principal: number | string }>
   repairPayments: Array<{ amount: number | string | null }>
   buyPayouts: Array<{ amount: number | string }>
@@ -133,7 +139,7 @@ export function summarizeDrawerCash(i: DrawerCashInput, tender: DrawerTender = '
       sum(i.cashReturns, (r) => n(r.total)) - sum(i.returnRepaid, (r) => n(r.amount)) + sum(i.layawayRefunds, (p) => -n(p.amount)) + voidedOut,
     ),
     pawnPayments: sum(i.loanPayments, (e) => n(e.amount)),
-    pawnLoans: sum(i.loansWritten, (l) => n(l.principal)),
+    pawnLoans: r4(sum(i.loansWritten, (l) => n(l.principal)) + sum(i.principalChanges ?? [], (c) => n(c.delta))),
     pawnLoanVoids: sum(i.loansVoided, (l) => n(l.principal)),
     repairPayments: sum(i.repairPayments, (e) => n(e.amount)),
     buys: sum(i.buyPayouts, (p) => n(p.amount)),
@@ -169,6 +175,8 @@ export type DrawerRawRows = {
   voidedSales: DrawerCashInput['voidedSales']
   loanPayments: Array<{ amount: number | string | null; payment_method: string | null; stripe_session_id: string | null }>
   loansWritten: DrawerCashInput['loansWritten']
+  /** Same-day principal changes made in the window (patches/0278); cash. */
+  principalChanges?: NonNullable<DrawerCashInput['principalChanges']>
   loansVoided: DrawerCashInput['loansVoided']
   repairPayments: Array<{ amount: number | string | null; payment_method: string | null }>
   buyPayouts: Array<{ amount: number | string; payout_method: string }>
@@ -217,6 +225,7 @@ export function splitDrawerRows(raw: DrawerRawRows): Record<DrawerTender, Drawer
   for (const p of raw.buyPayouts) if (isTender(p.payout_method)) out[p.payout_method].buyPayouts.push({ amount: p.amount })
   for (const p of raw.consignmentPayouts) if (isTender(p.payout_method)) out[p.payout_method].consignmentPayouts.push({ amount: p.amount })
   out.cash.loansWritten = raw.loansWritten
+  out.cash.principalChanges = raw.principalChanges ?? []
   out.cash.loansVoided = raw.loansVoided
   out.cash.vendorPaymentsPaid = raw.vendorPaymentsPaid
   out.cash.vendorPaymentsVoided = raw.vendorPaymentsVoided
@@ -273,6 +282,7 @@ export async function loadDrawerTenders(args: {
     consignmentPayouts,
     vendorPaymentsPaid,
     vendorPaymentsVoided,
+    principalChanges,
   ] = await Promise.all([
     // Every payment type; counter sales only — never an online order's nor a
     // Shopify / WooCommerce sale's (the channel took that money, patches/0275),
@@ -311,8 +321,8 @@ export async function loadDrawerTenders(args: {
         .eq('event_type', 'payment').is('legacy_ref', null)
         .gte('occurred_at', from).lt('occurred_at', to).order('id').range(a, b),
     ),
-    allRows<{ principal: number }>('drawer_loans_written', (a, b) =>
-      supabase.from('loans').select('principal, id').eq('tenant_id', tenantId)
+    allRows<{ principal: number; principal_at_issue: number | null }>('drawer_loans_written', (a, b) =>
+      supabase.from('loans').select('principal, principal_at_issue, id').eq('tenant_id', tenantId)
         .is('legacy_ref', null).is('deleted_at', null)
         .gte('created_at', from).lt('created_at', to).order('id').range(a, b),
     ),
@@ -344,6 +354,11 @@ export async function loadDrawerTenders(args: {
         .eq('from_drawer', true)
         .gte('voided_at', from).lt('voided_at', to).order('id').range(a, b),
     ),
+    // Same-day principal changes (patches/0278): RLS on, no policy — admin client.
+    allRows<{ delta: number }>('drawer_principal_changes', (a, b) =>
+      admin.from('loan_principal_changes').select('delta, id').eq('tenant_id', tenantId)
+        .gte('created_at', from).lt('created_at', to).order('id').range(a, b),
+    ),
   ])
 
   return summarizeDrawerTenders({
@@ -353,7 +368,9 @@ export async function loadDrawerTenders(args: {
     layawayRefunds,
     voidedSales,
     loanPayments,
-    loansWritten,
+    // The amount FIRST handed out; a change counts on its own day (patches/0278).
+    loansWritten: loansWritten.map((l) => ({ principal: l.principal_at_issue ?? l.principal })),
+    principalChanges,
     loansVoided: loanVoidEvents
       .filter((e) => e.loan != null && e.loan.legacy_ref == null)
       .map((e) => ({ principal: e.loan!.principal })),
