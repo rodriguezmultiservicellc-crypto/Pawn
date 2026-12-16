@@ -8830,6 +8830,7 @@ export const es: Dictionary = {
       pdfInstead: 'Abrir el PDF',
       errors: {
         not_running: 'Zebra Browser Print no está abierto en esta computadora. Ábralo (o instálelo) e intente de nuevo.',
+        blocked: 'Chrome no deja que Sol se comunique con la aplicación de la impresora en esta computadora. Haga clic en el ícono a la izquierda de la dirección → Configuración del sitio → Acceso a la red local → Permitir, recargue e intente de nuevo.',
         no_printer: 'No hay una Zebra elegida para esta computadora. Elíjala en Configuración → Etiquetas.',
         write_failed: 'La Zebra no recibió la etiqueta. Revise que esté encendida, con etiquetas, y que sea la elegida.',
         fetch_failed: 'No se pudo crear la etiqueta. Intente de nuevo.',
@@ -8853,6 +8854,7 @@ export const es: Dictionary = {
       sending: 'Enviando a la DYMO…',
       errors: {
         not_running: 'DYMO Connect no está abierto en esta computadora. Ábralo (o instálelo) e intente de nuevo.',
+        blocked: 'Chrome no deja que Sol se comunique con la aplicación de la impresora en esta computadora. Haga clic en el ícono a la izquierda de la dirección → Configuración del sitio → Acceso a la red local → Permitir, recargue e intente de nuevo.',
         no_printer: 'No hay una DYMO elegida para esta computadora. Elíjala en Configuración → Etiquetas.',
         print_failed: 'La DYMO no recibió la etiqueta. Revise que esté encendida, con etiquetas 30373, y que sea la elegida.',
         fetch_failed: 'No se pudo crear la etiqueta. Intente de nuevo.',

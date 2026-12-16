@@ -8834,6 +8834,7 @@ export const en = {
       pdfInstead: 'Open the PDF instead',
       errors: {
         not_running: 'Zebra Browser Print is not running on this computer. Start it (or install it), then try again.',
+        blocked: "Chrome is not letting Sol reach the printer app on this computer. Click the icon left of the address bar → Site settings → Local network access → Allow, then reload and try again.",
         no_printer: 'No Zebra chosen for this computer. Pick it in Settings → Tags.',
         write_failed: 'The Zebra did not take the label. Check it is on, has labels, and is the one chosen.',
         fetch_failed: 'The label could not be made. Try again.',
@@ -8857,6 +8858,7 @@ export const en = {
       sending: 'Sending to the DYMO…',
       errors: {
         not_running: 'DYMO Connect is not running on this computer. Open it (or install it), then try again.',
+        blocked: "Chrome is not letting Sol reach the printer app on this computer. Click the icon left of the address bar → Site settings → Local network access → Allow, then reload and try again.",
         no_printer: 'No DYMO chosen for this computer. Pick it in Settings → Tags.',
         print_failed: 'The DYMO did not take the tag. Check it is on, has 30373 tags loaded, and is the one chosen.',
         fetch_failed: 'The tag could not be made. Try again.',

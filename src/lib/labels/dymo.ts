@@ -30,6 +30,7 @@
  */
 
 import type { TagContent } from './tag-content'
+import { localNetworkBlocked } from './local-network'
 import type { TagTemplate } from './templates'
 
 // ── Papers ────────────────────────────────────────────────────────────────
@@ -357,7 +358,8 @@ export const DYMO_TEST_TAG: TagContent = {
 
 // ── Browser ───────────────────────────────────────────────────────────────
 
-export type DymoErrorCode = 'not_running' | 'no_printer' | 'print_failed'
+/** blocked = Chrome did not allow this site to reach the computer's printer apps (local-network.ts). */
+export type DymoErrorCode = 'not_running' | 'blocked' | 'no_printer' | 'print_failed'
 
 export class DymoError extends Error {
   constructor(public code: DymoErrorCode, message?: string) {
@@ -408,7 +410,7 @@ async function serviceBase(): Promise<string> {
     cachedBase = await Promise.any(tries)
     return cachedBase
   } catch {
-    throw new DymoError('not_running')
+    throw new DymoError((await localNetworkBlocked()) ? 'blocked' : 'not_running')
   }
 }
 

@@ -120,6 +120,8 @@ To bring one back: on the list press **Deleted** (top right; only people with th
 - Melt values use the store's spot prices and pay rate; a plated or filled piece never gets one.
 
 ## Common questions
+**Tags will not print: it says Chrome is not letting Sol reach the printer app. What do I do?** Chrome must allow this Sol address to talk to DYMO Connect (or Zebra Browser Print) on this computer. Click the icon at the left of the address bar, open Site settings, set Local network access to Allow, reload, and try again. Chrome asks this once per address: after Sol's address changes, allow it again and pick the printer again in Settings > Tags.
+
 **Why does an item show Qty available 0 but still appear?** The list shows items that match your filters even when none of their pieces are in stock (for example, all sold). Filter **Status** to **Available** to see only what is in stock.
 
 **Why can't I change the status of a bought piece?** It is still in its buy hold. The program keeps it Held until the hold date arrives.

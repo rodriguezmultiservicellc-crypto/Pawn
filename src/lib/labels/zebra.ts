@@ -16,6 +16,8 @@
  * the Zebra on that counter. Nothing here touches the database.
  */
 
+import { localNetworkBlocked } from './local-network'
+
 export type ZebraDevice = {
   name: string
   uid: string
@@ -26,7 +28,8 @@ export type ZebraDevice = {
   manufacturer?: string
 }
 
-export type ZebraErrorCode = 'not_running' | 'no_printer' | 'write_failed'
+/** blocked = Chrome did not allow this site to reach the computer's printer apps (local-network.ts). */
+export type ZebraErrorCode = 'not_running' | 'blocked' | 'no_printer' | 'write_failed'
 
 export class ZebraError extends Error {
   constructor(public code: ZebraErrorCode, message?: string) {
@@ -93,7 +96,7 @@ async function call(path: string, init?: RequestInit): Promise<Response> {
       lastErr = err
     }
   }
-  throw new ZebraError('not_running', lastErr instanceof Error ? lastErr.message : undefined)
+  throw new ZebraError((await localNetworkBlocked()) ? 'blocked' : 'not_running', lastErr instanceof Error ? lastErr.message : undefined)
 }
 
 async function readJson(res: Response): Promise<unknown> {
