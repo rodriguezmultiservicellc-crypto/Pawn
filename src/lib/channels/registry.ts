@@ -1,13 +1,25 @@
+import 'server-only'
+
+import { shopifyAppConfig } from './shopify/config'
+import { ShopifyAdapter } from './shopify/adapter'
+import { expireAccessToken, serverFetch, shopifyAccessToken } from './shopify/tokens-server'
 import type { ChannelAdapter, ChannelKind } from './types'
 
 /**
- * The adapter of each channel kind. C1 has none: no Shopify or WooCommerce
- * call exists yet (C2 registers Shopify here, C3 WooCommerce). Until then the
- * outbox leaves a channel's work waiting (not a try) and no channel can be
- * connected. The fake adapter (fake-adapter.ts) is for tests only and is
- * never registered.
+ * The adapter of each channel kind. Shopify (C2, patches/0276) when the
+ * app's credentials are set (SHOPIFY_CLIENT_ID / SHOPIFY_CLIENT_SECRET);
+ * WooCommerce is C3. A kind with no adapter → the outbox leaves its work
+ * waiting (not a try). The fake adapter (fake-adapter.ts) is for tests only
+ * and is never registered.
  */
 export function adapterFor(kind: ChannelKind): ChannelAdapter | null {
-  void kind
+  if (kind === 'shopify') {
+    if (!shopifyAppConfig()) return null
+    return new ShopifyAdapter({
+      fetch: serverFetch,
+      accessToken: (conn) => shopifyAccessToken(conn),
+      onUnauthorized: (conn) => expireAccessToken(conn),
+    })
+  }
   return null
 }

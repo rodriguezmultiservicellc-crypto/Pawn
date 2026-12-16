@@ -34,6 +34,8 @@ export type ClaimedWork = {
   pushedHash: string | null
   /** 1 while the channel may sell the piece, else 0 (channel_outbox_claim). */
   quantity: number
+  /** The quantity last sent to the channel (null = never) — the compare-and-swap base (patches/0276). */
+  pushedQuantity: number | null
 }
 
 export type Step =
@@ -152,7 +154,7 @@ export async function runOutbox(
     const c = conn!
 
     if (step.do === 'set_quantity') {
-      const r = await a.setQuantity(c, w.remote, w.quantity)
+      const r = await a.setQuantity(c, w.remote, w.quantity, w.pushedQuantity)
       return r.ok ? { ...base, id: w.id, result: 'sent', pushedQuantity: w.quantity } : failed(w, r)
     }
     if (step.do === 'end') {
@@ -170,12 +172,12 @@ export async function runOutbox(
     if (!product) {
       // Not shown publicly any more: the quantity row says 0 (or it was never created).
       if (!w.remote.productId) return { ...base, id: w.id, result: 'ended' }
-      const r = await a.setQuantity(c, w.remote, 0)
+      const r = await a.setQuantity(c, w.remote, 0, w.pushedQuantity)
       return r.ok ? { ...base, id: w.id, result: 'sent', pushedQuantity: 0 } : failed(w, r)
     }
     const hash = deps.hash(product, w.quantity)
     if (w.remote.productId && hash === w.pushedHash) return { ...base, id: w.id, result: 'skipped' }
-    const r = await a.upsertProduct(c, w.remote, product, w.quantity)
+    const r = await a.upsertProduct(c, w.remote, product, w.quantity, w.pushedQuantity)
     return r.ok
       ? { ...base, id: w.id, result: 'sent', remote: r.value, pushedHash: hash, pushedQuantity: w.quantity }
       : failed(w, r)

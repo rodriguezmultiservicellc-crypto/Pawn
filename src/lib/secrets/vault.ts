@@ -39,6 +39,11 @@ export type SecretKind =
   | 'leadsonline_api_password'
   // Storefront API pings (patches/0254): one signing secret per website
   | `storefront_webhook_secret:${string}`
+  // Shopify sales channel (patches/0276): the expiring offline access token
+  // (1 hour) and its refresh token (rotates on every refresh). Their clocks
+  // are on sales_channels; the values live ONLY here.
+  | 'shopify_access_token'
+  | 'shopify_refresh_token'
   // tenant_ebay_credentials
   | 'ebay_access_token'
   | 'ebay_refresh_token'

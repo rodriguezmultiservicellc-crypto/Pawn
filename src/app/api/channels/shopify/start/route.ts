@@ -1,0 +1,60 @@
+/**
+ * Shopify connect — start (patches/0276, rule 73).
+ *
+ * GET /api/channels/shopify/start?shop=<store>
+ *
+ * Owner / chain_admin of the ACTIVE Sol shop only (connecting is a login + a
+ * bill, like Websites — not a permission key). Normalizes the store
+ * (x71js0-1x → x71js0-1x.myshopify.com), refuses a store another Sol shop
+ * has connected, keeps nonce + Sol shop + store in an HttpOnly cookie (10
+ * minutes, only for /api/channels/shopify) and sends the owner to Shopify's
+ * authorize page (authorization code grant, offline token, the minimum
+ * scopes). The callback checks all three.
+ */
+
+import { NextRequest, NextResponse } from 'next/server'
+import { randomBytes } from 'node:crypto'
+import { getCtx } from '@/lib/supabase/ctx'
+import { normalizeShopDomain, shopifyAppConfig, SHOPIFY_SETTINGS_PATH, SHOPIFY_STATE_COOKIE } from '@/lib/channels/shopify/config'
+import { authorizeUrl, encodeStateCookie } from '@/lib/channels/shopify/oauth'
+import { shopTakenElsewhere } from '@/lib/channels/shopify/connect-server'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+
+const STATE_TTL_SECONDS = 600
+
+function back(req: NextRequest, error: string) {
+  const u = new URL(SHOPIFY_SETTINGS_PATH, req.url)
+  u.searchParams.set('error', error)
+  return NextResponse.redirect(u)
+}
+
+export async function GET(req: NextRequest) {
+  const ctx = await getCtx()
+  if (!ctx) return NextResponse.redirect(new URL('/login', req.url))
+  if (!ctx.tenantId) return NextResponse.redirect(new URL('/no-tenant', req.url))
+  if (ctx.tenantRole !== 'owner' && ctx.tenantRole !== 'chain_admin') return back(req, 'forbidden')
+
+  const cfg = shopifyAppConfig()
+  if (!cfg) return back(req, 'not_set_up')
+  const shop = normalizeShopDomain(new URL(req.url).searchParams.get('shop') ?? '')
+  if (!shop) return back(req, 'bad_shop')
+  try {
+    if (await shopTakenElsewhere(ctx.tenantId, shop)) return back(req, 'shop_taken')
+  } catch {
+    return back(req, 'generic')
+  }
+
+  const nonce = randomBytes(24).toString('base64url')
+  const res = NextResponse.redirect(authorizeUrl(cfg, shop, nonce))
+  res.cookies.set(SHOPIFY_STATE_COOKIE, encodeStateCookie({ nonce, tenantId: ctx.tenantId, shop }), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/api/channels/shopify',
+    maxAge: STATE_TTL_SECONDS,
+  })
+  return res
+}

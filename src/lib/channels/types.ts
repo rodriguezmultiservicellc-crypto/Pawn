@@ -58,6 +58,8 @@ export type ChannelConnection = {
   kind: ChannelKind
   shopDomain: string | null
   locationRef: string | null
+  /** Where products are published (Shopify: the Online Store publication, patches/0276). */
+  publicationRef?: string | null
 }
 
 /** What the channel holds for one listing (null = not created there yet). */
@@ -130,10 +132,20 @@ export type ParsedWebhook =
  */
 export interface ChannelAdapter {
   readonly kind: ChannelKind
-  /** Create or update the product (draft → active) and set its quantity. Answers the channel's ids. */
-  upsertProduct(conn: ChannelConnection, remote: RemoteIds, product: ChannelProduct, quantity: number): Promise<AdapterResult<RemoteIds>>
-  /** Set the quantity of a product the channel already has. */
-  setQuantity(conn: ChannelConnection, remote: RemoteIds, quantity: number): Promise<AdapterResult<void>>
+  /**
+   * Create or update the product (draft → active) and set its quantity. Answers the channel's ids.
+   * `lastSent` = the quantity Sol last sent (null = never): a channel that compares before
+   * it writes (Shopify's compare-and-swap) never raises a count that changed there.
+   */
+  upsertProduct(
+    conn: ChannelConnection,
+    remote: RemoteIds,
+    product: ChannelProduct,
+    quantity: number,
+    lastSent: number | null,
+  ): Promise<AdapterResult<RemoteIds>>
+  /** Set the quantity of a product the channel already has (`lastSent` as above). */
+  setQuantity(conn: ChannelConnection, remote: RemoteIds, quantity: number, lastSent: number | null): Promise<AdapterResult<void>>
   /** Take the product off sale (draft / hidden — never deleted, the page history stays). */
   endListing(conn: ChannelConnection, remote: RemoteIds): Promise<AdapterResult<void>>
   /** The delivery's signature, checked against the shop's webhook secret (constant time). */

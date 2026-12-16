@@ -40,6 +40,8 @@ export const CRON_JOBS: Record<string, { maxGapHours: number; weekdays?: true }>
   'style-catalog': { maxGapHours: 48 },
   // Nightly: the Storefront API sandbox goes back to its pieces (patches/0267).
   'storefront-sandbox-reset': { maxGapHours: 26 },
+  // Nightly: the Shopify check — webhooks, drift, what Sol sends again (patches/0276).
+  'channel-reconcile': { maxGapHours: 26 },
 }
 
 export type JobState = 'ok' | 'late' | 'failing' | 'not_seen'

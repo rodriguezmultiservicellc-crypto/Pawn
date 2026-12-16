@@ -33,7 +33,7 @@ export class FakeChannelAdapter implements ChannelAdapter {
 
   constructor(readonly kind: ChannelKind = 'shopify') {}
 
-  async upsertProduct(_c: ChannelConnection, remote: RemoteIds, product: ChannelProduct, quantity: number): Promise<AdapterResult<RemoteIds>> {
+  async upsertProduct(_c: ChannelConnection, remote: RemoteIds, product: ChannelProduct, quantity: number, _lastSent: number | null = null): Promise<AdapterResult<RemoteIds>> {
     this.calls.push({ op: 'upsert', productId: remote.productId, quantity })
     if (this.failWith) return { ok: false, ...this.failWith }
     const id = remote.productId ?? `fp_${this.next++}`
@@ -41,7 +41,7 @@ export class FakeChannelAdapter implements ChannelAdapter {
     return { ok: true, value: { productId: id, variantId: `${id}_v`, inventoryItemId: `${id}_i` } }
   }
 
-  async setQuantity(_c: ChannelConnection, remote: RemoteIds, quantity: number): Promise<AdapterResult<void>> {
+  async setQuantity(_c: ChannelConnection, remote: RemoteIds, quantity: number, _lastSent: number | null = null): Promise<AdapterResult<void>> {
     this.calls.push({ op: 'set_quantity', productId: remote.productId, quantity })
     if (this.failWith) return { ok: false, ...this.failWith }
     const p = remote.productId ? this.products.get(remote.productId) : undefined

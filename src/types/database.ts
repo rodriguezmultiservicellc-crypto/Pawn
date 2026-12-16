@@ -1384,7 +1384,9 @@ export type Database = {
         Row: {
           attention_detail: Json | null
           attention_reason: string | null
+          channel_cancelled_at: string | null
           channel_id: string
+          channel_refunded_at: string | null
           contact_email: string | null
           contact_name: string | null
           contact_phone: string | null
@@ -1413,7 +1415,9 @@ export type Database = {
         Insert: {
           attention_detail?: Json | null
           attention_reason?: string | null
+          channel_cancelled_at?: string | null
           channel_id: string
+          channel_refunded_at?: string | null
           contact_email?: string | null
           contact_name?: string | null
           contact_phone?: string | null
@@ -1441,7 +1445,9 @@ export type Database = {
         Update: {
           attention_detail?: Json | null
           attention_reason?: string | null
+          channel_cancelled_at?: string | null
           channel_id?: string
+          channel_refunded_at?: string | null
           contact_email?: string | null
           contact_name?: string | null
           contact_phone?: string | null
@@ -11169,16 +11175,23 @@ export type Database = {
           created_at: string
           disconnected_at: string | null
           disconnected_by: string | null
+          granted_scopes: string | null
           id: string
           kind: string
           last_error: string | null
           last_error_at: string | null
           last_ok_at: string | null
           location_ref: string | null
+          publication_ref: string | null
           publish_new_automatically: boolean
+          reconcile_report: Json | null
+          reconciled_at: string | null
+          refresh_expires_at: string | null
           shop_domain: string | null
           status: string
           tenant_id: string
+          token_expires_at: string | null
+          token_refresh_lease_until: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -11188,16 +11201,23 @@ export type Database = {
           created_at?: string
           disconnected_at?: string | null
           disconnected_by?: string | null
+          granted_scopes?: string | null
           id?: string
           kind: string
           last_error?: string | null
           last_error_at?: string | null
           last_ok_at?: string | null
           location_ref?: string | null
+          publication_ref?: string | null
           publish_new_automatically?: boolean
+          reconcile_report?: Json | null
+          reconciled_at?: string | null
+          refresh_expires_at?: string | null
           shop_domain?: string | null
           status?: string
           tenant_id: string
+          token_expires_at?: string | null
+          token_refresh_lease_until?: string | null
           updated_at?: string
         }
         Update: {
@@ -11206,16 +11226,23 @@ export type Database = {
           created_at?: string
           disconnected_at?: string | null
           disconnected_by?: string | null
+          granted_scopes?: string | null
           id?: string
           kind?: string
           last_error?: string | null
           last_error_at?: string | null
           last_ok_at?: string | null
           location_ref?: string | null
+          publication_ref?: string | null
           publish_new_automatically?: boolean
+          reconcile_report?: Json | null
+          reconciled_at?: string | null
+          refresh_expires_at?: string | null
           shop_domain?: string | null
           status?: string
           tenant_id?: string
+          token_expires_at?: string | null
+          token_refresh_lease_until?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -15038,6 +15065,34 @@ export type Database = {
         }
         Returns: string
       }
+      channel_event_apply: {
+        Args: {
+          p_channel_id: string
+          p_effect: string
+          p_raw_body: string
+          p_ref: string
+          p_remote_event_id: string
+          p_tenant_id: string
+          p_topic: string
+        }
+        Returns: {
+          o_affected: number
+          o_new: boolean
+        }[]
+      }
+      channel_listings_link: {
+        Args: {
+          p_channel_id: string
+          p_links: Json
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: {
+          o_item_id: string
+          o_result: string
+          o_sku: string
+        }[]
+      }
       channel_listings_publish: {
         Args: {
           p_channel_id: string
@@ -15116,6 +15171,7 @@ export type Database = {
           o_listing_id: string
           o_listing_status: string
           o_pushed_hash: string
+          o_pushed_quantity: number
           o_quantity: number
           o_remote_inventory_item_id: string
           o_remote_product_id: string
@@ -15135,6 +15191,15 @@ export type Database = {
           p_retry_seconds: number
         }
         Returns: string
+      }
+      channel_outbox_queue: {
+        Args: {
+          p_channel_id: string
+          p_kind: string
+          p_listing_ids: string[]
+          p_tenant_id: string
+        }
+        Returns: number
       }
       claim_tenant_with_license_key: {
         Args: { p_license_key: string; p_user_id: string }

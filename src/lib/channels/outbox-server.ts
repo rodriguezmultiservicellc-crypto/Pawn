@@ -50,6 +50,7 @@ async function claim(admin: Admin, limit: number, tenantId: string | null): Prom
       },
       pushedHash: r.o_pushed_hash ?? null,
       quantity: r.o_quantity,
+      pushedQuantity: r.o_pushed_quantity ?? null,
     })
   }
   return out
@@ -62,7 +63,7 @@ function serverDeps(admin: Admin): OutboxDeps {
     connection: async (channelId) => {
       const { data, error } = await admin
         .from('sales_channels')
-        .select('id, tenant_id, kind, shop_domain, location_ref')
+        .select('id, tenant_id, kind, shop_domain, location_ref, publication_ref')
         .eq('id', channelId)
         .maybeSingle()
       if (error) throw new Error(error.message)
@@ -73,6 +74,7 @@ function serverDeps(admin: Admin): OutboxDeps {
         kind: data.kind,
         shopDomain: data.shop_domain,
         locationRef: data.location_ref,
+        publicationRef: data.publication_ref,
       }
       return conn
     },

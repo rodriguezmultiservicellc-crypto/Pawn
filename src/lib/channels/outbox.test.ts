@@ -31,6 +31,7 @@ function work(over: Partial<ClaimedWork> = {}): ClaimedWork {
     remote: { productId: 'fp_1', variantId: 'fp_1_v', inventoryItemId: 'fp_1_i' },
     pushedHash: null,
     quantity: 1,
+    pushedQuantity: 1,
     ...over,
   }
 }

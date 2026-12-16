@@ -146,6 +146,9 @@ export type ChannelOrderRow = {
   saleNumber: string | null
   receivedAt: string
   resolvedNote: string | null
+  /** Shopify said cancelled / refunded after the sale (patches/0276) — staff run the Sol return. */
+  channelCancelledAt: string | null
+  channelRefundedAt: string | null
 }
 
 export type ChannelOrdersTab = 'channel' | 'attention'
@@ -156,7 +159,7 @@ export async function loadChannelOrders(tenantId: string, tab: ChannelOrdersTab)
   let q = admin
     .from('channel_orders')
     .select(
-      'id, remote_order_id, remote_order_number, contact_name, contact_email, total, status, attention_reason, attention_detail, sale_id, created_at, resolved_note, sales_channels!inner(kind), sales(sale_number)',
+      'id, remote_order_id, remote_order_number, contact_name, contact_email, total, status, attention_reason, attention_detail, sale_id, created_at, resolved_note, channel_cancelled_at, channel_refunded_at, sales_channels!inner(kind), sales(sale_number)',
     )
     .eq('tenant_id', tenantId)
     .order('created_at', { ascending: false })
@@ -182,6 +185,8 @@ export async function loadChannelOrders(tenantId: string, tab: ChannelOrdersTab)
       saleNumber: sale?.sale_number ?? null,
       receivedAt: r.created_at,
       resolvedNote: r.resolved_note,
+      channelCancelledAt: r.channel_cancelled_at,
+      channelRefundedAt: r.channel_refunded_at,
     })
   }
   return out

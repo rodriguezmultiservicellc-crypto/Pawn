@@ -319,6 +319,15 @@ export type AuditAction =
   | 'channel_order_needs_attention'
   | 'channel_order_retry'
   | 'channel_order_resolve'
+  // Shopify (patches/0276): the store connected (domain, location, scopes —
+  // NEVER a token), disconnected (by an owner, or the app uninstalled in
+  // Shopify), "Link existing products by SKU" (counts), a privacy request
+  // received from Shopify (topic + delivery id only), the token refused.
+  | 'channel_connect'
+  | 'channel_disconnect'
+  | 'channel_link'
+  | 'channel_privacy_request'
+  | 'channel_token_refused'
   // Websites add-on (patches/0257): every change of the add-on items on the
   // shop's Sol subscription (codes, quantities, cents, Stripe ids), a change
   // Stripe refused or Sol could not finish, and the billing suspension.

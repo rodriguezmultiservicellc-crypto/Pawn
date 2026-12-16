@@ -324,7 +324,8 @@ export type BillingRefusal = 'billing_required' | 'addon_not_ready' | 'billing_u
  */
 export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
   tenantId: string
-  actorId: string
+  /** null = no person (Shopify told Sol the app was uninstalled). */
+  actorId: string | null
   reason: string
   next: (current: readonly BillableSite[]) => BillableSite[]
   /** A sales channel connected / disconnected (C2, patches/0275): the connected count after the change. */
