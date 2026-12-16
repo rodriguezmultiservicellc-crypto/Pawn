@@ -68,20 +68,52 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  RESUME POINT (saved 2026-12-16 ~19:40 local, session 112 checkpoint):
+  RESUME POINT (saved 2026-12-16 ~21:30 local, session 113 checkpoint):
     Everything is committed AND pushed (main = feature/sol-pawn-brief, last
-    code commit dac086f). Nothing half-built. ACTIVE FILES: none.
-    Patches applied live this session: 0277-0280.
-    Waiting on Eddy: try at the counter (1) Change principal on a fresh pawn
-    ticket (manager; drawer open; reprint asked), (2) "Save to my wish list"
-    on /s/eddys/catalog/<sku> and Sales CRM > Website wishes, (3) the DYMO
-    fix on the main computer: Site settings > Local network access > Allow
-    for app.soljewelrysuite.com, pick the printer again (DYMO's own test page
-    at 127.0.0.1:41951 loads, so the service is fine). Restore a TEST shop
-    if he wants Tocoloro's end-to-end "Create my website" + delete test.
-    Tocoloro: S-8 (heart on store websites) sent 18:10, not answered yet;
-    T-5/T-6/T-7 closed both sides. Shopify: connected to mtcrvv-be, paid
-    order step waits on a store with Shopify Payments.
+    code commit 3bff56e, production READY). Nothing half-built. ACTIVE
+    FILES: none. Patches applied live this session: 0281, 0282.
+    Waiting on Eddy: try (1) Change principal on a fresh pawn ticket, (2)
+    the DYMO fix (Site settings > Local network access > Allow for
+    app.soljewelrysuite.com), (3) a new heart on eddysjewelers.com as a
+    KNOWN customer: blue "saved a piece" bar + Got it, a New "Saved online"
+    card in Sales CRM > Pipeline, the line under Website wishes > Saved by
+    customers. Restore a TEST shop if he wants Tocoloro's end-to-end
+    "Create my website" + delete test. Tocoloro: S-8 closed both sides
+    (entry 20:45). Shopify: paid order step waits on a store with Shopify
+    Payments. Lesson: run `npm run typecheck` before every push — Vercel's
+    build type-checks test files too (item 1036).
+
+  SESSION 113 (2026-12-16 evening), items 1034-1041:
+    1034. RENAME SOL PAWN -> SOL JEWELRY SUITE (e548491, 076741d): every
+      user-facing "Sol Pawn" (i18n EN+ES, legal pages, manifest, metadata,
+      emails, import reports, guides; ~500 in 97 files). productNameFor:
+      pawn-only shops say Sol Jewelry Suite too (Eddy). Test fixtures with
+      made-up shop names ("Sol Pawn & Gold") left. No DB text had it.
+    1035. WEBSITE WISHES BANNER + MENU DOT (8655452): WebsiteWishesBanner
+      while any lead is open (countWaitingWishes, was unused); Sidebar
+      dottedGroups — a folded group shows a child's dot.
+    1036. [BUG][CRITICAL] EVERY DEPLOY SINCE dac086f FAILED: TS2304
+      HeartFact not imported in auto-followups.test.ts; vitest passed, the
+      Vercel build's tsc did not. Fixed in 8655452. Session 112's work went
+      live only then.
+    1037. "MY WISH DISAPPEARED": it had been linked to customer Eddy
+      Rodriguez (New customer). The page now leaves a green "now on the
+      wish list of <customer>" line with Open their Sales CRM (also when
+      the customers trigger linked it first).
+    1038. INSTANT "SAVED A PIECE" BANNER (aea8438, patches/0281):
+      user_tenants.website_wishes_seen_at; loadNewHearts / NewHeartsBanner /
+      markHeartsSeenAction (Got it). Leaves out wishes staff linked.
+    1039. WEBSITE WISHES KEEPS A RECORD (aea8438): "Saved by customers"
+      section (loadSavedHearts, newest 100, status + matched/put on here).
+    1040. HEARTS -> PIPELINE (3bff56e, patches/0282): trigger on
+      customer_wishlist_items -> wish_heart_open_opportunity() (New, piece
+      as title, source website, price, salesperson); wish_id unique +
+      frozen; skip while an open heart opp on the same piece; WARNING on
+      error. Back-filled the medal. Card tag "♥ Saved online". Dry run
+      (rolled back) checked open + duplicate skip. CLAUDE.md rule 68.
+    1041. Tocoloro S-8 confirmed end to end (channel 20:45). Near-miss: a
+      perl -0 edit with a non-ASCII arrow double-encoded whats-new.ts
+      (restored from git before commit) — use Edit for non-ASCII text.
 
   SESSION 112 (2026-12-16 afternoon/evening), items 1025-1033:
     1025. STOREFRONT T-5/T-6 (da08adb): GET /shop.site.id; deleting a website
@@ -2348,10 +2380,12 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    Ask Eddy how the three counter tries went (principal change, online-store
-    heart + Website wishes, DYMO permission) and fix what he reports. Then:
-    Tocoloro S-8 answer; Shopify paid order on a store with Shopify Payments
-    (verify booking, then void); WooCommerce C3; RFID R6 badge quick switch.
+    Ask Eddy how the tries went (principal change, DYMO permission, a heart
+    as a known customer -> banner + Pipeline card + Saved by customers) and
+    fix what he reports. Then: Shopify paid order on a store with Shopify
+    Payments (verify booking, then void); WooCommerce C3; RFID R6 badge
+    quick switch. Open: should an un-heart close its Pipeline card (today it
+    stays open)?
 
   OLDER (still open):
     SALES CRM PHASE 3 - Eddy tries it at his store (it is live there). On
