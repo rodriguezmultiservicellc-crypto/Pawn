@@ -100,6 +100,9 @@ if ([SolPcsc]::SCardEstablishContext([SolPcsc]::SCOPE_USER, [IntPtr]::Zero, [Int
 try {
   $lastReaders = ''
   $states = @()
+  $RepeatGapSeconds = 2
+  $lastUid = @{}
+  $lastSeen = @{}
   while ($true) {
     $readers = [SolPcsc]::Readers($ctx)
     $key = ($readers -join '|')
@@ -116,22 +119,40 @@ try {
     if ($states.Count -eq 0) { Start-Sleep -Seconds 2; continue }
 
     $arr = [SolPcsc+SCARD_READERSTATE[]]$states
-    $rc = [SolPcsc]::SCardGetStatusChange($ctx, 1000, $arr, [uint32]$arr.Length)
-    if ($rc -eq [SolPcsc]::TIMEOUT) { $states = $arr; continue }
+    # Poll every 250 ms so a tag resting on the reader keeps its "last seen"
+    # fresh: the reader briefly loses and finds a resting tag, and that must
+    # never type it again.
+    $rc = [SolPcsc]::SCardGetStatusChange($ctx, 250, $arr, [uint32]$arr.Length)
+    if ($rc -eq [SolPcsc]::TIMEOUT) {
+      for ($i = 0; $i -lt $arr.Length; $i++) {
+        if (($arr[$i].dwCurrentState -band [SolPcsc]::STATE_PRESENT) -ne 0) { $lastSeen[$arr[$i].szReader] = Get-Date }
+      }
+      $states = $arr; continue
+    }
     if ($rc -ne 0) { $lastReaders = '__reset__'; Start-Sleep -Seconds 1; continue }
 
     for ($i = 0; $i -lt $arr.Length; $i++) {
+      $reader = $arr[$i].szReader
       $was = ($arr[$i].dwCurrentState -band [SolPcsc]::STATE_PRESENT) -ne 0
       $now = ($arr[$i].dwEventState -band [SolPcsc]::STATE_PRESENT) -ne 0
       if ($now -and -not $was) {
-        $uid = [SolPcsc]::ReadUid($ctx, $arr[$i].szReader)
-        if ($uid) {
+        $uid = [SolPcsc]::ReadUid($ctx, $reader)
+        # The same tag is typed again only after it was OFF the reader for
+        # $RepeatGapSeconds (lift it and place it again).
+        $recent = $lastSeen.ContainsKey($reader) -and ((Get-Date) - $lastSeen[$reader]).TotalSeconds -lt $RepeatGapSeconds
+        $same = $lastUid.ContainsKey($reader) -and $lastUid[$reader] -eq $uid
+        if ($uid) { $lastSeen[$reader] = Get-Date }
+        if ($uid -and $same -and $recent) {
+          # still the same tag resting on the reader: nothing to type
+        } elseif ($uid) {
+          $lastUid[$reader] = $uid
           [System.Windows.Forms.SendKeys]::SendWait($uid + '{ENTER}')
           Write-Status ('Tag / Etiqueta: ' + $uid)
         } else {
           Write-Status 'Could not read that tag. Lift it and try again. / No se pudo leer.'
         }
       }
+      if ($now -and $was) { $lastSeen[$reader] = Get-Date }
       $arr[$i].dwCurrentState = $arr[$i].dwEventState -band (-bnot [SolPcsc]::STATE_CHANGED)
     }
     $states = $arr
