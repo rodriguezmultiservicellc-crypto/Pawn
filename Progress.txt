@@ -94,7 +94,13 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       and recreate the plans' Stripe prices on the new account.
     1003. Tocoloro addendum (403 site_suspended): scratchpad
       HANDOFF-storefront-addon-for-tocoloro.md.
-    1004. NEXT: item 1002 when Eddy has the keys; then RFID (SHORT plan).
+      → RESOLVED 2026-12-16: Eddy made the Sol Jewelry Suite Stripe account
+      (confirmed NOT Luna Azul's), set STRIPE_SECRET_KEY +
+      STRIPE_SAAS_WEBHOOK_SECRET on Vercel prod, redeployed; Sync Stripe
+      products created Basic / Pro / Chain; Luxe saved at $2 ($24/yr), on
+      Stripe. Open: new sites default to Luxe (now premium) — Eddy to say if
+      the default should be a free style; Stripe failed-payment setting.
+    1004. NEXT: RFID (SHORT plan).
 
   SESSION 110, LATE NIGHT (2026-12-15), items 994-999:
     994. STOREFRONT API v1 BUILT, REVIEWED, PUSHED (Eddy: "build the
