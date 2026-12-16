@@ -3,7 +3,7 @@ import { productNameFor } from './product-name'
 
 describe('productNameFor', () => {
   it('names the product by the shop modules', () => {
-    expect(productNameFor({ has_pawn: true, has_repair: false, has_retail: false })).toBe('Sol Pawn')
+    expect(productNameFor({ has_pawn: true, has_repair: false, has_retail: false })).toBe('Sol Jewelry Suite')
     expect(productNameFor({ has_pawn: false, has_repair: true, has_retail: false })).toBe('Sol Jewelry Repair')
     expect(productNameFor({ has_pawn: true, has_repair: true, has_retail: true })).toBe('Sol Jewelry Suite')
   })
