@@ -2830,6 +2830,14 @@ PENDING — NEXT UP
       call about what the shop means, so it was left alone.
 
   BACKLOG (in priority order):
+    0a. FUTURE FEATURE (Eddy, 2026-12-16): a WISHLIST ON THE SHOP'S
+       WEBSITE that Sol pulls in. A shopper saves pieces on the website;
+       they land in Sol's Sales CRM wish list (customer_wishlist_items,
+       rule 68 phase 5) on that customer, so the salesperson sees them and
+       the automatic follow-ups ("came back in stock", "cheaper") fire.
+       Needs a shopper identity: tie it to the customer portal sign-in
+       (docs/superpowers/plans/2026-12-16-portal-on-website.md) — private
+       data stays in Sol. Not planned yet.
     0. FUTURE PLAN (Eddy, 2026-12-02): ONE CART: pawn + sale + repair +
        layaway, any mix and any number, paid together in one visit
        (one total, split tenders, one card-reader charge, one receipt, one
