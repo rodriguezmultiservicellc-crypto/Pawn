@@ -38,11 +38,12 @@ export function postSigned(url: string, secret: string, body: string): Promise<P
 export async function webhookTarget(siteId: string): Promise<Target> {
   const { data, error } = await createAdminClient()
     .from('storefront_sites')
-    .select('tenant_id, webhook_url, deleted_at, billing_suspended_at')
+    .select('tenant_id, webhook_url, deleted_at, billing_suspended_at, approval')
     .eq('id', siteId)
     .maybeSingle()
   if (error) throw new Error(`storefront_sites: ${error.message}`)
-  if (!data || data.deleted_at || !data.webhook_url) return { kind: 'gone' }
+  // A website Sol has not approved (patches/0265) is not live: nothing is posted to it.
+  if (!data || data.deleted_at || !data.webhook_url || data.approval !== 'approved') return { kind: 'gone' }
   // Suspended for billing (rule 70): never POSTed; its pings wait (newer
   // changes fold into them) and go out once the suspension is lifted.
   if (data.billing_suspended_at) return { kind: 'suspended' }

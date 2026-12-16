@@ -1,5 +1,5 @@
-<!-- summary: The store's own websites: add one or another, style and colors, which pieces each shows, cost, API tokens, updates (webhook), what a website sees, and website orders. -->
-<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio, premium, price, cost, Sol bill, add-on, second website, another website, first website included, segundo sitio, otro sitio web, suspended, turned off, precio, costo, factura de Sol, complemento, suspendido, apagado, pieces on the website, only pieces with photos, pieces without photos, which pieces, piezas en el sitio, solo piezas con fotos, piezas sin fotos, qué piezas, developer, web developer, developer documentation, API documentation, desarrollador, programador, documentación para desarrolladores, documentación de la API -->
+<!-- summary: The store's own websites: add one, ask Sol to approve it going live, style and colors, which pieces each shows, cost, API tokens, updates (webhook), what a website sees, and website orders. -->
+<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio, premium, price, cost, Sol bill, add-on, second website, another website, first website included, segundo sitio, otro sitio web, suspended, turned off, precio, costo, factura de Sol, complemento, suspendido, apagado, pieces on the website, only pieces with photos, pieces without photos, which pieces, piezas en el sitio, solo piezas con fotos, piezas sin fotos, qué piezas, developer, web developer, developer documentation, API documentation, approval, approve, go live, waiting for Sol, not approved, declined, ask Sol, aprobación, aprobar, salir en vivo, esperando a Sol, no aprobado, rechazado, pedir a Sol, desarrollador, programador, documentación para desarrolladores, documentación de la API -->
 <!-- pages: /settings/store/websites -->
 <!-- module: retail -->
 <!-- owner: true -->
@@ -28,7 +28,20 @@ A store with no website yet sees the form open, under **Add your website**. A st
 
 To change it later press **Edit** on its card. A store can connect up to 5 websites.
 
+A new website is NOT live yet: Sol approves every website before it goes live (see the next section).
+
 The website can also set its own web addresses, order page and product page, with its token: once its token is saved in the website builder, there is nothing to type here. The same rules apply as in the form, and the card then shows what the website saved. Every change the website makes is recorded with its token. A website that is not public yet (not shown on Google) leaves its product page empty, so the Google product feed keeps pointing to Sol's own pages until it goes live.
+
+## Going live: Sol approves every website
+Sol reviews every website before it goes live, so a store's website never starts selling by mistake. Until Sol approves it, no token can be made for it, it does not work, and it is not on the Sol bill.
+
+Each website's card has a **Going live** box with where it stands:
+- **Not live yet**: added, not sent to Sol yet. When the website is ready (its builder has tested it), press **Ask Sol to go live**. Sol gets an email.
+- **Waiting for Sol**: Sol is reviewing it. The box says the day you asked. Sol emails you the answer, in English and Spanish.
+- **Live — approved by Sol**: make its token under **API tokens** and give it to whoever builds the website.
+- **Not approved**: Sol said no and the box shows Sol's reason. Fix what it says, then press **Ask Sol again**. Sol can also withdraw an approval later (for example, a website showing something it should not): the website stops working at once and the box shows the reason.
+
+While a website waits, whoever builds it can test everything with a sandbox token from the developer page — a demo store with made-up pieces, where nothing is real.
 
 ## Choose the website's style
 The website's look is chosen in Sol: a style and one of its colors. The website switches within about a minute of saving (when updates are set up; otherwise at its next check).
@@ -49,8 +62,8 @@ Each website shows either every piece of the public catalog or only the pieces t
 With **Only pieces with photos**, a piece shows up on the website when its first photo is added and leaves when its last photo is removed — nothing else to do. A new website starts with **All public pieces**. Every change is recorded with who made it and when. The Google product feed already lists only pieces with photos; the store's catalog pages on Sol point to the website only for pieces that website shows.
 
 ## What a website costs
-The store's FIRST website is included with its Sol plan. Each website after it adds the website price to the Sol bill; the page says how much under its title ("Your first website is included. Each website after it adds …"). If no website price is set, every website is included. Some styles are premium: their card shows their price, like +$15/month (or per year on a yearly plan). A style with no price is free.
-- Adding a second (or later) website, or moving a website onto a premium style, shows what it adds and asks before saving. Adding the first website on a free style adds nothing. Nothing is charged that day: it starts with the next Sol bill (after the trial, during a trial).
+A website is billed from the day Sol approves it, never while it waits or after Sol declines it. The store's FIRST website is included with its Sol plan. Each website after it adds the website price to the Sol bill; the page says how much under its title ("Your first website is included. Each website after it adds …"). If no website price is set, every website is included. Some styles are premium: their card shows their price, like +$15/month (or per year on a yearly plan). A style with no price is free.
+- Adding a second (or later) website, or a website on a premium style, shows what it will add once Sol approves it and asks before saving. Adding the first website on a free style adds nothing. Nothing is charged before Sol approves it; then it starts with the next Sol bill (after the trial, during a trial). Moving an approved website onto a premium style starts with the next bill.
 - Moving off a premium style, or deleting a website, takes its price off from the next bill. Deleting down to one website takes the website price off entirely: the one left is included. The current bill is not refunded.
 - When the store's Sol subscription is not active (not started, past due or ended), the page says so with **Open Billing**, and a second website or a premium style cannot be added (the first website on a free style still can). Deleting a website or leaving a premium style always works.
 - A premium style the builder stops offering keeps its price while a website is on it. Moving the website to another style takes it off from the next bill.
@@ -59,6 +72,7 @@ The store's FIRST website is included with its Sol plan. Each website after it a
 - If the store's Sol subscription ends (after the reminders about a failed payment), its websites are turned off; the card says so. While a website is turned off, the store's order messages link to Sol's own order page, and updates to the website wait; they are sent once it is back on. They come back on when the subscription starts again. Complimentary websites are never turned off; if Sol ends a store's complimentary websites while the store has no Sol subscription, they are turned off until it subscribes.
 
 ## Give the website its token
+Only a website Sol approved gets a token; until then the card says "Tokens can be made once Sol approves this website."
 1. On the website's card, under **API tokens**, press **Make a token**.
 2. Press **Copy** and send the token to whoever runs the website. It is shown only ONCE: Sol keeps only a fingerprint of it and can never show it again.
 3. Press **Done**.
@@ -107,6 +121,14 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 - The website works only while the store's public catalog is on; it takes orders only while **Online checkout** is on.
 
 ## Common questions
+**I added the website. Why can't I make a token?** Sol has not approved it yet. Press **Ask Sol to go live** in its **Going live** box; Sol emails you the answer. Its builder can test meanwhile with a sandbox token from the developer page.
+
+**How long does Sol take to approve a website?** Sol reviews it after you press **Ask Sol to go live** and emails you either way. Asking again while it waits sends nothing more.
+
+**Sol did not approve our website. What now?** The **Going live** box shows Sol's reason. Fix it (often the web addresses or the order page), then press **Ask Sol again**.
+
+**Are we billed while the website waits for Sol?** No. A website is billed only from the day Sol approves it.
+
 **Our website is built by our own web developer. What do I send them?** Two things: the link **Developer documentation** on this page (`/developers`, it opens without signing in, in English or Spanish) and a token from **Make a token**. The page explains how the website reads the catalog, checks out through Sol and gets updates, so the developer can connect it without calling Sol.
 **Do I have to put the pieces on the website?** No. Every piece on the public catalog shows there by itself, with its price, photos and online description — or only the pieces with photos, if the website is set to **Only pieces with photos** under **Pieces on this website**. Photos make a big difference.
 
@@ -132,7 +154,7 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 
 **Can each website have its own style?** Yes. The style is saved on each website's card.
 
-**Why did the website stop working?** Check that its token was not revoked, that the website was not deleted, that the store's public catalog and online checkout are on, and that the card does not say the website is turned off because the Sol subscription ended (then **Open Billing**).
+**Why did the website stop working?** Check that its **Going live** box still says **Live — approved by Sol** (Sol may have withdrawn the approval; the box shows why), that its token was not revoked, that the website was not deleted, that the store's public catalog and online checkout are on, and that the card does not say the website is turned off because the Sol subscription ended (then **Open Billing**).
 
 **Is my first website free?** Yes: the first website is included with the Sol plan. A premium style still adds its own price. Each website after the first adds the website price.
 

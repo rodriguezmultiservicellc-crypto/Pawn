@@ -24,6 +24,7 @@ import {
   VideoCamera,
   Heartbeat,
   ChatCircleDots,
+  SealCheck,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 
@@ -49,6 +50,8 @@ export function AdminSidebar() {
         { href: '/admin/billing', label: n.billing, icon: CreditCard },
         // Websites add-on: prices, the style catalog, comp (patches/0257).
         { href: '/admin/billing/websites', label: n.websites, icon: Browser },
+        // Sol approves every website before it goes live (patches/0265).
+        { href: '/admin/website-approvals', label: n.websiteApprovals, icon: SealCheck },
       ],
     },
     {

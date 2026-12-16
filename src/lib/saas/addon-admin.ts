@@ -9,6 +9,7 @@ import {
   ADDON_WEBSITE,
   addonEligibility,
   addonTotalCents,
+  billableSites,
   styleCode,
   wantedAddonItems,
   type AddonInterval,
@@ -17,7 +18,8 @@ import {
 
 export type AdminPriceRow = AddonPriceRow & { stripe_product_id: string | null; updated_at: string | null }
 export type AdminStyleRow = { slug: string; name_en: string; premium_hint: boolean; removed_at: string | null; sort: number }
-export type AdminSiteRow = { tenant_id: string; style: string; billing_suspended_at: string | null }
+/** `approval` (patches/0265): only 'approved' sites are billed or counted as live here. */
+export type AdminSiteRow = { tenant_id: string; style: string; billing_suspended_at: string | null; approval: string }
 export type AdminTenantRow = {
   id: string
   name: string
@@ -63,7 +65,10 @@ export type ShopBilling =
 export type AdminShop = {
   tenantId: string
   name: string
+  /** Approved websites (the billed ones). */
   sites: number
+  /** Websites waiting for Sol's approval or declined: not billed. */
+  notApproved: number
   suspended: number
   styles: Array<{ slug: string; count: number }>
   comp: boolean
@@ -112,6 +117,8 @@ export function buildWebsitesAdmin(input: {
   subs: readonly AdminSubRow[]
   items: readonly AdminItemRow[]
 }): WebsitesAdminView {
+  // Billing starts at approval (patches/0265): every count below is of APPROVED sites.
+  const approved = billableSites(input.sites)
   const website = adminPrice(ADDON_WEBSITE, priceOf(input.prices, ADDON_WEBSITE), input.items)
 
   const styles: AdminStyle[] = [...input.styles]
@@ -125,19 +132,21 @@ export function buildWebsitesAdmin(input: {
         premiumHint: s.premium_hint,
         removed: !!s.removed_at,
         offered: !s.removed_at && !(s.premium_hint && p.cents === null),
-        sites: input.sites.filter((x) => x.style === s.slug).length,
+        sites: approved.filter((x) => x.style === s.slug).length,
       }
     })
 
+  const notApprovedBy = new Map<string, number>()
+  for (const s of input.sites) if (s.approval !== 'approved') notApprovedBy.set(s.tenant_id, (notApprovedBy.get(s.tenant_id) ?? 0) + 1)
   const sitesBy = new Map<string, AdminSiteRow[]>()
-  for (const s of input.sites) sitesBy.set(s.tenant_id, [...(sitesBy.get(s.tenant_id) ?? []), s])
+  for (const s of approved) sitesBy.set(s.tenant_id, [...(sitesBy.get(s.tenant_id) ?? []), s])
   const subBy = new Map(input.subs.map((s) => [s.tenant_id, s]))
   const pricedIds = new Set(
     input.prices.flatMap((p) => [p.stripe_price_monthly_id, p.stripe_price_yearly_id]).filter((x): x is string => !!x),
   )
 
   const shops: AdminShop[] = input.tenants
-    .filter((t) => (sitesBy.get(t.id)?.length ?? 0) > 0 || t.website_billing_comp)
+    .filter((t) => (sitesBy.get(t.id)?.length ?? 0) > 0 || (notApprovedBy.get(t.id) ?? 0) > 0 || t.website_billing_comp)
     .map((t) => {
       const sites = sitesBy.get(t.id) ?? []
       const sub = subBy.get(t.id)
@@ -169,6 +178,7 @@ export function buildWebsitesAdmin(input: {
         tenantId: t.id,
         name: t.dba?.trim() || t.name,
         sites: sites.length,
+        notApproved: notApprovedBy.get(t.id) ?? 0,
         suspended: sites.filter((s) => s.billing_suspended_at).length,
         styles: [...counts].map(([slug, count]) => ({ slug, count })).sort((a, b) => a.slug.localeCompare(b.slug)),
         comp: t.website_billing_comp,

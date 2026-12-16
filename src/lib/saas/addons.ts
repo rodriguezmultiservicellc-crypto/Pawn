@@ -36,8 +36,20 @@ export type AddonPriceRow = {
   stripe_price_yearly_id: string | null
 }
 
-/** A live (not deleted) site, as billing sees it. */
+/** A live (not deleted) site Sol APPROVED (patches/0265), as billing sees it. */
 export type BillableSite = { style: string }
+
+/**
+ * The sites billing counts: live and APPROVED by Sol (patches/0265; Eddy,
+ * 2026-12-16: a site's billing starts at approval). A site waiting for Sol, or
+ * declined / withdrawn, is never billed. Every reader that bills or predicts a
+ * bill goes through this — never count the raw rows.
+ */
+export function billableSites<T extends { style: string; approval: string; deleted_at?: string | null }>(
+  rows: readonly T[],
+): T[] {
+  return rows.filter((r) => r.approval === 'approved' && !r.deleted_at)
+}
 
 export type WantedItem = {
   code: string

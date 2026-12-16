@@ -154,7 +154,7 @@ function setup(opts: { status?: string; cycle?: 'monthly' | 'yearly'; comp?: boo
     { code: 'website', amount_monthly: 20, stripe_price_monthly_id: 'price_web_m', stripe_price_yearly_id: 'price_web_y' },
     { code: 'style:vitrina', amount_monthly: 15, stripe_price_monthly_id: 'price_vit_m', stripe_price_yearly_id: 'price_vit_y' },
   ]
-  db.storefront_sites = (opts.sites ?? []).map((style, i) => ({ id: `site${i}`, tenant_id: T, style, deleted_at: null }))
+  db.storefront_sites = (opts.sites ?? []).map((style, i) => ({ id: `site${i}`, tenant_id: T, style, approval: 'approved', deleted_at: null }))
   db.subscription_plans = [{ stripe_product_id: 'prod_basic' }]
   db.tenant_addon_items = []
   const yearly = opts.cycle === 'yearly'
@@ -195,7 +195,7 @@ beforeEach(() => {
 const addSite = (style: string, ok = true) =>
   vi.fn(async () => {
     if (!ok) return { ok: false as const, error: 'generic' as const }
-    db.storefront_sites.push({ id: `new-${style}`, tenant_id: T, style, deleted_at: null })
+    db.storefront_sites.push({ id: `new-${style}`, tenant_id: T, style, approval: 'approved', deleted_at: null })
     return { ok: true as const, id: `new-${style}` }
   })
 
@@ -205,7 +205,7 @@ describe('changeSitesWithBilling — adding', () => {
     const order: string[] = []
     const write = vi.fn(async () => {
       order.push(`write(stripe has ${addonItems().join(',')})`)
-      db.storefront_sites.push({ id: 'n', tenant_id: T, style: 'vitrina', deleted_at: null })
+      db.storefront_sites.push({ id: 'n', tenant_id: T, style: 'vitrina', approval: 'approved', deleted_at: null })
       return { ok: true as const, id: 'n' }
     })
     const r = await changeSitesWithBilling({ tenantId: T, actorId: 'u1', reason: 'site_add', next: (s) => [...s, { style: 'vitrina' }], write })
@@ -406,6 +406,18 @@ describe('syncShopAddons', () => {
     expect(updates).toHaveLength(1)
   })
 
+  it('bills only APPROVED sites: a website waiting for Sol or declined adds nothing (patches/0265)', async () => {
+    setup({ sites: ['luxe', 'vitrina'] })
+    db.storefront_sites[1].approval = 'pending'
+    db.storefront_sites.push({ id: 'd', tenant_id: T, style: 'vitrina', approval: 'declined', deleted_at: null })
+    await syncShopAddons(T, { reason: 'test' })
+    // One approved free-style site: the first website is included, no premium style.
+    expect(addonItems()).toEqual([])
+    db.storefront_sites[1].approval = 'approved'
+    await syncShopAddons(T, { reason: 'test' })
+    expect(addonItems()).toEqual(['price_vit_m×1', 'price_web_m×1'])
+  })
+
   it('a past_due shop is only lowered, never raised', async () => {
     setup({ status: 'past_due', sites: ['luxe', 'luxe'] })
     stripeSub.items.data.push({ id: 'si_w', quantity: 1, metadata: {}, price: priceObj('price_web_m') })
@@ -425,7 +437,7 @@ describe('syncShopAddons', () => {
     await syncShopAddons(T, { reason: 't' })
     db.storefront_sites = []
     await syncShopAddons(T, { reason: 't' })
-    db.storefront_sites = ['s1', 's2'].map((id) => ({ id, tenant_id: T, style: 'luxe', deleted_at: null }))
+    db.storefront_sites = ['s1', 's2'].map((id) => ({ id, tenant_id: T, style: 'luxe', approval: 'approved', deleted_at: null }))
     await syncShopAddons(T, { reason: 't' })
     expect(new Set(updates.map((u) => u.key)).size).toBe(3)
     expect(addonItems()).toEqual(['price_web_m×1'])

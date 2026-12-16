@@ -65,6 +65,7 @@ const testSite = (over: Row = {}): Row => ({
   name: 'Eddy test site',
   deleted_at: null,
   billing_suspended_at: null,
+  approval: 'approved',
   created_at: '2026-12-10T00:00:00Z',
   hosts: ['eddys-jewelers.com'],
   order_page_template: 'https://eddys-jewelers.com/order/{token}',

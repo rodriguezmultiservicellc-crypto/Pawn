@@ -301,3 +301,16 @@ describe('nextSites', () => {
     expect(nextSites.removed(s('luxe'), 'deals')).toEqual(s('luxe'))
   })
 })
+
+describe('billableSites (patches/0265)', () => {
+  it('keeps only live APPROVED sites: billing starts at approval', async () => {
+    const { billableSites } = await import('./addons')
+    const rows = [
+      { style: 'luxe', approval: 'approved', deleted_at: null },
+      { style: 'luxe', approval: 'pending', deleted_at: null },
+      { style: 'gala', approval: 'declined', deleted_at: null },
+      { style: 'gala', approval: 'approved', deleted_at: '2026-12-16T00:00:00Z' },
+    ]
+    expect(billableSites(rows)).toEqual([rows[0]])
+  })
+})

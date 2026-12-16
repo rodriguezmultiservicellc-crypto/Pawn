@@ -315,7 +315,7 @@ export function buildDeveloperDoc(lang: Language): DeveloperDoc {
     const def = DOC_ENDPOINTS.find((x) => x.id === id)!
     return { id, method: def.method, path: def.path, summary, blocks, errors }
   }
-  const authErrors: StorefrontErrorCode[] = ['unauthorized', 'site_suspended', 'rate_limited', 'generic']
+  const authErrors: StorefrontErrorCode[] = ['unauthorized', 'site_suspended', 'site_not_approved', 'rate_limited', 'generic']
   const units = d.units
 
   const signing = signingSamples()

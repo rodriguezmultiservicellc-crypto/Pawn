@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-website-approval',
+    date: '2026-12-19',
+    en: {
+      title: 'Sol approves your website before it goes live',
+      body: 'A website you add in Settings > Online store > Manage websites now starts as "Not live yet". When it is ready, press "Ask Sol to go live" in its Going live box. Sol reviews it and emails you the answer; once approved, you make its token there and give it to your web developer. A website is billed only from the day Sol approves it. Websites that were already working stay approved.',
+    },
+    es: {
+      title: 'Sol aprueba su sitio web antes de que salga en vivo',
+      body: 'Un sitio web que agregue en Ajustes > Tienda en línea > Administrar sitios web ahora empieza como "Todavía no está en vivo". Cuando esté listo, pulse "Pedir a Sol que lo publique" en su recuadro Salir en vivo. Sol lo revisa y le manda la respuesta por correo; una vez aprobado, usted crea su token ahí y se lo da a su desarrollador web. Un sitio web se cobra solo desde el día en que Sol lo aprueba. Los sitios que ya funcionaban siguen aprobados.',
+    },
+  },
+  {
     id: '2026-12-19-pickup-qr-order-photos',
     date: '2026-12-19',
     en: {

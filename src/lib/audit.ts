@@ -292,6 +292,8 @@ export type AuditAction =
   | 'storefront_site_pieces'
   | 'storefront_site_delete'
   | 'storefront_token_create'
+  | 'storefront_site_approval_request'
+  | 'storefront_site_approval_decide'
   | 'storefront_token_revoke'
   | 'storefront_webhook_save'
   | 'storefront_webhook_secret'

@@ -14,6 +14,12 @@
  * — the one path to the add-on items on the shop's Sol subscription. A change
  * that bills more is refused (`billing_required`, `addon_not_ready`,
  * `billing_unavailable`) and writes nothing; a removal is never refused.
+ *
+ * Sol's approval (patches/0265): a website starts WAITING for Sol. Only an
+ * APPROVED site is billed (billing starts at approval — the superadmin's
+ * Approve goes through changeSitesWithBilling) and only an approved site gets
+ * a token. Adding, restyling or deleting a site that is not approved bills
+ * nothing. "Ask Sol to go live" is requestApprovalAction.
  */
 
 import { revalidatePath } from 'next/cache'
@@ -40,6 +46,7 @@ import { changeSitesWithBilling, type BillingRefusal } from '@/lib/saas/addons-s
 import { nextSites } from '@/lib/saas/addons'
 import { makeStorefrontToken } from '@/lib/storefront/tokens'
 import { STOREFRONT_LIMITS } from '@/lib/storefront/validation'
+import { notifySolOfApprovalRequest } from '@/lib/storefront/approval-server'
 
 const PATH = '/settings/store/websites'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -58,6 +65,8 @@ export type WebsiteError =
   | 'bad_style'
   | 'style_unavailable'
   | 'bad_pieces'
+  /** Sol has not approved this website (patches/0265): no token. */
+  | 'not_approved'
   // Websites add-on billing (changeSitesWithBilling): nothing was written.
   | BillingRefusal
 type Fail = { ok: false; error: WebsiteError }
@@ -160,7 +169,9 @@ export async function saveSiteAction(
     tenantId: who.tenantId,
     actorId: who.userId,
     reason: 'site_add',
-    next: (sites) => nextSites.added(sites, styleCols.style),
+    // A new website WAITS for Sol's approval (patches/0265): it is billed from
+    // approval, so adding it changes nothing on the bill.
+    next: (sites) => [...sites],
     write: async (): Promise<{ ok: true; id: string } | Fail> => {
       const { data, error } = await admin
         .from('storefront_sites')
@@ -207,7 +218,7 @@ export async function saveSiteStyleAction(
   const admin = createAdminClient()
   const { data: site, error: rErr } = await admin
     .from('storefront_sites')
-    .select('id, style, style_variation')
+    .select('id, style, style_variation, approval')
     .eq('id', siteId)
     .eq('tenant_id', who.tenantId)
     .is('deleted_at', null)
@@ -227,7 +238,8 @@ export async function saveSiteStyleAction(
     tenantId: who.tenantId,
     actorId: who.userId,
     reason: 'site_style',
-    next: (sites) => nextSites.restyled(sites, site.style, picked.style),
+    // Only an approved site is billed (patches/0265).
+    next: (sites) => (site.approval === 'approved' ? nextSites.restyled(sites, site.style, picked.style) : [...sites]),
     write: async (): Promise<{ ok: true } | Fail> => {
       const { data, error } = await admin
         .from('storefront_sites')
@@ -327,7 +339,7 @@ export async function deleteSiteAction(siteId: string): Promise<{ ok: true } | F
   const admin = createAdminClient()
   const { data: site, error: rErr } = await admin
     .from('storefront_sites')
-    .select('style')
+    .select('style, approval')
     .eq('id', siteId)
     .eq('tenant_id', who.tenantId)
     .is('deleted_at', null)
@@ -344,7 +356,7 @@ export async function deleteSiteAction(siteId: string): Promise<{ ok: true } | F
     actorId: who.userId,
     reason: 'site_delete',
     onlyRemoves: true,
-    next: (sites) => nextSites.removed(sites, site.style),
+    next: (sites) => (site.approval === 'approved' ? nextSites.removed(sites, site.style) : [...sites]),
     write: async (): Promise<{ ok: true; name: string } | Fail> => {
       const { data, error } = await admin
         .from('storefront_sites')
@@ -387,6 +399,46 @@ export async function deleteSiteAction(siteId: string): Promise<{ ok: true } | F
   return { ok: true }
 }
 
+/**
+ * "Ask Sol to go live" (patches/0265): the website waits for the superadmin's
+ * review on Admin > Website approvals. Sol's contact email is told once per
+ * request (asking again while waiting changes nothing and sends nothing).
+ * Owner / chain_admin only, like everything on this page.
+ */
+export async function requestApprovalAction(
+  siteId: string,
+): Promise<{ ok: true; state: 'requested' | 'already_requested' | 'approved' } | Fail> {
+  const who = await ownerWithRetail()
+  if (!who) return { ok: false, error: 'not_allowed' }
+  if (!isSiteId(siteId)) return { ok: false, error: 'not_found' }
+  const { data, error } = await createAdminClient().rpc('storefront_site_request_approval', {
+    p_tenant_id: who.tenantId,
+    p_site_id: siteId,
+    p_actor: who.userId,
+  })
+  if (error) {
+    if (error.message.includes('storefront_site_not_found')) return { ok: false, error: 'not_found' }
+    console.error('[settings.websites] request approval', error.message)
+    return { ok: false, error: 'generic' }
+  }
+  const state = data === 'requested' || data === 'already_requested' || data === 'approved' ? data : null
+  if (!state) return { ok: false, error: 'generic' }
+  if (state === 'requested') {
+    await logAudit({
+      tenantId: who.tenantId,
+      userId: who.userId,
+      action: 'storefront_site_approval_request',
+      tableName: 'storefront_sites',
+      recordId: siteId,
+      changes: { approval: 'pending' },
+    })
+    // Never fails the request: the site is waiting on Sol's screen whatever the email did.
+    await notifySolOfApprovalRequest({ tenantId: who.tenantId, siteId, askedBy: who.userId })
+  }
+  revalidatePath(PATH)
+  return { ok: true, state }
+}
+
 /** A new token, returned ONCE; the database keeps only its hash and last 4 characters. */
 export async function createTokenAction(
   siteId: string,
@@ -397,7 +449,7 @@ export async function createTokenAction(
   const admin = createAdminClient()
   const { data: site, error: sErr } = await admin
     .from('storefront_sites')
-    .select('id')
+    .select('id, approval')
     .eq('id', siteId)
     .eq('tenant_id', who.tenantId)
     .is('deleted_at', null)
@@ -407,6 +459,9 @@ export async function createTokenAction(
     return { ok: false, error: 'generic' }
   }
   if (!site) return { ok: false, error: 'not_found' }
+  // A live token only once Sol approved the website (patches/0265; the
+  // database refuses it too).
+  if (site.approval !== 'approved') return { ok: false, error: 'not_approved' }
   const { count, error: cErr } = await admin
     .from('storefront_tokens')
     .select('id', { count: 'exact', head: true })
@@ -432,6 +487,7 @@ export async function createTokenAction(
     .select('id')
     .single()
   if (error || !data) {
+    if (error?.message?.includes('storefront_token_site_not_approved')) return { ok: false, error: 'not_approved' }
     console.error('[settings.websites] token', error?.message)
     return { ok: false, error: 'generic' }
   }

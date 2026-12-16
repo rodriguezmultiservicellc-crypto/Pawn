@@ -4,7 +4,7 @@ vi.mock('server-only', () => ({}))
 
 const rpc = vi.fn()
 /** The site row read after the token check (billing_suspended_at, patches/0257). */
-let siteRow: { data: unknown; error: unknown } = { data: { billing_suspended_at: null }, error: null }
+let siteRow: { data: unknown; error: unknown } = { data: { billing_suspended_at: null, approval: 'approved' }, error: null }
 const siteQuery = { select: () => siteQuery, eq: () => siteQuery, maybeSingle: async () => siteRow }
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc, from: () => siteQuery }) }))
 
@@ -28,7 +28,7 @@ const ok = storefrontRoute<{ sku: string }>('read', async (_req, ctx, p) =>
 
 beforeEach(() => {
   rpc.mockReset()
-  siteRow = { data: { billing_suspended_at: null }, error: null }
+  siteRow = { data: { billing_suspended_at: null, approval: 'approved' }, error: null }
 })
 
 describe('storefrontRoute', () => {
@@ -79,13 +79,28 @@ describe('storefrontRoute', () => {
       data: [{ o_token_id: 't', o_site_id: 's', o_tenant_id: 'x', o_allowed: true, o_retry_after: 0 }],
       error: null,
     })
-    siteRow = { data: { billing_suspended_at: '2026-12-15T00:00:00Z' }, error: null }
+    siteRow = { data: { billing_suspended_at: '2026-12-15T00:00:00Z', approval: 'approved' }, error: null }
     const handler = vi.fn()
     const r = await storefrontRoute('read', handler)(req({ authorization: `Bearer ${TOKEN}` }), params)
     expect(r.status).toBe(403)
     expect((await r.json()).error).toBe('site_suspended')
     expect(handler).not.toHaveBeenCalled()
   })
+
+  for (const approval of ['pending', 'declined'] as const) {
+    it(`a ${approval} site (not approved by Sol, patches/0265) answers 403 site_not_approved and never runs the handler`, async () => {
+      rpc.mockResolvedValue({
+        data: [{ o_token_id: 't', o_site_id: 's', o_tenant_id: 'x', o_allowed: true, o_retry_after: 0 }],
+        error: null,
+      })
+      siteRow = { data: { billing_suspended_at: null, approval }, error: null }
+      const handler = vi.fn()
+      const r = await storefrontRoute('read', handler)(req({ authorization: `Bearer ${TOKEN}` }), params)
+      expect(r.status).toBe(403)
+      expect((await r.json()).error).toBe('site_not_approved')
+      expect(handler).not.toHaveBeenCalled()
+    })
+  }
 
   it('a failed read of the site is a 500, never a pass', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})

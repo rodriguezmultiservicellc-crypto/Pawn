@@ -2616,6 +2616,32 @@ Never kill node processes by image name — always by PID.
       without its query string, never the secret).
     - No assistant lookup (the tables have no policy); the guide is
       `docs/user-guides/websites.md`.
+    - **Sol approves every website before it goes live** (patches/0265;
+      Eddy, 2026-12-16: "the store owner doesn't really understand what that
+      means"). `storefront_sites.approval` pending | approved | declined (+
+      `approval_requested_*`, `approval_decided_*`, `approval_decline_reason`),
+      written ONLY by `storefront_site_request_approval()` (the owner's "Ask
+      Sol to go live", `requestApprovalAction`, emails Sol's contact through
+      `sendOperatorEmail`) and `storefront_site_decide()` (actor must be a
+      superadmin; guard trigger, flag `app.storefront_approval`). A new site
+      starts pending; sites that existed on 2026-12-16 are grandfathered
+      approved (`approval_decided_by` NULL). A token is made ONLY for an
+      approved site (`storefront_tokens_guard` + `createTokenAction`); the
+      owner makes it on their Websites page after approval. A site not
+      approved answers 403 `site_not_approved` (`authenticateStorefront`),
+      gets no pings (`webhookTarget` = gone) and never gets order / product
+      links (`links-server.ts`).
+    - **Admin > Website approvals** (`/admin/website-approvals`,
+      superadmin, AdminSidebar): waiting first, then not asked yet, approved
+      and declined. Approve / Decline (reason 3–500) / Withdraw approval (=
+      declined, reason) — ONLY through `decideSiteApproval`
+      (`src/lib/storefront/approval-server.ts`): approving goes through
+      `changeSitesWithBilling` (Stripe first — refused = nothing written),
+      withdrawing takes the site off the bill (never refused), and the
+      decision is a shop audit row + a platform audit row
+      (`storefront_site_approval_decide`) + the owner's email (EN + ES,
+      `sendPlatformEmail`, kind `storefront_site_approval`, patches/0264).
+      The page passes the state it showed (`expect`): a stale page is refused.
     - **The public developer page is `/developers`** (Eddy, 2026-12-16: a
       shop's own web developer connects without us; proxy PUBLIC_PATHS, EN +
       ES `?lang=`, linked from Settings → Websites and the marketing footer).
@@ -2687,6 +2713,13 @@ Never kill node processes by image name — always by PID.
     - A Sol subscription that ENDS (`customer.subscription.deleted`, after
       Stripe's dunning) sets `storefront_sites.billing_suspended_at` → the
       API answers 403 `site_suspended`; active / trialing again lifts it.
+    - **Billing counts only APPROVED sites** (patches/0265: billing starts at
+      approval). `billableSites()` (addons.ts, tested) is the ONE filter —
+      `loadAddonState` and Admin > Websites billing (`buildWebsitesAdmin`,
+      which lists not-approved sites apart) use it; Settings → Websites
+      predicts cost from the approved count. Adding, restyling or deleting a
+      site that is not approved changes nothing on the bill; Sol's Approve
+      bills it, a withdrawal unbills it.
     - Revenue (rule 50): add-on items × price count only for ACTIVE
       subscriptions (`revenueSummary`), trials apart. Prices that cannot be
       read show the add-on line "unavailable" and leave it out — never $0.

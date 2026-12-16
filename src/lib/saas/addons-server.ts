@@ -53,6 +53,7 @@ import {
   ADDON_WEBSITE,
   addonEligibility,
   addonItemsOf,
+  billableSites,
   AddonNotReadyError,
   AddonPriceError,
   decideChange,
@@ -97,7 +98,7 @@ export async function loadAddonState(tenantId: string, admin: Admin = createAdmi
       .eq('tenant_id', tenantId)
       .maybeSingle(),
     admin.from('billing_addon_prices').select('code, amount_monthly, stripe_price_monthly_id, stripe_price_yearly_id'),
-    admin.from('storefront_sites').select('style').eq('tenant_id', tenantId).is('deleted_at', null),
+    admin.from('storefront_sites').select('style, approval').eq('tenant_id', tenantId).is('deleted_at', null),
   ])
   const failed = tenant.error ?? sub.error ?? prices.error ?? sites.error
   if (failed) throw new Error(`addon state: ${failed.message}`)
@@ -112,7 +113,8 @@ export async function loadAddonState(tenantId: string, admin: Admin = createAdmi
     interval: sub.data?.billing_cycle === 'yearly' ? 'year' : 'month',
     eligibility: addonEligibility(subscription, comp),
     prices: prices.data ?? [],
-    sites: (sites.data ?? []).map((s) => ({ style: s.style })),
+    // Only APPROVED sites are billed (patches/0265): billing starts at approval.
+    sites: billableSites(sites.data ?? []).map((s) => ({ style: s.style })),
   }
 }
 

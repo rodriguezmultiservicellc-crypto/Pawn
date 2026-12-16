@@ -408,6 +408,13 @@ function ShopRow({ shop }: { shop: AdminShop }) {
         {shop.suspended > 0 ? (
           <div className="mt-1 text-xs font-semibold text-danger">{w.suspended.replace('{n}', String(shop.suspended))}</div>
         ) : null}
+        {shop.notApproved > 0 ? (
+          <div className="mt-1 text-xs text-muted">
+            <Link href="/admin/website-approvals" className={`text-blue hover:underline ${FOCUS}`}>
+              {w.notApproved.replace('{n}', String(shop.notApproved))}
+            </Link>
+          </div>
+        ) : null}
       </td>
       <td className="px-3 py-3 font-mono">{shop.sites}</td>
       <td className="px-3 py-3 text-xs">

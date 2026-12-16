@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowSquareOut, Bell, Check, Copy, Globe, Images, Key, PaintBrush, Plus, Warning } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowSquareOut, Bell, Check, Copy, Globe, Images, Key, PaintBrush, Plus, RocketLaunch, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { absoluteTimestamp } from '@/lib/format/datetime'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
@@ -31,6 +31,7 @@ import {
 } from '@/lib/storefront/website-billing'
 import {
   createTokenAction,
+  requestApprovalAction,
   deleteSiteAction,
   newWebhookSecretAction,
   removeWebhookAction,
@@ -84,6 +85,8 @@ export default function WebsitesContent({
   // A store with no website opens on the form; one with websites opens it from "Add another website".
   const [adding, setAdding] = useState(sites.length === 0)
   const first = sites.length === 0
+  // Billing counts only the websites Sol approved (patches/0265).
+  const approvedSites = sites.filter((s) => s.approval.state === 'approved').length
 
   return (
     <BillingContext.Provider value={billing}>
@@ -129,7 +132,7 @@ export default function WebsitesContent({
             initial={EMPTY}
             siteId={null}
             styles={styles}
-            liveSites={sites.length}
+            liveSites={approvedSites}
             onDone={() => setAdding(false)}
           />
         ) : (
@@ -179,7 +182,8 @@ function BillingLink() {
 }
 
 /** What a change does to the Sol bill (nothing is charged today: it starts with the next bill). */
-function CostLine({ note }: { note: CostNote }) {
+/** `onApproval`: the website is not approved yet — its bill starts when Sol approves it (patches/0265). */
+function CostLine({ note, onApproval = false }: { note: CostNote; onApproval?: boolean }) {
   const { t } = useI18n()
   const b = t.storeSettings.websites.billing
   const perBill = usePerBill()
@@ -193,7 +197,11 @@ function CostLine({ note }: { note: CostNote }) {
       </p>
     )
   }
-  return <p className="text-xs font-semibold text-foreground">{perBill(note.trial ? b.addsTrial : b.adds, note.cents)}</p>
+  return (
+    <p className="text-xs font-semibold text-foreground">
+      {perBill(onApproval ? b.addsOnApproval : note.trial ? b.addsTrial : b.adds, note.cents)}
+    </p>
+  )
 }
 
 /** An action's refusal; a billing one links to the Billing page. */
@@ -222,7 +230,7 @@ function SiteEditor({
   initial: SiteForm
   siteId: string | null
   styles: StyleOption[]
-  /** Adding only: the store's websites now (the first is included with the plan). */
+  /** Adding only: the store's APPROVED websites now (the first is included with the plan; patches/0265). */
   liveSites?: number
   onDone: () => void
 }) {
@@ -243,7 +251,7 @@ function SiteEditor({
 
   const save = () => {
     setErr(null)
-    if (cost.kind === 'adds' && !window.confirm(perBill(w.billing.confirmAdd, cost.cents))) return
+    if (cost.kind === 'adds' && !window.confirm(perBill(w.billing.confirmAddOnApproval, cost.cents))) return
     start(async () => {
       const r = await saveSiteAction(v, siteId, siteId ? null : style)
       if (!r.ok) {
@@ -288,7 +296,7 @@ function SiteEditor({
           <StylePicker options={styles} value={style} current={null} onChange={setStyle} disabled={pending} />
         </div>
       ) : null}
-      <CostLine note={cost} />
+      <CostLine note={cost} onApproval />
       <ErrorLine error={err} />
       <div className="flex items-center gap-2">
         <button type="button" className={goldBtn} disabled={pending || cost.kind === 'blocked'} onClick={save}>
@@ -448,6 +456,8 @@ function SiteCard({
         </p>
       ) : null}
 
+      <ApprovalSection site={site} />
+
       {clash ? (
         <p className="flex items-start gap-2 text-xs text-warning">
           <Warning size={16} className="mt-0.5 shrink-0" />
@@ -506,7 +516,9 @@ function SiteCard({
           ))}
         </ul>
 
-        {live.length < tokensPerSite ? (
+        {site.approval.state !== 'approved' ? (
+          <p className="text-xs text-muted">{w.approval.tokensLocked}</p>
+        ) : live.length < tokensPerSite ? (
           <button type="button" className={plainBtn} disabled={pending} onClick={makeToken}>
             <Key size={14} /> {w.makeToken}
           </button>
@@ -520,6 +532,68 @@ function SiteCard({
 
       <WebhookSection site={site} />
     </section>
+  )
+}
+
+/**
+ * Sol's approval (patches/0265): where the website stands, and "Ask Sol to go
+ * live". Owner / chain_admin, like the whole page (requestApprovalAction).
+ */
+function ApprovalSection({ site }: { site: SettingsSite }) {
+  const { t } = useI18n()
+  const ap = t.storeSettings.websites.approval
+  const errorText = useErrorText()
+  const router = useRouter()
+  const tz = useShopTimeZone()
+  const [note, setNote] = useState<string | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [pending, start] = useTransition()
+  const a = site.approval
+  const state = a.state === 'approved' ? 'approved' : a.state === 'declined' ? 'declined' : a.requestedAt ? 'waiting' : 'notAsked'
+  const tone =
+    state === 'approved' ? 'border-success text-success' : state === 'declined' ? 'border-danger text-danger' : 'border-warning text-warning'
+
+  const ask = () => {
+    setErr(null)
+    setNote(null)
+    start(async () => {
+      const r = await requestApprovalAction(site.id)
+      if (!r.ok) {
+        setErr(errorText(r.error))
+        return
+      }
+      setNote(ap.asked)
+      router.refresh()
+    })
+  }
+
+  return (
+    <div className="space-y-2 rounded-xl border border-border p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <RocketLaunch size={16} /> {ap.title}
+        </h3>
+        <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${tone}`}>{ap.states[state]}</span>
+      </div>
+      {state === 'notAsked' ? <p className="text-xs text-muted">{ap.notAskedHelp}</p> : null}
+      {state === 'waiting' && a.requestedAt ? (
+        <p className="text-xs text-muted">{ap.waitingHelp.replace('{date}', absoluteTimestamp(a.requestedAt, tz))}</p>
+      ) : null}
+      {state === 'approved' ? <p className="text-xs text-muted">{ap.approvedHelp}</p> : null}
+      {state === 'declined' ? (
+        <>
+          <p className="text-xs text-danger">{ap.declinedHelp.replace('{reason}', a.declineReason ?? '')}</p>
+          <p className="text-xs text-muted">{ap.declinedNext}</p>
+        </>
+      ) : null}
+      {state === 'notAsked' || state === 'declined' ? (
+        <button type="button" className={goldBtn} disabled={pending} onClick={ask}>
+          <RocketLaunch size={16} /> {state === 'declined' ? ap.askAgain : ap.ask}
+        </button>
+      ) : null}
+      {note ? <p className="text-xs text-muted">{note}</p> : null}
+      {err ? <p className="text-sm text-danger">{err}</p> : null}
+    </div>
   )
 }
 
@@ -713,10 +787,13 @@ function StyleSection({ site, styles }: { site: SettingsSite; styles: StyleOptio
     styles.find((o) => o.slug === value.style),
   )
 
+  // A website Sol has not approved is not billed yet (patches/0265): its style's price starts at approval.
+  const onApproval = site.approval.state !== 'approved'
   const save = () => {
     setErr(null)
     setNote(null)
-    if (cost.kind === 'adds' && !window.confirm(perBill(t.storeSettings.websites.billing.confirmAdd, cost.cents))) return
+    const b = t.storeSettings.websites.billing
+    if (cost.kind === 'adds' && !window.confirm(perBill(onApproval ? b.confirmAddOnApproval : b.confirmAdd, cost.cents))) return
     start(async () => {
       const r = await saveSiteStyleAction(site.id, value)
       if (!r.ok) {
@@ -744,7 +821,7 @@ function StyleSection({ site, styles }: { site: SettingsSite; styles: StyleOptio
         }}
         disabled={pending}
       />
-      {dirty ? <CostLine note={cost} /> : null}
+      {dirty ? <CostLine note={cost} onApproval={onApproval} /> : null}
       <div className="flex items-center gap-2">
         <button type="button" className={plainBtn} disabled={pending || !dirty || cost.kind === 'blocked'} onClick={save}>
           {pending ? t.storeSettings.websites.saving : st.save}

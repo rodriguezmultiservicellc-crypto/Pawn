@@ -40,6 +40,35 @@ export type SettingsSite = {
   lastDeliveredAt: string | null
   /** Turned off because the shop's Sol subscription ended (patches/0257). */
   billingSuspendedAt: string | null
+  /** Sol's approval to go live (patches/0265). */
+  approval: SiteApproval
+}
+
+/**
+ * Sol's approval of a website (patches/0265): `pending` (asked = requestedAt
+ * set; not asked yet = null), `approved`, or `declined` (with Sol's reason —
+ * also a withdrawn approval).
+ */
+export type SiteApproval = {
+  state: 'pending' | 'approved' | 'declined'
+  requestedAt: string | null
+  decidedAt: string | null
+  declineReason: string | null
+}
+
+export function siteApprovalOf(row: {
+  approval: string
+  approval_requested_at: string | null
+  approval_decided_at: string | null
+  approval_decline_reason: string | null
+}): SiteApproval {
+  const state = row.approval === 'approved' || row.approval === 'declined' ? row.approval : 'pending'
+  return {
+    state,
+    requestedAt: row.approval_requested_at,
+    decidedAt: row.approval_decided_at,
+    declineReason: state === 'declined' ? row.approval_decline_reason : null,
+  }
 }
 
 type Admin = ReturnType<typeof createAdminClient>
@@ -81,7 +110,7 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
   const admin = createAdminClient()
   const { data: sites, error } = await admin
     .from('storefront_sites')
-    .select('id, name, hosts, order_page_template, product_page_template, created_at, webhook_url, webhook_secret_set_at, webhook_set_by, style, style_variation, pieces, billing_suspended_at')
+    .select('id, name, hosts, order_page_template, product_page_template, created_at, webhook_url, webhook_secret_set_at, webhook_set_by, style, style_variation, pieces, billing_suspended_at, approval, approval_requested_at, approval_decided_at, approval_decline_reason')
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
     .order('created_at', { ascending: true })
@@ -129,6 +158,7 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
     webhookSetBy: s.webhook_set_by === 'site' || s.webhook_set_by === 'owner' ? s.webhook_set_by : null,
     webhookSecretSetAt: s.webhook_secret_set_at,
     billingSuspendedAt: s.billing_suspended_at,
+    approval: siteApprovalOf(s),
     ...stats[i],
   }))
 }

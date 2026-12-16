@@ -23,6 +23,8 @@ export async function siteOrderTemplate(tenantId: string, siteId: string): Promi
     .eq('id', siteId)
     .is('deleted_at', null)
     .is('billing_suspended_at', null)
+    // Only a website Sol approved is live (patches/0265).
+    .eq('approval', 'approved')
     .maybeSingle()
   if (error) {
     console.error('[storefront.links] order template', error.message)
@@ -49,6 +51,8 @@ export async function siteLinks(
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
     .is('billing_suspended_at', null)
+    // Only a website Sol approved is live (patches/0265).
+    .eq('approval', 'approved')
     .not('product_page_template', 'is', null)
     .order('created_at', { ascending: true })
     .limit(1)

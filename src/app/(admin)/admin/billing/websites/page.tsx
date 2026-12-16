@@ -47,7 +47,7 @@ export default async function AdminWebsitesBillingPage() {
       allRows<AdminSiteRow>('websites_sites', (from, to) =>
         admin
           .from('storefront_sites')
-          .select('tenant_id, style, billing_suspended_at')
+          .select('tenant_id, style, billing_suspended_at, approval')
           .is('deleted_at', null)
           .order('id')
           .range(from, to),

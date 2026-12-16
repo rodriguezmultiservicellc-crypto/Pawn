@@ -11560,6 +11560,12 @@ export type Database = {
       }
       storefront_sites: {
         Row: {
+          approval: string
+          approval_decided_at: string | null
+          approval_decided_by: string | null
+          approval_decline_reason: string | null
+          approval_requested_at: string | null
+          approval_requested_by: string | null
           billing_suspended_at: string | null
           created_at: string
           created_by: string
@@ -11581,6 +11587,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          approval?: string
+          approval_decided_at?: string | null
+          approval_decided_by?: string | null
+          approval_decline_reason?: string | null
+          approval_requested_at?: string | null
+          approval_requested_by?: string | null
           billing_suspended_at?: string | null
           created_at?: string
           created_by: string
@@ -11601,6 +11613,12 @@ export type Database = {
           webhook_url?: string | null
         }
         Update: {
+          approval?: string
+          approval_decided_at?: string | null
+          approval_decided_by?: string | null
+          approval_decline_reason?: string | null
+          approval_requested_at?: string | null
+          approval_requested_by?: string | null
           billing_suspended_at?: string | null
           created_at?: string
           created_by?: string
@@ -15990,6 +16008,20 @@ export type Database = {
         Args: { p_id: string; p_ping_key: string }
         Returns: string
       }
+      storefront_site_decide: {
+        Args: {
+          p_actor: string
+          p_decision: string
+          p_expect: string
+          p_reason: string
+          p_site_id: string
+        }
+        Returns: {
+          o_from: string
+          o_tenant_id: string
+          o_to: string
+        }[]
+      }
       storefront_site_has_piece: {
         Args: { p_item_id: string; p_pieces: string }
         Returns: boolean
@@ -16000,6 +16032,10 @@ export type Database = {
           o_all: number
           o_with_photos: number
         }[]
+      }
+      storefront_site_request_approval: {
+        Args: { p_actor: string; p_site_id: string; p_tenant_id: string }
+        Returns: string
       }
       storefront_sold_item: {
         Args: { p_site_id: string; p_sku: string; p_tenant_id: string }
@@ -16386,6 +16422,7 @@ export type Database = {
         | "support_ticket"
         | "repair_quote"
         | "clienteling_message"
+        | "storefront_site_approval"
       message_status: "queued" | "sent" | "delivered" | "failed" | "opted_out"
       metal_purity:
         | "pure_24k"
@@ -16829,6 +16866,7 @@ export const Constants = {
         "support_ticket",
         "repair_quote",
         "clienteling_message",
+        "storefront_site_approval",
       ],
       message_status: ["queued", "sent", "delivered", "failed", "opted_out"],
       metal_purity: [

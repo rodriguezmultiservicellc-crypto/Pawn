@@ -41,6 +41,7 @@ const site = (id: string, over: Row = {}): Row => ({
   tenant_id: 't1',
   deleted_at: null,
   billing_suspended_at: null,
+  approval: 'approved',
   created_at: `2026-12-0${id.slice(-1)}T00:00:00Z`,
   hosts: [`${id}.example.com`],
   order_page_template: `https://${id}.example.com/o/{token}`,
@@ -69,6 +70,12 @@ describe('siteLinks', () => {
   it('skips a suspended site and takes the oldest live one', async () => {
     sites = [site('s1', { billing_suspended_at: '2026-12-10T00:00:00Z' }), site('s2')]
     expect(await siteLinks('t1')).toEqual({ productTemplate: 'https://s2.example.com/p/{sku}', home: 'https://s2.example.com/', pieces: 'all' })
+  })
+
+  it('skips a website Sol has not approved (patches/0265): pending or declined', async () => {
+    sites = [site('s1', { approval: 'pending' }), site('s2', { approval: 'declined' }), site('s3')]
+    expect(await siteLinks('t1')).toEqual({ productTemplate: 'https://s3.example.com/p/{sku}', home: 'https://s3.example.com/', pieces: 'all' })
+    expect(await siteOrderTemplate('t1', 's1')).toBeNull()
   })
 
   it("every site suspended: null (Sol's own catalog)", async () => {

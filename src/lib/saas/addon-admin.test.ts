@@ -28,12 +28,12 @@ describe('buildWebsitesAdmin', () => {
     prices,
     styles,
     sites: [
-      { tenant_id: 'a', style: 'gala', billing_suspended_at: null },
-      { tenant_id: 'a', style: 'luxe', billing_suspended_at: null },
-      { tenant_id: 'b', style: 'gala', billing_suspended_at: null },
-      { tenant_id: 'c', style: 'luxe', billing_suspended_at: '2026-12-10T00:00:00Z' },
-      { tenant_id: 'e', style: 'luxe', billing_suspended_at: null },
-      { tenant_id: 'e', style: 'luxe', billing_suspended_at: null },
+      { tenant_id: 'a', style: 'gala', billing_suspended_at: null, approval: 'approved' },
+      { tenant_id: 'a', style: 'luxe', billing_suspended_at: null, approval: 'approved' },
+      { tenant_id: 'b', style: 'gala', billing_suspended_at: null, approval: 'approved' },
+      { tenant_id: 'c', style: 'luxe', billing_suspended_at: '2026-12-10T00:00:00Z', approval: 'approved' },
+      { tenant_id: 'e', style: 'luxe', billing_suspended_at: null, approval: 'approved' },
+      { tenant_id: 'e', style: 'luxe', billing_suspended_at: null, approval: 'approved' },
     ],
     tenants: [
       tenant('a'),
@@ -82,5 +82,30 @@ describe('buildWebsitesAdmin', () => {
     expect(d).toMatchObject({ billing: 'comp', comp: true, compReason: 'Owner store', sites: 0, perBillCents: 0 })
     // Two websites, billed for one, but Stripe holds nothing (quantity 0): out of step.
     expect(e).toMatchObject({ name: 'Echo Jewelry', billing: 'billed', sites: 2, perBillCents: 2000, outOfStep: true })
+  })
+})
+
+describe('buildWebsitesAdmin — approval (patches/0265)', () => {
+  it('counts and bills only APPROVED sites; waiting / declined ones are listed apart, never billed', () => {
+    const view = buildWebsitesAdmin({
+      prices,
+      styles,
+      sites: [
+        { tenant_id: 'a', style: 'luxe', billing_suspended_at: null, approval: 'approved' },
+        { tenant_id: 'a', style: 'gala', billing_suspended_at: null, approval: 'pending' },
+        { tenant_id: 'a', style: 'luxe', billing_suspended_at: null, approval: 'declined' },
+        { tenant_id: 'f', style: 'gala', billing_suspended_at: null, approval: 'pending' },
+      ],
+      tenants: [tenant('a'), tenant('f')],
+      subs: [
+        { tenant_id: 'a', status: 'active', billing_cycle: 'monthly', stripe_subscription_id: 'sub_a' },
+        { tenant_id: 'f', status: 'active', billing_cycle: 'monthly', stripe_subscription_id: 'sub_f' },
+      ],
+      items: [],
+    })
+    const [a, f] = view.shops
+    expect(a).toMatchObject({ tenantId: 'a', sites: 1, notApproved: 2, perBillCents: 0, outOfStep: false })
+    expect(f).toMatchObject({ tenantId: 'f', sites: 0, notApproved: 1, perBillCents: 0, outOfStep: false })
+    expect(view.styles.find((s) => s.slug === 'gala')).toMatchObject({ sites: 0 })
   })
 })

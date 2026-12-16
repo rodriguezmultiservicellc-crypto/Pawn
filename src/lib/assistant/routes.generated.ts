@@ -30,6 +30,7 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/admin/tickets/[id]",
   "/admin/tutorials",
   "/admin/watch-models",
+  "/admin/website-approvals",
   "/all-stores",
   "/announcements",
   "/appraisals",
