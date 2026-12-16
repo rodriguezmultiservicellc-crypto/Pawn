@@ -13,6 +13,15 @@
  *
  * `chargeAccountId` is the account the money lands in: Checkout links and
  * online orders record it, and the webhooks refuse an event from any other.
+ *
+ *   sandbox   the Storefront API demo shop (tenants.storefront_sandbox,
+ *             patches/0267) and ONLY it: Sol's Stripe TEST key
+ *             (STRIPE_SECRET_KEY_TEST, must be sk_test_ / rk_test_), its
+ *             account read from Stripe. Decided by the SHOP, before anything
+ *             else: the demo shop never reaches a live key, and no other shop
+ *             ever gets the test key. Its webhook is
+ *             /api/stripe/webhook/sandbox (STRIPE_WEBHOOK_SECRET_TEST), which
+ *             settles the demo shop's orders only.
  */
 
 import 'server-only'
@@ -59,6 +68,11 @@ async function ownSettings(tenantId: string) {
  * when they cannot be taken (the action layer shows "pay in store").
  */
 export async function onlineStripe(tenantId: string): Promise<OnlineStripe> {
+  if (await isSandboxTenant(tenantId)) {
+    const apiKey = sandboxStripeKey()
+    if (!apiKey) throw new Error('sandbox_stripe_key_missing')
+    return { apiKey, chargeAccountId: await sandboxStripeAccountId(apiKey) }
+  }
   const s = await ownSettings(tenantId)
   if (s?.stripe_charge_mode === 'own_key') {
     if (!s.stripe_own_account_id || !s.stripe_own_webhook_endpoint_id) throw new Error('tenant_stripe_not_connected')
@@ -156,4 +170,41 @@ async function removeOwnWebhookEndpoint(apiKey: string, endpointId: string): Pro
   } catch (e) {
     console.warn('[stripe.own-webhook] could not remove old endpoint', endpointId, e instanceof Error ? e.message : e)
   }
+}
+
+// ── The Storefront API sandbox (patches/0267) ───────────────────────────
+
+/** Is this the demo shop? A failed read throws (rule 53) — never "not the sandbox" by accident. */
+export async function isSandboxTenant(tenantId: string): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from('tenants')
+    .select('storefront_sandbox')
+    .eq('id', tenantId)
+    .maybeSingle()
+  if (error) throw new Error(`tenant_sandbox_lookup_failed: ${error.message}`)
+  return data?.storefront_sandbox === true
+}
+
+/** Sol's Stripe TEST key, only when it IS a test key (never a live key in test mode). */
+export function sandboxStripeKey(): string | null {
+  const k = (process.env.STRIPE_SECRET_KEY_TEST ?? '').trim()
+  return /^(sk|rk)_test_/.test(k) ? k : null
+}
+
+let sandboxAccount: { key: string; id: Promise<string> } | null = null
+
+/** The test account's id (GET /v1/account with the test key), read once per key. */
+export function sandboxStripeAccountId(apiKey: string): Promise<string> {
+  if (!sandboxAccount || sandboxAccount.key !== apiKey) {
+    const id = stripeFetch<{ id: string }>('/account', { method: 'GET', apiKey }).then((a) => {
+      if (!a?.id) throw new Error('sandbox_stripe_account_unknown')
+      return a.id
+    })
+    // A failed read is tried again next time.
+    id.catch(() => {
+      sandboxAccount = null
+    })
+    sandboxAccount = { key: apiKey, id }
+  }
+  return sandboxAccount.id
 }

@@ -33,6 +33,7 @@ export const STOREFRONT_ERRORS = {
   rate_limited: 429,
   generic: 500,
   stripe_not_connected: 503,
+  sandbox_card_off: 503,
 } as const
 
 export type StorefrontErrorCode = keyof typeof STOREFRONT_ERRORS
@@ -62,6 +63,7 @@ const MESSAGES: Record<StorefrontErrorCode, string> = {
   rate_limited: 'Too many requests. Retry after Retry-After seconds.',
   generic: 'Something went wrong. Retry a read; retry a checkout only with the same Idempotency-Key.',
   stripe_not_connected: 'The shop cannot take a card payment right now.',
+  sandbox_card_off: 'Card checkout is not set up in the sandbox right now (Sol has no Stripe test key configured). Test with payment "zelle", or try again later.',
 }
 
 export function errorBody(code: StorefrontErrorCode, extra?: { field?: string; skus?: string[] }) {

@@ -21,7 +21,8 @@ import { API_ORDER_STATUSES, shapeItem, shapeOrder, shapeQuote, shapeShop, shape
 import { RETRY_SECONDS, SIGNATURE_HEADER, SIGNATURE_TOLERANCE_S, WEBHOOK_URL_MAX, eventEnvelope } from '@/lib/storefront/signing'
 import { SITE_HOSTS_MAX, SKU_PLACEHOLDER, TEMPLATE_MAX, TOKEN_PLACEHOLDER } from '@/lib/storefront/sites'
 import { POST_TIMEOUT_MS } from '@/lib/storefront/safe-post'
-import { TOKEN_PREFIX } from '@/lib/storefront/tokens'
+import { TEST_TOKEN_PREFIX, TOKEN_PREFIX } from '@/lib/storefront/tokens'
+import { SANDBOX_LIMITS, SANDBOX_TEST_CARDS } from '@/lib/storefront/sandbox'
 import { STOREFRONT_BODY_MAX, STOREFRONT_LIMITS } from '@/lib/storefront/validation'
 import { Constants } from '@/types/database'
 
@@ -35,6 +36,8 @@ export type DocBlock =
   | { kind: 'code'; label: string; lang: 'bash' | 'json' | 'js' | 'php' | 'http'; code: string }
   | { kind: 'table'; head: string[]; rows: string[][] }
   | { kind: 'h3'; text: string }
+  /** A link to another page of this site (the sandbox form). */
+  | { kind: 'link'; href: string; text: string }
 
 export type DocEndpoint = {
   id: string
@@ -411,7 +414,7 @@ export function buildDeveloperDoc(lang: Language): DeveloperDoc {
     ], [
       'invalid', 'too_many_items', 'bad_return_url', 'catalog_off', 'checkout_off', 'fulfillment_off', 'zelle_off',
       'item_unavailable', 'too_many_pending', 'idempotency_conflict', 'idempotency_in_progress', 'order_over_limit',
-      'cannot_checkout', 'stripe_not_connected', ...authErrors,
+      'cannot_checkout', 'stripe_not_connected', 'sandbox_card_off', ...authErrors,
     ]),
 
     ep('get-order', e.order.summary, [
@@ -474,6 +477,35 @@ export function buildDeveloperDoc(lang: Language): DeveloperDoc {
         { kind: 'list', items: d.access.steps, ordered: true },
         { kind: 'p', text: fill(d.access.p2, { sites: lim.sitesPerShop, tokens: lim.tokensPerSite }) },
         { kind: 'p', text: d.access.p3 },
+      ],
+    },
+    {
+      id: 'sandbox',
+      title: d.nav.sandbox,
+      blocks: [
+        { kind: 'p', text: d.sandbox.p1 },
+        { kind: 'p', text: fill(d.sandbox.p2, { prefix: TEST_TOKEN_PREFIX }) },
+        { kind: 'h3', text: d.sandbox.getTitle },
+        {
+          kind: 'p',
+          text: fill(d.sandbox.get, {
+            minutes: SANDBOX_LIMITS.linkMinutes,
+            ip: SANDBOX_LIMITS.perIpPerHour,
+            email: SANDBOX_LIMITS.perEmailPerDay,
+          }),
+        },
+        { kind: 'link', href: `/developers/sandbox?lang=${lang}`, text: d.sandbox.getLink },
+        { kind: 'h3', text: d.sandbox.cardsTitle },
+        {
+          kind: 'table',
+          head: [d.sandbox.cardHead, d.sandbox.resultHead],
+          rows: SANDBOX_TEST_CARDS.map((c) => [`\`${c.number}\``, d.sandbox.results[c.result]]),
+        },
+        { kind: 'p', text: d.sandbox.cards },
+        { kind: 'h3', text: d.sandbox.resetTitle },
+        { kind: 'p', text: fill(d.sandbox.reset, { days: SANDBOX_LIMITS.webhookDays }) },
+        { kind: 'h3', text: d.sandbox.liveTitle },
+        { kind: 'list', items: d.sandbox.live, ordered: true },
       ],
     },
     {

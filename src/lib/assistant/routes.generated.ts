@@ -61,6 +61,7 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/customers/new",
   "/dashboard",
   "/developers",
+  "/developers/sandbox",
   "/ffl",
   "/ffl/transfers/in",
   "/ffl/transfers/out",

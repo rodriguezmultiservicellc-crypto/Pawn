@@ -127,6 +127,8 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 
 **Sol did not approve our website. What now?** The **Going live** box shows Sol's reason. Fix it (often the web addresses or the order page), then press **Ask Sol again**.
 
+**Our web developer wants to test before we go live. How?** They get a test token themselves on the developer page (open **Developer documentation**, then the Sandbox part). It works only on a made-up demo store with test card payments, so nothing they do touches your store. When they are ready, press **Ask Sol to go live**.
+
 **Are we billed while the website waits for Sol?** No. A website is billed only from the day Sol approves it.
 
 **Our website is built by our own web developer. What do I send them?** Two things: the link **Developer documentation** on this page (`/developers`, it opens without signing in, in English or Spanish) and a token from **Make a token**. The page explains how the website reads the catalog, checks out through Sol and gets updates, so the developer can connect it without calling Sol.

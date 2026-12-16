@@ -10,6 +10,8 @@ import { SITE_PIECES } from '@/lib/storefront/pieces'
 import { API_ORDER_STATUSES, apiOrderStatus } from '@/lib/storefront/shape'
 import { RETRY_SECONDS, SIGNATURE_HEADER, SIGNATURE_TOLERANCE_S, signatureHeader } from '@/lib/storefront/signing'
 import { STOREFRONT_BODY_MAX, STOREFRONT_LIMITS } from '@/lib/storefront/validation'
+import { SANDBOX_LIMITS, SANDBOX_TEST_CARDS } from '@/lib/storefront/sandbox'
+import { TEST_TOKEN_PREFIX } from '@/lib/storefront/tokens'
 import { DOC_ENDPOINTS, buildDeveloperDoc, type DeveloperDoc } from './doc'
 
 /**
@@ -101,8 +103,22 @@ describe('/developers page', () => {
         expect(text).toContain('4 h')
       })
 
+      it('has the Sandbox section: test cards, prefix, limits, the reset, the form and going live (patches/0265, 0267)', () => {
+        const sandbox = doc.sections.find((sec) => sec.id === 'sandbox')
+        expect(sandbox).toBeDefined()
+        const st = JSON.stringify(sandbox)
+        for (const c of SANDBOX_TEST_CARDS) expect(st, c.number).toContain(c.number)
+        expect(st).toContain(TEST_TOKEN_PREFIX)
+        for (const n of [SANDBOX_LIMITS.linkMinutes, SANDBOX_LIMITS.perIpPerHour, SANDBOX_LIMITS.perEmailPerDay, SANDBOX_LIMITS.webhookDays]) {
+          expect(st).toContain(String(n))
+        }
+        expect(st).toContain('/developers/sandbox')
+        expect(st).toContain('sandbox_card_off')
+        expect(st).toContain('sf_live_')
+      })
+
       it('leaves no placeholder unfilled', () => {
-        expect(text).not.toMatch(/\{(read|write|max|min|def|list|sites|tokens|prefix|pieces|states|header|tolerance|minutes|timeout|retries|last|widths|skus|status|n)\}/)
+        expect(text).not.toMatch(/\{(read|write|max|min|def|list|sites|tokens|prefix|pieces|states|header|tolerance|minutes|timeout|retries|last|widths|skus|status|n|ip|email|days)\}/)
       })
     })
   }

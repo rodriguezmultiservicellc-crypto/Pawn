@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { TOKEN_PREFIX, bearerToken, hashStorefrontToken, makeStorefrontToken } from './tokens'
+import { TEST_TOKEN_PREFIX, TOKEN_PREFIX, bearerToken, hashStorefrontToken, makeStorefrontToken } from './tokens'
 
 describe('makeStorefrontToken', () => {
   it('makes sf_live_ + 43 base64url characters, its SHA-256 and its last 4', () => {
@@ -34,8 +34,21 @@ describe('bearerToken', () => {
     expect(bearerToken('')).toBeNull()
     expect(bearerToken(good)).toBeNull()
     expect(bearerToken(`Basic ${good}`)).toBeNull()
-    expect(bearerToken(`Bearer sf_test_${'a'.repeat(43)}`)).toBeNull()
+    expect(bearerToken(`Bearer sf_prod_${'a'.repeat(43)}`)).toBeNull()
     expect(bearerToken(`Bearer ${good}x`)).toBeNull()
     expect(bearerToken(`Bearer ${good} extra`)).toBeNull()
+  })
+})
+
+describe('sandbox tokens (patches/0267)', () => {
+  it('makeStorefrontToken(\'test\') makes sf_test_ + 43 characters', () => {
+    const t = makeStorefrontToken('test')
+    expect(t.token).toMatch(/^sf_test_[A-Za-z0-9_-]{43}$/)
+    expect(t.token.startsWith(TEST_TOKEN_PREFIX)).toBe(true)
+    expect(t.hash).toBe(hashStorefrontToken(t.token))
+  })
+  it('bearerToken reads a test token too', () => {
+    const good = 'sf_test_' + 'b'.repeat(43)
+    expect(bearerToken(`Bearer ${good}`)).toBe(good)
   })
 })

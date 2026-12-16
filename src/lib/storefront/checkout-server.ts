@@ -26,6 +26,7 @@ import type { Database, Json } from '@/types/database'
 import { dec4 } from './money'
 import { STOREFRONT_ERRORS, errorBody, fromOrderError, type StorefrontErrorCode } from './errors'
 import { loadStoreFlags, requireCatalog } from './reads-server'
+import { isSandboxTenant, sandboxStripeKey } from '@/lib/stripe/online'
 import { shapeQuote, type QuoteJson } from './shape'
 import { checkReturnUrl, fillToken, siteCancelRefusal } from './sites'
 import type { StorefrontCtx } from './route'
@@ -222,6 +223,9 @@ export async function checkoutForStorefront(ctx: StorefrontCtx, body: Storefront
   if (!site) return fail('unauthorized')
   const returnTemplate = checkReturnUrl(body.return_url, site.hosts)
   if (!returnTemplate) return fail('bad_return_url', { field: 'return_url' })
+  // The sandbox takes cards only on Sol's Stripe TEST key (patches/0267): say
+  // so plainly when it is not set, before anything is reserved.
+  if (body.payment === 'card' && !sandboxStripeKey() && (await isSandboxTenant(ctx.tenantId))) return fail('sandbox_card_off')
 
   const admin = createAdminClient()
   const token = randomBytes(32).toString('base64url')

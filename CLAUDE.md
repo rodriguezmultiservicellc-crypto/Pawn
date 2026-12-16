@@ -2642,6 +2642,42 @@ Never kill node processes by image name — always by PID.
       (`storefront_site_approval_decide`) + the owner's email (EN + ES,
       `sendPlatformEmail`, kind `storefront_site_approval`, patches/0264).
       The page passes the state it showed (`expect`): a stale page is refused.
+    - **A website's origin** (patches/0268): `storefront_sites.origin` owner |
+      builder | sandbox, set at insert and frozen. `owner` = connected for an
+      outside developer → waits for Sol (above). `builder` = made by Sol's
+      own website builder → BORN approved, ONLY through
+      `storefront_site_create_builder()` (the coming "Create my website"
+      button: owner check + changeSitesWithBilling first; its live token may
+      be made by the server at once, never shown). `sandbox` follows the
+      shop (trigger).
+    - **The SANDBOX** (patches/0266-0267; Eddy, 2026-12-16). The demo shop
+      "Sol Demo Jewelers" (`tenants.storefront_sandbox`, one at most, flag
+      `app.storefront_sandbox`; id d3e0d3e0-50a1-4de0-9000-00000000de30, slug
+      `sol-demo-jewelers`): retail + public catalog + checkout, no pawn /
+      repair / market data, FL tax lines, 12 made-up DEMO- pieces (patch) with
+      placeholder photos (`scripts/storefront-sandbox-seed.mjs`, idempotent).
+      `storefront_tokens.kind` live | test: a test token (`sf_test_`) ONLY on
+      the demo shop, a live one NEVER on it (`storefront_tokens_guard`).
+      **Test mode follows the SHOP, never the token**: `onlineStripe()` gives
+      the demo shop Sol's `STRIPE_SECRET_KEY_TEST` (only an sk_test_ /
+      rk_test_ key) before anything else, and no other shop ever gets it — the
+      same Checkout path (startCheckout). No test key = card checkout answers
+      503 `sandbox_card_off` (Zelle still works). Its Stripe webhook is
+      `/api/stripe/webhook/sandbox` (`STRIPE_WEBHOOK_SECRET_TEST`, livemode
+      false only, origin ALWAYS the demo shop + the test account) — live and
+      test can never cross. Self-service tokens: `/developers/sandbox` → the
+      form → `storefront_sandbox_request()` (rate limits per IP hash /
+      email / everyone = `SANDBOX_LIMITS`, change both) → emailed one-time
+      link (kind `storefront_sandbox_verify`, logged on the demo shop) → the
+      page's BUTTON (never on load) → `storefront_sandbox_claim()`: the
+      email's earlier test website retired, a new approved test website + ONE
+      test token, shown once. `storefront_sandbox_requests`: RLS on, NO
+      policy (only SHA-256 of the code and the IP). Nightly cron
+      `storefront-sandbox-reset` (`resetSandbox`): unpaid demo orders released
+      (Stripe test session closed first), `storefront_sandbox_reset()` voids
+      the demo sales (0263 cancels their orders) and puts pieces back, demo
+      webhooks older than a week removed. Admin > Website approvals never
+      lists sandbox websites. Everything touches the demo shop ONLY.
     - **The public developer page is `/developers`** (Eddy, 2026-12-16: a
       shop's own web developer connects without us; proxy PUBLIC_PATHS, EN +
       ES `?lang=`, linked from Settings → Websites and the marketing footer).

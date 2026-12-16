@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-website-sandbox',
+    date: '2026-12-19',
+    en: {
+      title: 'A test store for your web developer',
+      body: 'While your website waits for Sol\'s approval, your web developer can build and test everything on a made-up store, "Sol Demo Jewelers", with fake pieces and test card payments that never charge anyone. They get its token themselves from the developer page (the "Developer documentation" link in Settings > Online store > Manage websites). Nothing they do there touches your store.',
+    },
+    es: {
+      title: 'Una tienda de prueba para su desarrollador web',
+      body: 'Mientras su sitio web espera la aprobación de Sol, su desarrollador web puede construir y probar todo en una tienda inventada, "Sol Demo Jewelers", con piezas falsas y pagos con tarjetas de prueba que nunca le cobran a nadie. Él mismo obtiene su token en la página para desarrolladores (el enlace "Documentación para desarrolladores" en Ajustes > Tienda en línea > Administrar sitios web). Nada de lo que haga ahí toca su tienda.',
+    },
+  },
+  {
     id: '2026-12-19-website-approval',
     date: '2026-12-19',
     en: {

@@ -34,6 +34,14 @@ function Block({ b }: { b: DocBlock }): ReactNode {
           <Inline text={b.text} />
         </p>
       )
+    case 'link':
+      return (
+        <p>
+          <Link href={b.href} className="inline-flex items-center rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg">
+            {b.text}
+          </Link>
+        </p>
+      )
     case 'h3':
       return <h3 className="pt-2 text-base font-semibold text-foreground">{b.text}</h3>
     case 'list': {

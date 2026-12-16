@@ -138,7 +138,7 @@ function SiteRow({ row }: { row: ApprovalRow }) {
           <>
             <dt className="text-muted">{a.decided}</dt>
             <dd className="text-foreground">
-              {when(row.decidedAt)} · {row.decidedBy ?? a.grandfathered}
+              {when(row.decidedAt)} · {row.decidedBy ?? (row.origin === 'builder' ? a.builder : a.grandfathered)}
             </dd>
           </>
         ) : null}

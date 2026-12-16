@@ -201,6 +201,8 @@ export type ApprovalRow = {
   decidedBy: string | null
   declineReason: string | null
   createdAt: string
+  /** owner = connected for an outside developer (reviewed); builder = made by Sol's own builder, approved at creation (patches/0268). */
+  origin: 'owner' | 'builder'
   /** The store's Sol subscription lets Sol bill a new website (or the store is comp). */
   billing: 'comp' | 'billable' | 'refused'
 }
@@ -214,9 +216,11 @@ export async function loadApprovalQueue(): Promise<ApprovalRow[]> {
   const { data: sites, error } = await admin
     .from('storefront_sites')
     .select(
-      'id, tenant_id, name, hosts, order_page_template, product_page_template, style, approval, approval_requested_at, approval_requested_by, approval_decided_at, approval_decided_by, approval_decline_reason, created_at',
+      'id, tenant_id, name, hosts, order_page_template, product_page_template, style, approval, approval_requested_at, approval_requested_by, approval_decided_at, approval_decided_by, approval_decline_reason, created_at, origin',
     )
     .is('deleted_at', null)
+    // The demo shop's test websites are never reviewed (patches/0267).
+    .eq('sandbox', false)
     .order('created_at', { ascending: false })
     .limit(1000)
   if (error) throw new Error(`storefront_sites: ${error.message}`)
@@ -265,6 +269,7 @@ export async function loadApprovalQueue(): Promise<ApprovalRow[]> {
         decidedBy: s.approval_decided_by ? (emails.get(s.approval_decided_by) ?? s.approval_decided_by) : null,
         declineReason: s.approval_decline_reason,
         createdAt: s.created_at,
+        origin: s.origin === 'builder' ? 'builder' : 'owner',
         billing,
       }
     })

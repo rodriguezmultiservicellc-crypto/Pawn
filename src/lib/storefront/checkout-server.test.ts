@@ -39,6 +39,10 @@ const requireCatalog = vi.fn()
 const loadStoreFlags = vi.fn()
 vi.mock('./reads-server', () => ({ requireCatalog, loadStoreFlags }))
 
+const isSandboxTenant = vi.fn()
+const sandboxStripeKey = vi.fn()
+vi.mock('@/lib/stripe/online', () => ({ isSandboxTenant, sandboxStripeKey }))
+
 const { cancelForStorefront, checkoutForStorefront, quoteForStorefront } = await import('./checkout-server')
 
 const ctx = { tokenId: 't', siteId: 'site-1', tenantId: 'shop-1', requestId: 'r' }
@@ -68,9 +72,28 @@ beforeEach(() => {
   siteRow.mockResolvedValue({ data: { hosts: ['shop.example.com'] }, error: null })
   idemRow.mockResolvedValue({ data: null, error: null })
   loadOrderByToken.mockResolvedValue({ siteId: 'site-1', paymentChoice: null })
+  isSandboxTenant.mockResolvedValue(false)
+  sandboxStripeKey.mockReturnValue(null)
 })
 
 describe('checkoutForStorefront', () => {
+  it('the sandbox without Sol\'s Stripe test key: card checkout answers 503 sandbox_card_off before claiming; Zelle still works (patches/0267)', async () => {
+    isSandboxTenant.mockResolvedValue(true)
+    const r = await checkoutForStorefront(ctx, body, 'key-12345')
+    expect(r.status).toBe(503)
+    expect((r.body as { error: string }).error).toBe('sandbox_card_off')
+    expect(rpc).not.toHaveBeenCalled()
+    rpcAnswers({ storefront_idem_claim: { data: [{ o_state: 'new', o_status: null, o_body: null }], error: null } })
+    startZelleOrder.mockResolvedValue({ ...started, url: 'https://shop.example.com/order/x' })
+    expect((await checkoutForStorefront(ctx, { ...body, payment: 'zelle' }, 'key-12346')).status).toBe(201)
+  })
+
+  it('a live shop never asks for the test key path', async () => {
+    rpcAnswers({ storefront_idem_claim: { data: [{ o_state: 'new', o_status: null, o_body: null }], error: null } })
+    startCheckout.mockResolvedValue(started)
+    expect((await checkoutForStorefront(ctx, body, 'key-12345')).status).toBe(201)
+  })
+
   it('refuses a return URL off the site before claiming the key', async () => {
     const r = await checkoutForStorefront(ctx, { ...body, return_url: 'https://evil.example/order/{token}' }, 'key-12345')
     expect(r.status).toBe(422)

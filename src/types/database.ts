@@ -11558,6 +11558,64 @@ export type Database = {
           },
         ]
       }
+      storefront_sandbox_requests: {
+        Row: {
+          claimed_at: string | null
+          code_hash: string
+          created_at: string
+          email: string
+          expires_at: string
+          host: string
+          id: string
+          ip_hash: string
+          purpose: string
+          site_id: string | null
+          token_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string | null
+          code_hash: string
+          created_at?: string
+          email: string
+          expires_at?: string
+          host: string
+          id?: string
+          ip_hash: string
+          purpose: string
+          site_id?: string | null
+          token_id?: string | null
+        }
+        Update: {
+          claimed_at?: string | null
+          code_hash?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          host?: string
+          id?: string
+          ip_hash?: string
+          purpose?: string
+          site_id?: string | null
+          token_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storefront_sandbox_requests_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "storefront_sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storefront_sandbox_requests_token_id_fkey"
+            columns: ["token_id"]
+            isOneToOne: false
+            referencedRelation: "storefront_tokens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       storefront_sites: {
         Row: {
           approval: string
@@ -11568,15 +11626,17 @@ export type Database = {
           approval_requested_by: string | null
           billing_suspended_at: string | null
           created_at: string
-          created_by: string
+          created_by: string | null
           deleted_at: string | null
           deleted_by: string | null
           hosts: string[]
           id: string
           name: string
           order_page_template: string
+          origin: string
           pieces: string
           product_page_template: string | null
+          sandbox: boolean
           style: string
           style_variation: string
           tenant_id: string
@@ -11595,15 +11655,17 @@ export type Database = {
           approval_requested_by?: string | null
           billing_suspended_at?: string | null
           created_at?: string
-          created_by: string
+          created_by?: string | null
           deleted_at?: string | null
           deleted_by?: string | null
           hosts: string[]
           id?: string
           name: string
           order_page_template: string
+          origin?: string
           pieces?: string
           product_page_template?: string | null
+          sandbox?: boolean
           style?: string
           style_variation?: string
           tenant_id: string
@@ -11621,15 +11683,17 @@ export type Database = {
           approval_requested_by?: string | null
           billing_suspended_at?: string | null
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           deleted_at?: string | null
           deleted_by?: string | null
           hosts?: string[]
           id?: string
           name?: string
           order_page_template?: string
+          origin?: string
           pieces?: string
           product_page_template?: string | null
+          sandbox?: boolean
           style?: string
           style_variation?: string
           tenant_id?: string
@@ -11783,8 +11847,9 @@ export type Database = {
       storefront_tokens: {
         Row: {
           created_at: string
-          created_by: string
+          created_by: string | null
           id: string
+          kind: string
           last_used_at: string | null
           revoked_at: string | null
           revoked_by: string | null
@@ -11796,8 +11861,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
-          created_by: string
+          created_by?: string | null
           id?: string
+          kind?: string
           last_used_at?: string | null
           revoked_at?: string | null
           revoked_by?: string | null
@@ -11808,8 +11874,9 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           id?: string
+          kind?: string
           last_used_at?: string | null
           revoked_at?: string | null
           revoked_by?: string | null
@@ -13238,6 +13305,7 @@ export type Database = {
           share_market_data: boolean
           state: string | null
           store_type_id: string | null
+          storefront_sandbox: boolean
           tenant_type: Database["public"]["Enums"]["tenant_type"]
           timezone: string
           updated_at: string
@@ -13296,6 +13364,7 @@ export type Database = {
           share_market_data?: boolean
           state?: string | null
           store_type_id?: string | null
+          storefront_sandbox?: boolean
           tenant_type?: Database["public"]["Enums"]["tenant_type"]
           timezone?: string
           updated_at?: string
@@ -13353,6 +13422,7 @@ export type Database = {
           share_market_data?: boolean
           state?: string | null
           store_type_id?: string | null
+          storefront_sandbox?: boolean
           tenant_type?: Database["public"]["Enums"]["tenant_type"]
           timezone?: string
           updated_at?: string
@@ -16008,6 +16078,49 @@ export type Database = {
         Args: { p_id: string; p_ping_key: string }
         Returns: string
       }
+      storefront_sandbox_claim: {
+        Args: {
+          p_code_hash: string
+          p_token_hash: string
+          p_token_hint: string
+        }
+        Returns: {
+          o_email: string
+          o_host: string
+          o_site_id: string
+        }[]
+      }
+      storefront_sandbox_request: {
+        Args: {
+          p_code_hash: string
+          p_email: string
+          p_host: string
+          p_ip_hash: string
+          p_purpose: string
+        }
+        Returns: string
+      }
+      storefront_sandbox_reset: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      storefront_sandbox_tenant: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      storefront_site_create_builder: {
+        Args: {
+          p_actor: string
+          p_color: string
+          p_hosts: string[]
+          p_name: string
+          p_order_template: string
+          p_product_template: string
+          p_style: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
       storefront_site_decide: {
         Args: {
           p_actor: string
@@ -16423,6 +16536,7 @@ export type Database = {
         | "repair_quote"
         | "clienteling_message"
         | "storefront_site_approval"
+        | "storefront_sandbox_verify"
       message_status: "queued" | "sent" | "delivered" | "failed" | "opted_out"
       metal_purity:
         | "pure_24k"
@@ -16867,6 +16981,7 @@ export const Constants = {
         "repair_quote",
         "clienteling_message",
         "storefront_site_approval",
+        "storefront_sandbox_verify",
       ],
       message_status: ["queued", "sent", "delivered", "failed", "opted_out"],
       metal_purity: [
