@@ -442,6 +442,24 @@ const ROUTES = [
     if (!sites) console.log('   no website connected: webhook section not shown')
     const c = await fetch(`${BASE}/api/cron/storefront-deliver`, { redirect: 'manual' })
     if (c.status !== 401) fail(`storefront-deliver without the cron secret answered ${c.status}`)
+    // Style (patches/0256): every card has a Style section; the add form
+    // shows the picker (3 styles, Luxe · Noir chosen, the demos link).
+    // Read-only: a style is clicked (browser state only) and the form is
+    // CANCELLED — Save website is never pressed.
+    const styles = await page.getByRole('heading', { name: TX('Style') }).count()
+    if (styles !== sites) fail(`${sites} website card(s) but ${styles} style section(s)`)
+    await page.getByRole('button', { name: T('Add a website') }).click()
+    const group = page.getByRole('radiogroup', { name: T('Website style') })
+    await group.waitFor({ timeout: 10000 })
+    if ((await group.getByRole('radio').count()) !== 3) fail('style picker: not 3 styles')
+    if ((await group.getByRole('radio', { checked: true }).textContent())?.match(T('Luxe')) == null) fail('style picker: Luxe not chosen')
+    const demo = page.getByRole('link', { name: T('See the styles') }).last()
+    if ((await demo.getAttribute('href')) !== 'https://soljewelrysuite.com/storefronts') fail('See the styles link')
+    if ((await demo.getAttribute('target')) !== '_blank' || !(await demo.getAttribute('rel'))?.includes('noopener')) fail('See the styles link target / rel')
+    const colors = page.getByRole('radiogroup', { name: T('Colors') }).last()
+    if ((await colors.getByRole('radio').count()) !== 3) fail('style picker: not 3 colors')
+    await page.screenshot({ path: resolve(OUT_DIR, 'storefront-websites-style.png'), fullPage: true })
+    await page.getByRole('button', { name: TX('Cancel') }).last().click()
     await page.screenshot({ path: resolve(OUT_DIR, 'storefront-websites.png') })
   }],
   // Customer alerts (patches/0222): the Alerts section and its add form open.

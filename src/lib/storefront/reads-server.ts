@@ -62,7 +62,8 @@ export async function loadStoreFlags(tenantId: string): Promise<{ checkout: bool
   return { checkout: data?.checkout_enabled === true, pickup: data?.pickup_enabled === true, ship: data?.ship_enabled === true }
 }
 
-export async function loadShopForApi(tenantId: string) {
+/** `siteId` = the calling token's site: GET /shop.site is ITS style (patches/0256). */
+export async function loadShopForApi(tenantId: string, siteId: string) {
   const t = await publicTenantRow(tenantId)
   if (!t?.id || !t.name || !t.public_slug || !t.has_retail || !t.public_catalog_enabled) return null
   const [{ data: store, error }, meta] = await Promise.all([
@@ -71,7 +72,7 @@ export async function loadShopForApi(tenantId: string) {
       .select('checkout_enabled, pickup_enabled, ship_enabled, ship_flat_rate, ship_free_over, order_max, store_return_policy_en, store_return_policy_es, store_shipping_policy_en, store_shipping_policy_es, store_tagline_en, store_tagline_es, store_accent_color')
       .eq('tenant_id', tenantId)
       .maybeSingle(),
-    shopMeta(tenantId),
+    shopMeta(tenantId, siteId),
   ])
   if (error) throw new Error(`public_store_settings: ${error.message}`)
   return shapeShop({
@@ -110,6 +111,7 @@ export async function loadShopForApi(tenantId: string) {
         }
       : null,
     zelle: meta.zelle,
+    site: meta.site,
     updatedAt: meta.updatedAt,
     appBase: appBaseUrl(),
   })

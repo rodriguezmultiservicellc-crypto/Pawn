@@ -287,6 +287,7 @@ export type AuditAction =
   // Storefront API (patches/0253): a shop's website and its API tokens.
   // Never the token or a secret in `changes` — the hint and the site only.
   | 'storefront_site_save'
+  | 'storefront_site_style'
   | 'storefront_site_delete'
   | 'storefront_token_create'
   | 'storefront_token_revoke'

@@ -6,6 +6,7 @@ import 'server-only'
  */
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { siteStyleOf, type SiteStyle } from './styles'
 
 /**
  * The order page template of the order's site while that site is live, or
@@ -53,17 +54,37 @@ export async function siteLinks(tenantId: string): Promise<{ productTemplate: st
 
 /**
  * What GET /shop says that no public view holds: when the shop's public
- * facts last changed, and whether it offers Zelle (a recipient is set — the
- * recipient itself is shown only on a payable Zelle order).
+ * facts last changed (the calling site's own row included — a change of its
+ * style sends shop.changed, patches/0256), whether it offers Zelle (a
+ * recipient is set — the recipient itself is shown only on a payable Zelle
+ * order), and the calling site's style + color (luxe / noir if the row holds
+ * something else: both are always set).
  */
-export async function shopMeta(tenantId: string): Promise<{ updatedAt: string; zelle: boolean }> {
+export async function shopMeta(
+  tenantId: string,
+  siteId: string,
+): Promise<{ updatedAt: string; zelle: boolean; site: SiteStyle }> {
   const admin = createAdminClient()
-  const [{ data: t, error: tErr }, { data: s, error: sErr }] = await Promise.all([
+  const [{ data: t, error: tErr }, { data: s, error: sErr }, { data: site, error: wErr }] = await Promise.all([
     admin.from('tenants').select('updated_at').eq('id', tenantId).maybeSingle(),
     admin.from('settings').select('updated_at, zelle_recipient').eq('tenant_id', tenantId).maybeSingle(),
+    admin
+      .from('storefront_sites')
+      .select('style, style_variation, updated_at')
+      .eq('tenant_id', tenantId)
+      .eq('id', siteId)
+      .is('deleted_at', null)
+      .maybeSingle(),
   ])
-  if (tErr || sErr || !t) throw new Error(`shop_meta: ${tErr?.message ?? sErr?.message ?? 'no tenant'}`)
-  const updatedAt =
-    s?.updated_at && Date.parse(s.updated_at) > Date.parse(t.updated_at) ? s.updated_at : t.updated_at
-  return { updatedAt, zelle: !!s?.zelle_recipient?.trim() }
+  if (tErr || sErr || wErr || !t) {
+    throw new Error(`shop_meta: ${tErr?.message ?? sErr?.message ?? wErr?.message ?? 'no tenant'}`)
+  }
+  const updatedAt = latestOf(t.updated_at, [s?.updated_at, site?.updated_at])
+  return { updatedAt, zelle: !!s?.zelle_recipient?.trim(), site: siteStyleOf(site ?? null) }
+}
+
+function latestOf(first: string, rest: Array<string | null | undefined>): string {
+  let latest = first
+  for (const at of rest) if (at && Date.parse(at) > Date.parse(latest)) latest = at
+  return latest
 }

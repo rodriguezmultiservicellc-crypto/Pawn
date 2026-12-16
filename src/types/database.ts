@@ -11440,6 +11440,8 @@ export type Database = {
           name: string
           order_page_template: string
           product_page_template: string | null
+          style: string
+          style_variation: string
           tenant_id: string
           updated_at: string
           webhook_secret_set_at: string | null
@@ -11456,6 +11458,8 @@ export type Database = {
           name: string
           order_page_template: string
           product_page_template?: string | null
+          style?: string
+          style_variation?: string
           tenant_id: string
           updated_at?: string
           webhook_secret_set_at?: string | null
@@ -11471,6 +11475,8 @@ export type Database = {
           name?: string
           order_page_template?: string
           product_page_template?: string | null
+          style?: string
+          style_variation?: string
           tenant_id?: string
           updated_at?: string
           webhook_secret_set_at?: string | null

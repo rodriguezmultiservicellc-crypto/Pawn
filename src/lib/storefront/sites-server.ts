@@ -8,6 +8,7 @@ import 'server-only'
  */
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { siteStyleOf, type SiteStyle } from './styles'
 
 export type SettingsToken = {
   id: string
@@ -25,6 +26,8 @@ export type SettingsSite = {
   productPageTemplate: string | null
   createdAt: string
   tokens: SettingsToken[]
+  /** The website's style (patches/0256). */
+  style: SiteStyle
   webhookUrl: string | null
   webhookSecretSetAt: string | null
   /** Pings given up in the last 24 hours. */
@@ -61,7 +64,7 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
   const admin = createAdminClient()
   const { data: sites, error } = await admin
     .from('storefront_sites')
-    .select('id, name, hosts, order_page_template, product_page_template, created_at, webhook_url, webhook_secret_set_at')
+    .select('id, name, hosts, order_page_template, product_page_template, created_at, webhook_url, webhook_secret_set_at, style, style_variation')
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
     .order('created_at', { ascending: true })
@@ -103,6 +106,7 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
         lastUsedAt: k.last_used_at,
         revokedAt: k.revoked_at,
       })),
+    style: siteStyleOf(s),
     webhookUrl: s.webhook_url,
     webhookSecretSetAt: s.webhook_secret_set_at,
     ...stats[i],

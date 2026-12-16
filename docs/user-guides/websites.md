@@ -1,5 +1,5 @@
-<!-- summary: Connecting the store's own website to Sol: add a website, make or revoke its API token, send it updates (webhook), what the website can and cannot see, and website orders. -->
-<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma -->
+<!-- summary: Connecting the store's own website to Sol: add a website, choose its style and colors, make or revoke its API token, send it updates (webhook), what the website can and cannot see, and website orders. -->
+<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio -->
 <!-- pages: /settings/store/websites -->
 <!-- module: retail -->
 <!-- owner: true -->
@@ -19,9 +19,21 @@ The website's server talks to Sol with a token, like a password. Whoever runs th
 3. **Web addresses**: the website's addresses, one per line, for example the address with and without www. Up to 5.
 4. **Order page address**: the website's page for one order, starting with https:// on one of those addresses, with {token} where the order goes. Order emails and texts for orders made on the website link there.
 5. **Product page address (optional)**: the website's page for one piece, with {sku} where the SKU goes. When it is set, the Google product feed and the store's catalog pages on Sol point to the website.
-6. Press **Save website**.
+6. Under **Style**, pick how the website looks (see below). A new website starts as Luxe · Noir.
+7. Press **Save website**.
 
 To change it later press **Edit** on its card. A store can connect up to 5 websites.
+
+## Choose the website's style
+The website's look is chosen in Sol: a style and one of its colors. The website switches within about a minute of saving (when updates are set up; otherwise at its next check).
+1. On the website's card, under **Style**, pick one of the three styles. The one the website has now is marked **Current**.
+   - **Luxe**: dark, elegant type, gold accents and large photos. Colors **Noir** (black and gold), **Ivory** (cream and gold), **Emerald** (deep green and gold).
+   - **Modern**: white and minimal, with big photos. Colors **White**, **Sand**, **Mist**.
+   - **Deals**: bold and price-first, for pawn shops and mixed goods. Colors **Classic**, **Royal**, **Green**.
+2. Under **Colors**, pick one. Each color shows as a two-color dot: the background and the accent.
+3. Press **Save style**.
+
+**See the styles** opens the live demos of every style in a new tab. Every change of style is recorded with who made it and when.
 
 ## Give the website its token
 1. On the website's card, under **API tokens**, press **Make a token**.
@@ -79,5 +91,9 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 **A piece sold. Why does the website still show it?** Without updates the website shows the change at its next check; with updates, within about a minute. The shopper still cannot buy it: Sol checks every piece when the shopper pays. If updates are set up, press **Send a test** on the website's card to see whether the website answers.
 
 **I lost the signing secret. Can I see it again?** No. Press **New signing secret** and give the new one to the website builder.
+
+**I saved a new style. Why does the website still look the same?** With updates set up, it changes within about a minute; without them, at the website's next check. Press **Send a test** on the website's card to see whether the website answers.
+
+**Can each website have its own style?** Yes. The style is saved on each website's card.
 
 **Why did the website stop working?** Check that its token was not revoked, that the website was not deleted, and that the store's public catalog and online checkout are on.

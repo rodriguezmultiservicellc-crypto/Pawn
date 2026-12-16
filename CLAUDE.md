@@ -2530,6 +2530,16 @@ Never kill node processes by image name — always by PID.
       another site's *.vercel.app is fine) AND the CHECK
       `storefront_sites_webhook_url` — change both. Audit rows keep it
       without its query string (`webhookUrlForAudit`).
+    - **The website's style + color are chosen in Sol** (patches/0256; Eddy,
+      2026-12-15): `storefront_sites.style` / `style_variation` (the column;
+      API and code say `color`), default luxe / noir; the 9 pairs are
+      `STYLE_PAIRS` (`src/lib/storefront/styles.ts`) AND the CHECK
+      `storefront_sites_style` in 0256 — change both (and tell Tocoloro).
+      `GET /shop.site = { style, color }` of the CALLING token's site, both
+      always set (`siteStyleOf`). A change fires shop.changed to THAT site
+      (row trigger `trg_storefront_site_style_events`, caught → WARNING).
+      Written only by `saveSiteStyleAction` (owner, audit
+      `storefront_site_style` old / new) or on add.
     - No assistant lookup (the tables have no policy); the guide is
       `docs/user-guides/websites.md`.
 

@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-website-style',
+    date: '2026-12-19',
+    en: {
+      title: "Choose your website's style in Sol",
+      body: "For stores with their own website connected to Sol: the owner now picks how the website looks — Luxe, Modern or Deals, each in three colors (like Luxe · Noir, black and gold) — in Settings > Online store > Manage websites, under Style on the website's card. The website switches within about a minute. \"See the styles\" opens the live demos.",
+    },
+    es: {
+      title: 'Elija el estilo de su sitio web en Sol',
+      body: 'Para las tiendas con su propio sitio web conectado a Sol: el dueño ahora elige cómo se ve el sitio — Luxe, Modern o Deals, cada uno en tres colores (como Luxe · Negro, negro y dorado) — en Ajustes > Tienda en línea > Administrar sitios web, en Estilo, en la tarjeta del sitio. El sitio cambia en más o menos un minuto. "Ver los estilos" abre los ejemplos en vivo.',
+    },
+  },
+  {
     id: '2026-12-19-branded-emails',
     date: '2026-12-19',
     en: {

@@ -27,6 +27,7 @@ import {
   webhookUrlForAudit,
 } from '@/lib/storefront/signing'
 import { cleanSiteInput, type SiteError, type SiteForm } from '@/lib/storefront/sites'
+import { cleanSiteStyle, DEFAULT_SITE_STYLE, type SiteStyle } from '@/lib/storefront/styles'
 import { makeStorefrontToken } from '@/lib/storefront/tokens'
 import { STOREFRONT_LIMITS } from '@/lib/storefront/validation'
 
@@ -42,6 +43,7 @@ export type WebsiteError =
   | 'generic'
   | 'bad_webhook_url'
   | 'no_webhook'
+  | 'bad_style'
 type Fail = { ok: false; error: WebsiteError }
 
 async function ownerWithRetail(): Promise<{ tenantId: string; userId: string } | null> {
@@ -70,9 +72,15 @@ function formOf(raw: unknown): SiteForm {
   }
 }
 
+/**
+ * Add or edit a website. `style` is taken only when ADDING (null = Luxe ·
+ * Noir, the columns' default); an existing site's style changes through
+ * saveSiteStyleAction.
+ */
 export async function saveSiteAction(
   form: SiteForm,
   siteId: string | null,
+  style: SiteStyle | null = null,
 ): Promise<{ ok: true; id: string } | Fail> {
   const who = await ownerWithRetail()
   if (!who) return { ok: false, error: 'not_allowed' }
@@ -82,6 +90,8 @@ export async function saveSiteAction(
     baseDomain: process.env.NEXT_PUBLIC_BASE_DOMAIN,
   })
   if (!clean.ok) return clean
+  const pickedStyle = style === null || siteId ? DEFAULT_SITE_STYLE : cleanSiteStyle(style)
+  if (!pickedStyle) return { ok: false, error: 'bad_style' }
   const row = {
     name: clean.value.name,
     hosts: clean.value.hosts,
@@ -126,9 +136,10 @@ export async function saveSiteAction(
     return { ok: false, error: 'generic' }
   }
   if ((count ?? 0) >= STOREFRONT_LIMITS.sitesPerShop) return { ok: false, error: 'too_many_sites' }
+  const styleCols = { style: pickedStyle.style, style_variation: pickedStyle.color }
   const { data, error } = await admin
     .from('storefront_sites')
-    .insert({ ...row, tenant_id: who.tenantId, created_by: who.userId })
+    .insert({ ...row, ...styleCols, tenant_id: who.tenantId, created_by: who.userId })
     .select('id')
     .single()
   if (error || !data) {
@@ -141,10 +152,66 @@ export async function saveSiteAction(
     action: 'storefront_site_save',
     tableName: 'storefront_sites',
     recordId: data.id,
-    changes: { created: true, ...row },
+    changes: { created: true, ...row, ...styleCols },
   })
   revalidatePath(PATH)
   return { ok: true, id: data.id }
+}
+
+/**
+ * The website's style and color (patches/0256): one of the 9 pairs (isStylePair — the
+ * database's CHECK refuses anything else too). A change sends shop.changed to
+ * that site (trigger); saving the same pair writes nothing.
+ */
+export async function saveSiteStyleAction(
+  siteId: string,
+  raw: SiteStyle,
+): Promise<{ ok: true; changed: boolean } | Fail> {
+  const who = await ownerWithRetail()
+  if (!who) return { ok: false, error: 'not_allowed' }
+  if (typeof siteId !== 'string' || !UUID_RE.test(siteId)) return { ok: false, error: 'not_found' }
+  const picked = cleanSiteStyle(raw)
+  if (!picked) return { ok: false, error: 'bad_style' }
+  const admin = createAdminClient()
+  const { data: site, error: rErr } = await admin
+    .from('storefront_sites')
+    .select('id, style, style_variation')
+    .eq('id', siteId)
+    .eq('tenant_id', who.tenantId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (rErr) {
+    console.error('[settings.websites] style read', rErr.message)
+    return { ok: false, error: 'generic' }
+  }
+  if (!site) return { ok: false, error: 'not_found' }
+  if (site.style === picked.style && site.style_variation === picked.color) return { ok: true, changed: false }
+  const { data, error } = await admin
+    .from('storefront_sites')
+    .update({ style: picked.style, style_variation: picked.color })
+    .eq('id', site.id)
+    .eq('tenant_id', who.tenantId)
+    .is('deleted_at', null)
+    .select('id')
+    .maybeSingle()
+  if (error) {
+    console.error('[settings.websites] style save', error.message)
+    return { ok: false, error: 'generic' }
+  }
+  if (!data) return { ok: false, error: 'not_found' }
+  await logAudit({
+    tenantId: who.tenantId,
+    userId: who.userId,
+    action: 'storefront_site_style',
+    tableName: 'storefront_sites',
+    recordId: site.id,
+    changes: {
+      old: { style: site.style, color: site.style_variation },
+      new: { style: picked.style, color: picked.color },
+    },
+  })
+  revalidatePath(PATH)
+  return { ok: true, changed: true }
 }
 
 /**
