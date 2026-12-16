@@ -15,7 +15,7 @@ Date 2026-12-16. Build AFTER the pickup-QR / order-photos work. Builders write t
    - The owner (or the developer through the owner) asks for go-live; the superadmin reviews on a new
      Admin screen (site, hosts, who asked, the sandbox activity if any) and **approves** or
      **declines** with a reason. Approval is audited. Only then is the live token made (shown once,
-     to the owner — or to the superadmin to hand over; decide at build).
+     to the OWNER on their Websites page — Eddy, 2026-12-16: "the owner gets the token").
    - Existing live sites (Eddy's Jewelers / eddysjewelers.com) are grandfathered as approved.
    - A site's billing (rule 70) starts at approval, not at creation.
 
