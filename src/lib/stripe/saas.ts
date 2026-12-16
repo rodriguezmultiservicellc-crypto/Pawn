@@ -27,6 +27,7 @@
 
 import 'server-only'
 import { stripeFetch } from './http'
+import { planItemOf } from '@/lib/saas/plan-item'
 
 function appBaseUrl(): string {
   const u = process.env.NEXT_PUBLIC_APP_URL
@@ -193,6 +194,17 @@ export async function createRecurringPrice(args: {
   })
 }
 
+/** Merge keys into a price's metadata (Stripe lets metadata change on a
+ *  price that is in use; the amount never). */
+export async function updatePriceMetadata(
+  priceId: string,
+  metadata: Record<string, string>,
+): Promise<StripePrice> {
+  const body: Record<string, string> = {}
+  for (const [k, v] of Object.entries(metadata)) body[`metadata[${k}]`] = v
+  return stripeFetch<StripePrice>(`/prices/${priceId}`, { method: 'POST', body })
+}
+
 /** Deactivate (not delete) a price. Stripe doesn't allow deleting prices
  *  that have ever been used. We mark active=false so it stops surfacing on
  *  Checkout. */
@@ -285,11 +297,19 @@ export type StripeSubscription = {
   status: string
   customer: string
   items: {
-    data: Array<{ id: string; price: { id: string } }>
+    data: Array<{
+      id: string
+      price: {
+        id: string
+        product: string | { id: string } | null
+        metadata?: Record<string, string> | null
+        recurring?: { interval: 'day' | 'week' | 'month' | 'year' } | null
+      }
+    }>
   }
 }
 
-/** Retrieve a subscription so we can locate its current item.id (needed
+/** Retrieve a subscription so we can locate its PLAN item's id (needed
  *  for the price-swap update call). Stripe's "update subscription with
  *  new price" requires us to PATCH the existing item, not the
  *  subscription's price field directly. */
@@ -302,10 +322,13 @@ export async function retrieveSubscription(
 }
 
 /**
- * Swap a subscription's price (used for self-service plan-CHANGE). The
- * tenant's first item gets its price updated to `newPriceId`. Stripe
- * issues a prorated invoice automatically when proration_behavior is
- * 'create_prorations' (the default we use here).
+ * Swap a subscription's PLAN price (used for self-service plan-CHANGE).
+ * Only the plan item — found by `planItemOf` (`src/lib/saas/plan-item.ts`),
+ * never by position — gets its price updated to `newPriceId`; add-on items
+ * (website, premium styles) are not sent, so Stripe leaves them as they are.
+ * No plan item, or more than one → throws `PlanItemError` and Stripe is not
+ * written. Stripe issues a prorated invoice automatically when
+ * proration_behavior is 'create_prorations' (the default we use here).
  *
  * `metadata` updates are merged in atomically so the webhook handler's
  * tenant_id resolution stays accurate post-change.
@@ -314,6 +337,9 @@ export async function updateSubscriptionPrice(args: {
   subscriptionId: string
   /** The Stripe price ID to switch to. */
   newPriceId: string
+  /** Sol's plan products (`subscription_plans.stripe_product_id`) — finds a
+   *  plan price made before the `sol_kind` marker. */
+  planProductIds: Iterable<string | null | undefined>
   /** Stripe's billing-cycle anchor — pass 'create_prorations' (default)
    *  to bill the difference now, or 'none' to defer until next renewal. */
   prorationBehavior?: 'create_prorations' | 'none' | 'always_invoice'
@@ -322,11 +348,10 @@ export async function updateSubscriptionPrice(args: {
   idempotencyKey?: string
 }): Promise<StripeSubscription> {
   const sub = await retrieveSubscription(args.subscriptionId)
-  const itemId = sub.items?.data?.[0]?.id
-  if (!itemId) {
-    throw new Error('subscription_has_no_items')
-  }
+  const itemId = planItemOf(sub, args.planProductIds).id
 
+  // `items[0]` here is the first entry of THIS request's list, which holds
+  // only the plan item — not the subscription's first item.
   const body: Record<string, string | number | boolean> = {
     'items[0][id]': itemId,
     'items[0][price]': args.newPriceId,

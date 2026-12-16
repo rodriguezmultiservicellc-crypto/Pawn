@@ -7,10 +7,12 @@ import {
   deactivatePrice,
   listAllProducts,
   listPricesForProduct,
+  updatePriceMetadata,
   updateProduct,
   type StripePrice,
   type StripeProduct,
 } from '@/lib/stripe/saas'
+import { SOL_KIND_PLAN } from './plan-item'
 import type { SubscriptionPlan } from './types'
 
 export type SyncReport = {
@@ -190,6 +192,10 @@ async function ensurePrice(args: {
     ) ?? null
 
   if (candidate) {
+    // A plan price made before the marker gets it now (planItemOf).
+    if (candidate.metadata?.sol_kind !== SOL_KIND_PLAN) {
+      await updatePriceMetadata(candidate.id, { sol_kind: SOL_KIND_PLAN })
+    }
     const action: 'reused' | 'unchanged' =
       candidate.id === args.currentSavedId ? 'unchanged' : 'reused'
     return { priceId: candidate.id, action }
@@ -208,7 +214,9 @@ async function ensurePrice(args: {
     productId: args.product.id,
     unitAmountCents: args.amountCents,
     interval,
-    metadata: { plan_code: args.planCode, cycle: args.cycle },
+    // sol_kind marks it as a PLAN price: how planItemOf tells the plan item
+    // from add-on items on the same subscription.
+    metadata: { plan_code: args.planCode, cycle: args.cycle, sol_kind: SOL_KIND_PLAN },
   })
   return { priceId: created.id, action: 'created' }
 }

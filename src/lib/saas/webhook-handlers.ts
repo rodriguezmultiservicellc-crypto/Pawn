@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { sendDunningEmail } from './dunning'
 import { sendNewTenantSignupNotification } from './admin-notify'
+import { PlanItemError, planItemOf, productIdOf } from './plan-item'
 import type { Database } from '@/types/database'
 
 type SubscriptionStatus = Database['public']['Enums']['subscription_status']
@@ -15,9 +16,11 @@ type BillingCycle = Database['public']['Enums']['billing_cycle']
 // declaring. Anything not listed here is intentionally unused.
 
 export type StripeSubscriptionItem = {
+  id: string
   price: {
     id: string
-    product: string
+    product: string | { id: string } | null
+    metadata?: Record<string, string> | null
     recurring: { interval: 'day' | 'week' | 'month' | 'year' } | null
   }
 }
@@ -95,10 +98,10 @@ function isoFromUnix(unix: number | null | undefined): string | null {
   return new Date(unix * 1000).toISOString()
 }
 
-/** Resolve the cycle from a subscription's first item's price interval. */
-function cycleFromSubscription(sub: StripeSubscription): BillingCycle {
-  const interval = sub.items?.data?.[0]?.price?.recurring?.interval
-  return interval === 'year' ? 'yearly' : 'monthly'
+/** The cycle is the PLAN item's price interval (planItemOf — never the
+ *  subscription's first item, which may be an add-on). */
+function cycleFromPlanItem(item: StripeSubscriptionItem): BillingCycle {
+  return item.price?.recurring?.interval === 'year' ? 'yearly' : 'monthly'
 }
 
 // ── Tenant resolution ───────────────────────────────────────────────────
@@ -147,13 +150,32 @@ export async function handleSubscriptionUpsert(
   })
   if (!tenantId) return { ok: false, tenantId: null, reason: 'no_tenant' }
 
-  const productId = sub.items?.data?.[0]?.price?.product ?? null
+  const admin = createAdminClient()
+
+  // The plan item, told from add-on items (website, styles) by its price's
+  // sol_kind marker, else by being on one of Sol's plan products.
+  const { data: planProducts, error: productsErr } = await admin
+    .from('subscription_plans')
+    .select('stripe_product_id')
+  if (productsErr) {
+    // Thrown so the route answers 500 and Stripe retries.
+    throw new Error(`plan_products_read: ${productsErr.message}`)
+  }
+  let planItem: StripeSubscriptionItem
+  try {
+    planItem = planItemOf(sub, (planProducts ?? []).map((p) => p.stripe_product_id))
+  } catch (e) {
+    if (e instanceof PlanItemError) {
+      return { ok: false, tenantId, reason: `${e.code}:${e.itemIds.join(',')}` }
+    }
+    throw e
+  }
+
+  const productId = productIdOf(planItem)
   const planId = productId ? await resolvePlanId(productId) : null
   if (!planId) {
     return { ok: false, tenantId, reason: `unknown_plan_for_product:${productId}` }
   }
-
-  const admin = createAdminClient()
 
   // "Is this a brand-new tenant subscribing for the first time?" — used
   // below to fire the platform admin-notification email exactly once
@@ -169,7 +191,7 @@ export async function handleSubscriptionUpsert(
   const isNewSignup = !prior || !prior.stripe_subscription_id
 
   const status = mapStatus(sub.status)
-  const billingCycle = cycleFromSubscription(sub)
+  const billingCycle = cycleFromPlanItem(planItem)
 
   const { error } = await admin
     .from('tenant_subscriptions')

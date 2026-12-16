@@ -3,6 +3,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { updateSubscriptionPrice } from '@/lib/stripe/saas'
 import { logAudit } from '@/lib/audit'
+import { PlanItemError } from '@/lib/saas/plan-item'
 
 /**
  * POST /api/stripe/saas/change-plan
@@ -137,11 +138,22 @@ export async function POST(req: NextRequest) {
     )
   }
 
+  // Sol's plan products: how the plan item is told from add-on items when
+  // its price predates the sol_kind marker (planItemOf).
+  const { data: planProducts, error: productsErr } = await admin
+    .from('subscription_plans')
+    .select('stripe_product_id')
+  if (productsErr) {
+    console.error('[saas.change-plan] plan products', tenantId, productsErr.message)
+    return NextResponse.json({ error: 'stripe_update_failed' }, { status: 500 })
+  }
+
   let updated
   try {
     updated = await updateSubscriptionPrice({
       subscriptionId: sub.stripe_subscription_id,
       newPriceId,
+      planProductIds: (planProducts ?? []).map((p) => p.stripe_product_id),
       prorationBehavior: 'create_prorations',
       metadata: {
         tenant_id: tenantId,
@@ -153,6 +165,11 @@ export async function POST(req: NextRequest) {
       idempotencyKey: `pawn_change_${tenantId}_${planRes.data.code}_${cycle}_${sub.stripe_subscription_id}`,
     })
   } catch (err) {
+    if (err instanceof PlanItemError) {
+      // No plan item (or two) on the subscription: nothing was written.
+      console.error('[saas.change-plan] plan item', tenantId, err.code, err.itemIds)
+      return NextResponse.json({ error: err.code }, { status: 409 })
+    }
     // Stripe's own words stay in the server log.
     console.error('[saas.change-plan] update', tenantId, err instanceof Error ? err.message : err)
     return NextResponse.json({ error: 'stripe_update_failed' }, { status: 500 })
