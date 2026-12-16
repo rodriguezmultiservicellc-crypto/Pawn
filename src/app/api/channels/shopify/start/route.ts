@@ -32,6 +32,16 @@ function back(req: NextRequest, error: string) {
 }
 
 export async function GET(req: NextRequest) {
+  // Shopify returns to the callback on NEXT_PUBLIC_APP_URL. Started from another
+  // address (pawn-three.vercel.app), the Sol sign-in and the state cookie would
+  // not be there on the way back — so start again on that address first.
+  const cfgFirst = shopifyAppConfig()
+  const host = req.headers.get('host')
+  if (cfgFirst && host && host !== new URL(cfgFirst.appUrl).host) {
+    const here = new URL(req.url)
+    return NextResponse.redirect(new URL(here.pathname + here.search, cfgFirst.appUrl))
+  }
+
   const ctx = await getCtx()
   if (!ctx) return NextResponse.redirect(new URL('/login', req.url))
   if (!ctx.tenantId) return NextResponse.redirect(new URL('/no-tenant', req.url))
