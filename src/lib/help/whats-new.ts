@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-pickup-qr-order-photos',
+    date: '2026-12-19',
+    en: {
+      title: 'Pickup QR code on the ready email, and photos on order pages',
+      body: 'When you press "Ready for pickup — notify customer" on an online order, the customer\'s email now carries a QR code with the order number and a reminder to bring a photo ID (the text message has the photo ID reminder too). At the counter, scan the code into "Scan a pickup code" on POS > Online orders, or into the search box at the top, and the order opens. You still check the ID and take the signature. Order pages — on Sol and on your own website — now show each piece\'s photo, even after it is sold.',
+    },
+    es: {
+      title: 'Código QR de recogida en el correo de listo, y fotos en la página del pedido',
+      body: 'Al pulsar "Listo para recoger — avisar al cliente" en un pedido en línea, el correo del cliente ahora trae un código QR con el número del pedido y un recordatorio de traer una identificación con foto (el mensaje de texto también recuerda la identificación). En el mostrador, escanee el código en "Escanear un código de recogida" en POS > Pedidos en línea, o en el buscador de arriba, y se abre el pedido. Igual revise la identificación y tome la firma. Las páginas de pedido —en Sol y en su propio sitio web— ahora muestran la foto de cada pieza, aun después de vendida.',
+    },
+  },
+  {
     id: '2026-12-19-developer-docs',
     date: '2026-12-19',
     en: {

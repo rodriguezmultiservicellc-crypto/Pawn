@@ -52,7 +52,7 @@ async function OrderStatusBody(
   // send it, until the shop records it or the hold runs out.
   if (order.zellePayable) {
     const zelle = await loadShopZelle(tenant.id)
-    if (zelle) return <LiveZelleWaiting tenant={tenant} order={order} zelle={zelle} cardHref={null} />
+    if (zelle) return <LiveZelleWaiting tenant={tenant} order={order} token={token} zelle={zelle} cardHref={null} />
   }
 
   // A live-sale hold not paid yet: the buyer's pay page (patches/0152).
@@ -66,6 +66,7 @@ async function OrderStatusBody(
         <LiveZelleWaiting
           tenant={tenant}
           order={order}
+          token={token}
           zelle={zelle}
           cardHref={`${orderStatusPath(slug, token)}?card=1`}
         />
@@ -76,5 +77,5 @@ async function OrderStatusBody(
     }
   }
 
-  return <OrderStatusContent tenant={tenant} order={order} justPaid={sp.paid === '1'} />
+  return <OrderStatusContent tenant={tenant} order={order} token={token} justPaid={sp.paid === '1'} />
 }

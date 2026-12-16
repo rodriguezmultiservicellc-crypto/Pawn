@@ -45,6 +45,7 @@ import { sendSms } from '@/lib/twilio/sms'
 import { withBilingualComplianceFooter } from '@/lib/twilio/compliance'
 import { sendWhatsApp } from '@/lib/twilio/whatsapp'
 import { sendEmail } from '@/lib/email/send'
+import type { EmailAttachment } from '@/lib/email/resend-payload'
 import { escapeHtml, renderTemplate, renderEmailTemplate, textToSimpleHtml, type RenderVars } from './render'
 import { chooseChannel } from './channel'
 import { isNotConfigured } from './set-up'
@@ -121,6 +122,17 @@ export type DispatchArgs = {
    * template (the customer, the channel, text consent) still applies.
    */
   typed?: { subject: string | null; body: string }
+  /**
+   * EMAIL ONLY: a block the program adds under the template's words, in the
+   * template's language, and files sent with it (an inline image's
+   * `<img src="cid:…">` lives in the block). Never on SMS / WhatsApp. The
+   * pickup QR of a ready online order (src/lib/store/pickup-code.ts) — the
+   * block is code, so a shop that edited its template still gets it.
+   */
+  emailExtra?: {
+    byLanguage: Record<Language, { html: string; text: string }>
+    attachments?: readonly EmailAttachment[]
+  }
 }
 
 export async function dispatchMessage(
@@ -350,12 +362,14 @@ export async function dispatchMessage(
     body: template.body,
     vars,
   })
+  const extra = args.emailExtra?.byLanguage[template.language === 'es' ? 'es' : 'en'] ?? null
   const res = await sendEmail({
     tenantId: args.tenantId,
     to,
     subject: rendered.subject,
-    html: rendered.html,
-    text: rendered.text,
+    html: extra ? `${rendered.html}${extra.html}` : rendered.html,
+    text: extra ? `${rendered.text.trimEnd()}\n\n${extra.text}` : rendered.text,
+    ...(args.emailExtra?.attachments?.length ? { attachments: args.emailExtra.attachments } : {}),
     language: template.language === 'es' ? 'es' : 'en',
     kind: args.kind,
     customerId: args.customerId,

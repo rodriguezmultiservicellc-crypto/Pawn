@@ -9,6 +9,7 @@
 
 import { parseTaxBreakdown } from '@/lib/pos/sales-tax'
 import { socialLinkHost } from '@/lib/validations/inventory'
+import { orderPhotoPath } from '@/lib/store/order-photos'
 import { dec4, dec4OrNull } from './money'
 import type { SitePieces } from './pieces'
 import type { SiteStyle } from './styles'
@@ -155,11 +156,16 @@ export type OrderForApi = {
   expiresAt: string
   carrier: string | null
   trackingNumber: string | null
-  items: Array<{ sku: string; description: string; unitPrice: number }>
+  items: Array<{ sku: string; description: string; unitPrice: number; photoId: string | null }>
 }
 
-/** `zelle` = the shop's recipient (loadShopZelle), shown only while the order can be paid by it. */
-export function shapeOrder(o: OrderForApi, zelle: { recipient: string; name: string | null } | null) {
+/**
+ * `zelle` = the shop's recipient (loadShopZelle), shown only while the order can be paid by it.
+ * `orderUrl` = `<app URL>/s/<slug>/order/<token>`: each line's `photo` is its main photo
+ * under it (the order's own photo route, viewable with the token also after the sale);
+ * null = no photos (the shop has no public slug).
+ */
+export function shapeOrder(o: OrderForApi, zelle: { recipient: string; name: string | null } | null, orderUrl: string | null) {
   return {
     number: o.orderNumber,
     status: apiOrderStatus(o.status),
@@ -177,7 +183,12 @@ export function shapeOrder(o: OrderForApi, zelle: { recipient: string; name: str
     tracking_number: o.trackingNumber,
     // Sol stores the carrier and the number, not a carrier link.
     tracking_url: null,
-    items: o.items.map((i) => ({ sku: i.sku, title: i.description, price: dec4(i.unitPrice) })),
+    items: o.items.map((i) => ({
+      sku: i.sku,
+      title: i.description,
+      price: dec4(i.unitPrice),
+      photo: orderUrl && i.photoId ? orderPhotoPath(orderUrl, i.photoId) : null,
+    })),
     zelle:
       o.zellePayable && zelle
         ? { recipient: zelle.recipient, name: zelle.name, amount: dec4(o.total), memo: o.orderNumber }

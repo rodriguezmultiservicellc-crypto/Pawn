@@ -14,7 +14,7 @@ import 'server-only'
  */
 
 import { createAdminClient } from '@/lib/supabase/admin'
-import { appBaseUrl, loadOrderByToken } from '@/lib/store/orders'
+import { appBaseUrl, loadOrderByToken, orderStatusPath } from '@/lib/store/orders'
 import { loadShopZelle } from '@/lib/store/live-orders'
 import { catalogSearchLiteral } from '@/lib/tenant-resolver'
 import type { Database } from '@/types/database'
@@ -237,6 +237,12 @@ export async function loadItemForApi(tenantId: string, siteId: string, slug: str
 export async function loadOrderForApi(tenantId: string, siteId: string, token: string) {
   const order = await loadOrderByToken(tenantId, token)
   if (!order || !isSiteOrder(order, siteId)) return null
-  const zelle = order.zellePayable ? await loadShopZelle(tenantId) : null
-  return shapeOrder(order, zelle)
+  const [zelle, tenant] = await Promise.all([
+    order.zellePayable ? loadShopZelle(tenantId) : Promise.resolve(null),
+    publicTenantRow(tenantId),
+  ])
+  // Line photos go through the order's own photo route (viewable with the
+  // token, also once the piece is sold): /s/<slug>/order/<token>/img/<photo>.
+  const orderUrl = tenant?.public_slug ? `${appBaseUrl()}${orderStatusPath(tenant.public_slug, token)}` : null
+  return shapeOrder(order, zelle, orderUrl)
 }

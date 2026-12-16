@@ -95,6 +95,9 @@ const EX_SLUG = 'example-jewelers'
 const EX_IMG = `${DOCS_APP_URL}/s/${EX_SLUG}`
 const EX_SKU = 'RNG-AU-000123'
 const EX_TOKEN = 'q3Jx8Vn2KpL5wR9tY1bC4dF7gH0jM6sA2eU8iO3zX5c'
+const EX_PHOTO = '6f1c2a9e-1b2c-4d3e-8f40-5a6b7c8d9e01'
+/** Sol's own order page of EX_TOKEN: an order line's photo lives under it. */
+const EX_ORDER_URL = `${EX_IMG}/order/${EX_TOKEN}`
 const EX_HOSTS = ['example-jewelers.com', 'www.example-jewelers.com']
 const EX_ORDER_PAGE = `https://www.example-jewelers.com/order/${TOKEN_PLACEHOLDER}`
 const EX_PRODUCT_PAGE = `https://www.example-jewelers.com/p/${SKU_PLACEHOLDER}`
@@ -213,9 +216,10 @@ function exampleOrder(zelle: boolean) {
       expiresAt: '2026-12-17T15:04:05.000Z',
       carrier: null,
       trackingNumber: null,
-      items: [{ sku: EX_SKU, description: '14K yellow gold solitaire ring, 0.50 ct', unitPrice: 1250 }],
+      items: [{ sku: EX_SKU, description: '14K yellow gold solitaire ring, 0.50 ct', unitPrice: 1250, photoId: EX_PHOTO }],
     },
     zelle ? { recipient: 'pay@example-jewelers.com', name: 'Example Jewelers LLC' } : null,
+    EX_ORDER_URL,
   )
 }
 
@@ -416,6 +420,7 @@ export function buildDeveloperDoc(lang: Language): DeveloperDoc {
       res(200, exampleOrder(false)),
       { kind: 'p', text: e.order.p2 },
       res(200, exampleOrder(true)),
+      { kind: 'p', text: fill(e.order.photo, { widths: PHOTO_WIDTHS.map((w) => `\`?w=${w}\``).join(', ') }) },
     ], ['not_found', ...authErrors]),
 
     ep('post-cancel', e.cancel.summary, [
@@ -578,6 +583,8 @@ export function buildDeveloperDoc(lang: Language): DeveloperDoc {
         { kind: 'p', text: fill(d.images.p1, { widths: PHOTO_WIDTHS.map((w) => `\`?w=${w}\``).join(', ') }) },
         { kind: 'code', label: L.example, lang: 'http', code: `${EX_IMG}/img/6f1c2a9e-1b2c-4d3e-8f40-5a6b7c8d9e01?w=${PHOTO_WIDTHS[1]}` },
         { kind: 'p', text: d.images.p2 },
+        { kind: 'p', text: d.images.order },
+        { kind: 'code', label: L.example, lang: 'http', code: `${EX_ORDER_URL}/img/${EX_PHOTO}?w=${PHOTO_WIDTHS[0]}` },
       ],
     },
   ]

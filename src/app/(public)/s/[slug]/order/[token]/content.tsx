@@ -10,14 +10,18 @@ import type { PublicTenant } from '@/lib/tenant-resolver'
 import type { PublicOrder } from '@/lib/store/orders'
 import { clearCart } from '@/components/store/cart'
 import { StoreFooter, StoreHeader } from '@/components/store/StoreChrome'
+import { OrderLinePhoto } from '@/components/store/OrderLinePhoto'
 
 export default function OrderStatusContent({
   tenant,
   order,
+  token,
   justPaid,
 }: {
   tenant: PublicTenant
   order: PublicOrder
+  /** The order's token: its line photos are served under the order page. */
+  token: string
   justPaid: boolean
 }) {
   const { t } = useI18n()
@@ -72,6 +76,7 @@ export default function OrderStatusContent({
           <ul className="divide-y divide-border">
             {order.items.map((i) => (
               <li key={i.sku} className="flex items-center justify-between gap-3 px-5 py-2 text-sm">
+                <OrderLinePhoto slug={slug} token={token} photoId={i.photoId} />
                 <span className="min-w-0 flex-1 truncate text-foreground">{i.description}</span>
                 <span className="font-mono text-xs text-muted">{i.sku}</span>
                 <span className="font-mono text-foreground">{formatMoney(i.unitPrice)}</span>

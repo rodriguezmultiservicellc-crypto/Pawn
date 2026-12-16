@@ -18,6 +18,7 @@ import { readTenantSecret } from '@/lib/secrets/vault'
 import { NOT_SET_UP_LOG_TEXT, credsFailure, resendCredsProblem, setUpVerdict } from '@/lib/comms/set-up'
 import { brandEmailHtml } from './brand-shell'
 import { loadEmailBrand } from './brand-server'
+import { resendEmailPayload, type EmailAttachment } from './resend-payload'
 import type {
   MessageKind,
   MessageLogInsert,
@@ -61,6 +62,11 @@ export type SendEmailArgs = {
   kind: MessageKind
   /** true = `html` is a design the shop made itself (a campaign): sent as it is. */
   rawHtml?: boolean
+  /**
+   * Files sent with the email (./resend-payload.ts). One with a contentId is an
+   * inline image the HTML shows with `<img src="cid:…">` (the pickup QR).
+   */
+  attachments?: readonly EmailAttachment[]
   /** The language the message is written in — the shell's `lang` (default English). */
   language?: 'en' | 'es'
   customerId?: string | null
@@ -160,13 +166,16 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
         Authorization: `Bearer ${creds.apiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        from: fromHeader,
-        to: [args.to],
-        subject: args.subject,
-        html,
-        text: args.text,
-      }),
+      body: JSON.stringify(
+        resendEmailPayload({
+          from: fromHeader,
+          to: args.to,
+          subject: args.subject,
+          html,
+          text: args.text,
+          attachments: args.attachments,
+        }),
+      ),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
 

@@ -396,6 +396,17 @@ export function Cart({
       return
     }
 
+    // A pickup QR / WO- number (the ready-for-pickup email) is an order, not
+    // a piece: say which one, the sale stays as it is.
+    if (parsed.kind === 'online_order') {
+      const hit = await resolveScanAction(q)
+      if (hit.kind === 'online_order') {
+        setScanMsg(t.tags.scan.onlineOrder.replace('{number}', hit.orderNumber))
+        setScanQ('')
+        return
+      }
+    }
+
     // 1b. Not in the loaded list (older stock, or not sellable), or an RFID
     //     tag (patches/0261 — the server asks the tag table first): ask the
     //     server for the exact code before falling back to text search.

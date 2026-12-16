@@ -27,6 +27,9 @@ import { formatMoney } from '@/lib/format/money'
 import { orderLinkFor, returnUrls } from '@/lib/storefront/sites'
 import { siteOrderTemplate } from '@/lib/storefront/links-server'
 import type { Database } from '@/types/database'
+import { mainPhotoByItem, orderPagePath } from './order-photos'
+import { pickupEmailBlock, pickupQrUrl } from './pickup-code'
+import { pickupQrAttachment } from './pickup-code-server'
 
 type Fns = Database['public']['Functions']
 
@@ -72,7 +75,7 @@ export function appBaseUrl(): string {
 }
 
 export function orderStatusPath(slug: string, token: string): string {
-  return `/s/${slug}/order/${token}`
+  return orderPagePath(slug, token)
 }
 
 type ReserveRow = { o_order_id: string; o_order_number: string; o_total: number; o_expires_at: string }
@@ -464,7 +467,8 @@ export type PublicOrder = {
   completedAt: string | null
   carrier: string | null
   trackingNumber: string | null
-  items: Array<{ sku: string; description: string; unitPrice: number }>
+  /** `photoId` = the piece's main photo (order-photos.ts), shown through the order's own photo route. */
+  items: Array<{ sku: string; description: string; unitPrice: number; photoId: string | null }>
   /** The website the order came from (patches/0253); null = Sol's store or a live sale. */
   siteId: string | null
   createdAt: string
@@ -472,9 +476,65 @@ export type PublicOrder = {
   taxBreakdown: unknown
 }
 
+/** An order's public token (online_orders.public_token). */
+export const ORDER_TOKEN_RE = /^[A-Za-z0-9_-]{32,64}$/
+
+/**
+ * The main photo of each piece of an order (deleted photos left out). Display
+ * only: a failed read shows the order without photos, and says so in the log.
+ */
+async function orderMainPhotos(tenantId: string, itemIds: string[]): Promise<Map<string, string>> {
+  if (itemIds.length === 0) return new Map()
+  const { data, error } = await createAdminClient()
+    .from('inventory_item_photos')
+    .select('id, item_id, position, is_primary')
+    .eq('tenant_id', tenantId)
+    .in('item_id', itemIds)
+    .is('deleted_at', null)
+  if (error) {
+    console.error('[store.order] photos not read', error.message)
+    return new Map()
+  }
+  return mainPhotoByItem(data ?? [])
+}
+
+/**
+ * The storage path of a photo of a piece ON the order with this token, or
+ * null (another shop's, another order's, a deleted photo, a bad token).
+ * The gate of /s/<slug>/order/<token>/img/<photo>.
+ */
+export async function orderPhotoStoragePath(tenantId: string, token: string, photoId: string): Promise<string | null> {
+  if (!ORDER_TOKEN_RE.test(token)) return null
+  const admin = createAdminClient()
+  const { data: o } = await admin
+    .from('online_orders')
+    .select('id')
+    .eq('tenant_id', tenantId)
+    .eq('public_token', token)
+    .maybeSingle()
+  if (!o) return null
+  const { data: photo } = await admin
+    .from('inventory_item_photos')
+    .select('item_id, storage_path')
+    .eq('tenant_id', tenantId)
+    .eq('id', photoId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (!photo?.storage_path) return null
+  const { data: line } = await admin
+    .from('online_order_items')
+    .select('id')
+    .eq('tenant_id', tenantId)
+    .eq('order_id', o.id)
+    .eq('inventory_item_id', photo.item_id)
+    .limit(1)
+    .maybeSingle()
+  return line ? photo.storage_path : null
+}
+
 /** The shopper's view of an order, by its unguessable token. Never staff fields. */
 export async function loadOrderByToken(tenantId: string, token: string): Promise<PublicOrder | null> {
-  if (!/^[A-Za-z0-9_-]{32,64}$/.test(token)) return null
+  if (!ORDER_TOKEN_RE.test(token)) return null
   const admin = createAdminClient()
   const { data: o } = await admin
     .from('online_orders')
@@ -485,9 +545,10 @@ export async function loadOrderByToken(tenantId: string, token: string): Promise
   if (!o) return null
   const { data: items } = await admin
     .from('online_order_items')
-    .select('sku, description, unit_price')
+    .select('sku, description, unit_price, inventory_item_id')
     .eq('order_id', o.id)
     .order('position')
+  const photos = await orderMainPhotos(tenantId, (items ?? []).map((i) => i.inventory_item_id))
   return {
     id: o.id,
     tenantId: o.tenant_id,
@@ -515,7 +576,12 @@ export async function loadOrderByToken(tenantId: string, token: string): Promise
     completedAt: o.completed_at,
     carrier: o.carrier,
     trackingNumber: o.tracking_number,
-    items: (items ?? []).map((i) => ({ sku: i.sku, description: i.description, unitPrice: Number(i.unit_price) })),
+    items: (items ?? []).map((i) => ({
+      sku: i.sku,
+      description: i.description,
+      unitPrice: Number(i.unit_price),
+      photoId: photos.get(i.inventory_item_id) ?? null,
+    })),
     siteId: o.storefront_site_id ?? null,
     createdAt: o.created_at,
     taxBreakdown: o.tax_breakdown,
@@ -570,8 +636,19 @@ export async function sendOrderMessage(args: { tenantId: string; orderId: string
   const siteTemplate = o.storefront_site_id ? await siteOrderTemplate(args.tenantId, o.storefront_site_id) : null
   const link = orderLinkFor({ solLink, siteTemplate, token: o.public_token })
   const es = o.language === 'es'
+  // Ready for pickup: the email carries the pickup QR code (the order's STAFF
+  // page — the clerk scans it to pull the order up) with the order number and
+  // the photo ID reminder (pickup-code.ts). Email only, never the text.
+  let emailExtra: Parameters<typeof dispatchMessage>[0]['emailExtra']
+  if (args.kind === 'online_order_ready' && o.fulfillment === 'pickup') {
+    const qr = await pickupQrAttachment(pickupQrUrl(appBaseUrl(), args.orderId))
+    const block = (language: 'en' | 'es') =>
+      pickupEmailBlock({ language, orderNumber: o.order_number, withImage: qr !== null })
+    emailExtra = { byLanguage: { en: block('en'), es: block('es') }, attachments: qr ? [qr] : [] }
+  }
   try {
     await dispatchMessage({
+      emailExtra,
       tenantId: args.tenantId,
       customerId: o.customer_id,
       kind: args.kind,

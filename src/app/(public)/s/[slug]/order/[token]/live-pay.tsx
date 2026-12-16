@@ -9,6 +9,7 @@ import type { PublicStore, PublicTenant } from '@/lib/tenant-resolver'
 import type { PublicOrder } from '@/lib/store/orders'
 import type { ShopZelle } from '@/lib/store/live-orders'
 import { StoreFooter, StoreHeader } from '@/components/store/StoreChrome'
+import { OrderLinePhoto } from '@/components/store/OrderLinePhoto'
 import { CheckoutForm, PayWithChoice, SummaryRow, shippingFor } from '@/components/store/CheckoutForm'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
@@ -57,7 +58,7 @@ export default function LivePayContent({
 
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-5">
           <section className="space-y-3 lg:col-span-2">
-            <ItemList order={order} />
+            <ItemList order={order} slug={tenant.public_slug ?? ''} token={token} />
             <dl className="space-y-1 rounded-xl border border-border bg-card p-4 text-sm">
               <SummaryRow label={s.subtotal} value={formatMoney(subtotal)} />
               {fulfillment === 'ship' ? (
@@ -93,11 +94,13 @@ export default function LivePayContent({
 export function LiveZelleWaiting({
   tenant,
   order,
+  token,
   zelle,
   cardHref,
 }: {
   tenant: PublicTenant
   order: PublicOrder
+  token: string
   zelle: ShopZelle
   /** Live holds: the same page with ?card=1 (pay by card instead). A website order has no card page: null. */
   cardHref: string | null
@@ -130,7 +133,7 @@ export function LiveZelleWaiting({
           <Clock size={16} />
           {s.live.zelleWaiting.replace('{date}', absoluteTimestamp(order.expiresAt, timeZone))}
         </p>
-        <ItemList order={order} />
+        <ItemList order={order} slug={tenant.public_slug ?? ''} token={token} />
         <dl className="space-y-1 rounded-xl border border-border bg-card p-4 text-sm">
           <SummaryRow label={s.subtotal} value={formatMoney(order.subtotal)} />
           {order.shippingAmount > 0 ? <SummaryRow label={s.shipping} value={formatMoney(order.shippingAmount)} /> : null}
@@ -148,11 +151,12 @@ export function LiveZelleWaiting({
   )
 }
 
-function ItemList({ order }: { order: PublicOrder }) {
+function ItemList({ order, slug, token }: { order: PublicOrder; slug: string; token: string }) {
   return (
     <ul className="divide-y divide-border rounded-xl border border-border bg-card">
       {order.items.map((i) => (
         <li key={i.sku} className="flex items-center gap-3 p-3">
+          <OrderLinePhoto slug={slug} token={token} photoId={i.photoId} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-foreground">{i.description}</p>
             <p className="font-mono text-xs text-muted">{i.sku}</p>

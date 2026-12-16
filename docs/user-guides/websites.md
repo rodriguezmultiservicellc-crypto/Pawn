@@ -93,7 +93,7 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 ## What the website can and cannot see
 - It sees ONLY what the store's public catalog shows: the piece's description, online description, category, metal, karat, weight, stones, condition, list price and photos, and the store's public details (name, logo, address, phone, email, hours, delivery choices, policies, and whether it takes Zelle).
 - It never sees cost, consignors, customers, serial numbers, staff notes, firearms, hidden pieces (**Hide from public catalog**), pawned items, or pieces held for an order.
-- For an order, it sees only that order: the pieces, the amounts, the status and the tracking number. It never sees other orders or the customer's record.
+- For an order, it sees only that order: the pieces, the amounts, the status, the tracking number and each piece's main photo. The photo stays visible to the website for that order even after the piece is sold (only with the order's own key — never in the public catalog). It never sees other orders or the customer's record.
 - It cannot change a price, a piece or a setting. Prices are changed in Sol, on the piece.
 
 ## Website orders

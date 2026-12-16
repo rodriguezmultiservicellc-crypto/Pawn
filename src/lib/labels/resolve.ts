@@ -33,6 +33,8 @@ export type ResolvedScan =
   | { kind: 'collateral'; loanId: string; ticketNumber: string; position: number; href: string; viaTag?: boolean }
   | { kind: 'repair'; ticketId: string; ticketNumber: string; href: string }
   | { kind: 'pawn'; loanId: string; ticketNumber: string; href: string }
+  /** The pickup QR of a ready-for-pickup email, or a WO- number (src/lib/store/pickup-code.ts). */
+  | { kind: 'online_order'; orderId: string; orderNumber: string; href: string }
   | {
       kind: 'none'
       code: string
@@ -94,6 +96,15 @@ export async function resolveScan(supabase: Db, tenantId: string, raw: string): 
       position: parsed.position,
       href: `/pawn/${loan.id}`,
     }
+  }
+
+  if (parsed.kind === 'online_order') {
+    // This shop's order only (tenant filter + RLS): a code from another shop finds nothing.
+    let sel = supabase.from('online_orders').select('id, order_number').eq('tenant_id', tenantId)
+    sel = parsed.orderId ? sel.eq('id', parsed.orderId) : sel.eq('order_number', parsed.orderNumber ?? '')
+    const { data: o } = await sel.limit(1).maybeSingle()
+    if (!o) return { kind: 'none', code }
+    return { kind: 'online_order', orderId: o.id, orderNumber: o.order_number, href: `/pos/online-orders/${o.id}` }
   }
 
   if (parsed.kind === 'repair') {

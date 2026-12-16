@@ -8792,6 +8792,7 @@ export const es: Dictionary = {
       pledged: '{code} es un artículo empeñado en una boleta — no se puede vender.',
       tagUnknown: 'Esta etiqueta RFID no está vinculada a ninguna pieza.',
       tagRetired: 'Esta etiqueta RFID ya no está en una pieza ({reason}).',
+      onlineOrder: 'Ese es el código de recogida del pedido en línea {number}. Ábralo en POS > Pedidos en línea.',
     },
     // Etiquetas RFID / NFC (patches/0261, regla 71).
     rfid: {
@@ -9676,6 +9677,19 @@ export const es: Dictionary = {
       too_large: 'El archivo de la firma es muy grande (máx. 5 MB).',
       mime_not_allowed: 'Suba un JPG, PNG, WebP, HEIC o PDF.',
       generic: 'Algo salió mal. Intente de nuevo.',
+    },
+    // El código QR del correo de pedido listo para recoger (Eddy, 2026-12-16).
+    pickupCode: {
+      show: 'Muestre este código en el mostrador',
+      order: 'Pedido {number}',
+      photoId: 'Traiga una identificación con foto: la necesitamos para entregarle su pedido.',
+      alt: 'Código de recogida del pedido {number}',
+    },
+    scan: {
+      label: 'Escanear un código de recogida',
+      placeholder: 'Escanee el código QR del correo o escriba WO-000123',
+      button: 'Abrir',
+      notFound: 'Ningún pedido en línea coincide con {code}.',
     },
   },
   cardReader: {
@@ -12411,6 +12425,7 @@ export const es: Dictionary = {
         summary: 'Un pedido que hizo este sitio web, tal como debe verlo el comprador.',
         p1: 'Use el `order_token` del pago (también está en la dirección de su página de pedido). Un pedido hecho en otro sitio web, en la página de catálogo de Sol o en una venta en vivo responde 404. Se puede leer aunque el catálogo esté apagado. `tracking_url` por ahora siempre es null: Sol guarda la paquetería y el número de rastreo.',
         p2: 'Un pedido de Zelle que espera el pago trae `zelle` (si no, es null): muestre esos datos para que el comprador pague.',
+        photo: 'El `photo` de cada línea es la foto principal de la pieza en la dirección propia del pedido, `/s/<slug de la tienda>/order/<token del pedido>/img/<id de la foto>` (null si la pieza no tiene foto). Sigue funcionando después de vendida la pieza, para quien tenga el token del pedido, y acepta los mismos {widths}. Se guarda en caché privada 10 minutos; nunca la ponga en una página pública, un sitemap o un feed (lleva el token).',
       },
       cancel: {
         summary: 'El comprador volvió sin pagar: devuelva las piezas a la venta ahora.',
@@ -12505,6 +12520,7 @@ export const es: Dictionary = {
     images: {
       p1: 'Cada `url` de foto es una dirección fija en Sol: `/s/<slug de la tienda>/img/<id de la foto>`. Nunca vence, así que puede usarla en sus páginas, su sitemap y sus catálogos de productos. Agregue {widths} para un JPEG de ese ancho (nunca más grande que el original); sin eso recibe el original. La foto de una pieza que ya no es pública responde 404.',
       p2: 'Puede guardar las imágenes en su CDN, pero no tome su copia como la verdad: la API dice qué fotos tiene una pieza ahora (`item.changed` cuando cambian).',
+      order: 'Las líneas de un pedido traen su propia dirección de foto bajo el pedido (`GET /orders/{token}`, campo `photo`): responde solo para una pieza de ese pedido, también después de vendida, para que su página de pedido muestre lo que compró el cliente.',
     },
   },
 }

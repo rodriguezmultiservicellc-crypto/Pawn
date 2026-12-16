@@ -8795,6 +8795,7 @@ export const en = {
       pledged: '{code} is a pledged item on a pawn ticket — it cannot be sold.',
       tagUnknown: 'This RFID tag is not linked to any piece.',
       tagRetired: 'This RFID tag is no longer on a piece ({reason}).',
+      onlineOrder: 'That is the pickup code of online order {number}. Open it from POS > Online orders.',
     },
     // RFID / NFC tags (patches/0261, rule 71).
     rfid: {
@@ -9679,6 +9680,19 @@ export const en = {
       too_large: 'The signature file is too large (5 MB max).',
       mime_not_allowed: 'Upload a JPG, PNG, WebP, HEIC or PDF.',
       generic: 'Something went wrong. Try again.',
+    },
+    // The QR code on the ready-for-pickup email (Eddy, 2026-12-16).
+    pickupCode: {
+      show: 'Show this code at the counter',
+      order: 'Order {number}',
+      photoId: 'Bring a photo ID — we need to see it to hand over your order.',
+      alt: 'Pickup code for order {number}',
+    },
+    scan: {
+      label: 'Scan a pickup code',
+      placeholder: 'Scan the QR code from the email, or type WO-000123',
+      button: 'Open',
+      notFound: 'No online order matches {code}.',
     },
   },
   cardReader: {
@@ -12423,6 +12437,7 @@ export const en = {
         summary: 'One order this website made, as the shopper should see it.',
         p1: "Use the `order_token` from checkout (it is also in your order page's address). An order made on another website, on Sol's own catalog page or in a live sale answers 404. It stays readable even while the catalog is off. `tracking_url` is always null for now: Sol keeps the carrier and the tracking number.",
         p2: "A Zelle order still waiting for payment carries `zelle` (it is null otherwise): show these details so the shopper can pay.",
+        photo: "Each line's `photo` is the piece's main photo at the order's own address, `/s/<shop slug>/order/<order token>/img/<photo id>` (null when the piece has no photo). It keeps working after the piece is sold, for whoever has the order token, and takes the same {widths}. Cached privately for 10 minutes; never put it in a public page, sitemap or feed (it carries the token).",
       },
       cancel: {
         summary: 'The shopper came back without paying: put the pieces back on sale now.',
@@ -12517,6 +12532,7 @@ export const en = {
     images: {
       p1: "Every photo `url` is a stable address on Sol: `/s/<shop slug>/img/<photo id>`. It never expires, so you can use it in your pages, sitemap and product feeds. Add {widths} for a JPEG that wide (never larger than the original); without it you get the original. The photo of a piece that is no longer public answers 404.",
       p2: 'Cache images on your CDN if you like, but do not treat your copy as the truth: the API says which photos a piece has now (`item.changed` when they change).',
+      order: "An order's lines carry their own photo address under the order (`GET /orders/{token}`, field `photo`): it answers only for a piece on that order, also once it is sold, so your order page can show what the shopper bought.",
     },
   },
 }

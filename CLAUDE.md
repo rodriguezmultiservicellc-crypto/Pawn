@@ -2472,6 +2472,27 @@ Never kill node processes by image name — always by PID.
       `STOREFRONT_ERRORS` (`errors.ts`).
     - `GET /s/<slug>/img/<photo>?w=400|800|1600` resizes with sharp
       (`parsePhotoWidth`).
+    - **Order photos go by the order's token, never through the public
+      route** (Eddy, 2026-12-16: a sold piece's photo is 404 there, by
+      design). `/s/<slug>/order/<token>/img/<photo>` answers ONLY for a photo
+      of a piece ON that order of that shop (`orderPhotoStoragePath`),
+      also after the sale, cached `private, max-age=600`. Both routes stream
+      through ONE helper, `servePhoto` (`photo-serve-server.ts`). The API's
+      order lines carry `photo` (main photo, `mainPhotoByItem`), Sol's order
+      page shows the same (`OrderLinePhoto`).
+    - **Pickup QR** (Eddy, 2026-12-16): the ready-for-pickup EMAIL of a
+      pickup order carries a QR of the order's STAFF page
+      (`pickupQrUrl` = `<app>/pos/online-orders/<order id>`, no customer
+      data), "Show this code at the counter", the order number and the photo
+      ID line — added by code (`pickupEmailBlock`, `dispatchMessage`'s
+      `emailExtra`, email only), so an edited template still gets it. The PNG
+      is an inline attachment (Content-ID, `resendEmailPayload`) — never a
+      data: URI or a public image. `parseScan` reads that address and `WO-…`
+      as `online_order`; the header search (Enter), Online orders' **Scan a
+      pickup code** and the inventory search open it; New sale only names
+      it. The QR only FINDS the order: handover still checks the ID.
+      patches/0262 changed the ready SMS / email defaults (photo ID line),
+      replacing a row only while never edited or still 0078's exact words.
     - **Pings** (patches/0254-0255) only refresh the site's cache —
       `/checkout` stays the gate. The outbox `storefront_events` (RLS on, NO
       policy) is filled ONLY by triggers: STATEMENT-level on inventory_items,

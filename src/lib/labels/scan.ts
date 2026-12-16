@@ -11,6 +11,11 @@
  *   PT-000123      pawn ticket (its envelope label; an imported ticket
  *                  prints PT-<its number>, e.g. PT-15664)
  *   RT-000003      repair ticket
+ *   WO-000123      online order, by its number
+ *   https://<app>/pos/online-orders/<order id>
+ *                  online order: the pickup QR code of the ready-for-pickup
+ *                  email (src/lib/store/pickup-code.ts), typed by a scanner.
+ *                  Any host: the order is looked up in the active shop only.
  *   E28011…        an RFID / NFC tag ID: 8–64 hex characters (patches/0261).
  *                  A digits-only code of 12 or fewer stays an inventory
  *                  number here; the resolver asks the tag table FIRST for
@@ -26,6 +31,8 @@ export type ScanResult =
   | { kind: 'repair'; ticketNumber: string }
   | { kind: 'pawn'; ticketNumber: string }
   | { kind: 'rfid'; epc: string }
+  /** One of the two is set: the QR's order id, or a typed / scanned WO- number. */
+  | { kind: 'online_order'; orderId: string | null; orderNumber: string | null }
   | { kind: 'empty' }
 
 /** A tag ID as the database keeps it: upper-case hex, 8–64 (rfid_tags.epc). */
@@ -40,6 +47,13 @@ export function tagIdOf(raw: string): string | null {
   const t = raw.replace(/[\r\n\t ]/g, '').toUpperCase()
   return TAG_ID_RE.test(t) ? t : null
 }
+
+/**
+ * The pickup QR's address (pickupQrUrl): any host, or the path alone; a
+ * trailing slash, query or fragment is ignored.
+ */
+const PICKUP_URL_RE =
+  /^(?:https?:\/\/[^/\s]+)?\/pos\/online-orders\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(?:[?#]\S*)?$/i
 
 /** sku_number padding used by the SKU trigger (patches/0003). */
 export const SKU_NUMBER_DIGITS = 6
@@ -58,6 +72,10 @@ export function parseScan(raw: string): ScanResult {
       position: Number(collateral[2]),
     }
   }
+
+  const pickup = PICKUP_URL_RE.exec(text)
+  if (pickup) return { kind: 'online_order', orderId: pickup[1].toLowerCase(), orderNumber: null }
+  if (/^WO-\d+$/.test(upper)) return { kind: 'online_order', orderId: null, orderNumber: upper }
 
   if (/^RT-\d+$/.test(upper)) return { kind: 'repair', ticketNumber: upper }
   if (/^PT-\d+$/.test(upper)) return { kind: 'pawn', ticketNumber: upper }

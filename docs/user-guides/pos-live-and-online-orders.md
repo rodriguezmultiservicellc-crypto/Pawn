@@ -1,5 +1,5 @@
-<!-- summary: Live sale holds for TikTok buyers (pay link by text or WhatsApp, card, Zelle or layaway) and website orders: preparing, shipping, pickup handover, Waiting for Zelle, releasing a hold. -->
-<!-- keywords: live sale, TikTok, live, hold, buyer, pay link, send link, text, WhatsApp, Zelle, Zelle received, online order, website order, online store, ship, shipping, tracking, pickup, handover, release, needs refund, venta en vivo, en vivo, apartar, comprador, enlace de pago, mensaje de texto, pedido en línea, tienda en línea, envío, número de rastreo, recoger, entrega, liberar -->
+<!-- summary: Live sale holds for TikTok buyers (pay link by text or WhatsApp, card, Zelle or layaway) and website orders: preparing, shipping, pickup handover and its QR code, Waiting for Zelle, releasing a hold. -->
+<!-- keywords: live sale, TikTok, live, hold, buyer, pay link, send link, text, WhatsApp, Zelle, Zelle received, online order, website order, online store, ship, shipping, tracking, pickup, handover, release, needs refund, QR code, pickup code, scan the code, ready for pickup email, photo ID, WO number, venta en vivo, en vivo, apartar, comprador, enlace de pago, mensaje de texto, pedido en línea, tienda en línea, envío, número de rastreo, recoger, entrega, liberar, código QR, código de recogida, escanear el código, identificación con foto -->
 <!-- pages: /pos/live, /pos/online-orders -->
 <!-- module: retail -->
 <!-- permission: pos.sell -->
@@ -57,9 +57,16 @@ The list has tabs: **Needs action**, **Waiting for Zelle**, **Needs refund**, **
 
 ### Pickup order
 1. **Start preparing** (optional) marks it **Being prepared**.
-2. **Ready for pickup — notify customer** marks it ready and tells the customer.
-3. When the customer comes, under **Hand over to customer** fill **Picked up by (name)**, **ID checked (type and number)**, and attach **Signature (photo or scan)**. All three are required.
+2. **Ready for pickup — notify customer** marks it ready and tells the customer. The customer's email carries a QR code with "Show this code at the counter", the order number, and a reminder to bring a photo ID; a text message carries the photo ID reminder (no code).
+3. When the customer comes, find the order with the code (see below), then under **Hand over to customer** fill **Picked up by (name)**, **ID checked (type and number)**, and attach **Signature (photo or scan)**. All three are required.
 4. Press **Complete handover**.
+
+### Find the order from the customer's pickup code
+The customer shows the QR code from the ready-for-pickup email (or says the order number, like WO-000123).
+- With a counter scanner: scan the code into **Scan a pickup code** at the top of **Online orders** (or type the order number there) and press **Open**. The header search box works too: scan or type the code there and press Enter.
+- With a phone camera: point the phone's camera at the code and open the link. It opens the order in Sol after you sign in; for anyone who is not staff of the store it opens nothing.
+- The code only finds the order. Still check the photo ID and take the signature at **Hand over to customer**.
+- Scanned into New sale's scan box, the code is not added to the sale: Sol says which online order it is.
 
 ### Shipped order
 1. **Start preparing** (optional).
@@ -93,5 +100,9 @@ The order keeps the tax it was quoted when the shopper paid; it is never figured
 **Can I text the link without the buyer asking?** Not through **Send text**: it needs the box ticked that the buyer asked. Use **Copy link** or the phone's own apps instead.
 
 **The hold expired. Where did the piece go?** Back to stock, and the link stopped working. Hold it again if the buyer still wants it.
+
+**The customer lost the email with the code. What now?** Type the order number (WO-…) in **Scan a pickup code** on **Online orders**, or find the order in the list. The code is a shortcut, never a requirement; the photo ID is.
+
+**Does the QR code show the customer's information?** No. It only carries the address of the order's page in Sol, which opens only for the store's staff after signing in.
 
 **Why is the Layaway button greyed out?** Not every piece in the hold is marked "Live sale: layaway OK", or the buyer is paying by card right now.

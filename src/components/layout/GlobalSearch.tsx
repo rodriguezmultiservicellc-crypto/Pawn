@@ -7,7 +7,9 @@
  * The search itself is globalSearchAction (src/lib/search/global-search.ts).
  *
  * Ctrl+K / ⌘K focuses it; Esc or a click outside closes the panel; a result
- * opens its record.
+ * opens its record. Enter on the pickup QR of a ready-for-pickup email (a
+ * scanner types its address) or a WO- number opens that online order
+ * (parseScan → resolveScanAction, src/lib/store/pickup-code.ts).
  */
 
 import { useEffect, useRef, useState } from 'react'
@@ -23,6 +25,9 @@ import { globalSearchAction, type GlobalSearchResult } from '@/lib/search/global
 import type { LoanStatus } from '@/types/database-aliases'
 import { saleHref } from '@/lib/pos/sale-href'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
+import { useRouter } from 'next/navigation'
+import { parseScan } from '@/lib/labels/scan'
+import { resolveScanAction } from '@/app/(staff)/scan-actions'
 
 type Tab = 'pos' | 'pawns' | 'repairs' | 'customers' | 'inventory'
 /** The order Eddy drew them in. */
@@ -41,6 +46,20 @@ export function GlobalSearch() {
   const boxRef = useRef<HTMLDivElement>(null)
   // Only the newest request may fill the panel.
   const seq = useRef(0)
+  const router = useRouter()
+
+  // A pickup code (QR address or WO- number) + Enter: open the order.
+  async function openPickupCode(): Promise<void> {
+    const code = q.trim()
+    if (parseScan(code).kind !== 'online_order') return
+    const hit = await resolveScanAction(code)
+    if (hit.kind === 'online_order') {
+      setQ('')
+      setResult(null)
+      setOpen(false)
+      router.push(hit.href)
+    }
+  }
 
   // Search as the clerk types (debounced).
   useEffect(() => {
@@ -124,6 +143,8 @@ export function GlobalSearch() {
             if (e.key === 'Escape') {
               setOpen(false)
               inputRef.current?.blur()
+            } else if (e.key === 'Enter') {
+              void openPickupCode()
             }
           }}
           placeholder={ts.placeholder}

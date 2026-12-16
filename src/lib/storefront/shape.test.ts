@@ -108,10 +108,14 @@ describe('shapeOrder', () => {
     expiresAt: '2026-12-16T14:00:00+00:00',
     carrier: null,
     trackingNumber: null,
-    items: [{ sku: 'INV-004512', description: 'Ring', unitPrice: 1250 }],
+    items: [
+      { sku: 'INV-004512', description: 'Ring', unitPrice: 1250, photoId: '6f1c2a9e-1b2c-4d3e-8f40-5a6b7c8d9e01' },
+      { sku: 'INV-004513', description: 'Chain', unitPrice: 0, photoId: null },
+    ],
   }
+  const ORDER_URL = 'https://app.example.com/s/eddys/order/q3Jx8Vn2KpL5wR9tY1bC4dF7gH0jM6sA2eU8iO3zX5c'
   it('is the shopper view with the Zelle instructions while payable', () => {
-    expect(shapeOrder(order, { recipient: 'pay@eddys.com', name: "Eddy's Jewelers" })).toEqual({
+    expect(shapeOrder(order, { recipient: 'pay@eddys.com', name: "Eddy's Jewelers" }, ORDER_URL)).toEqual({
       number: 'WO-000123',
       status: 'pending',
       payment: 'zelle',
@@ -130,13 +134,19 @@ describe('shapeOrder', () => {
       carrier: null,
       tracking_number: null,
       tracking_url: null,
-      items: [{ sku: 'INV-004512', title: 'Ring', price: '1250.0000' }],
+      items: [
+        { sku: 'INV-004512', title: 'Ring', price: '1250.0000', photo: ORDER_URL + '/img/6f1c2a9e-1b2c-4d3e-8f40-5a6b7c8d9e01' },
+        { sku: 'INV-004513', title: 'Chain', price: '0.0000', photo: null },
+      ],
       zelle: { recipient: 'pay@eddys.com', name: "Eddy's Jewelers", amount: '1343.7500', memo: 'WO-000123' },
     })
   })
   it('no Zelle block once it is not payable, or for a card order', () => {
-    expect(shapeOrder({ ...order, zellePayable: false }, { recipient: 'x', name: null }).zelle).toBeNull()
-    expect(shapeOrder({ ...order, paymentChoice: null, zellePayable: false }, null).payment).toBe('card')
+    expect(shapeOrder({ ...order, zellePayable: false }, { recipient: 'x', name: null }, ORDER_URL).zelle).toBeNull()
+    expect(shapeOrder({ ...order, paymentChoice: null, zellePayable: false }, null, ORDER_URL).payment).toBe('card')
+  })
+  it('no photo addresses without the order page address (no public slug)', () => {
+    expect(shapeOrder(order, null, null).items.map((i) => i.photo)).toEqual([null, null])
   })
 })
 

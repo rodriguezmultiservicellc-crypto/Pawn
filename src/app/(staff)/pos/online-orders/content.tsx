@@ -10,6 +10,7 @@ import { absoluteTimestamp } from '@/lib/format/datetime'
 import { ORDER_STATUS_TONE } from '@/components/store/order-status'
 import { releaseZelleOrderAction, zelleReceivedOrderAction } from './actions'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
+import { PickupCodeScanBox } from './scan-box'
 
 export type OrderTab = 'action' | 'zelle' | 'refund' | 'done' | 'all'
 
@@ -69,6 +70,8 @@ export default function OnlineOrdersContent({ rows, tab }: { rows: OrderRow[]; t
           <p className="text-sm text-muted">{o.subtitle}</p>
         </div>
       </div>
+
+      <PickupCodeScanBox />
 
       <div className="flex flex-wrap gap-2">
         {TABS.map((k) => (
