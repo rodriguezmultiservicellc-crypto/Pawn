@@ -44,6 +44,12 @@ export type SecretKind =
   // are on sales_channels; the values live ONLY here.
   | 'shopify_access_token'
   | 'shopify_refresh_token'
+  // WooCommerce sales channel (patches/0283): the REST API consumer key +
+  // secret the owner pasted, and the secret Sol signs its webhooks with
+  // (made by Sol, set on each webhook it creates on the site).
+  | 'woocommerce_consumer_key'
+  | 'woocommerce_consumer_secret'
+  | 'woocommerce_webhook_secret'
   // tenant_ebay_credentials
   | 'ebay_access_token'
   | 'ebay_refresh_token'

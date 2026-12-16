@@ -11270,6 +11270,7 @@ export type Database = {
           last_error_at: string | null
           last_ok_at: string | null
           location_ref: string | null
+          orders_polled_at: string | null
           publication_ref: string | null
           publish_new_automatically: boolean
           reconcile_report: Json | null
@@ -11296,6 +11297,7 @@ export type Database = {
           last_error_at?: string | null
           last_ok_at?: string | null
           location_ref?: string | null
+          orders_polled_at?: string | null
           publication_ref?: string | null
           publish_new_automatically?: boolean
           reconcile_report?: Json | null
@@ -11321,6 +11323,7 @@ export type Database = {
           last_error_at?: string | null
           last_ok_at?: string | null
           location_ref?: string | null
+          orders_polled_at?: string | null
           publication_ref?: string | null
           publish_new_automatically?: boolean
           reconcile_report?: Json | null

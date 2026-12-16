@@ -30,8 +30,9 @@
  * `deps.accessToken` (tokens-server.ts), the fetch from `deps.fetch`.
  */
 
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import type { AdapterResult, ChannelAdapter, ChannelConnection, ChannelProduct, RemoteIds, WebhookInput } from '../types'
+import { descriptionHtml, imagesKey } from '../product'
 import { shopifyGraphql, userErrorText, type GqlResult, type UserError } from './graphql'
 import type { FetchLike } from './oauth'
 import { parseShopifyWebhook, verifyShopifyWebhook } from './webhook'
@@ -47,23 +48,9 @@ export type ShopifyAdapterDeps = {
   onUnauthorized?: (conn: ChannelConnection) => Promise<void>
 }
 
-/** Which photos a product carries: the stable URLs, hashed (the product's metafield). */
-export function imagesKey(urls: readonly string[]): string {
-  return createHash('sha256').update(urls.join('\n')).digest('hex').slice(0, 32)
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-}
-
-export function descriptionHtml(text: string): string {
-  return text
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
-    .join('')
-}
+// The photos key and the description HTML are shared with WooCommerce
+// (../product.ts); re-exported for this file's tests.
+export { descriptionHtml, imagesKey }
 
 const OPTION = 'Title'
 const OPTION_VALUE = 'Default Title'

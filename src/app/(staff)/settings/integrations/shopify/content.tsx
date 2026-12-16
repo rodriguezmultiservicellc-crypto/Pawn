@@ -9,6 +9,7 @@ import { shortDateTime } from '@/lib/format/money'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import type { LinkReport } from '@/lib/channels/shopify/connect-server'
 import type { ShopifyLocation } from '@/lib/channels/shopify/ops'
+import { LinkReportSection, Row } from '@/components/channels/ChannelSettingsParts'
 import {
   completeConnectAction,
   disconnectAction,
@@ -301,53 +302,7 @@ export default function ShopifySettingsContent({ view }: { view: ShopifyView }) 
         )}
       </section>
 
-      {report ? (
-        <section className="space-y-3 rounded-xl border border-border bg-card p-4 text-sm">
-          <h2 className="font-semibold">{s.linkTitle}</h2>
-          <p>
-            {s.linkSummary.replace('{linked}', String(report.linked)).replace('{already}', String(report.already))}
-            {report.complete ? '' : ` ${s.linkIncomplete}`}
-          </p>
-          <SkuList title={s.linkNotInSol} items={report.notInSol.map((x) => x.sku)} />
-          <SkuList title={s.linkNotForSale} items={report.notForSale.map((x) => x.sku)} />
-          <SkuList title={s.linkTaken} items={report.taken.map((x) => x.sku)} />
-          {report.skipped.length > 0 ? (
-            <div>
-              <h3 className="font-semibold">{s.linkSkipped.replace('{n}', String(report.skipped.length))}</h3>
-              <ul className="mt-1 max-h-64 list-disc overflow-auto pl-5 text-xs text-muted">
-                {report.skipped.slice(0, 200).map((x, i) => (
-                  <li key={i}>
-                    {x.title}
-                    {x.sku ? <span className="font-mono"> ({x.sku})</span> : null} — {s.skipWhy[x.why]}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          <p className="text-xs text-muted">{s.linkNeverGuess}</p>
-        </section>
-      ) : null}
-    </div>
-  )
-}
-
-function Row({ k, v, mono }: { k: string; v: string; mono?: boolean }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted">{k}</dt>
-      <dd className={mono ? 'font-mono' : ''}>{v}</dd>
-    </div>
-  )
-}
-
-function SkuList({ title, items }: { title: string; items: string[] }) {
-  if (items.length === 0) return null
-  return (
-    <div>
-      <h3 className="font-semibold">
-        {title} ({items.length})
-      </h3>
-      <p className="mt-1 max-h-40 overflow-auto font-mono text-xs text-muted">{items.slice(0, 300).join(', ')}</p>
+      {report ? <LinkReportSection report={report} labels={s} /> : null}
     </div>
   )
 }

@@ -3122,6 +3122,48 @@ Never kill node processes by image name — always by PID.
     - Before go-live outside the app owner's organization: the IP allowlist
       (Dev Dashboard → Settings, ASN option for Vercel) — Shopify requires it
       for custom apps (new installs 2026-11-20, all 2027-01-01).
+    - **WooCommerce (C3, patches/0283)** — `src/lib/channels/woocommerce/`.
+      REST API v3 (`<site>/wp-json/wc/v3`), the owner PASTES a consumer key +
+      secret (Read/Write) — no app. Vault kinds `woocommerce_consumer_key`,
+      `woocommerce_consumer_secret` and `woocommerce_webhook_secret` (Sol
+      makes it, new on every connect). `shop_domain` = the SITE address,
+      `cleanSiteUrl()` AND the CHECK `sales_channels_woocommerce_site` —
+      change both (https, no port / query, path allowed, /wp-admin cut off).
+    - **Every call to a shop's site goes through `wooCaller`**
+      (`http-server.ts`): node https + `guardedLookup` (the rule-69 SSRF guard,
+      checked at connect time), no redirects (a 3xx names where it pointed),
+      answer capped, Basic auth then the key in the query on a 401 (hosts that
+      strip Authorization). Never plain fetch to a typed address.
+    - Connect (`connectWoo`, owner / chain_admin): `checkSite` (API answers —
+      else permalinks "Plain"; keys; USD only; an empty `products/batch` proves
+      WRITE) → Vault → row → `changeSitesWithBilling({ nextChannels })` →
+      Sol's webhooks (`ensureWooWebhooks`: order.created, order.updated,
+      product.deleted, each to `/api/webhooks/woocommerce/<channel id>` with
+      the channel's secret; a disabled one switched on, duplicates deleted).
+      Disconnect: stock 0 (batch), webhooks deleted, Vault cleared, billing.
+    - **Webhooks**: the CHANNEL comes from the URL, the HMAC
+      (`X-WC-Webhook-Signature`, base64 SHA-256 of the raw body) proves it —
+      `X-WC-Webhook-Source` is never trusted. The ping (`webhook_id=<n>`) is
+      answered 200. Paid = processing / completed with a paid date, or
+      completed (`wooOrderPaid`: COD waits for completed). A cancelled /
+      refunded order.updated → `channel_event_apply` (noted, nothing undone).
+    - **The poll** `/api/cron/channel-poll` (every 5 min, `CRON_JOBS`): orders
+      MODIFIED after `sales_channels.orders_polled_at` (2-min overlap) → a paid
+      one Sol lacks → `ingestChannelOrder` (ingest-server.ts: the SAME
+      `channel_order_ingest()` as a webhook, no signature — Sol asked with its
+      own keys); the watermark moves to the last order handled. It is what
+      makes orders dependable on self-hosted sites; never drop it.
+    - Push (`WooCommerceAdapter`): one SIMPLE product per piece, its id = all
+      three RemoteIds, `manage_stock` 1 / 0, `backorders: no`, meta
+      `_sol_jewelry_suite` (a lost create is ADOPTED, a shop's own SKU →
+      `sku_taken_on_channel`) and `_sol_images` (photos sent only when they
+      change, as `/s/<slug>/img/<id>.jpg?w=1600` — the photo route takes a
+      `.jpg` ending). No compare-and-swap on WooCommerce: the count is READ
+      first, `decideQuantity` = Shopify's rule (never raise a count the site
+      lowered). End = draft. Link by SKU: `sortWooProducts` (simple, unique
+      SKU) → `channel_listings_link`. Nightly: `compareWooListings` + the
+      shared `fixesFor` / `queueFixes` (`src/lib/channels/reconcile-server.ts`,
+      shared with Shopify).
 
 ---
 

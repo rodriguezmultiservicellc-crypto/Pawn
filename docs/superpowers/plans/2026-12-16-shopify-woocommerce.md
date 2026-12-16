@@ -44,4 +44,5 @@ data model, phases C1–C4, must-not-break). This file = decisions + order. Buil
   need an IP allowlist (Dev Dashboard → Settings → IP allowlist; Vercel has no static IPs → the
   ASN option) — required for new installs from 2026-11-20 and all installs from 2027-01-01.
   Distribution beyond one store (custom distribution = one store / one Plus org) is C4.
-- **C3 WooCommerce**, **C4 Shopify public listing** later.
+- **C3 WooCommerce — built 2026-12-16 (patches/0283, rule 73's WooCommerce bullets).** Not yet tried against a real WooCommerce site: Eddy needs a test site (any WordPress + WooCommerce on https, permalinks not Plain, a Read/Write REST key).
+- **C4 Shopify public listing** later.

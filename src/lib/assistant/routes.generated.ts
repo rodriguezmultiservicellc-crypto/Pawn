@@ -183,6 +183,7 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/settings/integrations/leadsonline",
   "/settings/integrations/orocut",
   "/settings/integrations/shopify",
+  "/settings/integrations/woocommerce",
   "/settings/layaway-terms",
   "/settings/loan-rates",
   "/settings/loyalty",

@@ -22,12 +22,11 @@ import 'server-only'
  */
 
 import { createAdminClient } from '@/lib/supabase/admin'
-import type { Json } from '@/types/database'
+import { queueFixes, wantedListings, writeReport } from '../reconcile-server'
 import { shopifyAppConfig } from './config'
 import { gqlFor, loadShopifyChannel, webhookUri } from './connect-server'
 import { compareListings, ensureWebhooks, fixesFor, NODES_CHECK, type CheckNode, type Drift, type ListingForCheck } from './ops'
 
-const PAGE = 1000
 const NODES_BATCH = 50
 const REPORT_DRIFT_MAX = 100
 
@@ -43,48 +42,17 @@ async function checkChannel(tenantId: string, deadlineMs: number): Promise<{ che
   const hooks = await ensureWebhooks(gql, webhookUri(cfg))
   if (!hooks.ok) throw new Error(`webhooks: ${hooks.error}`)
 
-  // Live listings (paged past the API's 1,000-row default).
-  const listings: Array<{ id: string; item: string; variant: string; pushed: number | null }> = []
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await admin
-      .from('channel_listings')
-      .select('id, inventory_item_id, remote_variant_id, pushed_quantity')
-      .eq('channel_id', row.id)
-      .eq('status', 'live')
-      .not('remote_variant_id', 'is', null)
-      .order('id')
-      .range(from, from + PAGE - 1)
-    if (error) throw new Error(`channel_listings read: ${error.message}`)
-    for (const l of data ?? []) listings.push({ id: l.id, item: l.inventory_item_id, variant: l.remote_variant_id!, pushed: l.pushed_quantity })
-    if ((data ?? []).length < PAGE) break
-  }
-
-  // What Sol wants: the piece in the public view (1) or not (0), its SKU and price.
-  const items = new Map<string, { sku: string; price: string; listed: boolean }>()
-  for (let i = 0; i < listings.length; i += 200) {
-    const ids = listings.slice(i, i + 200).map((l) => l.item)
-    const [inv, pub] = await Promise.all([
-      admin.from('inventory_items').select('id, sku, list_price').in('id', ids),
-      admin.from('public_catalog_items').select('id').in('id', ids),
-    ])
-    if (inv.error ?? pub.error) throw new Error(`items read: ${(inv.error ?? pub.error)!.message}`)
-    const listed = new Set((pub.data ?? []).map((p) => p.id))
-    for (const it of inv.data ?? []) {
-      items.set(it.id, { sku: it.sku ?? '', price: Number(it.list_price ?? 0).toFixed(2), listed: listed.has(it.id) })
-    }
-  }
-
-  const forCheck: ListingForCheck[] = listings.map((l) => {
-    const it = items.get(l.item)
-    return {
-      listingId: l.id,
-      sku: it?.sku ?? '',
-      variantId: l.variant,
-      pushedQuantity: l.pushed,
-      wantQuantity: it?.listed ? 1 : 0,
-      price: it?.price ?? '0.00',
-    }
-  })
+  // Live listings + what Sol wants for each (shared with WooCommerce).
+  const forCheck: ListingForCheck[] = (await wantedListings(admin, row.id))
+    .filter((w) => w.remoteVariantId)
+    .map((w) => ({
+      listingId: w.listingId,
+      sku: w.sku,
+      variantId: w.remoteVariantId!,
+      pushedQuantity: w.pushedQuantity,
+      wantQuantity: w.wantQuantity,
+      price: w.price,
+    }))
 
   const nodes = new Map<string, CheckNode>()
   for (let i = 0; i < forCheck.length; i += NODES_BATCH) {
@@ -101,25 +69,7 @@ async function checkChannel(tenantId: string, deadlineMs: number): Promise<{ che
   }
 
   const drift: Drift[] = compareListings(forCheck, nodes, !!row.publicationRef)
-  const fixes = fixesFor(drift)
-  let fixed = 0
-  if (fixes.upsert.length > 0) {
-    // Cleared so the outbox really sends it (an unchanged hash is skipped).
-    const { error } = await admin.from('channel_listings').update({ pushed_hash: null }).in('id', fixes.upsert)
-    if (error) throw new Error(`hash clear: ${error.message}`)
-  }
-  for (const [kind, ids] of [['upsert_product', fixes.upsert], ['set_quantity', fixes.setQuantity]] as const) {
-    for (let i = 0; i < ids.length; i += 500) {
-      const { data, error } = await admin.rpc('channel_outbox_queue', {
-        p_tenant_id: tenantId,
-        p_channel_id: row.id,
-        p_listing_ids: ids.slice(i, i + 500),
-        p_kind: kind,
-      })
-      if (error) throw new Error(`queue: ${error.message}`)
-      fixed += typeof data === 'number' ? data : 0
-    }
-  }
+  const fixed = await queueFixes(admin, tenantId, row.id, fixesFor(drift))
 
   const report = {
     checked: forCheck.length,
@@ -129,11 +79,7 @@ async function checkChannel(tenantId: string, deadlineMs: number): Promise<{ che
     webhooks_failed: hooks.data.failed.map((f) => f.topic),
     drift: drift.slice(0, REPORT_DRIFT_MAX),
   }
-  const { error } = await admin
-    .from('sales_channels')
-    .update({ reconciled_at: new Date().toISOString(), reconcile_report: report as unknown as Json })
-    .eq('id', row.id)
-  if (error) throw new Error(`report write: ${error.message}`)
+  await writeReport(admin, row.id, report)
   return { checked: forCheck.length, drift: drift.length, fixed }
 }
 

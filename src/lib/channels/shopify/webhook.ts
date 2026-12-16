@@ -20,6 +20,7 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { ChannelOrderInput, ChannelOrderLine, ParsedWebhook, WebhookInput } from '../types'
+import { centsText, toCents } from '../money'
 
 export function webhookSignature(rawBody: string, secret: string): string {
   return createHmac('sha256', secret).update(rawBody, 'utf8').digest('base64')
@@ -80,20 +81,8 @@ export function classifyDelivery(topic: string, rawBody: string): ShopifyDeliver
   return { kind: 'other' }
 }
 
-// ── Money: decimal strings → whole cents and back (never floats) ──────────
-
-export function toCents(v: unknown): number | null {
-  const s = typeof v === 'number' ? String(v) : typeof v === 'string' ? v.trim() : ''
-  const m = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(s)
-  if (!m) return null
-  return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'))
-}
-
-export function centsText(c: number): string {
-  const neg = c < 0
-  const a = Math.abs(c)
-  return `${neg ? '-' : ''}${Math.floor(a / 100)}.${String(a % 100).padStart(2, '0')}`
-}
+// ── Money: the shared cents helpers (../money.ts), re-exported for this file's tests.
+export { centsText, toCents }
 
 type ShopifyMoneySet = { shop_money?: { amount?: unknown; currency_code?: unknown } } | null | undefined
 

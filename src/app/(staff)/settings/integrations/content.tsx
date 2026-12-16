@@ -343,8 +343,8 @@ export default function IntegrationsContent({
           </Card>
         ) : null}
 
-        {/* Shopify (C2, patches/0276) opens its own page — connect there;
-            WooCommerce is C3: Not connected, and why. */}
+        {/* Each sales channel opens its own page — connect there (Shopify
+            patches/0276, WooCommerce patches/0283). */}
         {view.hasRetail
           ? view.channels.map((ch) => (
               <Card
@@ -354,15 +354,11 @@ export default function IntegrationsContent({
                 tagline={t.salesChannels.taglines[ch.kind]}
                 status={ch.status === 'connected' ? 'connected' : ch.status === 'error' ? 'incomplete' : 'disconnected'}
                 statusLabel={t.salesChannels.status[ch.status]}
-                actionHref={ch.kind === 'shopify' ? '/settings/integrations/shopify' : '/settings/integrations'}
-                actionLabel={ch.kind === 'shopify' ? t.salesChannels.openSettings : t.salesChannels.connectSoon}
-                actionDisabled={ch.kind !== 'shopify'}
-                actionDisabledReason={t.salesChannels.connectSoon}
+                actionHref={`/settings/integrations/${ch.kind}`}
+                actionLabel={t.salesChannels.openSettings}
               >
                 {ch.status === 'disconnected' ? (
-                  <p className="mt-2 text-xs text-muted">
-                    {ch.kind === 'shopify' ? t.salesChannels.shopify.connectHelp : t.salesChannels.notConnectedHelp}
-                  </p>
+                  <p className="mt-2 text-xs text-muted">{t.salesChannels[ch.kind].connectHelp}</p>
                 ) : (
                   <KvList
                     rows={[

@@ -1,6 +1,6 @@
 <!-- summary: Selling Sol pieces on the store's Shopify or WooCommerce store: connecting, Publish to / Remove from, what happens when a piece sells, channel orders and Needs attention. -->
-<!-- keywords: Shopify, connect Shopify, Shopify app, link by SKU, myshopify, location, disconnect Shopify, conectar Shopify, vincular por SKU, ubicación, WooCommerce, Woo, sales channel, channel, other website, my Shopify store, publish, unpublish, list on Shopify, take off Shopify, sold out, sold twice, channel order, needs attention, refund on Shopify, Try again, Mark handled, not in drawer, canal de venta, canales, mi tienda de Shopify, publicar, quitar, despublicar, agotado, vendida dos veces, pedido de Shopify, requiere atención, reembolsar en Shopify, fuera de caja -->
-<!-- pages: /settings/integrations/shopify -->
+<!-- keywords: Shopify, WooCommerce key, consumer key, consumer secret, REST API key, WordPress, permalinks, conectar WooCommerce, clave de cliente, secreto de cliente, clave API, connect Shopify, Shopify app, link by SKU, myshopify, location, disconnect Shopify, conectar Shopify, vincular por SKU, ubicación, WooCommerce, Woo, sales channel, channel, other website, my Shopify store, publish, unpublish, list on Shopify, take off Shopify, sold out, sold twice, channel order, needs attention, refund on Shopify, Try again, Mark handled, not in drawer, canal de venta, canales, mi tienda de Shopify, publicar, quitar, despublicar, agotado, vendida dos veces, pedido de Shopify, requiere atención, reembolsar en Shopify, fuera de caja -->
+<!-- pages: /settings/integrations/shopify, /settings/integrations/woocommerce -->
 <!-- module: retail -->
 <!-- permission: integrations.channels, pos.sell -->
 # Selling on Shopify and WooCommerce (Sales channels)
@@ -11,7 +11,7 @@ A store that already sells on its own Shopify store or WooCommerce site can sell
 When a piece sells on the channel, the order comes back to Sol by itself and becomes a normal Sol sale. The channel took the money in the store's own Shopify or WooCommerce account: Sol never charges a card for it, and the sale is never counted in a cash drawer.
 
 ## Connecting Shopify
-Side menu: **Settings** → **Integrations** → the Shopify card → **Open**. Only the owner connects or disconnects a store. WooCommerce is not ready yet: its card still says **Coming soon**.
+Side menu: **Settings** → **Integrations** → the Shopify card → **Open**. Only the owner connects or disconnects a store.
 1. In **Shopify store address**, type the store's Shopify address (for example your-store or your-store.myshopify.com — not the store's own web domain) and press **Connect**.
 2. Shopify opens and asks to approve Sol. Approve it. Sol asks only for products, inventory, locations, orders and publishing to the Online Store.
 3. Back in Sol, pick the Shopify **Location** whose counts Sol keeps, then press **Finish connecting**. A piece is 1 at that location while it is for sale in Sol, 0 when it is not.
@@ -23,11 +23,24 @@ Once connected, the page and the card show the store, whether Shopify's Online S
 - **Disconnect** sets every piece Sol put on Shopify to 0 first, then Sol stops updating the store and the add-on comes off the next bill. To remove Sol from Shopify too, uninstall the app in the Shopify admin. If someone uninstalls the app in Shopify, Sol disconnects by itself.
 - If the page says Shopify no longer accepts Sol's access, press **Connect again** and approve Sol once more: the pieces stay linked.
 
+## Connecting WooCommerce
+Side menu: **Settings** → **Integrations** → the WooCommerce card → **Open**. Only the owner connects or disconnects a site. WooCommerce needs no app: the site gives Sol a key.
+1. In WordPress: WooCommerce → Settings → Advanced → REST API → Add key. Give it a description (Sol Jewelry Suite), pick a user who is a shop manager or administrator, set Permissions to Read/Write and generate the key.
+2. In Sol, type the **Site address** (it must start with https://), paste the **Consumer key** and the **Consumer secret**, and press **Connect**. WordPress shows the secret only once: copy it before leaving that page.
+3. Sol checks the site first and says what is wrong in plain words: the site's address does not answer, WordPress permalinks are set to "Plain" (Settings → Permalinks: pick any other), the key is wrong or can only read, or the store does not sell in US dollars.
+4. Connecting adds the Sales channel add-on to the Sol bill from the next bill; nothing is charged that day (a complimentary store pays nothing). Sol then adds its own notifications (webhooks) on the site, named Sol Jewelry Suite.
+
+Sol keeps the key and secret encrypted and never shows them again. To change the key, press **Use a new key**, paste the new one and press **Save the new key** (the pieces stay linked). **Test connection** checks the key still works and sets up again any notification the site dropped or switched off. **Disconnect** sets every piece Sol put on the site to 0 first, removes Sol's notifications, and the add-on comes off the next bill; the key can then be deleted in WordPress too.
+
+Sol also reads the site's orders every 5 minutes (**Orders last checked** on the page). A self-hosted site sometimes loses notifications (security plugins, some hosts, or WooCommerce switching one off after failures): the order still arrives, a few minutes later. On WooCommerce each piece is a simple product whose stock WooCommerce keeps, 1 while it is for sale here and 0 when it is not; ending a listing sets it to draft, never deletes it.
+
 ## Products already on Shopify (link by SKU)
 A store that already has products on Shopify presses **Link existing products by SKU** (managers and the owner, the same permission as publishing). A Shopify product is linked to a Sol piece ONLY when its SKU is exactly the piece's SKU, the product has one variant and it is stocked at Sol's location. From then on Sol updates it: Sol's text, price, photos and count replace Shopify's. Nothing is guessed and nothing is imported into Sol. The page lists what was not linked and why: no Sol piece with that SKU, a Sol piece that is not for sale online (set those to 0 or draft on Shopify yourself), a product with several variants, no SKU, or not stocked at the location.
 
+On WooCommerce the same button links a product ONLY when it is a simple product (no variations) whose SKU is exactly the piece's SKU and no other product on the site has that SKU.
+
 ## Nightly check
-Every night Sol compares each piece on Shopify with Sol: product gone, not active, not on the Online Store, another SKU, another price, another count. A price, SKU or status that differs is sent again from Sol. A count on Shopify HIGHER than Sol's is set back at once; a count LOWER than Sol's is only reported, because a Shopify order may be on its way. The page shows the last check: pieces checked, differences, and how many were sent again.
+Every night Sol compares each piece on Shopify or WooCommerce with Sol: product gone (or in the trash), not active (not published), not on the Online Store, another SKU, another price, another count. A price, SKU or status that differs is sent again from Sol. A count on Shopify HIGHER than Sol's is set back at once; a count LOWER than Sol's is only reported, because a Shopify order may be on its way. The page shows the last check: pieces checked, differences, and how many were sent again.
 
 ## Put pieces on the channel
 Only pieces the online store would show can go on a channel: available, with a price, not hidden from the online store, and never a firearm. A pawned piece is never shown.
@@ -74,3 +87,9 @@ Tab **Needs attention** (with how many are waiting). These orders were paid on t
 **Why does the Shopify page say "Not set up yet"?** The Sol Shopify app must be set up by Sol support first; nothing can be connected until then.
 
 **A Shopify product was deleted. What happens to the piece?** Sol takes the piece off that channel (it stays in Sol). Publish it again to make a new Shopify product.
+
+**WooCommerce says the REST API did not answer. What do I do?** In WordPress, open Settings → Permalinks and pick any setting but "Plain", save, and connect again. WooCommerce itself must be on.
+
+**Why does WooCommerce say the key can only read?** Make a new key with Permissions Read/Write (WooCommerce → Settings → Advanced → REST API) and paste it.
+
+**Why has an order paid on my WooCommerce site not come in yet?** Sol reads the site's orders every 5 minutes, so wait a few minutes. An order waiting for payment (on hold, or cash on delivery before it is marked completed) comes in once the site marks it paid.

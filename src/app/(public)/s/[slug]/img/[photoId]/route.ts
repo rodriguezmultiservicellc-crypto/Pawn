@@ -24,7 +24,11 @@ export const dynamic = 'force-dynamic'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function GET(req: Request, props: { params: Promise<{ slug: string; photoId: string }> }): Promise<Response> {
-  const { slug, photoId } = await props.params
+  const { slug, photoId: rawId } = await props.params
+  // "<id>.jpg" is the same photo: WooCommerce names a downloaded image after
+  // the end of its address and refuses one with no extension (rule 73, C3).
+  // It always asks with ?w=, which serves a JPEG. Access is unchanged.
+  const photoId = rawId.replace(/\.jpe?g$/i, '')
   if (!UUID.test(photoId)) return photoNotFound()
   // ?w=400|800|1600 (Storefront API): a smaller JPEG; any other value = the original.
   const width = parsePhotoWidth(new URL(req.url).searchParams.get('w'))

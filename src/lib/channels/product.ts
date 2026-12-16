@@ -33,3 +33,22 @@ export function channelProduct(item: FeedItem, baseUrl: string): ChannelProduct 
 export function productHash(p: ChannelProduct, quantity: number): string {
   return createHash('sha256').update(JSON.stringify({ p, quantity })).digest('hex')
 }
+
+/** Which photos a product carries: the stable URLs, hashed (kept on the channel's product). */
+export function imagesKey(urls: readonly string[]): string {
+  return createHash('sha256').update(urls.join('\n')).digest('hex').slice(0, 32)
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+/** The plain description as channel HTML: paragraphs, line breaks, everything escaped. */
+export function descriptionHtml(text: string): string {
+  return text
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+    .join('')
+}

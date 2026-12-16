@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-woocommerce',
+    date: '2026-12-19',
+    en: {
+      title: 'Sell your Sol pieces on your WooCommerce site',
+      body: 'A store with a WooCommerce (WordPress) site can now connect it: Settings → Integrations → WooCommerce → Open, then paste a REST API key from WordPress. Publish pieces from Inventory like with Shopify; a piece sold here leaves the site within seconds, and an order paid there becomes a sale here by itself (Sol also checks the site for orders every 5 minutes).',
+    },
+    es: {
+      title: 'Venda sus piezas de Sol en su sitio WooCommerce',
+      body: 'Una tienda con un sitio WooCommerce (WordPress) ya puede conectarlo: Ajustes → Integraciones → WooCommerce → Abrir, y pegue una clave de la API REST de WordPress. Publique piezas desde Inventario como con Shopify; una pieza vendida aquí sale del sitio en segundos, y un pedido pagado allí se convierte en una venta aquí por sí solo (Sol también revisa los pedidos del sitio cada 5 minutos).',
+    },
+  },
+  {
     id: '2026-12-19-hearts-in-pipeline',
     date: '2026-12-19',
     en: {

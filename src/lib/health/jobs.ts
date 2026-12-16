@@ -40,8 +40,10 @@ export const CRON_JOBS: Record<string, { maxGapHours: number; weekdays?: true }>
   'style-catalog': { maxGapHours: 48 },
   // Nightly: the Storefront API sandbox goes back to its pieces (patches/0267).
   'storefront-sandbox-reset': { maxGapHours: 26 },
-  // Nightly: the Shopify check — webhooks, drift, what Sol sends again (patches/0276).
+  // Nightly: the channel check (Shopify + WooCommerce) — webhooks, drift, what Sol sends again (patches/0276, 0283).
   'channel-reconcile': { maxGapHours: 26 },
+  // Every 5 minutes: WooCommerce orders read from each site, in case a webhook was lost (patches/0283).
+  'channel-poll': { maxGapHours: 1 },
 }
 
 export type JobState = 'ok' | 'late' | 'failing' | 'not_seen'
