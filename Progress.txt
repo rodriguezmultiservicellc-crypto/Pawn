@@ -2838,6 +2838,14 @@ PENDING — NEXT UP
        Needs a shopper identity: tie it to the customer portal sign-in
        (docs/superpowers/plans/2026-12-16-portal-on-website.md) — private
        data stays in Sol. Not planned yet.
+       A shopper NOT in Sol: the website sign-up (name, email, optional
+       phone, marketing tick) matches an existing customer of THAT shop by
+       email / phone, else creates a light customer (source website, no ID —
+       ID only when they pawn / sell, rule 26). text_consent starts
+       not_asked (rule 39 — a sign-up is never a yes to texts);
+       marketing_opt_in only from the tick. A wishlist made before sign-up
+       lives in the browser and moves in at sign-up. Duplicates → the
+       existing merge (wishes follow the merge).
     0. FUTURE PLAN (Eddy, 2026-12-02): ONE CART: pawn + sale + repair +
        layaway, any mix and any number, paid together in one visit
        (one total, split tenders, one card-reader charge, one receipt, one
