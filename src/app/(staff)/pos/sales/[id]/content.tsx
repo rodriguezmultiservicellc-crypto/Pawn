@@ -12,6 +12,7 @@ import {
   Printer,
   Prohibit,
   CreditCard,
+  Globe,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import {
@@ -84,6 +85,17 @@ export type SaleDetailView = {
   voided_by_name: string | null
 }
 
+/** The online order this sale was booked from (online_order_settle), if any. */
+export type SaleOnlineOrigin = {
+  orderId: string
+  orderNumber: string
+  /** 'site' = a shop's own website, 'store' = Sol's online store, 'live' = a live sale. */
+  source: 'site' | 'store' | 'live'
+  /** The website's name in Settings → Websites (source 'site'). */
+  siteName: string | null
+  fulfillment: 'pickup' | 'ship'
+}
+
 export type SaleDetailItem = {
   id: string
   inventory_item_id: string | null
@@ -146,7 +158,10 @@ export default function SaleDetailContent({
   canConfirmCard,
   canReturn = false,
   paymentTypes = [],
+  onlineOrigin = null,
 }: {
+  /** Booked from an online order: shown as a note under the header. */
+  onlineOrigin?: SaleOnlineOrigin | null
   /** May issue a return: 'pos.sell', or 'pos.layaway_cancel' for a layaway (returnPermission). */
   canReturn?: boolean
   /** The shop's active payment types (patches/0196): Add payment. */
@@ -266,6 +281,25 @@ export default function SaleDetailContent({
             <span className="text-muted">{t.pos.sale.voidReasonLabel}:</span>{' '}
             {sale.void_reason ?? t.pos.sale.voidReasonMissing}
           </div>
+        </div>
+      ) : null}
+
+      {onlineOrigin ? (
+        <div role="note" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-info/30 bg-info/5 px-4 py-3 text-sm text-foreground">
+          <Globe size={16} weight="bold" className="shrink-0 text-info" />
+          <span>
+            {(onlineOrigin.source === 'site'
+              ? t.pos.sale.onlineFromSite.replace('{site}', onlineOrigin.siteName ?? t.pos.sale.onlineSiteUnnamed)
+              : onlineOrigin.source === 'live'
+                ? t.pos.sale.onlineFromLive
+                : t.pos.sale.onlineFromStore
+            ).replace('{order}', onlineOrigin.orderNumber)}
+            {' · '}
+            {onlineOrigin.fulfillment === 'ship' ? t.pos.sale.onlineShip : t.pos.sale.onlinePickup}
+          </span>
+          <Link href={`/pos/online-orders/${onlineOrigin.orderId}`} className="font-medium text-blue underline">
+            {t.pos.sale.onlineOpenOrder} →
+          </Link>
         </div>
       ) : null}
 

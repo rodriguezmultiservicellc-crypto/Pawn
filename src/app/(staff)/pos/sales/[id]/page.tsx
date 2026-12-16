@@ -11,6 +11,7 @@ import SaleDetailContent, {
   type SaleDetailItem,
   type SaleDetailPayment,
   type SaleDetailView,
+  type SaleOnlineOrigin,
   type SaleDetailLoyalty,
   type SaleDetailStoreCredit,
 } from './content'
@@ -203,6 +204,40 @@ export default async function SaleDetailPage(props: { params: Params }) {
       .maybeSingle()
     layawayId = lay?.id ?? null
   }
+  // Booked from an online order (online_order_settle): where it came from.
+  // The website's name is read with the service role (storefront_sites has
+  // no policy) only for the site this shop's own order points at.
+  let onlineOrigin: SaleOnlineOrigin | null = null
+  {
+    const { data: ord } = await ctx.supabase
+      .from('online_orders')
+      .select('id, order_number, source, fulfillment, storefront_site_id')
+      .eq('tenant_id', sale.tenant_id)
+      .eq('sale_id', sale.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (ord) {
+      let siteName: string | null = null
+      if (ord.source === 'site' && ord.storefront_site_id) {
+        const { data: site } = await createAdminClient()
+          .from('storefront_sites')
+          .select('name')
+          .eq('id', ord.storefront_site_id)
+          .eq('tenant_id', sale.tenant_id)
+          .maybeSingle()
+        siteName = site?.name ?? null
+      }
+      onlineOrigin = {
+        orderId: ord.id,
+        orderNumber: ord.order_number,
+        source: ord.source === 'site' || ord.source === 'live' ? ord.source : 'store',
+        siteName,
+        fulfillment: ord.fulfillment === 'ship' ? 'ship' : 'pickup',
+      }
+    }
+  }
+
   // Imported from Lightspeed and still Lightspeed's (rule 40): no void or
   // return here. A layaway that moved (patches/0148) has a plan here: it is not.
   view.imported = sale.legacy_ref != null && layawayId == null
@@ -321,6 +356,7 @@ export default async function SaleDetailPage(props: { params: Params }) {
         items={items}
         payments={payments}
         layawayId={layawayId}
+        onlineOrigin={onlineOrigin}
         loyalty={loyalty}
         storeCredit={storeCredit}
         canConfirmCard={ctx.can('pos.confirm_card')}
