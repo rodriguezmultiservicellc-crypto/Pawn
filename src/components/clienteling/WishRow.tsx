@@ -89,10 +89,14 @@ export function WishRow({ customerId, w, retail }: { customerId: string; w: Wish
           </Link>
         ) : null}
         {w.catalog ? <span className="font-mono text-xs text-muted">{w.catalog.style}</span> : null}
-        {w.from_website ? <span className="rounded-full bg-info/10 px-2 py-0.5 text-xs font-semibold text-info">{l.websiteTag}</span> : null}
+        {w.from_website || w.from_store ? (
+          <span className="rounded-full bg-info/10 px-2 py-0.5 text-xs font-semibold text-info">{w.from_store ? l.storeTag : l.websiteTag}</span>
+        ) : null}
       </div>
       <p className="text-xs text-muted">
-        {w.from_website
+        {w.from_store
+          ? l.addedOnStore.replace('{date}', shortDate(w.created_at, timeZone))
+          : w.from_website
           ? l.addedOnWebsite.replace('{date}', shortDate(w.created_at, timeZone))
           : l.addedBy.replace('{date}', shortDate(w.created_at, timeZone)).replace('{name}', w.added_by_name ?? '—')}
       </p>
@@ -143,7 +147,7 @@ export function WishRow({ customerId, w, retail }: { customerId: string; w: Wish
       {w.removed_at ? (
         <p className="text-xs text-muted">
           {w.removed_on_website
-            ? l.removedOnWebsite.replace('{date}', shortDate(w.removed_at, timeZone))
+            ? (w.from_store ? l.removedOnStore : l.removedOnWebsite).replace('{date}', shortDate(w.removed_at, timeZone))
             : l.removedBy.replace('{date}', shortDate(w.removed_at, timeZone)).replace('{name}', w.removed_by_name ?? '—')}
         </p>
       ) : null}

@@ -19,6 +19,7 @@ import type {
   PublicTenant,
 } from '@/lib/tenant-resolver'
 import { AddToCartButton, CartLink } from '@/components/store/CartButtons'
+import { HeartButton } from '@/components/store/HeartButton'
 import { formatCatalogPrice } from '@/components/store/CatalogItemCard'
 import LanguageToggle from '../../LanguageToggle'
 import { productNameFor } from '@/lib/branding/product-name'
@@ -27,10 +28,13 @@ export default function CatalogItemContent({
   tenant,
   item,
   store,
+  wishlist = false,
 }: {
   tenant: PublicTenant
   item: PublicCatalogItem
   store: PublicStore | null
+  /** The shop keeps wish lists (its Sales CRM is on, patches/0279). */
+  wishlist?: boolean
 }) {
   const { t } = useI18n()
   const dict = t.catalog
@@ -236,6 +240,7 @@ export default function CatalogItemContent({
                   }}
                 />
               ) : null}
+              {wishlist && tenant.public_slug ? <HeartButton slug={tenant.public_slug} sku={item.sku} /> : null}
               {tenant.phone ? (
                 <a
                   href={`tel:${tenant.phone.replace(/\s/g, '')}`}

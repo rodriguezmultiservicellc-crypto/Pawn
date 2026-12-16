@@ -2428,6 +2428,12 @@ Never kill node processes by image name — always by PID.
       (`removed_via_site`). The API answers the same whether or not the
       shopper is a customer — never change that. Nothing sends a message or
       creates a customer. `GET /shop.wishlist` = `has_clienteling`.
+      **Sol's own store too** (patches/0279): "Save to my wish list" on
+      `/s/<slug>/catalog/<sku>` (`HeartButton`, `heartPieceAction`) →
+      `public_store_wish_add` / `_remove` (source `store`, lead `site_id` NULL),
+      both doors through `storefront_wish_add_core`. A public page: 20 hearts an
+      hour per visitor (`storefront_wish_hits`, SHA-256 of the address only —
+      never store an address).
 
 69. **A shop's own website reads Sol and checks out through Sol — the
     Storefront API** (patches/0253; Eddy, 2026-12-15; contract with the

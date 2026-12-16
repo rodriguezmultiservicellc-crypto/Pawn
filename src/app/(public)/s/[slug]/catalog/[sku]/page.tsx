@@ -12,6 +12,7 @@ import {
 import { googleCondition, imageUrl, productLink } from '@/lib/store/feed'
 import { siteLinks } from '@/lib/storefront/links-server'
 import CatalogItemContent from './content'
+import { storeWishlistOn } from '@/lib/store/wishlist-server'
 import SoldItemContent from './sold'
 
 export const revalidate = 60
@@ -57,7 +58,7 @@ export default async function PublicCatalogItemPage({
     return <SoldItemContent tenant={tenant} item={sold} similar={similar} />
   }
 
-  const [store, base, site] = await Promise.all([fetchPublicStore(tenant.id), storeBaseUrl(slug), siteLinks(tenant.id)])
+  const [store, base, site, wishlist] = await Promise.all([fetchPublicStore(tenant.id), storeBaseUrl(slug), siteLinks(tenant.id), storeWishlistOn(tenant.id)])
   // The shop's own website, when it has one, is the page search engines should list (contract decision 4).
   const photos = item.photos ?? []
   const url = productLink(base, item.sku, site, { hasPhoto: photos.length > 0 })
@@ -93,7 +94,7 @@ export default async function PublicCatalogItemPage({
         // JSON.stringify output with '<' escaped cannot close the script tag.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <CatalogItemContent tenant={tenant} item={item} store={store} />
+      <CatalogItemContent tenant={tenant} item={item} store={store} wishlist={wishlist} />
     </>
   )
 }

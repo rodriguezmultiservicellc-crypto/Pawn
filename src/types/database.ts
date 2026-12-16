@@ -12619,6 +12619,43 @@ export type Database = {
           },
         ]
       }
+      storefront_wish_hits: {
+        Row: {
+          created_at: string
+          id: number
+          ip_hash: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: number
+          ip_hash: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          ip_hash?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storefront_wish_hits_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storefront_wish_hits_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       storefront_wish_leads: {
         Row: {
           closed_at: string | null
@@ -12634,7 +12671,7 @@ export type Database = {
           name: string | null
           phone: string | null
           price_when_added: number | null
-          site_id: string
+          site_id: string | null
           sku: string
           status: string
           tenant_id: string
@@ -12655,7 +12692,7 @@ export type Database = {
           name?: string | null
           phone?: string | null
           price_when_added?: number | null
-          site_id: string
+          site_id?: string | null
           sku: string
           status?: string
           tenant_id: string
@@ -12675,7 +12712,7 @@ export type Database = {
           name?: string | null
           phone?: string | null
           price_when_added?: number | null
-          site_id?: string
+          site_id?: string | null
           sku?: string
           status?: string
           tenant_id?: string
@@ -16380,6 +16417,27 @@ export type Database = {
         }
         Returns: string
       }
+      public_store_wish_add: {
+        Args: {
+          p_email: string
+          p_ip_hash: string
+          p_language: string
+          p_name: string
+          p_phone: string
+          p_sku: string
+          p_slug: string
+        }
+        Returns: string
+      }
+      public_store_wish_remove: {
+        Args: {
+          p_email: string
+          p_phone: string
+          p_sku: string
+          p_slug: string
+        }
+        Returns: string
+      }
       registers_save: {
         Args: { p_rows: Json; p_tenant_id: string; p_user_id: string }
         Returns: undefined
@@ -17117,6 +17175,18 @@ export type Database = {
           p_phone: string
           p_site_id: string
           p_sku: string
+        }
+        Returns: string
+      }
+      storefront_wish_add_core: {
+        Args: {
+          p_email: string
+          p_item_id: string
+          p_language: string
+          p_name: string
+          p_phone: string
+          p_site_id: string
+          p_tenant_id: string
         }
         Returns: string
       }

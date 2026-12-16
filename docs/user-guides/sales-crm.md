@@ -87,16 +87,16 @@ Picking a sale, layaway or quote is only a note on the opportunity. It changes n
 A won or lost opportunity cannot be changed or reopened. Its buttons are gone. If the customer comes back for it, press **Add opportunity** and write a new one. An opportunity is never deleted. On the customer's Sales CRM page, press **Won and lost** to see the last ten that were won or lost, with the day and, for a lost one, the reason.
 
 ## Website wishes: hearts from the store's website
-When the store's own website has a heart on its pieces, a shopper who hearts a piece gives their email or phone, and the piece comes to Sol:
+A shopper can save a piece with **Save to my wish list** on your Sol online store (each piece's page, at a store with the Sales CRM on), or with the heart on the store's own website when that website has one. They give their email or phone once, and the piece comes to Sol:
 
-- The shopper is on file as one customer (same email, or same phone): the piece goes straight onto that customer's wish list, tagged **Website**. The line under it says when it was hearted on the website. If the shopper takes the heart off on the website, it leaves the list by itself. A wish your staff added is never removed by the website.
+- The shopper is on file as one customer (same email, or same phone): the piece goes straight onto that customer's wish list, tagged **Website** or **Online store**. The line under it says when and where it was saved. If the shopper takes the heart off on the website, it leaves the list by itself. A wish your staff added is never removed by the website.
 - Not on file yet (or more than one customer has that email or phone): it waits on side menu **Sales CRM** → **Website wishes** (`/clienteling/website-wishes`), newest heart first, with the name, email, phone and the piece. For each one:
   - **Put on a customer**: search the customer, then **Put it on this customer**. The piece moves to that customer's wish list.
   - **New customer**: the new-customer form opens with the name, phone and email filled in. Check them (the last name may be empty) and save. The piece moves to the new customer.
   - **Dismiss**: it leaves the list. The shopper is not told.
 - A waiting wish also moves by itself when you add a customer (or change a customer's email or phone) that is then the ONE customer with that email or phone.
 
-Nothing here sends the shopper a message or adds a customer by itself. Contacting them follows the usual rules (see "Why Text or Email is greyed out"). The page shows only at a store with the Sales CRM on, for people allowed to use it. The website must also be set up for it: ask Sol, or the person who built the website.
+Nothing here sends the shopper a message or adds a customer by itself. Contacting them follows the usual rules (see "Why Text or Email is greyed out"). The page shows only at a store with the Sales CRM on, for people allowed to use it. On your Sol online store the button is there by itself; a separate website must be set up for it (ask Sol, or the person who built the website). One visitor can save at most 20 pieces an hour on the online store.
 
 ## The Pipeline
 Side menu: **Sales CRM** → **Pipeline** (`/clienteling/pipeline`). It shows only at a store that has the Sales CRM turned on, for people allowed to use it.

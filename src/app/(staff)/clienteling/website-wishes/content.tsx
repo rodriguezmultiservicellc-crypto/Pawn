@@ -111,7 +111,7 @@ function WaitingRow({ row }: { row: WaitingWish }) {
       <p className="text-xs text-muted">
         {w.hearted
           .replace('{date}', shortDate(row.lastHeart, timeZone))
-          .replace('{site}', row.siteName ?? w.unnamedSite)}
+          .replace('{site}', row.fromStore ? w.onlineStore : row.siteName ?? w.unnamedSite)}
       </p>
 
       {mode === 'link' ? (

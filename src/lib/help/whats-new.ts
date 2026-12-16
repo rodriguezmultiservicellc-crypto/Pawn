@@ -39,11 +39,11 @@ export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
     date: '2026-12-19',
     en: {
       title: 'Hearts from your website reach the Sales CRM',
-      body: 'When a shopper hearts a piece on your store\'s website, it lands on that customer\'s wish list, tagged Website. A shopper who is not on file yet waits on Sales CRM > Website wishes: put it on a customer, make a new customer (name, phone and email already filled in), or dismiss it. It also moves by itself when you add that customer later. Your website must be set up for hearts.',
+      body: 'Shoppers can now save a piece to their wish list on your online store (Save to my wish list on each piece) and, once it is set up, on your own website. It lands on that customer\'s wish list, tagged Online store or Website. A shopper who is not on file yet waits on Sales CRM > Website wishes: put it on a customer, make a new customer (name, phone and email already filled in), or dismiss it. It also moves by itself when you add that customer later. Your website must be set up for hearts.',
     },
     es: {
       title: 'Los corazones de su sitio web llegan al CRM de ventas',
-      body: 'Cuando un comprador marca una pieza con un corazón en el sitio web de su tienda, llega a la lista de deseos de ese cliente, con la etiqueta Sitio web. Un comprador que todavía no está registrado espera en CRM de ventas > Deseos del sitio web: póngalo en un cliente, cree un cliente nuevo (nombre, teléfono y correo ya llenos) o descártelo. También pasa solo cuando usted agrega ese cliente después. Su sitio web debe estar preparado para los corazones.',
+      body: 'Los compradores ahora pueden guardar una pieza en su lista de deseos en su tienda en línea (Guardar en mi lista de deseos en cada pieza) y, cuando esté preparado, en su propio sitio web. Llega a la lista de deseos de ese cliente, con la etiqueta Tienda en línea o Sitio web. Un comprador que todavía no está registrado espera en CRM de ventas > Deseos del sitio web: póngalo en un cliente, cree un cliente nuevo (nombre, teléfono y correo ya llenos) o descártelo. También pasa solo cuando usted agrega ese cliente después. Su sitio web debe estar preparado para los corazones.',
     },
   },
   {

@@ -32,6 +32,8 @@ export type WishView = {
   added_by_name: string | null
   /** Hearted by the shopper on the shop's website (patches/0277). */
   from_website: boolean
+  /** Saved by the shopper on Sol's own online store (patches/0279). */
+  from_store: boolean
   /** The piece it was picked from (its SKU as it is now), when it was picked from stock. */
   inventory_item_id: string | null
   inventory_sku: string | null
@@ -254,6 +256,7 @@ export async function loadCustomerWishlist(tenantId: string, customerId: string,
       created_at: w.created_at,
       added_by_name: w.added_by ? nameOf(w.added_by) : null,
       from_website: w.source === 'website',
+      from_store: w.source === 'store',
       inventory_item_id: w.inventory_item_id,
       inventory_sku: w.inventory_item_id ? skus.get(w.inventory_item_id) ?? null : null,
       catalog: w.supplier_catalog_item_id ? catalog.get(w.supplier_catalog_item_id) ?? null : null,
