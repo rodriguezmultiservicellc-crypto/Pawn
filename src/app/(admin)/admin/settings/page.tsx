@@ -148,6 +148,7 @@ function checkEnvPresence(): EnvPresence[] {
       vars: [
         { name: 'NEXT_PUBLIC_APP_URL', required: true, set: has('NEXT_PUBLIC_APP_URL') },
         { name: 'NEXT_PUBLIC_BASE_DOMAIN', required: false, set: has('NEXT_PUBLIC_BASE_DOMAIN') },
+        { name: 'TOCOLORO_API_URL', required: false, set: has('TOCOLORO_API_URL') },
       ],
     },
     {

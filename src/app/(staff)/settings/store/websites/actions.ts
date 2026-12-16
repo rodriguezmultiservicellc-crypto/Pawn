@@ -47,6 +47,8 @@ import { nextSites } from '@/lib/saas/addons'
 import { makeStorefrontToken } from '@/lib/storefront/tokens'
 import { STOREFRONT_LIMITS } from '@/lib/storefront/validation'
 import { notifySolOfApprovalRequest } from '@/lib/storefront/approval-server'
+import { createBuilderWebsite, retryBuilderWebsite, type BuildView } from '@/lib/storefront/builder-server'
+import { builderLanguage } from '@/lib/storefront/builder'
 
 const PATH = '/settings/store/websites'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -69,6 +71,11 @@ export type WebsiteError =
   | 'not_approved'
   // Websites add-on billing (changeSitesWithBilling): nothing was written.
   | BillingRefusal
+  // "Create my website" (T-4, builder-server.ts).
+  | 'catalog_off'
+  | 'builder_exists'
+  | 'build_in_progress'
+  | 'already_built'
 type Fail = { ok: false; error: WebsiteError }
 
 async function ownerWithRetail(): Promise<{ tenantId: string; userId: string } | null> {
@@ -325,6 +332,52 @@ export async function saveSitePiecesAction(
   })
   revalidatePath(PATH)
   return { ok: true, changed: true }
+}
+
+/**
+ * "Create my website" (T-4; patches/0268-0269): Sol's own builder (Tocoloro)
+ * builds the store a website. Same gate as adding a website (owner /
+ * chain_admin, retail). The website is APPROVED at creation and billed like
+ * one (the first is included; billing refusals as the add form). Its token
+ * is made on the server and sent ONLY to the builder — this action never
+ * returns it. `build` null = the website was made but the call did not start
+ * (the card offers Try again). `language` = the owner's screen language.
+ */
+export async function createMyWebsiteAction(
+  style: SiteStyle | null,
+  pieces: SitePieces,
+  language: string,
+): Promise<{ ok: true; siteId: string; build: BuildView | null } | Fail> {
+  const who = await ownerWithRetail()
+  if (!who) return { ok: false, error: 'not_allowed' }
+  if (!isSitePieces(pieces)) return { ok: false, error: 'bad_pieces' }
+  const r = await createBuilderWebsite({
+    tenantId: who.tenantId,
+    userId: who.userId,
+    style,
+    pieces,
+    language: builderLanguage(language),
+  })
+  revalidatePath(PATH)
+  return r
+}
+
+/** "Try again": the same call with a NEW token (only hashes are stored, so the old one cannot be resent). */
+export async function retryMyWebsiteAction(
+  siteId: string,
+  language: string,
+): Promise<{ ok: true; build: BuildView } | Fail> {
+  const who = await ownerWithRetail()
+  if (!who) return { ok: false, error: 'not_allowed' }
+  if (!isSiteId(siteId)) return { ok: false, error: 'not_found' }
+  const r = await retryBuilderWebsite({
+    tenantId: who.tenantId,
+    userId: who.userId,
+    siteId,
+    language: builderLanguage(language),
+  })
+  revalidatePath(PATH)
+  return r
 }
 
 /**

@@ -3,12 +3,13 @@
 import { createContext, useContext, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowSquareOut, Bell, Check, Copy, Globe, Images, Key, PaintBrush, Plus, RocketLaunch, Warning } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowSquareOut, Bell, Check, Copy, Globe, Images, Key, MagicWand, PaintBrush, Plus, RocketLaunch, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { absoluteTimestamp } from '@/lib/format/datetime'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import type { PieceCounts, SettingsSite } from '@/lib/storefront/sites-server'
-import { SITE_PIECES, type SitePieces } from '@/lib/storefront/pieces'
+import { DEFAULT_SITE_PIECES, SITE_PIECES, type SitePieces } from '@/lib/storefront/pieces'
+import { BUILDER_CLAIM_STALE_MS, isBuilt, type BuildResult } from '@/lib/storefront/builder'
 import type { SiteForm } from '@/lib/storefront/sites'
 import {
   colorsOf,
@@ -30,7 +31,9 @@ import {
   type WebsiteBillingView,
 } from '@/lib/storefront/website-billing'
 import {
+  createMyWebsiteAction,
   createTokenAction,
+  retryMyWebsiteAction,
   requestApprovalAction,
   deleteSiteAction,
   newWebhookSecretAction,
@@ -68,8 +71,11 @@ export default function WebsitesContent({
   styles,
   billing,
   pieceCounts,
+  builderHost,
 }: {
   sites: SettingsSite[]
+  /** The address "Create my website" gives this store (<slug>.soljewelrysuite.com); null = its public catalog is off. */
+  builderHost: string | null
   /** loadPieceCounts: how many public pieces each "Pieces on this website" choice shows. */
   pieceCounts: PieceCounts
   /** loadStyleOptions: the catalog's styles with Sol's prices. */
@@ -82,8 +88,11 @@ export default function WebsitesContent({
 }) {
   const { t, lang } = useI18n()
   const w = t.storeSettings.websites
-  // A store with no website opens on the form; one with websites opens it from "Add another website".
-  const [adding, setAdding] = useState(sites.length === 0)
+  // "Create my website" is offered while the store has no builder website (T-4).
+  const offerBuilder = !sites.some((s) => s.origin === 'builder')
+  // A store with no website opens on the form — unless "Create my website" is offered
+  // above it; one with websites opens it from "Add another website".
+  const [adding, setAdding] = useState(sites.length === 0 && !offerBuilder)
   const first = sites.length === 0
   // Billing counts only the websites Sol approved (patches/0265).
   const approvedSites = sites.filter((s) => s.approval.state === 'approved').length
@@ -114,7 +123,11 @@ export default function WebsitesContent({
           <BillingSummary />
         </div>
 
-        {sites.length === 0 && !adding ? <p className="text-sm text-muted">{w.none}</p> : null}
+        {offerBuilder ? (
+          <CreateWebsitePanel host={builderHost} styles={styles} pieceCounts={pieceCounts} liveSites={approvedSites} />
+        ) : null}
+
+        {sites.length === 0 && !adding && !offerBuilder ? <p className="text-sm text-muted">{w.none}</p> : null}
 
         {sites.map((s) => (
           <SiteCard
@@ -314,25 +327,14 @@ function SiteEditor({
 function AddIntroText({ liveSites }: { liveSites: number }) {
   const { t } = useI18n()
   const a = t.storeSettings.websites.addForm
-  const billing = useContext(BillingContext)
-  const perBill = usePerBill()
-  const intro = addSiteIntro(billing, liveSites)
   const first = liveSites === 0
-  const costText =
-    intro.kind === 'comp'
-      ? a.costComp
-      : intro.kind === 'first'
-        ? a.costFirst
-        : intro.kind === 'free'
-          ? a.costFree
-          : perBill(a.costPaid, intro.cents)
   return (
     <div className="space-y-1">
       <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <Globe size={18} /> {first ? t.storeSettings.websites.addFirst : t.storeSettings.websites.addAnother}
       </h2>
       <p className="text-sm text-muted">{first ? a.introFirst : a.introAnother}</p>
-      <p className="text-sm text-muted">{costText}</p>
+      <AddCostText liveSites={liveSites} />
     </div>
   )
 }
@@ -456,6 +458,8 @@ function SiteCard({
         </p>
       ) : null}
 
+      {site.builder ? <BuilderSection site={site} /> : null}
+
       <ApprovalSection site={site} />
 
       {clash ? (
@@ -469,7 +473,7 @@ function SiteCard({
         <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
           <Key size={16} /> {w.tokens}
         </h3>
-        <p className="text-xs text-muted">{w.tokensHelp}</p>
+        <p className="text-xs text-muted">{site.origin === 'builder' ? w.builder.tokensHelp : w.tokensHelp}</p>
 
         {shown ? (
           <div className="space-y-2 rounded-xl border border-warning p-3">
@@ -852,10 +856,6 @@ function PiecesSection({ site, counts }: { site: SettingsSite; counts: PieceCoun
   const [err, setErr] = useState<WebsiteError | null>(null)
   const [pending, start] = useTransition()
   const dirty = value !== site.pieces
-  const label: Record<SitePieces, { name: string; help: string }> = {
-    all: { name: p.all, help: p.allHelp },
-    with_photos: { name: p.withPhotos, help: p.withPhotosHelp },
-  }
 
   const save = () => {
     setErr(null)
@@ -877,34 +877,17 @@ function PiecesSection({ site, counts }: { site: SettingsSite; counts: PieceCoun
         <Images size={16} /> {p.title}
       </h3>
       <p className="text-xs text-muted">{p.help}</p>
-      <div className="space-y-2" role="radiogroup" aria-label={p.title}>
-        {SITE_PIECES.map((k) => (
-          <label
-            key={k}
-            className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${value === k ? 'border-blue' : 'border-border'}`}
-          >
-            <input
-              type="radio"
-              name={`pieces-${site.id}`}
-              className="mt-1"
-              checked={value === k}
-              disabled={pending}
-              onChange={() => {
-                setNote(null)
-                setValue(k)
-              }}
-            />
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-foreground">
-                {label[k].name}
-                {site.pieces === k ? <span className="ml-2 text-xs font-normal text-muted">({w.style.current})</span> : null}
-              </span>
-              <span className="block text-xs text-muted">{label[k].help}</span>
-              <span className="block font-mono text-xs text-muted">{p.count.replace('{count}', counts[k].toLocaleString())}</span>
-            </span>
-          </label>
-        ))}
-      </div>
+      <PiecesRadios
+        name={`pieces-${site.id}`}
+        value={value}
+        current={site.pieces}
+        counts={counts}
+        disabled={pending}
+        onChange={(k) => {
+          setNote(null)
+          setValue(k)
+        }}
+      />
       <div className="flex items-center gap-2">
         <button type="button" className={plainBtn} disabled={pending || !dirty} onClick={save}>
           {pending ? w.saving : p.save}
@@ -1068,6 +1051,243 @@ function WebhookSection({ site }: { site: SettingsSite }) {
         <p className="text-xs text-warning">{h.failed.replace('{count}', String(site.failed24h))}</p>
       ) : null}
       {note ? <p className="text-xs text-muted">{note}</p> : null}
+      {err ? <p className="text-sm text-danger">{err}</p> : null}
+    </div>
+  )
+}
+
+/** "All public pieces" / "Only pieces with photos", with how many each shows now. */
+function PiecesRadios({
+  name,
+  value,
+  current,
+  counts,
+  disabled,
+  onChange,
+}: {
+  name: string
+  value: SitePieces
+  /** The saved choice (marked "Current"); null when making a new website. */
+  current: SitePieces | null
+  counts: PieceCounts
+  disabled: boolean
+  onChange: (v: SitePieces) => void
+}) {
+  const { t } = useI18n()
+  const w = t.storeSettings.websites
+  const p = w.pieces
+  const label: Record<SitePieces, { name: string; help: string }> = {
+    all: { name: p.all, help: p.allHelp },
+    with_photos: { name: p.withPhotos, help: p.withPhotosHelp },
+  }
+  return (
+    <div className="space-y-2" role="radiogroup" aria-label={p.title}>
+      {SITE_PIECES.map((k) => (
+        <label
+          key={k}
+          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${value === k ? 'border-blue' : 'border-border'}`}
+        >
+          <input
+            type="radio"
+            name={name}
+            className="mt-1"
+            checked={value === k}
+            disabled={disabled}
+            onChange={() => onChange(k)}
+          />
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-foreground">
+              {label[k].name}
+              {current === k ? <span className="ml-2 text-xs font-normal text-muted">({w.style.current})</span> : null}
+            </span>
+            <span className="block text-xs text-muted">{label[k].help}</span>
+            <span className="block font-mono text-xs text-muted">{p.count.replace('{count}', counts[k].toLocaleString())}</span>
+          </span>
+        </label>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * "Create my website" (T-4): Sol's own builder makes the store a website from
+ * its name, details and pieces. Approved at once, so billed at once (the first
+ * website is included). Owner / chain_admin, like the whole page. The website's
+ * token is made and sent by the server only — it never reaches this page.
+ */
+function CreateWebsitePanel({
+  host,
+  styles,
+  pieceCounts,
+  liveSites,
+}: {
+  host: string | null
+  styles: StyleOption[]
+  pieceCounts: PieceCounts
+  liveSites: number
+}) {
+  const { t, lang } = useI18n()
+  const w = t.storeSettings.websites
+  const bw = w.builder
+  const router = useRouter()
+  const billing = useContext(BillingContext)
+  const perBill = usePerBill()
+  const [style, setStyle] = useState<SiteStyle>(() => firstOfferedStyle(styles) ?? DEFAULT_SITE_STYLE)
+  const [pieces, setPieces] = useState<SitePieces>(DEFAULT_SITE_PIECES)
+  const [err, setErr] = useState<WebsiteError | null>(null)
+  const [note, setNote] = useState<string | null>(null)
+  const [pending, start] = useTransition()
+  const cost = newSiteCost(billing, styles.find((o) => o.slug === style.style), liveSites)
+
+  const create = () => {
+    if (pending) return
+    setErr(null)
+    setNote(null)
+    if (cost.kind === 'adds' && !window.confirm(perBill(w.billing.confirmAdd, cost.cents))) return
+    start(async () => {
+      const r = await createMyWebsiteAction(style, pieces, lang)
+      if (!r.ok) {
+        setErr(r.error)
+        return
+      }
+      if (!r.build) setNote(bw.notSent)
+      router.refresh()
+    })
+  }
+
+  return (
+    <section className="space-y-4 rounded-xl border border-gold bg-card p-5">
+      <div className="space-y-1">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <MagicWand size={18} /> {bw.title}
+        </h2>
+        <p className="text-sm text-muted">{bw.intro.replace('{address}', host ?? bw.yourAddress)}</p>
+        <AddCostText liveSites={liveSites} />
+      </div>
+      {host === null ? (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-warning">
+          <Warning size={16} /> {bw.catalogOff}{' '}
+          <Link href="/settings/store" className="font-semibold text-blue hover:text-blue-2">
+            {t.storeSettings.title}
+          </Link>
+        </p>
+      ) : (
+        <>
+          <div className="space-y-2">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <PaintBrush size={16} /> {w.style.title}
+            </h3>
+            <StyleHelp />
+            <StylePicker options={styles} value={style} current={null} onChange={setStyle} disabled={pending} />
+          </div>
+          <div className="space-y-2">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Images size={16} /> {w.pieces.title}
+            </h3>
+            <PiecesRadios
+              name="pieces-new-builder"
+              value={pieces}
+              current={null}
+              counts={pieceCounts}
+              disabled={pending}
+              onChange={setPieces}
+            />
+          </div>
+          <CostLine note={cost} />
+          <ErrorLine error={err} />
+          {note ? <p className="text-sm text-warning">{note}</p> : null}
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className={goldBtn} disabled={pending || cost.kind === 'blocked'} onClick={create}>
+              <MagicWand size={16} /> {pending ? bw.building : bw.button}
+            </button>
+            {pending ? <span className="text-xs text-muted">{bw.buildingHelp}</span> : null}
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+/** The add form's cost sentence (the first website is included) — shared by the add form and "Create my website". */
+function AddCostText({ liveSites }: { liveSites: number }) {
+  const { t } = useI18n()
+  const a = t.storeSettings.websites.addForm
+  const billing = useContext(BillingContext)
+  const perBill = usePerBill()
+  const intro = addSiteIntro(billing, liveSites)
+  const text =
+    intro.kind === 'comp'
+      ? a.costComp
+      : intro.kind === 'first'
+        ? a.costFirst
+        : intro.kind === 'free'
+          ? a.costFree
+          : perBill(a.costPaid, intro.cents)
+  return <p className="text-sm text-muted">{text}</p>
+}
+
+/**
+ * A builder website's card (T-4): its address once the builder answered, or
+ * what went wrong and "Try again" (the same call with a NEW token).
+ */
+function BuilderSection({ site }: { site: SettingsSite }) {
+  const { t, lang } = useI18n()
+  const bw = t.storeSettings.websites.builder
+  const errorText = useErrorText()
+  const router = useRouter()
+  const [err, setErr] = useState<string | null>(null)
+  const [pending, start] = useTransition()
+  // When the page was drawn: a "sending" older than the claim window is a call that died.
+  const [drawnAt] = useState(() => Date.now())
+  const b = site.builder
+  if (!b) return null
+  const result: BuildResult | null = b.result
+  const sendingFresh =
+    result === 'sending' && !!b.resultAt && drawnAt - Date.parse(b.resultAt) < BUILDER_CLAIM_STALE_MS
+  const built = isBuilt(result)
+
+  const retry = () => {
+    if (pending) return
+    setErr(null)
+    start(async () => {
+      const r = await retryMyWebsiteAction(site.id, lang)
+      if (!r.ok) {
+        setErr(errorText(r.error))
+        return
+      }
+      router.refresh()
+    })
+  }
+
+  const message = (() => {
+    if (result === 'created' || result === 'exists') return null
+    if (result === null) return bw.notSent
+    if (result === 'sending') return sendingFresh ? bw.sending : bw.results.no_answer
+    return bw.results[result]
+  })()
+
+  return (
+    <div className={`space-y-2 rounded-xl border p-3 ${built ? 'border-success' : 'border-warning'}`}>
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <MagicWand size={16} /> {bw.cardTitle}
+      </h3>
+      {built && b.url ? (
+        <>
+          <p className="break-all font-mono text-sm text-foreground">{b.url}</p>
+          <a href={b.url} target="_blank" rel="noopener noreferrer" className={goldBtn}>
+            <ArrowSquareOut size={16} /> {bw.open}
+          </a>
+          {b.address === 'pending' ? <p className="text-xs text-muted">{bw.addressPending}</p> : null}
+          <p className="text-xs text-muted">{bw.builtHelp}</p>
+        </>
+      ) : null}
+      {message ? <p className={`text-sm ${result === 'sending' && sendingFresh ? 'text-muted' : 'text-warning'}`}>{message}</p> : null}
+      {!built && !sendingFresh ? (
+        <button type="button" className={goldBtn} disabled={pending} onClick={retry}>
+          <MagicWand size={16} /> {pending ? bw.building : bw.retry}
+        </button>
+      ) : null}
+      {pending ? <p className="text-xs text-muted">{bw.buildingHelp}</p> : null}
       {err ? <p className="text-sm text-danger">{err}</p> : null}
     </div>
   )

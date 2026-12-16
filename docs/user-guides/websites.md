@@ -1,5 +1,5 @@
-<!-- summary: The store's own websites: add one, ask Sol to approve it going live, style and colors, which pieces each shows, cost, API tokens, updates (webhook), what a website sees, and website orders. -->
-<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio, premium, price, cost, Sol bill, add-on, second website, another website, first website included, segundo sitio, otro sitio web, suspended, turned off, precio, costo, factura de Sol, complemento, suspendido, apagado, pieces on the website, only pieces with photos, pieces without photos, which pieces, piezas en el sitio, solo piezas con fotos, piezas sin fotos, qué piezas, developer, web developer, developer documentation, API documentation, approval, approve, go live, waiting for Sol, not approved, declined, ask Sol, aprobación, aprobar, salir en vivo, esperando a Sol, no aprobado, rechazado, pedir a Sol, desarrollador, programador, documentación para desarrolladores, documentación de la API -->
+<!-- summary: The store's own websites: Create my website, add one, Sol's approval, style and colors, which pieces each shows, cost, API tokens, updates (webhook) and website orders. -->
+<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio, premium, price, cost, Sol bill, add-on, second website, another website, first website included, segundo sitio, otro sitio web, suspended, turned off, precio, costo, factura de Sol, complemento, suspendido, apagado, pieces on the website, only pieces with photos, pieces without photos, which pieces, piezas en el sitio, solo piezas con fotos, piezas sin fotos, qué piezas, developer, web developer, developer documentation, API documentation, approval, approve, go live, waiting for Sol, not approved, declined, ask Sol, aprobación, aprobar, salir en vivo, esperando a Sol, no aprobado, rechazado, pedir a Sol, desarrollador, programador, documentación para desarrolladores, documentación de la API, create my website, build my website, make me a website, Sol builds my website, try again, open my website, crear mi sitio web, hacer mi sitio web, Sol me hace el sitio, intentar de nuevo, abrir mi sitio web -->
 <!-- pages: /settings/store/websites -->
 <!-- module: retail -->
 <!-- owner: true -->
@@ -14,6 +14,23 @@ The website's server talks to Sol with a token, like a password. Whoever runs th
 **Settings** → **Online store** → the **Websites** card → **Manage websites** (`/settings/store/websites`). Only the owner sees it, and only in a store with retail. The page shows the **API address** to give whoever builds the website.
 
 A store whose website is built by its own web developer sends them the **Developer documentation** link under it (`/developers`, a public page in English and Spanish): it explains everything the developer needs to connect the website to Sol, with the token the owner makes below.
+
+## Let Sol build your website (Create my website)
+A store without a web developer can have Sol build its website in one click. Sol's own website builder makes a website with the store's name, details (phone, email, address, hours, about) and pieces, at the store's address on soljewelrysuite.com (for example acme.soljewelrysuite.com, from the store's web address on the Online store page). It works only while the store's public catalog is on.
+1. On **Manage websites**, find the **Create my website** box (it shows while the store has no website made by Sol).
+2. Under **Style**, pick how the website looks, and under **Pieces on this website** which pieces it shows (see below). Both can be changed later on the website's card.
+3. Read the price line: the store's first website is included with the Sol plan; a second website, or a premium style, adds its price to the Sol bill from the next bill (the button asks first).
+4. Press **Create my website**. It can take up to a minute: keep the page open.
+5. The website's card shows its address and **Open my website**. If it says the address is still being set up, the website is there but HTTPS may take a few minutes.
+
+A website made this way is live at once: Sol does not need to approve it, because Sol built it. Its token is made by Sol and given only to the website builder: nobody sees it, and there is nothing to copy. Do not revoke it — the website stops working. The store's name, phone, address and hours on the website follow Sol: change them in Sol.
+
+If something went wrong (the builder was busy, the catalog was off, it did not answer in time), the card says what happened and shows **Try again**. Fix what it says first, then press **Try again**. Pressing it again never makes a second website.
+
+Common questions:
+- "I pressed the button twice." Only one website is made; the second press is refused.
+- "It says the builder did not answer in time." It may have built the website anyway: press **Try again** — if it already exists, the card shows its address.
+- "The button is not there." The store already has a website made by Sol (see its card), or the page asks to turn on the public catalog first.
 
 ## Add a website
 A store with no website yet sees the form open, under **Add your website**. A store that already has one presses **Add another website**: another website for the same store, like a second shop front. It reads the same stock as the first and checks out through Sol, so a piece sold on one is gone from both. The form says what it costs: the first website is included with the Sol plan; each website after it adds the website price to the Sol bill (see What a website costs). **Cancel** closes the form.

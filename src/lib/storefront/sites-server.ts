@@ -10,6 +10,7 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sitePiecesOf, type SitePieces } from './pieces'
 import { siteStyleOf, type SiteStyle } from './styles'
+import { isBuildResult, type BuildResult } from './builder'
 
 export type SettingsToken = {
   id: string
@@ -42,6 +43,10 @@ export type SettingsSite = {
   billingSuspendedAt: string | null
   /** Sol's approval to go live (patches/0265). */
   approval: SiteApproval
+  /** owner = connected by hand; builder = made by "Create my website" (patches/0268). */
+  origin: 'owner' | 'builder' | 'sandbox'
+  /** Builder websites (patches/0269): the last call's result, the address the builder answered. */
+  builder: { result: BuildResult | null; resultAt: string | null; url: string | null; address: 'live' | 'pending' | null } | null
 }
 
 /**
@@ -110,7 +115,7 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
   const admin = createAdminClient()
   const { data: sites, error } = await admin
     .from('storefront_sites')
-    .select('id, name, hosts, order_page_template, product_page_template, created_at, webhook_url, webhook_secret_set_at, webhook_set_by, style, style_variation, pieces, billing_suspended_at, approval, approval_requested_at, approval_decided_at, approval_decline_reason')
+    .select('id, name, hosts, order_page_template, product_page_template, created_at, webhook_url, webhook_secret_set_at, webhook_set_by, style, style_variation, pieces, billing_suspended_at, approval, approval_requested_at, approval_decided_at, approval_decline_reason, origin, builder_result, builder_result_at, builder_url, builder_address')
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
     .order('created_at', { ascending: true })
@@ -159,6 +164,16 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
     webhookSecretSetAt: s.webhook_secret_set_at,
     billingSuspendedAt: s.billing_suspended_at,
     approval: siteApprovalOf(s),
+    origin: s.origin === 'builder' || s.origin === 'sandbox' ? s.origin : 'owner',
+    builder:
+      s.origin === 'builder'
+        ? {
+            result: isBuildResult(s.builder_result) ? s.builder_result : null,
+            resultAt: s.builder_result_at,
+            url: s.builder_url,
+            address: s.builder_address === 'live' || s.builder_address === 'pending' ? s.builder_address : null,
+          }
+        : null,
     ...stats[i],
   }))
 }

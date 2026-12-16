@@ -2650,6 +2650,31 @@ Never kill node processes by image name — always by PID.
       button: owner check + changeSitesWithBilling first; its live token may
       be made by the server at once, never shown). `sandbox` follows the
       shop (trigger).
+    - **"Create my website"** (T-4, patches/0269; Eddy, 2026-12-16) on
+      Settings → Websites (owner / chain_admin, retail, public catalog on):
+      `createMyWebsiteAction` → `createBuilderWebsite`
+      (`src/lib/storefront/builder-server.ts`): `changeSitesWithBilling`
+      (`nextSites.added` — born approved = billed, first site included) →
+      `storefront_site_create_builder()` (first addresses
+      `<public_slug>.soljewelrysuite.com` + `/order/{token}` until the
+      website's PUT /site; `builderStartAddresses`) → pieces → `sendBuild`:
+      claim (`builder_result = 'sending'`, conditional on what was read,
+      stale after 2 min) → a NEW live token (only its hash is stored, so a
+      retry never resends one) → `POST <TOCOLORO_API_URL>/api/sol/v1/sites`
+      (Bearer, `{ language }` = the owner's screen language, 60 s,
+      `redirect: 'manual'`) → `readBuildAnswer` (builder.ts, tested): built
+      (201 created + live | pending / 200 exists, https url) | refused (the
+      contract's status + `error` code only) | unknown (timeout, network,
+      anything else). Tokens follow what the builder holds: 201 → every other
+      live token revoked; 200 → nothing revoked; refused → the token just
+      sent revoked; unknown → kept (a retry at the 2-token limit revokes the
+      oldest first). `builder_result` / `_at` / `builder_address` /
+      `builder_url` keep the answer (builder sites only, CHECKs); ONE live
+      builder site per store (unique index — a double click is refused
+      `builder_exists`). "Try again" = `retryMyWebsiteAction` (refused when
+      built or while a call runs). Audit `storefront_site_built` (site,
+      result, url, retry, token hint) — the token is NEVER returned, logged
+      or audited. The hosts are never taken from the answer's url.
     - **The SANDBOX** (patches/0266-0267; Eddy, 2026-12-16). The demo shop
       "Sol Demo Jewelers" (`tenants.storefront_sandbox`, one at most, flag
       `app.storefront_sandbox`; id d3e0d3e0-50a1-4de0-9000-00000000de30, slug
@@ -3376,6 +3401,9 @@ RESEND_API_KEY=
 # App
 NEXT_PUBLIC_APP_URL=http://localhost:3060
 NEXT_PUBLIC_BASE_DOMAIN=          # for tenant-subdomain landing pages later
+
+# Tocoloro (Sol's own website builder)
+TOCOLORO_API_URL=                 # "Create my website" calls <this>/api/sol/v1/sites; https only; default https://tocoloro.com
 
 # Cron
 CRON_SECRET=                      # for /api/cron/* endpoints

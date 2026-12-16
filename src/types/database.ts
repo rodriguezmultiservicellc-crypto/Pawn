@@ -11625,6 +11625,10 @@ export type Database = {
           approval_requested_at: string | null
           approval_requested_by: string | null
           billing_suspended_at: string | null
+          builder_address: string | null
+          builder_result: string | null
+          builder_result_at: string | null
+          builder_url: string | null
           created_at: string
           created_by: string | null
           deleted_at: string | null
@@ -11654,6 +11658,10 @@ export type Database = {
           approval_requested_at?: string | null
           approval_requested_by?: string | null
           billing_suspended_at?: string | null
+          builder_address?: string | null
+          builder_result?: string | null
+          builder_result_at?: string | null
+          builder_url?: string | null
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
@@ -11682,6 +11690,10 @@ export type Database = {
           approval_requested_at?: string | null
           approval_requested_by?: string | null
           billing_suspended_at?: string | null
+          builder_address?: string | null
+          builder_result?: string | null
+          builder_result_at?: string | null
+          builder_url?: string | null
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null

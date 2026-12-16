@@ -305,6 +305,10 @@ export type AuditAction =
   // Storefront API (PUT /site, T-3): user_id NULL, changes.by = 'site', the
   // token id, old / new. Only when something changed.
   | 'storefront_site_registered'
+  // "Create my website" (T-4, patches/0269): Sol asked its own website builder
+  // (Tocoloro) to build the site — site id, result code, url, retry, the
+  // token's hint. NEVER the token.
+  | 'storefront_site_built'
   // Websites add-on (patches/0257): every change of the add-on items on the
   // shop's Sol subscription (codes, quantities, cents, Stripe ids), a change
   // Stripe refused or Sol could not finish, and the billing suspension.

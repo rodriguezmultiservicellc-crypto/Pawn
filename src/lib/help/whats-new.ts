@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-create-my-website',
+    date: '2026-12-19',
+    en: {
+      title: 'Create my website: Sol builds your website',
+      body: 'No web developer? In Settings > Online store > Manage websites, press "Create my website": Sol builds a website with your shop\'s name, details and pieces, at your-shop.soljewelrysuite.com, and it is live right away. Pick its style and which pieces it shows first; you can change both later. Your first website is included with your Sol plan. If something goes wrong, the website\'s card says what happened and shows "Try again".',
+    },
+    es: {
+      title: 'Crear mi sitio web: Sol le hace su sitio web',
+      body: '¿No tiene desarrollador web? En Ajustes > Tienda en línea > Administrar sitios web, pulse "Crear mi sitio web": Sol hace un sitio web con el nombre, los datos y las piezas de su tienda, en su-tienda.soljewelrysuite.com, y queda publicado al momento. Antes elija su estilo y qué piezas muestra; puede cambiar las dos cosas después. Su primer sitio web está incluido en su plan de Sol. Si algo sale mal, la tarjeta del sitio dice qué pasó y muestra "Intentar de nuevo".',
+    },
+  },
+  {
     id: '2026-12-19-website-sandbox',
     date: '2026-12-19',
     en: {
