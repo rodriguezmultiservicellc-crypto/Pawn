@@ -1,0 +1,141 @@
+# Sol NFC reader helper (Windows) — for the ACS ACR122U and any PC/SC NFC reader.
+#
+# What it does: every time a tag is placed on the reader, it reads the tag's ID
+# (UID) and TYPES it, followed by Enter, into whatever window has the cursor —
+# so a Sol scan box (New sale, Link RFID tag, Tag pieces, a count) receives it
+# exactly like a barcode scan. A tag left on the reader is typed once; lift it
+# and place it again to type it again.
+#
+# It reads ONLY the tag's ID. It never writes to a tag and never sends anything
+# over the network.
+#
+# Start it with "Start Sol NFC reader.cmd" (same folder). Stop it with Ctrl+C or
+# by closing its window.
+
+$ErrorActionPreference = 'Stop'
+
+Add-Type -AssemblyName System.Windows.Forms
+
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public static class SolPcsc {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+  public struct SCARD_READERSTATE {
+    public string szReader;
+    public IntPtr pvUserData;
+    public uint dwCurrentState;
+    public uint dwEventState;
+    public uint cbAtr;
+    [MarshalAs(UnmanagedType.ByValArray, SizeConst = 36)] public byte[] rgbAtr;
+  }
+  [StructLayout(LayoutKind.Sequential)]
+  public struct SCARD_IO_REQUEST { public uint dwProtocol; public uint cbPciLength; }
+
+  [DllImport("winscard.dll")] public static extern int SCardEstablishContext(uint scope, IntPtr r1, IntPtr r2, out IntPtr ctx);
+  [DllImport("winscard.dll")] public static extern int SCardReleaseContext(IntPtr ctx);
+  [DllImport("winscard.dll", CharSet = CharSet.Unicode)] public static extern int SCardListReaders(IntPtr ctx, string groups, char[] readers, ref uint len);
+  [DllImport("winscard.dll", CharSet = CharSet.Unicode)] public static extern int SCardGetStatusChange(IntPtr ctx, uint timeout, [In, Out] SCARD_READERSTATE[] states, uint count);
+  [DllImport("winscard.dll", CharSet = CharSet.Unicode)] public static extern int SCardConnect(IntPtr ctx, string reader, uint share, uint protocols, out IntPtr card, out uint active);
+  [DllImport("winscard.dll")] public static extern int SCardDisconnect(IntPtr card, uint disposition);
+  [DllImport("winscard.dll")] public static extern int SCardTransmit(IntPtr card, ref SCARD_IO_REQUEST sendPci, byte[] send, int sendLen, IntPtr recvPci, byte[] recv, ref int recvLen);
+
+  public const uint SCOPE_USER = 0;
+  public const uint STATE_UNAWARE = 0x0;
+  public const uint STATE_CHANGED = 0x2;
+  public const uint STATE_PRESENT = 0x20;
+  public const uint SHARE_SHARED = 2;
+  public const uint PROTOCOL_T0 = 1, PROTOCOL_T1 = 2;
+  public const uint LEAVE_CARD = 0;
+  public const int TIMEOUT = unchecked((int)0x8010000A);
+
+  public static string[] Readers(IntPtr ctx) {
+    uint len = 0;
+    if (SCardListReaders(ctx, null, null, ref len) != 0 || len == 0) return new string[0];
+    char[] buf = new char[len];
+    if (SCardListReaders(ctx, null, buf, ref len) != 0) return new string[0];
+    return new string(buf).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries);
+  }
+
+  // The tag's ID: PC/SC "Get Data" (FF CA 00 00 00). Returns null on failure.
+  public static string ReadUid(IntPtr ctx, string reader) {
+    IntPtr card; uint proto;
+    if (SCardConnect(ctx, reader, SHARE_SHARED, PROTOCOL_T0 | PROTOCOL_T1, out card, out proto) != 0) return null;
+    try {
+      var pci = new SCARD_IO_REQUEST { dwProtocol = proto, cbPciLength = 8 };
+      byte[] cmd = { 0xFF, 0xCA, 0x00, 0x00, 0x00 };
+      byte[] recv = new byte[64]; int recvLen = recv.Length;
+      if (SCardTransmit(card, ref pci, cmd, cmd.Length, IntPtr.Zero, recv, ref recvLen) != 0) return null;
+      if (recvLen < 3 || recv[recvLen - 2] != 0x90 || recv[recvLen - 1] != 0x00) return null;
+      var sb = new StringBuilder();
+      for (int i = 0; i < recvLen - 2; i++) sb.Append(recv[i].ToString("X2"));
+      return sb.ToString();
+    } finally { SCardDisconnect(card, LEAVE_CARD); }
+  }
+}
+'@
+
+function Write-Status($text) { Write-Host ("[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $text) }
+
+Write-Host ''
+Write-Host 'Sol NFC reader - leave this window open while you work in Sol.' -ForegroundColor Yellow
+Write-Host 'Lector NFC de Sol - deje esta ventana abierta mientras trabaja en Sol.' -ForegroundColor Yellow
+Write-Host 'Click into a Sol scan box, then place a tag on the reader.'
+Write-Host ''
+
+# The Windows Smart Card service must run for any card reader.
+try {
+  $svc = Get-Service SCardSvr
+  if ($svc.Status -ne 'Running') { Start-Service SCardSvr -ErrorAction SilentlyContinue }
+} catch { }
+
+$ctx = [IntPtr]::Zero
+if ([SolPcsc]::SCardEstablishContext([SolPcsc]::SCOPE_USER, [IntPtr]::Zero, [IntPtr]::Zero, [ref]$ctx) -ne 0) {
+  Write-Status 'Windows smart card service is not available. Plug in the reader and start this again.'
+  exit 1
+}
+
+try {
+  $lastReaders = ''
+  $states = @()
+  while ($true) {
+    $readers = [SolPcsc]::Readers($ctx)
+    $key = ($readers -join '|')
+    if ($key -ne $lastReaders) {
+      $lastReaders = $key
+      if ($readers.Count -eq 0) { Write-Status 'No reader found. Plug in the ACR122U. / No se encuentra el lector.' }
+      else { Write-Status ('Ready / Listo: ' + ($readers -join ', ')) }
+      $states = @(foreach ($r in $readers) {
+        $s = New-Object SolPcsc+SCARD_READERSTATE
+        $s.szReader = $r; $s.dwCurrentState = [SolPcsc]::STATE_UNAWARE; $s.rgbAtr = New-Object byte[] 36
+        $s
+      })
+    }
+    if ($states.Count -eq 0) { Start-Sleep -Seconds 2; continue }
+
+    $arr = [SolPcsc+SCARD_READERSTATE[]]$states
+    $rc = [SolPcsc]::SCardGetStatusChange($ctx, 1000, $arr, [uint32]$arr.Length)
+    if ($rc -eq [SolPcsc]::TIMEOUT) { $states = $arr; continue }
+    if ($rc -ne 0) { $lastReaders = '__reset__'; Start-Sleep -Seconds 1; continue }
+
+    for ($i = 0; $i -lt $arr.Length; $i++) {
+      $was = ($arr[$i].dwCurrentState -band [SolPcsc]::STATE_PRESENT) -ne 0
+      $now = ($arr[$i].dwEventState -band [SolPcsc]::STATE_PRESENT) -ne 0
+      if ($now -and -not $was) {
+        $uid = [SolPcsc]::ReadUid($ctx, $arr[$i].szReader)
+        if ($uid) {
+          [System.Windows.Forms.SendKeys]::SendWait($uid + '{ENTER}')
+          Write-Status ('Tag / Etiqueta: ' + $uid)
+        } else {
+          Write-Status 'Could not read that tag. Lift it and try again. / No se pudo leer.'
+        }
+      }
+      $arr[$i].dwCurrentState = $arr[$i].dwEventState -band (-bnot [SolPcsc]::STATE_CHANGED)
+    }
+    $states = $arr
+  }
+} finally {
+  [void][SolPcsc]::SCardReleaseContext($ctx)
+}
