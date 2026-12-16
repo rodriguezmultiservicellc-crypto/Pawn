@@ -14423,6 +14423,7 @@ export type Database = {
           shop_role_id: string | null
           tenant_id: string
           user_id: string
+          website_wishes_seen_at: string
         }
         ComputedFields: never
         Insert: {
@@ -14437,6 +14438,7 @@ export type Database = {
           shop_role_id?: string | null
           tenant_id: string
           user_id: string
+          website_wishes_seen_at?: string
         }
         Update: {
           created_at?: string
@@ -14450,6 +14452,7 @@ export type Database = {
           shop_role_id?: string | null
           tenant_id?: string
           user_id?: string
+          website_wishes_seen_at?: string
         }
         Relationships: [
           {

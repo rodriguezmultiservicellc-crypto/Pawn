@@ -9,6 +9,7 @@
 import { revalidatePath } from 'next/cache'
 import { clientelingScope } from '@/lib/clienteling/followup-writes'
 import { logAudit } from '@/lib/audit'
+import { markHeartsSeen } from '@/lib/clienteling/website-wishes-server'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const PATH = '/clienteling/website-wishes'
@@ -69,4 +70,11 @@ export async function dismissWaitingWishAction(leadId: string): Promise<WaitingW
   })
   revalidatePath(PATH)
   return { ok: true }
+}
+
+/** "Got it" on the "saved a piece" banner (patches/0281): the person's own row. */
+export async function markHeartsSeenAction(): Promise<{ ok: boolean }> {
+  const s = await clientelingScope()
+  if (!s.ok) return { ok: false }
+  return { ok: await markHeartsSeen(s.tenantId, s.userId) }
 }

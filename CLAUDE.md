@@ -2437,6 +2437,14 @@ Never kill node processes by image name — always by PID.
       **Automatic follow-up per heart** (patches/0280): rule `website_heart` (no days,
       like `wishlist`; occasion `heart:<wish id>`; for the customer's salesperson) —
       RULE_KEYS AND the two CHECKs AND `clienteling_rules_days` list it.
+      **Staff see it at once** (patches/0281; Eddy, 2026-12-16: "notify me right
+      away"): two banners in the staff layout for the switch + `clienteling.use`.
+      `WebsiteWishesBanner` while any lead is open (+ a dot on the menu link and
+      its folded group, `countWaitingWishes`); `NewHeartsBanner` for website /
+      store wishes on a customer added after the person's
+      `user_tenants.website_wishes_seen_at` (`loadNewHearts` — leaves out wishes
+      staff linked from a lead), cleared by "Got it" (`markHeartsSeenAction`,
+      the person's own row). A failed read shows no banner, never an error.
 
 69. **A shop's own website reads Sol and checks out through Sol — the
     Storefront API** (patches/0253; Eddy, 2026-12-15; contract with the

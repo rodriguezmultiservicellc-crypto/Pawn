@@ -27,11 +27,11 @@ export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
     date: '2026-12-19',
     en: {
       title: 'You now see when a shopper hearts a piece',
-      body: 'When someone who is not a customer yet saves a piece on your website or online store, a blue bar shows at the top of every page and Sales CRM → Website wishes gets a dot. Press See them and put the piece on a customer (or dismiss it); the bar goes away when nothing is waiting.',
+      body: 'When someone who is not a customer yet saves a piece on your website or online store, a blue bar shows at the top of every page and Sales CRM → Website wishes gets a dot. Press See them and put the piece on a customer (or dismiss it); the bar goes away when nothing is waiting. When a customer you already have saves a piece, a blue bar says who and which piece right away: Open goes to their Sales CRM, Got it puts the bar away.',
     },
     es: {
       title: 'Ahora ve cuando un comprador marca una pieza',
-      body: 'Cuando alguien que todavía no es cliente guarda una pieza en su sitio web o tienda en línea, aparece una franja azul arriba en cada página y CRM de ventas → Deseos del sitio web muestra un punto. Pulse Verlas y ponga la pieza en un cliente (o descártela); la franja desaparece cuando no queda nada esperando.',
+      body: 'Cuando alguien que todavía no es cliente guarda una pieza en su sitio web o tienda en línea, aparece una franja azul arriba en cada página y CRM de ventas → Deseos del sitio web muestra un punto. Pulse Verlas y ponga la pieza en un cliente (o descártela); la franja desaparece cuando no queda nada esperando. Cuando un cliente que ya tiene guarda una pieza, una franja azul dice enseguida quién y qué pieza: Abrir lleva a su CRM de ventas, Entendido quita la franja.',
     },
   },
   {

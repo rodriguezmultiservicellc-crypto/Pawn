@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { clientelingOn } from '@/lib/clienteling/server'
-import { loadWaitingWishes, type WaitingWish } from '@/lib/clienteling/website-wishes-server'
+import { loadSavedHearts, loadWaitingWishes, type SavedHeart, type WaitingWish } from '@/lib/clienteling/website-wishes-server'
 import WebsiteWishesContent from './content'
 
 /**
@@ -25,5 +25,13 @@ export default async function WebsiteWishesPage() {
   } catch (err) {
     console.error('[website-wishes] load', err instanceof Error ? err.message : err)
   }
-  return <WebsiteWishesContent rows={rows} total={total} />
+  // Every heart that is on a customer's wish list stays listed here too (Eddy,
+  // 2026-12-16: "it should stay in the CRM"). Its own failure is its own line.
+  let saved: { rows: SavedHeart[]; total: number } | null = null
+  try {
+    saved = await loadSavedHearts(ctx.tenantId)
+  } catch (err) {
+    console.error('[website-wishes] saved', err instanceof Error ? err.message : err)
+  }
+  return <WebsiteWishesContent rows={rows} total={total} saved={saved} />
 }

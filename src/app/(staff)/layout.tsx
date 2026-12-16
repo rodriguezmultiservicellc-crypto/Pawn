@@ -36,7 +36,8 @@ import { hasUnseenWhatsNew } from '@/lib/help/whats-new'
 import { unreadAnswers } from '@/lib/help/tickets-server'
 import { TicketAnswerBanner } from '@/components/help/TicketAnswerBanner'
 import { WebsiteWishesBanner } from '@/components/clienteling/WebsiteWishesBanner'
-import { countWaitingWishes } from '@/lib/clienteling/website-wishes-server'
+import { countWaitingWishes, loadNewHearts } from '@/lib/clienteling/website-wishes-server'
+import { NewHeartsBanner } from '@/components/clienteling/NewHeartsBanner'
 import { ReportProblemButton } from '@/components/help/ReportProblemButton'
 import { AssistantChat } from '@/components/assistant/AssistantChat'
 
@@ -130,7 +131,7 @@ export default async function StaffLayout({
   const answers = await unreadAnswers(ctx.userId)
   const helpDot = hasUnseenWhatsNew(profile?.whats_new_seen) || answers.length > 0
 
-  const [announcements, portfolio, storeMenu, pinState, roleHidden, waitingWishes] = await Promise.all([
+  const [announcements, portfolio, storeMenu, pinState, roleHidden, waitingWishes, newHearts] = await Promise.all([
     ctx.tenantId
       ? loadStaffAnnouncements(ctx.tenantId, ctx.userId)
       : Promise.resolve({ list: [], readIds: [] }),
@@ -151,6 +152,11 @@ export default async function StaffLayout({
     ctx.tenantId && activeTenant?.has_clienteling && ctx.can('clienteling.use')
       ? countWaitingWishes(ctx.tenantId)
       : Promise.resolve(0),
+    // Customers who saved a piece online since the person last pressed
+    // Got it (patches/0281). Never throws (null).
+    ctx.tenantId && activeTenant?.has_clienteling && ctx.can('clienteling.use')
+      ? loadNewHearts(ctx.tenantId, ctx.userId)
+      : Promise.resolve(null),
   ])
   const wishCount = waitingWishes ?? 0
   const menuDots = [
@@ -228,6 +234,7 @@ export default async function StaffLayout({
             {/* Sol Jewelry Suite answered one of your problem reports (0229). */}
             <TicketAnswerBanner answers={answers} />
             <WebsiteWishesBanner count={wishCount} />
+            <NewHeartsBanner hearts={newHearts} />
             {children}
           </main>
         </div>
