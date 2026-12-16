@@ -68,6 +68,59 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
+  RESUME POINT (saved 2026-12-16 ~05:30 local, session 110 checkpoint):
+    Everything is committed AND pushed (main = feature/sol-pawn-brief).
+    Next: Shopify C2 (connect) — waits on Eddy: (1) which Shopify store is
+    Eddy's Jewelers' (test store x71js0-1x or another), (2) a Shopify Dev
+    Dashboard app (check shopify.dev for the CURRENT custom-app / token
+    flow before giving steps; env SHOPIFY_CLIENT_ID / _SECRET proposed),
+    (3) the `channel` add-on price, (4) multi-unit items: push the real
+    count or 1/0. Plans: docs/superpowers/plans/2026-12-16-shopify-
+    woocommerce.md + PLAN-2026-12-15-rfid-and-sales-channels.md PART 2.
+    Waiting on Eddy also: VERCEL_DOMAINS_TOKEN (own-address portal; then
+    redeploy, then account.eddysjewelers.com + CNAME by Tocoloro), Stripe
+    TEST key + test webhook for the sandbox (STRIPE_SECRET_KEY_TEST,
+    STRIPE_WEBHOOK_SECRET_TEST, endpoint /api/stripe/webhook/sandbox),
+    cameo ring RNG-WG-003381 back to $400, two wrong photos
+    (RNG-AU-003297, OTH-000949), rename nothing (site now "Eddy's
+    Jewelers", builder origin), Stripe failed payments → Cancel.
+    Tocoloro channel: S-7 (My account link) open; ask about own-address
+    CNAME for builder sites. ACTIVE FILES: none open mid-edit.
+
+  SESSION 110, MORNING (2026-12-16), items 1007-1016:
+    1007. DEVELOPER PAGE /developers (00c971e): public Storefront API docs
+      EN + ES, values read from code, drift test.
+    1008. ORDER PHOTOS BY ORDER TOKEN + PICKUP QR (3b159ce, 0262): ready
+      email has a QR of the staff order URL + photo-ID reminder (email +
+      SMS defaults); scan boxes open WO-######.
+    1009. [BUG] VOIDING AN ONLINE SALE LEFT ITS ORDER OPEN (71fc71e,
+      0263): trigger on sales → online order cancelled, refund_reason
+      sale_voided; WO-000003 fixed. A RETURN leaves the order (Eddy agreed).
+    1010. SALE PAGE NOTE FOR ONLINE SALES (bab471e).
+    1011. WEBSITE APPROVAL BY SOL + SANDBOX (8554534, 97a1cd3, 0264-0268):
+      hand-added websites wait for the superadmin (Admin > Website
+      approvals), owner gets the token after; demo shop, sf_test_ tokens,
+      /developers/sandbox; test card checkout OFF until the Stripe TEST env.
+    1012. "CREATE MY WEBSITE" (T-4, 7952269, 0269-0271): builder sites
+      approved at creation, token sent only to Tocoloro; add form = name
+      only (prefilled), addresses optional; style badges always show prices.
+      Eddy deleted 8aea0374 then pressed the button: eddysjewelers.com
+      reconnected (builder site, live). Webhook box display fix (9ed91bb);
+      simple owner card + "For your developer" (22dbb4c).
+    1013. NFC helper repeat fix (0210429); RFID plan R6 employee badges.
+    1014. CUSTOMER PORTAL FROM THE WEBSITE (bf1ec01, 8507954, 0272-0273):
+      Pro "My account" link (GET /shop.portal), Chain own address via the
+      Vercel API (VERCEL_PROJECT_ID / _TEAM_ID set on prod; token pending);
+      portal emails now link /auth/confirm on our host. Rule 72.
+    1015. STOREFRONT CLEAN-UP (fa0ea7d, 0274): `lang` removed, site-less
+      functions dropped.
+    1016. SHOPIFY/WOOCOMMERCE C1 (439f710..846a62d, 0275): channels tables,
+      left-available trigger, channel_order_ingest, outbox cron, fake
+      adapter, screens, permission integrations.channels, add-on `channel`.
+      Drawer now counts channel='counter' only (verified: only counter +
+      online exist, so no close changes). Rule 73. Backlog: website
+      wishlist (0a).
+
   SESSION 110, AFTER MIDNIGHT (2026-12-16), items 1000-1004:
     1000. WEBSITES PAID ADD-ON + PREMIUM STYLES BUILT, REVIEWED, PUSHED
       (4296392). Plan docs/superpowers/plans/2026-12-16-website-addon-
