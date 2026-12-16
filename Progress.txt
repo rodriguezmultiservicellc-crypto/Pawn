@@ -79,8 +79,7 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     Eddy's Hostinger) and Shopify mtcrvv-be (moved off Eddy's Jewelers).
     Live: medal PND-AU-003382 on both, cameo RNG-WG-003381 on Shopify.
     Eddy is satisfied for today ("it's showing, that is what I wanted").
-    NEXT (when Eddy wants): ring the medal at the counter in Constellation
-    (open the POS register first) -> 0 on both channels; publish the cameo
+    COUNTER SALE TEST PASSED (item 1057). NEXT (when Eddy wants): publish the cameo
     to WooCommerce, turn on Check payments in WP, buy it on the site, set
     the order Processing -> a Sol sale, Shopify to 0, no drawer cash; then
     webhooks off -> the 5-min poll books an order.
@@ -126,6 +125,11 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       Eddy), Sol posted the test result. Leftover: deleted TEST HQ still has
       expired Shopify tokens in Vault (harmless). The WooCommerce key was
       pasted in chat — test site only; never reuse.
+    1057. COUNTER SALE -> BOTH CHANNELS 0: S-000001 ($200 medal, channel
+      counter) completed 21:57:53; set_quantity done on WooCommerce and
+      Shopify within ~1 s (the after() kick), first try, no error; site reads
+      stock 0 / outofstock. HANDOFF-2026-12-15-...-for-tocoloro.md deleted
+      (Eddy OK).
 
   SESSION 113 (2026-12-16 evening), items 1034-1049:
     1043. WOOCOMMERCE C3 BUILT (dc328c9, 0cd789a, cc28fda; patches/0283
@@ -2467,7 +2471,7 @@ PENDING — NEXT UP
 
   IMMEDIATE (do this first next session):
     When Eddy wants: finish the channel tests in Constellation Jewelry Sales
-    (counter sale -> 0 on both, paid WooCommerce order -> Sol sale, poll
+    (paid WooCommerce order -> Sol sale, poll
     with webhooks off; see RESUME POINT). Then ask Eddy how the shop tries went (computer setup on each
     shop computer, principal change, heart as a known customer) and fix what
     he reports. Then RFID R6 (badge quick switch).
