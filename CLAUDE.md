@@ -2546,8 +2546,17 @@ Never kill node processes by image name — always by PID.
     have ONE writer** (patches/0257; Eddy, 2026-12-15; plan
     `docs/superpowers/plans/2026-12-16-website-addon-billing.md`, his answers
     at its end). `src/lib/saas/addons.ts` (pure, tested) + `addons-server.ts`.
-    - Items on the platform Stripe subscription: `website` × live sites and
-      `style:<slug>` × live sites on a PRICED style (`wantedAddonItems`).
+    - Items on the platform Stripe subscription: `website` × (live sites − 1),
+      never below 0 — **the FIRST website is included with the plan** (Eddy,
+      2026-12-16: "there should be a fee for a second site"; `billedWebsites`)
+      — and `style:<slug>` × EVERY live site on a PRICED style, the first
+      included (`wantedAddonItems`, the ONE place). Anything that predicts a
+      site's cost goes through it: `decideChange` (a first site on a free
+      style bills nothing, so it is never refused), the Websites screen's
+      `newWebsiteCents` / `addSiteIntro` (website-billing.ts), Admin >
+      Websites billing's per-store total. Settings → Websites opens the add
+      form from "Add another website" (open under "Add your website" when the
+      store has none) with what it is and what it costs.
       Written ONLY by `syncShopAddons` (computes from the database, compares
       with Stripe itself, ONE request); `tenant_addon_items` is only its
       mirror. A site change goes through `changeSitesWithBilling`: billing

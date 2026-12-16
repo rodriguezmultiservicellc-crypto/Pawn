@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-another-website',
+    date: '2026-12-19',
+    en: {
+      title: 'Your first website is included; add another one from its own button',
+      body: "For stores with their own website connected to Sol: your first website is now included with your Sol plan, and each website after it adds the website price to your Sol bill (premium styles still add their own price). In Settings > Online store > Manage websites, the form to add one now opens from \"Add another website\" and says what it is — another website for this store, like a second shop front, that reads the same stock and checks out through Sol — and what it costs. A store with no website yet sees the form open, under \"Add your website\".",
+    },
+    es: {
+      title: 'Su primer sitio web está incluido; agregue otro desde su propio botón',
+      body: 'Para las tiendas con su propio sitio web conectado a Sol: su primer sitio web ahora está incluido en su plan de Sol, y cada sitio después de ese suma el precio de sitio web a su factura de Sol (los estilos premium siguen sumando su propio precio). En Ajustes > Tienda en línea > Administrar sitios web, el formulario para agregar uno ahora se abre con "Agregar otro sitio web" y dice qué es — otro sitio web para esta tienda, como una segunda vitrina, que lee el mismo inventario y cobra a través de Sol — y lo que cuesta. Una tienda sin sitio web ve el formulario abierto, bajo "Agregar su sitio web".',
+    },
+  },
+  {
     id: '2026-12-19-website-addon',
     date: '2026-12-19',
     en: {

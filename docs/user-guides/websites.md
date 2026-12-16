@@ -1,5 +1,5 @@
-<!-- summary: Connecting the store's own website to Sol: add a website, choose its style and colors, make or revoke its API token, send it updates (webhook), what the website can and cannot see, and website orders. -->
-<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio, premium, price, cost, Sol bill, add-on, suspended, turned off, precio, costo, factura de Sol, complemento, suspendido, apagado -->
+<!-- summary: The store's own websites in Sol: add one or another (the first is included), style and colors, cost, API tokens, updates (webhook), what a website sees, and website orders. -->
+<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio, premium, price, cost, Sol bill, add-on, second website, another website, first website included, segundo sitio, otro sitio web, suspended, turned off, precio, costo, factura de Sol, complemento, suspendido, apagado -->
 <!-- pages: /settings/store/websites -->
 <!-- module: retail -->
 <!-- owner: true -->
@@ -14,7 +14,9 @@ The website's server talks to Sol with a token, like a password. Whoever runs th
 **Settings** → **Online store** → the **Websites** card → **Manage websites** (`/settings/store/websites`). Only the owner sees it, and only in a store with retail. The page shows the **API address** to give whoever builds the website.
 
 ## Add a website
-1. Press **Add a website**.
+A store with no website yet sees the form open, under **Add your website**. A store that already has one presses **Add another website**: another website for the same store, like a second shop front. It reads the same stock as the first and checks out through Sol, so a piece sold on one is gone from both. The form says what it costs: the first website is included with the Sol plan; each website after it adds the website price to the Sol bill (see What a website costs). **Cancel** closes the form.
+
+1. Open the form (**Add another website**, or it is already open when the store has no website).
 2. **Name**: any name, for you.
 3. **Web addresses**: the website's addresses, one per line, for example the address with and without www. Up to 5.
 4. **Order page address**: the website's page for one order, starting with https:// on one of those addresses, with {token} where the order goes. Order emails and texts for orders made on the website link there.
@@ -36,10 +38,10 @@ The website's look is chosen in Sol: a style and one of its colors. The website 
 When the builder stops offering a style, a website already on it keeps it and keeps working; the card says so. Once the website is changed to another style it cannot go back to the old one.
 
 ## What a website costs
-A website can add to the store's Sol bill; the page says how much under its title. Some styles are premium: their card shows their price, like +$15/month (or per year on a yearly plan). A style with no price is free.
-- Adding a website, or moving a website onto a premium style, shows what it adds and asks before saving. Nothing is charged that day: it starts with the next Sol bill (after the trial, during a trial).
-- Moving off a premium style, or deleting a website, takes its price off from the next bill. The current bill is not refunded.
-- When the store's Sol subscription is not active (not started, past due or ended), the page says so with **Open Billing**, and a website or premium style cannot be added. Deleting a website or leaving a premium style always works.
+The store's FIRST website is included with its Sol plan. Each website after it adds the website price to the Sol bill; the page says how much under its title ("Your first website is included. Each website after it adds …"). If no website price is set, every website is included. Some styles are premium: their card shows their price, like +$15/month (or per year on a yearly plan). A style with no price is free.
+- Adding a second (or later) website, or moving a website onto a premium style, shows what it adds and asks before saving. Adding the first website on a free style adds nothing. Nothing is charged that day: it starts with the next Sol bill (after the trial, during a trial).
+- Moving off a premium style, or deleting a website, takes its price off from the next bill. Deleting down to one website takes the website price off entirely: the one left is included. The current bill is not refunded.
+- When the store's Sol subscription is not active (not started, past due or ended), the page says so with **Open Billing**, and a second website or a premium style cannot be added (the first website on a free style still can). Deleting a website or leaving a premium style always works.
 - A premium style the builder stops offering keeps its price while a website is on it. Moving the website to another style takes it off from the next bill.
 - The prices on the page are Sol's prices today. If Sol changes a price, the store keeps paying what it paid until Sol moves it to the new price, from a next bill.
 - A store whose websites are complimentary sees **Included**: nothing is added to its bill.
@@ -107,6 +109,10 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 **Can each website have its own style?** Yes. The style is saved on each website's card.
 
 **Why did the website stop working?** Check that its token was not revoked, that the website was not deleted, that the store's public catalog and online checkout are on, and that the card does not say the website is turned off because the Sol subscription ended (then **Open Billing**).
+
+**Is my first website free?** Yes: the first website is included with the Sol plan. A premium style still adds its own price. Each website after the first adds the website price.
+
+**How do I add a second website?** Press **Add another website** under the websites you have. The form says what it costs before you save.
 
 **Why can I not add a website or pick a premium style?** The store's Sol subscription is not active (not started, past due or ended). Press **Open Billing**, fix it, then try again. Leaving a premium style or deleting a website always works.
 

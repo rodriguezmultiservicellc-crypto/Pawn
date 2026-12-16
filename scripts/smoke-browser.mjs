@@ -426,7 +426,9 @@ const ROUTES = [
   ['storefront websites', '/settings/store/websites', async (page) => {
     const fail = (m) => { throw new Error(m) }
     await page.getByRole('heading', { name: T('Websites'), level: 1 }).waitFor({ timeout: 15000 })
-    if (!(await page.getByRole('button', { name: T('Add a website') }).count())) fail('no Add a website button')
+    // No website yet: the add form is open ("Add your website" heading); else the "Add another website" button.
+    const addOpen = (await page.getByRole('heading', { name: T('Add your website') }).count()) > 0
+    if (!addOpen && !(await page.getByRole('button', { name: T('Add another website') }).count())) fail('no Add another website button')
     const r = await fetch(`${BASE}/api/storefront/v1/shop`, { redirect: 'manual' })
     if (r.status !== 401) fail(`storefront API without a token answered ${r.status}`)
     if ((await r.json()).error !== 'unauthorized') fail('storefront API error code')
@@ -448,7 +450,10 @@ const ROUTES = [
     // CANCELLED — Save website is never pressed.
     const styles = await page.getByRole('heading', { name: TX('Style') }).count()
     if (styles !== sites) fail(`${sites} website card(s) but ${styles} style section(s)`)
-    await page.getByRole('button', { name: T('Add a website') }).click()
+    if (!addOpen) {
+      await page.getByRole('button', { name: T('Add another website') }).click()
+      await page.getByRole('heading', { name: T('Add another website') }).waitFor({ timeout: 10000 })
+    }
     const group = page.getByRole('radiogroup', { name: T('Website style') })
     await group.waitFor({ timeout: 10000 })
     if ((await group.getByRole('radio').count()) !== 3) fail('style picker: not 3 styles')

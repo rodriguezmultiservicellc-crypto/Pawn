@@ -21,6 +21,7 @@ import {
 } from '@/lib/storefront/styles'
 import { formatAddonCents } from '@/lib/saas/addon-money'
 import {
+  addSiteIntro,
   newSiteCost,
   styleBadge,
   styleChangeCost,
@@ -75,7 +76,9 @@ export default function WebsitesContent({
 }) {
   const { t } = useI18n()
   const w = t.storeSettings.websites
-  const [adding, setAdding] = useState(false)
+  // A store with no website opens on the form; one with websites opens it from "Add another website".
+  const [adding, setAdding] = useState(sites.length === 0)
+  const first = sites.length === 0
 
   return (
     <BillingContext.Provider value={billing}>
@@ -99,10 +102,16 @@ export default function WebsitesContent({
         ))}
 
         {adding ? (
-          <SiteEditor initial={EMPTY} siteId={null} styles={styles} onDone={() => setAdding(false)} />
+          <SiteEditor
+            initial={EMPTY}
+            siteId={null}
+            styles={styles}
+            liveSites={sites.length}
+            onDone={() => setAdding(false)}
+          />
         ) : (
           <button type="button" className={goldBtn} onClick={() => setAdding(true)}>
-            <Plus size={16} /> {w.add}
+            <Plus size={16} /> {first ? w.addFirst : w.addAnother}
           </button>
         )}
       </div>
@@ -184,11 +193,14 @@ function SiteEditor({
   initial,
   siteId,
   styles,
+  liveSites = 0,
   onDone,
 }: {
   initial: SiteForm
   siteId: string | null
   styles: StyleOption[]
+  /** Adding only: the store's websites now (the first is included with the plan). */
+  liveSites?: number
   onDone: () => void
 }) {
   const { t } = useI18n()
@@ -203,7 +215,8 @@ function SiteEditor({
   const [pending, start] = useTransition()
   const set = (k: keyof SiteForm, val: string) => setV((p) => ({ ...p, [k]: val }))
   // Only a NEW website changes the bill (editing a saved one's name or addresses does not).
-  const cost: CostNote = siteId === null ? newSiteCost(billing, styles.find((o) => o.slug === style.style)) : { kind: 'none' }
+  const cost: CostNote =
+    siteId === null ? newSiteCost(billing, styles.find((o) => o.slug === style.style), liveSites) : { kind: 'none' }
 
   const save = () => {
     setErr(null)
@@ -238,6 +251,7 @@ function SiteEditor({
 
   return (
     <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+      {siteId === null ? <AddIntroText liveSites={liveSites} /> : null}
       {field('name', w.name)}
       {field('hosts', w.hosts, w.hostsHelp, true)}
       {field('orderPageTemplate', w.orderTemplate, w.orderTemplateHelp)}
@@ -262,6 +276,33 @@ function SiteEditor({
         </button>
       </div>
     </section>
+  )
+}
+
+/** The add form's heading + what it is and what it costs (the first website is included). */
+function AddIntroText({ liveSites }: { liveSites: number }) {
+  const { t } = useI18n()
+  const a = t.storeSettings.websites.addForm
+  const billing = useContext(BillingContext)
+  const perBill = usePerBill()
+  const intro = addSiteIntro(billing, liveSites)
+  const first = liveSites === 0
+  const costText =
+    intro.kind === 'comp'
+      ? a.costComp
+      : intro.kind === 'first'
+        ? a.costFirst
+        : intro.kind === 'free'
+          ? a.costFree
+          : perBill(a.costPaid, intro.cents)
+  return (
+    <div className="space-y-1">
+      <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <Globe size={18} /> {first ? t.storeSettings.websites.addFirst : t.storeSettings.websites.addAnother}
+      </h2>
+      <p className="text-sm text-muted">{first ? a.introFirst : a.introAnother}</p>
+      <p className="text-sm text-muted">{costText}</p>
+    </div>
   )
 }
 

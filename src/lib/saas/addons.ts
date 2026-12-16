@@ -3,8 +3,10 @@
  * docs/superpowers/plans/2026-12-16-website-addon-billing.md + Eddy's answers
  * of 2026-12-15). Pure — the Stripe and database side is addons-server.ts.
  *
- * - Items, not one per site: `website` × the shop's live sites, and
- *   `style:<slug>` × the live sites on that premium style. Only codes priced
+ * - Items, not one per site: `website` × (the shop's live sites − 1) — the
+ *   FIRST website is included with the plan (Eddy, 2026-12-16), every one
+ *   after it pays the website price — and `style:<slug>` × the live sites on
+ *   that premium style (every site, the first included). Only codes priced
  *   above 0 in `billing_addon_prices` are billed; a complimentary shop is
  *   billed nothing (`wantedAddonItems`).
  * - The item's price follows the subscription's interval: the monthly Price,
@@ -58,6 +60,11 @@ export class AddonPriceError extends Error {
   }
 }
 
+/** How many websites pay the website price: every live one after the first (included with the plan). */
+export function billedWebsites(liveSites: number): number {
+  return Math.max(0, liveSites - 1)
+}
+
 /**
  * What the shop should be billed for these sites. Sorted by code, quantity > 0
  * only. A price row the database holds in part of a cent cannot be billed
@@ -71,7 +78,7 @@ export function wantedAddonItems(args: {
 }): WantedItem[] {
   if (args.comp || args.sites.length === 0) return []
   const count = new Map<string, number>()
-  count.set(ADDON_WEBSITE, args.sites.length)
+  count.set(ADDON_WEBSITE, billedWebsites(args.sites.length))
   for (const s of args.sites) count.set(styleCode(s.style), (count.get(styleCode(s.style)) ?? 0) + 1)
 
   const out: WantedItem[] = []
