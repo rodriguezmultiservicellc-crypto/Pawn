@@ -967,6 +967,22 @@ const ROUTES = [
     await page.getByRole('button', { name: T('Add piece') }).click()
     await page.getByText('$56,000.00').first().waitFor()
   }],
+  // The QR flyer of the online store (Eddy, 2026-12-16): both layouts, both
+  // languages; a picture of each, and the print view of the portrait one.
+  ...[['portrait', 'en'], ['landscape', 'en'], ['portrait', 'es'], ['landscape', 'es']].map(([layout, lang]) => [
+    `qr flyer ${layout} ${lang}`,
+    `/pos/online-store/flyer?layout=${layout}&lang=${lang}`,
+    async (page) => {
+      const sheet = page.locator('.flyer-sheet')
+      if (!(await sheet.count())) return // the online store is not public in this shop: the page says so
+      await sheet.screenshot({ path: resolve(OUT_DIR, `flyer-${layout}-${lang}.png`) })
+      if (layout === 'portrait' && lang === 'en') {
+        await page.emulateMedia({ media: 'print' })
+        await page.screenshot({ path: resolve(OUT_DIR, 'flyer-portrait-en-print.png'), fullPage: true })
+        await page.emulateMedia({ media: 'screen' })
+      }
+    },
+  ]),
   // The metal calculator opens at the buying rates; type 1 oz t of 14K.
   ['dashboard metal calculator', '/dashboard', async (page) => {
     await page.getByTitle(/^(Open the metal calculator|Abrir la calculadora de metales)$/).first().click()

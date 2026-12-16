@@ -116,6 +116,7 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/pos/live",
   "/pos/online-orders",
   "/pos/online-orders/[id]",
+  "/pos/online-store/flyer",
   "/pos/registers/[id]",
   "/pos/returns/new",
   "/pos/sales",

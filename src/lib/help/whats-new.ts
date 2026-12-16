@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-online-store-qr-flyer',
+    date: '2026-12-19',
+    en: {
+      title: 'Print a QR flyer for your online store',
+      body: 'A one-page sign for the counter or the window: customers scan the QR code and your online store opens on their phone. It shows your logo, "Shop from your phone", your tagline and the store\'s web address. Pick portrait or landscape and English or Spanish, then press Print (turn on "Background graphics" in the print window so the colors print). Your online store must be open to the public.',
+    },
+    es: {
+      title: 'Imprima un volante con QR para su tienda en línea',
+      body: 'Un letrero de una página para el mostrador o la vidriera: los clientes escanean el código QR y su tienda en línea se abre en su teléfono. Muestra su logo, "Compre desde su teléfono", su lema y la dirección web de la tienda. Elija vertical u horizontal e inglés o español, y pulse Imprimir (active "Gráficos de fondo" en la ventana de impresión para que salgan los colores). Su tienda en línea tiene que estar abierta al público.',
+    },
+  },
+  {
     id: '2026-12-19-every-website-billed',
     date: '2026-12-19',
     en: {
