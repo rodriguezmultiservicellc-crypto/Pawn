@@ -10,8 +10,11 @@
  *   delivery) and `X-WC-Webhook-Source` (the site — NOT trusted: the channel
  *   comes from the URL Sol gave the site, the signature proves it);
  * - creating or switching on a webhook sends a PING whose body is the form
- *   text `webhook_id=<n>` and is not signed the same way — answered 200,
- *   nothing recorded.
+ *   text `webhook_id=<n>` (no order in it) — answered 200, nothing recorded.
+ *   A failed ping does not stop the webhook being saved;
+ * - WooCommerce turns a webhook off after more than 5 failed deliveries in a
+ *   row (`woocommerce_max_webhook_delivery_failures`); the nightly check
+ *   switches Sol's on again and the poll brings what was missed.
  *
  * The same order reaches Sol by webhook AND by the poll (orders modified
  * since the last one): both are turned into Sol's order shape here

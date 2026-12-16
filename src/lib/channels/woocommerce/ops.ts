@@ -252,18 +252,19 @@ export function compareWooListings(listings: readonly WooListingForCheck[], prod
 // ── Orders: the poll ─────────────────────────────────────────────────────
 
 export const POLL_PAGE = 50
-export const POLL_PAGES_MAX = 10
+export const POLL_PAGES_MAX = 20
 
 /**
- * Orders modified after `afterIso` (UTC), oldest change first. `complete` =
- * every page was read (else the poll keeps its watermark at the last order
- * it saw and goes on next time).
+ * Orders modified after `afterIso` (UTC) — `modified_after` + `dates_are_gmt`
+ * (WooCommerce's orders controller). Sorted by creation date (`orderby=date`
+ * is certain; sorting by modified is not documented for orders). `complete`
+ * = every page was read; the poll moves its watermark only then.
  */
 export async function ordersModifiedSince(call: WooCall, afterIso: string): Promise<WooResult<{ orders: Array<Record<string, unknown>>; complete: boolean }>> {
   const orders: Array<Record<string, unknown>> = []
   for (let page = 1; page <= POLL_PAGES_MAX; page++) {
     const r = await call('GET', '/orders', {
-      query: { modified_after: afterIso, dates_are_gmt: true, orderby: 'modified', order: 'asc', per_page: POLL_PAGE, page },
+      query: { modified_after: afterIso, dates_are_gmt: true, orderby: 'date', order: 'asc', per_page: POLL_PAGE, page },
     })
     if (!r.ok) return failOf(r)
     const list = Array.isArray(r.json) ? (r.json as Array<Record<string, unknown>>) : []
