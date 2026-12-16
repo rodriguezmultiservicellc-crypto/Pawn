@@ -30,6 +30,17 @@ describe('site styles', () => {
     expect(sql).toMatch(/style_variation TEXT NOT NULL DEFAULT 'noir'/)
   })
 
+  it('matches the catalog seed in patches/0257 — pairs and swatches (change both)', () => {
+    const sql = readFileSync(resolve(__dirname, '../../../patches/0257-website-addon-catalog.sql'), 'utf8')
+    const seed = sql.slice(sql.indexOf('INSERT INTO public.storefront_style_colors'))
+    const rows = [
+      ...seed.slice(0, seed.indexOf(';')).matchAll(/\('([a-z]+)', '([a-z]+)', '[^']+', '[^']+', ARRAY\['(#[0-9a-f]{6})', '(#[0-9a-f]{6})'\]/g),
+    ].map((m) => `${m[1]}:${m[2]}:${m[3]}:${m[4]}`)
+    expect(rows).toEqual(
+      SITE_STYLES.flatMap((s) => s.colors.map((c) => `${s.key}:${c.key}:${c.swatch[0]}:${c.swatch[1]}`)),
+    )
+  })
+
   it('links the live demos', () => {
     expect(STYLES_DEMO_URL).toBe('https://soljewelrysuite.com/storefronts')
   })

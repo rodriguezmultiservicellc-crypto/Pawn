@@ -2,10 +2,13 @@
  * The website's style and color (patches/0256): the store styles the website
  * builder (Tocoloro) draws, each in three colors. Pure.
  *
- * The pairs are ALSO the CHECK storefront_sites_style in 0256 — change both.
- * (The database column of the color is `style_variation`; the API and this
- * code call it `color`, as Tocoloro does.) A new style or color is added
- * here, there, and in the builder's template registry; the website ignores a
+ * The database no longer has a fixed list (patches/0257): a site's pair must be
+ * a live pair of the catalog cached from Tocoloro (storefront_styles /
+ * storefront_style_colors, trigger trg_storefront_sites_style_in_catalog),
+ * seeded with these same 9 — styles.test.ts checks the seed. Until this file
+ * reads the catalog (plan task 4), a new style is added here AND appears in
+ * the catalog. (The database column of the color is `style_variation`; the
+ * API and this code call it `color`, as Tocoloro does.) The website ignores a
  * pair it does not know (it keeps its look).
  *
  * The swatch is the color's own background and accent, as the builder

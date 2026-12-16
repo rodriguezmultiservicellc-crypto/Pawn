@@ -747,6 +747,37 @@ export type Database = {
           },
         ]
       }
+      billing_addon_prices: {
+        Row: {
+          amount_monthly: number
+          code: string
+          stripe_price_monthly_id: string | null
+          stripe_price_yearly_id: string | null
+          stripe_product_id: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_monthly: number
+          code: string
+          stripe_price_monthly_id?: string | null
+          stripe_price_yearly_id?: string | null
+          stripe_product_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          amount_monthly?: number
+          code?: string
+          stripe_price_monthly_id?: string | null
+          stripe_price_yearly_id?: string | null
+          stripe_product_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       billing_invoices: {
         Row: {
           amount_cents: number
@@ -11431,6 +11462,7 @@ export type Database = {
       }
       storefront_sites: {
         Row: {
+          billing_suspended_at: string | null
           created_at: string
           created_by: string
           deleted_at: string | null
@@ -11449,6 +11481,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          billing_suspended_at?: string | null
           created_at?: string
           created_by: string
           deleted_at?: string | null
@@ -11466,6 +11499,7 @@ export type Database = {
           webhook_url?: string | null
         }
         Update: {
+          billing_suspended_at?: string | null
           created_at?: string
           created_by?: string
           deleted_at?: string | null
@@ -11498,6 +11532,131 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      storefront_style_catalog: {
+        Row: {
+          checked_at: string | null
+          etag: string | null
+          fetched_at: string | null
+          id: number
+          last_error: string | null
+          last_error_at: string | null
+          source_url: string | null
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string | null
+          etag?: string | null
+          fetched_at?: string | null
+          id?: number
+          last_error?: string | null
+          last_error_at?: string | null
+          source_url?: string | null
+          version: string
+        }
+        Update: {
+          checked_at?: string | null
+          etag?: string | null
+          fetched_at?: string | null
+          id?: number
+          last_error?: string | null
+          last_error_at?: string | null
+          source_url?: string | null
+          version?: string
+        }
+        Relationships: []
+      }
+      storefront_style_colors: {
+        Row: {
+          created_at: string
+          name_en: string
+          name_es: string | null
+          removed_at: string | null
+          slug: string
+          sort: number
+          style_slug: string
+          swatch: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          name_en: string
+          name_es?: string | null
+          removed_at?: string | null
+          slug: string
+          sort?: number
+          style_slug: string
+          swatch: string[]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          name_en?: string
+          name_es?: string | null
+          removed_at?: string | null
+          slug?: string
+          sort?: number
+          style_slug?: string
+          swatch?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storefront_style_colors_style_slug_fkey"
+            columns: ["style_slug"]
+            isOneToOne: false
+            referencedRelation: "storefront_styles"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      storefront_styles: {
+        Row: {
+          created_at: string
+          demo_url: string | null
+          description_en: string | null
+          description_es: string | null
+          name_en: string
+          name_es: string | null
+          premium_hint: boolean
+          preview_image_url: string | null
+          removed_at: string | null
+          slug: string
+          sort: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          demo_url?: string | null
+          description_en?: string | null
+          description_es?: string | null
+          name_en: string
+          name_es?: string | null
+          premium_hint?: boolean
+          preview_image_url?: string | null
+          removed_at?: string | null
+          slug: string
+          sort?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          demo_url?: string | null
+          description_en?: string | null
+          description_es?: string | null
+          name_en?: string
+          name_es?: string | null
+          premium_hint?: boolean
+          preview_image_url?: string | null
+          removed_at?: string | null
+          slug?: string
+          sort?: number
+          updated_at?: string
+        }
+        Relationships: []
       }
       storefront_tokens: {
         Row: {
@@ -12303,6 +12462,56 @@ export type Database = {
           },
         ]
       }
+      tenant_addon_items: {
+        Row: {
+          code: string
+          quantity: number
+          stripe_price_id: string | null
+          stripe_subscription_item_id: string | null
+          synced_at: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          quantity: number
+          stripe_price_id?: string | null
+          stripe_subscription_item_id?: string | null
+          synced_at?: string
+          tenant_id: string
+        }
+        Update: {
+          code?: string
+          quantity?: number
+          stripe_price_id?: string | null
+          stripe_subscription_item_id?: string | null
+          synced_at?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_addon_items_code_fkey"
+            columns: ["code"]
+            isOneToOne: false
+            referencedRelation: "billing_addon_prices"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "tenant_addon_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_addon_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_billing_settings: {
         Row: {
           billing_enabled: boolean
@@ -12910,6 +13119,10 @@ export type Database = {
           tenant_type: Database["public"]["Enums"]["tenant_type"]
           timezone: string
           updated_at: string
+          website_billing_comp: boolean
+          website_billing_comp_at: string | null
+          website_billing_comp_by: string | null
+          website_billing_comp_reason: string | null
           zip: string | null
         }
         ComputedFields: never
@@ -12964,6 +13177,10 @@ export type Database = {
           tenant_type?: Database["public"]["Enums"]["tenant_type"]
           timezone?: string
           updated_at?: string
+          website_billing_comp?: boolean
+          website_billing_comp_at?: string | null
+          website_billing_comp_by?: string | null
+          website_billing_comp_reason?: string | null
           zip?: string | null
         }
         Update: {
@@ -13017,6 +13234,10 @@ export type Database = {
           tenant_type?: Database["public"]["Enums"]["tenant_type"]
           timezone?: string
           updated_at?: string
+          website_billing_comp?: boolean
+          website_billing_comp_at?: string | null
+          website_billing_comp_by?: string | null
+          website_billing_comp_reason?: string | null
           zip?: string | null
         }
         Relationships: [
@@ -15575,6 +15796,15 @@ export type Database = {
         Args: { p_id: string; p_ping_key: string }
         Returns: string
       }
+      storefront_style_catalog_apply: {
+        Args: {
+          p_etag: string
+          p_source_url: string
+          p_styles: Json
+          p_version: string
+        }
+        Returns: Json
+      }
       storefront_template_ok: {
         Args: { p_hosts: string[]; p_placeholder: string; p_template: string }
         Returns: boolean
@@ -15651,6 +15881,15 @@ export type Database = {
       }
       tenant_grace_days: { Args: { p_tenant_id: string }; Returns: number }
       tenant_today: { Args: { p_tenant_id: string }; Returns: string }
+      tenant_website_comp_set: {
+        Args: {
+          p_actor: string
+          p_comp: boolean
+          p_reason: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
       tender_check: {
         Args: { p_line: Json; p_tenant: string }
         Returns: Database["public"]["Enums"]["payment_method"]
