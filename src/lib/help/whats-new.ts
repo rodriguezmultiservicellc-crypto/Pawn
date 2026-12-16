@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-website-addon',
+    date: '2026-12-19',
+    en: {
+      title: 'Websites are an add-on to your Sol plan, with premium styles',
+      body: "For stores with their own website connected to Sol: a website can now add to your Sol bill, and some styles are premium, with their own price. Settings > Online store > Manage websites shows what each one costs (like +$15/month) and asks before adding anything. Nothing is charged that day: it starts with your next Sol bill (after your trial, if you are in one), and what you remove comes off the next bill. Adding needs an active Sol subscription; removing always works. If your Sol subscription ends, your websites are turned off until it starts again. Stores whose websites are included see \"Included\".",
+    },
+    es: {
+      title: 'Los sitios web son un complemento de su plan de Sol, con estilos premium',
+      body: 'Para las tiendas con su propio sitio web conectado a Sol: un sitio web ahora puede sumar a su factura de Sol, y algunos estilos son premium, con su propio precio. Ajustes > Tienda en línea > Administrar sitios web muestra lo que cuesta cada uno (como +$15/mes) y pregunta antes de agregar algo. No se cobra nada ese día: empieza con su próxima factura de Sol (después de su prueba, si está en una), y lo que quite sale de la próxima factura. Agregar necesita una suscripción de Sol activa; quitar siempre funciona. Si su suscripción de Sol termina, sus sitios se apagan hasta que vuelva a empezar. Las tiendas con los sitios incluidos ven "Incluido".',
+    },
+  },
+  {
     id: '2026-12-19-website-style',
     date: '2026-12-19',
     en: {

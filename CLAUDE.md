@@ -2532,9 +2532,8 @@ Never kill node processes by image name — always by PID.
       without its query string (`webhookUrlForAudit`).
     - **The website's style + color are chosen in Sol** (patches/0256; Eddy,
       2026-12-15): `storefront_sites.style` / `style_variation` (the column;
-      API and code say `color`), default luxe / noir; the 9 pairs are
-      `STYLE_PAIRS` (`src/lib/storefront/styles.ts`) AND the CHECK
-      `storefront_sites_style` in 0256 — change both (and tell Tocoloro).
+      API and code say `color`), default luxe / noir; the pairs come from
+      Tocoloro's catalog (rule 70 — 0257 replaced 0256's CHECK).
       `GET /shop.site = { style, color }` of the CALLING token's site, both
       always set (`siteStyleOf`). A change fires shop.changed to THAT site
       (row trigger `trg_storefront_site_style_events`, caught → WARNING).
@@ -2542,6 +2541,53 @@ Never kill node processes by image name — always by PID.
       `storefront_site_style` old / new) or on add.
     - No assistant lookup (the tables have no policy); the guide is
       `docs/user-guides/websites.md`.
+
+70. **Websites are a paid add-on on the shop's Sol subscription, and its items
+    have ONE writer** (patches/0257; Eddy, 2026-12-15; plan
+    `docs/superpowers/plans/2026-12-16-website-addon-billing.md`, his answers
+    at its end). `src/lib/saas/addons.ts` (pure, tested) + `addons-server.ts`.
+    - Items on the platform Stripe subscription: `website` × live sites and
+      `style:<slug>` × live sites on a PRICED style (`wantedAddonItems`).
+      Written ONLY by `syncShopAddons` (computes from the database, compares
+      with Stripe itself, ONE request); `tenant_addon_items` is only its
+      mirror. A site change goes through `changeSitesWithBilling`: billing
+      MORE = Stripe first, then the site (refused = nothing written); the same
+      or LESS = the site first, then Stripe (never undone; nightly
+      `reconcileAddons` retries). **No proration** on any change: it starts /
+      stops on the next bill, nothing is charged at once.
+    - Who may add (`addonEligibility`): active or trialing, or comp; else
+      `billing_required`. Removing is never refused.
+    - Prices: `billing_addon_prices` numeric(18,4) whole cents, money via
+      `amountToCents` only; yearly Price = 12 × monthly, the item's interval =
+      the plan's. Saved ONLY on Admin > Websites billing
+      (`/admin/billing/websites`, `saveAddonPrice`: Stripe first, then
+      amount + ids, platform audit `website_addon_price`). Subscribers keep
+      their old Price until "Move subscribers" (`syncShopAddons({ movePrices
+      })`); reconcile never moves one.
+    - Every add-on Price / Product carries `metadata.sol_kind = 'addon'` +
+      `sol_addon_code`; the plan item is found ONLY by `planItemOf`
+      (`sol_kind 'plan'` or a plan product) — never `items.data[0]`. A plan
+      change of interval moves the add-on items in the same request
+      (`intervalSwapOps`).
+    - Every Stripe Idempotency-Key names EVERY parameter of its request
+      (`idempotencyKeyFor`); a sync key adds a run id (a repeat add must not
+      replay an old answer).
+    - Comp (`tenants.website_billing_comp` + reason) is written ONLY by
+      `tenant_website_comp_set()` (guard trigger, audits; on = lifts a
+      suspension). Eddy's Jewelers is comp. A comp shop has no items and is
+      never suspended.
+    - **Premium = a style with a price.** The catalog is Tocoloro's file
+      (`TOCOLORO_STYLE_CATALOG_URL`) cached in `storefront_styles` /
+      `_colors`, written ONLY by `storefront_style_catalog_apply()` (daily
+      cron `style-catalog` + Refresh now; a failed read changes nothing);
+      a style it hints premium is NOT offered until priced. A new or changed
+      site pair must be live in the cache (trigger → `storefront_style_unknown`);
+      a removed style stays on its sites, still billed, one-way to leave.
+    - A Sol subscription that ENDS (`customer.subscription.deleted`, after
+      Stripe's dunning) sets `storefront_sites.billing_suspended_at` → the
+      API answers 403 `site_suspended`; active / trialing again lifts it.
+    - Revenue (rule 50): add-on items × price count only for ACTIVE
+      subscriptions (`revenueSummary`), trials apart.
 
 ---
 

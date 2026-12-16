@@ -1,5 +1,5 @@
 <!-- summary: Connecting the store's own website to Sol: add a website, choose its style and colors, make or revoke its API token, send it updates (webhook), what the website can and cannot see, and website orders. -->
-<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio -->
+<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio, premium, price, cost, Sol bill, add-on, suspended, turned off, precio, costo, factura de Sol, complemento, suspendido, apagado -->
 <!-- pages: /settings/store/websites -->
 <!-- module: retail -->
 <!-- owner: true -->
@@ -40,8 +40,10 @@ A website can add to the store's Sol bill; the page says how much under its titl
 - Adding a website, or moving a website onto a premium style, shows what it adds and asks before saving. Nothing is charged that day: it starts with the next Sol bill (after the trial, during a trial).
 - Moving off a premium style, or deleting a website, takes its price off from the next bill. The current bill is not refunded.
 - When the store's Sol subscription is not active (not started, past due or ended), the page says so with **Open Billing**, and a website or premium style cannot be added. Deleting a website or leaving a premium style always works.
+- A premium style the builder stops offering keeps its price while a website is on it. Moving the website to another style takes it off from the next bill.
+- The prices on the page are Sol's prices today. If Sol changes a price, the store keeps paying what it paid until Sol moves it to the new price, from a next bill.
 - A store whose websites are complimentary sees **Included**: nothing is added to its bill.
-- If the store's Sol subscription ends, its websites are turned off; the card says so. They come back on when the subscription starts again.
+- If the store's Sol subscription ends (after the reminders about a failed payment), its websites are turned off; the card says so. They come back on when the subscription starts again. Complimentary websites are never turned off.
 
 ## Give the website its token
 1. On the website's card, under **API tokens**, press **Make a token**.
@@ -104,4 +106,8 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 
 **Can each website have its own style?** Yes. The style is saved on each website's card.
 
-**Why did the website stop working?** Check that its token was not revoked, that the website was not deleted, and that the store's public catalog and online checkout are on.
+**Why did the website stop working?** Check that its token was not revoked, that the website was not deleted, that the store's public catalog and online checkout are on, and that the card does not say the website is turned off because the Sol subscription ended (then **Open Billing**).
+
+**Why can I not add a website or pick a premium style?** The store's Sol subscription is not active (not started, past due or ended). Press **Open Billing**, fix it, then try again. Leaving a premium style or deleting a website always works.
+
+**Will I be charged today?** No. What is added starts with the next Sol bill; what is removed comes off the next bill. The current bill is not refunded.
