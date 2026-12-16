@@ -68,25 +68,53 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  RESUME POINT (saved 2026-12-16 ~11:55 local, session 111 checkpoint):
-    Everything is committed AND pushed (main = feature/sol-pawn-brief,
-    last code commit da08adb). Nothing half-built. ACTIVE FILES: none.
-    SHOPIFY: connected for Eddy's Jewelers Corp. (9ada0b10) to the Shopify
-    store mtcrvv-be ("My Store"), app "Sol Jewelry Suite" in that store's
-    own Dev Dashboard org (client id 53f8497b…, env on Vercel prod). Publish
-    works (Monaco OTH-AU-003462 + cameo RNG-WG-003381 live there). The PAID
-    ORDER → SALE step is NOT verified: that store has no payment provider
-    (order #1001 pending; Sol correctly ignored it, not_paid). Eddy stopped
-    there: "we need an actual store". Next Shopify step = one paid order on a
-    store with Shopify Payments (test mode ok), then WooCommerce C3.
-    Tocoloro channel: nothing open either side (T-5/T-6/T-7 answered 16:50).
-    Waiting on Eddy: unpublish the cameo/Monaco from the test store (or
-    leave), cameo back to $400, VERCEL_DOMAINS_TOKEN, Stripe TEST key +
-    webhook for the sandbox, two wrong photos (RNG-AU-003297, OTH-000949),
-    channel + website add-on prices, multi-unit push decision, Shopify app
-    distribution (custom = one store; any shop = Public/unlisted + review —
-    check Shopify billing-API rule first since the channel add-on bills on
-    Sol's Stripe).
+  RESUME POINT (saved 2026-12-16 ~19:40 local, session 112 checkpoint):
+    Everything is committed AND pushed (main = feature/sol-pawn-brief, last
+    code commit dac086f). Nothing half-built. ACTIVE FILES: none.
+    Patches applied live this session: 0277-0280.
+    Waiting on Eddy: try at the counter (1) Change principal on a fresh pawn
+    ticket (manager; drawer open; reprint asked), (2) "Save to my wish list"
+    on /s/eddys/catalog/<sku> and Sales CRM > Website wishes, (3) the DYMO
+    fix on the main computer: Site settings > Local network access > Allow
+    for app.soljewelrysuite.com, pick the printer again (DYMO's own test page
+    at 127.0.0.1:41951 loads, so the service is fine). Restore a TEST shop
+    if he wants Tocoloro's end-to-end "Create my website" + delete test.
+    Tocoloro: S-8 (heart on store websites) sent 18:10, not answered yet;
+    T-5/T-6/T-7 closed both sides. Shopify: connected to mtcrvv-be, paid
+    order step waits on a store with Shopify Payments.
+
+  SESSION 112 (2026-12-16 afternoon/evening), items 1025-1033:
+    1025. STOREFRONT T-5/T-6 (da08adb): GET /shop.site.id; deleting a website
+      sends a signed site.deleted ping, later calls 410 site_deleted.
+    1026. WEBSITE WISHLIST (422aa6a, patches/0277): POST/DELETE
+      /api/storefront/v1/wishlist + GET /shop.wishlist; ONE customer by
+      email/phone gets a website wish, else storefront_wish_leads on Sales CRM
+      > Website wishes (link / new customer / dismiss; auto-link trigger on
+      customers). Same answer either way. S-8 sent to Tocoloro.
+    1027. PAWN PRINCIPAL CHANGE (0b0f5c4, patches/0278; Eddy: managers by
+      default, principal only): loan_principal_change() — Pawn-made, active,
+      < 24 h, no event but issued, not exported / not accepted by LeadsOnline;
+      keeps ticket number; loans.principal_at_issue; issued event + compliance
+      amount updated; loan_principal_changes (drawer counts delta on its
+      day); reprint stamps printed_at. Permission pawn.change_principal
+      (catalog 21). CLAUDE.md rule 14 exception.
+    1028. ONLINE STORE HEART (4705328, patches/0279): "Save to my wish list" on
+      /s/<slug>/catalog/<sku> (HeartButton, heartPieceAction) →
+      public_store_wish_add/_remove, source 'store', 20/hour per visitor
+      (SHA-256 of the address only). Both doors via storefront_wish_add_core.
+    1029. [BUG] DYMO "NOT RUNNING" WHEN CHROME BLOCKED IT (ad75dd1): after the
+      move to app.soljewelrysuite.com Chrome's local network permission was
+      not granted; now localNetworkBlocked() (src/lib/labels/local-network.ts)
+      → error 'blocked' with the fix steps (DYMO + Zebra).
+    1030. AUTO FOLLOW-UP "SAVED A PIECE ONLINE" (dac086f, patches/0280): rule
+      website_heart, occasion heart:<wish id>, the morning after, for the
+      salesperson. RULE_KEYS + 2 CHECKs + clienteling_rules_days.
+    1031. Tocoloro channel: T-5/T-6/T-7 answered; T-5 done on their side
+      (404 not 410 on builder sites; order links 307 to Sol); asked for a TEST
+      shop (none live: all TEST stores deleted).
+    1032. HEIC photos read with heic-convert (sharp lacks HEVC).
+    1033. Pre-existing lint warning left: planFreeTime unused in
+      src/app/(staff)/pawn/[id]/actions.ts (not this session's).
 
   SESSION 111 (2026-12-16 late morning), items 1017-1024:
     1017. QR FLYER + "VIEW PUBLIC STORE" (c762393, a14315e); EVERY website
@@ -2320,12 +2348,10 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    SHOPIFY: when Eddy has a store with Shopify Payments (test mode is
-    fine, capture automatic), place ONE paid order of a cheap published
-    piece and verify in Sol: channel_orders booked, sale with channel
-    shopify, piece sold, payment type "Shopify", not drawer cash; then void
-    it. Then WooCommerce C3 (plan 2026-12-16-shopify-woocommerce.md).
-    Older items below are still open:
+    Ask Eddy how the three counter tries went (principal change, online-store
+    heart + Website wishes, DYMO permission) and fix what he reports. Then:
+    Tocoloro S-8 answer; Shopify paid order on a store with Shopify Payments
+    (verify booking, then void); WooCommerce C3; RFID R6 badge quick switch.
 
   OLDER (still open):
     SALES CRM PHASE 3 - Eddy tries it at his store (it is live there). On
