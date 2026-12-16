@@ -2595,6 +2595,21 @@ Never kill node processes by image name — always by PID.
       without its query string, never the secret).
     - No assistant lookup (the tables have no policy); the guide is
       `docs/user-guides/websites.md`.
+    - **The public developer page is `/developers`** (Eddy, 2026-12-16: a
+      shop's own web developer connects without us; proxy PUBLIC_PATHS, EN +
+      ES `?lang=`, linked from Settings → Websites and the marketing footer).
+      It draws ONLY `buildDeveloperDoc()` (`src/lib/developers/doc.ts`):
+      limits, codes, statuses, headers and event types come from the code
+      (`STOREFRONT_ERRORS`, `STOREFRONT_LIMITS`, `STOREFRONT_BODY_MAX`,
+      `API_ORDER_STATUSES`, `STOREFRONT_EVENT_TYPES` in `events.ts` — the
+      0254 CHECK —, signing.ts, photo-width.ts) and the example answers from
+      the API's own `shape*` functions; prose is `t.developers` (EN + ES).
+      **Any change to the API changes this page in the SAME commit** (new
+      route → `DOC_ENDPOINTS` + its section; new error / event / status →
+      its meaning in both dictionaries). `doc.test.ts` fails when a route
+      under `src/app/api/storefront/v1`, an error code, an event type, an
+      order status, a limit or a header is missing, and runs the published
+      Node signature sample against `signatureHeader`.
 
 70. **Websites are a paid add-on on the shop's Sol subscription, and its items
     have ONE writer** (patches/0257; Eddy, 2026-12-15; plan

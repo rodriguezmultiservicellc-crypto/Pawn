@@ -1,5 +1,5 @@
 <!-- summary: The store's own websites: add one or another, style and colors, which pieces each shows, cost, API tokens, updates (webhook), what a website sees, and website orders. -->
-<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio, premium, price, cost, Sol bill, add-on, second website, another website, first website included, segundo sitio, otro sitio web, suspended, turned off, precio, costo, factura de Sol, complemento, suspendido, apagado, pieces on the website, only pieces with photos, pieces without photos, which pieces, piezas en el sitio, solo piezas con fotos, piezas sin fotos, qué piezas -->
+<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio, premium, price, cost, Sol bill, add-on, second website, another website, first website included, segundo sitio, otro sitio web, suspended, turned off, precio, costo, factura de Sol, complemento, suspendido, apagado, pieces on the website, only pieces with photos, pieces without photos, which pieces, piezas en el sitio, solo piezas con fotos, piezas sin fotos, qué piezas, developer, web developer, developer documentation, API documentation, desarrollador, programador, documentación para desarrolladores, documentación de la API -->
 <!-- pages: /settings/store/websites -->
 <!-- module: retail -->
 <!-- owner: true -->
@@ -12,6 +12,8 @@ The website's server talks to Sol with a token, like a password. Whoever runs th
 
 ## How to get there
 **Settings** → **Online store** → the **Websites** card → **Manage websites** (`/settings/store/websites`). Only the owner sees it, and only in a store with retail. The page shows the **API address** to give whoever builds the website.
+
+A store whose website is built by its own web developer sends them the **Developer documentation** link under it (`/developers`, a public page in English and Spanish): it explains everything the developer needs to connect the website to Sol, with the token the owner makes below.
 
 ## Add a website
 A store with no website yet sees the form open, under **Add your website**. A store that already has one presses **Add another website**: another website for the same store, like a second shop front. It reads the same stock as the first and checks out through Sol, so a piece sold on one is gone from both. The form says what it costs: the first website is included with the Sol plan; each website after it adds the website price to the Sol bill (see What a website costs). **Cancel** closes the form.
@@ -105,6 +107,7 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 - The website works only while the store's public catalog is on; it takes orders only while **Online checkout** is on.
 
 ## Common questions
+**Our website is built by our own web developer. What do I send them?** Two things: the link **Developer documentation** on this page (`/developers`, it opens without signing in, in English or Spanish) and a token from **Make a token**. The page explains how the website reads the catalog, checks out through Sol and gets updates, so the developer can connect it without calling Sol.
 **Do I have to put the pieces on the website?** No. Every piece on the public catalog shows there by itself, with its price, photos and online description — or only the pieces with photos, if the website is set to **Only pieces with photos** under **Pieces on this website**. Photos make a big difference.
 
 **Why does a piece not show on the website?** If the website is set to **Only pieces with photos**, the piece needs at least one photo. It must also be on the public catalog (available, priced, not hidden, not held for an order).

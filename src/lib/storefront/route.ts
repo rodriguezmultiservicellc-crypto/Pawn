@@ -12,11 +12,11 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { authenticateStorefront, type StorefrontAuth } from './auth-server'
 import { sfError } from './errors'
+import { STOREFRONT_BODY_MAX } from './validation'
 
 export type StorefrontCtx = StorefrontAuth & { requestId: string }
 
-/** The largest JSON body a write takes. */
-export const STOREFRONT_BODY_MAX = 20_000
+export { STOREFRONT_BODY_MAX }
 
 export function storefrontRoute<P extends Record<string, string> = Record<string, string>>(
   bucket: 'read' | 'write',

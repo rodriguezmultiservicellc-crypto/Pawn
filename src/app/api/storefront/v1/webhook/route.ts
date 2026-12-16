@@ -12,6 +12,7 @@
 
 import { after } from 'next/server'
 import { sfError, sfJson } from '@/lib/storefront/errors'
+import { TEST_PING_TYPE } from '@/lib/storefront/events'
 import { readJson, storefrontRoute } from '@/lib/storefront/route'
 import { firstIssueField, storefrontWebhookSchema } from '@/lib/storefront/validation'
 import { registerSiteWebhook, removeSiteWebhookFromSite, sendTestPing } from '@/lib/storefront/webhook-server'
@@ -29,7 +30,7 @@ export const PUT = storefrontRoute('write', async (req, ctx) => {
     const siteId = ctx.siteId
     after(async () => {
       try {
-        await sendTestPing(siteId, 'ping.test')
+        await sendTestPing(siteId, TEST_PING_TYPE)
       } catch (err) {
         console.error('[storefront.webhook] test ping', ctx.requestId, err instanceof Error ? err.message : 'non-error thrown')
       }

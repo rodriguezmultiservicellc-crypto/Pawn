@@ -79,7 +79,7 @@ export default function WebsitesContent({
   apiBase: string
   tokensPerSite: number
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const w = t.storeSettings.websites
   // A store with no website opens on the form; one with websites opens it from "Add another website".
   const [adding, setAdding] = useState(sites.length === 0)
@@ -96,6 +96,17 @@ export default function WebsitesContent({
           <p className="mt-1 text-sm text-muted">{w.subtitle}</p>
           <p className="mt-2 text-xs text-muted">
             {w.apiBase}: <code className="font-mono text-foreground">{apiBase}</code>
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            <a
+              href={`/developers?lang=${lang}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-blue hover:text-blue-2"
+            >
+              {w.devDocs} <ArrowSquareOut size={12} />
+            </a>{' '}
+            — {w.devDocsHelp}
           </p>
           <BillingSummary />
         </div>

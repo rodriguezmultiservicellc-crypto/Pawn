@@ -24,6 +24,9 @@ export const STOREFRONT_LIMITS = {
   tokensPerSite: 2,
 } as const
 
+/** The largest JSON body a write takes, in characters (route.ts readJson; the /developers page). */
+export const STOREFRONT_BODY_MAX = 20_000
+
 export const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9_-]{8,100}$/
 
 /** A money filter: digits, up to 4 decimals. Never a float, never an exponent. */

@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-developer-docs',
+    date: '2026-12-19',
+    en: {
+      title: 'Documentation for your own web developer',
+      body: 'If your website is built by your own web developer, send them the new "Developer documentation" link in Settings > Online store > Manage websites, together with a token. It is a public page, in English and Spanish, that explains how a website reads your Sol catalog, checks out through Sol and gets updates — so they can connect it without calling us.',
+    },
+    es: {
+      title: 'Documentación para su propio desarrollador web',
+      body: 'Si su sitio web lo hace su propio desarrollador, mándele el nuevo enlace "Documentación para desarrolladores" de Ajustes > Tienda en línea > Administrar sitios web, junto con un token. Es una página pública, en inglés y español, que explica cómo un sitio lee su catálogo de Sol, cobra a través de Sol y recibe avisos, para que pueda conectarlo sin llamarnos.',
+    },
+  },
+  {
     id: '2026-12-19-rfid-tags',
     date: '2026-12-19',
     en: {

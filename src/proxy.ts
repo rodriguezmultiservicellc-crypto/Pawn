@@ -39,6 +39,7 @@ const PUBLIC_PATHS = [
   '/unsubscribe', // email-campaign unsubscribe link target
   '/terms', // Sol Pawn Terms of Service (patches/0173, edited at /admin/legal-pages)
   '/privacy', // Sol Pawn Privacy Policy (patches/0173)
+  '/developers', // Storefront API developer documentation (rule 69) — for a shop's own web developer
 ]
 
 // Every folder under src/app/(staff)/ — a new staff folder gets a line here,

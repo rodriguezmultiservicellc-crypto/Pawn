@@ -113,8 +113,11 @@ export function shapeUnavailable(r: {
   }
 }
 
-export type ApiOrderStatus =
-  | 'pending' | 'paid' | 'ready' | 'shipped' | 'completed' | 'cancelled' | 'expired' | 'needs_refund'
+/** Every order status the API answers (the /developers page lists each one). */
+export const API_ORDER_STATUSES = [
+  'pending', 'paid', 'ready', 'shipped', 'completed', 'cancelled', 'expired', 'needs_refund',
+] as const
+export type ApiOrderStatus = (typeof API_ORDER_STATUSES)[number]
 
 /** Also storefront_order_status() in patches/0254 — change both. */
 const ORDER_STATUS: Record<string, ApiOrderStatus> = {

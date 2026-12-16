@@ -76,6 +76,7 @@ const COPY = {
     linkPrivacy: 'Privacy',
     linkTerms: 'Terms',
     linkContact: 'Contact',
+    linkDevelopers: 'Developers (API)',
     rights: 'All rights reserved.',
   },
   es: {
@@ -110,6 +111,7 @@ const COPY = {
     linkPrivacy: 'Privacidad',
     linkTerms: 'Términos',
     linkContact: 'Contacto',
+    linkDevelopers: 'Desarrolladores (API)',
     rights: 'Todos los derechos reservados.',
   },
 } as const
@@ -642,6 +644,7 @@ export default function LandingPage({
               ) : null}
               <li><Link href={`/terms?lang=${lang}`} className="hover:text-foreground">{t.linkTerms}</Link></li>
               <li><Link href={`/privacy?lang=${lang}`} className="hover:text-foreground">{t.linkPrivacy}</Link></li>
+              <li><Link href={`/developers?lang=${lang}`} className="hover:text-foreground">{t.linkDevelopers}</Link></li>
             </ul>
           </div>
         </div>
