@@ -27,18 +27,24 @@ export function stylePriceCents(o: Pick<StyleOption, 'premium' | 'priceMonthlyCe
   return o?.premium && o.priceMonthlyCents ? centsForInterval(o.priceMonthlyCents, interval) : 0
 }
 
-export type StyleBadge = { kind: 'price'; cents: number } | { kind: 'included' } | null
+/**
+ * The badge on a style card (Eddy, 2026-12-16: a complimentary store could not
+ * see what a style costs): a premium style ALWAYS shows its price per bill
+ * (`cents` null = Sol has not priced it yet), and `included` adds "Included
+ * for this store" on a complimentary store; a free style shows "Free".
+ */
+export type StyleBadge = { kind: 'premium'; cents: number | null; included: boolean } | { kind: 'free' }
 
-/** The badge on a style card: "+$X/month" for a premium style, "Included" for a complimentary shop, none for a free style. */
 export function styleBadge(o: StyleOption, view: WebsiteBillingView): StyleBadge {
-  if (!o.premium) return null
-  if (view.status === 'comp') return { kind: 'included' }
-  return { kind: 'price', cents: stylePriceCents(o, view.interval) }
+  if (!o.premium) return { kind: 'free' }
+  const cents = stylePriceCents(o, view.interval)
+  return { kind: 'premium', cents: cents > 0 ? cents : null, included: view.status === 'comp' }
 }
 
 export type CostNote =
   | { kind: 'none' }
-  | { kind: 'included' }
+  /** What it would cost (`cents` per bill) — included for this complimentary store: nothing is added. */
+  | { kind: 'included'; cents: number }
   /** Adds `cents` per bill, from the next bill (after the trial when `trial`). */
   | { kind: 'adds'; cents: number; trial: boolean }
   /** `cents` per bill comes off, from the next bill. */
@@ -63,7 +69,7 @@ export function newWebsiteCents(view: WebsiteBillingView, liveSites: number): nu
 export function newSiteCost(view: WebsiteBillingView, style: StyleOption | undefined, liveSites: number): CostNote {
   const cents = newWebsiteCents(view, liveSites) + stylePriceCents(style, view.interval)
   if (cents === 0) return { kind: 'none' }
-  if (view.status === 'comp') return { kind: 'included' }
+  if (view.status === 'comp') return { kind: 'included', cents }
   if (view.status === 'refused') return { kind: 'blocked', cents }
   return { kind: 'adds', cents, trial: view.trial }
 }
@@ -71,17 +77,18 @@ export function newSiteCost(view: WebsiteBillingView, style: StyleOption | undef
 /**
  * The cost sentence of the "add a website" form, before a style is picked:
  * - `first`: the store has no website yet — it is included with the plan;
- * - `comp`: websites are complimentary for this store;
  * - `free`: no website price is set — another website is included too;
  * - `paid`: another website adds `cents` per bill (+ a premium style's price).
+ * `comp`: websites are complimentary for this store — the store still sees
+ * the normal sentence (what it would cost), with "included for this store".
  */
-export type AddIntro = { kind: 'first' } | { kind: 'comp' } | { kind: 'free' } | { kind: 'paid'; cents: number }
+export type AddIntro = ({ kind: 'first' } | { kind: 'free' } | { kind: 'paid'; cents: number }) & { comp: boolean }
 
 export function addSiteIntro(view: WebsiteBillingView, liveSites: number): AddIntro {
-  if (view.status === 'comp') return { kind: 'comp' }
-  if (liveSites === 0) return { kind: 'first' }
+  const comp = view.status === 'comp'
+  if (liveSites === 0) return { kind: 'first', comp }
   const cents = newWebsiteCents(view, liveSites)
-  return cents > 0 ? { kind: 'paid', cents } : { kind: 'free' }
+  return cents > 0 ? { kind: 'paid', cents, comp } : { kind: 'free', comp }
 }
 
 /**
@@ -94,7 +101,7 @@ export function styleChangeCost(view: WebsiteBillingView, from: StyleOption | un
   const before = stylePriceCents(from, view.interval)
   const after = stylePriceCents(to, view.interval)
   if (before === 0 && after === 0) return { kind: 'none' }
-  if (view.status === 'comp') return { kind: 'included' }
+  if (view.status === 'comp') return after > before ? { kind: 'included', cents: after - before } : { kind: 'none' }
   if (after > 0 && view.status === 'refused') return { kind: 'blocked', cents: after }
   if (after > before) return { kind: 'adds', cents: after - before, trial: view.trial }
   if (after < before) return { kind: 'removes', cents: before - after }

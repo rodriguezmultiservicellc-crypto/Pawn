@@ -36,17 +36,19 @@ describe('website billing notes', () => {
     expect(stylePriceCents(undefined, 'month')).toBe(0)
   })
 
-  it('badges: premium shows its price, comp shows Included, free shows nothing', () => {
-    expect(styleBadge(vitrina, view())).toEqual({ kind: 'price', cents: 1500 })
-    expect(styleBadge(vitrina, view({ interval: 'year' }))).toEqual({ kind: 'price', cents: 18000 })
-    expect(styleBadge(vitrina, view({ status: 'comp' }))).toEqual({ kind: 'included' })
-    expect(styleBadge(luxe, view())).toBeNull()
+  it('badges: premium ALWAYS shows its price (comp adds included), free shows Free', () => {
+    expect(styleBadge(vitrina, view())).toEqual({ kind: 'premium', cents: 1500, included: false })
+    expect(styleBadge(vitrina, view({ interval: 'year' }))).toEqual({ kind: 'premium', cents: 18000, included: false })
+    expect(styleBadge(vitrina, view({ status: 'comp' }))).toEqual({ kind: 'premium', cents: 1500, included: true })
+    expect(styleBadge(vitrina, view({ status: 'refused' }))).toEqual({ kind: 'premium', cents: 1500, included: false })
+    expect(styleBadge({ ...opt('unpriced', null), premium: true }, view())).toEqual({ kind: 'premium', cents: null, included: false })
+    expect(styleBadge(luxe, view())).toEqual({ kind: 'free' })
   })
 
   it('a second (or later) site: website + style, from the next bill', () => {
     expect(newSiteCost(view(), vitrina, 1)).toEqual({ kind: 'adds', cents: 3500, trial: false })
     expect(newSiteCost(view({ trial: true }), luxe, 2)).toEqual({ kind: 'adds', cents: 2000, trial: true })
-    expect(newSiteCost(view({ status: 'comp' }), vitrina, 1)).toEqual({ kind: 'included' })
+    expect(newSiteCost(view({ status: 'comp' }), vitrina, 1)).toEqual({ kind: 'included', cents: 3500 })
     expect(newSiteCost(view({ status: 'refused' }), luxe, 1)).toEqual({ kind: 'blocked', cents: 2000 })
     expect(newSiteCost(view({ websiteCents: null, status: 'refused' }), luxe, 1)).toEqual({ kind: 'none' })
   })
@@ -57,16 +59,16 @@ describe('website billing notes', () => {
     expect(newSiteCost(view(), luxe, 0)).toEqual({ kind: 'none' })
     expect(newSiteCost(view({ status: 'refused' }), luxe, 0)).toEqual({ kind: 'none' })
     expect(newSiteCost(view(), vitrina, 0)).toEqual({ kind: 'adds', cents: 1500, trial: false })
-    expect(newSiteCost(view({ status: 'comp' }), vitrina, 0)).toEqual({ kind: 'included' })
+    expect(newSiteCost(view({ status: 'comp' }), vitrina, 0)).toEqual({ kind: 'included', cents: 1500 })
   })
 
-  it('the add form: first included, then the website price; comp and no price = included', () => {
-    expect(addSiteIntro(view(), 0)).toEqual({ kind: 'first' })
-    expect(addSiteIntro(view(), 1)).toEqual({ kind: 'paid', cents: 2000 })
-    expect(addSiteIntro(view({ interval: 'year', websiteCents: 24000 }), 2)).toEqual({ kind: 'paid', cents: 24000 })
-    expect(addSiteIntro(view({ websiteCents: null }), 1)).toEqual({ kind: 'free' })
-    expect(addSiteIntro(view({ status: 'comp' }), 0)).toEqual({ kind: 'comp' })
-    expect(addSiteIntro(view({ status: 'comp' }), 3)).toEqual({ kind: 'comp' })
+  it('the add form: first included, then the website price; comp keeps the normal sentence, marked comp', () => {
+    expect(addSiteIntro(view(), 0)).toEqual({ kind: 'first', comp: false })
+    expect(addSiteIntro(view(), 1)).toEqual({ kind: 'paid', cents: 2000, comp: false })
+    expect(addSiteIntro(view({ interval: 'year', websiteCents: 24000 }), 2)).toEqual({ kind: 'paid', cents: 24000, comp: false })
+    expect(addSiteIntro(view({ websiteCents: null }), 1)).toEqual({ kind: 'free', comp: false })
+    expect(addSiteIntro(view({ status: 'comp' }), 0)).toEqual({ kind: 'first', comp: true })
+    expect(addSiteIntro(view({ status: 'comp' }), 3)).toEqual({ kind: 'paid', cents: 2000, comp: true })
   })
 
   it('a style change: adds, removes, blocked, included', () => {
@@ -75,7 +77,8 @@ describe('website billing notes', () => {
     expect(styleChangeCost(view(), vitrina, gala)).toEqual({ kind: 'removes', cents: 500 })
     expect(styleChangeCost(view({ status: 'refused' }), vitrina, gala)).toEqual({ kind: 'blocked', cents: 1000 })
     expect(styleChangeCost(view({ status: 'refused' }), vitrina, luxe)).toEqual({ kind: 'removes', cents: 1500 })
-    expect(styleChangeCost(view({ status: 'comp' }), luxe, vitrina)).toEqual({ kind: 'included' })
+    expect(styleChangeCost(view({ status: 'comp' }), luxe, vitrina)).toEqual({ kind: 'included', cents: 1500 })
+    expect(styleChangeCost(view({ status: 'comp' }), vitrina, luxe)).toEqual({ kind: 'none' })
     expect(styleChangeCost(view(), luxe, luxe)).toEqual({ kind: 'none' })
     expect(styleChangeCost(view(), luxe, opt('deals', 0))).toEqual({ kind: 'none' })
   })

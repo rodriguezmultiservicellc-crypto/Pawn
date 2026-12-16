@@ -173,7 +173,15 @@ function BillingSummary() {
   const b = t.storeSettings.websites.billing
   const billing = useContext(BillingContext)
   const perBill = usePerBill()
-  if (billing.status === 'comp') return <p className="mt-2 text-xs text-muted">{b.compSummary}</p>
+  // A complimentary store still sees the normal price, then that it is included (Eddy, 2026-12-16).
+  if (billing.status === 'comp') {
+    return (
+      <p className="mt-2 text-xs text-muted">
+        {billing.websiteCents ? `${perBill(b.perSite, billing.websiteCents)} ` : ''}
+        {b.compSummary}
+      </p>
+    )
+  }
   if (billing.status === 'refused') {
     return (
       <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-warning">
@@ -201,7 +209,7 @@ function CostLine({ note, onApproval = false }: { note: CostNote; onApproval?: b
   const b = t.storeSettings.websites.billing
   const perBill = usePerBill()
   if (note.kind === 'none') return null
-  if (note.kind === 'included') return <p className="text-xs text-muted">{b.includedNote}</p>
+  if (note.kind === 'included') return <p className="text-xs text-muted">{perBill(b.includedNote, note.cents)}</p>
   if (note.kind === 'removes') return <p className="text-xs text-muted">{perBill(b.removes, note.cents)}</p>
   if (note.kind === 'blocked') {
     return (
@@ -642,7 +650,6 @@ function StylePicker({
 }) {
   const { t, lang } = useI18n()
   const st = t.storeSettings.websites.style
-  const b = t.storeSettings.websites.billing
   const billing = useContext(BillingContext)
   const perBill = usePerBill()
   const shown = options.filter((o) => o.offered || o.slug === current?.style)
@@ -682,7 +689,7 @@ function StylePicker({
                   <span className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-foreground">{styleName(o, lang)}</span>
                     <span className="flex shrink-0 items-center gap-1">
-                      <StyleBadgeChip badge={styleBadge(o, billing)} perBill={perBill} badgeText={b.badge} includedText={b.included} />
+                      <StyleBadgeChip badge={styleBadge(o, billing)} perBill={perBill} />
                       {current?.style === o.slug ? (
                         <span className="rounded-full bg-background px-2 py-0.5 text-xs text-muted">{st.current}</span>
                       ) : null}
@@ -743,22 +750,29 @@ function StylePicker({
   )
 }
 
-/** "+$X/month" on a premium style, "Included" for a complimentary store; nothing on a free style. */
+/**
+ * A premium style ALWAYS shows "Premium · $X/month" (or per year on a yearly
+ * plan), with "Included for this store" under it on a complimentary store;
+ * a free style shows "Free" (Eddy, 2026-12-16).
+ */
 function StyleBadgeChip({
   badge,
   perBill,
-  badgeText,
-  includedText,
 }: {
   badge: ReturnType<typeof styleBadge>
   perBill: (text: string, cents: number) => string
-  badgeText: string
-  includedText: string
 }) {
-  if (!badge) return null
+  const { t } = useI18n()
+  const b = t.storeSettings.websites.billing
+  if (badge.kind === 'free') {
+    return <span className="rounded-full border border-border px-2 py-0.5 text-xs font-semibold text-muted">{b.free}</span>
+  }
   return (
-    <span className="rounded-full border border-gold px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
-      {badge.kind === 'included' ? includedText : perBill(badgeText, badge.cents)}
+    <span className="flex flex-col items-end gap-0.5">
+      <span className="rounded-full border border-gold px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
+        {badge.cents === null ? b.premium : perBill(b.badge, badge.cents)}
+      </span>
+      {badge.included ? <span className="text-xs text-muted">{b.included}</span> : null}
     </span>
   )
 }
@@ -1216,14 +1230,9 @@ function AddCostText({ liveSites }: { liveSites: number }) {
   const perBill = usePerBill()
   const intro = addSiteIntro(billing, liveSites)
   const text =
-    intro.kind === 'comp'
-      ? a.costComp
-      : intro.kind === 'first'
-        ? a.costFirst
-        : intro.kind === 'free'
-          ? a.costFree
-          : perBill(a.costPaid, intro.cents)
-  return <p className="text-sm text-muted">{text}</p>
+    intro.kind === 'first' ? a.costFirst : intro.kind === 'free' ? a.costFree : perBill(a.costPaid, intro.cents)
+  // A complimentary store sees the normal price, then that it is included.
+  return <p className="text-sm text-muted">{intro.comp ? `${text} ${a.costComp}` : text}</p>
 }
 
 /**
