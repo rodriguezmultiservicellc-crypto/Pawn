@@ -186,6 +186,7 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/settings/sales-tax",
   "/settings/store",
   "/settings/store-credit",
+  "/settings/store/websites",
   "/settings/tags",
   "/settings/ticket-numbers",
   "/t/[token]",

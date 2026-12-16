@@ -5255,6 +5255,11 @@ export const en = {
     resendHelp:
       'Create an API key in Resend and verify the sending domain. The From address must use a verified domain.',
     resendApiKey: 'API key',
+    resendKeyErrors: {
+      resend_key_bad_shape: "Not a Resend API key. Copy the key itself from Resend → API Keys: it starts with re_ (not the key's name).",
+      resend_key_refused: 'Resend did not accept this key. Copy it again from Resend → API Keys, or create a new one.',
+      resend_key_unreachable: 'Resend could not be reached to check the key. Nothing was saved; try again.',
+    },
     resendFromEmail: 'From email',
     resendFromName: 'From display name',
     secretConfigured: 'Configured',

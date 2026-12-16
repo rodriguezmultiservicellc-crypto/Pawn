@@ -13,13 +13,18 @@
 
 import type { MessageChannel } from '@/types/database-aliases'
 import type { DispatchResult } from './dispatch'
+import { resendKeyShape } from '@/lib/email/resend-key-shape'
 
 /** What is missing, in the senders' own reason words. */
 export type CredsProblem = 'missing_creds' | 'missing_from'
 
-/** Resend: an API key, and a From address. */
+/**
+ * Resend: an API key, and a From address. A saved value that is not a Resend
+ * key (the key's NAME was pasted once — Eddy, 2026-12-15 — and every send
+ * died inside the Authorization header) counts as no key: not set up.
+ */
 export function resendCredsProblem(c: { apiKey: string | null; fromEmail: string | null }): CredsProblem | null {
-  if (!c.apiKey) return 'missing_creds'
+  if (!c.apiKey || !resendKeyShape(c.apiKey)) return 'missing_creds'
   if (!c.fromEmail) return 'missing_from'
   return null
 }

@@ -113,3 +113,5 @@ Open with the permission "Automatic messages" (managers by default). On the page
 **Can I see the exact text that was sent?** Yes, click the message in the ticket's **Messages** panel.
 
 **Why does it say texting or email is not set up?** The store has no texting (Twilio) or email (Resend) account entered, so nothing can go that way to any customer: nothing was sent, and no company refused it. The owner or a chain admin enters it under **Provider credentials** on Settings → Communications (`/settings/communications`), then you send again.
+
+**Saving the email key says "Not a Resend API key". What do I paste?** The key itself, from Resend → API Keys: it starts with "re_" and is shown only once, when the key is made. The name you gave the key is not the key. Before saving, the program checks the key with Resend; nothing is saved when Resend does not accept it. If you no longer have the key, make a new one in Resend and paste that.

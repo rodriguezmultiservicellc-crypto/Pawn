@@ -12,12 +12,14 @@ import {
 
 describe('resendCredsProblem', () => {
   test('a key and a From address = set up', () => {
-    expect(resendCredsProblem({ apiKey: 're_x', fromEmail: 'a@b.com' })).toBeNull()
+    expect(resendCredsProblem({ apiKey: 're_12345678abc', fromEmail: 'a@b.com' })).toBeNull()
   })
   test('no key first, then no From', () => {
     expect(resendCredsProblem({ apiKey: null, fromEmail: null })).toBe('missing_creds')
     expect(resendCredsProblem({ apiKey: null, fromEmail: 'a@b.com' })).toBe('missing_creds')
-    expect(resendCredsProblem({ apiKey: 're_x', fromEmail: null })).toBe('missing_from')
+    // The key's NAME saved instead of the key (2026-12-15) is no key.
+    expect(resendCredsProblem({ apiKey: "Sol — Eddy's Jewelers", fromEmail: 'a@b.com' })).toBe('missing_creds')
+    expect(resendCredsProblem({ apiKey: 're_12345678abc', fromEmail: null })).toBe('missing_from')
   })
 })
 

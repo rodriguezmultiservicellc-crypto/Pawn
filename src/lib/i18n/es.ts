@@ -5251,6 +5251,11 @@ export const es: Dictionary = {
     resendHelp:
       'Crea un API key en Resend y verifica el dominio remitente. La dirección "From" debe usar un dominio verificado.',
     resendApiKey: 'API key',
+    resendKeyErrors: {
+      resend_key_bad_shape: 'No es una clave API de Resend. Copie la clave misma en Resend → API Keys: empieza con re_ (no el nombre de la clave).',
+      resend_key_refused: 'Resend no aceptó esta clave. Cópiela otra vez en Resend → API Keys, o cree una nueva.',
+      resend_key_unreachable: 'No se pudo contactar a Resend para revisar la clave. No se guardó nada; intente de nuevo.',
+    },
     resendFromEmail: 'Correo remitente',
     resendFromName: 'Nombre remitente',
     secretConfigured: 'Configurado',

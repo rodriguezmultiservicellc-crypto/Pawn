@@ -14,6 +14,7 @@ import { renderEmailTemplate, renderTemplate } from '@/lib/comms/render'
 import { sendSms } from '@/lib/twilio/sms'
 import { sendWhatsApp } from '@/lib/twilio/whatsapp'
 import { sendEmail } from '@/lib/email/send'
+import { checkResendKey } from '@/lib/email/resend-key'
 import { LOAN_MESSAGE_COLUMNS, loanMessageVars } from '@/lib/comms/loan-message-vars'
 import type { RenderVars } from '@/lib/comms/render'
 import { loadTenantRules } from '@/lib/jurisdictions/load'
@@ -95,6 +96,15 @@ export async function updateCommsSettingsAction(
   if (typeof keyRaw === 'string') {
     if (keyRaw === '__CLEAR__') resendKeyChange = null
     else if (keyRaw.trim() !== '') resendKeyChange = keyRaw.trim()
+  }
+  // A new key is checked with Resend BEFORE anything is saved: a pasted key
+  // NAME ("Sol — …") broke every send (Eddy, 2026-12-15). The field error is
+  // a code the form words (t.comms.resendKeyErrors).
+  if (typeof resendKeyChange === 'string') {
+    const check = await checkResendKey(resendKeyChange)
+    if (check !== 'ok') {
+      return { error: 'invalid_input', fieldErrors: { resend_api_key: `resend_key_${check}` } }
+    }
   }
 
   const { error } = await admin

@@ -34,6 +34,10 @@ export function CredsForm({ settings, action }: CredsFormProps) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [success, setSuccess] = useState<boolean>(false)
 
+  /** The Resend key check answers a code (settings/communications/actions.ts); anything else shows as given. */
+  const keyError = (code: string | undefined): string | undefined =>
+    code && code in t.comms.resendKeyErrors ? t.comms.resendKeyErrors[code as keyof typeof t.comms.resendKeyErrors] : code
+
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setError(null)
@@ -128,7 +132,7 @@ export function CredsForm({ settings, action }: CredsFormProps) {
             label={t.comms.resendApiKey}
             name="resend_api_key"
             isSet={settings.resend_api_key_set}
-            error={fieldErrors['resend_api_key']}
+            error={keyError(fieldErrors['resend_api_key'])}
           />
           <Field
             label={t.comms.resendFromEmail}
