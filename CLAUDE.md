@@ -2436,8 +2436,17 @@ Never kill node processes by image name — always by PID.
     - `POST /checkout` is idempotent per `Idempotency-Key`
       (`storefront_idem_claim / _finish / _release`, per site, 24 h): same
       body = the kept answer, other body = 409 `idempotency_conflict`,
-      running = 409 `idempotency_in_progress`; a 5xx or a throw releases
-      the key (never kept).
+      running = 409 `idempotency_in_progress` — unless the key is pending
+      over 2 minutes with its order on file for this site: then the 201 is
+      rebuilt from that order (card: only while its Stripe session is open)
+      and the key is NEVER released (its order exists; a release would
+      reserve twice). A 5xx or a throw before the reserve releases the key;
+      `storefront_site_gone` answers 401 and is kept.
+    - `GET /orders/{token}` and cancel act ONLY on the calling site's orders
+      (`isSiteOrder` / `siteCancelRefusal`, sites.ts): Sol's own store, a
+      live sale or another site = 404. Cancel refuses a Zelle order with 409
+      `not_pending` (the shopper may have sent it); Sol's own order page
+      still cancels a pending Zelle as before.
     - `return_url` = `checkReturnUrl()` (`src/lib/storefront/sites.ts`):
       https, a registered host, `{token}` once, no port / user / `#`. Stripe
       returns there (`returnUrls`: paid=1 / cancelled=1). Never loosen it

@@ -47,7 +47,7 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 
 ## Website orders
 - Orders started on the website show on **Online orders** with a **Website** tag next to the customer, and are handled exactly like the other online orders (preparing, pickup, shipping, Zelle, refunds).
-- The price, the sales tax, shipping and the order limit are Sol's, from the store's settings. A piece is held the moment the shopper starts paying, so it cannot be sold twice. If the shopper does not pay, the pieces go back to stock when the hold runs out, or at once when the website cancels the order.
+- The price, the sales tax, shipping and the order limit are Sol's, from the store's settings. A piece is held the moment the shopper starts paying, so it cannot be sold twice. If the shopper does not pay, the pieces go back to stock when the hold runs out, or at once when the website cancels a card order. The website cannot cancel a Zelle order (the shopper may already have sent the money): its pieces stay held until the store records the Zelle or the hold runs out.
 - After paying by card, Stripe sends the shopper back to the website's order page.
 
 ## Rules to know
