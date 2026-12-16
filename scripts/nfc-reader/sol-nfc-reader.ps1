@@ -9,14 +9,22 @@
 # It reads ONLY the tag's ID. It never writes to a tag and never sends anything
 # over the network.
 #
+# It runs with NO window: an icon next to the clock (the tray) shows its
+# status when you point at it, pops up a note only when something needs you
+# (no reader, a tag it could not read), and right-click → Exit stops it.
 # Start it with "Start Sol NFC reader.cmd" (same folder), or once with
-# "Start with Windows.cmd" so it opens by itself (minimized) every time Windows
-# starts. Only one copy runs at a time. Stop it with Ctrl+C or by closing its
-# window.
+# "Start with Windows.cmd" so it starts by itself every time Windows starts.
+# Only one copy runs at a time.
+#
+# -Manual: started by a person (the .cmd) — a second copy says it is already
+#   running instead of closing silently.
+
+param([switch]$Manual)
 
 $ErrorActionPreference = 'Stop'
 
 Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
 
 Add-Type -TypeDefinition @'
 using System;
@@ -79,24 +87,53 @@ public static class SolPcsc {
 }
 '@
 
-function Write-Status($text) { Write-Host ("[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $text) }
-
 # Only ONE copy may run: started with Windows AND by hand, every tag would be
 # typed twice.
 $created = $false
 $script:SolMutex = New-Object System.Threading.Mutex($true, 'Local\SolNfcReaderHelper', [ref]$created)
 if (-not $created) {
-  Write-Host 'The Sol NFC reader is already running (look for its window in the taskbar).' -ForegroundColor Yellow
-  Write-Host 'El lector NFC de Sol ya esta abierto (busque su ventana en la barra de tareas).' -ForegroundColor Yellow
-  Start-Sleep -Seconds 5
+  if ($Manual) {
+    [void][System.Windows.Forms.MessageBox]::Show(
+      "The Sol NFC reader is already running: its icon is next to the clock.`n`nEl lector NFC de Sol ya esta abierto: su icono esta junto al reloj.",
+      'Sol NFC reader', 'OK', 'Information')
+  }
   exit 0
 }
 
-Write-Host ''
-Write-Host 'Sol NFC reader - leave this window open while you work in Sol.' -ForegroundColor Yellow
-Write-Host 'Lector NFC de Sol - deje esta ventana abierta mientras trabaja en Sol.' -ForegroundColor Yellow
-Write-Host 'Click into a Sol scan box, then place a tag on the reader.'
-Write-Host ''
+# ── The tray icon (the helper has no window) ─────────────────────────────
+$script:Quit = $false
+$script:Tray = New-Object System.Windows.Forms.NotifyIcon
+$script:Tray.Icon = [System.Drawing.SystemIcons]::Information
+$script:Tray.Text = 'Sol NFC reader'
+$menu = New-Object System.Windows.Forms.ContextMenuStrip
+$script:StatusItem = $menu.Items.Add('Starting... / Iniciando...')
+$script:StatusItem.Enabled = $false
+[void]$menu.Items.Add('-')
+$exitItem = $menu.Items.Add('Exit / Salir')
+$exitItem.add_Click({ $script:Quit = $true })
+$script:Tray.ContextMenuStrip = $menu
+$script:Tray.Visible = $true
+
+# Status in the tray tooltip (63 characters at most) and the menu; $popUp =
+# also a short note by the clock (only for what needs the person).
+function Write-Status($text, [switch]$PopUp) {
+  $line = ('[{0}] {1}' -f (Get-Date -Format 'HH:mm'), $text)
+  $tip = 'Sol NFC: ' + $text
+  if ($tip.Length -gt 63) { $tip = $tip.Substring(0, 63) }
+  $script:Tray.Text = $tip
+  $script:StatusItem.Text = $line
+  if ($PopUp) { $script:Tray.ShowBalloonTip(4000, 'Sol NFC reader', $text, 'Info') }
+}
+
+# Lets the tray icon answer (right-click, Exit) while the helper waits.
+function Wait-Pump([double]$Seconds) {
+  $until = (Get-Date).AddSeconds($Seconds)
+  do {
+    [System.Windows.Forms.Application]::DoEvents()
+    if ($script:Quit) { return }
+    Start-Sleep -Milliseconds 100
+  } while ((Get-Date) -lt $until)
+}
 
 # The Windows Smart Card service must run for any card reader.
 try {
@@ -111,11 +148,12 @@ function Open-Context {
   $told = $false
   while ([SolPcsc]::SCardEstablishContext([SolPcsc]::SCOPE_USER, [IntPtr]::Zero, [IntPtr]::Zero, [ref]$c) -ne 0) {
     if (-not $told) {
-      Write-Status 'Waiting for the reader... Plug in the ACR122U. / Esperando el lector... Conecte el ACR122U.'
+      Write-Status 'Waiting for the reader: plug in the ACR122U. / Esperando el lector.' -PopUp
       $told = $true
     }
     try { Start-Service SCardSvr -ErrorAction SilentlyContinue } catch { }
-    Start-Sleep -Seconds 5
+    Wait-Pump 5
+    if ($script:Quit) { return [IntPtr]::Zero }
   }
   return $c
 }
@@ -127,20 +165,23 @@ try {
   $RepeatGapSeconds = 2
   $lastUid = @{}
   $lastSeen = @{}
-  while ($true) {
+  while (-not $script:Quit) {
+    [System.Windows.Forms.Application]::DoEvents()
     $readers = [SolPcsc]::Readers($ctx)
     $key = ($readers -join '|')
     if ($key -ne $lastReaders) {
+      $wasUnplugged = $lastReaders -ne ''
       $lastReaders = $key
-      if ($readers.Count -eq 0) { Write-Status 'No reader found. Plug in the ACR122U. / No se encuentra el lector.' }
-      else { Write-Status ('Ready / Listo: ' + ($readers -join ', ')) }
+      if ($readers.Count -eq 0) { Write-Status 'No reader found. Plug in the ACR122U. / No se encuentra el lector.' -PopUp }
+      elseif ($wasUnplugged) { Write-Status 'Ready / Listo' -PopUp }
+      else { Write-Status 'Ready / Listo' }
       $states = @(foreach ($r in $readers) {
         $s = New-Object SolPcsc+SCARD_READERSTATE
         $s.szReader = $r; $s.dwCurrentState = [SolPcsc]::STATE_UNAWARE; $s.rgbAtr = New-Object byte[] 36
         $s
       })
     }
-    if ($states.Count -eq 0) { Start-Sleep -Seconds 2; continue }
+    if ($states.Count -eq 0) { Wait-Pump 2; continue }
 
     $arr = [SolPcsc+SCARD_READERSTATE[]]$states
     # Poll every 250 ms so a tag resting on the reader keeps its "last seen"
@@ -157,8 +198,9 @@ try {
       # The reader was unplugged or the smart card service stopped: start over
       # with a fresh connection to the service (it waits until it is back).
       [void][SolPcsc]::SCardReleaseContext($ctx)
-      Start-Sleep -Seconds 1
+      Wait-Pump 1
       $ctx = Open-Context
+      if ($script:Quit) { break }
       $lastReaders = '__reset__'
       continue
     }
@@ -181,7 +223,7 @@ try {
           [System.Windows.Forms.SendKeys]::SendWait($uid + '{ENTER}')
           Write-Status ('Tag / Etiqueta: ' + $uid)
         } else {
-          Write-Status 'Could not read that tag. Lift it and try again. / No se pudo leer.'
+          Write-Status 'Could not read that tag. Lift it and try again. / No se pudo leer.' -PopUp
         }
       }
       if ($now -and $was) { $lastSeen[$reader] = Get-Date }
@@ -190,5 +232,8 @@ try {
     $states = $arr
   }
 } finally {
-  [void][SolPcsc]::SCardReleaseContext($ctx)
+  if ($ctx -ne [IntPtr]::Zero) { [void][SolPcsc]::SCardReleaseContext($ctx) }
+  $script:Tray.Visible = $false
+  $script:Tray.Dispose()
+  $script:SolMutex.ReleaseMutex()
 }

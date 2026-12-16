@@ -15,10 +15,10 @@ An RFID tag (or NFC tag) is a small chip on a piece. Each chip has its own ID. O
 ## Using an NFC reader (ACR122U)
 The ACR122U reads one tag at a time when the tag touches it. It does not type into the browser by itself, so the store runs a small helper on the computer:
 1. In the **RFID** card press **Download the NFC reader helper (Windows)**.
-2. Unzip it, double-click "Start Sol NFC reader" and leave its window open.
+2. Unzip it and double-click "Start with Windows" once. From then on the helper starts by itself every time the computer starts, and it starts right away too. ("Start Sol NFC reader" starts it once, without the startup part.)
 3. Click any Sol scan box (New sale, a count, the inventory search, a link box) and place the tag on the reader. The helper types the tag's ID and presses Enter, like a barcode scanner.
 
-To have the helper open by itself every time the computer starts, double-click "Start with Windows" once (from the same unzipped folder). It opens minimized at sign-in and also starts right away; it waits for the reader if it is not plugged in yet. To stop that, double-click "Stop starting with Windows". Only one helper runs at a time: opening it again by hand while it is already open does nothing, so a tag is never typed twice.
+The helper has no window: it is a small icon next to the clock (in the hidden icons arrow if Windows tucks it away). Point at it to see its status; it pops up a note only when it needs you (no reader plugged in, a tag it could not read). Right-click it → Exit to stop it. It waits for the reader if it is not plugged in yet. Only one helper runs at a time: starting it again while it runs only says so, so a tag is never typed twice. To stop it starting with Windows, double-click "Stop starting with Windows".
 
 Counting a whole case in one sweep needs a UHF RFID reader; the NFC reader is for one piece at a time.
 

@@ -26,12 +26,12 @@ export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
     id: '2026-12-19-nfc-helper-startup',
     date: '2026-12-19',
     en: {
-      title: 'The NFC reader helper can open by itself',
-      body: 'Download the NFC reader helper again (Settings → Tags & labels → RFID) and double-click "Start with Windows" once: from then on it opens minimized every time the computer starts, and waits for the reader if it is not plugged in yet. "Stop starting with Windows" turns that off.',
+      title: 'The NFC reader helper starts by itself, with no window',
+      body: 'Download the NFC reader helper again (Settings → Tags & labels → RFID) and double-click "Start with Windows" once: from then on it starts every time the computer starts. It has no window any more, just a small icon next to the clock (point at it for its status, right-click → Exit to stop it), and it waits for the reader if it is not plugged in yet.',
     },
     es: {
-      title: 'El programa del lector NFC puede abrirse solo',
-      body: 'Descargue otra vez el programa del lector NFC (Ajustes → Etiquetas → RFID) y haga doble clic una vez en "Start with Windows": desde entonces se abre minimizado cada vez que se enciende la computadora, y espera el lector si todavía no está conectado. "Stop starting with Windows" lo desactiva.',
+      title: 'El programa del lector NFC se abre solo, sin ventana',
+      body: 'Descargue otra vez el programa del lector NFC (Ajustes → Etiquetas → RFID) y haga doble clic una vez en "Start with Windows": desde entonces se abre cada vez que se enciende la computadora. Ya no tiene ventana, solo un pequeño icono junto al reloj (apunte a él para ver su estado, clic derecho → Salir para cerrarlo), y espera el lector si todavía no está conectado.',
     },
   },
   {
