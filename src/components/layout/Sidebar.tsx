@@ -504,6 +504,15 @@ export function Sidebar({
   const groupsWithListRow = new Set(
     visibleItems.filter((it) => it.listRow && it.group).map((it) => it.group),
   )
+  // A dotted link inside a group: the group's row shows the dot too, so a
+  // closed group (Sales CRM → Website wishes) never hides it.
+  const dottedGroups = new Set(
+    visibleItems.filter((it) => it.child && it.group && dotted.has(it.href)).map((it) => it.group),
+  )
+  const groupDot = (group?: GroupId) =>
+    group && isClosed(group) && dottedGroups.has(group) ? (
+      <span aria-hidden className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[var(--mn-active)] ring-2 ring-[var(--mn-bg)]" />
+    ) : null
   // The icon rail shows every icon, so nothing counts as closed there.
   const isClosed = (group?: GroupId) =>
     !collapsed && !!group && closedGroups.has(group)
@@ -633,8 +642,9 @@ export function Sidebar({
                 title={it.label}
                 className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mn-ring)] ${rowTone(lit)}`}
               >
-                <span className={lit ? 'text-[var(--mn-active)]' : 'text-[var(--mn-muted)]'}>
+                <span className={`relative ${lit ? 'text-[var(--mn-active)]' : 'text-[var(--mn-muted)]'}`}>
                   {iconOf(it)}
+                  {groupDot(group)}
                 </span>
                 {/* Wraps instead of truncating: "Herramientas del sistema"
                     does not fit on one line at this width. */}
@@ -685,8 +695,9 @@ export function Sidebar({
                   href={it.href}
                   className="flex min-w-0 flex-1 items-center gap-2 rounded-lg py-2 pl-3"
                 >
-                  <span className={isActive ? 'text-[var(--mn-active)]' : 'text-[var(--mn-muted)]'}>
+                  <span className={`relative ${isActive ? 'text-[var(--mn-active)]' : 'text-[var(--mn-muted)]'}`}>
                     {iconOf(it)}
+                    {groupDot(caretGroup)}
                   </span>
                   <span className="truncate">{it.label}</span>
                 </Link>

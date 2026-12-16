@@ -11805,11 +11805,18 @@ export const en = {
     tab: 'Sales CRM',
     websiteWishes: {
       title: 'Website wishes',
+      banner: {
+        one: 'A shopper hearted a piece on your website. Put it on a customer so it is not lost.',
+        many: '{n} pieces hearted on your website are waiting for a customer.',
+        open: 'See them',
+      },
       back: 'My day',
       subtitle: 'Pieces shoppers hearted on your website who are not on file as one customer yet. Put each one on a customer, or dismiss it. One also moves to a customer by itself when you add a customer with that email or phone.',
       empty: 'Nothing waiting. Hearts from shoppers already on file go straight to their wish list.',
       loadFailed: 'The website wishes could not be loaded. Try again in a moment.',
       showing: 'Showing the newest {shown} of {total}.',
+      moved: '{piece} is now on the wish list of {customer}.',
+      movedOpen: 'Open their Sales CRM',
       noName: 'No name given',
       hearted: 'Hearted {date} on {site}',
       unnamedSite: 'the website',

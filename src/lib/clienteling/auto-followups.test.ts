@@ -16,6 +16,7 @@ import {
   type CustomerFact,
   type LayawayFact,
   type OppFact,
+  type HeartFact,
   type PlanContext,
   type QuoteFact,
   type RuleSetting,

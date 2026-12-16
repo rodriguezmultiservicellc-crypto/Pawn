@@ -90,9 +90,9 @@ A won or lost opportunity cannot be changed or reopened. Its buttons are gone. I
 A shopper can save a piece with **Save to my wish list** on your Sol online store (each piece's page, at a store with the Sales CRM on), or with the heart on the store's own website when that website has one. They give their email or phone once, and the piece comes to Sol:
 
 - The shopper is on file as one customer (same email, or same phone): the piece goes straight onto that customer's wish list, tagged **Website** or **Online store**, and the next morning their salesperson gets a follow-up to reach out (**Saved a piece online**, see "Automatic follow-ups"). The line under it says when and where it was saved. If the shopper takes the heart off on the website, it leaves the list by itself. A wish your staff added is never removed by the website.
-- Not on file yet (or more than one customer has that email or phone): it waits on side menu **Sales CRM** → **Website wishes** (`/clienteling/website-wishes`), newest heart first, with the name, email, phone and the piece. For each one:
-  - **Put on a customer**: search the customer, then **Put it on this customer**. The piece moves to that customer's wish list.
-  - **New customer**: the new-customer form opens with the name, phone and email filled in. Check them (the last name may be empty) and save. The piece moves to the new customer.
+- Not on file yet (or more than one customer has that email or phone): it waits on side menu **Sales CRM** → **Website wishes** (`/clienteling/website-wishes`), newest heart first, with the name, email, phone and the piece. While any is waiting, a blue bar at the top of every page says so (press **See them**) and the menu link — and the Sales CRM group, when it is folded — shows a dot. Both go away once every waiting wish is put on a customer or dismissed. For each one:
+  - **Put on a customer**: search the customer, then **Put it on this customer**. The piece moves to that customer's wish list. A green line at the top says whose list it went to, with **Open their Sales CRM**.
+  - **New customer**: the new-customer form opens with the name, phone and email filled in. Check them (the last name may be empty) and save. The piece moves to the new customer. (Saving a customer with the same email or phone moves it at once; the green line says so.)
   - **Dismiss**: it leaves the list. The shopper is not told.
 - A waiting wish also moves by itself when you add a customer (or change a customer's email or phone) that is then the ONE customer with that email or phone.
 

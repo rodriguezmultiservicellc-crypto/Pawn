@@ -11792,11 +11792,18 @@ export const es: Dictionary = {
     tab: 'CRM de ventas',
     websiteWishes: {
       title: 'Deseos del sitio web',
+      banner: {
+        one: 'Un comprador marcó una pieza con un corazón en su sitio web. Póngala en un cliente para que no se pierda.',
+        many: '{n} piezas marcadas con un corazón en su sitio web esperan un cliente.',
+        open: 'Verlas',
+      },
       back: 'Mi día',
       subtitle: 'Piezas que los compradores marcaron con un corazón en su sitio web y que todavía no están registrados como un solo cliente. Ponga cada una en un cliente, o descártela. También pasa sola a un cliente cuando usted agrega un cliente con ese correo o teléfono.',
       empty: 'No hay nada esperando. Los corazones de compradores que ya son clientes van directo a su lista de deseos.',
       loadFailed: 'No se pudieron cargar los deseos del sitio web. Intente de nuevo en un momento.',
       showing: 'Mostrando los {shown} más recientes de {total}.',
+      moved: '{piece} ahora está en la lista de deseos de {customer}.',
+      movedOpen: 'Abrir su CRM de ventas',
       noName: 'Sin nombre',
       hearted: 'Marcado el {date} en {site}',
       unnamedSite: 'el sitio web',

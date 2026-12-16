@@ -35,6 +35,8 @@ import { UpdateWatcher } from '@/components/layout/UpdateWatcher'
 import { hasUnseenWhatsNew } from '@/lib/help/whats-new'
 import { unreadAnswers } from '@/lib/help/tickets-server'
 import { TicketAnswerBanner } from '@/components/help/TicketAnswerBanner'
+import { WebsiteWishesBanner } from '@/components/clienteling/WebsiteWishesBanner'
+import { countWaitingWishes } from '@/lib/clienteling/website-wishes-server'
 import { ReportProblemButton } from '@/components/help/ReportProblemButton'
 import { AssistantChat } from '@/components/assistant/AssistantChat'
 
@@ -128,7 +130,7 @@ export default async function StaffLayout({
   const answers = await unreadAnswers(ctx.userId)
   const helpDot = hasUnseenWhatsNew(profile?.whats_new_seen) || answers.length > 0
 
-  const [announcements, portfolio, storeMenu, pinState, roleHidden] = await Promise.all([
+  const [announcements, portfolio, storeMenu, pinState, roleHidden, waitingWishes] = await Promise.all([
     ctx.tenantId
       ? loadStaffAnnouncements(ctx.tenantId, ctx.userId)
       : Promise.resolve({ list: [], readIds: [] }),
@@ -144,7 +146,17 @@ export default async function StaffLayout({
     ctx.tenantId ? loadPinState(ctx.tenantId) : Promise.resolve({ enabled: false, withPin: new Set<string>() }),
     // What the person's ROLE hides on top of the store's menu (patches/0203).
     ctx.tenantId ? roleMenuHidden(ctx.userId, ctx.tenantId, ctx.tenantRole) : Promise.resolve([] as string[]),
+    // Website wishes waiting for a customer (patches/0277): a banner + a dot
+    // on the menu link for anyone with the Sales CRM. Never throws (null).
+    ctx.tenantId && activeTenant?.has_clienteling && ctx.can('clienteling.use')
+      ? countWaitingWishes(ctx.tenantId)
+      : Promise.resolve(0),
   ])
+  const wishCount = waitingWishes ?? 0
+  const menuDots = [
+    ...(helpDot ? ['/help'] : []),
+    ...(wishCount > 0 ? ['/clienteling/website-wishes'] : []),
+  ]
 
   return (
     <I18nProvider initialLang={initialLang}>
@@ -163,7 +175,7 @@ export default async function StaffLayout({
           hiddenLinks={[...storeMenu.hidden, ...roleHidden]}
           menuLayout={storeMenu.layout}
           menuStyle={storeMenu.style}
-          dots={helpDot ? ['/help'] : []}
+          dots={menuDots}
         />
         {/* min-w-0: a wide page (a table) scrolls inside <main>, it never
             pushes the whole shell past the screen on a phone. */}
@@ -215,6 +227,7 @@ export default async function StaffLayout({
             <AnnouncementBanner />
             {/* Sol Jewelry Suite answered one of your problem reports (0229). */}
             <TicketAnswerBanner answers={answers} />
+            <WebsiteWishesBanner count={wishCount} />
             {children}
           </main>
         </div>
