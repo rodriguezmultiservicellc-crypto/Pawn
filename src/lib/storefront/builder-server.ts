@@ -158,7 +158,7 @@ export async function createBuilderWebsite(args: {
   if (!isStylePair(options, picked.style, picked.color)) return { ok: false, error: 'style_unavailable' }
 
   // Born APPROVED, so billed at once (rule 70): billing first when it bills
-  // more — a refusal writes nothing. The store's first website is included.
+  // more — a refusal writes nothing. Every website is billed (addons.ts).
   const made = await changeSitesWithBilling({
     tenantId: args.tenantId,
     actorId: args.userId,

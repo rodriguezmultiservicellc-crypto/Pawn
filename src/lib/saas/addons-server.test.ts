@@ -207,8 +207,8 @@ const addSite = (style: string, ok = true) =>
   })
 
 describe('changeSitesWithBilling — adding', () => {
-  it('active shop, a second website: Stripe takes the item FIRST (proration none), then the site is written', async () => {
-    setup({ sites: ['luxe'] })
+  it('active shop, a website: Stripe takes the item FIRST (proration none), then the site is written', async () => {
+    setup({ sites: [] })
     const order: string[] = []
     const write = vi.fn(async () => {
       order.push(`write(stripe has ${addonItems().join(',')})`)
@@ -226,9 +226,26 @@ describe('changeSitesWithBilling — adding', () => {
     expect(audit.mock.calls.map((c) => (c[0] as Row).action)).toEqual(['website_addon_sync'])
   })
 
-  it('the FIRST website on a free style is included: written, Stripe never called, even past_due', async () => {
+  it('the FIRST website is billed too (Eddy, 2026-12-16): 1 site = 1 website item; refused when past_due', async () => {
+    setup({ sites: [] })
+    const r = await changeSitesWithBilling({ tenantId: T, actorId: 'u1', reason: 'site_add', next: (s) => [...s, { style: 'luxe' }], write: addSite('luxe') })
+    expect(r.ok).toBe(true)
+    expect(addonItems()).toEqual(['price_web_m×1'])
+    setup({ status: 'past_due', sites: [] })
+    updates.length = 0
+    const write = addSite('luxe')
+    expect(await changeSitesWithBilling({ tenantId: T, actorId: 'u1', reason: 'site_add', next: (s) => [...s, { style: 'luxe' }], write })).toEqual({
+      ok: false,
+      error: 'billing_required',
+    })
+    expect(write).not.toHaveBeenCalled()
+    expect(updates).toHaveLength(0)
+  })
+
+  it('a website with no website price set bills nothing: written, Stripe never called, even past_due', async () => {
     for (const status of ['active', 'past_due']) {
       setup({ status, sites: [] })
+      db.billing_addon_prices = db.billing_addon_prices.filter((p) => p.code !== 'website')
       updates.length = 0
       const write = addSite('luxe')
       const r = await changeSitesWithBilling({ tenantId: T, actorId: 'u1', reason: 'site_add', next: (s) => [...s, { style: 'luxe' }], write })
@@ -239,14 +256,14 @@ describe('changeSitesWithBilling — adding', () => {
     }
   })
 
-  it('the first website on a premium style bills only the style', async () => {
+  it('a website on a premium style bills the website and the style', async () => {
     setup({ sites: [] })
     await changeSitesWithBilling({ tenantId: T, actorId: 'u1', reason: 'site_add', next: (s) => [...s, { style: 'vitrina' }], write: addSite('vitrina') })
-    expect(addonItems()).toEqual(['price_vit_m×1'])
+    expect(addonItems()).toEqual(['price_vit_m×1', 'price_web_m×1'])
   })
 
   it('trialing shop may add too', async () => {
-    setup({ status: 'trialing', sites: ['luxe'] })
+    setup({ status: 'trialing', sites: [] })
     const r = await changeSitesWithBilling({ tenantId: T, actorId: 'u1', reason: 'site_add', next: (s) => [...s, { style: 'luxe' }], write: addSite('luxe') })
     expect(r.ok).toBe(true)
     expect(addonItems()).toEqual(['price_web_m×1'])
@@ -282,7 +299,7 @@ describe('changeSitesWithBilling — adding', () => {
   })
 
   it('the site write fails after Stripe took the item: Stripe is put back from the database', async () => {
-    setup({ sites: ['luxe'] })
+    setup({ sites: [] })
     const r = await changeSitesWithBilling({ tenantId: T, actorId: 'u1', reason: 'site_add', next: (s) => [...s, { style: 'luxe' }], write: addSite('luxe', false) })
     expect(r).toEqual({ ok: false, error: 'generic' })
     expect(updates).toHaveLength(2)
@@ -308,7 +325,7 @@ describe('changeSitesWithBilling — adding', () => {
   })
 
   it('yearly subscription: the yearly Prices', async () => {
-    setup({ cycle: 'yearly', sites: ['luxe'] })
+    setup({ cycle: 'yearly', sites: [] })
     await changeSitesWithBilling({ tenantId: T, actorId: 'u1', reason: 'site_add', next: (s) => [...s, { style: 'vitrina' }], write: addSite('vitrina') })
     expect(addonItems()).toEqual(['price_vit_y×1', 'price_web_y×1'])
   })
@@ -334,22 +351,25 @@ describe('changeSitesWithBilling — removing', () => {
     expect(updates[0].body.proration_behavior).toBe('none')
   })
 
-  it('deleting down to one website removes the website item (the first is included)', async () => {
+  it('deleting one of two websites lowers the website item; deleting the last removes it', async () => {
     setup({ sites: ['luxe', 'luxe'] })
-    stripeSub.items.data.push({ id: 'si_w', quantity: 1, metadata: {}, price: priceObj('price_web_m') })
+    stripeSub.items.data.push({ id: 'si_w', quantity: 2, metadata: {}, price: priceObj('price_web_m') })
     const write = vi.fn(async () => {
       db.storefront_sites = db.storefront_sites.slice(1)
       return { ok: true as const }
     })
     expect(await changeSitesWithBilling({ tenantId: T, actorId: 'u1', reason: 'site_delete', next: (s) => s.slice(1), write })).toEqual({ ok: true })
+    expect(addonItems()).toEqual(['price_web_m×1'])
+    expect(updates[0].body).toEqual({ proration_behavior: 'none', 'items[0][id]': 'si_w', 'items[0][quantity]': 1 })
+    expect(await changeSitesWithBilling({ tenantId: T, actorId: 'u1', reason: 'site_delete', next: (s) => s.slice(1), write })).toEqual({ ok: true })
     expect(addonItems()).toEqual([])
-    expect(updates[0].body).toEqual({ proration_behavior: 'none', 'items[0][id]': 'si_w', 'items[0][deleted]': true })
+    expect(updates[1].body).toEqual({ proration_behavior: 'none', 'items[0][id]': 'si_w', 'items[0][deleted]': true })
   })
 
   it('switch back to a free style: the premium item is removed, the website item stays', async () => {
     setup({ sites: ['vitrina', 'luxe'] })
     stripeSub.items.data.push(
-      { id: 'si_w', quantity: 1, metadata: {}, price: priceObj('price_web_m') },
+      { id: 'si_w', quantity: 2, metadata: {}, price: priceObj('price_web_m') },
       { id: 'si_v', quantity: 1, metadata: {}, price: priceObj('price_vit_m') },
     )
     const write = vi.fn(async () => {
@@ -357,7 +377,7 @@ describe('changeSitesWithBilling — removing', () => {
       return { ok: true as const }
     })
     expect((await changeSitesWithBilling({ tenantId: T, actorId: 'u1', reason: 'style', next: () => [{ style: 'luxe' }, { style: 'luxe' }], write })).ok).toBe(true)
-    expect(addonItems()).toEqual(['price_web_m×1'])
+    expect(addonItems()).toEqual(['price_web_m×2'])
     expect(updates[0].body).toEqual({ proration_behavior: 'none', 'items[0][id]': 'si_v', 'items[0][deleted]': true })
   })
 
@@ -408,7 +428,7 @@ describe('syncShopAddons', () => {
   it('is idempotent: the second run finds nothing to do', async () => {
     setup({ sites: ['vitrina', 'vitrina'] })
     expect((await syncShopAddons(T, { reason: 't' })).status).toBe('applied')
-    expect(addonItems()).toEqual(['price_vit_m×2', 'price_web_m×1'])
+    expect(addonItems()).toEqual(['price_vit_m×2', 'price_web_m×2'])
     expect(await syncShopAddons(T, { reason: 't' })).toEqual({ status: 'unchanged' })
     expect(updates).toHaveLength(1)
   })
@@ -418,11 +438,11 @@ describe('syncShopAddons', () => {
     db.storefront_sites[1].approval = 'pending'
     db.storefront_sites.push({ id: 'd', tenant_id: T, style: 'vitrina', approval: 'declined', deleted_at: null })
     await syncShopAddons(T, { reason: 'test' })
-    // One approved free-style site: the first website is included, no premium style.
-    expect(addonItems()).toEqual([])
+    // One approved free-style site: one website, no premium style.
+    expect(addonItems()).toEqual(['price_web_m×1'])
     db.storefront_sites[1].approval = 'approved'
     await syncShopAddons(T, { reason: 'test' })
-    expect(addonItems()).toEqual(['price_vit_m×1', 'price_web_m×1'])
+    expect(addonItems()).toEqual(['price_vit_m×1', 'price_web_m×2'])
   })
 
   it('a past_due shop is only lowered, never raised', async () => {
@@ -447,7 +467,7 @@ describe('syncShopAddons', () => {
     db.storefront_sites = ['s1', 's2'].map((id) => ({ id, tenant_id: T, style: 'luxe', approval: 'approved', deleted_at: null }))
     await syncShopAddons(T, { reason: 't' })
     expect(new Set(updates.map((u) => u.key)).size).toBe(3)
-    expect(addonItems()).toEqual(['price_web_m×1'])
+    expect(addonItems()).toEqual(['price_web_m×2'])
   })
 
   it('an ended subscription: nothing to do on Stripe', async () => {
@@ -647,19 +667,19 @@ describe('moveAddonSubscribers', () => {
     // Stripe holds the website on an older Price (still a website add-on Price).
     PRICE_META.price_web_old = { code: 'website', interval: 'month' }
     stripeSub.items.data.push(
-      { id: 'si_w', quantity: 1, metadata: {}, price: priceObj('price_web_old') },
+      { id: 'si_w', quantity: 2, metadata: {}, price: priceObj('price_web_old') },
       { id: 'si_v', quantity: 1, metadata: {}, price: priceObj('price_vit_m') },
     )
     const { moveAddonSubscribers } = await import('./addons-server')
     expect(await moveAddonSubscribers('admin1')).toEqual({ checked: 1, applied: 1, failed: 0, notReady: 0 })
     expect(updates).toHaveLength(1)
-    expect(updates[0].body).toEqual({ proration_behavior: 'none', 'items[0][id]': 'si_w', 'items[0][quantity]': 1, 'items[0][price]': 'price_web_m' })
-    expect(addonItems()).toEqual(['price_vit_m×1', 'price_web_m×1'])
+    expect(updates[0].body).toEqual({ proration_behavior: 'none', 'items[0][id]': 'si_w', 'items[0][quantity]': 2, 'items[0][price]': 'price_web_m' })
+    expect(addonItems()).toEqual(['price_vit_m×1', 'price_web_m×2'])
     expect(audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'website_addon_sync', userId: 'admin1', changes: expect.objectContaining({ reason: 'move_price' }) }))
   })
 
   it('the nightly reconcile never moves a grandfathered Price', async () => {
-    setup({ sites: ['luxe', 'luxe'] })
+    setup({ sites: ['luxe'] })
     PRICE_META.price_web_old = { code: 'website', interval: 'month' }
     stripeSub.items.data.push({ id: 'si_w', quantity: 1, metadata: {}, price: priceObj('price_web_old') })
     expect(await reconcileAddons()).toEqual({ checked: 1, applied: 0, failed: 0, notReady: 0 })

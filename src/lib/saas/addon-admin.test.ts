@@ -50,8 +50,9 @@ describe('buildWebsitesAdmin', () => {
       { tenant_id: 'e', status: 'active', billing_cycle: 'monthly', stripe_subscription_id: 'sub_e' },
     ],
     items: [
-      { tenant_id: 'a', code: 'website', quantity: 1, stripe_price_id: 'pw_m' },
+      { tenant_id: 'a', code: 'website', quantity: 2, stripe_price_id: 'pw_m' },
       { tenant_id: 'a', code: 'style:gala', quantity: 1, stripe_price_id: 'pg_m' },
+      { tenant_id: 'b', code: 'website', quantity: 1, stripe_price_id: 'pw_y' },
       { tenant_id: 'b', code: 'style:gala', quantity: 1, stripe_price_id: 'pg_old' },
       { tenant_id: 'e', code: 'website', quantity: 0, stripe_price_id: null },
     ],
@@ -74,14 +75,15 @@ describe('buildWebsitesAdmin', () => {
   it('stores with websites or comp, by name; what each pays per bill at today\'s prices', () => {
     expect(view.shops.map((s) => s.tenantId)).toEqual(['a', 'b', 'c', 'd', 'e'])
     const [a, b, c, d, e] = view.shops
-    expect(a).toMatchObject({ billing: 'billed', sites: 2, perBillCents: 2000 + 1500, outOfStep: false, olderPrice: false })
-    // The first website is included: a pays one website (its second) + gala; b, one website on gala, pays gala only.
-    // Yearly trial: 12 × gala; Stripe has it on an older gala Price.
-    expect(b).toMatchObject({ billing: 'trial', interval: 'year', perBillCents: 12 * 1500, olderPrice: true, outOfStep: false })
-    expect(c).toMatchObject({ billing: 'refused', suspended: 1, perBillCents: 0, outOfStep: false })
+    expect(a).toMatchObject({ billing: 'billed', sites: 2, perBillCents: 2 * 2000 + 1500, outOfStep: false, olderPrice: false })
+    // Every website is billed (Eddy, 2026-12-16): a pays two websites + gala; b, one website on gala, pays both.
+    // Yearly trial: 12 × (website + gala); Stripe has gala on an older Price.
+    expect(b).toMatchObject({ billing: 'trial', interval: 'year', perBillCents: 12 * (2000 + 1500), olderPrice: true, outOfStep: false })
+    // Ended subscription: its one website at today's price (nothing on Stripe to be out of step with).
+    expect(c).toMatchObject({ billing: 'refused', suspended: 1, perBillCents: 2000, outOfStep: false })
     expect(d).toMatchObject({ billing: 'comp', comp: true, compReason: 'Owner store', sites: 0, perBillCents: 0 })
-    // Two websites, billed for one, but Stripe holds nothing (quantity 0): out of step.
-    expect(e).toMatchObject({ name: 'Echo Jewelry', billing: 'billed', sites: 2, perBillCents: 2000, outOfStep: true })
+    // Two websites, billed for both, but Stripe holds nothing (quantity 0): out of step.
+    expect(e).toMatchObject({ name: 'Echo Jewelry', billing: 'billed', sites: 2, perBillCents: 2 * 2000, outOfStep: true })
   })
 })
 
@@ -104,7 +106,7 @@ describe('buildWebsitesAdmin — approval (patches/0265)', () => {
       items: [],
     })
     const [a, f] = view.shops
-    expect(a).toMatchObject({ tenantId: 'a', sites: 1, notApproved: 2, perBillCents: 0, outOfStep: false })
+    expect(a).toMatchObject({ tenantId: 'a', sites: 1, notApproved: 2, perBillCents: 2000, outOfStep: true })
     expect(f).toMatchObject({ tenantId: 'f', sites: 0, notApproved: 1, perBillCents: 0, outOfStep: false })
     expect(view.styles.find((s) => s.slug === 'gala')).toMatchObject({ sites: 0 })
   })

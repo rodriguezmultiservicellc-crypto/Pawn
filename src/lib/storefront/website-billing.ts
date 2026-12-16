@@ -6,8 +6,8 @@
  * at once (no proration): what is added starts on the next bill (the first
  * bill after a trial); what is removed is gone from the next bill.
  *
- * The store's FIRST website is included with the plan; every one after it
- * adds the website price (`billedWebsites`, addons.ts — the bill's own rule).
+ * EVERY website adds the website price (`billedWebsites`, addons.ts — the
+ * bill's own rule; Eddy, 2026-12-16). Sol's own online store is free.
  */
 
 import { centsForInterval } from '@/lib/saas/addon-money'
@@ -53,9 +53,8 @@ export type CostNote =
   | { kind: 'blocked'; cents: number }
 
 /**
- * What the website itself adds when the store has `liveSites` now: nothing for
- * the first (included with the plan), the website price for every one after it
- * — the same rule as the bill (`billedWebsites`, addons.ts).
+ * What the website itself adds when the store has `liveSites` now: the website
+ * price — the same rule as the bill (`billedWebsites`, addons.ts).
  */
 export function newWebsiteCents(view: WebsiteBillingView, liveSites: number): number {
   const more = billedWebsites(liveSites + 1) - billedWebsites(liveSites)
@@ -64,7 +63,7 @@ export function newWebsiteCents(view: WebsiteBillingView, liveSites: number): nu
 
 /**
  * Adding a website on `style` to a store that has `liveSites` now: the
- * website's own price (none for the first) + the style's.
+ * website's own price + the style's.
  */
 export function newSiteCost(view: WebsiteBillingView, style: StyleOption | undefined, liveSites: number): CostNote {
   const cents = newWebsiteCents(view, liveSites) + stylePriceCents(style, view.interval)
@@ -76,17 +75,15 @@ export function newSiteCost(view: WebsiteBillingView, style: StyleOption | undef
 
 /**
  * The cost sentence of the "add a website" form, before a style is picked:
- * - `first`: the store has no website yet — it is included with the plan;
- * - `free`: no website price is set — another website is included too;
- * - `paid`: another website adds `cents` per bill (+ a premium style's price).
+ * - `free`: no website price is set — the website adds nothing;
+ * - `paid`: the website adds `cents` per bill (+ a premium style's price).
  * `comp`: websites are complimentary for this store — the store still sees
  * the normal sentence (what it would cost), with "included for this store".
  */
-export type AddIntro = ({ kind: 'first' } | { kind: 'free' } | { kind: 'paid'; cents: number }) & { comp: boolean }
+export type AddIntro = ({ kind: 'free' } | { kind: 'paid'; cents: number }) & { comp: boolean }
 
 export function addSiteIntro(view: WebsiteBillingView, liveSites: number): AddIntro {
   const comp = view.status === 'comp'
-  if (liveSites === 0) return { kind: 'first', comp }
   const cents = newWebsiteCents(view, liveSites)
   return cents > 0 ? { kind: 'paid', cents, comp } : { kind: 'free', comp }
 }

@@ -326,7 +326,7 @@ function SiteEditor({
   showAdvanced?: boolean
   /** Adding only: the "Pieces on this website" choice. */
   pieceCounts?: PieceCounts
-  /** Adding only: the store's APPROVED websites now (the first is included with the plan; patches/0265). */
+  /** Adding only: the store's APPROVED websites now (every one is billed; patches/0265). */
   liveSites?: number
   onDone: () => void
 }) {
@@ -424,7 +424,7 @@ function SiteEditor({
   )
 }
 
-/** The add form's heading + what it is and what it costs (the first website is included). */
+/** The add form's heading + what it is and what it costs (every website is billed). */
 function AddIntroText({ liveSites }: { liveSites: number }) {
   const { t } = useI18n()
   const a = t.storeSettings.websites.addForm
@@ -1367,15 +1367,14 @@ function CreateWebsitePanel({
   )
 }
 
-/** The add form's cost sentence (the first website is included) — shared by the add form and "Create my website". */
+/** The add form's cost sentence (every website is billed) — shared by the add form and "Create my website". */
 function AddCostText({ liveSites }: { liveSites: number }) {
   const { t } = useI18n()
   const a = t.storeSettings.websites.addForm
   const billing = useContext(BillingContext)
   const perBill = usePerBill()
   const intro = addSiteIntro(billing, liveSites)
-  const text =
-    intro.kind === 'first' ? a.costFirst : intro.kind === 'free' ? a.costFree : perBill(a.costPaid, intro.cents)
+  const text = intro.kind === 'free' ? a.costFree : perBill(a.costPaid, intro.cents)
   // A complimentary store sees the normal price, then that it is included.
   return <p className="text-sm text-muted">{intro.comp ? `${text} ${a.costComp}` : text}</p>
 }

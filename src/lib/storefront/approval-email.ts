@@ -56,7 +56,7 @@ export function approvalDecisionEmail(args: {
       ? [
           `Sol approved your website "${args.siteName}" to go live.`,
           `Open Settings > Online store > Manage websites and press Make a token. The token is shown once: copy it and give it to the person who builds your website.`,
-          `The website is now on your Sol bill (the first website is included with your plan).`,
+          `The website is now on your Sol bill (every website is billed on your Sol plan).`,
         ]
       : [
           args.decision === 'withdrawn'
@@ -70,7 +70,7 @@ export function approvalDecisionEmail(args: {
       ? [
           `Sol aprobó que su sitio web "${args.siteName}" salga en vivo.`,
           `Abra Ajustes > Tienda en línea > Administrar sitios web y pulse Crear token. El token se muestra una sola vez: cópielo y déselo a quien construye su sitio web.`,
-          `El sitio web ya está en su factura de Sol (el primer sitio web está incluido en su plan).`,
+          `El sitio web ya está en su factura de Sol (cada sitio web se cobra en su plan de Sol).`,
         ]
       : [
           args.decision === 'withdrawn'

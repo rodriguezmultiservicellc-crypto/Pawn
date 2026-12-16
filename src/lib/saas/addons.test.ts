@@ -30,29 +30,33 @@ const want = (sites: string[], interval: 'month' | 'year' = 'month', comp = fals
   wantedAddonItems({ sites: sites.map((style) => ({ style })), prices: PRICES, interval, comp })
 
 describe('wantedAddonItems', () => {
-  it('website × (sites − 1), a premium style × ALL its sites; free styles bill nothing', () => {
+  it('website × EVERY site, a premium style × ALL its sites; free styles bill nothing', () => {
     expect(want(['luxe', 'vitrina', 'vitrina', 'modern'])).toEqual([
       { code: 'style:vitrina', quantity: 2, priceId: 'price_vit_m', unitCents: 1234 },
-      { code: 'website', quantity: 3, priceId: 'price_web_m', unitCents: 2000 },
+      { code: 'website', quantity: 4, priceId: 'price_web_m', unitCents: 2000 },
     ])
   })
 
-  it('the first website is included: 1 site = no website item, 2 sites = 1, 3 sites = 2', () => {
-    expect(want(['luxe'])).toEqual([])
-    expect(want(['luxe', 'luxe'])).toEqual([{ code: 'website', quantity: 1, priceId: 'price_web_m', unitCents: 2000 }])
-    expect(want(['luxe', 'luxe', 'modern'])).toEqual([{ code: 'website', quantity: 2, priceId: 'price_web_m', unitCents: 2000 }])
-    // A premium style still bills on the first (included) website.
-    expect(want(['vitrina'])).toEqual([{ code: 'style:vitrina', quantity: 1, priceId: 'price_vit_m', unitCents: 1234 }])
+  it('every website is billed (Eddy, 2026-12-16): 1 site = 1 website item, 2 = 2, 3 = 3', () => {
+    expect(want(['luxe'])).toEqual([{ code: 'website', quantity: 1, priceId: 'price_web_m', unitCents: 2000 }])
+    expect(want(['luxe', 'luxe'])).toEqual([{ code: 'website', quantity: 2, priceId: 'price_web_m', unitCents: 2000 }])
+    expect(want(['luxe', 'luxe', 'modern'])).toEqual([{ code: 'website', quantity: 3, priceId: 'price_web_m', unitCents: 2000 }])
+    // A premium style bills on top of the website.
+    expect(want(['vitrina'])).toEqual([
+      { code: 'style:vitrina', quantity: 1, priceId: 'price_vit_m', unitCents: 1234 },
+      { code: 'website', quantity: 1, priceId: 'price_web_m', unitCents: 2000 },
+    ])
     expect(billedWebsites(0)).toBe(0)
-    expect(billedWebsites(1)).toBe(0)
-    expect(billedWebsites(2)).toBe(1)
+    expect(billedWebsites(1)).toBe(1)
+    expect(billedWebsites(2)).toBe(2)
   })
 
-  it('deleting down to one website removes the website item', () => {
+  it('deleting down to no website removes the website item', () => {
     const current = [item('website', 1)]
-    expect(itemChanges(want(['luxe']), current, 'month')).toEqual([{ kind: 'remove', code: 'website', itemId: 'si_website' }])
-    expect(shrinkOps(want(['luxe']), current)).toEqual([{ kind: 'remove', code: 'website', itemId: 'si_website' }])
-    expect(decideChange({ before: want(['luxe', 'luxe']), after: want(['luxe']), eligibility: { kind: 'refused', reason: 'billing_required' } })).toEqual({
+    expect(itemChanges(want([]), current, 'month')).toEqual([{ kind: 'remove', code: 'website', itemId: 'si_website' }])
+    expect(shrinkOps(want([]), current)).toEqual([{ kind: 'remove', code: 'website', itemId: 'si_website' }])
+    expect(itemChanges(want(['luxe']), [item('website', 2)], 'month')).toEqual([{ kind: 'set', code: 'website', itemId: 'si_website', quantity: 1 }])
+    expect(decideChange({ before: want(['luxe']), after: want([]), eligibility: { kind: 'refused', reason: 'billing_required' } })).toEqual({
       ok: true,
       order: 'db_first',
     })
@@ -61,7 +65,7 @@ describe('wantedAddonItems', () => {
   it('yearly subscription: the yearly Price at 12 × monthly', () => {
     expect(want(['vitrina', 'luxe'], 'year')).toEqual([
       { code: 'style:vitrina', quantity: 1, priceId: 'price_vit_y', unitCents: 14808 },
-      { code: 'website', quantity: 1, priceId: 'price_web_y', unitCents: 24000 },
+      { code: 'website', quantity: 2, priceId: 'price_web_y', unitCents: 24000 },
     ])
   })
 
@@ -98,8 +102,9 @@ describe('wantedAddonItems', () => {
   })
 
   it('totals per bill', () => {
-    expect(addonTotalCents(want(['vitrina', 'luxe']))).toBe(1234 + 2000)
-    expect(addonTotalCents(want(['luxe']))).toBe(0)
+    expect(addonTotalCents(want(['vitrina', 'luxe']))).toBe(1234 + 2 * 2000)
+    expect(addonTotalCents(want(['luxe']))).toBe(2000)
+    expect(addonTotalCents(want([]))).toBe(0)
   })
 })
 
@@ -133,15 +138,14 @@ describe('decideChange', () => {
   const billable = { kind: 'billable', trial: false } as const
   const refused = { kind: 'refused', reason: 'billing_required' } as const
 
-  it('adding a billed site (a second one): Stripe first when eligible, refused when not', () => {
+  it('adding a billed site (even a second one): Stripe first when eligible, refused when not', () => {
     expect(decideChange({ before: want(['luxe']), after: want(['luxe', 'luxe']), eligibility: billable })).toEqual({ ok: true, order: 'stripe_first' })
     expect(decideChange({ before: want(['luxe']), after: want(['luxe', 'luxe']), eligibility: refused })).toEqual({ ok: false, error: 'billing_required' })
   })
 
-  it('the first website on a free style bills nothing: never refused, no Stripe first', () => {
-    expect(decideChange({ before: want([]), after: want(['luxe']), eligibility: billable })).toEqual({ ok: true, order: 'db_first' })
-    expect(decideChange({ before: want([]), after: want(['luxe']), eligibility: refused })).toEqual({ ok: true, order: 'db_first' })
-    // On a premium style the first website still bills the style.
+  it('the FIRST website is billed too: Stripe first when eligible, refused when not', () => {
+    expect(decideChange({ before: want([]), after: want(['luxe']), eligibility: billable })).toEqual({ ok: true, order: 'stripe_first' })
+    expect(decideChange({ before: want([]), after: want(['luxe']), eligibility: refused })).toEqual({ ok: false, error: 'billing_required' })
     expect(decideChange({ before: want([]), after: want(['vitrina']), eligibility: refused })).toEqual({ ok: false, error: 'billing_required' })
   })
 
@@ -197,7 +201,7 @@ describe('addonItemsOf', () => {
 
 describe('itemChanges', () => {
   it('adds what is missing, sets quantities, removes what is no longer wanted', () => {
-    const ops = itemChanges(want(['vitrina', 'luxe', 'luxe']), [item('website', 1), item('style:deals', 1)], 'month')
+    const ops = itemChanges(want(['vitrina', 'luxe']), [item('website', 1), item('style:deals', 1)], 'month')
     expect(ops).toEqual([
       { kind: 'set', code: 'website', itemId: 'si_website', quantity: 2 },
       { kind: 'remove', code: 'style:deals', itemId: 'si_style:deals' },
@@ -206,7 +210,7 @@ describe('itemChanges', () => {
   })
 
   it('switch back to a free style = remove the premium item (no proration in the body)', () => {
-    const ops = itemChanges(want(['luxe', 'luxe']), [item('website', 1), item('style:vitrina', 1)], 'month')
+    const ops = itemChanges(want(['luxe']), [item('website', 1), item('style:vitrina', 1)], 'month')
     expect(ops).toEqual([{ kind: 'remove', code: 'style:vitrina', itemId: 'si_style:vitrina' }])
     expect(itemChangesBody(ops)).toEqual({
       proration_behavior: 'none',
@@ -216,32 +220,32 @@ describe('itemChanges', () => {
   })
 
   it('two sites on one premium style = quantity 2 on ONE item', () => {
-    expect(itemChanges(want(['vitrina', 'vitrina', 'luxe']), [item('website', 1), item('style:vitrina', 1)], 'month')).toEqual([
+    expect(itemChanges(want(['vitrina', 'vitrina']), [item('website', 1), item('style:vitrina', 1)], 'month')).toEqual([
       { kind: 'set', code: 'website', itemId: 'si_website', quantity: 2 },
       { kind: 'set', code: 'style:vitrina', itemId: 'si_style:vitrina', quantity: 2 },
     ])
   })
 
   it('nothing to do when Stripe already matches — an old Price is kept (grandfathered)', () => {
-    expect(itemChanges(want(['luxe', 'luxe']), [item('website', 1)], 'month')).toEqual([])
+    expect(itemChanges(want(['luxe']), [item('website', 1)], 'month')).toEqual([])
   })
 
   it('Move subscribers: an item on an older Price moves to the current one (and only then)', () => {
-    expect(itemChanges(want(['luxe', 'luxe']), [item('website', 2)], 'month', { moveToCurrent: true })).toEqual([
+    expect(itemChanges(want(['luxe']), [item('website', 2)], 'month', { moveToCurrent: true })).toEqual([
       { kind: 'set', code: 'website', itemId: 'si_website', quantity: 1, priceId: 'price_web_m' },
     ])
     const current = [{ itemId: 'si_w', code: 'website', priceId: 'price_web_m', quantity: 1, interval: 'month' }]
-    expect(itemChanges(want(['luxe', 'luxe']), current, 'month', { moveToCurrent: true })).toEqual([])
+    expect(itemChanges(want(['luxe']), current, 'month', { moveToCurrent: true })).toEqual([])
   })
 
   it('an item on the wrong interval moves to the right Price', () => {
-    expect(itemChanges(want(['luxe', 'luxe'], 'year'), [item('website', 1, 'month')], 'year')).toEqual([
+    expect(itemChanges(want(['luxe'], 'year'), [item('website', 1, 'month')], 'year')).toEqual([
       { kind: 'set', code: 'website', itemId: 'si_website', quantity: 1, priceId: 'price_web_y' },
     ])
   })
 
   it('a duplicate item of one code is removed', () => {
-    expect(itemChanges(want(['luxe', 'luxe']), [item('website', 1), item('website', 1, 'month', 'si_dup')], 'month')).toEqual([
+    expect(itemChanges(want(['luxe']), [item('website', 1), item('website', 1, 'month', 'si_dup')], 'month')).toEqual([
       { kind: 'remove', code: 'website', itemId: 'si_dup' },
     ])
   })
@@ -268,8 +272,8 @@ describe('itemChanges', () => {
 
   it('shrinkOps only lowers or removes — never adds, raises or needs a Price', () => {
     const current = [item('website', 3), item('style:vitrina', 1), item('style:gala', 1)]
-    expect(shrinkOps(want(['vitrina', 'luxe', 'luxe', 'luxe', 'luxe', 'gala']), current)).toEqual([])
-    expect(shrinkOps(want(['luxe', 'luxe']), current)).toEqual([
+    expect(shrinkOps(want(['vitrina', 'luxe', 'gala']), current)).toEqual([])
+    expect(shrinkOps(want(['luxe']), current)).toEqual([
       { kind: 'set', code: 'website', itemId: 'si_website', quantity: 1 },
       { kind: 'remove', code: 'style:vitrina', itemId: 'si_style:vitrina' },
       { kind: 'remove', code: 'style:gala', itemId: 'si_style:gala' },
@@ -326,6 +330,7 @@ describe('wantedAddonItems — sales channels (patches/0275)', () => {
     ])
     expect(wantedAddonItems({ sites: [{ style: 'luxe' }], channels: 1, prices: WITH_CHANNEL, interval: 'year', comp: false })).toEqual([
       { code: 'channel', quantity: 1, priceId: 'price_ch_y', unitCents: 30000 },
+      { code: 'website', quantity: 1, priceId: 'price_web_y', unitCents: 24000 },
     ])
   })
   it('a complimentary store pays nothing; no channel and no site = nothing', () => {

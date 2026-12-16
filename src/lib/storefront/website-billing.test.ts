@@ -45,7 +45,7 @@ describe('website billing notes', () => {
     expect(styleBadge(luxe, view())).toEqual({ kind: 'free' })
   })
 
-  it('a second (or later) site: website + style, from the next bill', () => {
+  it('any site, the first included: website + style, from the next bill', () => {
     expect(newSiteCost(view(), vitrina, 1)).toEqual({ kind: 'adds', cents: 3500, trial: false })
     expect(newSiteCost(view({ trial: true }), luxe, 2)).toEqual({ kind: 'adds', cents: 2000, trial: true })
     expect(newSiteCost(view({ status: 'comp' }), vitrina, 1)).toEqual({ kind: 'included', cents: 3500 })
@@ -53,21 +53,24 @@ describe('website billing notes', () => {
     expect(newSiteCost(view({ websiteCents: null, status: 'refused' }), luxe, 1)).toEqual({ kind: 'none' })
   })
 
-  it('the first site is included: only a premium style adds', () => {
-    expect(newWebsiteCents(view(), 0)).toBe(0)
+  it('the first site is billed too (Eddy, 2026-12-16): website price + a premium style', () => {
+    expect(newWebsiteCents(view(), 0)).toBe(2000)
     expect(newWebsiteCents(view(), 1)).toBe(2000)
-    expect(newSiteCost(view(), luxe, 0)).toEqual({ kind: 'none' })
-    expect(newSiteCost(view({ status: 'refused' }), luxe, 0)).toEqual({ kind: 'none' })
-    expect(newSiteCost(view(), vitrina, 0)).toEqual({ kind: 'adds', cents: 1500, trial: false })
-    expect(newSiteCost(view({ status: 'comp' }), vitrina, 0)).toEqual({ kind: 'included', cents: 1500 })
+    expect(newWebsiteCents(view({ websiteCents: null }), 0)).toBe(0)
+    expect(newSiteCost(view(), luxe, 0)).toEqual({ kind: 'adds', cents: 2000, trial: false })
+    expect(newSiteCost(view({ status: 'refused' }), luxe, 0)).toEqual({ kind: 'blocked', cents: 2000 })
+    expect(newSiteCost(view({ websiteCents: null, status: 'refused' }), luxe, 0)).toEqual({ kind: 'none' })
+    expect(newSiteCost(view(), vitrina, 0)).toEqual({ kind: 'adds', cents: 3500, trial: false })
+    expect(newSiteCost(view({ status: 'comp' }), vitrina, 0)).toEqual({ kind: 'included', cents: 3500 })
   })
 
-  it('the add form: first included, then the website price; comp keeps the normal sentence, marked comp', () => {
-    expect(addSiteIntro(view(), 0)).toEqual({ kind: 'first', comp: false })
+  it('the add form: the website price from the first website; comp keeps the normal sentence, marked comp', () => {
+    expect(addSiteIntro(view(), 0)).toEqual({ kind: 'paid', cents: 2000, comp: false })
+    expect(addSiteIntro(view({ websiteCents: null }), 0)).toEqual({ kind: 'free', comp: false })
     expect(addSiteIntro(view(), 1)).toEqual({ kind: 'paid', cents: 2000, comp: false })
     expect(addSiteIntro(view({ interval: 'year', websiteCents: 24000 }), 2)).toEqual({ kind: 'paid', cents: 24000, comp: false })
     expect(addSiteIntro(view({ websiteCents: null }), 1)).toEqual({ kind: 'free', comp: false })
-    expect(addSiteIntro(view({ status: 'comp' }), 0)).toEqual({ kind: 'first', comp: true })
+    expect(addSiteIntro(view({ status: 'comp' }), 0)).toEqual({ kind: 'paid', cents: 2000, comp: true })
     expect(addSiteIntro(view({ status: 'comp' }), 3)).toEqual({ kind: 'paid', cents: 2000, comp: true })
   })
 

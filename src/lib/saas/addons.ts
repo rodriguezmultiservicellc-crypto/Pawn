@@ -3,10 +3,11 @@
  * docs/superpowers/plans/2026-12-16-website-addon-billing.md + Eddy's answers
  * of 2026-12-15). Pure — the Stripe and database side is addons-server.ts.
  *
- * - Items, not one per site: `website` × (the shop's live sites − 1) — the
- *   FIRST website is included with the plan (Eddy, 2026-12-16), every one
- *   after it pays the website price — and `style:<slug>` × the live sites on
- *   that premium style (every site, the first included). Only codes priced
+ * - Items, not one per site: `website` × the shop's live approved sites —
+ *   EVERY website is billed (Eddy, 2026-12-16: "we are going to charge for
+ *   the use of the API"; the first-website-included rule is gone, only Sol's
+ *   own online store /s/<slug> is free) — and `style:<slug>` × the live sites
+ *   on that premium style. Only codes priced
  *   above 0 in `billing_addon_prices` are billed; a complimentary shop is
  *   billed nothing (`wantedAddonItems`).
  * - The item's price follows the subscription's interval: the monthly Price,
@@ -79,9 +80,9 @@ export class AddonPriceError extends Error {
   }
 }
 
-/** How many websites pay the website price: every live one after the first (included with the plan). */
+/** How many websites pay the website price: every live approved one (none is included with the plan). */
 export function billedWebsites(liveSites: number): number {
-  return Math.max(0, liveSites - 1)
+  return Math.max(0, Math.trunc(liveSites))
 }
 
 /**

@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-every-website-billed',
+    date: '2026-12-19',
+    en: {
+      title: 'Every website is now billed; your online store stays free',
+      body: 'A website connected to Sol (one Sol builds or one your developer builds) now adds the website price to your Sol bill, the first one too, once Sol approves it. Your online store on Sol, the public catalog your customers open on their phone, stays free. Settings > Online store > Manage websites shows the price before you add one. Complimentary stores still pay nothing.',
+    },
+    es: {
+      title: 'Ahora cada sitio web se cobra; su tienda en línea sigue gratis',
+      body: 'Un sitio web conectado a Sol (uno que hace Sol o uno que hace su desarrollador) ahora suma el precio de sitio web a su factura de Sol, también el primero, cuando Sol lo aprueba. Su tienda en línea en Sol, el catálogo público que sus clientes abren en su teléfono, sigue siendo gratis. Ajustes > Tienda en línea > Administrar sitios web muestra el precio antes de agregar uno. Las tiendas de cortesía siguen sin pagar nada.',
+    },
+  },
+  {
     id: '2026-12-19-sales-channels',
     date: '2026-12-19',
     en: {

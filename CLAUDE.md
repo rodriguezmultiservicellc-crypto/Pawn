@@ -2667,7 +2667,7 @@ Never kill node processes by image name — always by PID.
       Settings → Websites (owner / chain_admin, retail, public catalog on):
       `createMyWebsiteAction` → `createBuilderWebsite`
       (`src/lib/storefront/builder-server.ts`): `changeSitesWithBilling`
-      (`nextSites.added` — born approved = billed, first site included) →
+      (`nextSites.added` — born approved = billed like every website) →
       `storefront_site_create_builder()` (named `defaultSiteName`, NO
       addresses — patches/0271: the builder registers them through PUT /site
       right after its 201; `builderStartAddresses` only shows the address the
@@ -2737,13 +2737,17 @@ Never kill node processes by image name — always by PID.
     have ONE writer** (patches/0257; Eddy, 2026-12-15; plan
     `docs/superpowers/plans/2026-12-16-website-addon-billing.md`, his answers
     at its end). `src/lib/saas/addons.ts` (pure, tested) + `addons-server.ts`.
-    - Items on the platform Stripe subscription: `website` × (live sites − 1),
-      never below 0 — **the FIRST website is included with the plan** (Eddy,
-      2026-12-16: "there should be a fee for a second site"; `billedWebsites`)
-      — and `style:<slug>` × EVERY live site on a PRICED style, the first
-      included (`wantedAddonItems`, the ONE place). Anything that predicts a
-      site's cost goes through it: `decideChange` (a first site on a free
-      style bills nothing, so it is never refused), the Websites screen's
+    - Items on the platform Stripe subscription: `website` × live APPROVED
+      sites — **EVERY website is billed, the first one too** (Eddy,
+      2026-12-16: "we are going to charge for the use of the API; the only
+      thing free for now is the online store"; `billedWebsites`; the earlier
+      "first website included" rule is GONE) — and `style:<slug>` × EVERY
+      live site on a PRICED style (`wantedAddonItems`, the ONE place). Sol's
+      own online store (`/s/<slug>`, the public catalog) is NOT a website
+      and is never billed. Anything that predicts a site's cost goes through
+      it: `decideChange` (a first site bills the website price, so a shop
+      that may not add is refused — unless the website price is blank on
+      Admin, which bills nothing), the Websites screen's
       `newWebsiteCents` / `addSiteIntro` (website-billing.ts), Admin >
       Websites billing's per-store total. Settings → Websites opens the add
       form from "Add another website" (open under "Add your website" when the
