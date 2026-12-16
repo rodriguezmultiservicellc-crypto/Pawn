@@ -85,6 +85,8 @@ export default async function StoreSettingsPage() {
         verified: !!t?.custom_domain_verified_at,
         shopName: t?.dba?.trim() || t?.name || '',
       }}
+      // Websites and their API tokens: owner / chain_admin only, retail stores (patches/0253).
+      websitesHref={canEdit && t?.has_retail ? '/settings/store/websites' : null}
       feed={{
         url: feedBase ? `${feedBase}/feeds/products.xml` : null,
         published: initial.product_feed_enabled === true,

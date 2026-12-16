@@ -1,0 +1,41 @@
+import { redirect } from 'next/navigation'
+import { getCtx } from '@/lib/supabase/ctx'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { appBaseUrl } from '@/lib/store/orders'
+import { normalizeHost } from '@/lib/store/custom-domain'
+import { loadSitesForSettings } from '@/lib/storefront/sites-server'
+import { STOREFRONT_LIMITS } from '@/lib/storefront/validation'
+import WebsitesContent from './content'
+
+export const dynamic = 'force-dynamic'
+
+const OWNER = new Set(['owner', 'chain_admin'])
+
+/**
+ * /settings/store/websites — the shop's own websites and their Storefront
+ * API tokens (patches/0253). Owner / chain_admin only (the actions check
+ * again with requireOwner); stores with retail only (rule 16).
+ */
+export default async function WebsitesPage() {
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  if (!ctx.tenantId) redirect('/no-tenant')
+  if (!ctx.tenantRole || !OWNER.has(ctx.tenantRole)) redirect('/settings/store')
+  const { data: t, error } = await createAdminClient()
+    .from('tenants')
+    .select('has_retail, custom_domain')
+    .eq('id', ctx.tenantId)
+    .maybeSingle()
+  if (error) throw new Error(`tenants: ${error.message}`)
+  if (!t?.has_retail) redirect('/settings')
+  const sites = await loadSitesForSettings(ctx.tenantId)
+  const customDomain = t.custom_domain ? normalizeHost(t.custom_domain) : ''
+  return (
+    <WebsitesContent
+      sites={sites}
+      solCustomDomain={customDomain || null}
+      apiBase={`${appBaseUrl()}/api/storefront/v1`}
+      tokensPerSite={STOREFRONT_LIMITS.tokensPerSite}
+    />
+  )
+}

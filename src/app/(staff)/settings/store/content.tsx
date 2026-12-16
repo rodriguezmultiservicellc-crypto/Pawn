@@ -21,6 +21,7 @@ export default function StoreSettingsContent({
   storeUrl,
   domain,
   feed,
+  websitesHref,
 }: {
   initial: StoreSettingsInput
   /** Total sales tax, e.g. "7.5" — set under Settings → Sales tax. */
@@ -31,6 +32,8 @@ export default function StoreSettingsContent({
   storeUrl: string | null
   domain: DomainState
   feed: FeedState
+  /** Settings → Online store → Websites, for the owner only; null hides the card. */
+  websitesHref: string | null
 }) {
   const { t } = useI18n()
   const s = t.storeSettings
@@ -197,6 +200,17 @@ export default function StoreSettingsContent({
       <FeedCard state={feed} enabled={!!v.product_feed_enabled} canEdit={canEdit} onToggle={(on) => set('product_feed_enabled', on)} />
 
       <DomainCard state={domain} canEdit={canEdit} />
+
+      {/* A link, not a form: the Websites page is its own page (rule 44). */}
+      {websitesHref ? (
+        <section className="space-y-2 rounded-xl border border-border bg-card p-5">
+          <h2 className="text-sm font-semibold text-foreground">{s.websites.card}</h2>
+          <p className="text-xs text-muted">{s.websites.cardHelp}</p>
+          <Link href={websitesHref} className="inline-flex items-center gap-1 text-sm font-semibold text-blue hover:text-blue-2">
+            {s.websites.open}
+          </Link>
+        </section>
+      ) : null}
 
       {canEdit ? (
         <div className="flex items-center gap-3">

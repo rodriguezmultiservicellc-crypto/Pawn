@@ -23,6 +23,8 @@ export type OrderRow = {
   paidAt: string | null
   /** Until when the pieces stay held (Waiting for Zelle). */
   expiresAt: string
+  /** Started on the shop's own website (online_orders.source = 'site'). */
+  fromWebsite: boolean
 }
 
 const TABS: OrderTab[] = ['action', 'zelle', 'refund', 'done', 'all']
@@ -109,7 +111,12 @@ export default function OnlineOrdersContent({ rows, tab }: { rows: OrderRow[]; t
                         {r.orderNumber}
                       </Link>
                     </td>
-                    <td className="px-3 py-2 text-foreground">{r.customer}</td>
+                    <td className="px-3 py-2 text-foreground">
+                      {r.customer}
+                      {r.fromWebsite ? (
+                        <span className="ml-2 inline-flex rounded-md bg-info/10 px-1.5 py-0.5 text-xs text-info">{o.fromWebsite}</span>
+                      ) : null}
+                    </td>
                     <td className="px-3 py-2 text-muted">{o.fulfillment[r.fulfillment]}</td>
                     <td className="px-3 py-2">
                       <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${ORDER_STATUS_TONE[r.status] ?? ''}`}>

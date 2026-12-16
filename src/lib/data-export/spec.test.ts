@@ -20,6 +20,11 @@ describe('keepColumn', () => {
     expect(EXCLUDED_TABLES.has('tenant_secrets')).toBe(true)
     expect(EXCLUDED_TABLES.has('staff_pins')).toBe(true)
     expect(EXCLUDED_TABLES.has('customers')).toBe(false)
+    expect(EXCLUDED_TABLES.has('storefront_tokens')).toBe(true)
+    expect(EXCLUDED_TABLES.has('storefront_idempotency')).toBe(true)
+    expect(EXCLUDED_TABLES.has('storefront_rate_windows')).toBe(true)
+    expect(EXCLUDED_TABLES.has('storefront_sites')).toBe(false)
+    expect(keepColumn('storefront_sites', 'webhook_url')).toBe(false)
   })
 })
 

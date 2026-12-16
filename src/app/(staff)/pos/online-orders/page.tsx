@@ -27,7 +27,7 @@ export default async function OnlineOrdersPage(props: { searchParams: Promise<{ 
 
   let q = ctx.supabase
     .from('online_orders')
-    .select('id, order_number, contact_name, live_handle, fulfillment, total, status, paid_at, created_at, expires_at, payment_choice')
+    .select('id, order_number, contact_name, live_handle, fulfillment, total, status, paid_at, created_at, expires_at, payment_choice, source')
     .eq('tenant_id', ctx.tenantId)
     .order('created_at', { ascending: false })
     .limit(200)
@@ -46,6 +46,8 @@ export default async function OnlineOrdersPage(props: { searchParams: Promise<{ 
     status: o.status,
     paidAt: o.paid_at,
     expiresAt: o.expires_at,
+    // Started on the shop's own website through the Storefront API (patches/0253).
+    fromWebsite: o.source === 'site',
   }))
   return <OnlineOrdersContent rows={rows} tab={tab} />
 }

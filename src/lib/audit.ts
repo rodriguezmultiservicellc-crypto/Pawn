@@ -284,6 +284,12 @@ export type AuditAction =
   | 'shop_role_save'
   | 'shop_role_delete'
   | 'member_extras'
+  // Storefront API (patches/0253): a shop's website and its API tokens.
+  // Never the token or a secret in `changes` — the hint and the site only.
+  | 'storefront_site_save'
+  | 'storefront_site_delete'
+  | 'storefront_token_create'
+  | 'storefront_token_revoke'
 
 export async function logAudit(args: {
   tenantId: string

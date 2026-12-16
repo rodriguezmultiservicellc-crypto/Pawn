@@ -25,6 +25,10 @@ export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   'layaway_public_links',
   'data_export_jobs', // the exports themselves
   'supplier_catalog_items', // the SUPPLIER's catalog (licensed, 200k+ rows, the supplier sends it again) — patches/0217
+  'storefront_tokens', // website API token hashes — patches/0253
+  'storefront_idempotency', // kept checkout answers (order tokens)
+  'storefront_rate_windows', // request counters
+  'storefront_events', // the website ping outbox (phase B)
 ])
 
 /** A column whose NAME says it holds a secret is left out of every table. */
