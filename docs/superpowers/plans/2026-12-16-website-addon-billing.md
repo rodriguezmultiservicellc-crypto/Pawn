@@ -153,7 +153,24 @@ Spec: Eddy's decisions (a)–(d), 2026-12-15. Lane: Pawn only; Tocoloro gets a h
   Stripe allows mixed intervals only with flexible billing, so see question 3).
 - Tocoloro changes (handoff file is the input to that session).
 
-## Questions for Eddy
+## Eddy's answers (2026-12-15: "go with your recommendations") — these OVERRIDE the decisions above
+
+1. **Eddy's Jewelers is complimentary** for websites (comp with a reason, audited) — set it
+   in task 2's patch or by the admin screen once built; no Stripe item for it.
+2. **No proration: a new site or premium style starts on the NEXT bill**
+   (`proration_behavior: 'none'` on every add-on item change). Decision 3 above changes:
+   nothing is charged at once; the card is NOT tried at the moment of adding, so a declined
+   card is found at the next invoice and goes through the existing dunning. A shop that is
+   past due / unpaid / cancelled still cannot ADD (decision 4 stands).
+3. **Yearly plans: the add-on is billed yearly at 12 × the monthly price** (a yearly Stripe
+   price per add-on, created from the same admin amount × 12; the item's interval matches
+   the subscription's).
+4. **A removed style keeps charging** the sites still on it, until they switch (decision 7
+   stands).
+5. **A Sol subscription that ends suspends the shop's websites** after the same grace the
+   rest of Sol uses (decision 10 stands; find that grace in the dunning code).
+
+## Questions for Eddy (answered above)
 
 1. Eddy's Jewelers has NO Sol subscription in Stripe (0 rows). Mark it **complimentary**
    for websites, or start its Sol subscription first?
