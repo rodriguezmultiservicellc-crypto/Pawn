@@ -4,7 +4,7 @@ Date 2026-12-16. Design (detail): `PLAN-2026-12-15-rfid-and-sales-channels.md`, 
 data model, phases C1–C4, must-not-break). This file = decisions + order. Builders write the code.
 
 ## Decisions (Eddy, 2026-12-16)
-1. **Pilot: Eddy's Jewelers.** Its Shopify store (the test store `x71js0-1x` Eddy signed up, or the
+1. **Pilot: Eddy's Jewelers, on the test store `x71js0-1x`** (Eddy, 2026-12-16: "use the test store x71js0-1x"). Was: (the test store `x71js0-1x` Eddy signed up, or the
    real one — confirm before C2 goes live) connects first.
 2. **Shopify first**, WooCommerce second.
 3. **Existing products: link by SKU only.** Matches link; the rest are listed for staff, never guessed,
