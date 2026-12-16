@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "version": "b64a21e1fdff",
+  "styles": [
+    {
+      "slug": "luxe",
+      "name_en": "Luxe",
+      "name_es": "Luxe",
+      "description_en": "Dark and quiet: serif type, soft gold and photos framed in an arch.",
+      "description_es": "Oscuro y sereno: letra con serifa, dorado suave y fotos enmarcadas en un arco.",
+      "premium": false,
+      "preview_image_url": "https://soljewelrysuite.com/templates/sol/demos/luxe.webp",
+      "demo_url": "https://luxe.soljewelrysuite.com",
+      "colors": [
+        {
+          "slug": "noir",
+          "name_en": "Noir",
+          "name_es": "Negro",
+          "swatch": [
+            "#0b0a09",
+            "#c8a35a"
+          ]
+        },
+        {
+          "slug": "ivory",
+          "name_en": "Ivory",
+          "name_es": "Marfil",
+          "swatch": [
+            "#f7f3ec",
+            "#9c7733"
+          ]
+        },
+        {
+          "slug": "emerald",
+          "name_en": "Emerald",
+          "name_es": "Esmeralda",
+          "swatch": [
+            "#0c1f19",
+            "#c9a45c"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "modern",
+      "name_en": "Modern",
+      "name_es": "Modern",
+      "description_en": "Light and clean: lots of white space, one simple typeface and big rounded photos.",
+      "description_es": "Claro y limpio: mucho espacio en blanco, una sola letra sencilla y fotos grandes redondeadas.",
+      "premium": false,
+      "preview_image_url": "https://soljewelrysuite.com/templates/sol/demos/modern.webp",
+      "demo_url": "https://modern.soljewelrysuite.com",
+      "colors": [
+        {
+          "slug": "white",
+          "name_en": "White",
+          "name_es": "Blanco",
+          "swatch": [
+            "#ffffff",
+            "#0c0a09"
+          ]
+        },
+        {
+          "slug": "sand",
+          "name_en": "Sand",
+          "name_es": "Arena",
+          "swatch": [
+            "#faf6f0",
+            "#b5532d"
+          ]
+        },
+        {
+          "slug": "mist",
+          "name_en": "Mist",
+          "name_es": "Neblina",
+          "swatch": [
+            "#f7f9fb",
+            "#2b5fd9"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "deals",
+      "name_en": "Deals",
+      "name_es": "Deals",
+      "description_en": "Bold and loud: heavy type, a strong brand color, prices first, and buy, sell and loan up front.",
+      "description_es": "Fuerte y llamativo: letra gruesa, un color de marca intenso, los precios primero, y comprar, vender y empeñar al frente.",
+      "premium": false,
+      "preview_image_url": "https://soljewelrysuite.com/templates/sol/demos/deals.webp",
+      "demo_url": "https://deals.soljewelrysuite.com",
+      "colors": [
+        {
+          "slug": "classic",
+          "name_en": "Classic",
+          "name_es": "Clásico",
+          "swatch": [
+            "#ffd400",
+            "#e10600"
+          ]
+        },
+        {
+          "slug": "royal",
+          "name_en": "Royal",
+          "name_es": "Real",
+          "swatch": [
+            "#1747d4",
+            "#ffd400"
+          ]
+        },
+        {
+          "slug": "green",
+          "name_en": "Green",
+          "name_es": "Verde",
+          "swatch": [
+            "#0f8a3c",
+            "#ffd400"
+          ]
+        }
+      ]
+    }
+  ]
+}
