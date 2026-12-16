@@ -2574,7 +2574,9 @@ Never kill node processes by image name — always by PID.
       replay an old answer).
     - Comp (`tenants.website_billing_comp` + reason) is written ONLY by
       `tenant_website_comp_set()` (guard trigger, audits; on = lifts a
-      suspension). Eddy's Jewelers is comp. A comp shop has no items and is
+      suspension; off with no live subscription — none, or cancelled /
+      incomplete / incomplete_expired — suspends the sites at once,
+      patches/0258). Eddy's Jewelers is comp. A comp shop has no items and is
       never suspended.
     - **Premium = a style with a price.** The catalog is Tocoloro's file
       (`TOCOLORO_STYLE_CATALOG_URL`) cached in `storefront_styles` /

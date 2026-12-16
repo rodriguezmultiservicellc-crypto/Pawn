@@ -10640,7 +10640,7 @@ export const es: Dictionary = {
     reasonPlaceholder: 'Por qué (queda en la auditoría)',
     cancel: 'Cancelar',
     confirmCompOn: '¿Dar de cortesía los sitios de esta tienda? Sus cargos de sitios salen de su próxima factura y los sitios suspendidos vuelven.',
-    confirmCompOff: '¿Quitar la cortesía de sitios a esta tienda? Sus sitios entran en su próxima factura cuando su suscripción lo permita.',
+    confirmCompOff: '¿Quitar la cortesía de sitios a esta tienda? Sus sitios entran en su próxima factura. Si ahora no tiene suscripción de Sol, sus sitios se apagan hasta que se suscriba.',
     compBillingLater: 'Guardado. No se pudo actualizar Stripe ahora; la revisión nocturna lo hará.',
     addCompTitle: 'Dar de cortesía a una tienda',
     addCompHelp: 'Para una tienda que todavía no tiene sitio, o que no está en la lista de arriba.',

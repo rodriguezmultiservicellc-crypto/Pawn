@@ -10646,7 +10646,7 @@ export const en = {
     reasonPlaceholder: 'Why (kept in the audit)',
     cancel: 'Cancel',
     confirmCompOn: 'Make this store\'s websites complimentary? Its website charges come off its next bill, and suspended websites come back.',
-    confirmCompOff: 'End complimentary websites for this store? Its websites go on its next bill when its subscription allows it.',
+    confirmCompOff: 'End complimentary websites for this store? Its websites go on its next bill. If it has no Sol subscription now, its websites are turned off until it subscribes.',
     compBillingLater: 'Saved. Stripe could not be updated now; the nightly check will do it.',
     addCompTitle: 'Make a store complimentary',
     addCompHelp: 'For a store that has no website yet, or is not in the list above.',

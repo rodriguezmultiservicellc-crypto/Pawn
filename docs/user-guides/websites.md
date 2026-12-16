@@ -43,7 +43,7 @@ A website can add to the store's Sol bill; the page says how much under its titl
 - A premium style the builder stops offering keeps its price while a website is on it. Moving the website to another style takes it off from the next bill.
 - The prices on the page are Sol's prices today. If Sol changes a price, the store keeps paying what it paid until Sol moves it to the new price, from a next bill.
 - A store whose websites are complimentary sees **Included**: nothing is added to its bill.
-- If the store's Sol subscription ends (after the reminders about a failed payment), its websites are turned off; the card says so. They come back on when the subscription starts again. Complimentary websites are never turned off.
+- If the store's Sol subscription ends (after the reminders about a failed payment), its websites are turned off; the card says so. They come back on when the subscription starts again. Complimentary websites are never turned off; if Sol ends a store's complimentary websites while the store has no Sol subscription, they are turned off until it subscribes.
 
 ## Give the website its token
 1. On the website's card, under **API tokens**, press **Make a token**.
