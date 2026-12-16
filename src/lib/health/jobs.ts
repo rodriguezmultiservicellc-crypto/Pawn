@@ -34,6 +34,8 @@ export const CRON_JOBS: Record<string, { maxGapHours: number; weekdays?: true }>
   'clienteling-followups': { maxGapHours: 26 },
   // Every minute: the pings to shops' websites (patches/0254).
   'storefront-deliver': { maxGapHours: 1 },
+  // Daily: Tocoloro's website style catalog (patches/0257); a missed day changes nothing.
+  'style-catalog': { maxGapHours: 48 },
 }
 
 export type JobState = 'ok' | 'late' | 'failing' | 'not_seen'

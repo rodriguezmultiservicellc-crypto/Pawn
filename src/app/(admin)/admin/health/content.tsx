@@ -63,6 +63,11 @@ export default function HealthContent({
     const d = h.details[c.key]
     if (c.key === 'email_setup' && c.detail) return h.details.email_setup_missing.replace('{what}', c.detail)
     if (c.key === 'database') return c.ms !== undefined ? d.replace('{ms}', String(c.ms)) : (c.detail ?? '')
+    if (c.key === 'style_catalog') {
+      const states = h.styleCatalog
+      const state = (c.detail ?? 'unreadable') as keyof typeof states
+      return (states[state] ?? states.unreadable).replace('{note}', c.note ?? '')
+    }
     if (c.key === 'hosting') {
       if (c.detail === 'not_set_up') return h.hostingNotSetUp
       return d.replace('{state}', c.detail ?? '?').replace('{n}', String(c.count ?? 0))

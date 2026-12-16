@@ -96,6 +96,10 @@
     {
       "path": "/api/cron/storefront-deliver",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/style-catalog",
+      "schedule": "25 11 * * *"
     }
   ]
 }

@@ -10568,6 +10568,7 @@ export const es: Dictionary = {
       data_exports: 'Exportaciones de datos',
       urgent_tickets: 'Reportes de problemas urgentes',
       hosting: 'Alojamiento (Vercel)',
+      style_catalog: 'Estilos de sitio web (Tocoloro)',
     },
     details: {
       database: 'Respondió en {ms} ms.',
@@ -10582,6 +10583,7 @@ export const es: Dictionary = {
       data_exports: '{n} fallidas en los últimos 7 días.',
       urgent_tickets: '{n} abiertos.',
       hosting: 'Última publicación: {state} · {n} fallidas de las últimas 10.',
+      style_catalog: 'Versión {note}.',
     },
     help: {
       database: 'Más de 1.5 s es aviso; sin respuesta es crítico.',
@@ -10595,6 +10597,15 @@ export const es: Dictionary = {
       data_exports: 'El ZIP de datos de una tienda no terminó.',
       urgent_tickets: 'Admin > Reportes, urgencia Alta.',
       hosting: 'Desde la API de Vercel.',
+      style_catalog: 'Los estilos que las tiendas eligen en Configuración → Sitios web, leídos una vez al día. Una lectura fallida no cambia nada: queda la última lista buena.',
+    },
+    styleCatalog: {
+      not_set_up: 'Sin dirección del catálogo (TOCOLORO_STYLE_CATALOG_URL): se usan los estilos guardados en Sol.',
+      unreadable: 'No se pudo leer el catálogo guardado.',
+      not_fetched: 'Todavía no se leyó de Tocoloro (versión guardada {note}). La tarea diaria lo lee.',
+      ok: 'Versión {note}.',
+      error: 'La última lectura falló: {note}. Queda la última lista buena.',
+      stale: 'Sin leer por más de 2 días (versión {note}).',
     },
     hostingNotSetUp: 'Sin conectar. En Vercel agregue VERCEL_API_TOKEN (solo lectura), VERCEL_PROJECT_ID y VERCEL_TEAM_ID y vuelva a publicar.',
     jobsTitle: 'Tareas programadas',

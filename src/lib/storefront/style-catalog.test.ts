@@ -5,6 +5,8 @@ import { colorsOf, STYLE_PAIRS, type SiteStyleKey } from './styles'
 import {
   catalogDiff,
   catalogForDatabase,
+  catalogHealth,
+  CATALOG_STALE_HOURS,
   MAX_COLORS_PER_STYLE,
   MAX_STYLES,
   parseStyleCatalog,
@@ -187,6 +189,47 @@ describe('catalogForDatabase', () => {
         colors: [{ slug: 'noir', name_en: 'Noir', name_es: null, swatch: ['#0b0a09', '#c8a35a'], sort: 0 }],
       },
     ])
+  })
+})
+
+describe('catalogHealth', () => {
+  const now = Date.UTC(2026, 11, 16, 12)
+  const H = 3_600_000
+  const row = (r: Partial<{ version: string; checked_at: string | null; last_error: string | null; last_error_at: string | null }>) => ({
+    version: 'v1',
+    checked_at: new Date(now - 2 * H).toISOString(),
+    last_error: null,
+    last_error_at: null,
+    ...r,
+  })
+
+  it('no address = not set up (the cached styles are used)', () => {
+    expect(catalogHealth(false, row({}), now)).toEqual({ status: 'unknown', detail: 'not_set_up' })
+  })
+  it('a failed read of the row = unknown', () => {
+    expect(catalogHealth(true, null, now)).toEqual({ status: 'unknown', detail: 'unreadable' })
+  })
+  it('never read yet', () => {
+    expect(catalogHealth(true, row({ checked_at: null }), now)).toEqual({ status: 'unknown', detail: 'not_fetched', note: 'v1' })
+  })
+  it('read recently = ok, with the version', () => {
+    expect(catalogHealth(true, row({}), now)).toEqual({ status: 'ok', detail: 'ok', note: 'v1' })
+  })
+  it('a failure newer than the last good read = warning, with the error', () => {
+    const at = new Date(now - H).toISOString()
+    expect(catalogHealth(true, row({ last_error: 'HTTP 500', last_error_at: at }), now)).toEqual({
+      status: 'warning',
+      detail: 'error',
+      note: 'HTTP 500',
+    })
+    expect(catalogHealth(true, row({ checked_at: null, last_error: 'HTTP 500', last_error_at: at }), now).detail).toBe('error')
+  })
+  it(`no good read for more than ${CATALOG_STALE_HOURS} h = warning`, () => {
+    expect(catalogHealth(true, row({ checked_at: new Date(now - (CATALOG_STALE_HOURS + 1) * H).toISOString() }), now)).toEqual({
+      status: 'warning',
+      detail: 'stale',
+      note: 'v1',
+    })
   })
 })
 

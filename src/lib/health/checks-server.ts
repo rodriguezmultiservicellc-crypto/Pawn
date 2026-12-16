@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendOperatorEmail } from '@/lib/email/platform'
 import { getPlatformContact } from '@/lib/platform/contact-server'
 import { appBaseUrl } from '@/lib/store/orders'
+import { styleCatalogHealth } from '@/lib/storefront/style-catalog-server'
 import { CRON_JOBS, jobState, type JobState } from './jobs'
 
 /**
@@ -27,8 +28,10 @@ export type CheckKey =
   | 'data_exports'
   | 'urgent_tickets'
   | 'hosting'
+  | 'style_catalog'
 
-export type HealthCheck = { key: CheckKey; status: CheckStatus; count?: number; ms?: number; detail?: string }
+/** `note`: free text shown with the detail (style_catalog: the version or the last error). */
+export type HealthCheck = { key: CheckKey; status: CheckStatus; count?: number; ms?: number; detail?: string; note?: string }
 
 export type JobRow = {
   job: string
@@ -129,6 +132,7 @@ export async function runHealthChecks(): Promise<{ checks: HealthCheck[]; jobs: 
       byCount('data_exports', exportsFailed, 1, null),
       byCount('urgent_tickets', urgent, 1, null),
       await hostingCheck(),
+      { key: 'style_catalog', ...(await styleCatalogHealth()) },
     ],
     jobs,
   }

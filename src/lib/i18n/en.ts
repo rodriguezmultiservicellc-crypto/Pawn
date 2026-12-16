@@ -10574,6 +10574,7 @@ export const en = {
       data_exports: 'Data exports',
       urgent_tickets: 'Urgent problem reports',
       hosting: 'Hosting (Vercel)',
+      style_catalog: 'Website styles (Tocoloro)',
     },
     details: {
       database: 'Answered in {ms} ms.',
@@ -10588,6 +10589,7 @@ export const en = {
       data_exports: '{n} failed in the last 7 days.',
       urgent_tickets: '{n} open.',
       hosting: 'Latest production deploy: {state} · {n} failed of the last 10.',
+      style_catalog: 'Version {note}.',
     },
     help: {
       database: 'Slower than 1.5 s is a warning; no answer is critical.',
@@ -10601,6 +10603,15 @@ export const en = {
       data_exports: 'A store’s ZIP of its data did not finish.',
       urgent_tickets: 'Admin > Tickets, urgency High.',
       hosting: 'From Vercel’s API.',
+      style_catalog: 'The styles shops pick on Settings → Websites, read once a day. A failed read changes nothing: the last good list stays.',
+    },
+    styleCatalog: {
+      not_set_up: 'No catalog address (TOCOLORO_STYLE_CATALOG_URL): the styles saved in Sol are used.',
+      unreadable: 'Could not read the saved catalog.',
+      not_fetched: 'Not read from Tocoloro yet (saved version {note}). The daily job reads it.',
+      ok: 'Version {note}.',
+      error: 'The last read failed: {note}. The last good list stays.',
+      stale: 'Not read for more than 2 days (version {note}).',
     },
     hostingNotSetUp: 'Not connected. On Vercel add VERCEL_API_TOKEN (read-only), VERCEL_PROJECT_ID and VERCEL_TEAM_ID, then redeploy.',
     jobsTitle: 'Scheduled jobs',

@@ -215,7 +215,42 @@ export function catalogForDatabase(catalog: StyleCatalog): DbCatalogStyle[] {
   }))
 }
 
-export type CachedStyle = { slug: string; removed: boolean; colors: Array<{ slug: string; removed: boolean }> }
+/** No good read of the file for longer than this = a warning on System health (the cron is daily). */
+export const CATALOG_STALE_HOURS = 48
+
+export type CatalogHealthRow = {
+  version: string
+  checked_at: string | null
+  last_error: string | null
+  last_error_at: string | null
+}
+
+export type CatalogHealth = {
+  status: 'ok' | 'warning' | 'unknown'
+  detail: 'not_set_up' | 'unreadable' | 'not_fetched' | 'ok' | 'error' | 'stale'
+  /** The version (ok / stale / not_fetched) or the last error (error). */
+  note?: string
+}
+
+/**
+ * System health's verdict on the catalog (rule 66): `configured` = the
+ * address is set; `row` = storefront_style_catalog, null when it could not be
+ * read (never "ok" on a failed read).
+ */
+export function catalogHealth(configured: boolean, row: CatalogHealthRow | null, nowMs: number): CatalogHealth {
+  if (!configured) return { status: 'unknown', detail: 'not_set_up' }
+  if (!row) return { status: 'unknown', detail: 'unreadable' }
+  const checked = row.checked_at ? Date.parse(row.checked_at) : null
+  const failed = row.last_error && row.last_error_at ? Date.parse(row.last_error_at) : null
+  if (failed !== null && (checked === null || failed > checked)) {
+    return { status: 'warning', detail: 'error', note: row.last_error ?? '' }
+  }
+  if (checked === null) return { status: 'unknown', detail: 'not_fetched', note: row.version }
+  if (nowMs - checked > CATALOG_STALE_HOURS * 3_600_000) return { status: 'warning', detail: 'stale', note: row.version }
+  return { status: 'ok', detail: 'ok', note: row.version }
+}
+
+export type CachedStyle ={ slug: string; removed: boolean; colors: Array<{ slug: string; removed: boolean }> }
 
 export type CatalogDiff = {
   addedStyles: string[]
