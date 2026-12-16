@@ -34,6 +34,8 @@ export const CRON_JOBS: Record<string, { maxGapHours: number; weekdays?: true }>
   'clienteling-followups': { maxGapHours: 26 },
   // Every minute: the pings to shops' websites (patches/0254).
   'storefront-deliver': { maxGapHours: 1 },
+  // Every minute: the sales channels' outbox — Shopify / WooCommerce (patches/0275).
+  'channel-outbox': { maxGapHours: 1 },
   // Daily: Tocoloro's website style catalog (patches/0257); a missed day changes nothing.
   'style-catalog': { maxGapHours: 48 },
   // Nightly: the Storefront API sandbox goes back to its pieces (patches/0267).

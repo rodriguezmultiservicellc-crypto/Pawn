@@ -30,6 +30,7 @@ export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   'storefront_rate_windows', // request counters
   'storefront_events', // the website ping outbox (phase B)
   'tenant_addon_items', // Sol's add-on items on the shop's Stripe subscription — patches/0257
+  'channel_outbox', // the sales channels' send queue (the job, not the store's data) — patches/0275
 ])
 
 /** A column whose NAME says it holds a secret is left out of every table. */

@@ -14,6 +14,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { isStoreCreditEnabled, redeemOnSale } from '@/lib/store-credit/events'
 import { moneyCents } from '@/lib/pos/cash-change'
 import { autoAssignSalesperson } from '@/lib/clienteling/assign-server'
+import { kickChannelOutbox } from '@/lib/channels/outbox-server'
+import { after } from 'next/server'
 
 /**
  * The New sale counter's shared steps, used by Charge (actions.ts — cash and
@@ -133,6 +135,9 @@ export async function createRetailSale(
   await markOverrideUsed(c.tenantId, alertGate.overrideId, r.data.saleId)
   // Sales CRM: a customer nobody has becomes this clerk's (never fails the sale).
   await autoAssignSalesperson({ tenantId: c.tenantId, customerId: v.customer_id, userId: c.userId, how: 'auto_sale' })
+  // Sales channels (patches/0275): the sale's own transaction queued "gone"
+  // for every channel listing its pieces; send it now, after the answer.
+  if (v.items.some((it) => it.inventory_item_id)) after(() => kickChannelOutbox(c.tenantId))
 
   await logAudit({
     tenantId: c.tenantId,

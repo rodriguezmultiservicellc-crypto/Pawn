@@ -274,12 +274,13 @@ export async function loadDrawerTenders(args: {
     vendorPaymentsPaid,
     vendorPaymentsVoided,
   ] = await Promise.all([
-    // Every payment type; never an online order's (its money is not at the
-    // counter) nor an IMPORTED payment (legacy_ref, patches/0145).
+    // Every payment type; counter sales only — never an online order's nor a
+    // Shopify / WooCommerce sale's (the channel took that money, patches/0275),
+    // nor an IMPORTED payment (legacy_ref, patches/0145).
     allRows<DrawerRawRows['salePayments'][number]>('drawer_sale_payments', (a, b) =>
       supabase.from('sale_payments')
         .select('amount, payment_method, card_present_status, card_entry, id, sales!inner(channel)')
-        .eq('tenant_id', tenantId).neq('sales.channel', 'online')
+        .eq('tenant_id', tenantId).eq('sales.channel', 'counter')
         .is('deleted_at', null).is('legacy_ref', null)
         .gte('occurred_at', from).lt('occurred_at', to).order('id').range(a, b),
     ),
@@ -302,7 +303,7 @@ export async function loadDrawerTenders(args: {
     allRows<DrawerCashInput['voidedSales'][number]>('drawer_voided_sales', (a, b) =>
       supabase.from('sales')
         .select('id, sale_payments(amount, payment_method, deleted_at, card_present_status, card_entry), returns(refunds, repaid, deleted_at)')
-        .eq('tenant_id', tenantId).eq('status', 'voided').neq('channel', 'online').is('legacy_ref', null)
+        .eq('tenant_id', tenantId).eq('status', 'voided').eq('channel', 'counter').is('legacy_ref', null)
         .gte('voided_at', from).lt('voided_at', to).order('id').range(a, b),
     ),
     allRows<DrawerRawRows['loanPayments'][number]>('drawer_loan_payments', (a, b) =>

@@ -1133,6 +1133,468 @@ export type Database = {
           },
         ]
       }
+      channel_events: {
+        Row: {
+          channel_id: string
+          id: string
+          outcome: string | null
+          processed_at: string | null
+          raw_body: string
+          received_at: string
+          remote_event_id: string
+          tenant_id: string
+          topic: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_id: string
+          id?: string
+          outcome?: string | null
+          processed_at?: string | null
+          raw_body: string
+          received_at?: string
+          remote_event_id: string
+          tenant_id: string
+          topic: string
+        }
+        Update: {
+          channel_id?: string
+          id?: string
+          outcome?: string | null
+          processed_at?: string | null
+          raw_body?: string
+          received_at?: string
+          remote_event_id?: string
+          tenant_id?: string
+          topic?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "channel_events_channel_id_tenant_id_fkey"
+            columns: ["channel_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "sales_channels"
+            referencedColumns: ["id", "tenant_id"]
+          },
+          {
+            foreignKeyName: "channel_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      channel_listings: {
+        Row: {
+          channel_id: string
+          created_at: string
+          enabled: boolean
+          id: string
+          inventory_item_id: string
+          last_error: string | null
+          last_error_at: string | null
+          last_pushed_at: string | null
+          published_at: string
+          published_by: string | null
+          pushed_hash: string | null
+          pushed_quantity: number | null
+          remote_inventory_item_id: string | null
+          remote_product_id: string | null
+          remote_variant_id: string | null
+          removed_at: string | null
+          removed_by: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_id: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          inventory_item_id: string
+          last_error?: string | null
+          last_error_at?: string | null
+          last_pushed_at?: string | null
+          published_at?: string
+          published_by?: string | null
+          pushed_hash?: string | null
+          pushed_quantity?: number | null
+          remote_inventory_item_id?: string | null
+          remote_product_id?: string | null
+          remote_variant_id?: string | null
+          removed_at?: string | null
+          removed_by?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          channel_id?: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          inventory_item_id?: string
+          last_error?: string | null
+          last_error_at?: string | null
+          last_pushed_at?: string | null
+          published_at?: string
+          published_by?: string | null
+          pushed_hash?: string | null
+          pushed_quantity?: number | null
+          remote_inventory_item_id?: string | null
+          remote_product_id?: string | null
+          remote_variant_id?: string | null
+          removed_at?: string | null
+          removed_by?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "channel_listings_channel_id_tenant_id_fkey"
+            columns: ["channel_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "sales_channels"
+            referencedColumns: ["id", "tenant_id"]
+          },
+          {
+            foreignKeyName: "channel_listings_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_listings_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_listings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_listings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      channel_order_items: {
+        Row: {
+          id: string
+          inventory_item_id: string | null
+          line_discount: number
+          order_id: string
+          position: number
+          quantity: number
+          remote_line_id: string | null
+          sku: string | null
+          tax: number | null
+          tenant_id: string
+          title: string
+          unit_price: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          inventory_item_id?: string | null
+          line_discount: number
+          order_id: string
+          position: number
+          quantity: number
+          remote_line_id?: string | null
+          sku?: string | null
+          tax?: number | null
+          tenant_id: string
+          title: string
+          unit_price: number
+        }
+        Update: {
+          id?: string
+          inventory_item_id?: string | null
+          line_discount?: number
+          order_id?: string
+          position?: number
+          quantity?: number
+          remote_line_id?: string | null
+          sku?: string | null
+          tax?: number | null
+          tenant_id?: string
+          title?: string
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "channel_order_items_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_order_items_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "channel_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_order_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_order_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      channel_orders: {
+        Row: {
+          attention_detail: Json | null
+          attention_reason: string | null
+          channel_id: string
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          created_at: string
+          currency: string
+          customer_id: string | null
+          discount_total: number
+          event_id: string | null
+          id: string
+          items_total: number
+          remote_created_at: string | null
+          remote_order_id: string
+          remote_order_number: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          resolved_note: string | null
+          sale_id: string | null
+          shipping_total: number
+          status: string
+          tax_total: number
+          tenant_id: string
+          total: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attention_detail?: Json | null
+          attention_reason?: string | null
+          channel_id: string
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          currency: string
+          customer_id?: string | null
+          discount_total: number
+          event_id?: string | null
+          id?: string
+          items_total: number
+          remote_created_at?: string | null
+          remote_order_id: string
+          remote_order_number?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolved_note?: string | null
+          sale_id?: string | null
+          shipping_total: number
+          status?: string
+          tax_total: number
+          tenant_id: string
+          total: number
+          updated_at?: string
+        }
+        Update: {
+          attention_detail?: Json | null
+          attention_reason?: string | null
+          channel_id?: string
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          currency?: string
+          customer_id?: string | null
+          discount_total?: number
+          event_id?: string | null
+          id?: string
+          items_total?: number
+          remote_created_at?: string | null
+          remote_order_id?: string
+          remote_order_number?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolved_note?: string | null
+          sale_id?: string | null
+          shipping_total?: number
+          status?: string
+          tax_total?: number
+          tenant_id?: string
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "channel_orders_channel_id_tenant_id_fkey"
+            columns: ["channel_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "sales_channels"
+            referencedColumns: ["id", "tenant_id"]
+          },
+          {
+            foreignKeyName: "channel_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_orders_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "channel_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_orders_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_orders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_orders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      channel_outbox: {
+        Row: {
+          attempts: number
+          channel_id: string
+          claimed_at: string | null
+          claimed_until: string | null
+          created_at: string
+          done_at: string | null
+          failed_at: string | null
+          first_tried_at: string | null
+          id: string
+          kind: string
+          last_error: string | null
+          listing_id: string
+          next_try_at: string
+          requeued_at: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          channel_id: string
+          claimed_at?: string | null
+          claimed_until?: string | null
+          created_at?: string
+          done_at?: string | null
+          failed_at?: string | null
+          first_tried_at?: string | null
+          id?: string
+          kind: string
+          last_error?: string | null
+          listing_id: string
+          next_try_at?: string
+          requeued_at?: string | null
+          tenant_id: string
+        }
+        Update: {
+          attempts?: number
+          channel_id?: string
+          claimed_at?: string | null
+          claimed_until?: string | null
+          created_at?: string
+          done_at?: string | null
+          failed_at?: string | null
+          first_tried_at?: string | null
+          id?: string
+          kind?: string
+          last_error?: string | null
+          listing_id?: string
+          next_try_at?: string
+          requeued_at?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "channel_outbox_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "sales_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_outbox_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "channel_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_outbox_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_outbox_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clienteling_rules: {
         Row: {
           created_at: string
@@ -10700,6 +11162,79 @@ export type Database = {
           },
         ]
       }
+      sales_channels: {
+        Row: {
+          connected_at: string | null
+          connected_by: string | null
+          created_at: string
+          disconnected_at: string | null
+          disconnected_by: string | null
+          id: string
+          kind: string
+          last_error: string | null
+          last_error_at: string | null
+          last_ok_at: string | null
+          location_ref: string | null
+          publish_new_automatically: boolean
+          shop_domain: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          connected_at?: string | null
+          connected_by?: string | null
+          created_at?: string
+          disconnected_at?: string | null
+          disconnected_by?: string | null
+          id?: string
+          kind: string
+          last_error?: string | null
+          last_error_at?: string | null
+          last_ok_at?: string | null
+          location_ref?: string | null
+          publish_new_automatically?: boolean
+          shop_domain?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          connected_at?: string | null
+          connected_by?: string | null
+          created_at?: string
+          disconnected_at?: string | null
+          disconnected_by?: string | null
+          id?: string
+          kind?: string
+          last_error?: string | null
+          last_error_at?: string | null
+          last_ok_at?: string | null
+          location_ref?: string | null
+          publish_new_automatically?: boolean
+          shop_domain?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_channels_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_channels_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       session_ends: {
         Row: {
           by_user_id: string | null
@@ -14500,6 +15035,104 @@ export type Database = {
           p_reason: string
           p_target_id: string
           p_tenant_id: string
+        }
+        Returns: string
+      }
+      channel_listings_publish: {
+        Args: {
+          p_channel_id: string
+          p_item_ids: string[]
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: {
+          o_already: number
+          o_published: number
+          o_skipped: number
+        }[]
+      }
+      channel_listings_remove: {
+        Args: {
+          p_channel_id: string
+          p_item_ids: string[]
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: number
+      }
+      channel_order_ingest: {
+        Args: {
+          p_channel_id: string
+          p_order: Json
+          p_raw_body: string
+          p_remote_event_id: string
+          p_tenant_id: string
+          p_topic: string
+        }
+        Returns: {
+          o_duplicate: boolean
+          o_order_id: string
+          o_reason: string
+          o_sale_id: string
+          o_status: string
+        }[]
+      }
+      channel_order_resolve: {
+        Args: {
+          p_note: string
+          p_order_id: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      channel_order_retry: {
+        Args: { p_order_id: string; p_tenant_id: string }
+        Returns: {
+          o_reason: string
+          o_sale_id: string
+          o_status: string
+        }[]
+      }
+      channel_order_try_book: {
+        Args: { p_order_id: string }
+        Returns: {
+          o_reason: string
+          o_sale_id: string
+          o_status: string
+        }[]
+      }
+      channel_outbox_claim: {
+        Args: { p_limit: number; p_tenant_id?: string }
+        Returns: {
+          o_attempts: number
+          o_channel_id: string
+          o_channel_kind: string
+          o_channel_status: string
+          o_enabled: boolean
+          o_id: string
+          o_item_id: string
+          o_kind: string
+          o_listing_id: string
+          o_listing_status: string
+          o_pushed_hash: string
+          o_quantity: number
+          o_remote_inventory_item_id: string
+          o_remote_product_id: string
+          o_remote_variant_id: string
+          o_tenant_id: string
+        }[]
+      }
+      channel_outbox_done: {
+        Args: {
+          p_error: string
+          p_give_up: boolean
+          p_id: string
+          p_pushed_hash: string
+          p_pushed_quantity: number
+          p_remote: Json
+          p_result: string
+          p_retry_seconds: number
         }
         Returns: string
       }

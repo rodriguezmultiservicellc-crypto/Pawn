@@ -170,5 +170,36 @@ export async function getDailyRegister(args: {
     online_count: online.length,
   }
 
-  return { rows, totals: { ...totals, ...onlineTotals }, tenantIds: [...tenantIds] }
+  // Shopify / WooCommerce sales (patches/0275): the channel took the money in
+  // the shop's own account — never in a drawer, each on its own line.
+  const channelSales = await allRows<{ channel: string; total: number | string }>('daily_register_channels', (from, to) =>
+    supabase
+      .from('sales')
+      .select('id, channel, total')
+      .in('tenant_id', tenantIds as string[])
+      .in('channel', ['shopify', 'woocommerce'])
+      .is('deleted_at', null)
+      .neq('status', 'voided')
+      .gte('completed_at', fromIso)
+      .lt('completed_at', toExclusiveIso)
+      .order('id', { ascending: true })
+      .range(from, to),
+  )
+  const channelTotals = {
+    shopify_sales: 0,
+    shopify_count: 0,
+    woocommerce_sales: 0,
+    woocommerce_count: 0,
+  }
+  for (const s of channelSales) {
+    if (s.channel === 'shopify') {
+      channelTotals.shopify_sales += Number(s.total)
+      channelTotals.shopify_count += 1
+    } else if (s.channel === 'woocommerce') {
+      channelTotals.woocommerce_sales += Number(s.total)
+      channelTotals.woocommerce_count += 1
+    }
+  }
+
+  return { rows, totals: { ...totals, ...onlineTotals, ...channelTotals }, tenantIds: [...tenantIds] }
 }

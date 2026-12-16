@@ -309,6 +309,16 @@ export type AuditAction =
   // (Tocoloro) to build the site — site id, result code, url, retry, the
   // token's hint. NEVER the token.
   | 'storefront_site_built'
+  // Sales channels — Shopify / WooCommerce (patches/0275): pieces published
+  // to / removed from a channel (channel id, counts), an order booked as a
+  // sale or left Needs attention (the database's reason), and staff's
+  // "Try again" / "Mark handled" on one (with the note).
+  | 'channel_publish'
+  | 'channel_remove'
+  | 'channel_order_booked'
+  | 'channel_order_needs_attention'
+  | 'channel_order_retry'
+  | 'channel_order_resolve'
   // Websites add-on (patches/0257): every change of the add-on items on the
   // shop's Sol subscription (codes, quantities, cents, Stripe ids), a change
   // Stripe refused or Sol could not finish, and the billing suspension.

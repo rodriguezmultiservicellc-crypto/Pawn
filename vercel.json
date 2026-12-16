@@ -98,6 +98,10 @@
       "schedule": "* * * * *"
     },
     {
+      "path": "/api/cron/channel-outbox",
+      "schedule": "* * * * *"
+    },
+    {
       "path": "/api/cron/style-catalog",
       "schedule": "25 11 * * *"
     },
