@@ -37,6 +37,8 @@ export type SecretKind =
   // LeadsOnline web service password (patches/0123); the store id and user
   // name are plain columns on settings
   | 'leadsonline_api_password'
+  // Storefront API pings (patches/0254): one signing secret per website
+  | `storefront_webhook_secret:${string}`
   // tenant_ebay_credentials
   | 'ebay_access_token'
   | 'ebay_refresh_token'
