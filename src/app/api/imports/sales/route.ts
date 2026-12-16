@@ -20,7 +20,7 @@ import { loadTenantRules } from '@/lib/jurisdictions/load'
 /**
  * POST /api/imports/sales — Lightspeed Retail (X-Series) SALES export →
  * locked sales with their lines and payments (patches/0145), the OPEN
- * layaways as live Sol Pawn layaways (patches/0148), and the layaways that
+ * layaways as live Sol Jewelry Suite layaways (patches/0148), and the layaways that
  * moved before brought up to date with Lightspeed (patches/0149). A Route Handler
  * like the inventory import: the file is several MB. The page gzips it in
  * the browser (`encoding=gzip`) so a few years of sales stay well under the

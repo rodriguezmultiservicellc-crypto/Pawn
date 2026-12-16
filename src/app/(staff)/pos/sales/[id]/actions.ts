@@ -344,7 +344,7 @@ export async function voidSaleAction(
   if (!sale) redirect('/sessions')
   if (sale.status === 'voided') return { error: 'already_voided' }
   // An imported (Lightspeed) sale lives in Lightspeed: a void there reaches
-  // Sol Pawn with the next import (patches/0145) — unless it is a layaway
+  // Sol Jewelry Suite with the next import (patches/0145) — unless it is a layaway
   // that moved here (patches/0148).
   if (await isLightspeedOwned(ctx.supabase, sale)) return { error: 'importedSale' }
   // A void gives back everything still on the sale's cards and every store

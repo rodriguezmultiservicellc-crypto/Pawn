@@ -207,11 +207,11 @@ describe('tag content', () => {
     const on = buildRepairTag({
       item: repairSource,
       fields: { customer: true, description: true, due_date: true, shop_name: true },
-      shopName: 'Sol Pawn',
+      shopName: 'Sol Jewelry Suite',
     })
     expect(on).toMatchObject({ barcode: 'RT-000003', code: 'RT-000003', headline: 'Peter C Murphy', wrap: true })
     expect(on.lines[0]).toBe('(813) 841-3340')
-    expect(on.lines.at(-1)).toBe('Sol Pawn')
+    expect(on.lines.at(-1)).toBe('Sol Jewelry Suite')
   })
   it('a ticket without items prints its title', () => {
     const r = buildRepairTag({ item: { ...repairSource, items: [] }, fields: { description: true } })

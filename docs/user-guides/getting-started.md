@@ -1,4 +1,4 @@
-<!-- summary: Finding your way in Sol Pawn: the dashboard, the side menu, the header search box, switching store, language, your sign-in and PIN, Switch clerk, being signed out, the bell. -->
+<!-- summary: Finding your way in Sol Jewelry Suite: the dashboard, the side menu, the header search box, switching store, language, your sign-in and PIN, Switch clerk, being signed out, the bell. -->
 <!-- keywords: getting started, dashboard, home, side menu, menu, sidebar, search, find, switch store, store, language, Spanish, English, sign in, log in, log out, username, password, PIN, switch clerk, signed out, another device, bell, announcements, inicio, tablero, menú, buscar, cambiar de tienda, idioma, español, iniciar sesión, cerrar sesión, usuario, contraseña, cambiar empleado, anuncios, campana -->
 <!-- pages: /dashboard, /announcements -->
 # Getting started: finding your way
@@ -7,7 +7,7 @@
 Every staff screen has the same frame: the side menu on the left, a header across the top (the store you have open, search box, bell, language, your name, **Log out**), and the page in the middle. This guide explains each part so you can find anything quickly.
 
 ## How to get there
-After you sign in you land on the **Dashboard** (`/dashboard`). The program's name at the top of the side menu (for example Sol Pawn) always takes you back there. When the menu is folded to icons the name is hidden; use the **Dashboard** link instead.
+After you sign in you land on the **Dashboard** (`/dashboard`). The program's name at the top of the side menu (for example Sol Jewelry Suite) always takes you back there. When the menu is folded to icons the name is hidden; use the **Dashboard** link instead.
 
 ## The dashboard
 What you see depends on what the store uses (pawns, repairs, sales):
@@ -24,7 +24,7 @@ What you see depends on what the store uses (pawns, repairs, sales):
 ## The side menu
 - The menu is in groups: **Sales CRM**, **Inventory**, **POS**, **Pawns**, **Repair**, **FFL**, **System tools**. Press a group's row to fold it closed or open it again. The menu remembers which groups you closed.
 - Press the double arrow at the top of the menu to make it a thin row of icons (**Collapse sidebar**), and again to open it (**Expand sidebar**). On a phone the menu is always the icon row; the arrow opens the full menu over the page, and a tap outside closes it.
-- You only see what your store uses and what your role may open. A store without pawns has no **Pawns** group. The owner and Sol Pawn can also hide links, rename them or change their order and colors for a store or a role. If a coworker has a link you do not, ask the owner — it is your role, not a mistake.
+- You only see what your store uses and what your role may open. A store without pawns has no **Pawns** group. The owner and Sol Jewelry Suite can also hide links, rename them or change their order and colors for a store or a role. If a coworker has a link you do not, ask the owner — it is your role, not a mistake.
 - **Sessions** opens the store's registers (drawers): open a register, see what was taken today, and close it.
 - **Help & updates** is near the bottom. A gold dot on it means something new to read, or an answer to a problem you reported.
 - **All stores** shows at the top only for people who work at two or more stores.
@@ -75,13 +75,13 @@ If your sign-in ends, the screen returns to the sign-in page with the reason (an
 
 Anything not saved on that screen is lost, so save often.
 
-## The bell: announcements from Sol Pawn
-The bell in the header shows news from Sol Pawn (new features, maintenance). A red number means unread notices.
+## The bell: announcements from Sol Jewelry Suite
+The bell in the header shows news from Sol Jewelry Suite (new features, maintenance). A red number means unread notices.
 - Press the bell to read them. Press the check mark to mark one as read, or **See all** to open the **Announcements** page (`/announcements`).
 - An important notice may also show as a bar above the page. Press the X (**Dismiss**) to hide it.
 
 ## A new version is ready
-When Sol Pawn is updated, a bar says "A new version of Sol Pawn is ready." Finish what you are doing, then press **Reload now**.
+When Sol Jewelry Suite is updated, a bar says "A new version of Sol Jewelry Suite is ready." Finish what you are doing, then press **Reload now**.
 
 ## Rules to know
 - What you see in the menu and on each page depends on your role and on what the owner gave you. Ask the owner if you need something you cannot open.

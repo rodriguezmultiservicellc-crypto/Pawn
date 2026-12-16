@@ -1,5 +1,5 @@
 /**
- * Sales CRM (patches/0171) — Sol Pawn's own prospects. The lists below are
+ * Sales CRM (patches/0171) — Sol Jewelry Suite's own prospects. The lists below are
  * ALSO CHECKs in 0171: change both. Pure — model.test.ts.
  */
 

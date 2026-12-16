@@ -52,7 +52,7 @@ export default async function PortalLoginPage({
           <h1 className="text-center font-display text-3xl font-bold text-white">{shop.name}</h1>
         </div>
       ) : (
-        <h1 className="font-display text-3xl font-bold text-white">Sol Pawn</h1>
+        <h1 className="font-display text-3xl font-bold text-white">Sol Jewelry Suite</h1>
       )}
       <div className="w-full max-w-md rounded-2xl bg-card p-10 shadow-lg">
         <PortalLoginForm shopSlug={shop?.slug ?? null} pageError={pageErrorOf(sp.error)} />

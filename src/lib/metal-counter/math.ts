@@ -1,5 +1,5 @@
 /**
- * Metal-counter math (Sol Pawn brief, Phase 3). Pure — shared by the Buy
+ * Metal-counter math (Sol Jewelry Suite brief, Phase 3). Pure — shared by the Buy
  * Outright and Sell Metal forms (client) and their server actions.
  *
  * Two rates per (metal, purity), both fractions of spot:

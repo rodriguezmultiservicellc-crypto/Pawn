@@ -1,4 +1,4 @@
-<!-- summary: The firearms book (gun log): what Sol Pawn writes on its own, the Form 4473 and NICS check before a firearm is redeemed or sold, transfers in and out, and corrections. -->
+<!-- summary: The firearms book (gun log): what Sol Jewelry Suite writes on its own, the Form 4473 and NICS check before a firearm is redeemed or sold, transfers in and out, and corrections. -->
 <!-- keywords: gun log, firearms, FFL, A&D book, acquisition and disposition, 4473, NICS, background check, gun, pistol, rifle, shotgun, transfer in, transfer out, libro de armas, armas de fuego, arma, pistola, rifle, escopeta, verificación de antecedentes, transferencia -->
 <!-- pages: /ffl -->
 <!-- module: firearms -->
@@ -6,11 +6,11 @@
 # The gun log (firearms book)
 
 ## What it is
-The **Gun log** is the store's firearms acquisition and disposition record: one line per firearm, showing where it came from and where it went. Sol Pawn writes it from the counter as things happen; nobody types lines into it by hand. Lines are never deleted, and a correction keeps the old value and the reason.
+The **Gun log** is the store's firearms acquisition and disposition record: one line per firearm, showing where it came from and where it went. Sol Jewelry Suite writes it from the counter as things happen; nobody types lines into it by hand. Lines are never deleted, and a correction keeps the old value and the reason.
 
-It only exists in stores that have firearms turned on in Sol Pawn.
+It only exists in stores that have firearms turned on in Sol Jewelry Suite.
 
-IMPORTANT: Sol Pawn keeps the record, but the store is responsible for its own federal and state firearm duties. Confirm what your license requires with the ATF or the store's lawyer before relying on this book.
+IMPORTANT: Sol Jewelry Suite keeps the record, but the store is responsible for its own federal and state firearm duties. Confirm what your license requires with the ATF or the store's lawyer before relying on this book.
 
 ## How to get there
 Side menu: **FFL** → **Gun log** (`/ffl`). The same group has **Transfer in** and **Transfer out**.
@@ -94,4 +94,4 @@ The line then shows how many corrections it has. Anyone who can see the gun log 
 
 **Can I sell a gun to a walk-in customer?** No. Pick the customer who filled out the Form 4473 and record the check on the item first.
 
-**Does Sol Pawn tell me what the law requires?** No. It keeps the book. Confirm the store's duties with the ATF or the store's lawyer.
+**Does Sol Jewelry Suite tell me what the law requires?** No. It keeps the book. Confirm the store's duties with the ATF or the store's lawyer.

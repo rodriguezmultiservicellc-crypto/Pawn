@@ -38,7 +38,7 @@ export function DomainCard({ state, canEdit }: { state: DomainState; canEdit: bo
 
   // The steps for whoever runs the domain (a web person, an agency): written
   // in English AND Spanish, opened in the shop's own email / Messages /
-  // WhatsApp — Sol Pawn sends nothing and keeps no address.
+  // WhatsApp — Sol Jewelry Suite sends nothing and keeps no address.
   const steps = (() => {
     if (!state.domain || records.length === 0) return null
     const part = (dict: typeof en) => {

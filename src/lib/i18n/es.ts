@@ -7,9 +7,9 @@ import type { Dictionary } from './en'
 
 export const es: Dictionary = {
   common: {
-    appName: 'Sol Pawn',
+    appName: 'Sol Jewelry Suite',
     loading: 'Cargando…',
-    updateReady: 'Hay una nueva versión de Sol Pawn.',
+    updateReady: 'Hay una nueva versión de Sol Jewelry Suite.',
     updateReload: 'Recargar ahora',
     reasonOptional: '(opcional)',
     chainFlags: {
@@ -455,7 +455,7 @@ export const es: Dictionary = {
     title: 'Sin tienda asignada',
     body: 'Iniciaste sesión pero aún no tienes acceso a una tienda. Pídele al dueño que te invite o inicia sesión con otra cuenta.',
     signOut: 'Cerrar sesión',
-    help: '¿Necesita ayuda? Contacte a Sol Pawn:',
+    help: '¿Necesita ayuda? Contacte a Sol Jewelry Suite:',
   },
 
   onboard: {
@@ -481,8 +481,8 @@ export const es: Dictionary = {
     hubDetail: 'Exportar',
     whatTables: 'Cada registro — clientes, boletos de empeño y pagos, ventas, apartados, reparaciones, inventario, compras, el registro policial, mensajes, la auditoría — en un CSV por tabla.',
     whatFiles: 'Cada archivo: identificaciones escaneadas, fotos de artículos y reparaciones, el logo, documentos FFL.',
-    whatNot: 'Se dejan fuera: accesos, contraseñas, PIN y las claves de servicios externos (Twilio, Stripe, LeadsOnline), y la facturación propia de Sol Pawn.',
-    whatKept: 'No se borra nada: Sol Pawn guarda los registros que exige la ley. El enlace de descarga dura una hora; presione Descargar otra vez para uno nuevo.',
+    whatNot: 'Se dejan fuera: accesos, contraseñas, PIN y las claves de servicios externos (Twilio, Stripe, LeadsOnline), y la facturación propia de Sol Jewelry Suite.',
+    whatKept: 'No se borra nada: Sol Jewelry Suite guarda los registros que exige la ley. El enlace de descarga dura una hora; presione Descargar otra vez para uno nuevo.',
     request: 'Preparar una nueva exportación',
     making: 'Preparando…',
     started: 'Preparando su exportación. Esta página se actualiza cuando esté lista.',
@@ -667,7 +667,7 @@ export const es: Dictionary = {
         restore: 'Restaurar',
         restoring: 'Restaurando…',
         restored: '{name} restaurada. Está desactivada: actívela en su página.',
-        subtitle: 'Todas las tiendas de Sol Pawn',
+        subtitle: 'Todas las tiendas de Sol Jewelry Suite',
         storeTypes: 'Tipos de tienda',
         billing: 'Facturación',
         tabAll: 'Todas',
@@ -730,7 +730,7 @@ export const es: Dictionary = {
           zip: 'Código postal',
           agencyStoreId: 'ID de tienda de la agencia',
           notes: 'Notas internas',
-          notesHint: 'Solo las ven los administradores de Sol Pawn.',
+          notesHint: 'Solo las ven los administradores de Sol Jewelry Suite.',
           save: 'Guardar',
           saving: 'Guardando…',
           saved: 'Guardado.',
@@ -5290,13 +5290,13 @@ export const es: Dictionary = {
       'Este boleto se importó de su sistema anterior, y los mensajes automáticos de los boletos importados están detenidos hasta que se cambie de sistema (Configuración > Comunicaciones). Todavía puede enviar uno a mano.',
     importHoldTitle: 'Boletos de empeño importados: detener los mensajes automáticos',
     importHoldBody:
-      'Mientras los boletos se sigan pagando en su sistema anterior (xPawn), la copia de Sol Pawn de un boleto importado puede estar desactualizada, así que ningún recordatorio ni aviso de un boleto importado se envía solo. Los mensajes que usted envía a mano sí salen. Desactive esto el día que se cambie de sistema.',
+      'Mientras los boletos se sigan pagando en su sistema anterior (xPawn), la copia de Sol Jewelry Suite de un boleto importado puede estar desactualizada, así que ningún recordatorio ni aviso de un boleto importado se envía solo. Los mensajes que usted envía a mano sí salen. Desactive esto el día que se cambie de sistema.',
     importHoldCount: '{n} boletos de empeño importados',
     importHoldOn: 'Detenidos',
     importHoldOff: 'Enviándose',
     importHoldTurnOn: 'Detenerlos',
     importHoldTurnOff: 'Empezar a enviar',
-    importHoldConfirmOff: '¿Empezar a enviar recordatorios y avisos automáticos de los boletos importados? Hágalo solo cuando los boletos se paguen en Sol Pawn.',
+    importHoldConfirmOff: '¿Empezar a enviar recordatorios y avisos automáticos de los boletos importados? Hágalo solo cuando los boletos se paguen en Sol Jewelry Suite.',
     importHoldError: 'No se pudo guardar. No se cambió nada.',
     stop: 'Detener mensajes automáticos',
     stopConfirm: 'Detenerlos',
@@ -5387,9 +5387,9 @@ export const es: Dictionary = {
       layaway_tracking_link: 'Enlace del apartado',
       live_pay_link: 'Enlace de pago del live',
       clienteling_message: 'Mensaje del CRM de ventas',
-      support_ticket: 'Reporte de soporte (Sol Pawn)',
-      storefront_site_approval: 'Aprobación de sitio web (Sol Pawn)',
-      storefront_sandbox_verify: 'Enlace del token del sandbox (Sol Pawn)',
+      support_ticket: 'Reporte de soporte (Sol Jewelry Suite)',
+      storefront_site_approval: 'Aprobación de sitio web (Sol Jewelry Suite)',
+      storefront_sandbox_verify: 'Enlace del token del sandbox (Sol Jewelry Suite)',
       custom_quote_link: 'Enlace de cotización personalizada',
       online_order_confirmed: 'Pedido en línea confirmado',
       online_order_ready: 'Pedido en línea listo para recoger',
@@ -5429,15 +5429,15 @@ export const es: Dictionary = {
       repair_tracking_link:
         'Se envía desde una orden de reparación ("Enviar por SMS"): la página pública de avance del cliente. Usa {{tracking_link}}.',
       live_pay_link:
-        'Se envía desde Live sale ("Enviar texto") al número que pidió el comprador: el enlace de pago en inglés y español. Lo escribe Sol Pawn, no es una plantilla.',
+        'Se envía desde Live sale ("Enviar texto") al número que pidió el comprador: el enlace de pago en inglés y español. Lo escribe Sol Jewelry Suite, no es una plantilla.',
       clienteling_message:
         'Un mensaje de texto o correo que un vendedor le escribió a un cliente desde el CRM de ventas. Lo escribe el vendedor, no es una plantilla.',
       support_ticket:
-        'Correo sobre un reporte de problema de Ayuda y novedades: a Sol Pawn cuando se envía, al empleado cuando Sol Pawn responde. Lo escribe Sol Pawn, no es una plantilla.',
+        'Correo sobre un reporte de problema de Ayuda y novedades: a Sol Jewelry Suite cuando se envía, al empleado cuando Sol Jewelry Suite responde. Lo escribe Sol Jewelry Suite, no es una plantilla.',
       storefront_sandbox_verify:
-        'Correo a un desarrollador web con el enlace de un solo uso para un token del sandbox del Storefront API (solo la tienda de prueba). En inglés y español. Lo escribe Sol Pawn, no es una plantilla.',
+        'Correo a un desarrollador web con el enlace de un solo uso para un token del sandbox del Storefront API (solo la tienda de prueba). En inglés y español. Lo escribe Sol Jewelry Suite, no es una plantilla.',
       storefront_site_approval:
-        'Correo al dueño de la tienda cuando Sol aprueba, rechaza o retira la aprobación de un sitio web, con el motivo. En inglés y español. Lo escribe Sol Pawn, no es una plantilla.',
+        'Correo al dueño de la tienda cuando Sol aprueba, rechaza o retira la aprobación de un sitio web, con el motivo. En inglés y español. Lo escribe Sol Jewelry Suite, no es una plantilla.',
       layaway_tracking_link:
         'Se envía desde un apartado ("Enviar por texto"): la página del cliente con la mercancía, lo pagado, el saldo y la fecha del próximo pago. Usa {{layaway_number}}, {{tracking_link}}.',
       pawn_tracking_link:
@@ -5456,13 +5456,13 @@ export const es: Dictionary = {
       custom:
         'Mensaje manual — el personal escribe el cuerpo al momento de enviar.',
       saas_trial_ending:
-        'Enviado por la plataforma: Sol Pawn (RMS) avisa al dueño que el período de prueba de su suscripción termina pronto. No es configurable por inquilino.',
+        'Enviado por la plataforma: Sol Jewelry Suite (RMS) avisa al dueño que el período de prueba de su suscripción termina pronto. No es configurable por inquilino.',
       saas_payment_failed:
-        'Enviado por la plataforma: Sol Pawn (RMS) avisa al dueño que el pago de su suscripción falló.',
+        'Enviado por la plataforma: Sol Jewelry Suite (RMS) avisa al dueño que el pago de su suscripción falló.',
       saas_payment_recovered:
-        'Enviado por la plataforma: Sol Pawn (RMS) confirma que un pago previamente fallido se procesó correctamente.',
+        'Enviado por la plataforma: Sol Jewelry Suite (RMS) confirma que un pago previamente fallido se procesó correctamente.',
       saas_subscription_cancelled:
-        'Enviado por la plataforma: Sol Pawn (RMS) confirma que la suscripción del inquilino fue cancelada.',
+        'Enviado por la plataforma: Sol Jewelry Suite (RMS) confirma que la suscripción del inquilino fue cancelada.',
       portal_invite:
         'Se envía cuando el personal invita a un cliente al portal. No es configurable por inquilino — usa una plantilla bilingüe integrada.',
       email_campaign:
@@ -5737,10 +5737,10 @@ export const es: Dictionary = {
     stripe: {
       subtitle: 'Leído en vivo de su cuenta de Stripe. Cada pago con tarjeta, reembolso y comisión, y cada depósito a su banco.',
       accountOwn: 'Su propia cuenta de Stripe',
-      accountConnect: 'Su cuenta de Stripe (conectada por Sol Pawn)',
+      accountConnect: 'Su cuenta de Stripe (conectada por Sol Jewelry Suite)',
       unavailable: {
         not_connected: 'Esta tienda no tiene una cuenta de Stripe configurada. Configúrela en Configuración > Lector de tarjetas.',
-        platform: 'Esta tienda cobra tarjetas en la cuenta de Stripe de Sol Pawn, que también guarda dinero de otras tiendas, así que sus depósitos no se muestran aquí.',
+        platform: 'Esta tienda cobra tarjetas en la cuenta de Stripe de Sol Jewelry Suite, que también guarda dinero de otras tiendas, así que sus depósitos no se muestran aquí.',
       },
       error: 'Stripe no respondió: {message}',
       balance: {
@@ -5786,7 +5786,7 @@ export const es: Dictionary = {
         description: 'Descripción',
         card: 'Tarjeta',
         customer: 'Nombre en la tarjeta',
-        solPawn: 'En Sol Pawn',
+        solPawn: 'En Sol Jewelry Suite',
         gross: 'Monto',
         fee: 'Comisión',
         net: 'Neto',
@@ -5957,7 +5957,7 @@ export const es: Dictionary = {
         salesNet: 'Ventas netas',
         salesCount: 'Ventas',
         interest: 'Intereses cobrados',
-        pawnsCount: 'Empeños hechos en Sol Pawn',
+        pawnsCount: 'Empeños hechos en Sol Jewelry Suite',
         pawnsPrincipal: 'Monto prestado',
         redemptions: 'Redimidos',
         forfeitures: 'Decomisados',
@@ -7599,7 +7599,7 @@ export const es: Dictionary = {
     billing: {
       title: 'Suscripción y facturación',
       description:
-        'Tu plan de suscripción de Sol Pawn, facturas recientes y método de pago.',
+        'Tu plan de suscripción de Sol Jewelry Suite, facturas recientes y método de pago.',
       noSubscription: 'Sin suscripción',
       statuses: {
         trialing: 'Prueba',
@@ -7693,7 +7693,7 @@ export const es: Dictionary = {
     importAnother: 'Importar otro archivo',
     mappingTitle: 'Mapeo de columnas',
     mappingHelp:
-      'Emparejamos tus columnas con los campos de Sol Pawn. Corrige las incorrectas y actualiza la previsualización.',
+      'Emparejamos tus columnas con los campos de Sol Jewelry Suite. Corrige las incorrectas y actualiza la previsualización.',
     skip: '— omitir —',
     updatePreview: 'Actualizar previsualización',
     reportTitle: 'Previsualización',
@@ -7764,7 +7764,7 @@ export const es: Dictionary = {
     unknownFiles: 'No es una exportación de boletas, artículos o pagos de xPawn: {files}',
     kinds: { tickets: 'Tickets', items: 'Items', payments: 'PawnPayments' },
     pUploading: 'Enviando las boletas',
-    pPlanning: 'Comparando con Sol Pawn',
+    pPlanning: 'Comparando con Sol Jewelry Suite',
     pTesting: 'Prueba: cada boleta pasa por los controles de la base de datos (no se guarda nada)',
     pImporting: 'Importando',
     pChecking: 'Comparando los totales con los archivos',
@@ -7776,10 +7776,10 @@ export const es: Dictionary = {
     sItems: 'Artículos',
     sLent: 'Total prestado',
     sUpdated: 'Se ponen al día',
-    sSame: 'Ya están en Sol Pawn',
+    sSame: 'Ya están en Sol Jewelry Suite',
     sNextTicket: 'Próxima boleta nueva',
     noteTest: 'La prueba pasó: {n} lotes escritos y deshechos, cada tasa, cargo mínimo y fecha revisados.',
-    noteNumbers: 'Las boletas antiguas conservan el número impreso en la boleta del cliente. Las nuevas en Sol Pawn siguen la cuenta con PT-.',
+    noteNumbers: 'Las boletas antiguas conservan el número impreso en la boleta del cliente. Las nuevas en Sol Jewelry Suite siguen la cuenta con PT-.',
     notePolice: 'Nada va al reporte de la policía: xPawn reportó estas boletas cuando se escribieron.',
     noteRerun: 'Se puede repetir: una boleta que ya está aquí nunca se duplica.',
     wBuys: '{n} compras (tipo de boleta 0) no son boletas de empeño y se dejan fuera.',
@@ -7788,7 +7788,7 @@ export const es: Dictionary = {
     wRenumbered: '{n} números de boleta se usaron dos veces en xPawn: la boleta posterior lleva "-" y su clave anterior.',
     wGone: '{n} boletas de una importación anterior no están en estos archivos. Se dejan como están.',
     wOrphans: 'Filas sin boleta en el archivo Tickets: {p} pagos, {i} artículos. Se dejan fuera.',
-    missingTitle: '{n} boletas son de {c} clientes anteriores que no están en Sol Pawn',
+    missingTitle: '{n} boletas son de {c} clientes anteriores que no están en Sol Jewelry Suite',
     missingHelp: 'Importe los clientes de xPawn y vuelva a revisar los archivos. Una boleta nunca se une a otra persona.',
     missingOpen: '{n} de ellas siguen abiertas.',
     leaveOut: 'Importar sin estas boletas (por ejemplo el cliente de prueba del sistema anterior)',
@@ -7798,24 +7798,24 @@ export const es: Dictionary = {
     cOpen: 'Abiertas',
     cLastTicket: 'Última boleta',
     syncTitle: '{n} boletas importadas antes se pondrán al día',
-    syncHelp: '{e} pagos y movimientos nuevos de xPawn ({m}). No se hizo nada a estas boletas en Sol Pawn.',
+    syncHelp: '{e} pagos y movimientos nuevos de xPawn ({m}). No se hizo nada a estas boletas en Sol Jewelry Suite.',
     cTicket: 'Boleta',
     cNow: 'Ahora',
     cAfter: 'Después',
     cDue: 'Vence',
     flagTitle: '{n} boletas cambiaron en xPawn pero se dejan como están',
-    flagHelp: 'Sol Pawn no las reescribe. Revise cada una en xPawn y en Sol Pawn y corríjala a mano si hace falta.',
+    flagHelp: 'Sol Jewelry Suite no las reescribe. Revise cada una en xPawn y en Sol Jewelry Suite y corríjala a mano si hace falta.',
     cInXpawn: 'En xPawn',
-    cInSolPawn: 'En Sol Pawn',
+    cInSolPawn: 'En Sol Jewelry Suite',
     cWhy: 'Por qué',
     flags: {
-      sol_pawn_activity: 'Trabajada en Sol Pawn desde la última importación',
+      sol_pawn_activity: 'Trabajada en Sol Jewelry Suite desde la última importación',
       events_gone: 'Un pago de la última importación ya no está en xPawn',
       principal_changed: 'El monto prestado es distinto',
       police_hold: 'Retenida por la policía',
-      forfeit_too_early: 'Perdida antes de lo que Sol Pawn permite',
+      forfeit_too_early: 'Perdida antes de lo que Sol Jewelry Suite permite',
     },
-    nothingToDo: 'Nada que importar: cada boleta de estos archivos ya está en Sol Pawn.',
+    nothingToDo: 'Nada que importar: cada boleta de estos archivos ya está en Sol Jewelry Suite.',
     importBtn: 'Importar {n} boletas nuevas · poner al día {u}',
     importing: 'Importando…',
     doneTitle: 'Boletas de empeño importadas',
@@ -7825,7 +7825,7 @@ export const es: Dictionary = {
     doneCounter: 'La próxima boleta de empeño nueva es el número {n}.',
     kWhat: 'Revisado',
     kFiles: 'Archivos de xPawn',
-    kSolPawn: 'Sol Pawn',
+    kSolPawn: 'Sol Jewelry Suite',
     kLoans: 'Boletas',
     kOpen: 'Boletas abiertas',
     kItems: 'Artículos',
@@ -7847,7 +7847,7 @@ export const es: Dictionary = {
       missing_columns: 'A un archivo le faltan columnas que la importación necesita.',
       run_not_found: 'Esta importación fue reemplazada por una más nueva. Revise los archivos de nuevo.',
       run_closed: 'Esta importación ya terminó. Revise los archivos de nuevo para correrla otra vez.',
-      missing_customers: 'Algunas boletas no tienen cliente en Sol Pawn. Importe los clientes o deje fuera esas boletas.',
+      missing_customers: 'Algunas boletas no tienen cliente en Sol Jewelry Suite. Importe los clientes o deje fuera esas boletas.',
       batches_missing: 'No se importaron todos los lotes. Corra la importación de nuevo: sigue donde se detuvo.',
       batch_failed: 'La base de datos rechazó una parte de la importación. No se escribió nada de esa parte. Detalles:',
       failed: 'La importación se detuvo. Lo ya importado se queda; córrala de nuevo para terminar.',
@@ -7875,7 +7875,7 @@ export const es: Dictionary = {
     rNoWeight: 'Piezas sin peso',
     rNoPrice: 'Piezas sin precio',
     noteUnits: 'Se crea un artículo por cada pieza en existencia: un producto con 3 en stock se convierte en 3 artículos.',
-    noteSku: 'Cada pieza recibe un SKU de Sol Pawn. El SKU de Lightspeed se guarda como código anterior, así tus etiquetas con código de barras siguen funcionando.',
+    noteSku: 'Cada pieza recibe un SKU de Sol Jewelry Suite. El SKU de Lightspeed se guarda como código anterior, así tus etiquetas con código de barras siguen funcionando.',
     noteRerun: 'Si vuelves a importar el mismo archivo, solo se agregan las piezas que aún no están.',
     wInvalid: '{n} filas no se pudieron leer y se omitirán.',
     wInactive: '{n} productos inactivos se omitirán.',
@@ -7892,7 +7892,7 @@ export const es: Dictionary = {
     importing: 'Importando…',
     doneTitle: 'Importación completa',
     insertedMsg: 'Se crearon {n} artículos de inventario.',
-    tagsHint: 'Los artículos sin etiqueta de Sol Pawn impresa aparecen en "Necesita etiqueta" en el inventario.',
+    tagsHint: 'Los artículos sin etiqueta de Sol Jewelry Suite impresa aparecen en "Necesita etiqueta" en el inventario.',
     viewInventory: 'Ver inventario',
     importAnother: 'Importar otro archivo',
     errors: {
@@ -7914,7 +7914,7 @@ export const es: Dictionary = {
   salesImport: {
     back: 'Todas las importaciones',
     title: 'Importar ventas de Lightspeed',
-    subtitle: 'Trae el historial de ventas de Lightspeed a Sol Pawn: cada recibo con sus líneas y pagos, bloqueado tal como se cobró.',
+    subtitle: 'Trae el historial de ventas de Lightspeed a Sol Jewelry Suite: cada recibo con sus líneas y pagos, bloqueado tal como se cobró.',
     step1: '1. Elija la exportación de ventas de Lightspeed',
     howTo: 'El CSV de la exportación del historial de ventas de Lightspeed (columnas Date, Receipt Number, Line Type…). Lo mejor es todo el historial en un archivo; al importarlo de nuevo más adelante solo se agrega lo nuevo.',
     chooseFile: 'Elegir archivo CSV',
@@ -7941,8 +7941,8 @@ export const es: Dictionary = {
     wOther: '{n} recibos en otro estado',
     waitingNote: 'Entran cuando se terminen en Lightspeed: importe de nuevo más adelante.',
     wInvalid: '{n} filas no se pudieron leer y se saltaron.',
-    doubleTitle: '{n} recibos parecen una venta cobrada también en Sol Pawn',
-    doubleHelp: 'Mismo total, dentro de 15 minutos de una venta de Sol Pawn. Si la venta se cobró en ambos, importarla la contaría dos veces en los reportes.',
+    doubleTitle: '{n} recibos parecen una venta cobrada también en Sol Jewelry Suite',
+    doubleHelp: 'Mismo total, dentro de 15 minutos de una venta de Sol Jewelry Suite. Si la venta se cobró en ambos, importarla la contaría dos veces en los reportes.',
     doubleSkip: 'Dejar fuera estos recibos',
     cReceipt: 'Recibo',
     cDate: 'Fecha',
@@ -7950,7 +7950,7 @@ export const es: Dictionary = {
     cItems: 'Artículos',
     cTenders: 'Pagado con',
     cTotal: 'Total',
-    cMatch: 'Venta de Sol Pawn',
+    cMatch: 'Venta de Sol Jewelry Suite',
     statusVoided: 'anulada',
     kindLayaway: 'apartado',
     importBtn: 'Importar {n} ventas',
@@ -7963,15 +7963,15 @@ export const es: Dictionary = {
     viewSales: 'Ver historial de ventas',
     importAnother: 'Importar otro archivo',
     viewLayaways: 'Ver apartados',
-    doneMoved: 'Se pasaron {n} apartados abiertos a Sol Pawn.',
-    layTitle: '{n} apartados abiertos pasan a Sol Pawn',
-    layHelp: 'Cada uno se vuelve un apartado activo de Sol Pawn: sus artículos, lo que el cliente pagó en Lightspeed (el día que pagó, nunca en la gaveta) y el saldo que sigue pagando aquí. Las fechas siguen sus condiciones de apartado predeterminadas, contadas desde el día que se abrió en Lightspeed.',
+    doneMoved: 'Se pasaron {n} apartados abiertos a Sol Jewelry Suite.',
+    layTitle: '{n} apartados abiertos pasan a Sol Jewelry Suite',
+    layHelp: 'Cada uno se vuelve un apartado activo de Sol Jewelry Suite: sus artículos, lo que el cliente pagó en Lightspeed (el día que pagó, nunca en la gaveta) y el saldo que sigue pagando aquí. Las fechas siguen sus condiciones de apartado predeterminadas, contadas desde el día que se abrió en Lightspeed.',
     lBalance: 'Saldo pendiente',
-    lMatched: 'Clientes encontrados en Sol Pawn',
+    lMatched: 'Clientes encontrados en Sol Jewelry Suite',
     lNew: 'Clientes a crear',
     lPaidUp: 'Pagados por completo (completados)',
-    wAmbiguous: '{n} clientes tienen el mismo nombre que más de un cliente de Sol Pawn: se crea un cliente nuevo. Únalo en la página del cliente si es uno de ellos.',
-    layWarn: 'Después de esto, cobre los pagos de estos apartados solo en Sol Pawn y ciérrelos en Lightspeed para que nadie pague dos veces. Un cliente nuevo solo tiene el nombre: agregue el teléfono y la identificación.',
+    wAmbiguous: '{n} clientes tienen el mismo nombre que más de un cliente de Sol Jewelry Suite: se crea un cliente nuevo. Únalo en la página del cliente si es uno de ellos.',
+    layWarn: 'Después de esto, cobre los pagos de estos apartados solo en Sol Jewelry Suite y ciérrelos en Lightspeed para que nadie pague dos veces. Un cliente nuevo solo tiene el nombre: agregue el teléfono y la identificación.',
     cOpened: 'Abierto',
     cPaid: 'Pagado',
     cBalance: 'Saldo',
@@ -7981,7 +7981,7 @@ export const es: Dictionary = {
     matchNew: 'cliente nuevo',
     matchAmbiguous: 'mismo nombre que varios: cliente nuevo',
     importBothBtn: 'Importar {n} ventas y pasar {m} apartados',
-    moveBtn: 'Pasar {n} apartados a Sol Pawn',
+    moveBtn: 'Pasar {n} apartados a Sol Jewelry Suite',
     holdMoved: 'Detener los mensajes automáticos de estos apartados (pruebas)',
     doneHeld: 'Se detuvieron los mensajes automáticos de {n} apartados.',
     doneSynced: 'Apartados al día: {p} pagos agregados, {c} completados, {x} cancelados.',
@@ -8000,7 +8000,7 @@ export const es: Dictionary = {
     flags: {
       total_differs: 'El total es distinto en Lightspeed: revíselo',
       payment_gone: 'Un pago de aquí ya no está en Lightspeed: revíselo',
-      paid_in_sol_pawn: 'Tiene un pago cobrado en Sol Pawn: revise que no esté también en Lightspeed',
+      paid_in_sol_pawn: 'Tiene un pago cobrado en Sol Jewelry Suite: revise que no esté también en Lightspeed',
       closed_with_balance: 'Cerrado en Lightspeed con saldo pendiente aquí: revíselo',
     },
     syncBtn: 'Actualizar {n} apartados',
@@ -8013,7 +8013,7 @@ export const es: Dictionary = {
       too_large: 'El archivo es demasiado grande.',
       empty_file: 'El archivo está vacío.',
       not_lightspeed_sales: 'Esta no es una exportación de ventas de Lightspeed (faltan las columnas Date, Receipt Number, Line Type…).',
-      load_failed: 'No se pudieron leer las ventas que ya hay en Sol Pawn. Intente de nuevo.',
+      load_failed: 'No se pudieron leer las ventas que ya hay en Sol Jewelry Suite. Intente de nuevo.',
       insert_failed: 'La importación se detuvo después de {n} ventas. Ejecútela de nuevo: continúa donde se detuvo.',
       failed: 'Algo salió mal. Intente de nuevo.',
     },
@@ -8058,7 +8058,7 @@ export const es: Dictionary = {
     settings: {
       title: 'Jurisdicción y reglas legales',
       subtitle:
-        'El estado o provincia donde opera tu tienda define los límites legales que Sol Pawn aplica: tope de tasa, plazo del préstamo, gracia antes de la pérdida, retención de compras y conservación de registros.',
+        'El estado o provincia donde opera tu tienda define los límites legales que Sol Jewelry Suite aplica: tope de tasa, plazo del préstamo, gracia antes de la pérdida, retención de compras y conservación de registros.',
       cardDescription:
         'Elige tu jurisdicción y zona horaria. Los topes de tasa, períodos de gracia y retenciones se aplican a partir de ella.',
       cardStatus: '{name} · gracia {grace}d · retención {hold}d',
@@ -8067,7 +8067,7 @@ export const es: Dictionary = {
       jurisdiction: 'Jurisdicción',
       jurisdictionNone: 'Ninguna seleccionada',
       jurisdictionHelp:
-        '¿No ves tu estado? Contacta a soporte de Sol Pawn — agregamos jurisdicciones después de verificar la ley.',
+        '¿No ves tu estado? Contacta a soporte de Sol Jewelry Suite — agregamos jurisdicciones después de verificar la ley.',
       timezone: 'Zona horaria de la tienda',
       timezoneHelp: 'Los vencimientos, retenciones y pérdidas se cuentan según este calendario.',
       graceDays: 'Período de gracia tras el vencimiento (días)',
@@ -8111,7 +8111,7 @@ export const es: Dictionary = {
       navLabel: 'Jurisdicciones',
       title: 'Jurisdicciones',
       subtitle:
-        'Conjuntos de reglas legales por estado / provincia. Cada tienda elige uno; Sol Pawn aplica sus límites en la base de datos. Agrega una jurisdicción solo después de verificar la ley vigente.',
+        'Conjuntos de reglas legales por estado / provincia. Cada tienda elige uno; Sol Jewelry Suite aplica sus límites en la base de datos. Agrega una jurisdicción solo después de verificar la ley vigente.',
       add: 'Agregar jurisdicción',
       colCode: 'Código',
       colName: 'Nombre',
@@ -8517,9 +8517,9 @@ export const es: Dictionary = {
       not_connected: 'Esta tienda aún no tiene una cuenta de Stripe vinculada.',
       forbidden: 'Solo el dueño de la tienda puede conectar Stripe.',
       misconfigured:
-        'Stripe no está configurado en la plataforma (falta la clave secreta o la URL de la app). Contacta a soporte de Sol Pawn.',
+        'Stripe no está configurado en la plataforma (falta la clave secreta o la URL de la app). Contacta a soporte de Sol Jewelry Suite.',
       stripe_error:
-        'Stripe devolvió un error. Inténtalo de nuevo en un momento; si persiste, contacta a soporte de Sol Pawn.',
+        'Stripe devolvió un error. Inténtalo de nuevo en un momento; si persiste, contacta a soporte de Sol Jewelry Suite.',
       save_failed:
         'Stripe respondió pero no se pudo guardar el estado. Inténtalo de nuevo.',
       connect_not_enabled:
@@ -8576,7 +8576,7 @@ export const es: Dictionary = {
     envSandbox: 'Sandbox',
     envProduction: 'Producción',
     envSandboxHelp: 'Sandbox es el sistema de prueba de LeadsOnline: nada llega a la policía. Los resultados salen en Transaction Monitor en sandboxw4.leadsonline.com (puede tardar unos minutos).',
-    envProductionWarning: 'Producción es el informe policial real. Cámbialo solo cuando esta tienda escriba sus boletos en Sol Pawn y no en otro programa que también los reporte, o cada boleto se reportará dos veces.',
+    envProductionWarning: 'Producción es el informe policial real. Cámbialo solo cuando esta tienda escriba sus boletos en Sol Jewelry Suite y no en otro programa que también los reporte, o cada boleto se reportará dos veces.',
     saved: 'Guardado',
     test: 'Probar el acceso',
     testing: 'Preguntando a LeadsOnline…',
@@ -8649,7 +8649,7 @@ export const es: Dictionary = {
       states: {
         ready: 'Listo',
         not_found: 'No existe ese boleto',
-        not_imported: 'Escrito en Sol Pawn (ya se envió con el boleto)',
+        not_imported: 'Escrito en Sol Jewelry Suite (ya se envió con el boleto)',
         already_reported: 'Ya tiene registro policial',
         voided: 'Anulado — no se reporta',
       },
@@ -8658,7 +8658,7 @@ export const es: Dictionary = {
     // "No Transactions Day" (patches/0124).
     noTx: {
       title: 'Días sin transacciones',
-      help: 'LeadsOnline pide que la tienda reporte cada día sin empeños ni compras. Sol Pawn los envía cada noche, por cada día terminado desde que reportó su primer boleto. Envía aquí un día anterior.',
+      help: 'LeadsOnline pide que la tienda reporte cada día sin empeños ni compras. Sol Jewelry Suite los envía cada noche, por cada día terminado desde que reportó su primer boleto. Envía aquí un día anterior.',
       day: 'Día',
       send: 'Enviar como sin transacciones',
       sending: 'Enviando…',
@@ -8670,7 +8670,7 @@ export const es: Dictionary = {
       byHand: 'A mano',
       errors: {
         bad_day: 'Elige un día que ya haya terminado.',
-        day_has_tickets: 'Ese día tiene un empeño o una compra en Sol Pawn, así que no es un día sin transacciones.',
+        day_has_tickets: 'Ese día tiene un empeño o una compra en Sol Jewelry Suite, así que no es un día sin transacciones.',
       },
     },
     send: {
@@ -8765,7 +8765,7 @@ export const es: Dictionary = {
     crumbIntegrations: 'Integraciones',
     cardTagline: 'Envía las órdenes de placas a la PC del láser de la tienda',
     cardHelp:
-      'Pega el token de órdenes de orocut.com/account ("Sol Pawn connection") y las órdenes de placas tendrán el botón Enviar al láser.',
+      'Pega el token de órdenes de orocut.com/account ("Sol Jewelry Suite connection") y las órdenes de placas tendrán el botón Enviar al láser.',
     intro:
       'Las órdenes viajan por orocut.com: todo OroCut activado con tu clave de licencia las ve, el operador las hace y el estado vuelve aquí.',
     statusConnected: 'Conectado',
@@ -8775,12 +8775,12 @@ export const es: Dictionary = {
     stylesLabel: 'Estilos',
     token: 'Token de órdenes',
     tokenHelp:
-      'De orocut.com/account → "Sol Pawn connection". Allí se muestra una sola vez; aquí se guarda cifrado y nunca se envía al navegador.',
+      'De orocut.com/account → "Sol Jewelry Suite connection". Allí se muestra una sola vez; aquí se guarda cifrado y nunca se envía al navegador.',
     tokenSetHelp: 'Hay un token guardado. Pega uno nuevo para reemplazarlo.',
     tokenClear: 'Quitar el token guardado',
     webhookSecret: 'Secreto de firma del webhook',
     webhookSecretHelp:
-      'Aparece junto al token en orocut.com/account ("whsec_…"). Permite a Sol Pawn confiar en los cambios de estado que orocut.com envía; sin él, el estado solo llega por consulta.',
+      'Aparece junto al token en orocut.com/account ("whsec_…"). Permite a Sol Jewelry Suite confiar en los cambios de estado que orocut.com envía; sin él, el estado solo llega por consulta.',
     webhookSecretSetHelp: 'Hay un secreto de firma guardado. Pega uno nuevo para reemplazarlo.',
     webhookSecretClear: 'Quitar el secreto de firma guardado',
     styles: 'Nombres de estilo',
@@ -8788,7 +8788,7 @@ export const es: Dictionary = {
       'Uno por línea, tal como aparecen en OroCut ("Np-2 With Y"). Llenan la lista Estilo del formulario Enviar al láser; vacío = lo elige el operador.',
     webhook: 'Webhook de estado',
     webhookHelp:
-      'Sol Pawn envía esta dirección con cada orden; orocut.com publica ahí los cambios de estado. No hay nada que configurar en orocut.com. Las órdenes abiertas también se consultan cada pocos minutos.',
+      'Sol Jewelry Suite envía esta dirección con cada orden; orocut.com publica ahí los cambios de estado. No hay nada que configurar en orocut.com. Las órdenes abiertas también se consultan cada pocos minutos.',
     webhookLocal: 'No hay URL https de la app: el estado solo llega por consulta.',
     save: 'Guardar',
     saving: 'Guardando…',
@@ -9470,7 +9470,7 @@ export const es: Dictionary = {
   crm: {
     navLabel: 'CRM',
     title: 'CRM de ventas',
-    subtitle: 'Cada tienda a la que le vendemos Sol Pawn: etapa, seguimientos y cada llamada, volante y visita.',
+    subtitle: 'Cada tienda a la que le vendemos Sol Jewelry Suite: etapa, seguimientos y cada llamada, volante y visita.',
     newLead: 'Nuevo prospecto',
     search: 'Buscar empresa, contacto, teléfono, ciudad',
     views: { open: 'Abiertos', due: 'Seguimientos pendientes', won: 'Ganados', lost: 'Perdidos', all: 'Todos' },
@@ -9661,7 +9661,7 @@ export const es: Dictionary = {
     sendPhone: 'Teléfono de @{handle}',
     sendText: 'Texto desde este equipo',
     sendWhatsapp: 'WhatsApp',
-    sendHelp: 'Enviar texto: Sol Pawn envía el enlace de pago (inglés y español) desde el número de la tienda, después de marcar la casilla. Texto desde este equipo / WhatsApp abren la aplicación de este teléfono con el mensaje escrito; presione Enviar allí.',
+    sendHelp: 'Enviar texto: Sol Jewelry Suite envía el enlace de pago (inglés y español) desde el número de la tienda, después de marcar la casilla. Texto desde este equipo / WhatsApp abren la aplicación de este teléfono con el mensaje escrito; presione Enviar allí.',
     textSend: 'Enviar texto',
     textSending: 'Enviando…',
     textSent: 'Texto enviado.',
@@ -9844,15 +9844,15 @@ export const es: Dictionary = {
     ownKeyPlaceholder: 'sk_live_… o sk_test_…',
     ownKeyStored: 'Hay una clave guardada. Déjelo vacío para mantenerla.',
     onlineTitle: 'Pagos en línea en esta cuenta',
-    onlineReady: 'Listo. Los enlaces de pago de empeños y apartados, la tienda en línea y la venta en vivo cobran en esta cuenta de Stripe, y Sol Pawn registra cada pago.',
-    onlineOff: 'Todavía no está listo: los clientes no pueden pagar en línea. Sol Pawn necesita su webhook en esta cuenta de Stripe para registrar los pagos.',
+    onlineReady: 'Listo. Los enlaces de pago de empeños y apartados, la tienda en línea y la venta en vivo cobran en esta cuenta de Stripe, y Sol Jewelry Suite registra cada pago.',
+    onlineOff: 'Todavía no está listo: los clientes no pueden pagar en línea. Sol Jewelry Suite necesita su webhook en esta cuenta de Stripe para registrar los pagos.',
     onlineSetup: 'Activar pagos en línea',
     onlineSetupAgain: 'Configurar de nuevo',
     onlineSetupDone: 'Los pagos en línea están activados en esta cuenta.',
     onlineSavedButFailed: 'Guardado. El lector de tarjetas puede usar esta cuenta, pero no se pudieron activar los pagos en línea: {reason}',
     onlineErrors: {
       no_key: 'no hay una clave secreta guardada.',
-      app_url_not_public: 'esta dirección de Sol Pawn no es pública (https), así que Stripe no puede llegar a ella.',
+      app_url_not_public: 'esta dirección de Sol Jewelry Suite no es pública (https), así que Stripe no puede llegar a ella.',
       stripe_refused: 'Stripe no quiso crear el webhook ({detail}). Una clave restringida necesita el permiso “Webhook Endpoints: write”.',
       save_failed: 'no se pudo guardar el secreto del webhook. Inténtelo de nuevo.',
     },
@@ -9918,7 +9918,7 @@ export const es: Dictionary = {
       tipsSetupFailed: 'Stripe no aceptó la configuración de propinas, así que no se activaron. {detail}',
       screenInvalid: 'Escoja una imagen JPG o PNG (debe quedar en menos de 2 MB una vez preparada).',
       screenNeedReader: 'Primero vincule un lector de tarjetas.',
-      screenPlatform: 'El lector de esta tienda usa la cuenta de Stripe de Sol Pawn. Conecte la cuenta de Stripe propia de la tienda para cambiar su pantalla.',
+      screenPlatform: 'El lector de esta tienda usa la cuenta de Stripe de Sol Jewelry Suite. Conecte la cuenta de Stripe propia de la tienda para cambiar su pantalla.',
       screenFailed: 'Stripe no aceptó la imagen; el lector no cambió. {detail}',
       generic: 'No se pudo guardar. Intente de nuevo.',
     },
@@ -10484,7 +10484,7 @@ export const es: Dictionary = {
       done: 'Marcar revisada',
     },
     stores: {
-      intro: 'Active el asistente para una tienda. Cada respuesta le cuesta dinero a Sol Pawn, así que está apagado hasta que usted lo active.',
+      intro: 'Active el asistente para una tienda. Cada respuesta le cuesta dinero a Sol Jewelry Suite, así que está apagado hasta que usted lo active.',
       store: 'Tienda',
       on: 'Activo',
       disabled: 'deshabilitada',
@@ -10528,7 +10528,7 @@ export const es: Dictionary = {
   },
   adminDash: {
     title: 'Resumen de la plataforma',
-    subtitle: 'Sol Pawn de un vistazo: tiendas, dinero, prospectos y actividad.',
+    subtitle: 'Sol Jewelry Suite de un vistazo: tiendas, dinero, prospectos y actividad.',
     shopsActive: 'Tiendas activas',
     shopsInactive: '{n} inactivas',
     newShops30: 'Nuevas en 30 días',
@@ -10589,7 +10589,7 @@ export const es: Dictionary = {
   landingPagesAdmin: {
     title: 'Páginas de destino',
     subtitle:
-      'Cada enlace público que entrega Sol Pawn — a prospectos, tiendas y sus clientes. Filas de toda la plataforma, o de una tienda.',
+      'Cada enlace público que entrega Sol Jewelry Suite — a prospectos, tiendas y sus clientes. Filas de toda la plataforma, o de una tienda.',
     count: '{n} filas · {active} activas',
     add: 'Nueva página de destino',
     edit: 'Editar página de destino',
@@ -10649,7 +10649,7 @@ export const es: Dictionary = {
   announcementsAdmin: {
     title: 'Anuncios',
     subtitle:
-      'Mensajes de Sol Pawn al personal de las tiendas: un aviso arriba de cada página y la campana, o solo la campana.',
+      'Mensajes de Sol Jewelry Suite al personal de las tiendas: un aviso arriba de cada página y la campana, o solo la campana.',
     add: 'Nuevo anuncio',
     edit: 'Editar anuncio',
     empty: 'Todavía no hay anuncios.',
@@ -10700,7 +10700,7 @@ export const es: Dictionary = {
   },
   help: {
     title: 'Ayuda y novedades',
-    subtitle: 'Lo que cambió en Sol Pawn, y una línea directa con nosotros cuando algo falla.',
+    subtitle: 'Lo que cambió en Sol Jewelry Suite, y una línea directa con nosotros cuando algo falla.',
     tabNew: 'Novedades',
     tabReport: 'Reportar un problema',
     tabVideos: 'Videos de ayuda',
@@ -10709,7 +10709,7 @@ export const es: Dictionary = {
     newBadge: 'Nuevo',
     noEntries: 'Todavía no hay novedades.',
     answerBanner: {
-      title: 'Sol Pawn respondió su reporte {ref}',
+      title: 'Sol Jewelry Suite respondió su reporte {ref}',
       open: 'Leer la respuesta',
       more: '+{n} respondidos más.',
       seeAll: 'Ver mis reportes',
@@ -10728,7 +10728,7 @@ export const es: Dictionary = {
     },
     report: {
       title: 'Reportar un problema',
-      intro: 'Cuéntenos qué pasó. Llega directo a Sol Pawn; la respuesta aparece aquí y, si tiene correo, en su bandeja.',
+      intro: 'Cuéntenos qué pasó. Llega directo a Sol Jewelry Suite; la respuesta aparece aquí y, si tiene correo, en su bandeja.',
       category: '¿Qué es?',
       categories: {
         bug: 'Algo no funciona',
@@ -10752,7 +10752,7 @@ export const es: Dictionary = {
       addScreenshot: 'Agregar una imagen',
       removeScreenshot: 'Quitar imagen',
       preparing: 'Preparando…',
-      submit: 'Enviar a Sol Pawn',
+      submit: 'Enviar a Sol Jewelry Suite',
       submitting: 'Enviando…',
       sent: 'Enviado. Le responderemos aquí.',
       myTickets: 'Mis reportes',
@@ -10770,7 +10770,7 @@ export const es: Dictionary = {
     thread: {
       back: 'Todos mis reportes',
       you: 'Usted',
-      solPawn: 'Sol Pawn',
+      solPawn: 'Sol Jewelry Suite',
       reporter: 'Quien reporta',
       reply: 'Responder',
       replyPlaceholder: 'Escriba su respuesta…',
@@ -10824,7 +10824,7 @@ export const es: Dictionary = {
   },
   adminLoginHistory: {
     title: 'Historial de inicios de sesión',
-    subtitle: 'Cada inicio de sesión en Sol Pawn, el más reciente primero: quién, en qué tiendas trabaja, el equipo y si esa sesión sigue abierta. Lo registra la base de datos para cada forma de entrar (contraseña, usuario, enlace, Cambiar empleado), desde el 10 de dic. de 2026 — las sesiones abiertas ese día se copiaron.',
+    subtitle: 'Cada inicio de sesión en Sol Jewelry Suite, el más reciente primero: quién, en qué tiendas trabaja, el equipo y si esa sesión sigue abierta. Lo registra la base de datos para cada forma de entrar (contraseña, usuario, enlace, Cambiar empleado), desde el 10 de dic. de 2026 — las sesiones abiertas ese día se copiaron.',
     search: 'Persona',
     searchPlaceholder: 'Nombre, correo o usuario',
     store: 'Tienda',
@@ -10850,7 +10850,7 @@ export const es: Dictionary = {
   },
   tutorials: {
     title: 'Videos de ayuda',
-    subtitle: 'Videos cortos que muestran cómo hacer las cosas en Sol Pawn. Elija un tema y pulse un video para verlo.',
+    subtitle: 'Videos cortos que muestran cómo hacer las cosas en Sol Jewelry Suite. Elija un tema y pulse un video para verlo.',
     back: 'Ayuda y novedades',
     all: 'Todos',
     none: 'Todavía no hay videos.',
@@ -11055,7 +11055,7 @@ export const es: Dictionary = {
   },
   adminHealth: {
     title: 'Salud del sistema',
-    subtitle: 'Si Sol Pawn está funcionando: la base de datos, el correo, las tareas programadas, los reembolsos a tarjeta, LeadsOnline. Se revisa al abrir esta página y una vez al día (9:30 UTC) — esa revisión queda abajo y se envía por correo al contacto de Sol Pawn cuando algo es crítico.',
+    subtitle: 'Si Sol Jewelry Suite está funcionando: la base de datos, el correo, las tareas programadas, los reembolsos a tarjeta, LeadsOnline. Se revisa al abrir esta página y una vez al día (9:30 UTC) — esa revisión queda abajo y se envía por correo al contacto de Sol Jewelry Suite cuando algo es crítico.',
     version: 'Versión {v}',
     deployed: 'publicada {when}',
     runNow: 'Revisar ahora',
@@ -11128,7 +11128,7 @@ export const es: Dictionary = {
     alertSent: 'Enviado',
   },
   announcementsStaff: {
-    bell: 'Anuncios de Sol Pawn',
+    bell: 'Anuncios de Sol Jewelry Suite',
     seeAll: 'Ver todos',
     none: 'No hay anuncios.',
     markRead: 'Marcar como leído',
@@ -11136,13 +11136,13 @@ export const es: Dictionary = {
     learnMore: 'Más información',
     more: '+{n} más — ver todos',
     pageTitle: 'Anuncios',
-    pageSubtitle: 'Noticias y avisos de Sol Pawn.',
+    pageSubtitle: 'Noticias y avisos de Sol Jewelry Suite.',
     read: 'Leído',
   },
   platformContact: {
     title: 'Contacto',
     subtitle:
-      'Los datos de contacto de Sol Pawn. Aparecen en el pie de la página de mercadeo, en las páginas de Términos y Privacidad y en la página “sin tienda”. Cámbielos aquí y todas las páginas se actualizan.',
+      'Los datos de contacto de Sol Jewelry Suite. Aparecen en el pie de la página de mercadeo, en las páginas de Términos y Privacidad y en la página “sin tienda”. Cámbielos aquí y todas las páginas se actualizan.',
     company: 'Nombre de la compañía',
     email: 'Correo de contacto',
     emailHint: 'Donde le escriben los prospectos y las tiendas.',
@@ -11155,7 +11155,7 @@ export const es: Dictionary = {
     socialHint: 'Enlaces completos https://. En blanco = no se muestra.',
     save: 'Guardar',
     saving: 'Guardando…',
-    saved: 'Guardado. Todas las páginas que muestran el contacto de Sol Pawn usan ahora estos datos.',
+    saved: 'Guardado. Todas las páginas que muestran el contacto de Sol Jewelry Suite usan ahora estos datos.',
     errors: {
       invalid: 'Revise los campos: un correo válido y enlaces que empiecen con https://.',
       save_failed: 'No se pudo guardar. Intente de nuevo.',
@@ -11253,7 +11253,7 @@ export const es: Dictionary = {
     principalOut: 'Capital prestado en empeños',
     openLoans: '{n} empeños abiertos',
     interestMonth: 'Intereses del mes',
-    pawnsMonth: 'Empeños hechos en Sol Pawn este mes',
+    pawnsMonth: 'Empeños hechos en Sol Jewelry Suite este mes',
     pawnsMonthLine: '{n} · {amount}',
     openRepairs: 'Reparaciones abiertas',
     layaways: 'Apartados activos',
@@ -11273,7 +11273,7 @@ export const es: Dictionary = {
     contactTitle: 'Contacto',
     contactLine: 'Preguntas sobre esta página:',
     writeTo: 'O escriba a {company}, {address}.',
-    back: '← Volver a Sol Pawn',
+    back: '← Volver a Sol Jewelry Suite',
     terms: 'Términos de servicio',
     privacy: 'Política de privacidad',
     language: 'English',
@@ -11451,7 +11451,7 @@ export const es: Dictionary = {
     signOutEverywhereDone: "Sesión cerrada en todos los dispositivos.",
     signOutOtherShops: "Esta persona también trabaja en otra tienda: solo ella puede cerrar su sesión en todos.",
     oneDeviceTitle: "Un dispositivo por persona",
-    oneDeviceHelp: "Cada persona tiene la sesión abierta en un solo dispositivo: al entrar en otro, se cierra en el primero (y le dice por qué). Empieza con la próxima vez que cada persona entre. El administrador de Sol Pawn nunca tiene límite.",
+    oneDeviceHelp: "Cada persona tiene la sesión abierta en un solo dispositivo: al entrar en otro, se cierra en el primero (y le dice por qué). Empieza con la próxima vez que cada persona entre. El administrador de Sol Jewelry Suite nunca tiene límite.",
     severalDevices: "Puede tener la sesión abierta en varios dispositivos",
     severalDevicesHelp: "La excepción a \"Un dispositivo por persona\" para esta persona.",
     oneDeviceOff: "Un dispositivo por persona está apagado en esta tienda: actívelo en la página Equipo.",
@@ -12665,7 +12665,7 @@ export const es: Dictionary = {
       'inventory.consignors_manage': 'Manejar consignadores y pagarles',
       'repair.tickets': 'Hacer y trabajar boletos de reparación',
       'repair.quick_intake': 'Solo entrada rápida desde un teléfono (número de sobre + fotos)',
-      'help.report_problem': 'Reportar un problema a Sol Pawn (Ayuda y novedades)',
+      'help.report_problem': 'Reportar un problema a Sol Jewelry Suite (Ayuda y novedades)',
       'help.assistant': 'Preguntar al asistente (chat de ayuda)',
       'clienteling.use': 'Usar el CRM de ventas (vendedor del cliente, fechas, preferencias)',
       'clienteling.manage': 'Administrar el CRM de ventas (cambiar los clientes de otra persona)',

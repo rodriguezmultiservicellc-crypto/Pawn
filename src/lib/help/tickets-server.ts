@@ -87,7 +87,7 @@ export async function listMyTickets(userId: string): Promise<TicketRow[]> {
 }
 
 /**
- * This person's reports Sol Pawn answered that they have not opened yet,
+ * This person's reports Sol Jewelry Suite answered that they have not opened yet,
  * newest first: the banner on every staff page and the menu dot. Opening the
  * report (loadMyTicket) clears it. A failed read shows nothing (never blocks
  * a page).
@@ -388,7 +388,7 @@ function looksLikeImage(b: Uint8Array, mime: string): boolean {
   return false
 }
 
-/** Sol Pawn's contact email hears about a new ticket or reply. Never throws. */
+/** Sol Jewelry Suite's contact email hears about a new ticket or reply. Never throws. */
 async function notifyOperator(args: {
   tenantId: string
   ticketId: string
@@ -412,7 +412,7 @@ async function notifyOperator(args: {
       tenantId: args.tenantId,
       to: contact.email,
       kind: 'support_ticket',
-      subject: `[Sol Pawn support ${ticketRef(args.ref)}] ${args.subject}`.slice(0, 200),
+      subject: `[Sol Jewelry Suite support ${ticketRef(args.ref)}] ${args.subject}`.slice(0, 200),
       html: `<p><strong>${escapeHtml(args.heading)}</strong> — ${escapeHtml(who)}</p><p><strong>${escapeHtml(args.subject)}</strong></p><p style="white-space:pre-wrap">${escapeHtml(preview)}</p><p><a href="${url}">${url}</a></p>`,
       text: `${args.heading} — ${who}\n\n${args.subject}\n\n${preview}\n\n${url}`,
     })
@@ -434,14 +434,14 @@ async function notifyReporter(args: { ticket: TicketRow; body: string }): Promis
       tenantId: args.ticket.tenant_id,
       to: email,
       kind: 'support_ticket',
-      subject: `Sol Pawn answered your problem ${ref} / Sol Pawn respondió su problema ${ref}`,
+      subject: `Sol Jewelry Suite answered your problem ${ref} / Sol Jewelry Suite respondió su problema ${ref}`,
       html:
-        `<p>Sol Pawn answered your problem report <strong>${ref} — ${subject}</strong>:</p>` +
+        `<p>Sol Jewelry Suite answered your problem report <strong>${ref} — ${subject}</strong>:</p>` +
         `<p style="white-space:pre-wrap">${preview}</p>` +
         `<p><a href="${url}">Open it in Help &amp; updates</a></p><hr>` +
-        `<p>Sol Pawn respondió su reporte <strong>${ref} — ${subject}</strong>. ` +
+        `<p>Sol Jewelry Suite respondió su reporte <strong>${ref} — ${subject}</strong>. ` +
         `<a href="${url}">Ábralo en Ayuda y novedades</a>.</p>`,
-      text: `Sol Pawn answered your problem report ${ref} — ${args.ticket.subject}:\n\n${args.body.slice(0, 600)}\n\n${url}\n\n---\nSol Pawn respondió su reporte ${ref}. Ábralo en Ayuda y novedades: ${url}`,
+      text: `Sol Jewelry Suite answered your problem report ${ref} — ${args.ticket.subject}:\n\n${args.body.slice(0, 600)}\n\n${url}\n\n---\nSol Jewelry Suite respondió su reporte ${ref}. Ábralo en Ayuda y novedades: ${url}`,
     })
   } catch (err) {
     console.error('[support] notify reporter', err)

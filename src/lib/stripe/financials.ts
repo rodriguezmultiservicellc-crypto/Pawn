@@ -115,7 +115,7 @@ export type TxnRow = {
   currency: string
   card: { brand: string; last4: string } | null
   customerName: string | null
-  /** The PaymentIntent behind it, to find it in Sol Pawn. */
+  /** The PaymentIntent behind it, to find it in Sol Jewelry Suite. */
   paymentIntentId: string | null
 }
 
@@ -241,7 +241,7 @@ export function centsToDollars(c: number): number {
   return Math.round(c) / 100
 }
 
-/** Where a Stripe payment is in Sol Pawn. */
+/** Where a Stripe payment is in Sol Jewelry Suite. */
 export type SolPawnLink = {
   kind: 'sale' | 'layaway' | 'loan' | 'order'
   href: string

@@ -1,5 +1,5 @@
 /**
- * Lightspeed Retail (X-Series) SALES export → Sol Pawn sales (patches/0145).
+ * Lightspeed Retail (X-Series) SALES export → Sol Jewelry Suite sales (patches/0145).
  * Pure logic, no I/O: the route parses the CSV, loads what was imported
  * before and the shop's own sales, calls mapLightspeedSales(), and hands the
  * batches to sales_import_lightspeed().
@@ -26,7 +26,7 @@
  *   LAYBY_CLOSED      → completed layaway, completed on its last payment
  *   ONACCOUNT_CLOSED  → completed, on its last payment
  *   VOIDED            → voided, never completed (not in the tax report)
- *   LAYBY             → a LIVE Sol Pawn layaway (patches/0148): customer
+ *   LAYBY             → a LIVE Sol Jewelry Suite layaway (patches/0148): customer
  *                       matched or created, payments so far, the shop's
  *                       default terms from the day it was opened
  * What waits (still moving in Lightspeed; a later import brings it in once
@@ -53,7 +53,7 @@ const REQUIRED_HEADERS = [
   'Register', 'User', 'Status',
 ] as const
 
-/** How close a Lightspeed receipt and a Sol Pawn sale must be to look like one sale rung twice. */
+/** How close a Lightspeed receipt and a Sol Jewelry Suite sale must be to look like one sale rung twice. */
 export const DOUBLE_RING_MINUTES = 15
 
 export type SalesHeaderCheck = { ok: true } | { ok: false; missing: string[] }
@@ -98,13 +98,13 @@ function initials(register: string): string {
   return text(register).split(' ').filter(Boolean).map((w) => w[0]!.toUpperCase()).join('').slice(0, 4) || 'R'
 }
 
-/** Lightspeed's tender name → Sol Pawn's payment method (the name is kept in the payment's notes). */
+/** Lightspeed's tender name → Sol Jewelry Suite's payment method (the name is kept in the payment's notes). */
 export function paymentMethodOf(tender: string): 'cash' | 'card' | 'transfer' | 'other' {
   const t = tender.toLowerCase()
   if (t === 'cash') return 'cash'
   if (/lightspeed payments|card|credit card|debit|visa|master|amex|discover/.test(t) && !/store credit/.test(t)) return 'card'
   if (/transfer|zelle|ach|wire/.test(t)) return 'transfer'
-  // Store credit (Lightspeed's, not Sol Pawn's ledger), SNAP / Acima
+  // Store credit (Lightspeed's, not Sol Jewelry Suite's ledger), SNAP / Acima
   // financing, gift cards, anything new.
   return 'other'
 }
@@ -314,7 +314,7 @@ export function waitingKindOf(status: string): WaitingKind {
 
 // ── open layaways (patches/0148) ─────────────────────────────────────────
 
-/** An open Lightspeed layaway (LAYBY) moves to Sol Pawn as a live layaway. */
+/** An open Lightspeed layaway (LAYBY) moves to Sol Jewelry Suite as a live layaway. */
 const OPEN_LAYAWAY = 'LAYBY'
 
 export type CustomerLite = { id: string; first_name: string; last_name: string; legacy_ref: string | null }
@@ -330,9 +330,9 @@ export type LayawayTermsLite = {
 /**
  * How the layaway's customer was found:
  *   linked     a customer an earlier import created for this Lightspeed customer
- *   matched    the one Sol Pawn customer with that exact name
+ *   matched    the one Sol Jewelry Suite customer with that exact name
  *   new        none: a customer is created from the Lightspeed name
- *   ambiguous  several Sol Pawn customers have that name: a new one is
+ *   ambiguous  several Sol Jewelry Suite customers have that name: a new one is
  *              created (merge it on the customer page if it is one of them)
  */
 export type CustomerMatch = 'linked' | 'matched' | 'new' | 'ambiguous'
@@ -406,9 +406,9 @@ export type SalesImportReport = {
   alreadyImported: number
   /** Imported before as completed, now voided in Lightspeed: voided here too. */
   toVoid: number
-  /** Look like a sale also rung in Sol Pawn (left out when asked). */
+  /** Look like a sale also rung in Sol Jewelry Suite (left out when asked). */
   doubleRung: number
-  /** Open Lightspeed layaways that move to Sol Pawn as live layaways. */
+  /** Open Lightspeed layaways that move to Sol Jewelry Suite as live layaways. */
   layawaysToMove: number
   /** Of those, already paid in full: completed on import. */
   layawaysPaidUp: number
@@ -447,14 +447,14 @@ export type DoubleRing = {
   sale_number: string
   date: string
   total: number
-  /** The Sol Pawn sale it matches. */
+  /** The Sol Jewelry Suite sale it matches. */
   match_sale_number: string
   match_id: string
 }
 
 export type NativeSale = { id: string; sale_number: string | null; total: number; created_at: string }
 
-/** A moved layaway as it is in Sol Pawn now (for the sync, patches/0149). */
+/** A moved layaway as it is in Sol Jewelry Suite now (for the sync, patches/0149). */
 export type MovedLayawayState = {
   sale_number: string
   customer: string
@@ -464,7 +464,7 @@ export type MovedLayawayState = {
   balance: number
   /** Its payments that came from Lightspeed. */
   lightspeedPayments: Array<{ occurred_at: string; amount: number; payment_method: string }>
-  /** Payments taken in Sol Pawn on it (none while Lightspeed is the book). */
+  /** Payments taken in Sol Jewelry Suite on it (none while Lightspeed is the book). */
   solPawnPayments: number
 }
 
@@ -542,7 +542,7 @@ export type MapSalesOptions = {
   timezone: string
   /** legacy_ref → status of what was imported before. */
   existing: Map<string, string>
-  /** Imported sales that are a Sol Pawn layaway now (moved): never voided by a re-run. */
+  /** Imported sales that are a Sol Jewelry Suite layaway now (moved): never voided by a re-run. */
   moved?: Set<string>
   /** The moved layaways still open, by legacy_ref: kept in step with the file. */
   movedState?: Map<string, MovedLayawayState>
@@ -601,7 +601,7 @@ export function mapLightspeedSales(opts: MapSalesOptions): {
   }
   const counted = new Set<string>()
 
-  // Sol Pawn sales by time, each matched at most once.
+  // Sol Jewelry Suite sales by time, each matched at most once.
   const native = opts.native
     .map((n) => ({ ...n, ms: Date.parse(n.created_at) }))
     .filter((n) => Number.isFinite(n.ms))
@@ -635,7 +635,7 @@ export function mapLightspeedSales(opts: MapSalesOptions): {
         }
       }
       // Lightspeed voided a sale imported as completed: void it here too —
-      // never one that is a Sol Pawn layaway now (it lives here).
+      // never one that is a Sol Jewelry Suite layaway now (it lives here).
       if (r.status === 'VOIDED' && before === 'completed' && !moved.has(ref)) { toVoid.push(ref); report.toVoid++ }
       continue
     }

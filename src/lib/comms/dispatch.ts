@@ -410,7 +410,7 @@ export type LiveTextResult =
   | { ok: false; reason: 'no_consent' | 'opted_out' | 'not_configured' | 'provider_failed'; error: string | null }
 
 /**
- * Text a live hold's pay link (patches/0199) — the ONLY way Sol Pawn texts
+ * Text a live hold's pay link (patches/0199) — the ONLY way Sol Jewelry Suite texts
  * someone who is not a customer. A live buyer has no customer record (and
  * so no text_consent, rule 39) until they pay; this sends only to the number
  * a `live_text_consents` row of THIS order recorded the buyer asked for.

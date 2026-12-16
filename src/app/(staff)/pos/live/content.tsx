@@ -406,7 +406,7 @@ export default function LiveSaleContent({
     </div>
   )
 
-  /** Send by Sol Pawn's Twilio (patches/0199): only with the buyer's yes recorded. */
+  /** Send by Sol Jewelry Suite's Twilio (patches/0199): only with the buyer's yes recorded. */
   function textByTwilio(r: LiveHoldRow) {
     setTextMsg(null)
     start(async () => {
@@ -417,7 +417,7 @@ export default function LiveSaleContent({
   }
 
   /**
-   * Phone + "Send text" (Sol Pawn's Twilio, after the buyer's yes is ticked)
+   * Phone + "Send text" (Sol Jewelry Suite's Twilio, after the buyer's yes is ticked)
    * or Text / WhatsApp on this device's own app. The message is the same
    * either way (livePayLinkMessage, lib/store/live-share).
    */

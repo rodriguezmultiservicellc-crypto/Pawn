@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * Sol Pawn's public Terms of Service (/terms) and Privacy Policy (/privacy)
+ * Sol Jewelry Suite's public Terms of Service (/terms) and Privacy Policy (/privacy)
  * (patches/0173). The superadmin edits them at /admin/legal-pages; they are
  * stored in platform_settings key 'legal_pages' as { en, es }, each
  * { terms, privacy }, and merged OVER the defaults below — a blank title or
@@ -14,7 +14,7 @@ import { z } from 'zod'
  * NOT stored here: the contact block (from /admin/contact, rendered live)
  * and the "Last updated" date (platform_settings.updated_at).
  *
- * The default text is a starting point written for how Sol Pawn works
+ * The default text is a starting point written for how Sol Jewelry Suite works
  * today. Have counsel review it before relying on it.
  */
 
@@ -44,19 +44,19 @@ export const DEFAULT_LEGAL_CONTENT: LegalContent = {
     terms: {
       title: 'Terms of Service',
       intro:
-        'These terms govern your shop’s use of Sol Pawn, software made by Rodriguez Multi Service LLC (“we”, “us”). By creating an account or using Sol Pawn you agree to them.',
+        'These terms govern your shop’s use of Sol Jewelry Suite, software made by Rodriguez Multi Service LLC (“we”, “us”). By creating an account or using Sol Jewelry Suite you agree to them.',
       sections: [
         {
-          heading: 'What Sol Pawn is',
-          body: 'Sol Pawn is software for running a pawn, jewelry and repair shop: pawn loans, buys, repair tickets, retail sales and layaways, inventory, customers, messages to customers, an online store, and compliance reports. You get a license to use the platform; you do not buy the software. We may add, change or retire features over time.',
+          heading: 'What Sol Jewelry Suite is',
+          body: 'Sol Jewelry Suite is software for running a pawn, jewelry and repair shop: pawn loans, buys, repair tickets, retail sales and layaways, inventory, customers, messages to customers, an online store, and compliance reports. You get a license to use the platform; you do not buy the software. We may add, change or retire features over time.',
         },
         {
           heading: 'Your account and your staff',
-          body: '- You may add staff with the roles Sol Pawn offers (owner, manager, clerk, repair technician, appraiser).\n- You are responsible for everything done under your account and for keeping logins private.\n- Tell us right away if you think an account was used without permission.',
+          body: '- You may add staff with the roles Sol Jewelry Suite offers (owner, manager, clerk, repair technician, appraiser).\n- You are responsible for everything done under your account and for keeping logins private.\n- Tell us right away if you think an account was used without permission.',
         },
         {
           heading: 'Your legal duties stay yours',
-          body: 'Sol Pawn helps you keep records, but your shop is the licensed business. You remain responsible for:\n- Following every law that applies to your shop: pawnbroker and secondhand-dealer laws (in Florida, Fla. Stat. § 539.001 and chapter 538), finance-charge limits, holding periods, police reporting, sales tax, firearms rules and consumer-protection laws.\n- Checking that the rates, terms, notices and settings you enter are right for your state.\n- Sending police reports on time and checking that they were accepted.\n- Getting your customers’ consent before you text them.\nSol Pawn is not a law firm and does not give legal, tax or accounting advice.',
+          body: 'Sol Jewelry Suite helps you keep records, but your shop is the licensed business. You remain responsible for:\n- Following every law that applies to your shop: pawnbroker and secondhand-dealer laws (in Florida, Fla. Stat. § 539.001 and chapter 538), finance-charge limits, holding periods, police reporting, sales tax, firearms rules and consumer-protection laws.\n- Checking that the rates, terms, notices and settings you enter are right for your state.\n- Sending police reports on time and checking that they were accepted.\n- Getting your customers’ consent before you text them.\nSol Jewelry Suite is not a law firm and does not give legal, tax or accounting advice.',
         },
         {
           heading: 'What we ask of you',
@@ -76,7 +76,7 @@ export const DEFAULT_LEGAL_CONTENT: LegalContent = {
         },
         {
           heading: 'Our intellectual property',
-          body: 'The Sol Pawn platform, its software, design, documentation and brand belong to Rodriguez Multi Service LLC. You may not copy, resell, reverse engineer or build a competing product from it.',
+          body: 'The Sol Jewelry Suite platform, its software, design, documentation and brand belong to Rodriguez Multi Service LLC. You may not copy, resell, reverse engineer or build a competing product from it.',
         },
         {
           heading: 'Suspension',
@@ -84,7 +84,7 @@ export const DEFAULT_LEGAL_CONTENT: LegalContent = {
         },
         {
           heading: 'Availability, disclaimer and limit of liability',
-          body: 'Sol Pawn is provided “as is” and “as available”. Maintenance, provider outages and events beyond our control can interrupt it. To the fullest extent the law allows, we are not liable for indirect, incidental or consequential damages, lost profits or lost data, and our total liability is limited to the fees you paid us in the twelve months before the claim.',
+          body: 'Sol Jewelry Suite is provided “as is” and “as available”. Maintenance, provider outages and events beyond our control can interrupt it. To the fullest extent the law allows, we are not liable for indirect, incidental or consequential damages, lost profits or lost data, and our total liability is limited to the fees you paid us in the twelve months before the claim.',
         },
         {
           heading: 'Governing law',
@@ -92,14 +92,14 @@ export const DEFAULT_LEGAL_CONTENT: LegalContent = {
         },
         {
           heading: 'Changes to these terms',
-          body: 'We may update these terms. The date at the top of this page shows the latest version. If a change is material we will tell you by email or inside the app. Using Sol Pawn after a change means you accept it.',
+          body: 'We may update these terms. The date at the top of this page shows the latest version. If a change is material we will tell you by email or inside the app. Using Sol Jewelry Suite after a change means you accept it.',
         },
       ],
     },
     privacy: {
       title: 'Privacy Policy',
       intro:
-        'This policy explains what information Sol Pawn keeps, why, and who can see it. Your shop decides what to record about its customers; we process that information on your shop’s behalf.',
+        'This policy explains what information Sol Jewelry Suite keeps, why, and who can see it. Your shop decides what to record about its customers; we process that information on your shop’s behalf.',
       sections: [
         {
           heading: 'Your shop’s data belongs to your shop',
@@ -111,7 +111,7 @@ export const DEFAULT_LEGAL_CONTENT: LegalContent = {
         },
         {
           heading: 'Market data',
-          body: 'Unless a shop turns it off (Settings), Sol Pawn adds the prices of its pawns, buys and sales to an anonymous market index. Only totals across shops are shown, and only to the Sol Pawn operator; no shop, customer or employee is ever named.',
+          body: 'Unless a shop turns it off (Settings), Sol Jewelry Suite adds the prices of its pawns, buys and sales to an anonymous market index. Only totals across shops are shown, and only to the Sol Jewelry Suite operator; no shop, customer or employee is ever named.',
         },
         {
           heading: 'Who can see it',
@@ -131,7 +131,7 @@ export const DEFAULT_LEGAL_CONTENT: LegalContent = {
         },
         {
           heading: 'Texts and emails to customers',
-          body: 'Sol Pawn sends a customer a text or WhatsApp message only after the shop records that customer’s consent. A customer can reply STOP at any time; email messages carry an unsubscribe link.',
+          body: 'Sol Jewelry Suite sends a customer a text or WhatsApp message only after the shop records that customer’s consent. A customer can reply STOP at any time; email messages carry an unsubscribe link.',
         },
         {
           heading: 'Your choices and rights',
@@ -148,19 +148,19 @@ export const DEFAULT_LEGAL_CONTENT: LegalContent = {
     terms: {
       title: 'Términos de servicio',
       intro:
-        'Estos términos rigen el uso de Sol Pawn por su tienda, un software de Rodriguez Multi Service LLC (“nosotros”). Al crear una cuenta o usar Sol Pawn, usted los acepta.',
+        'Estos términos rigen el uso de Sol Jewelry Suite por su tienda, un software de Rodriguez Multi Service LLC (“nosotros”). Al crear una cuenta o usar Sol Jewelry Suite, usted los acepta.',
       sections: [
         {
-          heading: 'Qué es Sol Pawn',
-          body: 'Sol Pawn es un software para administrar una casa de empeño, joyería y taller de reparación: préstamos de empeño, compras, órdenes de reparación, ventas y apartados, inventario, clientes, mensajes a clientes, una tienda en línea y reportes de cumplimiento. Usted recibe una licencia de uso; no compra el software. Podemos agregar, cambiar o retirar funciones con el tiempo.',
+          heading: 'Qué es Sol Jewelry Suite',
+          body: 'Sol Jewelry Suite es un software para administrar una casa de empeño, joyería y taller de reparación: préstamos de empeño, compras, órdenes de reparación, ventas y apartados, inventario, clientes, mensajes a clientes, una tienda en línea y reportes de cumplimiento. Usted recibe una licencia de uso; no compra el software. Podemos agregar, cambiar o retirar funciones con el tiempo.',
         },
         {
           heading: 'Su cuenta y su personal',
-          body: '- Puede agregar personal con los roles que ofrece Sol Pawn (dueño, gerente, dependiente, técnico de reparación, tasador).\n- Usted es responsable de todo lo que se haga con su cuenta y de mantener privados los accesos.\n- Avísenos enseguida si cree que una cuenta se usó sin permiso.',
+          body: '- Puede agregar personal con los roles que ofrece Sol Jewelry Suite (dueño, gerente, dependiente, técnico de reparación, tasador).\n- Usted es responsable de todo lo que se haga con su cuenta y de mantener privados los accesos.\n- Avísenos enseguida si cree que una cuenta se usó sin permiso.',
         },
         {
           heading: 'Sus obligaciones legales siguen siendo suyas',
-          body: 'Sol Pawn le ayuda a llevar los registros, pero el negocio con licencia es su tienda. Usted sigue siendo responsable de:\n- Cumplir todas las leyes que aplican a su tienda: leyes de casas de empeño y de comerciantes de artículos usados (en Florida, Fla. Stat. § 539.001 y el capítulo 538), límites de cargos financieros, períodos de retención, reportes a la policía, impuesto sobre ventas, reglas de armas de fuego y leyes de protección al consumidor.\n- Verificar que las tasas, plazos, avisos y ajustes que usted ingresa sean correctos para su estado.\n- Enviar a tiempo los reportes a la policía y comprobar que fueron aceptados.\n- Obtener el consentimiento de sus clientes antes de enviarles mensajes de texto.\nSol Pawn no es un bufete de abogados y no da asesoría legal, fiscal ni contable.',
+          body: 'Sol Jewelry Suite le ayuda a llevar los registros, pero el negocio con licencia es su tienda. Usted sigue siendo responsable de:\n- Cumplir todas las leyes que aplican a su tienda: leyes de casas de empeño y de comerciantes de artículos usados (en Florida, Fla. Stat. § 539.001 y el capítulo 538), límites de cargos financieros, períodos de retención, reportes a la policía, impuesto sobre ventas, reglas de armas de fuego y leyes de protección al consumidor.\n- Verificar que las tasas, plazos, avisos y ajustes que usted ingresa sean correctos para su estado.\n- Enviar a tiempo los reportes a la policía y comprobar que fueron aceptados.\n- Obtener el consentimiento de sus clientes antes de enviarles mensajes de texto.\nSol Jewelry Suite no es un bufete de abogados y no da asesoría legal, fiscal ni contable.',
         },
         {
           heading: 'Lo que le pedimos',
@@ -180,7 +180,7 @@ export const DEFAULT_LEGAL_CONTENT: LegalContent = {
         },
         {
           heading: 'Nuestra propiedad intelectual',
-          body: 'La plataforma Sol Pawn, su software, diseño, documentación y marca pertenecen a Rodriguez Multi Service LLC. No puede copiarla, revenderla, hacerle ingeniería inversa ni usarla para crear un producto competidor.',
+          body: 'La plataforma Sol Jewelry Suite, su software, diseño, documentación y marca pertenecen a Rodriguez Multi Service LLC. No puede copiarla, revenderla, hacerle ingeniería inversa ni usarla para crear un producto competidor.',
         },
         {
           heading: 'Suspensión',
@@ -188,7 +188,7 @@ export const DEFAULT_LEGAL_CONTENT: LegalContent = {
         },
         {
           heading: 'Disponibilidad, exención y límite de responsabilidad',
-          body: 'Sol Pawn se ofrece “tal cual” y “según disponibilidad”. El mantenimiento, las fallas de proveedores y hechos fuera de nuestro control pueden interrumpirlo. En la medida máxima que permita la ley, no somos responsables por daños indirectos, incidentales o consecuentes, ganancias perdidas ni datos perdidos, y nuestra responsabilidad total se limita a lo que usted nos pagó en los doce meses anteriores al reclamo.',
+          body: 'Sol Jewelry Suite se ofrece “tal cual” y “según disponibilidad”. El mantenimiento, las fallas de proveedores y hechos fuera de nuestro control pueden interrumpirlo. En la medida máxima que permita la ley, no somos responsables por daños indirectos, incidentales o consecuentes, ganancias perdidas ni datos perdidos, y nuestra responsabilidad total se limita a lo que usted nos pagó en los doce meses anteriores al reclamo.',
         },
         {
           heading: 'Ley aplicable',
@@ -196,14 +196,14 @@ export const DEFAULT_LEGAL_CONTENT: LegalContent = {
         },
         {
           heading: 'Cambios a estos términos',
-          body: 'Podemos actualizar estos términos. La fecha al inicio de esta página indica la versión vigente. Si un cambio es importante, se lo diremos por correo o dentro de la aplicación. Seguir usando Sol Pawn después de un cambio significa que lo acepta.',
+          body: 'Podemos actualizar estos términos. La fecha al inicio de esta página indica la versión vigente. Si un cambio es importante, se lo diremos por correo o dentro de la aplicación. Seguir usando Sol Jewelry Suite después de un cambio significa que lo acepta.',
         },
       ],
     },
     privacy: {
       title: 'Política de privacidad',
       intro:
-        'Esta política explica qué información guarda Sol Pawn, para qué y quién puede verla. Su tienda decide qué registra sobre sus clientes; nosotros procesamos esa información en nombre de su tienda.',
+        'Esta política explica qué información guarda Sol Jewelry Suite, para qué y quién puede verla. Su tienda decide qué registra sobre sus clientes; nosotros procesamos esa información en nombre de su tienda.',
       sections: [
         {
           heading: 'Los datos de su tienda son de su tienda',
@@ -215,7 +215,7 @@ export const DEFAULT_LEGAL_CONTENT: LegalContent = {
         },
         {
           heading: 'Datos de mercado',
-          body: 'Salvo que una tienda lo desactive (Ajustes), Sol Pawn agrega los precios de sus empeños, compras y ventas a un índice de mercado anónimo. Solo se muestran totales entre tiendas, y solo al operador de Sol Pawn; nunca se nombra a ninguna tienda, cliente ni empleado.',
+          body: 'Salvo que una tienda lo desactive (Ajustes), Sol Jewelry Suite agrega los precios de sus empeños, compras y ventas a un índice de mercado anónimo. Solo se muestran totales entre tiendas, y solo al operador de Sol Jewelry Suite; nunca se nombra a ninguna tienda, cliente ni empleado.',
         },
         {
           heading: 'Quién puede verlos',
@@ -235,7 +235,7 @@ export const DEFAULT_LEGAL_CONTENT: LegalContent = {
         },
         {
           heading: 'Mensajes de texto y correos a clientes',
-          body: 'Sol Pawn envía a un cliente un mensaje de texto o de WhatsApp solo después de que la tienda registra el consentimiento de ese cliente. El cliente puede responder STOP en cualquier momento; los correos incluyen un enlace para darse de baja.',
+          body: 'Sol Jewelry Suite envía a un cliente un mensaje de texto o de WhatsApp solo después de que la tienda registra el consentimiento de ese cliente. El cliente puede responder STOP en cualquier momento; los correos incluyen un enlace para darse de baja.',
         },
         {
           heading: 'Sus opciones y derechos',

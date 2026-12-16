@@ -41,7 +41,7 @@ When it is done, the sale page opens. The sale shows "Partial return" or "Fully 
 ## How the money goes back
 Pick one way in **Refund method**: **Cash**, **Card (terminal)**, **Check**, **Other**, or **Store credit**.
 - **Store credit** shows only when the store has store credit turned on AND the sale has a customer. The amount goes on the customer's account to spend later; no cash leaves the drawer.
-- **Other** means it was refunded outside Sol Pawn (for example in Lightspeed). No drawer cash, nothing is sent to Stripe.
+- **Other** means it was refunded outside Sol Jewelry Suite (for example in Lightspeed). No drawer cash, nothing is sent to Stripe.
 - **Cash** comes out of the drawer and counts on today's register.
 
 **Split refund**: to give the money back more than one way, press **Split refund**. Type the amount for each way; the last line takes whatever is left so they always add up to the refund. Each way can be used only once. **Remove** takes a line off.
@@ -49,7 +49,7 @@ Pick one way in **Refund method**: **Cash**, **Card (terminal)**, **Check**, **O
 **Card refunds**
 - If the sale was paid on the Stripe card reader, the card part is NOT sent right away. It waits until the end of the store's day and is then sent to the card. Until then the return can still be undone, and the card refund is canceled and never reaches the card. The sale's Returns section shows its state ("goes to the card after closing", "being sent", "sent", or a failure).
 - If Stripe can only give back part of it (for example part was already refunded), the screen tells you how much Stripe can give back on the card and splits the rest to another way. Choose how the rest goes back and press the button again.
-- If the sale was paid on the card machine, refund it on the machine yourself. With **Card (terminal)** as the only refund way, Sol Pawn records the card refund but sends nothing to Stripe. In a split refund, a card part on a sale with no card-reader payment is refused: the screen moves it to another way.
+- If the sale was paid on the card machine, refund it on the machine yourself. With **Card (terminal)** as the only refund way, Sol Jewelry Suite records the card refund but sends nothing to Stripe. In a split refund, a card part on a sale with no card-reader payment is refused: the screen moves it to another way.
 - If a card refund fails at Stripe, the Returns section says how much Stripe refunded; give the rest back another way.
 
 ## Undo a return
@@ -70,7 +70,7 @@ The return stays on the sale marked as undone. Cash taken back counts on the dra
 - Only a completed, paid sale can be returned. An open sale is voided instead.
 - A return is refused if nothing is left to refund on the sale.
 - An undo is refused when: the customer already spent the store credit; a returned piece was restocked and is no longer available (sold, held or moved); a consigned item was returned; loyalty points were taken back on the return; the card refund is being sent at that very moment (try again in a minute); or the sale was voided or changed since. In the consignment and loyalty cases, ring a new sale instead.
-- A sale imported from Lightspeed is returned here like any sale, but its pieces do not restock (they point at no inventory), and its card was never on Stripe, so Sol Pawn cannot send a card refund for it: give the money back another way, or choose **Other** if it was refunded in Lightspeed. (Choosing **Card (terminal)** alone only records a card refund you make yourself outside Sol Pawn.) Voiding an imported sale is still done in Lightspeed.
+- A sale imported from Lightspeed is returned here like any sale, but its pieces do not restock (they point at no inventory), and its card was never on Stripe, so Sol Jewelry Suite cannot send a card refund for it: give the money back another way, or choose **Other** if it was refunded in Lightspeed. (Choosing **Card (terminal)** alone only records a card refund you make yourself outside Sol Jewelry Suite.) Voiding an imported sale is still done in Lightspeed.
 - A sale that already has a return cannot be voided. Give back what is left with another return.
 
 ## Common questions

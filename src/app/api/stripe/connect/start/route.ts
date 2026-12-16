@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
     try {
       const account = await createExpressAccount({
         tenantId,
-        businessName: tenant?.dba ?? tenant?.name ?? 'Sol Pawn shop',
+        businessName: tenant?.dba ?? tenant?.name ?? 'Sol Jewelry Suite shop',
         email: tenant?.email ?? null,
       })
       accountId = account.id

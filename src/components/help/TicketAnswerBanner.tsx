@@ -6,7 +6,7 @@ import { useI18n } from '@/lib/i18n/context'
 import { ticketRef } from '@/lib/help/tickets'
 
 /**
- * "Sol Pawn answered your report" — on every staff page for the person who
+ * "Sol Jewelry Suite answered your report" — on every staff page for the person who
  * filed it, until they open the answer (Eddy, 2026-12-10). Opening the report
  * clears it (loadMyTicket); there is no other way to dismiss it, so an answer
  * is never missed. Reports are private to whoever filed them, so the banner

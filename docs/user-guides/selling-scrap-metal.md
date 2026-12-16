@@ -13,7 +13,7 @@ To buy metal FROM a customer, use **Buy outright** instead (see the buying guide
 - Side menu: **System tools** → **Sell metal** (`/buy/sell`).
 - In stores where buys are done on the **Buy gold (outright)** page, the top of that page has two tabs, **Buy** and **Sell**. **Sell** opens this page.
 
-The page is for stores that have pawn or retail in Sol Pawn. A repair-only store does not have it.
+The page is for stores that have pawn or retail in Sol Jewelry Suite. A repair-only store does not have it.
 
 ## Sell metal step by step
 1. Open **Sell metal**. A note at the top says whether a register is open: if one is, the sale is attached to it and shows on its close; if not, the sale is still recorded and shows in the sales summary, but not on any register close.

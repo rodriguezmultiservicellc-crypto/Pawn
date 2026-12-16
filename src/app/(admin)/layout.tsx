@@ -39,7 +39,7 @@ export default async function AdminLayout({
           <div className="flex items-center justify-between gap-3 px-4 py-3">
             <Link href="/admin" className="flex items-center gap-2">
               <span className="font-display text-xl font-bold text-navy">
-                Sol Pawn
+                Sol Jewelry Suite
               </span>
               <span className="rounded-full bg-navy px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white">
                 Admin

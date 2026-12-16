@@ -5,7 +5,7 @@ import { setNoTransactionDayEnvelope, usDateOf } from './soap'
 describe('planNoTransactionDays', () => {
   const base = { today: '2026-11-28', ticketDays: new Set<string>(), doneDays: new Set<string>() }
 
-  it('sends nothing before Sol Pawn has reported a ticket', () => {
+  it('sends nothing before Sol Jewelry Suite has reported a ticket', () => {
     expect(planNoTransactionDays({ ...base, startDay: null })).toEqual([])
   })
 

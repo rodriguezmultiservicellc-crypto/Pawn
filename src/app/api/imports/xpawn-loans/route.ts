@@ -23,7 +23,7 @@ import { xpawnErrorCode, type XpawnImportError, type XpawnPlan } from '@/lib/imp
  *
  * Owner / manager / chain_admin of a shop with pawn on. The role check comes
  * first; the functions are service_role only (rule 10). A ticket whose old
- * customer is not in Sol Pawn is imported only after the customers are, or
+ * customer is not in Sol Jewelry Suite is imported only after the customers are, or
  * left out when the shop says so (leave_out=1) — never linked to anyone else.
  *
  * Errors come back as { error: <code>, detail? } so the page can translate them.

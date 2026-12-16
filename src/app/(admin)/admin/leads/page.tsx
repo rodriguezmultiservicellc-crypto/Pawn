@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 
 /**
  * /admin/leads — Sunbiz leads (patches/0169): new Florida companies whose
- * name matches the keywords (pawn, jewelry…), to sell Sol Pawn to.
+ * name matches the keywords (pawn, jewelry…), to sell Sol Jewelry Suite to.
  * Platform data, superadmin only, read with the admin client.
  */
 export default async function AdminLeadsPage() {

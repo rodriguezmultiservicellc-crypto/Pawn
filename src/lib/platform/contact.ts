@@ -1,10 +1,10 @@
 import { z } from 'zod'
 
 /**
- * Sol Pawn's own contact details (patches/0173, platform_settings key
+ * Sol Jewelry Suite's own contact details (patches/0173, platform_settings key
  * 'contact'), edited by the superadmin at /admin/contact. ONE place: the
  * marketing page footer, /terms, /privacy and the "no shop" page read it —
- * never type Sol Pawn's email or phone anywhere else.
+ * never type Sol Jewelry Suite's email or phone anywhere else.
  *
  * Pure (no server imports) so the admin form validates with the same schema.
  */

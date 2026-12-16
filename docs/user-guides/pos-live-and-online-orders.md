@@ -34,7 +34,7 @@ On the hold's row:
 - **Send** opens a row with the buyer's phone ("@username's phone"). Type the phone, then:
   - **Text from this device** opens this phone's own Messages app with the message already written in English and Spanish. Press Send there.
   - **WhatsApp** opens WhatsApp the same way.
-  - **Send text** sends the pay link by text from the store's number through Sol Pawn. It works ONLY after you tick the box "The buyer asked us to text the pay link to this number." Your name and the time are recorded, and that yes covers this one pay link only. Never tick it unless the buyer really asked.
+  - **Send text** sends the pay link by text from the store's number through Sol Jewelry Suite. It works ONLY after you tick the box "The buyer asked us to text the pay link to this number." Your name and the time are recorded, and that yes covers this one pay link only. Never tick it unless the buyer really asked.
 
 The message gives the order number, the total and the link. When the store has Zelle set up it adds a Zelle line, and when every piece is marked "Live sale: layaway OK" it adds a layaway line.
 
@@ -90,7 +90,7 @@ The order keeps the tax it was quoted when the shopper paid; it is never figured
 - Live sale and Online orders need 'Sell, returns, layaways, online and live orders' (managers and pawn clerks by default).
 - Zelle is never drawer cash: it counts as a transfer.
 - A held piece cannot be sold at the counter until the hold is released or paid.
-- Sol Pawn sends nothing by itself when you use **Text from this device** or **WhatsApp**: you press Send on the phone.
+- Sol Jewelry Suite sends nothing by itself when you use **Text from this device** or **WhatsApp**: you press Send on the phone.
 
 ## Common questions
 **The buyer won two pieces. Do I make two holds?** Hold each piece with the same username. The second one joins the first hold: one link, one shipping.

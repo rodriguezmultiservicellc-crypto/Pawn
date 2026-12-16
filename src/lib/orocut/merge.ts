@@ -27,7 +27,7 @@ export type HistoryEntry = {
   /** When it happened (remote time when known). */
   at: string
   via: HistoryVia
-  /** OroCut machine nickname, Sol Pawn user id, or null. */
+  /** OroCut machine nickname, Sol Jewelry Suite user id, or null. */
   by?: string | null
   reason?: string | null
 }

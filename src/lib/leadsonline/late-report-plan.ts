@@ -3,7 +3,7 @@
  * LeadsOnline (Eddy, 2026-12-03). Pure — the server side is late-report.ts.
  *
  * Only an IMPORTED ticket (loans.legacy_ref) that has no police intake row
- * yet can be reported this way; a ticket written in Sol Pawn already got its
+ * yet can be reported this way; a ticket written in Sol Jewelry Suite already got its
  * row when it was written (rule 15). A voided ticket is not reported: no loan
  * was made.
  */

@@ -140,7 +140,7 @@ export type LiveTextError =
   | 'generic'
 
 /**
- * Text a live hold's pay link from Sol Pawn's Twilio number. The clerk must
+ * Text a live hold's pay link from Sol Jewelry Suite's Twilio number. The clerk must
  * tick "the buyer asked us to text the pay link to this number": that yes is
  * written FIRST (live_text_consents — who, when, the number), then the
  * message the SERVER builds for this hold (livePayLinkMessage) goes out

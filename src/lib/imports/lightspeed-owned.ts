@@ -3,9 +3,9 @@ import type { Database } from '@/types/database'
 
 /**
  * Is this sale still Lightspeed's (rule 40)? An imported sale is voided or
- * returned in Lightspeed and reaches Sol Pawn with the next import — EXCEPT
+ * returned in Lightspeed and reaches Sol Jewelry Suite with the next import — EXCEPT
  * an open layaway that moved here (patches/0148): it has a layaway plan in
- * Sol Pawn and lives here like any other.
+ * Sol Jewelry Suite and lives here like any other.
  */
 export async function isLightspeedOwned(
   supabase: SupabaseClient<Database>,

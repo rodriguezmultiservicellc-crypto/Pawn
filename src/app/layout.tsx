@@ -46,7 +46,7 @@ const jetbrainsMono = localFont({
 })
 
 export const metadata: Metadata = {
-  title: 'Sol Pawn',
+  title: 'Sol Jewelry Suite',
   description:
     'Multi-tenant pawn / jewelry / repair / retail SaaS. Rodriguez Multi Service LLC.',
 }

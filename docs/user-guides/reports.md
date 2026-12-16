@@ -1,4 +1,4 @@
-<!-- summary: Every report in Sol Pawn: what each one shows, how to pick the dates, exporting to PDF or CSV, who can open it, and the All stores view for people with several stores. -->
+<!-- summary: Every report in Sol Jewelry Suite: what each one shows, how to pick the dates, exporting to PDF or CSV, who can open it, and the All stores view for people with several stores. -->
 <!-- keywords: reports, report, daily register, register report, sales tax report, pawn aging, pawn audit, interest income, redemptions, forfeitures, inventory turn, sales summary, tips, 1099, stripe deposits, audit log, counts, shrinkage, all stores, stores side by side, export, csv, pdf, reportes, informe, reporte diario, caja, impuesto sobre ventas, intereses, empeños vencidos, propinas, depósitos, registro de auditoría, todas las tiendas, exportar -->
 <!-- pages: /reports, /all-stores, /audit -->
 # Reports
@@ -63,10 +63,10 @@ How a sale is counted: by the tax it was charged when it was rung up, on the day
 - **Transactions** tab: every charge, refund and Stripe fee, filtered with **All**, **Charges** or **Refunds**. Use **Older** and **Back to newest** to page through.
 - **Not deposited yet** lists card payments Stripe is still holding, by the day they were taken.
 
-It works only when the store charges cards on its own Stripe account or its own account connected through Sol Pawn. A store that charges on Sol Pawn's shared account does not see deposits here.
+It works only when the store charges cards on its own Stripe account or its own account connected through Sol Jewelry Suite. A store that charges on Sol Jewelry Suite's shared account does not see deposits here.
 
 ## 1099 report
-(`/reports/1099`) For the year-end 1099-MISC: customers whose buy-outright payouts in one calendar year reached the reporting threshold shown on the page. Pick the year next to **Tax year**. It shows each customer's total paid, number of transactions, first and last payment, ID number and address. Press **Download CSV** and hand it to the store's accountant, who collects a W-9 from each customer and files the forms. Sol Pawn does not file the 1099 or keep tax ID numbers.
+(`/reports/1099`) For the year-end 1099-MISC: customers whose buy-outright payouts in one calendar year reached the reporting threshold shown on the page. Pick the year next to **Tax year**. It shows each customer's total paid, number of transactions, first and last payment, ID number and address. Press **Download CSV** and hand it to the store's accountant, who collects a W-9 from each customer and files the forms. Sol Jewelry Suite does not file the 1099 or keep tax ID numbers.
 
 ## Audit log
 (`/audit`) A read-only history of every change in the store: when, who, what was done, on what kind of record, and the changes (press **View** on a row). Filter by person, record type, action and dates, or search; **Clear filters** starts over. Use **Previous** and **Next** to page. Nothing in it can be edited or deleted.
@@ -89,7 +89,7 @@ For people who run two or more stores (owner or manager at each, or chain admin 
 - Opening Tips, Stripe deposits or the police report without its permission sends you back to the Reports page. Opening the 1099 report or the Audit log without its permission shows an error page instead.
 
 ## Common questions
-**Why don't I see a report the other clerk sees?** A card shows only if the store uses that part of Sol Pawn (pawns, retail or repair). The Stripe deposits card and the 1099 report, Stripe deposits and Audit log menu links show only with their permission. The Tips and police report cards show to everyone, but open only with their permission.
+**Why don't I see a report the other clerk sees?** A card shows only if the store uses that part of Sol Jewelry Suite (pawns, retail or repair). The Stripe deposits card and the 1099 report, Stripe deposits and Audit log menu links show only with their permission. The Tips and police report cards show to everyone, but open only with their permission.
 
 **Why is an overdue pawn missing from Pawn Aging?** The dates pick tickets by due date and start on today. Set **From** to an earlier day and press **Apply**.
 

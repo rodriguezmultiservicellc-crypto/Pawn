@@ -9,7 +9,7 @@ import {
 
 /**
  * One shop's OWN Stripe account (settings.stripe_charge_mode = 'own_key',
- * patches/0183). Sol Pawn created this endpoint on the shop's account when
+ * patches/0183). Sol Jewelry Suite created this endpoint on the shop's account when
  * its key was saved (setupOwnWebhook); the signing secret is that shop's
  * Vault secret 'stripe_webhook_secret' — so a valid signature proves the
  * event came from THIS shop's account, and the origin is the shop in the URL

@@ -58,7 +58,7 @@ function platformResendCreds(): {
       process.env.RESEND_PLATFORM_FROM_EMAIL ??
       process.env.RESEND_FROM_EMAIL ??
       null,
-    fromName: process.env.RESEND_PLATFORM_FROM_NAME ?? 'Sol Pawn',
+    fromName: process.env.RESEND_PLATFORM_FROM_NAME ?? 'Sol Jewelry Suite',
   }
 }
 
@@ -168,7 +168,7 @@ async function postResend(
 }
 
 /**
- * An email to Sol Pawn ITSELF (the operator), about no store — the daily
+ * An email to Sol Jewelry Suite ITSELF (the operator), about no store — the daily
  * health alert (patches/0234). Not in message_log (that log is per store);
  * the caller records the outcome (health_runs.alerted).
  */

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * Announcements from Sol Pawn to shops' staff (patches/0173). Pure: the
+ * Announcements from Sol Jewelry Suite to shops' staff (patches/0173). Pure: the
  * targeting / timing / language rules, shared by the admin screen, the staff
  * banner and bell, and the tests. The lists are ALSO CHECKs in 0173 —
  * change both.

@@ -3,13 +3,13 @@
  * (SetNoTransactionDayForStore, patches/0124) and keep each answer.
  *
  *   sendNoTransactionDays()  — the nightly job: every finished day since
- *                              Sol Pawn's first accepted ticket in this
+ *                              Sol Jewelry Suite's first accepted ticket in this
  *                              environment with no pawn and no buy
  *                              (no-transaction-plan.ts).
  *   sendNoTransactionDay()   — one day by hand (Settings → LeadsOnline),
- *                              e.g. a day before Sol Pawn reported. Refused
+ *                              e.g. a day before Sol Jewelry Suite reported. Refused
  *                              for today, a future day, or a day with a pawn
- *                              or buy in Sol Pawn.
+ *                              or buy in Sol Jewelry Suite.
  *
  * "Day" is the shop's day (tenants.timezone). Days with tickets come from
  * compliance_log only (rule 15). Server only; callers check the role.
@@ -95,7 +95,7 @@ export async function sendNoTransactionDays(tenantId: string): Promise<
   const tz = await shopTimezone(admin, tenantId)
   const today = todayInTimezone(tz)
 
-  // The first day Sol Pawn reported: before it, another program may have.
+  // The first day Sol Jewelry Suite reported: before it, another program may have.
   const { data: first } = await admin
     .from('leadsonline_submissions')
     .select('created_at')

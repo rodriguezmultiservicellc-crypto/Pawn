@@ -10,14 +10,14 @@ import { getPlatformContact } from '@/lib/platform/contact-server'
  * rewritten to /s/<slug> upstream, so this only serves the platform apex.
  */
 export const metadata: Metadata = {
-  title: 'Sol Pawn — Pawn, jewelry & repair shop software',
+  title: 'Sol Jewelry Suite — Pawn, jewelry & repair shop software',
   description:
     'One system for pawn loans, repair tickets, retail POS, inventory, and compliance. Built for pawn and jewelry shops. Bilingual (EN/ES).',
   openGraph: {
-    title: 'Sol Pawn — Pawn, jewelry & repair shop software',
+    title: 'Sol Jewelry Suite — Pawn, jewelry & repair shop software',
     description:
       'One system for pawn loans, repair tickets, retail POS, inventory, and compliance. Bilingual (EN/ES).',
-    siteName: 'Sol Pawn',
+    siteName: 'Sol Jewelry Suite',
     type: 'website',
   },
 }

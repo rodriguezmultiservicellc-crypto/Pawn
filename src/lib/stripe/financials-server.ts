@@ -4,7 +4,7 @@
  * (`stripeTarget`: its own key, or its Connect account). Nothing is stored.
  *
  * EVERY function here is called only after `requirePermission(tenantId,
- * 'reports.stripe')`; the lookups into Sol Pawn use the service role filtered
+ * 'reports.stripe')`; the lookups into Sol Jewelry Suite use the service role filtered
  * to that shop.
  *
  * 'platform' mode is refused: that account is RMS's own and holds other
@@ -178,9 +178,9 @@ export async function loadDeposit(target: StripeTarget, payoutId: string): Promi
 }
 
 /**
- * Where each PaymentIntent is in Sol Pawn: the sale, layaway, pawn ticket or
+ * Where each PaymentIntent is in Sol Jewelry Suite: the sale, layaway, pawn ticket or
  * online order it paid. Read from the rows that recorded it (the shop's own,
- * service role after the permission check). Unknown = not made in Sol Pawn
+ * service role after the permission check). Unknown = not made in Sol Jewelry Suite
  * (Dashboard, Lightspeed, …) — shown without a link.
  */
 export async function linkPaymentIntents(tenantId: string, piIds: ReadonlyArray<string>): Promise<Record<string, SolPawnLink>> {

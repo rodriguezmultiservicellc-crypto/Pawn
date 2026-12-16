@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { isValidPurityForMetal } from '@/lib/spot-prices/purity'
 
 /**
- * Sell-metal (scrap / bullion out the door) schemas — Sol Pawn brief
+ * Sell-metal (scrap / bullion out the door) schemas — Sol Jewelry Suite brief
  * Phase 3. The sale is persisted as an ordinary `sales` row with
  * sale_kind='metal' (patches/0064-0065); these schemas shape the counter
  * form's submission.

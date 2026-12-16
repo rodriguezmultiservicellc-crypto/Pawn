@@ -134,12 +134,12 @@ export function buildXpawnReport(
 
   if (plan) {
     sections.push({
-      heading: 'Tickets already in Sol Pawn',
+      heading: 'Tickets already in Sol Jewelry Suite',
       lines: [
         { label: 'Brought up to date from the files', value: num(plan.sync.loans) },
         { label: 'New payments added to them', value: `${num(plan.sync.events)} (${money(plan.sync.money)})` },
-        { label: 'Flagged, left as they are (changed in Sol Pawn)', value: num(plan.flag_count) },
-        { label: 'In Sol Pawn but gone from the files', value: num(plan.gone_from_files) },
+        { label: 'Flagged, left as they are (changed in Sol Jewelry Suite)', value: num(plan.flag_count) },
+        { label: 'In Sol Jewelry Suite but gone from the files', value: num(plan.gone_from_files) },
       ],
     })
   }
@@ -150,8 +150,8 @@ export function buildXpawnReport(
   if (plan && plan.missing.tickets > 0) {
     notImported.push({
       label: r.left_out_missing_customers
-        ? 'Left out: customer not in Sol Pawn'
-        : 'Waiting: customer not in Sol Pawn',
+        ? 'Left out: customer not in Sol Jewelry Suite'
+        : 'Waiting: customer not in Sol Jewelry Suite',
       value: `${num(plan.missing.tickets)} tickets of ${num(plan.missing.customers)} customer(s) (${num(plan.missing.open_tickets)} open)`,
     })
     for (const m of plan.missing.list ?? []) {

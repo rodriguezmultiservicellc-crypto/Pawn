@@ -16,7 +16,7 @@ import { normalize } from './parser'
 export type SunbizKeyword = {
   label: string
   pattern: RegExp
-  /** On by default: the shops Sol Pawn is for. false = broader, noisier. */
+  /** On by default: the shops Sol Jewelry Suite is for. false = broader, noisier. */
   core: boolean
 }
 

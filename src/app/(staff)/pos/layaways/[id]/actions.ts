@@ -706,7 +706,7 @@ export async function removeLayawayItemsAction(formData: FormData): Promise<Remo
 
   let cardRefunded: number | null = null
   if (refund > 0 && method === 'card') {
-    // Only the layaway's reader (Stripe) charges can be refunded by Sol Pawn.
+    // Only the layaway's reader (Stripe) charges can be refunded by Sol Jewelry Suite.
     const loaded = await loadRefundableCharges(supabase, lay.tenant_id, lay.sale_id)
     if (!loaded.ok) return { ok: false, error: 'cardRefundFailed', detail: loaded.error }
     const available = totalRefundable(loaded.charges)

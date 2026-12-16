@@ -21,7 +21,7 @@ function nextDay(d: string): string {
 type SP = { q?: string; store?: string; from?: string; to?: string; page?: string }
 
 /**
- * /admin/login-history — every sign-in on Sol Pawn (patches/0232), newest
+ * /admin/login-history — every sign-in on Sol Jewelry Suite (patches/0232), newest
  * first, 50 a page. Superadmin only; login_events has RLS on with no policy,
  * read with the service role after the check. Filters arrive in the address
  * so a view can be shared and survives a reload.

@@ -14,11 +14,11 @@ The **Team** page lists everyone who works at this store, how they sign in and w
 ## Add an employee
 1. Open **Team**. The box "Invite a team member" is near the top.
 2. Under **How they get in**, pick one:
-   - **Send an invite link**: type their **Email**. After you press the button, Sol Pawn shows a link. It is NOT emailed for you: press **Copy link** and send it to the person yourself. They open it, set a password and land on the dashboard. The link works once.
+   - **Send an invite link**: type their **Email**. After you press the button, Sol Jewelry Suite shows a link. It is NOT emailed for you: press **Copy link** and send it to the person yourself. They open it, set a password and land on the dashboard. The link works once.
    - **Set a password now**: type their **Email**, an optional **Username**, and a **Password** (at least 8 characters). Press **Add member**. They can sign in right away; give them the password in person.
    - **Username (no email)**: for someone with no email. Type a **Username** (3 to 30 lowercase letters, numbers, dot, underscore or dash) and a **Password**, then press **Add member**. They sign in with the username instead of an email.
 3. Type the **Full name** (optional) and pick the **Role**. Pawn clerk is picked by default.
-4. If the email already has a Sol Pawn account (for example they work at another store), no link is made: they are simply added to this store and see it in their store switcher. Their password is never changed.
+4. If the email already has a Sol Jewelry Suite account (for example they work at another store), no link is made: they are simply added to this store and see it in their store switcher. Their password is never changed.
 
 ## Change a person's role
 - On **Team**, change the role in the **Role** list on their row. It saves as soon as you pick.

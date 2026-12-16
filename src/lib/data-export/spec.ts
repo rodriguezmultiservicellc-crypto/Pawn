@@ -5,22 +5,22 @@
  * Every public table with tenant_id (data_export_tables()) is exported as
  * a CSV of THIS shop's rows — so a table added later is in the next export
  * without anyone listing it — EXCEPT the tables and columns below, which are
- * secrets or Sol Pawn's own records, not the shop's.
+ * secrets or Sol Jewelry Suite's own records, not the shop's.
  *
  * Pure — tested in spec.test.ts.
  */
 
 import { csvSafeText } from '@/lib/reports/http'
 
-/** Tables never exported: logins / secrets, and Sol Pawn's own records about the shop. */
+/** Tables never exported: logins / secrets, and Sol Jewelry Suite's own records about the shop. */
 export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   'tenant_secrets', // Vault pointers
   'tenant_ebay_credentials', // OAuth tokens
   'staff_pins', // PIN hashes
   'staff_pin_attempts',
-  'tenant_billing_settings', // Sol Pawn ↔ Stripe Connect plumbing
-  'tenant_subscriptions', // Sol Pawn's subscription to the shop
-  'billing_invoices', // Sol Pawn's invoices to the shop
+  'tenant_billing_settings', // Sol Jewelry Suite ↔ Stripe Connect plumbing
+  'tenant_subscriptions', // Sol Jewelry Suite's subscription to the shop
+  'billing_invoices', // Sol Jewelry Suite's invoices to the shop
   'loan_public_links', // live customer-page tokens
   'layaway_public_links',
   'data_export_jobs', // the exports themselves
@@ -44,7 +44,7 @@ export function keepColumn(table: string, column: string): boolean {
   return true
 }
 
-/** The tenants row: the store's identity only (the rest is Sol Pawn plumbing). */
+/** The tenants row: the store's identity only (the rest is Sol Jewelry Suite plumbing). */
 export const TENANT_IDENTITY_COLUMNS = [
   'id',
   'name',
@@ -113,15 +113,15 @@ export function exportReadme(a: {
 
 Made / Hecho: ${a.madeAt}
 
-EN — Everything Sol Pawn holds for this store: one CSV per table (tables/)
+EN — Everything Sol Jewelry Suite holds for this store: one CSV per table (tables/)
 and every file (files/<bucket>/…: ID scans, item photos, repair photos,
 logo, FFL documents). Dates are UTC. Logins, passwords and other secrets are
-left out. Sol Pawn keeps the records as the law requires; this copy is yours.
+left out. Sol Jewelry Suite keeps the records as the law requires; this copy is yours.
 
-ES — Todo lo que Sol Pawn guarda de esta tienda: un CSV por tabla (tables/)
+ES — Todo lo que Sol Jewelry Suite guarda de esta tienda: un CSV por tabla (tables/)
 y cada archivo (files/<bucket>/…: identificaciones, fotos de artículos y de
 reparaciones, logo, documentos FFL). Las fechas están en UTC. Se dejan fuera
-los accesos, contraseñas y otros secretos. Sol Pawn guarda los registros
+los accesos, contraseñas y otros secretos. Sol Jewelry Suite guarda los registros
 como manda la ley; esta copia es suya.
 
 ## Tables / Tablas (rows / filas)

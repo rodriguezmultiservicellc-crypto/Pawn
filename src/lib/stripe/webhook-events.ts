@@ -36,7 +36,7 @@ import type {
  *                                               (events carry event.account)
  *   src/app/api/stripe/webhook/shop/[tenantId]  one shop's OWN account
  *                                               (own_key mode; the endpoint
- *                                               Sol Pawn created on it)
+ *                                               Sol Jewelry Suite created on it)
  * Each receiver checks its signature and says where the event came from
  * (EventOrigin); everything after that is this one module.
  *

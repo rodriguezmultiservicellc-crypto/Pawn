@@ -4,15 +4,15 @@
  * were already imported, calls mapLightspeedRows(), and inserts the records.
  *
  * Lightspeed is quantity-based (one product row, on-hand count per outlet);
- * Sol Pawn is piece-based (one row per physical piece, sold once — sale
+ * Sol Jewelry Suite is piece-based (one row per physical piece, sold once — sale
  * lines with an inventory item must have quantity 1). So a row with 3 on
- * hand becomes 3 items, each with its own Sol Pawn SKU (assigned by the
+ * hand becomes 3 items, each with its own Sol Jewelry Suite SKU (assigned by the
  * BEFORE INSERT trigger) and import_ref '<product id>#1..3'.
  *
  * The Lightspeed SKU goes to legacy_code: it is what the shop's existing
  * barcode tags carry, and the scan resolver matches it (lib/labels/resolve).
  * It is not unique in Lightspeed (and never per piece), so it cannot be the
- * Sol Pawn SKU.
+ * Sol Jewelry Suite SKU.
  *
  * Imported and NOT imported:
  *   - on hand <= 0                → skipped (nothing on the shelf)

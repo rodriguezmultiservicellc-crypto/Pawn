@@ -34,7 +34,7 @@ describe('xPawn import report', () => {
     const d = buildXpawnReport(run, { shopName: 'Shop', timeZone: 'America/New_York', ranBy: 'Eddy', printedOn: '2026-12-01' })
     expect(d.range).toEqual({ from: '07/16/2004', to: '12/01/2026' })
     const lines = d.sections!.flatMap((s) => s.lines)
-    expect(lines).toContainEqual({ label: 'Left out: customer not in Sol Pawn', value: '4 tickets of 1 customer(s) (0 open)' })
+    expect(lines).toContainEqual({ label: 'Left out: customer not in Sol Jewelry Suite', value: '4 tickets of 1 customer(s) (0 open)' })
     expect(lines).toContainEqual({ label: 'Next new pawn ticket', value: 'PT-016000' })
     expect(lines).toContainEqual({ label: '   Open ticket 8772 skipped', value: 'Tickets with no amount' })
     expect(lines.find((l) => l.label === 'Finished')?.value).toBe('12/01/2026, 3:41 PM')

@@ -96,7 +96,7 @@ export async function loanEventTotals(db: Db, tenantId: string, fromIso: string,
   return { interest, redemptions, forfeitures }
 }
 
-/** Pawn tickets written in Sol Pawn in [fromIso, toIso) (imported tickets are history). */
+/** Pawn tickets written in Sol Jewelry Suite in [fromIso, toIso) (imported tickets are history). */
 export async function pawnsWritten(db: Db, tenantId: string, fromIso: string, toIso: string) {
   const rows = await allRows<{ principal: number | string }>('loans', (from, to) =>
     db

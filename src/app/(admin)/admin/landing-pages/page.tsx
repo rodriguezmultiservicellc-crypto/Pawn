@@ -6,7 +6,7 @@ import LandingPagesContent, { type LandingRow } from './content'
 
 export const dynamic = 'force-dynamic'
 
-/** /admin/landing-pages — every public link Sol Pawn hands out (patches/0173). Superadmin only. */
+/** /admin/landing-pages — every public link Sol Jewelry Suite hands out (patches/0173). Superadmin only. */
 export default async function AdminLandingPagesPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')

@@ -31,7 +31,7 @@ export async function LegalPage({ doc, lang }: { doc: LegalDocKey; lang: LegalLa
     <div lang={lang} className="min-h-screen bg-card">
       <main className="mx-auto max-w-3xl px-6 py-14">
         <div className="mb-8 flex items-center justify-between gap-3 text-sm">
-          <Link href="/" className="font-display text-xl font-bold text-navy">Sol Pawn</Link>
+          <Link href="/" className="font-display text-xl font-bold text-navy">Sol Jewelry Suite</Link>
           <Link href={`/${doc}?lang=${other}`} className="font-semibold text-blue hover:underline" hrefLang={other}>
             {t.language}
           </Link>

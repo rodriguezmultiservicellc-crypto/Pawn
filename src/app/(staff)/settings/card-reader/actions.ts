@@ -257,7 +257,7 @@ export async function setChargeModeAction(input: { mode: StripeChargeMode; key?:
     recordId: tenantId,
     changes: { from: before?.mode ?? null, to: mode, key_replaced: mode === 'own_key' && !!(input.key ?? '').trim(), reader_cleared: changed },
   })
-  // A new own key: create Sol Pawn's webhook on that account so online
+  // A new own key: create Sol Jewelry Suite's webhook on that account so online
   // payments are recorded (patches/0183). The reader works either way.
   let online: Extract<ReaderActionResult, { ok: true }>['online']
   if (mode === 'own_key' && newAccount) {
@@ -280,7 +280,7 @@ export async function setChargeModeAction(input: { mode: StripeChargeMode; key?:
 }
 
 /**
- * Set up (again) Sol Pawn's webhook on the shop's OWN Stripe account, so
+ * Set up (again) Sol Jewelry Suite's webhook on the shop's OWN Stripe account, so
  * online payments are taken and recorded there (patches/0183). Owners /
  * chain admins, own_key mode with a key saved.
  */

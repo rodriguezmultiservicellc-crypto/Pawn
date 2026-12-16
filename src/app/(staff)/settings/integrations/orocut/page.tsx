@@ -10,7 +10,7 @@ const SETTINGS_ROLES = new Set(['owner', 'chain_admin'])
 
 /**
  * OroCut connection: the orocut.com order token (vault), the shop's style
- * names, and the webhook URL Sol Pawn hands orocut.com with every order.
+ * names, and the webhook URL Sol Jewelry Suite hands orocut.com with every order.
  */
 export default async function OrocutSettingsPage() {
   const ctx = await getCtx()

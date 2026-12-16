@@ -7,7 +7,7 @@ import AnnouncementsAdminContent from './content'
 
 export const dynamic = 'force-dynamic'
 
-/** /admin/announcements — messages from Sol Pawn to shops' staff (patches/0173). Superadmin only. */
+/** /admin/announcements — messages from Sol Jewelry Suite to shops' staff (patches/0173). Superadmin only. */
 export default async function AdminAnnouncementsPage() {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')

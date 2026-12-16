@@ -157,7 +157,7 @@ export default async function SaleDetailPage(props: { params: Params }) {
     sale_kind: sale.sale_kind as SaleKind,
     status: sale.status as SaleStatus,
     customer_id: sale.customer_id,
-    // An imported sale has no Sol Pawn customer: the name Lightspeed had.
+    // An imported sale has no Sol Jewelry Suite customer: the name Lightspeed had.
     customer_name: c ? `${c.last_name}, ${c.first_name}` : (sale.counterparty_name ?? null),
     customer_phone: c?.phone ?? null,
     customer_email: c?.email ?? null,
@@ -182,7 +182,7 @@ export default async function SaleDetailPage(props: { params: Params }) {
     is_locked: sale.is_locked,
     completed_at: sale.completed_at,
     created_at: sale.created_at,
-    // Set below: a Lightspeed layaway that moved here lives in Sol Pawn.
+    // Set below: a Lightspeed layaway that moved here lives in Sol Jewelry Suite.
     imported: false,
     void_reason: sale.void_reason,
     voided_at: sale.voided_at,

@@ -39,8 +39,8 @@ const PUBLIC_PATHS = [
   '/l', // public layaway page — /l/<token> (patches/0166); exact '/l' or '/l/…' only
   '/q', // public custom-quote page — /q/<token> (patches/0063)
   '/unsubscribe', // email-campaign unsubscribe link target
-  '/terms', // Sol Pawn Terms of Service (patches/0173, edited at /admin/legal-pages)
-  '/privacy', // Sol Pawn Privacy Policy (patches/0173)
+  '/terms', // Sol Jewelry Suite Terms of Service (patches/0173, edited at /admin/legal-pages)
+  '/privacy', // Sol Jewelry Suite Privacy Policy (patches/0173)
   '/developers', // Storefront API developer documentation (rule 69) — for a shop's own web developer
 ]
 

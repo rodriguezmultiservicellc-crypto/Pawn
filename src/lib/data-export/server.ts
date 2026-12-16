@@ -177,7 +177,7 @@ async function buildZip(admin: Admin, tenantId: string, zipPath: string): Promis
   const t = tenant as unknown as Record<string, unknown>
   archive.append(tableCsv('tenants', [t]), { name: 'tables/store.csv' })
 
-  // Every table with tenant_id, but the secret / Sol Pawn ones.
+  // Every table with tenant_id, but the secret / Sol Jewelry Suite ones.
   const { data: tableRows, error: listErr } = await admin.rpc('data_export_tables')
   if (listErr) throw new Error(`tables not listed: ${listErr.message}`)
   const tables = ((tableRows ?? []) as Array<{ table_name: string }>).map((r) => r.table_name).filter((n) => !EXCLUDED_TABLES.has(n))

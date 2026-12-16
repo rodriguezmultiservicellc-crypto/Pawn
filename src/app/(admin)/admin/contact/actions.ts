@@ -5,7 +5,7 @@ import { requireSuperAdmin } from '@/lib/supabase/guards'
 import { platformContactSchema, type PlatformContact } from '@/lib/platform/contact'
 import { setPlatformSetting } from '@/lib/platform/settings-server'
 
-/** Sol Pawn's contact (platform_settings 'contact', patches/0173). Superadmin only. */
+/** Sol Jewelry Suite's contact (platform_settings 'contact', patches/0173). Superadmin only. */
 export async function savePlatformContactAction(
   input: PlatformContact,
 ): Promise<{ ok: true } | { ok: false; error: 'invalid' | 'save_failed' }> {

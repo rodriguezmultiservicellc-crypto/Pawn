@@ -2,7 +2,7 @@
  * Cron — LeadsOnline "No Transactions Day" (patches/0124).
  *
  * Every shop with its LeadsOnline login set up: each finished day (shop
- * time) since Sol Pawn's first accepted ticket in that environment with no
+ * time) since Sol Jewelry Suite's first accepted ticket in that environment with no
  * pawn and no buy is sent as a day with no transactions
  * (lib/leadsonline/no-transaction-days.ts). Runs after midnight in every US
  * timezone; a missed night is caught up (14 days).

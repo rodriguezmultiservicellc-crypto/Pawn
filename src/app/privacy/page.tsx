@@ -4,8 +4,8 @@ import { LegalPage, pickLegalLang } from '@/components/legal/LegalPage'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy · Política de privacidad — Sol Pawn',
-  description: 'How Sol Pawn handles your information. Cómo maneja Sol Pawn su información.',
+  title: 'Privacy Policy · Política de privacidad — Sol Jewelry Suite',
+  description: 'How Sol Jewelry Suite handles your information. Cómo maneja Sol Jewelry Suite su información.',
 }
 
 /** Public Privacy Policy (patches/0173), edited at /admin/legal-pages. */

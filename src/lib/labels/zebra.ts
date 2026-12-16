@@ -78,7 +78,7 @@ export function choosePrinter(
 
 /** A one-line test label (≈ 3 in wide at 203 dpi). */
 export const ZEBRA_TEST_ZPL =
-  '^XA^CI28^FO40,40^A0N,48,48^FDSol Pawn^FS^FO40,110^A0N,30,30^FDTest print / Prueba de impresión^FS^XZ'
+  '^XA^CI28^FO40,40^A0N,48,48^FDSol Jewelry Suite^FS^FO40,110^A0N,30,30^FDTest print / Prueba de impresión^FS^XZ'
 
 // ── Browser ───────────────────────────────────────────────────────────────
 

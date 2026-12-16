@@ -58,7 +58,7 @@ const build = (tickets: Array<{ row: ComplianceLogRow; voided: boolean }>) =>
     store,
     tickets,
     timeZone: 'America/New_York',
-    software: { name: 'Sol Pawn', version: '0.7.0' },
+    software: { name: 'Sol Jewelry Suite', version: '0.7.0' },
     ncicBySlug: { rings: 'RING' },
   })
 

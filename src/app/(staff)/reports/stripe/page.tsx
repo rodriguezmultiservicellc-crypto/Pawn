@@ -33,7 +33,7 @@ type SearchParams = Promise<{ tab?: string; from?: string; to?: string; after?: 
 /**
  * /reports/stripe — the shop's Stripe money, like Lightspeed Payments:
  * balance, Deposits (payouts to the bank) and Transactions (charges, refunds,
- * fees), each payment linked to what it paid in Sol Pawn. Read live from
+ * fees), each payment linked to what it paid in Sol Jewelry Suite. Read live from
  * Stripe; nothing stored. Permission 'reports.stripe' (owner by default).
  */
 export default async function StripeFinancialsPage(props: { searchParams: SearchParams }) {

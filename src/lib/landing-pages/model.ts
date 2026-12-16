@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * Landing pages registry (patches/0173): every public URL Sol Pawn hands
+ * Landing pages registry (patches/0173): every public URL Sol Jewelry Suite hands
  * out. Platform-wide rows (no shop) or one shop's. The category list is ALSO
  * a CHECK in 0173 — change both. A shop's own store pages are NOT stored:
  * `shopPublicPages` lists them from the shop's settings.

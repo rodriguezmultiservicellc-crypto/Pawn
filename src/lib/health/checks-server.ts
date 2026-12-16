@@ -10,7 +10,7 @@ import { CRON_JOBS, jobState, type JobState } from './jobs'
 /**
  * Admin > System health (patches/0234): the checks, run live by the page and
  * once a day by /api/cron/health-check (which keeps them in health_runs and
- * emails Sol Pawn's contact when one is critical). Service role: call only
+ * emails Sol Jewelry Suite's contact when one is critical). Service role: call only
  * after requireSuperAdmin() or the cron secret. A check that cannot read its
  * table says so (`unknown`) — it never reports "ok" on a failed read.
  */
@@ -200,7 +200,7 @@ async function hostingCheck(): Promise<HealthCheck> {
 }
 
 /**
- * One checkup kept in health_runs; Sol Pawn's contact is emailed when a check
+ * One checkup kept in health_runs; Sol Jewelry Suite's contact is emailed when a check
  * is critical (cron only). Old cron_runs rows (> 14 days) are removed here.
  */
 export async function recordHealthRun(source: 'cron' | 'manual'): Promise<{ critical: number; warning: number }> {
@@ -220,9 +220,9 @@ export async function recordHealthRun(source: 'cron' | 'manual'): Promise<{ crit
         const lines = [...bad.map((k) => `• ${k}`), ...(lateJobs.length ? [`Late jobs: ${lateJobs.join(', ')}`] : [])]
         const r = await sendOperatorEmail({
           to: contact.email,
-          subject: `[Sol Pawn health] ${critical} critical`,
-          html: `<p><strong>Sol Pawn daily checkup: ${critical} critical, ${warning} warning.</strong></p><p>${lines.join('<br>')}</p><p><a href="${url}">${url}</a></p>`,
-          text: `Sol Pawn daily checkup: ${critical} critical, ${warning} warning.\n\n${lines.join('\n')}\n\n${url}`,
+          subject: `[Sol Jewelry Suite health] ${critical} critical`,
+          html: `<p><strong>Sol Jewelry Suite daily checkup: ${critical} critical, ${warning} warning.</strong></p><p>${lines.join('<br>')}</p><p><a href="${url}">${url}</a></p>`,
+          text: `Sol Jewelry Suite daily checkup: ${critical} critical, ${warning} warning.\n\n${lines.join('\n')}\n\n${url}`,
         })
         alerted = r.ok
       }

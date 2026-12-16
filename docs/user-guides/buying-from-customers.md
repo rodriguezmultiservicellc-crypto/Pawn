@@ -15,7 +15,7 @@ There are two screens, and the store does not choose between them: the store's s
 - On the New pawn ticket screen (`/pawn/new`) you can also switch between **Pawn loan** and **Buy outright** with the buttons at the top left.
 - The list of every buy: side menu **Pawns** → **Buys** (`/buy`). Press **New buy** there to start one.
 
-Buying only shows for stores that have the pawn part of Sol Pawn turned on.
+Buying only shows for stores that have the pawn part of Sol Jewelry Suite turned on.
 
 ## Before you start
 - The register (drawer) that takes buys must be open. If it is closed, the buy is refused with the message "Open the {name} register first." Open that register on POS first.
@@ -54,7 +54,7 @@ The **Method** list offers **Cash**, **Bank transfer**, **Mixed (cash + transfer
 - A cash payout is counted as cash out of the drawer that takes buys, and shows on that register's close.
 
 ## The buy ticket number
-Sol Pawn gives every buy its own ticket number, starting with BT- (for example BT-021668). You never type it. It shows on the buy's page, on the printed form, in the **Buys** list and in the police report. Older buys made before these numbers may show none. The owner or a manager sets where the numbers continue on Settings → Ticket numbers (`/settings/ticket-numbers`).
+Sol Jewelry Suite gives every buy its own ticket number, starting with BT- (for example BT-021668). You never type it. It shows on the buy's page, on the printed form, in the **Buys** list and in the police report. Older buys made before these numbers may show none. The owner or a manager sets where the numbers continue on Settings → Ticket numbers (`/settings/ticket-numbers`).
 
 ## The hold before resale
 Each bought item goes into inventory as held, not for sale. How many days it is held comes from the store's state, and the store may set a longer hold on Settings → Compliance (`/settings/compliance`) under **Buy-outright hold (days)**. It can never be set shorter than the state's minimum. When the hold ends, the item becomes available for sale on its own. Nobody can release it early, and a purchase hold cannot be shortened. The buy's page shows the date each item's hold ends.
@@ -67,7 +67,7 @@ Each bought item goes into inventory as held, not for sale. How many days it is 
 ## Rules to know
 - Who can buy: anyone with the permission "Buy from customers". By default that is the owner, managers and pawn clerks.
 - Every buy writes a police-report record at the moment it is saved, with the customer and items as they were then. Nothing extra needs to be done for the police record; it is sent to LeadsOnline with the other tickets.
-- Do Not Buy: when the seller is picked, Sol Pawn checks the LeadsOnline Do Not Buy list. If the seller is **On the LeadsOnline Do Not Buy list**, do not take the item and call the agency: the buy will be refused. If LeadsOnline cannot be reached, the buy can still be written and this is noted in the audit log.
+- Do Not Buy: when the seller is picked, Sol Jewelry Suite checks the LeadsOnline Do Not Buy list. If the seller is **On the LeadsOnline Do Not Buy list**, do not take the item and call the agency: the buy will be refused. If LeadsOnline cannot be reached, the buy can still be written and this is noted in the audit log.
 - Customer alerts: if the seller has an alert that blocks buys (or is banned), the buy is refused until someone allowed to override it approves it on the alert popup.
 - Metal prices older than a day: a buy priced on old spot prices needs a confirmation from someone with the permission "Write a ticket with old metal prices".
 - Purity follows the metal: karats for gold, parts per thousand for silver, platinum and palladium (for example 925). A purity the metal cannot have stops the buy.
@@ -82,6 +82,6 @@ Each bought item goes into inventory as held, not for sale. How many days it is 
 
 **Can I fix a mistake on a saved buy?** Not on the buy screen. The police record is written once and does not change. Ask a manager.
 
-**Do I need to report the buy to the police myself?** No. Sol Pawn records it and sends it to LeadsOnline. See the police reporting guide.
+**Do I need to report the buy to the police myself?** No. Sol Jewelry Suite records it and sends it to LeadsOnline. See the police reporting guide.
 
 **Can the seller be paid partly in cash and partly by transfer?** Yes, choose **Mixed (cash + transfer)** and enter both parts.

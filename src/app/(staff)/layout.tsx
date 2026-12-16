@@ -121,7 +121,7 @@ export default async function StaffLayout({
         .maybeSingle()
     : { data: null }
 
-  // Announcements from Sol Pawn live for this shop (patches/0173). The
+  // Announcements from Sol Jewelry Suite live for this shop (patches/0173). The
   // user is staff at ctx.tenantId (checked above).
   // Help & updates gets a dot: a What's new entry not seen, or an answer to
   // one of the person's problem reports not opened yet (patches/0229).
@@ -213,7 +213,7 @@ export default async function StaffLayout({
             <SessionWatcher />
             <ProductNameSetter name={productNameFor(modules)} />
             <AnnouncementBanner />
-            {/* Sol Pawn answered one of your problem reports (0229). */}
+            {/* Sol Jewelry Suite answered one of your problem reports (0229). */}
             <TicketAnswerBanner answers={answers} />
             {children}
           </main>

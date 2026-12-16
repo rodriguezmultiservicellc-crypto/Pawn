@@ -27,7 +27,7 @@ import {
 } from '@/lib/platform/contact'
 
 /**
- * Sol Pawn public marketing landing (apex domain "/"). Self-contained +
+ * Sol Jewelry Suite public marketing landing (apex domain "/"). Self-contained +
  * bilingual — its own EN/ES toggle and copy dictionary, so it needs no
  * I18nProvider (the app i18n system is keyed for the product UI, not
  * marketing copy). Renders under the root layout, which already provides
@@ -308,7 +308,7 @@ export default function LandingPage({
   contact,
 }: {
   initialLang?: Lang
-  /** Sol Pawn's contact, from /admin/contact (patches/0173). */
+  /** Sol Jewelry Suite's contact, from /admin/contact (patches/0173). */
   contact: PlatformContact
 }) {
   const [lang, setLang] = useState<Lang>(initialLang)
@@ -323,7 +323,7 @@ export default function LandingPage({
       <header className="sticky top-0 z-40 border-b border-border bg-card/85 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link href="/" className="font-display text-xl font-bold text-foreground">
-            Sol Pawn
+            Sol Jewelry Suite
           </Link>
           <nav className="hidden items-center gap-7 text-sm font-medium text-text-secondary md:flex">
             <a href="#modules" className="hover:text-foreground">{nav.modules}</a>
@@ -591,7 +591,7 @@ export default function LandingPage({
       <footer className="border-t border-border bg-card">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
-            <div className="font-display text-lg font-bold text-foreground">Sol Pawn</div>
+            <div className="font-display text-lg font-bold text-foreground">Sol Jewelry Suite</div>
             <p className="mt-2 max-w-xs text-sm text-text-secondary">
               {t.footerTagline}
             </p>
@@ -650,7 +650,7 @@ export default function LandingPage({
         </div>
         <div className="border-t border-border">
           <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-muted sm:flex-row sm:px-6">
-            <span>© 2026 {contact.company || 'Sol Pawn'}. {t.rights}</span>
+            <span>© 2026 {contact.company || 'Sol Jewelry Suite'}. {t.rights}</span>
             <LangToggle lang={lang} onChange={setLang} />
           </div>
         </div>

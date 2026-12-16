@@ -3,7 +3,7 @@
  * "send link in sms or whatsapp" on Live sale; chose the shop phone over
  * Twilio). These only build links that open the device's Messages app or
  * WhatsApp with the message already written — the clerk presses Send there.
- * Nothing goes through Sol Pawn's messaging (rule 39 governs what the SYSTEM
+ * Nothing goes through Sol Jewelry Suite's messaging (rule 39 governs what the SYSTEM
  * sends); no phone is stored.
  *
  * Pure — tested in live-share.test.ts.

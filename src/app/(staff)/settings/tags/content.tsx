@@ -36,7 +36,7 @@ function sampleContent(kind: TagKind, t: TagTemplate, costCodeWord: string | nul
         weight_grams: 4.2, description: 'Cuban link chain 22 in', cost_basis: 610,
         stones: [{ count: 3, carat: 0.15, is_total_carat: false }],
       },
-      fields: t.fields, payload: t.barcode_payload, costCodeWord, shopName: 'Sol Pawn',
+      fields: t.fields, payload: t.barcode_payload, costCodeWord, shopName: 'Sol Jewelry Suite',
     })
   }
   if (kind === 'collateral') {
@@ -58,7 +58,7 @@ function sampleContent(kind: TagKind, t: TagTemplate, costCodeWord: string | nul
         ],
       },
       fields: t.fields,
-      shopName: 'Sol Pawn',
+      shopName: 'Sol Jewelry Suite',
     })
   }
   return buildRepairTag({
@@ -71,7 +71,7 @@ function sampleContent(kind: TagKind, t: TagTemplate, costCodeWord: string | nul
       items: [{ title: 'Ring · 14K · 3.2g', work_needed: 'Size from 6 to 7' }],
     },
     fields: t.fields,
-    shopName: 'Sol Pawn',
+    shopName: 'Sol Jewelry Suite',
   })
 }
 

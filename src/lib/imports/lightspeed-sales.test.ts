@@ -139,7 +139,7 @@ describe('Lightspeed sales import', () => {
     expect(toVoid).toEqual(['lightspeed:main-register:9894:2026-11-18 10:57:26'])
   })
 
-  it('spots a sale also rung in Sol Pawn (same total within 15 minutes)', () => {
+  it('spots a sale also rung in Sol Jewelry Suite (same total within 15 minutes)', () => {
     const native = [{ id: 'n1', sale_number: 'S-000018', total: 149.99, created_at: wallClockToUtc('2026-11-28', '14:30:00', TZ) }]
     const left = run({ native })
     expect(left.report.doubleRung).toBe(1)
@@ -297,7 +297,7 @@ describe('Lightspeed sales import', () => {
     expect(lightspeedReceiptOf('xpawn:ticket:1')).toBeNull()
   })
 
-  it('tenders map to Sol Pawn methods', () => {
+  it('tenders map to Sol Jewelry Suite methods', () => {
     expect(paymentMethodOf('Lightspeed Payments')).toBe('card')
     expect(paymentMethodOf('Cash')).toBe('cash')
     expect(paymentMethodOf('Online Transfer')).toBe('transfer')

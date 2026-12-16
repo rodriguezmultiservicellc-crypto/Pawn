@@ -3,7 +3,7 @@
  *
  *   new → received → cut → done          (cut may repeat: quantity, recuts)
  *   rejected  from new / received / cut  (operator, with a reason)
- *   cancelled from new / received / cut  (Sol Pawn, while not done)
+ *   cancelled from new / received / cut  (Sol Jewelry Suite, while not done)
  *
  * orocut.com is the authority on transitions; this module only knows which
  * states are still "open" (the order can still change) and which are final.

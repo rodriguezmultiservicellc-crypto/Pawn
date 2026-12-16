@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-name-sol-jewelry-suite',
+    date: '2026-12-19',
+    en: {
+      title: 'Sol Pawn is now Sol Jewelry Suite',
+      body: 'Same program, new name: the sign-in page, this page, the emails we send you and the app icon on your phone now say Sol Jewelry Suite. Nothing else changed.',
+    },
+    es: {
+      title: 'Sol Pawn ahora es Sol Jewelry Suite',
+      body: 'El mismo programa con otro nombre: la página de entrada, esta página, los correos que le enviamos y el ícono de la aplicación en su teléfono ahora dicen Sol Jewelry Suite. Nada más cambió.',
+    },
+  },
+  {
     id: '2026-12-19-pawn-principal-change',
     date: '2026-12-19',
     en: {
@@ -543,11 +555,11 @@ export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
     date: '2026-12-10',
     en: {
       title: 'How-to videos',
-      body: 'A new link in the menu, How-to videos, has short videos that show how to do things in Sol Pawn, by topic. Press a video to play it.',
+      body: 'A new link in the menu, How-to videos, has short videos that show how to do things in Sol Jewelry Suite, by topic. Press a video to play it.',
     },
     es: {
       title: 'Videos de ayuda',
-      body: 'Un enlace nuevo en el menú, Videos de ayuda, tiene videos cortos que muestran cómo hacer las cosas en Sol Pawn, por tema. Pulse un video para verlo.',
+      body: 'Un enlace nuevo en el menú, Videos de ayuda, tiene videos cortos que muestran cómo hacer las cosas en Sol Jewelry Suite, por tema. Pulse un video para verlo.',
     },
   },
   {
@@ -555,11 +567,11 @@ export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
     date: '2026-12-10',
     en: {
       title: 'Answers to your reports show at the top',
-      body: 'When Sol Pawn answers a problem you reported, a blue banner shows at the top of every page until you open the answer.',
+      body: 'When Sol Jewelry Suite answers a problem you reported, a blue banner shows at the top of every page until you open the answer.',
     },
     es: {
       title: 'Las respuestas a sus reportes salen arriba',
-      body: 'Cuando Sol Pawn responde un problema que usted reportó, una franja azul aparece arriba en cada página hasta que abra la respuesta.',
+      body: 'Cuando Sol Jewelry Suite responde un problema que usted reportó, una franja azul aparece arriba en cada página hasta que abra la respuesta.',
     },
   },
   {
@@ -579,11 +591,11 @@ export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
     date: '2026-12-10',
     en: {
       title: 'Help & updates',
-      body: 'This page. "What\'s new" lists every change to Sol Pawn; a dot on Help & updates in the menu means there is something you have not seen. "Report a problem" sends a problem or a question straight to Sol Pawn, with screenshots — you will see the answer here.',
+      body: 'This page. "What\'s new" lists every change to Sol Jewelry Suite; a dot on Help & updates in the menu means there is something you have not seen. "Report a problem" sends a problem or a question straight to Sol Jewelry Suite, with screenshots — you will see the answer here.',
     },
     es: {
       title: 'Ayuda y novedades',
-      body: 'Esta página. "Novedades" muestra cada cambio de Sol Pawn; un punto en Ayuda y novedades en el menú quiere decir que hay algo que no ha visto. "Reportar un problema" envía un problema o una pregunta directo a Sol Pawn, con capturas de pantalla — la respuesta aparece aquí.',
+      body: 'Esta página. "Novedades" muestra cada cambio de Sol Jewelry Suite; un punto en Ayuda y novedades en el menú quiere decir que hay algo que no ha visto. "Reportar un problema" envía un problema o una pregunta directo a Sol Jewelry Suite, con capturas de pantalla — la respuesta aparece aquí.',
     },
   },
   {

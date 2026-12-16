@@ -124,7 +124,7 @@ describe('the instructions', () => {
 
   it('put the person, the page and its guide after the cached part', () => {
     const s = assistantSituationPrompt({
-      productName: 'Sol Pawn',
+      productName: 'Sol Jewelry Suite',
       storeName: 'Test Shop',
       lang: 'es',
       role: 'manager',

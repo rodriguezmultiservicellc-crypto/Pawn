@@ -212,7 +212,7 @@ export const PERMISSIONS = {
   // not a key (like Websites, rule 69). The channel orders queue is 'pos.sell'.
   'integrations.channels': { group: 'integrations', defaults: M, grant: 'any', since: 20 },
   // ── Help & updates (since 14; Eddy, 2026-12-10: "every employee"): file a
-  // problem ticket to Sol Pawn (patches/0229). Reading What's new needs no key.
+  // problem ticket to Sol Jewelry Suite (patches/0229). Reading What's new needs no key.
   'help.report_problem': { group: 'help', defaults: ALL, grant: 'any', since: 14 },
   // The help assistant (patches/0235; Eddy, 2026-12-10): ask how to do something and
   // look up a record. Its lookups still need the permission of the screen they read.

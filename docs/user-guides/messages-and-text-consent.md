@@ -79,7 +79,7 @@ The panel then shows **Stopped**, with when, who and the reason. No reminder or 
 Who can: the person needs the ticket's own permission: pawn ticket "Write pawn tickets, take payments, redeem, print"; repair ticket "Write and work repair tickets"; layaway "Sell, returns, layaways, online and live orders".
 
 ## Imported pawn tickets
-Pawn tickets imported from the store's old system get NO automatic messages while the store still takes payments in the old system, because Sol Pawn's copy can be out of date. Their Messages panel shows **Stopped** and explains it. Messages sent by hand still go.
+Pawn tickets imported from the store's old system get NO automatic messages while the store still takes payments in the old system, because Sol Jewelry Suite's copy can be out of date. Their Messages panel shows **Stopped** and explains it. Messages sent by hand still go.
 
 On the day the store switches over, the owner or a chain admin opens Settings → **Communications**, finds **Imported pawn tickets: hold automatic messages** and presses **Start sending**. **Hold them** puts the hold back.
 

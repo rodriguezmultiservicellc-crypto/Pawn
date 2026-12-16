@@ -1,6 +1,6 @@
 /**
  * Sunbiz leads (patches/0169) — new Florida business filings whose name
- * matches the platform's keywords, for the superadmin to sell Sol Pawn to.
+ * matches the platform's keywords, for the superadmin to sell Sol Jewelry Suite to.
  * Ported from Luna Azul's Sunbiz Leads (same source, same file layout).
  *
  * Source: Florida Division of Corporations public SFTP. The daily corporate

@@ -5,7 +5,7 @@
 # Card reader and Stripe
 
 ## What it is
-Sol Pawn takes card payments through Stripe. A Stripe card reader at the counter (for example a WisePOS E or an S700) is paired with the store once; after that, a sale, a pawn payment or a layaway payment can be sent to the reader and the customer taps, inserts or swipes their card. A store without a paired reader can still take cards on its own card machine and type in what the slip says.
+Sol Jewelry Suite takes card payments through Stripe. A Stripe card reader at the counter (for example a WisePOS E or an S700) is paired with the store once; after that, a sale, a pawn payment or a layaway payment can be sent to the reader and the customer taps, inserts or swipes their card. A store without a paired reader can still take cards on its own card machine and type in what the slip says.
 
 The same Stripe account is used for online payments (pawn payoff and layaway links, the website store and live sales) when the store has set them up.
 
@@ -17,14 +17,14 @@ Anyone with the permission "Card reader" can open the page (by default managers,
 ## Choose the Stripe account (owner)
 The **Stripe account** box shows which account card charges run on, marked LIVE or TEST.
 1. Pick one:
-   - **Stripe Connect (under RMS)**: the store opens its own Express account under the Sol Pawn platform. This is done on Settings → Integrations (`/settings/integrations`) with **Connect with Stripe** (or **Continue onboarding** if Stripe still needs information).
-   - **The shop’s own Stripe key**: paste the secret key from the store's own Stripe dashboard (Developers → API keys) in **Secret key**. Sol Pawn checks it with Stripe and stores it encrypted. If a key is already saved, leave the box blank to keep it.
+   - **Stripe Connect (under RMS)**: the store opens its own Express account under the Sol Jewelry Suite platform. This is done on Settings → Integrations (`/settings/integrations`) with **Connect with Stripe** (or **Continue onboarding** if Stripe still needs information).
+   - **The shop’s own Stripe key**: paste the secret key from the store's own Stripe dashboard (Developers → API keys) in **Secret key**. Sol Jewelry Suite checks it with Stripe and stores it encrypted. If a key is already saved, leave the box blank to keep it.
 2. Press **Save Stripe account**.
 
 Changing the account unlinks the paired reader (a reader belongs to one Stripe account). Pair it again on the new account.
 
 ### Online payments on the store's own account
-With the store's own key saved, the box **Online payments on this account** says whether customers can pay online. Saving a new key already tries to set this up; if the box still says it is not set up yet, press **Set up online payments**. Sol Pawn then registers itself with that Stripe account so it can record every online payment. Until this is done, customers are not offered online payment at all. **Set up again** redoes it if ever needed.
+With the store's own key saved, the box **Online payments on this account** says whether customers can pay online. Saving a new key already tries to set this up; if the box still says it is not set up yet, press **Set up online payments**. Sol Jewelry Suite then registers itself with that Stripe account so it can record every online payment. Until this is done, customers are not offered online payment at all. **Set up again** redoes it if ever needed.
 
 ## Pair a reader (owner)
 The store's address (street, city, state, ZIP) must be filled in on Settings → General first; Stripe needs it to place the reader.
@@ -33,7 +33,7 @@ The store's address (street, city, state, ZIP) must be filled in on Settings →
 3. Give it a **Reader name** (for example "Front counter").
 4. Press **Pair reader**.
 
-The **Paired reader** box then shows its name, whether it is **Online** or **Offline**, the device and the **Reader ID**. To pair a different one, use **Replace the reader**. **Remove reader** unlinks it from Sol Pawn (it stays registered on Stripe); card payments then use the card machine until a reader is linked again.
+The **Paired reader** box then shows its name, whether it is **Online** or **Offline**, the device and the **Reader ID**. To pair a different one, use **Replace the reader**. **Remove reader** unlinks it from Sol Jewelry Suite (it stays registered on Stripe); card payments then use the card machine until a reader is linked again.
 
 If a reader is already registered on the same Stripe account, it is listed under **Readers on this Stripe account**. Press **Use this reader** to link it without a pairing code.
 
@@ -70,13 +70,13 @@ To use the store's card machine instead, pick **Card machine** in the card popup
 Paying several tickets or layaways of one customer together can also go on the reader as one card charge.
 
 ## Booked only once the card is approved
-For a pawn or layaway payment, NOTHING is put on the ticket or layaway until the card is approved. Sol Pawn first works out the payment, sends it to the reader, and records it only after Stripe says yes.
+For a pawn or layaway payment, NOTHING is put on the ticket or layaway until the card is approved. Sol Jewelry Suite first works out the payment, sends it to the reader, and records it only after Stripe says yes.
 - A declined or cancelled card leaves the ticket exactly as it was. The screen says the charge was cancelled and nothing was recorded. Take the payment another way.
 - Closing the popup while the reader is still waiting cancels the card charge, so a charge is never left hanging.
 - The card is charged exactly the payment amount.
 
 ## A card charged but not recorded
-Rarely, the card is charged but the payment cannot be put on the ticket (for example the ticket changed, the layaway was already paid off, or the amount no longer matches). The screen then says the card WAS charged and the payment could not be recorded. Sol Pawn notes it in the audit log for a manager. Do not charge the card again. Tell a manager or the owner: either record the payment by hand (as a card payment on the card machine), or refund the charge in Stripe.
+Rarely, the card is charged but the payment cannot be put on the ticket (for example the ticket changed, the layaway was already paid off, or the amount no longer matches). The screen then says the card WAS charged and the payment could not be recorded. Sol Jewelry Suite notes it in the audit log for a manager. Do not charge the card again. Tell a manager or the owner: either record the payment by hand (as a card payment on the card machine), or refund the charge in Stripe.
 
 ## Rules to know
 - Changing the account, pairing, tips and the reader screen: owner or chain admin only.

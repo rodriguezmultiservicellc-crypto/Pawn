@@ -4,7 +4,7 @@
  * for every Checkout session, so no online path picks its account on its own.
  *
  *   own_key   the shop's OWN account: its secret key from Vault, the account
- *             id read when the key was saved, and ONLY while Sol Pawn's
+ *             id read when the key was saved, and ONLY while Sol Jewelry Suite's
  *             webhook endpoint exists on that account (no endpoint = nobody
  *             would record the payment, so online payments are off).
  *   connect / platform
@@ -106,7 +106,7 @@ export type OwnWebhookResult =
   | { ok: false; error: 'no_key' | 'app_url_not_public' | 'stripe_refused' | 'save_failed'; detail?: string }
 
 /**
- * Create Sol Pawn's webhook endpoint ON the shop's own Stripe account and
+ * Create Sol Jewelry Suite's webhook endpoint ON the shop's own Stripe account and
  * keep its signing secret in Vault. An endpoint made earlier for this shop is
  * removed first (best effort — it may belong to an old key). Owner actions
  * call this after the guard; it uses the service role.
@@ -126,7 +126,7 @@ export async function setupOwnWebhook(tenantId: string): Promise<OwnWebhookResul
   try {
     const body: Record<string, string> = {
       url,
-      description: 'Sol Pawn — online payments',
+      description: 'Sol Jewelry Suite — online payments',
       'metadata[tenant_id]': tenantId,
       // Events in the version the handlers are written for, never the
       // account's default.

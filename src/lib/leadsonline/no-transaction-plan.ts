@@ -3,7 +3,7 @@
  *
  * A day goes when ALL of these hold:
  *   - it is over in the shop's timezone (before the shop's today);
- *   - it is on or after `startDay` — the first day Sol Pawn got a ticket
+ *   - it is on or after `startDay` — the first day Sol Jewelry Suite got a ticket
  *     accepted in that environment (before it, another program may have
  *     reported that day's tickets);
  *   - it is within the last `lookbackDays` days (a missed night is caught up,

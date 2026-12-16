@@ -7,7 +7,7 @@
 ## What it is
 The **Settings** page is where the store is set up: its name and logo, the rates it lends at, its sales tax, layaway plans, cash drawers, ticket numbers, payment types, tags, and the legal rules of its state. Each part is a card on the Settings page. Open a card to change that part.
 
-Not everyone sees every card. The owner sees all of them. A manager sees the cards for the settings they were given (by default a manager has the setup permissions such as **Loan rates**, **Sales tax**, **Layaway terms**, **Registers**, **Ticket numbers**, **Payment types**, **Pawn categories**, **Price tags** and **Compliance**). Some cards are owner-only: **Tenant info** (editing), **Voids need a reason**, **Your data**, roles, billing, loyalty, store credit and consignment. Cards for a part of Sol Pawn the store does not use (pawn, repair or retail) do not show; the **Card reader** card shows only in a store with retail. Sol Pawn can also hide a card for a store. Each card has a status pill: **Configured**, **Partial** or **Needs setup**.
+Not everyone sees every card. The owner sees all of them. A manager sees the cards for the settings they were given (by default a manager has the setup permissions such as **Loan rates**, **Sales tax**, **Layaway terms**, **Registers**, **Ticket numbers**, **Payment types**, **Pawn categories**, **Price tags** and **Compliance**). Some cards are owner-only: **Tenant info** (editing), **Voids need a reason**, **Your data**, roles, billing, loyalty, store credit and consignment. Cards for a part of Sol Jewelry Suite the store does not use (pawn, repair or retail) do not show; the **Card reader** card shows only in a store with retail. Sol Jewelry Suite can also hide a card for a store. Each card has a status pill: **Configured**, **Partial** or **Needs setup**.
 
 ## How to get there
 Side menu: **Settings** (`/settings`). Every page inside has a **Back to settings** link.
@@ -15,7 +15,7 @@ Side menu: **Settings** (`/settings`). Every page inside has a **Back to setting
 ## Store info, logo, voids and sister stores (Tenant info)
 Owner only (`/settings/general`). Other people see the **Tenant info** card read-only.
 - Store details: the legal name, the public name (DBA), phone, email and address. These print on receipts, invoices and customer messages. Press the save button at the bottom after changing them.
-- The store's modules (pawn, repair, retail) and police-report format are shown but cannot be changed here — Sol Pawn sets them.
+- The store's modules (pawn, repair, retail) and police-report format are shown but cannot be changed here — Sol Jewelry Suite sets them.
 
 **Shop logo**
 1. Press **Upload logo** (or **Replace logo** if there is one) and pick a PNG or JPG file.
@@ -37,7 +37,7 @@ Pawn stores (`/settings/loan-rates`). The list of interest rates offered on a ne
 3. Save. A rate above what the store's state allows is refused; the state's limit is shown at the top of the page.
 - To stop offering a rate press **Deactivate**. Loans already written keep their rate. The default rate cannot be deactivated: make another rate the default first. Only a deactivated rate can be deleted.
 - **Loan policy**: **Minimum loan amount (optional)** — a pawn below it is refused. Leave empty for no minimum.
-- **Pawn ticket backpage**: the legal text printed on the back of the ticket (English only). Leave it blank, or press **Reset to default**, to use the state's text. **Ticket paper** says whether the back is printed by Sol Pawn or is already printed on the paper.
+- **Pawn ticket backpage**: the legal text printed on the back of the ticket (English only). Leave it blank, or press **Reset to default**, to use the state's text. **Ticket paper** says whether the back is printed by Sol Jewelry Suite or is already printed on the paper.
 
 ## Sales tax
 Retail stores (`/settings/sales-tax`). List each tax the store collects: state, county, and a city or special district if there is one.
@@ -86,7 +86,7 @@ Pawn stores (`/settings/pawn-categories`). The category buttons on a new pawn ti
 
 ## Jurisdiction & legal rules (Compliance)
 `/settings/compliance`. Managers can look; only the owner can change these.
-- **Jurisdiction**: the state the store operates in. It sets the legal limits Sol Pawn enforces: rate cap, loan term, grace before forfeiture, buy hold and record retention. If your state is not in the list, contact Sol Pawn support.
+- **Jurisdiction**: the state the store operates in. It sets the legal limits Sol Jewelry Suite enforces: rate cap, loan term, grace before forfeiture, buy hold and record retention. If your state is not in the list, contact Sol Jewelry Suite support.
 - **Shop timezone**: due dates, holds and forfeiture are counted on this calendar.
 - **Grace period after maturity (days)**, **Buy-outright hold (days)** and **Repair abandonment period (days)**: the store may set longer than the state requires, never shorter.
 - **Pawn charge: full months before it is prorated**: the state sets the most; the store may choose fewer. Changing it changes what every open ticket owes right away.
@@ -95,7 +95,7 @@ Pawn stores (`/settings/pawn-categories`). The category buttons on a new pawn ti
 Owner only (`/settings/data`).
 1. Press **Prepare a new export**. The page updates when it is ready.
 2. Press **Download**. The link lasts one hour; press it again for a new one.
-- The ZIP has every record as one CSV per table and every file (ID scans, photos, the logo). Logins, passwords, PINs and outside-service keys are left out. Nothing is deleted from Sol Pawn. Only one export can be prepared at a time.
+- The ZIP has every record as one CSV per table and every file (ID scans, photos, the logo). Logins, passwords, PINs and outside-service keys are left out. Nothing is deleted from Sol Jewelry Suite. Only one export can be prepared at a time.
 
 ## Other cards
 **Card reader** (see the card payments guide), **Communications**, **Integrations**, **Data import**, store credit, loyalty and consignment each have their own card and guide.
@@ -108,11 +108,11 @@ At a store with the Sales CRM, the **Sales CRM** card (`/settings/clienteling`) 
 
 ## Rules to know
 - Every setting applies to this store only.
-- Legal limits (rates, grace, holds) come from the store's state, never typed numbers; Sol Pawn refuses anything the state does not allow.
+- Legal limits (rates, grace, holds) come from the store's state, never typed numbers; Sol Jewelry Suite refuses anything the state does not allow.
 - Changing a rate, tax or layaway plan never changes tickets, sales or layaways already written.
 
 ## Common questions
-**Why can't I see a card?** It needs a permission you were not given, it is owner-only, the store does not use that part of Sol Pawn, or Sol Pawn hid it for this store. Ask the owner.
+**Why can't I see a card?** It needs a permission you were not given, it is owner-only, the store does not use that part of Sol Jewelry Suite, or Sol Jewelry Suite hid it for this store. Ask the owner.
 
 **Can I change the store's state or timezone?** Only the owner can, on the Compliance card.
 
