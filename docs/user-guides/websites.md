@@ -1,5 +1,5 @@
-<!-- summary: Connecting the store's own website to Sol: add a website, make or revoke its API token, what the website can and cannot see, and website orders. -->
-<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web -->
+<!-- summary: Connecting the store's own website to Sol: add a website, make or revoke its API token, send it updates (webhook), what the website can and cannot see, and website orders. -->
+<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma -->
 <!-- pages: /settings/store/websites -->
 <!-- module: retail -->
 <!-- owner: true -->
@@ -34,6 +34,18 @@ Each token is listed by its last four characters, when it was made, and when it 
 - **Revoke** on a token: that token stops working at once. The website stops working until it gets a new token.
 - **Delete website**: its tokens stop working at once and its order emails link to Sol's own order page again. It cannot be undone; add the website again if needed. Orders already made stay on Online orders.
 
+## Updates to the website
+Sol can tell the website's server right away when a piece sells, changes or comes back, when the store's details change, and when one of the website's orders moves. The website then shows the change within about a minute instead of at its next check.
+1. Paste the address the website's builder gives you in **Webhook address** and press **Save address**. It must be an https:// address with a public name (like hooks.example.com): no IP address, no port, not localhost, and not a .vercel.app address.
+2. The first time, a signing secret shows ONCE: copy it and give it to the website builder, then press **Done**. Sol keeps it only in its vault and can never show it again.
+3. **Send a test** sends one update now and shows what the website answered.
+
+**New signing secret** replaces the secret: the old one stops working at once, so the website builder must get the new one. **Stop sending updates** turns the updates off and forgets the secret. The website keeps working either way.
+
+Updates that cannot be delivered are tried again for 24 hours, then dropped. The website's card shows when the last update was delivered and how many could not be delivered in the last 24 hours.
+
+The website stays correct even without updates: it asks Sol again for what it shows, and a piece is checked again when the shopper pays, so a sold piece is never sold twice.
+
 ## Your own domain and the website
 If the store's domain is set under **Your own domain** on the Online store page (Sol serves the store's catalog there), that domain cannot also show the website. Before the domain is pointed at the website, open **Settings** → **Online store**, go to **Your own domain** and press **Remove**. The Websites page warns about it when a website uses the same address.
 
@@ -63,5 +75,9 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 **Can the website change a price?** No. Prices are changed in Sol, on the piece.
 
 **I lost the token. Can I see it again?** No. Make a new one, give it to whoever runs the website, then revoke the old one.
+
+**A piece sold. Why does the website still show it?** Without updates the website shows the change at its next check; with updates, within about a minute. The shopper still cannot buy it: Sol checks every piece when the shopper pays. If updates are set up, press **Send a test** on the website's card to see whether the website answers.
+
+**I lost the signing secret. Can I see it again?** No. Press **New signing secret** and give the new one to the website builder.
 
 **Why did the website stop working?** Check that its token was not revoked, that the website was not deleted, and that the store's public catalog and online checkout are on.

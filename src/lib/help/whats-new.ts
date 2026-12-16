@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-store-website-updates',
+    date: '2026-12-19',
+    en: {
+      title: 'Your website updates by itself',
+      body: 'For stores with their own website connected to Sol: when a piece sells, changes price or comes back, the website now hears about it right away and shows it within about a minute, instead of at its next check. The owner sets it up in Settings > Online store > Manage websites, under Updates to the website.',
+    },
+    es: {
+      title: 'Su sitio web se actualiza solo',
+      body: 'Para las tiendas con su propio sitio web conectado a Sol: cuando una pieza se vende, cambia de precio o vuelve, el sitio ahora se entera enseguida y lo muestra en más o menos un minuto, en vez de en su próxima consulta. El dueño lo configura en Ajustes > Tienda en línea > Administrar sitios web, en Avisos al sitio web.',
+    },
+  },
+  {
     id: '2026-12-19-store-websites',
     date: '2026-12-19',
     en: {

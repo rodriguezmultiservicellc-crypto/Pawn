@@ -432,6 +432,16 @@ const ROUTES = [
     if ((await r.json()).error !== 'unauthorized') fail('storefront API error code')
     if (r.headers.get('access-control-allow-origin')) fail('storefront API sent a CORS header')
     if (!r.headers.get('x-request-id')) fail('storefront API sent no X-Request-Id')
+    // Pings (patches/0254): every website card has the webhook section
+    // (nothing pressed), and the delivery cron refuses a call without the
+    // cron secret (401: it claims and sends nothing).
+    const sites = await page.getByRole('button', { name: T('Delete website') }).count()
+    const sections = await page.getByRole('heading', { name: T('Updates to the website') }).count()
+    if (sections !== sites) fail(`${sites} website card(s) but ${sections} webhook section(s)`)
+    if (sites && (await page.getByRole('button', { name: T('Save address') }).count()) !== sites) fail('no Save address button')
+    if (!sites) console.log('   no website connected: webhook section not shown')
+    const c = await fetch(`${BASE}/api/cron/storefront-deliver`, { redirect: 'manual' })
+    if (c.status !== 401) fail(`storefront-deliver without the cron secret answered ${c.status}`)
     await page.screenshot({ path: resolve(OUT_DIR, 'storefront-websites.png') })
   }],
   // Customer alerts (patches/0222): the Alerts section and its add form open.

@@ -2472,6 +2472,38 @@ Never kill node processes by image name — always by PID.
       `STOREFRONT_ERRORS` (`errors.ts`).
     - `GET /s/<slug>/img/<photo>?w=400|800|1600` resizes with sharp
       (`parsePhotoWidth`).
+    - **Pings** (patches/0254) only refresh the site's cache — `/checkout`
+      stays the gate. The outbox `storefront_events` (RLS on, NO policy) is
+      filled ONLY by the AFTER triggers on inventory_items,
+      inventory_item_photos, inventory_item_stones, tenants, settings and
+      online_orders (a site's own orders, `WHEN storefront_site_id IS NOT
+      NULL`), through `storefront_enqueue` (one waiting ping per site, type
+      and sku / order token / 'shop'; newer data wins). Each trigger's WHOLE
+      body, the `storefront_has_pings` gate included, is one BEGIN …
+      EXCEPTION WHEN OTHERS → RAISE WARNING: never block a write; a shop
+      with no live site with a webhook inserts nothing. "On the website" =
+      `storefront_item_listed` + `storefront_tenant_listed`, the predicate of
+      `public_catalog_items`; `storefront_order_status` mirrors
+      `apiOrderStatus` — change one, change the other.
+    - Delivered ONLY by the cron `storefront-deliver` (every minute,
+      `maxDuration` 60, nothing new after 40 s): `deliverDueEvents`
+      (`deliver-server.ts`) → `storefront_events_claim(limit 50, per site
+      5)` (lease 2 min, key renamed `claimed:<id>` so a change during
+      delivery queues a fresh ping; deletes ended rows > 7 days) → signed
+      POST (`postSigned`: 10 s, `redirect: 'manual'`, every address the
+      name resolves to checked with `isPrivateAddress` at send time) →
+      `storefront_event_done` (retries `nextRetrySeconds`, given up 24 h
+      after the ping was made, or at once when the webhook is gone). The run
+      logic is `deliverClaimed` (`deliver.ts`, tested).
+    - Signature `X-Sol-Signature: t=<unix s>,v1=<hex HMAC-SHA256 of
+      "<t>.<raw body>">` (`signatureHeader` / `verifySignatureHeader`,
+      `signing.ts`); envelope `{ id: evt_…, type, created_at, data }`, id
+      the same on every retry. Secret = Vault kind
+      `storefront_webhook_secret:<site id>` (`storefrontSecretKind`), shown
+      ONCE, never in a table, the log or the audit; cleared when the webhook
+      or the site is removed. The webhook address = `checkWebhookUrl`
+      (https, public DNS name, no IP / port / localhost / *.vercel.app / Sol)
+      AND the CHECK `storefront_sites_webhook_url` — change both.
     - No assistant lookup (the tables have no policy); the guide is
       `docs/user-guides/websites.md`.
 
