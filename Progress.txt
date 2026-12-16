@@ -68,10 +68,17 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  RESUME POINT (saved 2026-12-16 ~17:05 local, session 114):
+  RESUME POINT (saved 2026-12-16 ~17:50 local, session 114 checkpoint 2):
     Everything committed AND pushed (main = feature/sol-pawn-brief, code
-    commit 59c6a7f). Nothing half-built. ACTIVE FILES (last touched):
-    src/app/api/channels/shopify/start/route.ts. No patches this session.
+    commit 8717cfc). Nothing half-built. ACTIVE FILES (last touched):
+    src/lib/pos/card-id-server.ts, src/components/pos/CardIdNotice.tsx.
+    Patch applied live this session: 0284 (card ID limit).
+    FIRST NEXT: Eddy tries the CARD ID LIMIT (items 1059-1060) in
+    Constellation: Settings > General > ID for card payments = 200; New sale
+    $250 by card with no customer -> the notice; Manager override -> charge
+    again; then a customer with ID on file -> goes through, and a
+    card_id_checks row with the evidence. Also Redeem -> Card reader on a
+    real pawn pickup (item 1058, not exercised with a real card).
     TEST STORE = "Constellation Jewelry Sales" (f5240d88-2472-4c9a-9073-
     83df4df857c9, slug constellation-jewelry-sales, standalone, retail
     only, comp, Eddy superadmin member) with BOTH channels connected:
@@ -90,7 +97,40 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     a Shopify paid order (needs Shopify Payments; then post to the channel).
     Decisions: see PENDING. Lesson: `npm run typecheck` before every push.
 
-  SESSION 114 (2026-12-16 late afternoon), items 1050-1056:
+  SESSION 114 (2026-12-16 late afternoon), items 1050-1061:
+    1058. [BUG] REDEEM NEVER LAUNCHED THE CARD READER (b5b8a2c; a customer
+      at the counter, ticket 15551): RedeemConfirmDialog only RECORDED a
+      card. Now with a reader it offers "Card reader" first -> hands the full
+      payoff to Record payment on the reader (startOnReaderForPayoff: amount
+      = payoff, periods 0); the payment that leaves no principal redeems
+      (commitPayment). Card machine relabeled "(already charged)". Guide,
+      KB, What's new.
+    1059. CARD ID LIMIT (8717cfc, patches/0284; Eddy's 4 answers: card
+      amount only, ID on file or scan, every counter card payment, manager
+      PIN override; purpose: chargeback proof). settings.card_id_min_amount
+      / card_details_min_amount (CHECK), card_id_checks (evidence + override
+      rows, append-only guard, RLS no policy), permission pos.card_id_override
+      (catalog 22). Pure rules src/lib/pos/card-id.ts (7 tests: limits, need,
+      missing, cardPartOf, shownCardAmount, refusal code, overrideCovers);
+      server cardIdGate / recordCardIdCheck; overrideCardIdAction (PIN like
+      customer alerts). Wired on every counter card path; startTicketReaderCharge
+      and collectRepairDeposit take a REQUIRED cardId / customerId. New sale
+      sends card_amount so it is checked before the sale is written, then
+      again with the real amount (refused after write = sale left open on its
+      page, no card). CardIdNotice on every payment screen (refusal code never
+      translated: cardIdOr). Settings > General card (owner). Guide
+      card-id-limit.md, KB, What's new, CLAUDE.md rule 74. DB dry run
+      (rolled back): override used once, no delete, evidence needs a
+      customer, second amount >= first — all held.
+    1060. Known edges (told Eddy): an override is consumed by the card
+      machine part when a visit also has a reader part (the reader asks
+      again); a post-write refusal on the New sale reader withdraws the sale
+      and the notice closes with it; limits not copied by tenant_copy_setup.
+    1061. Tocoloro T-8 answered in the channel: Constellation's builder site
+      worked, addresses registered at +1 s, medal ping delivered 200; asked
+      them to answer address "pending" until HTTPS works (Sol already shows
+      the note); T-5 delete test NOT on this site (Sol decided for Eddy — he
+      may say go).
     1050. SOL TEST STORE CREATED (by SQL, Eddy asked): create_tenant_with_owner
       (standalone, retail only, FL) + public landing/catalog on +
       tenant_website_comp_set (so the $20 channel add-on is not refused) +
@@ -2470,7 +2510,8 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    When Eddy wants: finish the channel tests in Constellation Jewelry Sales
+    Eddy tries the card ID limit + Redeem on the reader (see RESUME POINT)
+    and fix what he reports. When Eddy wants: finish the channel tests in Constellation Jewelry Sales
     (paid WooCommerce order -> Sol sale, poll
     with webhooks off; see RESUME POINT). Then ask Eddy how the shop tries went (computer setup on each
     shop computer, principal change, heart as a known customer) and fix what
