@@ -959,6 +959,14 @@ function WebhookSection({ site }: { site: SettingsSite }) {
   const router = useRouter()
   const tz = useShopTimeZone()
   const [url, setUrl] = useState(site.webhookUrl ?? '')
+  // The address can change without this page: the website registers it
+  // itself (PUT /webhook) seconds after "Create my website". Follow what Sol
+  // has whenever it changes — never remount (a secret shown once must stay).
+  const [shownFor, setShownFor] = useState(site.webhookUrl)
+  if (site.webhookUrl !== shownFor) {
+    setShownFor(site.webhookUrl)
+    setUrl(site.webhookUrl ?? '')
+  }
   const [secret, setSecret] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [note, setNote] = useState<string | null>(null)
@@ -1195,6 +1203,9 @@ function CreateWebsitePanel({
       }
       if (!r.build) setNote(bw.notSent)
       router.refresh()
+      // The builder registers the website's addresses and updates address
+      // right after it answers: read the card again once that has happened.
+      if (r.build) setTimeout(() => router.refresh(), 8000)
     })
   }
 
