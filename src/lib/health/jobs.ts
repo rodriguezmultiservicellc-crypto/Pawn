@@ -32,6 +32,8 @@ export const CRON_JOBS: Record<string, { maxGapHours: number; weekdays?: true }>
   'return-card-refunds': { maxGapHours: 2 },
   'health-check': { maxGapHours: 26 },
   'clienteling-followups': { maxGapHours: 26 },
+  // Every minute: the pings to shops' websites (patches/0254).
+  'storefront-deliver': { maxGapHours: 1 },
 }
 
 export type JobState = 'ok' | 'late' | 'failing' | 'not_seen'

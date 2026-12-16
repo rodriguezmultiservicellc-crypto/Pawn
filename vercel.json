@@ -92,6 +92,10 @@
     {
       "path": "/api/cron/clienteling-followups",
       "schedule": "30 11 * * *"
+    },
+    {
+      "path": "/api/cron/storefront-deliver",
+      "schedule": "* * * * *"
     }
   ]
 }
