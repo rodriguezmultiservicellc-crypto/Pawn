@@ -68,24 +68,49 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  RESUME POINT (saved 2026-12-16 ~05:30 local, session 110 checkpoint):
-    Everything is committed AND pushed (main = feature/sol-pawn-brief).
-    Next: Shopify C2 (connect) — waits on Eddy: (1) which Shopify store is
-    Eddy's Jewelers' (test store x71js0-1x or another), (2) a Shopify Dev
-    Dashboard app (check shopify.dev for the CURRENT custom-app / token
-    flow before giving steps; env SHOPIFY_CLIENT_ID / _SECRET proposed),
-    (3) the `channel` add-on price, (4) multi-unit items: push the real
-    count or 1/0. Plans: docs/superpowers/plans/2026-12-16-shopify-
-    woocommerce.md + PLAN-2026-12-15-rfid-and-sales-channels.md PART 2.
-    Waiting on Eddy also: VERCEL_DOMAINS_TOKEN (own-address portal; then
-    redeploy, then account.eddysjewelers.com + CNAME by Tocoloro), Stripe
-    TEST key + test webhook for the sandbox (STRIPE_SECRET_KEY_TEST,
-    STRIPE_WEBHOOK_SECRET_TEST, endpoint /api/stripe/webhook/sandbox),
-    cameo ring RNG-WG-003381 back to $400, two wrong photos
-    (RNG-AU-003297, OTH-000949), rename nothing (site now "Eddy's
-    Jewelers", builder origin), Stripe failed payments → Cancel.
-    Tocoloro channel: S-7 (My account link) open; ask about own-address
-    CNAME for builder sites. ACTIVE FILES: none open mid-edit.
+  RESUME POINT (saved 2026-12-16 ~11:55 local, session 111 checkpoint):
+    Everything is committed AND pushed (main = feature/sol-pawn-brief,
+    last code commit da08adb). Nothing half-built. ACTIVE FILES: none.
+    SHOPIFY: connected for Eddy's Jewelers Corp. (9ada0b10) to the Shopify
+    store mtcrvv-be ("My Store"), app "Sol Jewelry Suite" in that store's
+    own Dev Dashboard org (client id 53f8497b…, env on Vercel prod). Publish
+    works (Monaco OTH-AU-003462 + cameo RNG-WG-003381 live there). The PAID
+    ORDER → SALE step is NOT verified: that store has no payment provider
+    (order #1001 pending; Sol correctly ignored it, not_paid). Eddy stopped
+    there: "we need an actual store". Next Shopify step = one paid order on a
+    store with Shopify Payments (test mode ok), then WooCommerce C3.
+    Tocoloro channel: nothing open either side (T-5/T-6/T-7 answered 16:50).
+    Waiting on Eddy: unpublish the cameo/Monaco from the test store (or
+    leave), cameo back to $400, VERCEL_DOMAINS_TOKEN, Stripe TEST key +
+    webhook for the sandbox, two wrong photos (RNG-AU-003297, OTH-000949),
+    channel + website add-on prices, multi-unit push decision, Shopify app
+    distribution (custom = one store; any shop = Public/unlisted + review —
+    check Shopify billing-API rule first since the channel add-on bills on
+    Sol's Stripe).
+
+  SESSION 111 (2026-12-16 late morning), items 1017-1024:
+    1017. QR FLYER + "VIEW PUBLIC STORE" (c762393, a14315e); EVERY website
+      billed, online store /s/<slug> free (a0506e0, rule 70).
+    1018. SHOPIFY C2 BUILT (b381275, 80e33e0, patches/0276): OAuth, adapter,
+      webhooks, link by SKU, nightly check, settings screen. Rule 73.
+    1019. SHOPIFY CONNECTED (live): first app was in another org →
+      "Unauthorized Access"; recreated in the mtcrvv-be org, legacy install
+      flow ON, embedded OFF. Order webhooks need protected customer data
+      (requested; then Test connection re-made them).
+    1020. [BUG] CONNECT FROM pawn-three.vercel.app LOST SIGN-IN + STATE
+      COOKIE (eeddf85): /start now redirects to NEXT_PUBLIC_APP_URL first.
+    1021. [BUG] QUICK INTAKE HAD NO LOG OUT (9711d42): a browser signed in as
+      the locked "phone" user could not leave /repair/quick.
+    1022. [BUG] ACTIVE STORE COULD BE A DELETED STORE (4b7cd30): no cookie →
+      profiles.tenant_id = the deleted TEST HQ; header showed Corp while
+      pages (and a Shopify connect) worked in TEST HQ. resolveActiveTenantId
+      (tenant-role.ts) used by getCtx + proxy skips inactive / deleted.
+      Leftover: a disconnected Shopify row on TEST HQ ffae94e2 (harmless).
+    1023. Shopify settings banner hides once connected; plan pilot = mtcrvv-be
+      (cfa44b6).
+    1024. STOREFRONT T-5/T-6 (da08adb): GET /shop.site.id; delete sends a
+      signed site.deleted ping, later calls 410 site_deleted; docs + guide +
+      rule 69. T-7 (atelier) needed no code (catalog cache).
 
   SESSION 110, MORNING (2026-12-16), items 1007-1016:
     1007. DEVELOPER PAGE /developers (00c971e): public Storefront API docs
@@ -2295,6 +2320,14 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
+    SHOPIFY: when Eddy has a store with Shopify Payments (test mode is
+    fine, capture automatic), place ONE paid order of a cheap published
+    piece and verify in Sol: channel_orders booked, sale with channel
+    shopify, piece sold, payment type "Shopify", not drawer cash; then void
+    it. Then WooCommerce C3 (plan 2026-12-16-shopify-woocommerce.md).
+    Older items below are still open:
+
+  OLDER (still open):
     SALES CRM PHASE 3 - Eddy tries it at his store (it is live there). On
     HIS OWN customer record first (Send reaches a real person): tick
     "Opted in to marketing" (Preferences & notes) and record a yes under
