@@ -73,8 +73,10 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     code commit 3bff56e, production READY). Nothing half-built. ACTIVE
     FILES: none. Patches applied live this session: 0281, 0282.
     Waiting on Eddy: try (1) Change principal on a fresh pawn ticket, (2)
-    the DYMO fix (Site settings > Local network access > Allow for
-    app.soljewelrysuite.com), (3) a new heart on eddysjewelers.com as a
+    the DYMO fix: Claude Desktop on the main computer follows
+    scripts/dymo-fix/CLAUDE-DESKTOP-DYMO-FIX.md (runs sol-dymo-fix.ps1 as
+    admin, restarts Chrome, checks chrome://policy, test label) — not run
+    yet anywhere, (3) a new heart on eddysjewelers.com as a
     KNOWN customer: blue "saved a piece" bar + Got it, a New "Saved online"
     card in Sales CRM > Pipeline, the line under Website wishes > Saved by
     customers. Restore a TEST shop if he wants Tocoloro's end-to-end
@@ -83,7 +85,17 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     Payments. Lesson: run `npm run typecheck` before every push — Vercel's
     build type-checks test files too (item 1036).
 
-  SESSION 113 (2026-12-16 evening), items 1034-1041:
+  SESSION 113 (2026-12-16 evening), items 1034-1042:
+    1042. DYMO FIX SCRIPT (ae1cd51): scripts/dymo-fix/sol-dymo-fix.ps1 (+ a
+      copy at public/downloads/sol-dymo-fix.ps1, signed-in download) sets
+      HKLM Chrome policies LocalNetworkAccessAllowedForUrls /
+      LocalNetworkAllowedForUrls / LoopbackNetworkAllowedForUrls for
+      app.soljewelrysuite.com + pawn-three.vercel.app (appends, never
+      deletes), starts the DYMO service, probes 127.0.0.1:41951-41960
+      StatusConnected + GetPrinters. CLAUDE-DESKTOP-DYMO-FIX.md = the steps
+      for Claude Desktop. Policy names from Edge/Samsung docs (Google's page
+      not found) — step 5 verifies on the machine. Keep the two .ps1 copies
+      identical.
     1034. RENAME SOL PAWN -> SOL JEWELRY SUITE (e548491, 076741d): every
       user-facing "Sol Pawn" (i18n EN+ES, legal pages, manifest, metadata,
       emails, import reports, guides; ~500 in 97 files). productNameFor:
