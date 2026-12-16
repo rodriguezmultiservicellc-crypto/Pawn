@@ -3151,8 +3151,11 @@ Never kill node processes by image name — always by PID.
       MODIFIED after `sales_channels.orders_polled_at` (2-min overlap) → a paid
       one Sol lacks → `ingestChannelOrder` (ingest-server.ts: the SAME
       `channel_order_ingest()` as a webhook, no signature — Sol asked with its
-      own keys); the watermark moves to the last order handled. It is what
-      makes orders dependable on self-hosted sites; never drop it.
+      own keys); orders sorted by creation date (`orderby=modified` is not
+      documented for orders), the watermark moves to the latest change ONLY
+      after every page was read and every order handled (else nothing moves —
+      a re-read is safe, known orders are skipped — and the run fails). It is
+      what makes orders dependable on self-hosted sites; never drop it.
     - Push (`WooCommerceAdapter`): one SIMPLE product per piece, its id = all
       three RemoteIds, `manage_stock` 1 / 0, `backorders: no`, meta
       `_sol_jewelry_suite` (a lost create is ADOPTED, a shop's own SKU →
