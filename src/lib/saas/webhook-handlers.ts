@@ -5,6 +5,7 @@ import { logAudit } from '@/lib/audit'
 import { sendDunningEmail } from './dunning'
 import { sendNewTenantSignupNotification } from './admin-notify'
 import { PlanItemError, planItemOf, productIdOf } from './plan-item'
+import { syncShopAddons } from './addons-server'
 import type { Database } from '@/types/database'
 
 type SubscriptionStatus = Database['public']['Enums']['subscription_status']
@@ -141,8 +142,76 @@ async function resolvePlanId(stripeProductId: string): Promise<string | null> {
 
 // ── Handlers ────────────────────────────────────────────────────────────
 
+/**
+ * Websites add-on (patches/0257): a Sol subscription that ENDS suspends the
+ * shop's live websites (`billing_suspended_at`; the Storefront API then answers
+ * `site_suspended`) — unless the shop is complimentary. Stripe only ends a
+ * subscription after its own retries of a failed payment (the dunning), so
+ * this comes after the same grace the rest of Sol gives. The add-on items went
+ * with the subscription: the mirror goes to 0. Throws on a failed write so the
+ * route answers 500 and Stripe sends the event again.
+ */
+export async function suspendWebsitesForBilling(tenantId: string, subscriptionId: string): Promise<number> {
+  const admin = createAdminClient()
+  const { data: tenant, error: tErr } = await admin
+    .from('tenants')
+    .select('website_billing_comp')
+    .eq('id', tenantId)
+    .maybeSingle()
+  if (tErr) throw new Error(`website_suspend_read: ${tErr.message}`)
+  const { error: mErr } = await admin
+    .from('tenant_addon_items')
+    .update({ quantity: 0, stripe_subscription_item_id: null, stripe_price_id: null, synced_at: new Date().toISOString() })
+    .eq('tenant_id', tenantId)
+  if (mErr) throw new Error(`website_addon_mirror: ${mErr.message}`)
+  if (tenant?.website_billing_comp) return 0
+  const { data, error } = await admin
+    .from('storefront_sites')
+    .update({ billing_suspended_at: new Date().toISOString() })
+    .eq('tenant_id', tenantId)
+    .is('deleted_at', null)
+    .is('billing_suspended_at', null)
+    .select('id')
+  if (error) throw new Error(`website_suspend: ${error.message}`)
+  const ids = (data ?? []).map((r) => r.id)
+  if (ids.length) {
+    await logAudit({
+      tenantId,
+      userId: null,
+      action: 'website_billing_suspend',
+      tableName: 'storefront_sites',
+      recordId: tenantId,
+      changes: { suspended: true, site_ids: ids, stripe_subscription_id: subscriptionId },
+    })
+  }
+  return ids.length
+}
+
+/** A subscription that is active or trialing again lifts the suspension (and a new one gets its add-on items). */
+async function liftWebsiteSuspension(tenantId: string, subscriptionId: string): Promise<void> {
+  const { data, error } = await createAdminClient()
+    .from('storefront_sites')
+    .update({ billing_suspended_at: null })
+    .eq('tenant_id', tenantId)
+    .is('deleted_at', null)
+    .not('billing_suspended_at', 'is', null)
+    .select('id')
+  if (error) throw new Error(`website_unsuspend: ${error.message}`)
+  if (data?.length) {
+    await logAudit({
+      tenantId,
+      userId: null,
+      action: 'website_billing_suspend',
+      tableName: 'storefront_sites',
+      recordId: tenantId,
+      changes: { suspended: false, site_ids: data.map((r) => r.id), stripe_subscription_id: subscriptionId },
+    })
+  }
+}
+
 export async function handleSubscriptionUpsert(
   sub: StripeSubscription,
+  opts: { created?: boolean } = {},
 ): Promise<{ ok: boolean; tenantId: string | null; reason?: string }> {
   const tenantId = await resolveTenantId({
     metadataTenantId: sub.metadata?.tenant_id ?? null,
@@ -234,6 +303,21 @@ export async function handleSubscriptionUpsert(
     },
   })
 
+  // Websites add-on: a live subscription lifts a billing suspension. A NEW
+  // subscription (the shop subscribed again) gets its websites' add-on items
+  // now — only on 'created': on an 'updated' event a site change may be in
+  // flight (Stripe first, then the site), and syncing from the database here
+  // could remove the item it just added. The nightly reconcile covers the rest.
+  if (status === 'active' || status === 'trialing') {
+    await liftWebsiteSuspension(tenantId, sub.id)
+    if (opts.created) {
+      const r = await syncShopAddons(tenantId, { reason: 'subscription_created' })
+      if (r.status === 'failed' || r.status === 'not_ready') {
+        console.error('[saas-webhook] website add-ons on new subscription', tenantId, r.status)
+      }
+    }
+  }
+
   // Platform notification — best-effort, fire-and-forget. Never blocks
   // the webhook ack on email send results. Only fires on first signup.
   if (isNewSignup) {
@@ -312,6 +396,10 @@ export async function handleSubscriptionDeleted(
     .eq('tenant_id', tenantId)
 
   if (error) return { ok: false, tenantId, reason: `db_update: ${error.message}` }
+
+  // Websites go off with the subscription (comp shops excepted). A failed
+  // write throws → 500 → Stripe retries the event.
+  await suspendWebsitesForBilling(tenantId, sub.id)
 
   await logAudit({
     tenantId,

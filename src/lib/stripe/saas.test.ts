@@ -93,3 +93,60 @@ describe('Idempotency-Keys name every parameter', () => {
     expect(keys[0]).not.toBe(keys[1])
   })
 })
+
+describe('updateSubscriptionPrice — a change of interval takes the add-on items along', () => {
+  const withAddons = {
+    ...subscription,
+    items: {
+      data: [
+        { id: 'si_plan', price: { id: 'price_basic', product: 'prod_basic', metadata: { sol_kind: 'plan' }, recurring: { interval: 'month' } } },
+        { id: 'si_web', quantity: 2, price: { id: 'price_web_m', product: 'prod_web', metadata: { sol_kind: 'addon', sol_addon_code: 'website' }, recurring: { interval: 'month' } } },
+      ],
+    },
+  }
+  const prices = [{ code: 'website', amount_monthly: 20, stripe_price_monthly_id: 'price_web_m', stripe_price_yearly_id: 'price_web_y' }]
+
+  it('monthly → yearly: the website item moves to its yearly Price in the same request', async () => {
+    stripeFetch.mockImplementation(async (_p: string, init: { method: string }) => (init.method === 'GET' ? withAddons : withAddons))
+    await updateSubscriptionPrice({
+      subscriptionId: 'sub_1',
+      newPriceId: 'price_basic_y',
+      planProductIds: ['prod_basic'],
+      metadata: {},
+      addons: { prices, interval: 'year' },
+    })
+    expect(stripeFetch.mock.calls[1][1].body).toMatchObject({
+      'items[0][id]': 'si_plan',
+      'items[0][price]': 'price_basic_y',
+      'items[1][id]': 'si_web',
+      'items[1][price]': 'price_web_y',
+      'items[1][quantity]': 2,
+    })
+  })
+
+  it('same interval: add-on items are not sent', async () => {
+    stripeFetch.mockImplementation(async () => withAddons)
+    await updateSubscriptionPrice({
+      subscriptionId: 'sub_1',
+      newPriceId: 'price_pro_m',
+      planProductIds: ['prod_basic'],
+      metadata: {},
+      addons: { prices, interval: 'month' },
+    })
+    expect(JSON.stringify(stripeFetch.mock.calls[1][1].body)).not.toContain('si_web')
+  })
+
+  it('no yearly Price for an add-on: nothing is written', async () => {
+    stripeFetch.mockImplementation(async () => withAddons)
+    await expect(
+      updateSubscriptionPrice({
+        subscriptionId: 'sub_1',
+        newPriceId: 'price_basic_y',
+        planProductIds: ['prod_basic'],
+        metadata: {},
+        addons: { prices: [{ ...prices[0], stripe_price_yearly_id: null }], interval: 'year' },
+      }),
+    ).rejects.toThrow(/addon_not_ready/)
+    expect(stripeFetch).toHaveBeenCalledTimes(1)
+  })
+})

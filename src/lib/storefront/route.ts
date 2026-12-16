@@ -27,6 +27,7 @@ export function storefrontRoute<P extends Record<string, string> = Record<string
     try {
       const auth = await authenticateStorefront(req.headers.get('authorization'), bucket)
       if (auth.kind === 'unauthorized') return sfError('unauthorized', requestId)
+      if (auth.kind === 'suspended') return sfError('site_suspended', requestId)
       if (auth.kind === 'rate_limited') {
         return sfError('rate_limited', requestId, undefined, { 'Retry-After': String(auth.retryAfter) })
       }

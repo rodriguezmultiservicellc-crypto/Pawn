@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { updateSubscriptionPrice } from '@/lib/stripe/saas'
 import { logAudit } from '@/lib/audit'
 import { PlanItemError } from '@/lib/saas/plan-item'
+import { AddonNotReadyError } from '@/lib/saas/addons'
 
 /**
  * POST /api/stripe/saas/change-plan
@@ -147,6 +149,15 @@ export async function POST(req: NextRequest) {
     console.error('[saas.change-plan] plan products', tenantId, productsErr.message)
     return NextResponse.json({ error: 'stripe_update_failed' }, { status: 500 })
   }
+  // Websites add-on prices: the add-on items follow a change of interval in
+  // the same request (Stripe refuses mixed monthly / yearly items).
+  const { data: addonPrices, error: addonErr } = await admin
+    .from('billing_addon_prices')
+    .select('code, amount_monthly, stripe_price_monthly_id, stripe_price_yearly_id')
+  if (addonErr) {
+    console.error('[saas.change-plan] add-on prices', tenantId, addonErr.message)
+    return NextResponse.json({ error: 'stripe_update_failed' }, { status: 500 })
+  }
 
   let updated
   try {
@@ -160,11 +171,20 @@ export async function POST(req: NextRequest) {
         plan_code: planRes.data.code,
         cycle,
       },
-      // Idempotency-key bound to the (tenant, plan, cycle, sub) tuple
-      // so a button-mash double-click doesn't double-bill.
-      idempotencyKey: `pawn_change_${tenantId}_${planRes.data.code}_${cycle}_${sub.stripe_subscription_id}`,
+      addons: { prices: addonPrices ?? [], interval: cycle === 'yearly' ? 'year' : 'month' },
+      // One key per request. A key made of (tenant, plan, cycle, sub) alone
+      // made Stripe REPLAY the first answer when a shop went basic → pro →
+      // basic → pro within 24 hours: the last change silently did nothing. A
+      // double-click is harmless without it: the second request sets the price
+      // the item already has, which changes and bills nothing.
+      idempotencyKey: `pawn_change_${tenantId}_${randomUUID()}`,
     })
   } catch (err) {
+    if (err instanceof AddonNotReadyError) {
+      // A website add-on has no Stripe Price for the new interval: nothing was written.
+      console.error('[saas.change-plan] add-on not ready', tenantId, err.codes)
+      return NextResponse.json({ error: 'addon_not_ready' }, { status: 409 })
+    }
     if (err instanceof PlanItemError) {
       // No plan item (or two) on the subscription: nothing was written.
       console.error('[saas.change-plan] plan item', tenantId, err.code, err.itemIds)

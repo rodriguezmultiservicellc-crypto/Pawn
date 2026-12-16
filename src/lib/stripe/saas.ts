@@ -29,6 +29,7 @@ import 'server-only'
 import { createHash } from 'node:crypto'
 import { stripeFetch } from './http'
 import { planItemOf } from '@/lib/saas/plan-item'
+import { addonItemsOf, intervalSwapOps, type AddonInterval, type AddonPriceRow } from '@/lib/saas/addons'
 
 /**
  * An Idempotency-Key that names EVERY parameter of the request: the same
@@ -384,17 +385,35 @@ export async function updateSubscriptionPrice(args: {
   /** Re-stamp metadata so the webhook routes correctly. */
   metadata: Record<string, string>
   idempotencyKey?: string
+  /**
+   * Websites add-on: Sol's add-on prices and the plan's NEW interval. When
+   * given, every add-on item on another interval moves to its code's Price
+   * for the new one IN THE SAME REQUEST (Stripe refuses a subscription that
+   * mixes monthly and yearly items). A code with no Price for that interval
+   * throws `AddonNotReadyError` and Stripe is not written.
+   */
+  addons?: { prices: readonly AddonPriceRow[]; interval: AddonInterval }
 }): Promise<StripeSubscription> {
   const sub = await retrieveSubscription(args.subscriptionId)
   const itemId = planItemOf(sub, args.planProductIds).id
+  const swaps = args.addons
+    ? intervalSwapOps(addonItemsOf(sub.items.data), args.addons.prices, args.addons.interval)
+    : []
 
   // `items[0]` here is the first entry of THIS request's list, which holds
-  // only the plan item — not the subscription's first item.
+  // only the plan item — not the subscription's first item. Add-on items
+  // (website, styles) are sent only to follow a change of interval.
   const body: Record<string, string | number | boolean> = {
     'items[0][id]': itemId,
     'items[0][price]': args.newPriceId,
     proration_behavior: args.prorationBehavior ?? 'create_prorations',
   }
+  swaps.forEach((o, n) => {
+    if (o.kind !== 'set') return
+    body[`items[${n + 1}][id]`] = o.itemId
+    body[`items[${n + 1}][price]`] = o.priceId!
+    body[`items[${n + 1}][quantity]`] = o.quantity
+  })
   for (const [k, v] of Object.entries(args.metadata)) {
     body[`metadata[${k}]`] = v
   }

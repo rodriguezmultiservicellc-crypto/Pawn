@@ -8,6 +8,7 @@ import {
   decideChange,
   intervalSwapOps,
   isIncrease,
+  nextSites,
   itemChanges,
   itemChangesBody,
   shrinkOps,
@@ -244,5 +245,15 @@ describe('intervalSwapOps', () => {
   })
   it('refuses when a code has no Price for that interval', () => {
     expect(() => intervalSwapOps([item('style:gala', 1)], PRICES, 'year')).toThrow(AddonNotReadyError)
+  })
+})
+
+describe('nextSites', () => {
+  const s = (...styles: string[]) => styles.map((style) => ({ style }))
+  it('added / restyled / removed change exactly one site', () => {
+    expect(nextSites.added(s('luxe'), 'vitrina')).toEqual(s('luxe', 'vitrina'))
+    expect(nextSites.restyled(s('vitrina', 'vitrina'), 'vitrina', 'luxe')).toEqual(s('luxe', 'vitrina'))
+    expect(nextSites.removed(s('vitrina', 'luxe', 'vitrina'), 'vitrina')).toEqual(s('luxe', 'vitrina'))
+    expect(nextSites.removed(s('luxe'), 'deals')).toEqual(s('luxe'))
   })
 })

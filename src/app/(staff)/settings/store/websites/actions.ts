@@ -8,6 +8,12 @@
  * never with the token: a new token is returned ONCE and only its SHA-256
  * is stored. The webhook's signing secret lives only in Vault and is
  * returned ONCE, when it is made.
+ *
+ * Websites add-on (patches/0257): adding a site, changing its style and
+ * deleting it go through `changeSitesWithBilling` (src/lib/saas/addons-server.ts)
+ * — the one path to the add-on items on the shop's Sol subscription. A change
+ * that bills more is refused (`billing_required`, `addon_not_ready`,
+ * `billing_unavailable`) and writes nothing; a removal is never refused.
  */
 
 import { randomUUID } from 'node:crypto'
@@ -29,6 +35,8 @@ import {
 import { cleanSiteInput, type SiteError, type SiteForm } from '@/lib/storefront/sites'
 import { cleanSiteStyle, firstOfferedStyle, isStylePair, type SiteStyle } from '@/lib/storefront/styles'
 import { loadStyleOptions } from '@/lib/storefront/styles-server'
+import { changeSitesWithBilling, type BillingRefusal } from '@/lib/saas/addons-server'
+import { nextSites } from '@/lib/saas/addons'
 import { makeStorefrontToken } from '@/lib/storefront/tokens'
 import { STOREFRONT_LIMITS } from '@/lib/storefront/validation'
 
@@ -46,6 +54,8 @@ export type WebsiteError =
   | 'no_webhook'
   | 'bad_style'
   | 'style_unavailable'
+  // Websites add-on billing (changeSitesWithBilling): nothing was written.
+  | BillingRefusal
 type Fail = { ok: false; error: WebsiteError }
 
 async function ownerWithRetail(): Promise<{ tenantId: string; userId: string } | null> {
@@ -152,26 +162,38 @@ export async function saveSiteAction(
   if ((count ?? 0) >= STOREFRONT_LIMITS.sitesPerShop) return { ok: false, error: 'too_many_sites' }
   if (!pickedStyle) return { ok: false, error: 'bad_style' }
   const styleCols = { style: pickedStyle.style, style_variation: pickedStyle.color }
-  const { data, error } = await admin
-    .from('storefront_sites')
-    .insert({ ...row, ...styleCols, tenant_id: who.tenantId, created_by: who.userId })
-    .select('id')
-    .single()
-  if (error || !data) {
-    if (isStyleUnknown(error)) return { ok: false, error: 'style_unavailable' }
-    console.error('[settings.websites] add', error?.message)
-    return { ok: false, error: 'generic' }
-  }
+  // Billing first when the site is billed (Stripe takes the item, then the
+  // site is written); a refusal writes nothing.
+  const result = await changeSitesWithBilling({
+    tenantId: who.tenantId,
+    actorId: who.userId,
+    reason: 'site_add',
+    next: (sites) => nextSites.added(sites, styleCols.style),
+    write: async (): Promise<{ ok: true; id: string } | Fail> => {
+      const { data, error } = await admin
+        .from('storefront_sites')
+        .insert({ ...row, ...styleCols, tenant_id: who.tenantId, created_by: who.userId })
+        .select('id')
+        .single()
+      if (error || !data) {
+        if (isStyleUnknown(error)) return { ok: false, error: 'style_unavailable' }
+        console.error('[settings.websites] add', error?.message)
+        return { ok: false, error: 'generic' }
+      }
+      return { ok: true, id: data.id }
+    },
+  })
+  if (!result.ok) return result
   await logAudit({
     tenantId: who.tenantId,
     userId: who.userId,
     action: 'storefront_site_save',
     tableName: 'storefront_sites',
-    recordId: data.id,
+    recordId: result.id,
     changes: { created: true, ...row, ...styleCols },
   })
   revalidatePath(PATH)
-  return { ok: true, id: data.id }
+  return { ok: true, id: result.id }
 }
 
 /**
@@ -207,20 +229,31 @@ export async function saveSiteStyleAction(
   if (!isStylePair(await loadStyleOptions(who.tenantId), picked.style, picked.color)) {
     return { ok: false, error: 'style_unavailable' }
   }
-  const { data, error } = await admin
-    .from('storefront_sites')
-    .update({ style: picked.style, style_variation: picked.color })
-    .eq('id', site.id)
-    .eq('tenant_id', who.tenantId)
-    .is('deleted_at', null)
-    .select('id')
-    .maybeSingle()
-  if (error) {
-    if (isStyleUnknown(error)) return { ok: false, error: 'style_unavailable' }
-    console.error('[settings.websites] style save', error.message)
-    return { ok: false, error: 'generic' }
-  }
-  if (!data) return { ok: false, error: 'not_found' }
+  // A premium style is billed from the next bill (Stripe first); leaving one
+  // writes the site first and removes its item after — never refused.
+  const result = await changeSitesWithBilling({
+    tenantId: who.tenantId,
+    actorId: who.userId,
+    reason: 'site_style',
+    next: (sites) => nextSites.restyled(sites, site.style, picked.style),
+    write: async (): Promise<{ ok: true } | Fail> => {
+      const { data, error } = await admin
+        .from('storefront_sites')
+        .update({ style: picked.style, style_variation: picked.color })
+        .eq('id', site.id)
+        .eq('tenant_id', who.tenantId)
+        .is('deleted_at', null)
+        .select('id')
+        .maybeSingle()
+      if (error) {
+        if (isStyleUnknown(error)) return { ok: false, error: 'style_unavailable' }
+        console.error('[settings.websites] style save', error.message)
+        return { ok: false, error: 'generic' }
+      }
+      return data ? { ok: true } : { ok: false, error: 'not_found' }
+    },
+  })
+  if (!result.ok) return result
   await logAudit({
     tenantId: who.tenantId,
     userId: who.userId,
@@ -246,19 +279,43 @@ export async function deleteSiteAction(siteId: string): Promise<{ ok: true } | F
   if (!who) return { ok: false, error: 'not_allowed' }
   if (typeof siteId !== 'string' || !UUID_RE.test(siteId)) return { ok: false, error: 'not_found' }
   const admin = createAdminClient()
-  const { data, error } = await admin
+  const { data: site, error: rErr } = await admin
     .from('storefront_sites')
-    .update({ deleted_by: who.userId })
+    .select('style')
     .eq('id', siteId)
     .eq('tenant_id', who.tenantId)
     .is('deleted_at', null)
-    .select('id, name')
     .maybeSingle()
-  if (error) {
-    console.error('[settings.websites] delete', error.message)
+  if (rErr) {
+    console.error('[settings.websites] delete read', rErr.message)
     return { ok: false, error: 'generic' }
   }
-  if (!data) return { ok: false, error: 'not_found' }
+  if (!site) return { ok: false, error: 'not_found' }
+  // Removing bills less: the site goes first, then its add-on items are
+  // lowered on Stripe (never refused; a Stripe failure is retried nightly).
+  const result = await changeSitesWithBilling({
+    tenantId: who.tenantId,
+    actorId: who.userId,
+    reason: 'site_delete',
+    next: (sites) => nextSites.removed(sites, site.style),
+    write: async (): Promise<{ ok: true; name: string } | Fail> => {
+      const { data, error } = await admin
+        .from('storefront_sites')
+        .update({ deleted_by: who.userId })
+        .eq('id', siteId)
+        .eq('tenant_id', who.tenantId)
+        .is('deleted_at', null)
+        .select('id, name')
+        .maybeSingle()
+      if (error) {
+        console.error('[settings.websites] delete', error.message)
+        return { ok: false, error: 'generic' }
+      }
+      return data ? { ok: true, name: data.name } : { ok: false, error: 'not_found' }
+    },
+  })
+  if (!result.ok) return result
+  const data = { name: result.name }
   const { data: revoked, error: tErr } = await admin
     .from('storefront_tokens')
     .update({ revoked_by: who.userId })

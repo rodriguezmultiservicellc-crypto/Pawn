@@ -12,6 +12,7 @@ import type { OrderError } from '@/lib/store/orders-errors'
 export const STOREFRONT_ERRORS = {
   unauthorized: 401,
   catalog_off: 403,
+  site_suspended: 403,
   checkout_off: 403,
   fulfillment_off: 403,
   zelle_off: 403,
@@ -36,6 +37,7 @@ export type StorefrontErrorCode = keyof typeof STOREFRONT_ERRORS
 const MESSAGES: Record<StorefrontErrorCode, string> = {
   unauthorized: 'Missing, wrong or revoked token.',
   catalog_off: "The shop's public catalog is off.",
+  site_suspended: "This website is turned off: the shop's Sol subscription has ended.",
   checkout_off: 'The shop does not take online orders right now.',
   fulfillment_off: 'The shop does not offer that delivery.',
   zelle_off: 'The shop does not take Zelle.',

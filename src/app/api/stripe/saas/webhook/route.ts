@@ -88,7 +88,9 @@ export async function POST(req: NextRequest) {
       case 'customer.subscription.created':
       case 'customer.subscription.updated': {
         const sub = event.data.object as StripeSubscription
-        const result = await handleSubscriptionUpsert(sub)
+        const result = await handleSubscriptionUpsert(sub, {
+          created: event.type === 'customer.subscription.created',
+        })
         return NextResponse.json({
           received: true,
           handled: result.ok,

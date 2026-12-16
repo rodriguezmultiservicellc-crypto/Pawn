@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('server-only', () => ({}))
 
 const rpc = vi.fn()
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc }) }))
+/** The site row read after the token check (billing_suspended_at, patches/0257). */
+let siteRow: { data: unknown; error: unknown } = { data: { billing_suspended_at: null }, error: null }
+const siteQuery = { select: () => siteQuery, eq: () => siteQuery, maybeSingle: async () => siteRow }
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc, from: () => siteQuery }) }))
 
 const { storefrontRoute, readJson } = await import('./route')
 const { hashStorefrontToken } = await import('./tokens')
@@ -23,7 +26,10 @@ const ok = storefrontRoute<{ sku: string }>('read', async (_req, ctx, p) =>
   Response.json({ tenant: ctx.tenantId, site: ctx.siteId, sku: p.sku }),
 )
 
-beforeEach(() => rpc.mockReset())
+beforeEach(() => {
+  rpc.mockReset()
+  siteRow = { data: { billing_suspended_at: null }, error: null }
+})
 
 describe('storefrontRoute', () => {
   it('401 without a well-formed bearer token, and never asks the database', async () => {
@@ -66,6 +72,31 @@ describe('storefrontRoute', () => {
     expect(r.status).toBe(200)
     expect(await r.json()).toEqual({ tenant: 'x', site: 's', sku: 'R-1' })
     expect([...r.headers.keys()].some((k) => k.startsWith('access-control-'))).toBe(false)
+  })
+
+  it('a site suspended for billing answers 403 site_suspended and never runs the handler', async () => {
+    rpc.mockResolvedValue({
+      data: [{ o_token_id: 't', o_site_id: 's', o_tenant_id: 'x', o_allowed: true, o_retry_after: 0 }],
+      error: null,
+    })
+    siteRow = { data: { billing_suspended_at: '2026-12-15T00:00:00Z' }, error: null }
+    const handler = vi.fn()
+    const r = await storefrontRoute('read', handler)(req({ authorization: `Bearer ${TOKEN}` }), params)
+    expect(r.status).toBe(403)
+    expect((await r.json()).error).toBe('site_suspended')
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('a failed read of the site is a 500, never a pass', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    rpc.mockResolvedValue({
+      data: [{ o_token_id: 't', o_site_id: 's', o_tenant_id: 'x', o_allowed: true, o_retry_after: 0 }],
+      error: null,
+    })
+    siteRow = { data: null, error: { message: 'boom' } }
+    const r = await ok(req({ authorization: `Bearer ${TOKEN}` }), params)
+    expect(r.status).toBe(500)
+    log.mockRestore()
   })
 
   it('a failed check or a throw is 500 generic, with the request id and no inner message', async () => {

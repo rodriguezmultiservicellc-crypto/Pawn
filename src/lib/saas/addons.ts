@@ -91,6 +91,25 @@ export function wantedAddonItems(args: {
   return out.sort((a, b) => a.code.localeCompare(b.code))
 }
 
+/** The live sites after one change (what `changeSitesWithBilling` bills next). */
+export const nextSites = {
+  added: (sites: readonly BillableSite[], style: string): BillableSite[] => [...sites, { style }],
+  /** One site on `from` moves to `to` (sites hold no id here: any one of that style is the same to billing). */
+  restyled: (sites: readonly BillableSite[], from: string, to: string): BillableSite[] => {
+    const out = [...sites]
+    const at = out.findIndex((s) => s.style === from)
+    if (at >= 0) out.splice(at, 1, { style: to })
+    else out.push({ style: to })
+    return out
+  },
+  removed: (sites: readonly BillableSite[], style: string): BillableSite[] => {
+    const out = [...sites]
+    const at = out.findIndex((s) => s.style === style)
+    if (at >= 0) out.splice(at, 1)
+    return out
+  },
+}
+
 /** The change bills MORE: some code's quantity goes up (or appears). */
 export function isIncrease(before: readonly WantedItem[], after: readonly WantedItem[]): boolean {
   const was = new Map(before.map((w) => [w.code, w.quantity]))
