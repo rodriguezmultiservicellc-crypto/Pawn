@@ -5198,8 +5198,9 @@ export type Database = {
           weight_grams: number | null
           wholesale_price: number | null
           on_online_store: boolean | null
+          storefront_item_listed: boolean | null
         }
-        ComputedFields: "on_online_store"
+        ComputedFields: "on_online_store" | "storefront_item_listed"
         Insert: {
           acquired_at?: string
           acquired_cost?: number | null
@@ -11276,6 +11277,80 @@ export type Database = {
         }
         Relationships: []
       }
+      storefront_events: {
+        Row: {
+          attempts: number
+          created_at: string
+          data: NonNullable<Json>
+          dedupe_key: string
+          delivered_at: string | null
+          failed_at: string | null
+          id: string
+          last_error: string | null
+          last_status: number | null
+          leased_until: string | null
+          next_attempt_at: string
+          site_id: string
+          tenant_id: string
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          data?: NonNullable<Json>
+          dedupe_key: string
+          delivered_at?: string | null
+          failed_at?: string | null
+          id?: string
+          last_error?: string | null
+          last_status?: number | null
+          leased_until?: string | null
+          next_attempt_at?: string
+          site_id: string
+          tenant_id: string
+          type: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          data?: NonNullable<Json>
+          dedupe_key?: string
+          delivered_at?: string | null
+          failed_at?: string | null
+          id?: string
+          last_error?: string | null
+          last_status?: number | null
+          leased_until?: string | null
+          next_attempt_at?: string
+          site_id?: string
+          tenant_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storefront_events_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "storefront_sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storefront_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storefront_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       storefront_idempotency: {
         Row: {
           created_at: string
@@ -11361,6 +11436,8 @@ export type Database = {
           product_page_template: string | null
           tenant_id: string
           updated_at: string
+          webhook_secret_set_at: string | null
+          webhook_url: string | null
         }
         ComputedFields: never
         Insert: {
@@ -11375,6 +11452,8 @@ export type Database = {
           product_page_template?: string | null
           tenant_id: string
           updated_at?: string
+          webhook_secret_set_at?: string | null
+          webhook_url?: string | null
         }
         Update: {
           created_at?: string
@@ -11388,6 +11467,8 @@ export type Database = {
           product_page_template?: string | null
           tenant_id?: string
           updated_at?: string
+          webhook_secret_set_at?: string | null
+          webhook_url?: string | null
         }
         Relationships: [
           {
@@ -15288,6 +15369,53 @@ export type Database = {
           o_token_id: string
         }[]
       }
+      storefront_enqueue: {
+        Args: {
+          p_data: Json
+          p_key: string
+          p_site_id?: string
+          p_tenant_id: string
+          p_type: string
+        }
+        Returns: undefined
+      }
+      storefront_event_done: {
+        Args: {
+          p_error: string
+          p_give_up: boolean
+          p_id: string
+          p_ok: boolean
+          p_retry_seconds: number
+          p_status: number
+        }
+        Returns: undefined
+      }
+      storefront_events_claim: {
+        Args: { p_limit: number; p_per_site: number }
+        Returns: {
+          attempts: number
+          created_at: string
+          data: NonNullable<Json>
+          dedupe_key: string
+          delivered_at: string | null
+          failed_at: string | null
+          id: string
+          last_error: string | null
+          last_status: number | null
+          leased_until: string | null
+          next_attempt_at: string
+          site_id: string
+          tenant_id: string
+          type: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "storefront_events"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      storefront_has_pings: { Args: { p_tenant: string }; Returns: boolean }
       storefront_hosts_ok: { Args: { p_hosts: string[] }; Returns: boolean }
       storefront_idem_claim: {
         Args: {
@@ -15314,6 +15442,15 @@ export type Database = {
       storefront_idem_release: {
         Args: { p_key: string; p_site_id: string }
         Returns: undefined
+      }
+      storefront_item_listed: {
+        Args: {
+          i: Omit<
+            Database["public"]["Tables"]["inventory_items"]["Row"],
+            Database["public"]["Tables"]["inventory_items"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
       }
       storefront_items_page: {
         Args: {
@@ -15349,6 +15486,7 @@ export type Database = {
           o_weight_grams: number
         }[]
       }
+      storefront_order_status: { Args: { p_status: string }; Returns: string }
       storefront_quote: {
         Args: {
           p_fulfillment: string
@@ -15387,6 +15525,7 @@ export type Database = {
         Args: { p_hosts: string[]; p_placeholder: string; p_template: string }
         Returns: boolean
       }
+      storefront_tenant_listed: { Args: { p_tenant: string }; Returns: boolean }
       supplier_catalog_counts: {
         Args: { p_connection_id: string; p_tenant_id: string }
         Returns: Json
