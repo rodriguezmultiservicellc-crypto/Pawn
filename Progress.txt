@@ -68,13 +68,46 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
+  SESSION 110, LATE NIGHT (2026-12-15), items 994-999:
+    994. STOREFRONT API v1 BUILT, REVIEWED, PUSHED (Eddy: "build the
+      storefront api with an agent"). Plan docs/superpowers/plans/
+      2026-12-16-storefront-api-v1.md; CLAUDE.md rule 69; guide
+      docs/user-guides/websites.md. Patches 0253 (sites, tokens, idempotency,
+      rate windows, storefront_reserve, source 'site'), 0254 (pings outbox +
+      triggers, cron storefront-deliver every minute), 0255 (review fixes:
+      STATEMENT-level triggers, one waiting ping per sku, drain a healthy
+      site, give-up from first try, connect-time private-address check in
+      safe-post.ts, *.vercel.app allowed) ALL APPLIED. No site / token exists
+      yet: the owner makes them in Settings > Online store > Manage websites.
+    995. TOCOLORO HANDOFF (as-built changes, incl. item 16 rewritten after
+      0255): scratchpad HANDOFF-storefront-api-v1-contract-changes-for-
+      tocoloro.md; Tocoloro saved the first version as
+      docs/superpowers/specs/2026-12-15-sol-storefront-api-v1-as-built-
+      changes.md in its repo - give it the updated file.
+    996. EMAIL: Eddy's Jewelers had NO Resend set up (every customer email
+      failed since 12/11). Fixed: "not set up" is its own reason
+      (dispatchMessage 'not_configured', set-up.ts), Sales CRM greys the
+      channel; a Resend key is checked with Resend before it is saved
+      (resend-key.ts; the key's NAME with an em dash was pasted once). Eddy
+      set the key; a test email went out 2026-12-16 00:25 UTC.
+    997. BRANDED EMAILS (built by Eddy's Claude desktop chat, reviewed and
+      finished here, 83595fa): sendEmail wraps every customer email in the
+      shop's header / footer (brand-shell.ts, brand-server.ts); a
+      shop-designed campaign goes as it is; lang follows the message.
+    998. A watch (Monitor) tracked the other session's changes on Eddy's
+      ask; it stops with this session.
+    999. NEXT (Eddy's queue): RFID - plan with the SHORT format (decisions +
+      DB changes + task list, builders write the code; Eddy: plans took too
+      long). Check the first clienteling-followups cron run (11:30 UTC).
+
   SESSION 110, NIGHT (2026-12-15), items 990-993:
     990. [BUG] REGISTER CARD $215 UNDER STRIPE (Eddy's screenshots): a
       voided sale gave back ALL its card payments, the DECLINED try too
       (S-000129 $215 declined -> voided -> rung again as S-000130). Fix
       f062db5: paymentTookMoney() in src/lib/pos/drawer-cash.ts is the ONE
       rule for money in AND a void's money out. PUSHED. Earlier days
-      affected (stored closes NOT rewritten - Eddy to decide): 12/4 $27.50,
+      affected (stored closes left AS THEY ARE - Eddy, 2026-12-15: "leave
+      the old closes as they are"; never rewrite them): 12/4 $27.50,
       12/5 $290.25, 12/7 $1.08, 12/8 $26.88, 12/9 $21.50, 12/11 $806.25.
     991. SALES CRM PHASE 6 (AUTOMATIC FOLLOW-UPS) BUILT, REVIEWED, PUSHED.
       Patches 0251 (clienteling_rules, rule_vars, the one writer
