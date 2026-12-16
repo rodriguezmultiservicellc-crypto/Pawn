@@ -13,6 +13,6 @@ export const POST = storefrontRoute('write', async (req, ctx) => {
   if (raw === undefined) return sfError('invalid', ctx.requestId, { field: 'body' })
   const parsed = storefrontQuoteSchema.safeParse(raw)
   if (!parsed.success) return sfError('invalid', ctx.requestId, { field: firstIssueField(parsed.error) })
-  const r = await quoteForStorefront(ctx.tenantId, parsed.data)
+  const r = await quoteForStorefront(ctx, parsed.data)
   return sfJson(r.body, { requestId: ctx.requestId, status: r.status, headers: r.headers })
 })

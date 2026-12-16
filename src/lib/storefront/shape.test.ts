@@ -181,7 +181,7 @@ describe('shapeShop', () => {
         store_tagline_en: 't', store_tagline_es: 'te', store_accent_color: '#C9A227',
       },
       zelle: false,
-      site: { style: 'modern', color: 'sand' },
+      site: { style: 'modern', color: 'sand', pieces: 'with_photos' },
       updatedAt: '2026-12-15T14:00:00+00:00',
       appBase: 'https://app.soljewelrysuite.com',
     })
@@ -193,12 +193,12 @@ describe('shapeShop', () => {
       store: { checkout: true, pickup: true, ship: true, ship_flat_rate: '15.0000', ship_free_over: '500.0000', order_max: '25000.0000', payments: ['card'], accent_color: '#C9A227' },
       updated_at: '2026-12-15T14:00:00.000Z',
     })
-    // The calling site's style, exactly these two keys (contract: GET /shop.site).
-    expect(shop.site).toEqual({ style: 'modern', color: 'sand' })
+    // The calling site's style + its pieces, exactly these keys (contract: GET /shop.site; patches/0259).
+    expect(shop.site).toEqual({ style: 'modern', color: 'sand', pieces: 'with_photos' })
     expect(Object.keys(shop)).toContain('site')
   })
 
-  it('site comes through as the pair, never other fields of the site row', () => {
+  it('site comes through as the pair + pieces, never other fields of the site row', () => {
     const shop = shapeShop({
       tenant: {
         name: 'S', dba: null, public_slug: 's', public_about: null, public_hours: null, address: null, city: null,
@@ -206,10 +206,10 @@ describe('shapeShop', () => {
       },
       store: null,
       zelle: false,
-      site: { style: 'luxe', color: 'noir', hosts: ['x.com'] } as unknown as { style: 'luxe'; color: 'noir' },
+      site: { style: 'luxe', color: 'noir', pieces: 'all', hosts: ['x.com'] } as unknown as { style: 'luxe'; color: 'noir'; pieces: 'all' },
       updatedAt: '2026-12-15T14:00:00+00:00',
       appBase: 'https://app.soljewelrysuite.com',
     })
-    expect(shop.site).toEqual({ style: 'luxe', color: 'noir' })
+    expect(shop.site).toEqual({ style: 'luxe', color: 'noir', pieces: 'all' })
   })
 })

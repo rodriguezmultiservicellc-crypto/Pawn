@@ -17,7 +17,7 @@ export const GET = storefrontRoute('read', async (req, ctx) => {
   if (!parsed.success) return sfError('invalid', ctx.requestId, { field: firstIssueField(parsed.error) })
   const shop = await requireCatalog(ctx.tenantId)
   if (!shop) return sfError('catalog_off', ctx.requestId)
-  const page = await loadItemsForApi(ctx.tenantId, shop.slug, parsed.data)
+  const page = await loadItemsForApi(ctx.tenantId, ctx.siteId, shop.slug, parsed.data)
   if (!page.ok) return sfError('invalid', ctx.requestId, { field: page.field })
   return sfJson({ items: page.items, next_cursor: page.nextCursor }, { requestId: ctx.requestId })
 })

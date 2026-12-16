@@ -11471,6 +11471,7 @@ export type Database = {
           id: string
           name: string
           order_page_template: string
+          pieces: string
           product_page_template: string | null
           style: string
           style_variation: string
@@ -11490,6 +11491,7 @@ export type Database = {
           id?: string
           name: string
           order_page_template: string
+          pieces?: string
           product_page_template?: string | null
           style?: string
           style_variation?: string
@@ -11508,6 +11510,7 @@ export type Database = {
           id?: string
           name?: string
           order_page_template?: string
+          pieces?: string
           product_page_template?: string | null
           style?: string
           style_variation?: string
@@ -15723,50 +15726,97 @@ export type Database = {
         }
         Returns: boolean
       }
-      storefront_items_page: {
-        Args: {
-          p_after_at: string
-          p_after_sku: string
-          p_category: string
-          p_limit: number
-          p_max: number
-          p_metal: string
-          p_min: number
-          p_since: string
-          p_sku: string
-          p_tenant_id: string
-          p_words: string
-        }
-        Returns: {
-          o_brand: string
-          o_category: string
-          o_changed_at: string
-          o_condition: string
-          o_created_at: string
-          o_description: string
-          o_id: string
-          o_instagram_url: string
-          o_karat: string
-          o_list_price: number
-          o_metal: string
-          o_model: string
-          o_online_description: string
-          o_sku: string
-          o_tiktok_url: string
-          o_weight_dwt: number
-          o_weight_grams: number
-        }[]
-      }
+      storefront_items_page:
+        | {
+            Args: {
+              p_after_at: string
+              p_after_sku: string
+              p_category: string
+              p_limit: number
+              p_max: number
+              p_metal: string
+              p_min: number
+              p_since: string
+              p_site_id: string
+              p_sku: string
+              p_tenant_id: string
+              p_words: string
+            }
+            Returns: {
+              o_brand: string
+              o_category: string
+              o_changed_at: string
+              o_condition: string
+              o_created_at: string
+              o_description: string
+              o_id: string
+              o_instagram_url: string
+              o_karat: string
+              o_list_price: number
+              o_metal: string
+              o_model: string
+              o_online_description: string
+              o_sku: string
+              o_tiktok_url: string
+              o_weight_dwt: number
+              o_weight_grams: number
+            }[]
+          }
+        | {
+            Args: {
+              p_after_at: string
+              p_after_sku: string
+              p_category: string
+              p_limit: number
+              p_max: number
+              p_metal: string
+              p_min: number
+              p_since: string
+              p_sku: string
+              p_tenant_id: string
+              p_words: string
+            }
+            Returns: {
+              o_brand: string
+              o_category: string
+              o_changed_at: string
+              o_condition: string
+              o_created_at: string
+              o_description: string
+              o_id: string
+              o_instagram_url: string
+              o_karat: string
+              o_list_price: number
+              o_metal: string
+              o_model: string
+              o_online_description: string
+              o_sku: string
+              o_tiktok_url: string
+              o_weight_dwt: number
+              o_weight_grams: number
+            }[]
+          }
       storefront_order_status: { Args: { p_status: string }; Returns: string }
-      storefront_quote: {
-        Args: {
-          p_fulfillment: string
-          p_ship_state: string
-          p_skus: string[]
-          p_tenant_id: string
-        }
-        Returns: Json
-      }
+      storefront_quote:
+        | {
+            Args: {
+              p_fulfillment: string
+              p_ship_state: string
+              p_site_id: string
+              p_skus: string[]
+              p_tenant_id: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_fulfillment: string
+              p_ship_state: string
+              p_skus: string[]
+              p_tenant_id: string
+            }
+            Returns: Json
+          }
       storefront_reserve: {
         Args: {
           p_email: string
@@ -15795,6 +15845,28 @@ export type Database = {
       storefront_restore_key: {
         Args: { p_id: string; p_ping_key: string }
         Returns: string
+      }
+      storefront_site_has_piece: {
+        Args: { p_item_id: string; p_pieces: string }
+        Returns: boolean
+      }
+      storefront_site_piece_counts: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          o_all: number
+          o_with_photos: number
+        }[]
+      }
+      storefront_sold_item: {
+        Args: { p_site_id: string; p_sku: string; p_tenant_id: string }
+        Returns: {
+          o_category: string
+          o_description: string
+          o_karat: string
+          o_metal: string
+          o_sku: string
+          o_sold: boolean
+        }[]
       }
       storefront_style_catalog_apply: {
         Args: {

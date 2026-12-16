@@ -45,6 +45,7 @@ const site = (id: string, over: Row = {}): Row => ({
   hosts: [`${id}.example.com`],
   order_page_template: `https://${id}.example.com/o/{token}`,
   product_page_template: `https://${id}.example.com/p/{sku}`,
+  pieces: 'all',
   ...over,
 })
 
@@ -67,7 +68,7 @@ describe('siteOrderTemplate', () => {
 describe('siteLinks', () => {
   it('skips a suspended site and takes the oldest live one', async () => {
     sites = [site('s1', { billing_suspended_at: '2026-12-10T00:00:00Z' }), site('s2')]
-    expect(await siteLinks('t1')).toEqual({ productTemplate: 'https://s2.example.com/p/{sku}', home: 'https://s2.example.com/' })
+    expect(await siteLinks('t1')).toEqual({ productTemplate: 'https://s2.example.com/p/{sku}', home: 'https://s2.example.com/', pieces: 'all' })
   })
 
   it("every site suspended: null (Sol's own catalog)", async () => {

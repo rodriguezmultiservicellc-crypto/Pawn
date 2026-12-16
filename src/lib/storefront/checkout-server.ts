@@ -45,16 +45,25 @@ function fail(code: StorefrontErrorCode, extra?: { field?: string; skus?: string
   return { status: STOREFRONT_ERRORS[code], body: errorBody(code, extra), headers }
 }
 
-async function quoteJson(tenantId: string, skus: string[], fulfillment: 'pickup' | 'ship', shipState: string | null) {
+type Site = Pick<StorefrontCtx, 'tenantId' | 'siteId'>
+
+/**
+ * storefront_quote() for the CALLING site: a piece outside its "Pieces on
+ * this website" is listed in `unavailable` (patches/0259). The site deleted
+ * since its token was checked = `site_gone` (answered like a revoked token).
+ */
+async function quoteJson(site: Site, skus: string[], fulfillment: 'pickup' | 'ship', shipState: string | null) {
   // p_ship_state NULL = pickup (the generated Args type does not say it may be NULL).
   const args = {
-    p_tenant_id: tenantId,
+    p_site_id: site.siteId,
+    p_tenant_id: site.tenantId,
     p_skus: skus,
     p_fulfillment: fulfillment,
     p_ship_state: shipState,
   } as unknown as Fns['storefront_quote']['Args']
   const { data, error } = await createAdminClient().rpc('storefront_quote', args)
   if (error) {
+    if (error.message.includes('storefront_site_gone')) return { ok: false as const, code: 'site_gone' as const }
     const code = orderError(error.message)
     if (code !== 'generic') return { ok: false as const, code }
     throw new Error(`storefront_quote: ${error.message}`)
@@ -62,15 +71,15 @@ async function quoteJson(tenantId: string, skus: string[], fulfillment: 'pickup'
   return { ok: true as const, quote: data as unknown as QuoteJson }
 }
 
-export async function quoteForStorefront(tenantId: string, body: StorefrontQuoteBody): Promise<ApiResult> {
-  if (!(await requireCatalog(tenantId))) return fail('catalog_off')
+export async function quoteForStorefront(site: Site, body: StorefrontQuoteBody): Promise<ApiResult> {
+  if (!(await requireCatalog(site.tenantId))) return fail('catalog_off')
   const skus = uniqueSkus(body.skus)
   if (skus.length > STOREFRONT_LIMITS.skusMax) return fail('too_many_items')
-  const flags = await loadStoreFlags(tenantId)
+  const flags = await loadStoreFlags(site.tenantId)
   if (!flags.checkout) return fail('checkout_off')
   if (body.fulfillment === 'pickup' ? !flags.pickup : !flags.ship) return fail('fulfillment_off')
-  const q = await quoteJson(tenantId, skus, body.fulfillment, body.fulfillment === 'ship' ? (body.ship_to?.state ?? null) : null)
-  if (!q.ok) return fail(fromOrderError(q.code))
+  const q = await quoteJson(site, skus, body.fulfillment, body.fulfillment === 'ship' ? (body.ship_to?.state ?? null) : null)
+  if (!q.ok) return fail(q.code === 'site_gone' ? 'unauthorized' : fromOrderError(q.code))
   return { status: 200, body: shapeQuote(q.quote) }
 }
 
@@ -86,9 +95,9 @@ async function loadSite(tenantId: string, siteId: string): Promise<{ hosts: stri
   return data ? { hosts: data.hosts ?? [] } : null
 }
 
-/** Which of these skus checkout would refuse right now (storefront_quote's own list). */
-async function unavailableSkus(tenantId: string, skus: string[]): Promise<string[]> {
-  const q = await quoteJson(tenantId, skus, 'pickup', null)
+/** Which of these skus checkout would refuse right now for this site (storefront_quote's own list). */
+async function unavailableSkus(site: Site, skus: string[]): Promise<string[]> {
+  const q = await quoteJson(site, skus, 'pickup', null)
   return q.ok ? q.quote.unavailable : []
 }
 
@@ -118,7 +127,7 @@ async function runCheckout(
     // The site was deleted after its token was checked: like a revoked token.
     if (r.error === 'site_gone') return fail('unauthorized')
     const code = fromOrderError(r.error)
-    if (code === 'item_unavailable') return fail(code, { skus: await unavailableSkus(ctx.tenantId, skus) })
+    if (code === 'item_unavailable') return fail(code, { skus: await unavailableSkus(ctx, skus) })
     return fail(code)
   }
   // A website order always carries its totals (startedOrderOrRelease in orders.ts).

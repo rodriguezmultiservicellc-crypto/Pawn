@@ -6,6 +6,7 @@ import 'server-only'
  */
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { sitePiecesOf, type SitePieces } from './pieces'
 import { siteStyleOf, type SiteStyle } from './styles'
 
 /**
@@ -34,12 +35,16 @@ export async function siteOrderTemplate(tenantId: string, siteId: string): Promi
  * has a product page template: where the
  * Google feed, the item page canonical and the home page canonical point.
  * Null when there is none — or when it cannot be read (a canonical link is
- * never worth failing a public page or the feed for).
+ * never worth failing a public page or the feed for). `pieces` = which
+ * pieces that site shows (patches/0259): a piece it does not show keeps Sol's
+ * own page (`productLink` in src/lib/store/feed.ts).
  */
-export async function siteLinks(tenantId: string): Promise<{ productTemplate: string; home: string } | null> {
+export async function siteLinks(
+  tenantId: string,
+): Promise<{ productTemplate: string; home: string; pieces: SitePieces } | null> {
   const { data, error } = await createAdminClient()
     .from('storefront_sites')
-    .select('hosts, product_page_template')
+    .select('hosts, product_page_template, pieces')
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
     .is('billing_suspended_at', null)
@@ -52,7 +57,7 @@ export async function siteLinks(tenantId: string): Promise<{ productTemplate: st
     return null
   }
   if (!data?.product_page_template || !data.hosts?.[0]) return null
-  return { productTemplate: data.product_page_template, home: `https://${data.hosts[0]}/` }
+  return { productTemplate: data.product_page_template, home: `https://${data.hosts[0]}/`, pieces: sitePiecesOf(data.pieces) }
 }
 
 /**
@@ -61,19 +66,20 @@ export async function siteLinks(tenantId: string): Promise<{ productTemplate: st
  * style sends shop.changed, patches/0256), whether it offers Zelle (a
  * recipient is set — the recipient itself is shown only on a payable Zelle
  * order), and the calling site's style + color (luxe / noir if the row holds
- * something else: both are always set).
+ * something else: both are always set) and which pieces it shows (patches/0259;
+ * a change of it moves the site's updated_at and sends shop.changed).
  */
 export async function shopMeta(
   tenantId: string,
   siteId: string,
-): Promise<{ updatedAt: string; zelle: boolean; site: SiteStyle }> {
+): Promise<{ updatedAt: string; zelle: boolean; site: SiteStyle & { pieces: SitePieces } }> {
   const admin = createAdminClient()
   const [{ data: t, error: tErr }, { data: s, error: sErr }, { data: site, error: wErr }] = await Promise.all([
     admin.from('tenants').select('updated_at').eq('id', tenantId).maybeSingle(),
     admin.from('settings').select('updated_at, zelle_recipient').eq('tenant_id', tenantId).maybeSingle(),
     admin
       .from('storefront_sites')
-      .select('style, style_variation, updated_at')
+      .select('style, style_variation, pieces, updated_at')
       .eq('tenant_id', tenantId)
       .eq('id', siteId)
       .is('deleted_at', null)
@@ -83,7 +89,7 @@ export async function shopMeta(
     throw new Error(`shop_meta: ${tErr?.message ?? sErr?.message ?? wErr?.message ?? 'no tenant'}`)
   }
   const updatedAt = latestOf(t.updated_at, [s?.updated_at, site?.updated_at])
-  return { updatedAt, zelle: !!s?.zelle_recipient?.trim(), site: siteStyleOf(site ?? null) }
+  return { updatedAt, zelle: !!s?.zelle_recipient?.trim(), site: { ...siteStyleOf(site ?? null), pieces: sitePiecesOf(site?.pieces) } }
 }
 
 function latestOf(first: string, rest: Array<string | null | undefined>): string {

@@ -3,11 +3,12 @@
 import { createContext, useContext, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowSquareOut, Bell, Check, Copy, Globe, Key, PaintBrush, Plus, Warning } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowSquareOut, Bell, Check, Copy, Globe, Images, Key, PaintBrush, Plus, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { absoluteTimestamp } from '@/lib/format/datetime'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
-import type { SettingsSite } from '@/lib/storefront/sites-server'
+import type { PieceCounts, SettingsSite } from '@/lib/storefront/sites-server'
+import { SITE_PIECES, type SitePieces } from '@/lib/storefront/pieces'
 import type { SiteForm } from '@/lib/storefront/sites'
 import {
   colorsOf,
@@ -35,6 +36,7 @@ import {
   removeWebhookAction,
   revokeTokenAction,
   saveSiteAction,
+  saveSitePiecesAction,
   saveSiteStyleAction,
   saveWebhookAction,
   testWebhookAction,
@@ -64,8 +66,11 @@ export default function WebsitesContent({
   tokensPerSite,
   styles,
   billing,
+  pieceCounts,
 }: {
   sites: SettingsSite[]
+  /** loadPieceCounts: how many public pieces each "Pieces on this website" choice shows. */
+  pieceCounts: PieceCounts
   /** loadStyleOptions: the catalog's styles with Sol's prices. */
   styles: StyleOption[]
   billing: WebsiteBillingView
@@ -98,7 +103,14 @@ export default function WebsitesContent({
         {sites.length === 0 && !adding ? <p className="text-sm text-muted">{w.none}</p> : null}
 
         {sites.map((s) => (
-          <SiteCard key={s.id} site={s} solCustomDomain={solCustomDomain} tokensPerSite={tokensPerSite} styles={styles} />
+          <SiteCard
+            key={s.id}
+            site={s}
+            solCustomDomain={solCustomDomain}
+            tokensPerSite={tokensPerSite}
+            styles={styles}
+            pieceCounts={pieceCounts}
+          />
         ))}
 
         {adding ? (
@@ -311,11 +323,13 @@ function SiteCard({
   solCustomDomain,
   tokensPerSite,
   styles,
+  pieceCounts,
 }: {
   site: SettingsSite
   solCustomDomain: string | null
   tokensPerSite: number
   styles: StyleOption[]
+  pieceCounts: PieceCounts
 }) {
   const { t } = useI18n()
   const w = t.storeSettings.websites
@@ -490,6 +504,8 @@ function SiteCard({
       </div>
 
       <StyleSection site={site} styles={styles} />
+
+      <PiecesSection site={site} counts={pieceCounts} />
 
       <WebhookSection site={site} />
     </section>
@@ -725,6 +741,89 @@ function StyleSection({ site, styles }: { site: SettingsSite; styles: StyleOptio
         {dirty ? (
           <button type="button" className={plainBtn} disabled={pending} onClick={() => setValue(site.style)}>
             {t.storeSettings.websites.cancel}
+          </button>
+        ) : null}
+      </div>
+      {note ? <p className="text-xs text-muted">{note}</p> : null}
+      <ErrorLine error={err} />
+    </div>
+  )
+}
+
+/**
+ * Which pieces the website shows (patches/0259): pick, then Save. Sol applies
+ * it on every read and checkout of the website; shop.changed tells it.
+ */
+function PiecesSection({ site, counts }: { site: SettingsSite; counts: PieceCounts }) {
+  const { t } = useI18n()
+  const w = t.storeSettings.websites
+  const p = w.pieces
+  const router = useRouter()
+  const [value, setValue] = useState<SitePieces>(site.pieces)
+  const [note, setNote] = useState<string | null>(null)
+  const [err, setErr] = useState<WebsiteError | null>(null)
+  const [pending, start] = useTransition()
+  const dirty = value !== site.pieces
+  const label: Record<SitePieces, { name: string; help: string }> = {
+    all: { name: p.all, help: p.allHelp },
+    with_photos: { name: p.withPhotos, help: p.withPhotosHelp },
+  }
+
+  const save = () => {
+    setErr(null)
+    setNote(null)
+    start(async () => {
+      const r = await saveSitePiecesAction(site.id, value)
+      if (!r.ok) {
+        setErr(r.error)
+        return
+      }
+      setNote(p.saved)
+      router.refresh()
+    })
+  }
+
+  return (
+    <div className="space-y-2 border-t border-border pt-4">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <Images size={16} /> {p.title}
+      </h3>
+      <p className="text-xs text-muted">{p.help}</p>
+      <div className="space-y-2" role="radiogroup" aria-label={p.title}>
+        {SITE_PIECES.map((k) => (
+          <label
+            key={k}
+            className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${value === k ? 'border-blue' : 'border-border'}`}
+          >
+            <input
+              type="radio"
+              name={`pieces-${site.id}`}
+              className="mt-1"
+              checked={value === k}
+              disabled={pending}
+              onChange={() => {
+                setNote(null)
+                setValue(k)
+              }}
+            />
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-foreground">
+                {label[k].name}
+                {site.pieces === k ? <span className="ml-2 text-xs font-normal text-muted">({w.style.current})</span> : null}
+              </span>
+              <span className="block text-xs text-muted">{label[k].help}</span>
+              <span className="block font-mono text-xs text-muted">{p.count.replace('{count}', counts[k].toLocaleString())}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      <div className="flex items-center gap-2">
+        <button type="button" className={plainBtn} disabled={pending || !dirty} onClick={save}>
+          {pending ? w.saving : p.save}
+        </button>
+        {dirty ? (
+          <button type="button" className={plainBtn} disabled={pending} onClick={() => setValue(site.pieces)}>
+            {w.cancel}
           </button>
         ) : null}
       </div>

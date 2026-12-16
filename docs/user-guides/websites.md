@@ -1,5 +1,5 @@
-<!-- summary: The store's own websites in Sol: add one or another (the first is included), style and colors, cost, API tokens, updates (webhook), what a website sees, and website orders. -->
-<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio, premium, price, cost, Sol bill, add-on, second website, another website, first website included, segundo sitio, otro sitio web, suspended, turned off, precio, costo, factura de Sol, complemento, suspendido, apagado -->
+<!-- summary: The store's own websites: add one or another, style and colors, which pieces each shows, cost, API tokens, updates (webhook), what a website sees, and website orders. -->
+<!-- keywords: website, web site, own website, storefront, API, API token, token, domain, own domain, Tocoloro, online store, website order, checkout on our website, sitio web, página web, propio sitio, tienda en línea, token del API, dominio, pedido del sitio web, webhook, updates, signing secret, avisos, firma, secreto de firma, style, template, theme, colors, look, Luxe, Modern, Deals, Noir, estilo, plantilla, colores, diseño del sitio, premium, price, cost, Sol bill, add-on, second website, another website, first website included, segundo sitio, otro sitio web, suspended, turned off, precio, costo, factura de Sol, complemento, suspendido, apagado, pieces on the website, only pieces with photos, pieces without photos, which pieces, piezas en el sitio, solo piezas con fotos, piezas sin fotos, qué piezas -->
 <!-- pages: /settings/store/websites -->
 <!-- module: retail -->
 <!-- owner: true -->
@@ -36,6 +36,13 @@ The website's look is chosen in Sol: a style and one of its colors. The website 
 **See the styles** opens the live demos of every style in a new tab. Every change of style is recorded with who made it and when.
 
 When the builder stops offering a style, a website already on it keeps it and keeps working; the card says so. Once the website is changed to another style it cannot go back to the old one.
+
+## Choose which pieces the website shows
+Each website shows either every piece of the public catalog or only the pieces that have photos. It is chosen in Sol, per website, and Sol applies it: the website cannot show, quote or sell a piece outside it, and its page for such a piece answers "not found".
+1. On the website's card, under **Pieces on this website**, pick **All public pieces** or **Only pieces with photos**. Each choice shows how many pieces it shows right now. The one the website has now is marked **Current**.
+2. Press **Save pieces**. The website gets the new list within a minute or two (when updates are set up; otherwise at its next check).
+
+With **Only pieces with photos**, a piece shows up on the website when its first photo is added and leaves when its last photo is removed — nothing else to do. A new website starts with **All public pieces**. Every change is recorded with who made it and when. The Google product feed already lists only pieces with photos; the store's catalog pages on Sol point to the website only for pieces that website shows.
 
 ## What a website costs
 The store's FIRST website is included with its Sol plan. Each website after it adds the website price to the Sol bill; the page says how much under its title ("Your first website is included. Each website after it adds …"). If no website price is set, every website is included. Some styles are premium: their card shows their price, like +$15/month (or per year on a yearly plan). A style with no price is free.
@@ -92,7 +99,11 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 - The website works only while the store's public catalog is on; it takes orders only while **Online checkout** is on.
 
 ## Common questions
-**Do I have to put the pieces on the website?** No. Every piece on the public catalog shows there by itself, with its price, photos and online description. Photos make a big difference.
+**Do I have to put the pieces on the website?** No. Every piece on the public catalog shows there by itself, with its price, photos and online description — or only the pieces with photos, if the website is set to **Only pieces with photos** under **Pieces on this website**. Photos make a big difference.
+
+**Why does a piece not show on the website?** If the website is set to **Only pieces with photos**, the piece needs at least one photo. It must also be on the public catalog (available, priced, not hidden, not held for an order).
+
+**Why does the website show pieces without photos?** It is set to **All public pieces**. On the website's card, under **Pieces on this website**, pick **Only pieces with photos** and press **Save pieces**.
 
 **A shopper paid on the website. Where is the sale?** Like any online order: on **Online orders**, with the **Website** tag. The sale is recorded when the payment comes in.
 

@@ -217,7 +217,7 @@ describe('checkoutForStorefront — a key left pending', () => {
 
 describe('quoteForStorefront', () => {
   it('refuses a delivery the shop does not offer before asking the database', async () => {
-    const r = await quoteForStorefront('shop-1', { skus: ['R-1'], fulfillment: 'ship', ship_to: { state: 'FL' } })
+    const r = await quoteForStorefront(ctx, { skus: ['R-1'], fulfillment: 'ship', ship_to: { state: 'FL' } })
     expect(r.status).toBe(403)
     expect((r.body as { error: string }).error).toBe('fulfillment_off')
     expect(rpc).not.toHaveBeenCalled()
@@ -225,14 +225,29 @@ describe('quoteForStorefront', () => {
 
   it('too many distinct skus is too_many_items', async () => {
     const skus = Array.from({ length: 11 }, (_, i) => `S-${i}`)
-    expect((await quoteForStorefront('shop-1', { skus, fulfillment: 'pickup' })).status).toBe(422)
+    expect((await quoteForStorefront(ctx, { skus, fulfillment: 'pickup' })).status).toBe(422)
   })
 
   it('a database refusal by name keeps its name; anything else throws', async () => {
     rpcAnswers({ storefront_quote: { data: null, error: { message: 'too_many_items' } } })
-    expect((await quoteForStorefront('shop-1', { skus: ['R-1'], fulfillment: 'pickup' })).status).toBe(422)
+    expect((await quoteForStorefront(ctx, { skus: ['R-1'], fulfillment: 'pickup' })).status).toBe(422)
     rpcAnswers({ storefront_quote: { data: null, error: { message: 'connection reset' } } })
-    await expect(quoteForStorefront('shop-1', { skus: ['R-1'], fulfillment: 'pickup' })).rejects.toThrow()
+    await expect(quoteForStorefront(ctx, { skus: ['R-1'], fulfillment: 'pickup' })).rejects.toThrow()
+  })
+
+  it("asks for the CALLING site's quote (its Pieces on this website, patches/0259)", async () => {
+    rpcAnswers({
+      storefront_quote: { data: { lines: [], unavailable: ['R-1'], subtotal: 0, tax: 0, shipping: 0, total: 0, breakdown: null, exempt: null }, error: null },
+    })
+    const r = await quoteForStorefront(ctx, { skus: ['R-1'], fulfillment: 'pickup' })
+    expect(r.status).toBe(200)
+    expect(r.body).toMatchObject({ unavailable: ['R-1'] })
+    expect(rpc).toHaveBeenCalledWith('storefront_quote', expect.objectContaining({ p_site_id: 'site-1', p_tenant_id: 'shop-1' }))
+  })
+
+  it('the site deleted since the token check = 401 unauthorized', async () => {
+    rpcAnswers({ storefront_quote: { data: null, error: { message: 'storefront_site_gone' } } })
+    expect((await quoteForStorefront(ctx, { skus: ['R-1'], fulfillment: 'pickup' })).status).toBe(401)
   })
 })
 

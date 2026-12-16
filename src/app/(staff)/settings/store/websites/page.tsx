@@ -3,7 +3,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { appBaseUrl } from '@/lib/store/orders'
 import { normalizeHost } from '@/lib/store/custom-domain'
-import { loadSitesForSettings } from '@/lib/storefront/sites-server'
+import { loadPieceCounts, loadSitesForSettings } from '@/lib/storefront/sites-server'
 import { loadStyleOptions } from '@/lib/storefront/styles-server'
 import { loadWebsiteBillingView } from '@/lib/saas/addons-server'
 import { STOREFRONT_LIMITS } from '@/lib/storefront/validation'
@@ -30,10 +30,11 @@ export default async function WebsitesPage() {
     .maybeSingle()
   if (error) throw new Error(`tenants: ${error.message}`)
   if (!t?.has_retail) redirect('/settings')
-  const [sites, styles, billing] = await Promise.all([
+  const [sites, styles, billing, pieceCounts] = await Promise.all([
     loadSitesForSettings(ctx.tenantId),
     loadStyleOptions(ctx.tenantId),
     loadWebsiteBillingView(ctx.tenantId),
+    loadPieceCounts(ctx.tenantId),
   ])
   const customDomain = t.custom_domain ? normalizeHost(t.custom_domain) : ''
   return (
@@ -44,6 +45,7 @@ export default async function WebsitesPage() {
       tokensPerSite={STOREFRONT_LIMITS.tokensPerSite}
       styles={styles}
       billing={billing}
+      pieceCounts={pieceCounts}
     />
   )
 }

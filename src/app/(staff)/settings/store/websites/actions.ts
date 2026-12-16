@@ -33,6 +33,7 @@ import {
   webhookUrlForAudit,
 } from '@/lib/storefront/signing'
 import { cleanSiteInput, type SiteError, type SiteForm } from '@/lib/storefront/sites'
+import { isSitePieces, type SitePieces } from '@/lib/storefront/pieces'
 import { cleanSiteStyle, firstOfferedStyle, isStylePair, type SiteStyle } from '@/lib/storefront/styles'
 import { loadStyleOptions } from '@/lib/storefront/styles-server'
 import { changeSitesWithBilling, type BillingRefusal } from '@/lib/saas/addons-server'
@@ -56,6 +57,7 @@ export type WebsiteError =
   | 'site_suspended'
   | 'bad_style'
   | 'style_unavailable'
+  | 'bad_pieces'
   // Websites add-on billing (changeSitesWithBilling): nothing was written.
   | BillingRefusal
 type Fail = { ok: false; error: WebsiteError }
@@ -266,6 +268,60 @@ export async function saveSiteStyleAction(
       old: { style: site.style, color: site.style_variation },
       new: { style: picked.style, color: picked.color },
     },
+  })
+  revalidatePath(PATH)
+  return { ok: true, changed: true }
+}
+
+/**
+ * Which pieces the website shows (patches/0259): every public piece, or only
+ * those with a photo. The database applies it on every read and sell path of
+ * the Storefront API; a change sends shop.changed to that site and moves its
+ * updated_at (GET /shop) — both by the database. Nothing is billed. Saving the
+ * same choice writes nothing.
+ */
+export async function saveSitePiecesAction(
+  siteId: string,
+  raw: SitePieces,
+): Promise<{ ok: true; changed: boolean } | Fail> {
+  const who = await ownerWithRetail()
+  if (!who) return { ok: false, error: 'not_allowed' }
+  if (typeof siteId !== 'string' || !UUID_RE.test(siteId)) return { ok: false, error: 'not_found' }
+  if (!isSitePieces(raw)) return { ok: false, error: 'bad_pieces' }
+  const admin = createAdminClient()
+  const { data: site, error: rErr } = await admin
+    .from('storefront_sites')
+    .select('id, pieces')
+    .eq('id', siteId)
+    .eq('tenant_id', who.tenantId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (rErr) {
+    console.error('[settings.websites] pieces read', rErr.message)
+    return { ok: false, error: 'generic' }
+  }
+  if (!site) return { ok: false, error: 'not_found' }
+  if (site.pieces === raw) return { ok: true, changed: false }
+  const { data, error } = await admin
+    .from('storefront_sites')
+    .update({ pieces: raw })
+    .eq('id', site.id)
+    .eq('tenant_id', who.tenantId)
+    .is('deleted_at', null)
+    .select('id')
+    .maybeSingle()
+  if (error) {
+    console.error('[settings.websites] pieces save', error.message)
+    return { ok: false, error: 'generic' }
+  }
+  if (!data) return { ok: false, error: 'not_found' }
+  await logAudit({
+    tenantId: who.tenantId,
+    userId: who.userId,
+    action: 'storefront_site_pieces',
+    tableName: 'storefront_sites',
+    recordId: site.id,
+    changes: { old: site.pieces, new: raw },
   })
   revalidatePath(PATH)
   return { ok: true, changed: true }

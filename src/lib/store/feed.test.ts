@@ -114,7 +114,7 @@ describe('product links (Storefront API, contract decisions 3 and 4)', () => {
     expect(buildFeedXml({ ...goldenShop, site: undefined }, goldenItems)).toBe(BEFORE_SITES)
   })
   it("links to the site's product page when the shop has one; images and the rest stay on Sol", () => {
-    const xml = buildFeedXml({ ...goldenShop, site: { productTemplate: 'https://eddysjewelers.com/p/{sku}' } }, goldenItems)
+    const xml = buildFeedXml({ ...goldenShop, site: { productTemplate: 'https://eddysjewelers.com/p/{sku}', pieces: 'all' } }, goldenItems)
     expect(xml).toContain('<g:link>https://eddysjewelers.com/p/RNG%2014K%2F0042</g:link>')
     expect(xml).toContain('<g:link>https://eddysjewelers.com/p/COIN-1</g:link>')
     expect(xml).toContain('<g:image_link>https://shop.example.com/img/p1</g:image_link>')
@@ -122,7 +122,19 @@ describe('product links (Storefront API, contract decisions 3 and 4)', () => {
     expect(xml.replaceAll('https://eddysjewelers.com/p/', 'https://shop.example.com/catalog/')).toBe(BEFORE_SITES)
   })
   it('productLink: the catalog page without a site, the site page with one', () => {
-    expect(productLink('https://shop.example.com', 'A B', null)).toBe(itemUrl('https://shop.example.com', 'A B'))
-    expect(productLink('https://shop.example.com', 'A B', { productTemplate: 'https://x.com/p/{sku}' })).toBe('https://x.com/p/A%20B')
+    const photo = { hasPhoto: true }
+    expect(productLink('https://shop.example.com', 'A B', null, photo)).toBe(itemUrl('https://shop.example.com', 'A B'))
+    expect(productLink('https://shop.example.com', 'A B', { productTemplate: 'https://x.com/p/{sku}', pieces: 'all' }, photo)).toBe('https://x.com/p/A%20B')
+  })
+  it("productLink: a piece the site does not show keeps Sol's own page (Pieces on this website, patches/0259)", () => {
+    const site = { productTemplate: 'https://x.com/p/{sku}', pieces: 'with_photos' as const }
+    expect(productLink('https://shop.example.com', 'A B', site, { hasPhoto: true })).toBe('https://x.com/p/A%20B')
+    expect(productLink('https://shop.example.com', 'A B', site, { hasPhoto: false })).toBe(itemUrl('https://shop.example.com', 'A B'))
+    // Every public piece: with or without a photo.
+    expect(productLink('https://shop.example.com', 'A B', { ...site, pieces: 'all' }, { hasPhoto: false })).toBe('https://x.com/p/A%20B')
+  })
+  it("a site that shows only pieces with photos: the feed (photos only) links every piece to it", () => {
+    const xml = buildFeedXml({ ...goldenShop, site: { productTemplate: 'https://eddysjewelers.com/p/{sku}', pieces: 'with_photos' } }, goldenItems)
+    expect(xml.replaceAll('https://eddysjewelers.com/p/', 'https://shop.example.com/catalog/')).toBe(BEFORE_SITES)
   })
 })

@@ -2,9 +2,12 @@ import 'server-only'
 
 /**
  * The Storefront API's reads (contract section 3). ONLY the public views
- * and storefront_items_page() (which reads public_catalog_items) — the
- * views are the gate: firearms, hidden, pledged, held, unpriced pieces and
- * every cost / consignor / customer / clerk field never reach here.
+ * and storefront_items_page() / storefront_sold_item() (which read
+ * public_catalog_items / public_sold_items) — the views are the gate:
+ * firearms, hidden, pledged, held, unpriced pieces and every cost /
+ * consignor / customer / clerk field never reach here. Both functions take
+ * the CALLING site: a piece outside the site's set (patches/0259, "Pieces on
+ * this website") is never listed and never found (404).
  * storefront-reads.test.ts fails if this file names anything else.
  * The order view and the shop's Zelle / updated_at come from orders.ts,
  * live-orders.ts and links-server.ts, which already serve Sol's own pages.
@@ -31,6 +34,7 @@ import {
 import type { ItemsQuery } from './validation'
 
 type ItemsPageArgs = Database['public']['Functions']['storefront_items_page']['Args']
+type SoldItemArgs = Database['public']['Functions']['storefront_sold_item']['Args']
 
 const TENANT_COLS =
   'id, name, dba, public_slug, public_about, public_hours, address, city, state, zip, phone, email, logo_url, has_pawn, has_repair, has_retail, public_catalog_enabled'
@@ -124,11 +128,13 @@ type PageArgs = {
   limit: number
 }
 
-async function itemsPage(tenantId: string, a: PageArgs): Promise<ItemRow[]> {
+async function itemsPage(tenantId: string, siteId: string, a: PageArgs): Promise<ItemRow[]> {
   const q = a.query
   // NULL = no filter (the generated Args type does not say so). Prices go as
   // the text the website sent — PostgREST hands them to NUMERIC unrounded.
+  // p_site_id = the calling site: its "Pieces on this website" (patches/0259).
   const args = {
+    p_site_id: siteId,
     p_tenant_id: tenantId,
     p_sku: a.sku ?? null,
     p_category: q?.category ?? null,
@@ -188,38 +194,39 @@ async function withPhotosAndStones(rows: ItemRow[], slug: string): Promise<ApiIt
 
 export async function loadItemsForApi(
   tenantId: string,
+  siteId: string,
   slug: string,
   query: ItemsQuery,
 ): Promise<{ ok: true; items: ApiItem[]; nextCursor: string | null } | { ok: false; field: 'cursor' }> {
   const after = query.cursor ? decodeCursor(query.cursor) : null
   if (query.cursor && !after) return { ok: false, field: 'cursor' }
   // One more than the page: whether there is a next one.
-  const rows = await itemsPage(tenantId, { query, after, limit: query.limit + 1 })
+  const rows = await itemsPage(tenantId, siteId, { query, after, limit: query.limit + 1 })
   const page = rows.slice(0, query.limit)
   const last = page[page.length - 1]
   const nextCursor = rows.length > query.limit && last ? encodeCursor({ at: last.o_changed_at, sku: last.o_sku }) : null
   return { ok: true, items: await withPhotosAndStones(page, slug), nextCursor }
 }
 
-/** The piece, or its sold / reserved stub, or null (never public: 404). */
-export async function loadItemForApi(tenantId: string, slug: string, sku: string) {
-  const rows = await itemsPage(tenantId, { sku, limit: 1 })
+/**
+ * The piece, or its sold / reserved stub, or null (404): never public, or
+ * outside the calling site's set (patches/0259).
+ */
+export async function loadItemForApi(tenantId: string, siteId: string, slug: string, sku: string) {
+  const rows = await itemsPage(tenantId, siteId, { sku, limit: 1 })
   if (rows[0]) return (await withPhotosAndStones(rows, slug))[0]
-  const { data, error } = await createAdminClient()
-    .from('public_sold_items')
-    .select('sku, description, category, metal, karat, sold')
-    .eq('tenant_id', tenantId)
-    .eq('sku', sku)
-    .maybeSingle()
-  if (error) throw new Error(`public_sold_items: ${error.message}`)
-  if (!data?.sku || !data.category) return null
+  const args: SoldItemArgs = { p_site_id: siteId, p_tenant_id: tenantId, p_sku: sku }
+  const { data, error } = await createAdminClient().rpc('storefront_sold_item', args)
+  if (error) throw new Error(`storefront_sold_item: ${error.message}`)
+  const row = data?.[0]
+  if (!row?.o_sku || !row.o_category) return null
   return shapeUnavailable({
-    sku: data.sku,
-    description: data.description ?? '',
-    category: data.category,
-    metal: data.metal,
-    karat: data.karat,
-    sold: data.sold === true,
+    sku: row.o_sku,
+    description: row.o_description ?? '',
+    category: row.o_category,
+    metal: row.o_metal,
+    karat: row.o_karat,
+    sold: row.o_sold === true,
   })
 }
 

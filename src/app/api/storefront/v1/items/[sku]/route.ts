@@ -16,6 +16,6 @@ export const GET = storefrontRoute<{ sku: string }>('read', async (_req, ctx, pa
   if (!sku || sku.length > 64) return sfError('not_found', ctx.requestId)
   const shop = await requireCatalog(ctx.tenantId)
   if (!shop) return sfError('catalog_off', ctx.requestId)
-  const item = await loadItemForApi(ctx.tenantId, shop.slug, sku)
+  const item = await loadItemForApi(ctx.tenantId, ctx.siteId, shop.slug, sku)
   return item ? sfJson(item, { requestId: ctx.requestId }) : sfError('not_found', ctx.requestId)
 })

@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-website-pieces',
+    date: '2026-12-19',
+    en: {
+      title: 'Choose which pieces each website shows',
+      body: "For stores with their own website connected to Sol: each website can now show every piece of your public catalog or only the pieces with photos. In Settings > Online store > Manage websites, pick it under \"Pieces on this website\" on the website's card and press \"Save pieces\" — each choice says how many pieces it shows. With \"Only pieces with photos\", a piece appears on the website when its first photo is added and leaves when its last photo is removed, and the website cannot sell a piece it does not show.",
+    },
+    es: {
+      title: 'Elija qué piezas muestra cada sitio web',
+      body: 'Para las tiendas con su propio sitio web conectado a Sol: cada sitio web ahora puede mostrar todas las piezas de su catálogo público o solo las piezas con fotos. En Ajustes > Tienda en línea > Administrar sitios web, elíjalo en "Piezas en este sitio web" en la tarjeta del sitio y presione "Guardar piezas" — cada opción dice cuántas piezas muestra. Con "Solo piezas con fotos", una pieza aparece en el sitio cuando se le agrega su primera foto y sale cuando se le quita la última, y el sitio no puede vender una pieza que no muestra.',
+    },
+  },
+  {
     id: '2026-12-19-another-website',
     date: '2026-12-19',
     en: {

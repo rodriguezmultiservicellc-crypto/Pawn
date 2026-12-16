@@ -10,6 +10,7 @@
 import { parseTaxBreakdown } from '@/lib/pos/sales-tax'
 import { socialLinkHost } from '@/lib/validations/inventory'
 import { dec4, dec4OrNull } from './money'
+import type { SitePieces } from './pieces'
 import type { SiteStyle } from './styles'
 
 export type ItemRow = {
@@ -241,8 +242,8 @@ export type ShopSource = {
   } | null
   /** The shop offers Zelle (settings.zelle_recipient set). */
   zelle: boolean
-  /** The calling token's site style (patches/0256). */
-  site: SiteStyle
+  /** The calling token's site: its style (patches/0256) and which pieces it shows (patches/0259). */
+  site: SiteStyle & { pieces: SitePieces }
   updatedAt: string
   /** appBaseUrl(): the logo route is a path on Sol (rule 41). */
   appBase: string
@@ -278,7 +279,7 @@ export function shapeShop(s: ShopSource) {
       tagline_es: st?.store_tagline_es ?? null,
       accent_color: st?.store_accent_color ?? null,
     },
-    site: { style: s.site.style, color: s.site.color },
+    site: { style: s.site.style, color: s.site.color, pieces: s.site.pieces },
     updated_at: iso(s.updatedAt),
   }
 }

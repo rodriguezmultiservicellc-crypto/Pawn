@@ -10,6 +10,7 @@
 
 import { en } from '@/lib/i18n/en'
 import { categoryLabel } from '@/lib/inventory/labels'
+import { siteShowsPiece, type SitePieces } from '@/lib/storefront/pieces'
 import { productPageUrl } from '@/lib/storefront/sites'
 import type { Database } from '@/types/database'
 
@@ -42,9 +43,10 @@ export type FeedShop = {
   baseUrl: string
   /**
    * The shop's website with a product page (Storefront API, patches/0253):
-   * g:link goes there. Images stay on baseUrl (the site has no /img).
+   * g:link goes there for a piece the site shows (`pieces`, patches/0259).
+   * Images stay on baseUrl (the site has no /img).
    */
-  site?: { productTemplate: string } | null
+  site?: { productTemplate: string; pieces: SitePieces } | null
   ship: { enabled: boolean; flatRate: number; freeOver: number | null }
 }
 
@@ -129,11 +131,19 @@ export function imageUrl(baseUrl: string, photoId: string): string {
 /**
  * The page a piece is listed at (Storefront API, contract decisions 3 and 4):
  * the shop's website product page when the shop has a live site with one
- * (`siteLinks()`), else Sol's own catalog page — exactly what it was before.
- * The feed's g:link and the item page's canonical / og:url / JSON-LD url.
+ * (`siteLinks()`) AND that site shows this piece (its "Pieces on this
+ * website", patches/0259 — `hasPhoto` = a photo the public catalog shows),
+ * else Sol's own catalog page — so a search engine is never sent to a page
+ * the site answers 404. The feed's g:link and the item page's canonical /
+ * og:url / JSON-LD url.
  */
-export function productLink(baseUrl: string, sku: string, site: { productTemplate: string } | null): string {
-  return site ? productPageUrl(site.productTemplate, sku) : itemUrl(baseUrl, sku)
+export function productLink(
+  baseUrl: string,
+  sku: string,
+  site: { productTemplate: string; pieces: SitePieces } | null,
+  piece: { hasPhoto: boolean },
+): string {
+  return site && siteShowsPiece(site.pieces, piece) ? productPageUrl(site.productTemplate, sku) : itemUrl(baseUrl, sku)
 }
 
 /** True when a piece can go in the feed (Google refuses an item without an image). */
@@ -161,7 +171,7 @@ export function buildFeedXml(shop: FeedShop, items: FeedItem[]): string {
       tag('g:id', i.sku),
       tag('g:title', feedTitle(i)),
       tag('g:description', feedDescription(i)),
-      tag('g:link', productLink(shop.baseUrl, i.sku, shop.site ?? null)),
+      tag('g:link', productLink(shop.baseUrl, i.sku, shop.site ?? null, { hasPhoto: i.photoIds.length > 0 })),
       tag('g:image_link', imageUrl(shop.baseUrl, primary)),
       ...extra.slice(0, EXTRA_IMAGES_MAX).map((p) => tag('g:additional_image_link', imageUrl(shop.baseUrl, p))),
       tag('g:availability', 'in_stock'),

@@ -8,6 +8,7 @@ import 'server-only'
  */
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { sitePiecesOf, type SitePieces } from './pieces'
 import { siteStyleOf, type SiteStyle } from './styles'
 
 export type SettingsToken = {
@@ -28,6 +29,8 @@ export type SettingsSite = {
   tokens: SettingsToken[]
   /** The website's style (patches/0256). */
   style: SiteStyle
+  /** Which pieces the website shows (patches/0259). */
+  pieces: SitePieces
   webhookUrl: string | null
   webhookSecretSetAt: string | null
   /** Pings given up in the last 24 hours. */
@@ -38,6 +41,16 @@ export type SettingsSite = {
 }
 
 type Admin = ReturnType<typeof createAdminClient>
+
+/** How many public pieces each "Pieces on this website" choice shows right now (patches/0259). */
+export type PieceCounts = Record<SitePieces, number>
+
+export async function loadPieceCounts(tenantId: string): Promise<PieceCounts> {
+  const { data, error } = await createAdminClient().rpc('storefront_site_piece_counts', { p_tenant_id: tenantId })
+  if (error) throw new Error(`storefront_site_piece_counts: ${error.message}`)
+  const row = data?.[0]
+  return { all: Number(row?.o_all ?? 0), with_photos: Number(row?.o_with_photos ?? 0) }
+}
 
 async function deliveryStats(admin: Admin, tenantId: string, siteId: string) {
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
@@ -66,7 +79,7 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
   const admin = createAdminClient()
   const { data: sites, error } = await admin
     .from('storefront_sites')
-    .select('id, name, hosts, order_page_template, product_page_template, created_at, webhook_url, webhook_secret_set_at, style, style_variation, billing_suspended_at')
+    .select('id, name, hosts, order_page_template, product_page_template, created_at, webhook_url, webhook_secret_set_at, style, style_variation, pieces, billing_suspended_at')
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
     .order('created_at', { ascending: true })
@@ -109,6 +122,7 @@ export async function loadSitesForSettings(tenantId: string): Promise<SettingsSi
         revokedAt: k.revoked_at,
       })),
     style: siteStyleOf(s),
+    pieces: sitePiecesOf(s.pieces),
     webhookUrl: s.webhook_url,
     webhookSecretSetAt: s.webhook_secret_set_at,
     billingSuspendedAt: s.billing_suspended_at,

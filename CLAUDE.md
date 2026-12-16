@@ -2539,6 +2539,31 @@ Never kill node processes by image name — always by PID.
       (row trigger `trg_storefront_site_style_events`, caught → WARNING).
       Written only by `saveSiteStyleAction` (owner, audit
       `storefront_site_style` old / new) or on add.
+    - **Which pieces a website shows is chosen in Sol, per site** (patches/0259;
+      Eddy, 2026-12-16: "the pieces with photos should be chosen in Sol").
+      `storefront_sites.pieces` 'all' (default) | 'with_photos' (a photo not
+      deleted) — the CHECK AND `SITE_PIECES` (`src/lib/storefront/pieces.ts`),
+      change both. ONE definition of "in the set":
+      `storefront_site_has_piece(pieces, item)` (SQL), mirrored by
+      `siteShowsPiece` (TS, display + Sol's links only); an unknown value is
+      false. Every read and sell path takes the CALLING site:
+      `storefront_items_page(p_site_id, …)` (list, updated_since, one sku),
+      `storefront_sold_item` (the sold stub only for a piece of the set, else
+      404), `storefront_quote(p_site_id, …)` (outside = `unavailable`),
+      `storefront_reserve` (outside = item_unavailable → 409). The OLD
+      no-site overloads of items_page / quote fail closed while any live site
+      of the shop is not 'all' — drop them in the next storefront patch. A
+      change fires shop.changed to THAT site (`trg_storefront_site_pieces_events`)
+      and moves the site's updated_at (GET /shop); `GET /shop.site.pieces`
+      reports it. Pings name only pieces of the site's set: the photo
+      statement trigger works out which pieces had a photo BEFORE the
+      statement from the transition tables and sends item.available on
+      entering, item.unavailable `removed` on leaving (still one statement,
+      one subtransaction, set-based). `productLink(…, { hasPhoto })` links a
+      piece to the site only when the site shows it. Written only by
+      `saveSitePiecesAction` (owner, audit `storefront_site_pieces` old / new);
+      counts on the card from `storefront_site_piece_counts`. Never change a
+      live site's choice for the shop — the owner picks it.
     - No assistant lookup (the tables have no policy); the guide is
       `docs/user-guides/websites.md`.
 

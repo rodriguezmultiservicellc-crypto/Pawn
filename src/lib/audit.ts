@@ -288,6 +288,8 @@ export type AuditAction =
   // Never the token or a secret in `changes` — the hint and the site only.
   | 'storefront_site_save'
   | 'storefront_site_style'
+  // Which pieces the website shows (patches/0259): old / new.
+  | 'storefront_site_pieces'
   | 'storefront_site_delete'
   | 'storefront_token_create'
   | 'storefront_token_revoke'

@@ -59,8 +59,8 @@ export default async function PublicCatalogItemPage({
 
   const [store, base, site] = await Promise.all([fetchPublicStore(tenant.id), storeBaseUrl(slug), siteLinks(tenant.id)])
   // The shop's own website, when it has one, is the page search engines should list (contract decision 4).
-  const url = productLink(base, item.sku, site)
   const photos = item.photos ?? []
+  const url = productLink(base, item.sku, site, { hasPhoto: photos.length > 0 })
 
   // Product structured data for search engines. Images use the stable
   // /img/<photo> route, not a signed URL that expires before a crawler
@@ -132,8 +132,8 @@ export async function generateMetadata({
       ? `${item.karat} ${item.metal} · ${item.weight_grams}g · ${priceStr}`
       : `${item.description} · ${priceStr}`
   const [base, site] = await Promise.all([storeBaseUrl(slug), siteLinks(tenant.id)])
-  const url = productLink(base, item.sku, site)
   const first = item.photos?.[0]
+  const url = productLink(base, item.sku, site, { hasPhoto: !!first })
   const image = first ? imageUrl(base, first.id) : null
 
   return {
