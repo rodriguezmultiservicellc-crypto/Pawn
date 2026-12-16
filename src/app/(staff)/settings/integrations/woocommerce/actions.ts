@@ -9,6 +9,7 @@
  */
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { getCtx } from '@/lib/supabase/ctx'
 import {
   connectWoo,
@@ -18,6 +19,9 @@ import {
   type WooLinkReport,
 } from '@/lib/channels/woocommerce/connect-server'
 import { WOO_SETTINGS_PATH } from '@/lib/channels/woocommerce/config'
+import { cleanPicks } from '@/lib/channels/import'
+import { importChannelProducts, previewChannelImport, type ImportPreview, type ImportResult } from '@/lib/channels/import-server'
+import { kickChannelOutbox } from '@/lib/channels/outbox-server'
 
 type Fail = { ok: false; error: string }
 
@@ -77,6 +81,40 @@ export async function linkWooAction(): Promise<{ ok: true; report: WooLinkReport
     return r
   } catch (e) {
     console.error('[woo.link]', e instanceof Error ? e.message : e)
+    return { ok: false, error: 'generic' }
+  }
+}
+
+// ── Import products (rule 73; Eddy, 2026-12-16) ─────────────────────────
+// 'integrations.channels', like Link by SKU. The pieces are written with the
+// person's own sign-in; the import reads the picked products from the site
+// again (never the browser's copy).
+
+export async function previewWooImportAction(): Promise<{ ok: true; preview: ImportPreview } | Fail> {
+  const ctx = await getCtx()
+  if (!ctx?.tenantId || !ctx.can('integrations.channels')) return { ok: false, error: 'forbidden' }
+  try {
+    return await previewChannelImport({ tenantId: ctx.tenantId, kind: 'woocommerce' })
+  } catch (e) {
+    console.error('[woo.import.preview]', e instanceof Error ? e.message : e)
+    return { ok: false, error: 'generic' }
+  }
+}
+
+export async function importWooProductsAction(picks: unknown): Promise<ImportResult> {
+  const ctx = await getCtx()
+  if (!ctx?.tenantId || !ctx.can('integrations.channels')) return { ok: false, error: 'forbidden' }
+  const ids = cleanPicks('woocommerce', picks)
+  if (!ids) return { ok: false, error: 'bad_picks' }
+  const tenantId = ctx.tenantId
+  try {
+    const r = await importChannelProducts({ tenantId, userId: ctx.userId, kind: 'woocommerce', remoteProductIds: ids, db: ctx.supabase })
+    if (r.ok && r.report.linkedCount > 0) after(() => kickChannelOutbox(tenantId))
+    revalidatePath('/inventory')
+    revalidatePath(WOO_SETTINGS_PATH)
+    return r
+  } catch (e) {
+    console.error('[woo.import]', e instanceof Error ? e.message : e)
     return { ok: false, error: 'generic' }
   }
 }

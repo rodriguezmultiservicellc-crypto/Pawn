@@ -171,7 +171,7 @@ type ItemRecord = {
 }
 
 /** Display names for inventory_items.import_source (brand names, not translated). */
-const IMPORT_SOURCE_NAMES: Record<string, string> = { lightspeed: 'Lightspeed' }
+const IMPORT_SOURCE_NAMES: Record<string, string> = { lightspeed: 'Lightspeed', shopify: 'Shopify', woocommerce: 'WooCommerce' }
 
 function asFieldStr(v: number | string | null | undefined): string | null {
   if (v == null) return null

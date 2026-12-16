@@ -3113,7 +3113,8 @@ Never kill node processes by image name — always by PID.
     - **Link by SKU** (`integrations.channels`): exact SKU, one-variant
       product, stocked at the location (`sortVariants`), written only by
       `channel_listings_link()` (live, Shopify's count as `pushed_quantity`,
-      then an upsert — Sol overwrites). Never guessed, never imported.
+      then an upsert — Sol overwrites). Never guessed; products Sol does
+      not have come in ONLY through Import products (below).
     - **Nightly** `/api/cron/channel-reconcile` (withCronLog, CRON_JOBS):
       webhooks made again, `compareListings` → `fixesFor` (a count ABOVE
       Sol's and price / SKU / status / publication → sent again via
@@ -3167,6 +3168,37 @@ Never kill node processes by image name — always by PID.
       SKU) → `channel_listings_link`. Nightly: `compareWooListings` + the
       shared `fixesFor` / `queueFixes` (`src/lib/channels/reconcile-server.ts`,
       shared with Shopify).
+    - **Import products** (Eddy, 2026-12-16: a store that connects brings its
+      existing products in; both channels, `integrations.channels`, Settings
+      → the channel → Import products). The rules are the pure tested
+      `src/lib/channels/import.ts` (`candidateFromShopify` /
+      `candidateFromWoo` → `sortImport` → `planImport`); reads + writes
+      `import-server.ts` (`previewChannelImport`, `importChannelProducts`).
+      Offered: active / published, ONE variant (Woo: simple), stocked at Sol's
+      location, in stock, priced, SKU not a live Sol piece (that is Link by
+      SKU), not already linked or imported. Stock N → N pieces (≤ 50 per
+      product, ≤ 200 per run — refused whole, never cut). ONLY piece 1 is
+      linked (`channel_listings_link`, then `channel_outbox_queue`
+      upsert): Sol then pushes 1 — never a grouped count (Eddy's open TODO).
+      Piece 1 keeps the channel SKU only when `usableChannelSku` (never an
+      `INV-…` shape — a later automatic number would collide; never `"` /
+      `\`) and no Sol piece, deleted included, has it; else ''. Pieces:
+      inserted with the PERSON's client through `inventoryItemCreateSchema`,
+      `new_stock`, available, cost 0 / acquired_cost NULL (reported "cost
+      to fill in" — Shopify's unitCost is NOT read: with granular
+      permissions it needs "View product costs" and an access error fails
+      the whole query), `import_source` = the channel, `import_ref` =
+      `<product id>#<n>` (patches/0089's unique index — a re-run never
+      doubles a piece). The import READS THE PICKS AGAIN from the channel
+      (never the browser's copy) and reports what changed. Photos (≤ 6) via
+      the shared `copyRemotePictures` (`src/lib/uploads/remote-pictures-server.ts`,
+      also behind `copySupplierPictures`; bytes sniffed JPG / PNG / WebP):
+      Shopify ONLY `cdn.shopify.com` (`shopifyImageAllowed`, plain fetch —
+      a fixed host); WooCommerce ONLY the connected site's host + its
+      subdomains (`wooImageAllowed`), fetched ONLY through
+      `fetchSitePicture` (http-server.ts, the guarded request). Online
+      catalog off / link refused = the pieces stay, unlinked, reported. One
+      audit row per run, `channel_import`.
 
 74. **A counter card payment over the store's ID limit needs the customer's
     ID — and Sol keeps the proof** (patches/0284; Eddy, 2026-12-16: "to

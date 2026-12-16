@@ -8,7 +8,15 @@ import { useI18n } from '@/lib/i18n/context'
 import { shortDateTime } from '@/lib/format/money'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import { LinkReportSection, Row, type LinkReportView } from '@/components/channels/ChannelSettingsParts'
-import { connectWooAction, disconnectWooAction, linkWooAction, testWooAction } from './actions'
+import { ChannelImportSection } from '@/components/channels/ChannelImport'
+import {
+  connectWooAction,
+  disconnectWooAction,
+  importWooProductsAction,
+  linkWooAction,
+  previewWooImportAction,
+  testWooAction,
+} from './actions'
 
 export type WooView = {
   isOwner: boolean
@@ -264,6 +272,10 @@ export default function WooSettingsContent({ view }: { view: WooView }) {
       </section>
 
       {report ? <LinkReportSection report={report} labels={s} /> : null}
+
+      {view.canLink && live && view.hasKeys ? (
+        <ChannelImportSection channel="WooCommerce" preview={previewWooImportAction} run={importWooProductsAction} />
+      ) : null}
     </div>
   )
 }

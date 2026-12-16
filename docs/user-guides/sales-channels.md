@@ -1,5 +1,5 @@
-<!-- summary: Selling Sol pieces on the store's Shopify or WooCommerce store: connecting, Publish to / Remove from, what happens when a piece sells, channel orders and Needs attention. -->
-<!-- keywords: Shopify, WooCommerce key, consumer key, consumer secret, REST API key, WordPress, permalinks, conectar WooCommerce, clave de cliente, secreto de cliente, clave API, connect Shopify, Shopify app, link by SKU, myshopify, location, disconnect Shopify, conectar Shopify, vincular por SKU, ubicación, WooCommerce, Woo, sales channel, channel, other website, my Shopify store, publish, unpublish, list on Shopify, take off Shopify, sold out, sold twice, channel order, needs attention, refund on Shopify, Try again, Mark handled, not in drawer, canal de venta, canales, mi tienda de Shopify, publicar, quitar, despublicar, agotado, vendida dos veces, pedido de Shopify, requiere atención, reembolsar en Shopify, fuera de caja -->
+<!-- summary: Selling Sol pieces on Shopify or WooCommerce: connecting, linking or importing the products already there, publishing, what happens when a piece sells, channel orders. -->
+<!-- keywords: Shopify, WooCommerce key, consumer key, consumer secret, REST API key, WordPress, permalinks, conectar WooCommerce, clave de cliente, secreto de cliente, clave API, connect Shopify, Shopify app, link by SKU, import products, import from Shopify, import from WooCommerce, bring products into Sol, importar productos, importar de Shopify, traer productos a Sol, myshopify, location, disconnect Shopify, conectar Shopify, vincular por SKU, ubicación, WooCommerce, Woo, sales channel, channel, other website, my Shopify store, publish, unpublish, list on Shopify, take off Shopify, sold out, sold twice, channel order, needs attention, refund on Shopify, Try again, Mark handled, not in drawer, canal de venta, canales, mi tienda de Shopify, publicar, quitar, despublicar, agotado, vendida dos veces, pedido de Shopify, requiere atención, reembolsar en Shopify, fuera de caja -->
 <!-- pages: /settings/integrations/shopify, /settings/integrations/woocommerce -->
 <!-- module: retail -->
 <!-- permission: integrations.channels, pos.sell -->
@@ -36,9 +36,28 @@ Sol keeps the key and secret encrypted and never shows them again. To change the
 Sol also reads the site's orders every 5 minutes (**Orders last checked** on the page). A self-hosted site sometimes loses notifications (security plugins, some hosts, or WooCommerce switching one off after failures): the order still arrives, a few minutes later. On WooCommerce each piece is a simple product whose stock WooCommerce keeps, 1 while it is for sale here and 0 when it is not; ending a listing sets it to draft, never deletes it.
 
 ## Products already on Shopify (link by SKU)
-A store that already has products on Shopify presses **Link existing products by SKU** (managers and the owner, the same permission as publishing). A Shopify product is linked to a Sol piece ONLY when its SKU is exactly the piece's SKU, the product has one variant and it is stocked at Sol's location. From then on Sol updates it: Sol's text, price, photos and count replace Shopify's. Nothing is guessed and nothing is imported into Sol. The page lists what was not linked and why: no Sol piece with that SKU, a Sol piece that is not for sale online (set those to 0 or draft on Shopify yourself), a product with several variants, no SKU, or not stocked at the location.
+A store that already has products on Shopify presses **Link existing products by SKU** (managers and the owner, the same permission as publishing). A Shopify product is linked to a Sol piece ONLY when its SKU is exactly the piece's SKU, the product has one variant and it is stocked at Sol's location. From then on Sol updates it: Sol's text, price, photos and count replace Shopify's. Nothing is guessed. The page lists what was not linked and why: no Sol piece with that SKU, a Sol piece that is not for sale online (set those to 0 or draft on Shopify yourself), a product with several variants, no SKU, or not stocked at the location.
 
 On WooCommerce the same button links a product ONLY when it is a simple product (no variations) whose SKU is exactly the piece's SKU and no other product on the site has that SKU.
+
+## Products Sol does not have yet (Import products)
+A store that already sells on Shopify or WooCommerce can bring those products into Sol as pieces, photos included. Under the connection, in **Import products** (managers and the owner, the same permission as linking):
+1. Press **Find products to import**. Sol reads the products on the channel and lists the ones it can bring in, each with its picture, title, SKU, price and stock. Every product on the list starts ticked: untick what should stay out (**Select all** and **Select none** help).
+2. Press the gold Import button (it says how many products and pieces). Sol reads the ticked products from the channel again before it writes anything; a product that changed since the list was read is left out and reported.
+3. Sol then shows **Import done**: the pieces it made (each one opens the piece), which products are linked to the channel, which are not and why, the photos copied, and anything that changed or could not be imported.
+
+How a product becomes pieces:
+- Each one in stock becomes its own Sol piece: a product with 3 in stock becomes 3 pieces. Only the FIRST piece is linked to the channel product; the other pieces sell at the counter.
+- Sol is the master from then on: Sol's text, price and photos replace the product's on the channel, and its count there becomes 1 (whatever it was before).
+- The first piece keeps the channel's SKU when no Sol piece uses it; otherwise, and for every other piece, Sol gives the next SKU and sends it to the channel.
+- The photos are copied into each piece's own photos (up to 6 per product). On Shopify only pictures on Shopify's own image server are copied; on WooCommerce only pictures on the site's own address. Any other picture is counted in the report and not copied.
+- The channel gives no cost: every new piece has a cost of 0 until someone fills it in on the piece.
+- The pieces are new stock, available, in the case. A metal is filled in only when the title names one; purity, weight and stones are left for staff to add.
+- At most 200 pieces per import, and at most 50 pieces from one product. Press Find products to import again for more.
+
+Not offered (the list says why): a product already linked or already imported, one whose SKU is already a Sol piece (use **Link existing products by SKU** for it), a product with several variants (Shopify) or variations (WooCommerce), one not on sale on the channel (draft, archived, not published), out of stock, without a price, or (Shopify) not stocked at Sol's location. A WooCommerce product whose stock the site does not count comes in as 1 piece, marked on the list.
+
+If the store's online catalog is off (Settings, Online store), the pieces are still made in Sol but are NOT linked: the list warns first. Turn the catalog on, then press **Link existing products by SKU**.
 
 ## Nightly check
 Every night Sol compares each piece on Shopify or WooCommerce with Sol: product gone (or in the trash), not active (not published), not on the Online Store, another SKU, another price, another count. A price, SKU or status that differs is sent again from Sol. A count on Shopify HIGHER than Sol's is set back at once; a count LOWER than Sol's is only reported, because a Shopify order may be on its way. The page shows the last check: pieces checked, differences, and how many were sent again.
@@ -71,7 +90,7 @@ Tab **Needs attention** (with how many are waiting). These orders were paid on t
 2. If the order cannot be filled (the piece is gone), refund it on Shopify or WooCommerce, then press **Mark handled** and write what was done.
 
 ## Rules to know
-- Publishing and removing pieces, and linking by SKU: a manager or the owner by default (the owner can give it to other roles in Settings, **Roles**, group **Sales channels**). Connecting a store: the owner only.
+- Publishing and removing pieces, linking by SKU and importing products: a manager or the owner by default (the owner can give it to other roles in Settings, **Roles**, group **Sales channels**). Connecting a store: the owner only.
 - The channel orders and Needs attention tabs: anyone who can sell at the counter.
 - Channel sales are not drawer money. The daily register report shows them on their own lines, **Shopify (not in drawer)** and **WooCommerce (not in drawer)**, and they count in the sales and sales tax reports like any sale.
 - A refund or a cancellation made on the channel does not come back to Sol by itself: the order shows "Refunded on Shopify" or "Cancelled on Shopify" and staff do the Sol return by hand.
@@ -88,6 +107,12 @@ Tab **Needs attention** (with how many are waiting). These orders were paid on t
 **Why does the Shopify page say "Not set up yet"?** The Sol Shopify app must be set up by Sol support first; nothing can be connected until then.
 
 **A Shopify product was deleted. What happens to the piece?** Sol takes the piece off that channel (it stays in Sol). Publish it again to make a new Shopify product.
+
+**I imported a product with 3 in stock. Why does Shopify show 1?** Sol made 3 pieces; only the first is linked to the Shopify product, and Sol keeps that product at 1 while the piece is for sale. The other 2 sell at the counter.
+
+**Why do my imported pieces have a cost of 0?** Shopify and WooCommerce do not give Sol the cost. Open each piece (the links in the report) and fill in the cost.
+
+**Why was a product not offered for import?** The list under the button says why for each one: already in Sol, several variants, out of stock, no price, and so on. A product whose SKU is already a Sol piece is linked with **Link existing products by SKU** instead.
 
 **WooCommerce says the REST API did not answer. What do I do?** In WordPress, open Settings → Permalinks and pick any setting but "Plain", save, and connect again. WooCommerce itself must be on.
 

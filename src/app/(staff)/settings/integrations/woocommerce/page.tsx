@@ -3,6 +3,9 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { loadWooChannel } from '@/lib/channels/woocommerce/connect-server'
 import WooSettingsContent, { type WooView } from './content'
 
+/** Import products copies pictures for up to 200 pieces in one press. */
+export const maxDuration = 300
+
 /**
  * Settings → Integrations → WooCommerce (patches/0283, rule 73). Everyone who
  * sees Settings sees the state; the buttons follow the person: connect / test

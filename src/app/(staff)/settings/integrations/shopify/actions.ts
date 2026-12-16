@@ -9,6 +9,7 @@
  */
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { getCtx } from '@/lib/supabase/ctx'
 import {
   completeConnect,
@@ -20,6 +21,9 @@ import {
 } from '@/lib/channels/shopify/connect-server'
 import type { ShopifyLocation } from '@/lib/channels/shopify/ops'
 import { SHOPIFY_SETTINGS_PATH } from '@/lib/channels/shopify/config'
+import { cleanPicks } from '@/lib/channels/import'
+import { importChannelProducts, previewChannelImport, type ImportPreview, type ImportResult } from '@/lib/channels/import-server'
+import { kickChannelOutbox } from '@/lib/channels/outbox-server'
 
 type Fail = { ok: false; error: string }
 
@@ -95,6 +99,40 @@ export async function linkBySkuAction(): Promise<{ ok: true; report: LinkReport 
     return r
   } catch (e) {
     console.error('[shopify.link]', e instanceof Error ? e.message : e)
+    return { ok: false, error: 'generic' }
+  }
+}
+
+// ── Import products (rule 73; Eddy, 2026-12-16) ─────────────────────────
+// 'integrations.channels', like Link by SKU. The pieces are written with the
+// person's own sign-in; the import reads the picked products from Shopify
+// again (never the browser's copy).
+
+export async function previewImportAction(): Promise<{ ok: true; preview: ImportPreview } | Fail> {
+  const ctx = await getCtx()
+  if (!ctx?.tenantId || !ctx.can('integrations.channels')) return { ok: false, error: 'forbidden' }
+  try {
+    return await previewChannelImport({ tenantId: ctx.tenantId, kind: 'shopify' })
+  } catch (e) {
+    console.error('[shopify.import.preview]', e instanceof Error ? e.message : e)
+    return { ok: false, error: 'generic' }
+  }
+}
+
+export async function importProductsAction(picks: unknown): Promise<ImportResult> {
+  const ctx = await getCtx()
+  if (!ctx?.tenantId || !ctx.can('integrations.channels')) return { ok: false, error: 'forbidden' }
+  const ids = cleanPicks('shopify', picks)
+  if (!ids) return { ok: false, error: 'bad_picks' }
+  const tenantId = ctx.tenantId
+  try {
+    const r = await importChannelProducts({ tenantId, userId: ctx.userId, kind: 'shopify', remoteProductIds: ids, db: ctx.supabase })
+    if (r.ok && r.report.linkedCount > 0) after(() => kickChannelOutbox(tenantId))
+    revalidatePath('/inventory')
+    revalidatePath(SHOPIFY_SETTINGS_PATH)
+    return r
+  } catch (e) {
+    console.error('[shopify.import]', e instanceof Error ? e.message : e)
     return { ok: false, error: 'generic' }
   }
 }

@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-channel-import',
+    date: '2026-12-19',
+    en: {
+      title: 'Bring your Shopify or WooCommerce products into Sol',
+      body: 'Settings → Integrations → Shopify (or WooCommerce) → Import products → Find products to import. Sol lists the products it does not have yet, all ticked; untick what should stay out and press Import. Each one in stock becomes its own Sol piece, with its photos. The first piece is linked to the product on the channel and Sol takes over: its count there becomes 1, and the other pieces sell at the counter. The channel gives no cost, so fill in each new piece\'s cost. Managers and the owner can do it.',
+    },
+    es: {
+      title: 'Traiga a Sol sus productos de Shopify o WooCommerce',
+      body: 'Ajustes → Integraciones → Shopify (o WooCommerce) → Importar productos → Buscar productos para importar. Sol muestra los productos que todavía no tiene, todos marcados; desmarque los que no quiera y pulse Importar. Cada unidad en existencia se vuelve su propia pieza de Sol, con sus fotos. La primera pieza queda vinculada al producto en el canal y Sol pasa a mandar: su cantidad allí pasa a 1 y las demás piezas se venden en el mostrador. El canal no da el costo: llene el costo de cada pieza nueva. Lo pueden hacer los gerentes y el dueño.',
+    },
+  },
+  {
     id: '2026-12-19-card-id-limit',
     date: '2026-12-19',
     en: {

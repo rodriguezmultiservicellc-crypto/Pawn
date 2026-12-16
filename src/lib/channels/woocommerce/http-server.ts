@@ -25,9 +25,16 @@ import { WOO_API_PREFIX, type WooCall, type WooMethod, type WooResponse } from '
 export const WOO_TIMEOUT_MS = 20_000
 const MAX_ANSWER_BYTES = 8 * 1024 * 1024
 
-type Raw = { status: number | null; body: string; headers: Record<string, string>; error: string | null }
+type Raw = { status: number | null; body: Buffer; headers: Record<string, string>; error: string | null }
+const EMPTY = Buffer.alloc(0)
 
-function once(url: URL, method: WooMethod, body: string | null, authHeader: string | null): Promise<Raw> {
+function once(
+  url: URL,
+  method: WooMethod,
+  body: string | null,
+  authHeader: string | null,
+  opts: { accept: string; maxBytes: number } = { accept: 'application/json', maxBytes: MAX_ANSWER_BYTES },
+): Promise<Raw> {
   return new Promise<Raw>((resolve) => {
     let settled = false
     const settle = (r: Raw) => {
@@ -36,13 +43,13 @@ function once(url: URL, method: WooMethod, body: string | null, authHeader: stri
         resolve(r)
       }
     }
-    if (url.protocol !== 'https:') return settle({ status: null, body: '', headers: {}, error: 'address_refused' })
+    if (url.protocol !== 'https:') return settle({ status: null, body: EMPTY, headers: {}, error: 'address_refused' })
     const bare = url.hostname.replace(/^\[|\]$/g, '')
-    if (isIP(bare) && isPrivateAddress(bare)) return settle({ status: null, body: '', headers: {}, error: 'address_refused' })
+    if (isIP(bare) && isPrivateAddress(bare)) return settle({ status: null, body: EMPTY, headers: {}, error: 'address_refused' })
 
     const signal = AbortSignal.timeout(WOO_TIMEOUT_MS)
     const headers: Record<string, string | number> = {
-      Accept: 'application/json',
+      Accept: opts.accept,
       'User-Agent': 'SolJewelrySuite/1',
     }
     if (authHeader) headers.Authorization = authHeader
@@ -63,23 +70,23 @@ function once(url: URL, method: WooMethod, body: string | null, authHeader: stri
         let size = 0
         res.on('data', (c: Buffer) => {
           size += c.length
-          if (size > MAX_ANSWER_BYTES) {
+          if (size > opts.maxBytes) {
             res.destroy()
-            settle({ status, body: '', headers: h, error: 'answer_too_large' })
+            settle({ status, body: EMPTY, headers: h, error: 'answer_too_large' })
             return
           }
           chunks.push(c)
         })
-        res.on('end', () => settle({ status, body: Buffer.concat(chunks).toString('utf8'), headers: h, error: null }))
-        res.on('error', () => settle({ status, body: '', headers: h, error: signal.aborted ? 'timeout' : 'no_answer' }))
+        res.on('end', () => settle({ status, body: Buffer.concat(chunks), headers: h, error: null }))
+        res.on('error', () => settle({ status, body: EMPTY, headers: h, error: signal.aborted ? 'timeout' : 'no_answer' }))
       })
     } catch {
-      return settle({ status: null, body: '', headers: {}, error: 'no_answer' })
+      return settle({ status: null, body: EMPTY, headers: {}, error: 'no_answer' })
     }
     req.on('error', (err: NodeJS.ErrnoException) => {
-      if (err.code === ADDRESS_REFUSED) return settle({ status: null, body: '', headers: {}, error: 'address_refused' })
-      if (signal.aborted || err.code === LOOKUP_TIMEOUT) return settle({ status: null, body: '', headers: {}, error: 'timeout' })
-      settle({ status: null, body: '', headers: {}, error: 'no_answer' })
+      if (err.code === ADDRESS_REFUSED) return settle({ status: null, body: EMPTY, headers: {}, error: 'address_refused' })
+      if (signal.aborted || err.code === LOOKUP_TIMEOUT) return settle({ status: null, body: EMPTY, headers: {}, error: 'timeout' })
+      settle({ status: null, body: EMPTY, headers: {}, error: 'no_answer' })
     })
     req.end(body ?? undefined)
   })
@@ -99,15 +106,16 @@ function answer(raw: Raw): WooResponse {
     return { ok: false, status: s, error: where ? `redirect:${where}` : 'redirect', notFound: false, retryable: false }
   }
   let json: unknown = null
-  if (raw.body) {
+  const text = raw.body.toString('utf8')
+  if (text) {
     try {
-      json = JSON.parse(raw.body)
+      json = JSON.parse(text)
     } catch {
       json = null
     }
   }
   if (s >= 200 && s < 300) {
-    if (raw.body && json === null) return { ok: false, status: s, error: 'not_json', notFound: false, retryable: false }
+    if (text && json === null) return { ok: false, status: s, error: 'not_json', notFound: false, retryable: false }
     const tp = Number(raw.headers['x-wp-totalpages'])
     return { ok: true, status: s, json, totalPages: Number.isInteger(tp) && tp >= 0 ? tp : null }
   }
@@ -141,4 +149,27 @@ export function wooCaller(creds: WooCredentials): WooCall {
     }
     return first
   }
+}
+
+/**
+ * One product picture from the shop's OWN site, for "Import products"
+ * (rule 73). The same guarded request as every call to the site (rule 69:
+ * the address is the shop's, resolved and checked when the connection is
+ * made, no redirects), no keys sent, capped at `maxBytes`. The caller has
+ * already checked the host is the connected site's (`wooImageAllowed`).
+ * null = no usable answer (the reason is logged, never shown).
+ */
+export async function fetchSitePicture(url: string, maxBytes: number): Promise<{ body: Uint8Array; contentType: string } | null> {
+  let u: URL
+  try {
+    u = new URL(url)
+  } catch {
+    return null
+  }
+  const raw = await once(u, 'GET', null, null, { accept: 'image/jpeg, image/png, image/webp', maxBytes })
+  if (raw.error || raw.status === null || raw.status < 200 || raw.status >= 300 || raw.body.byteLength === 0) {
+    if (raw.error) console.warn('[woo.picture]', raw.error, raw.status)
+    return null
+  }
+  return { body: new Uint8Array(raw.body), contentType: (raw.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase() }
 }

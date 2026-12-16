@@ -6,6 +6,9 @@ import ShopifySettingsContent, { type ShopifyView } from './content'
 
 type SearchParams = Promise<{ shop?: string; error?: string; connected?: string }>
 
+/** Import products copies pictures for up to 200 pieces in one press. */
+export const maxDuration = 300
+
 /**
  * Settings → Integrations → Shopify (patches/0276, rule 73). Everyone who
  * sees Settings sees the state; the buttons follow the person: connect /

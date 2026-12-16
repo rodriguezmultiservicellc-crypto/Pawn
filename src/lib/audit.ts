@@ -331,6 +331,10 @@ export type AuditAction =
   | 'channel_connect'
   | 'channel_disconnect'
   | 'channel_link'
+  // "Import products" from Shopify / WooCommerce (rule 73): one row per run —
+  // channel, products imported, piece ids, linked / unlinked + why, products
+  // that changed since the preview, photos copied / refused.
+  | 'channel_import'
   | 'channel_privacy_request'
   | 'channel_token_refused'
   // Websites add-on (patches/0257): every change of the add-on items on the

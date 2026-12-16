@@ -15,6 +15,7 @@
 
 import { topicHeaderOf, SHOPIFY_WEBHOOK_TOPICS, type ShopifyWebhookTopic } from './config'
 import { userErrorText, type GqlResult, type UserError } from './graphql'
+import type { ShopifyImportNode } from '../import'
 
 export type Gql = <T>(query: string, variables?: Record<string, unknown>) => Promise<GqlResult<T>>
 
@@ -188,6 +189,85 @@ export async function allVariants(gql: Gql, locationId: string): Promise<GqlResu
     after = r.data.productVariants.pageInfo.endCursor
   }
   return { ok: true, data: { nodes, complete: false } }
+}
+
+// ── Import products (src/lib/channels/import.ts) ──────────────────────────
+//
+// Checked against shopify.dev, Admin GraphQL 2026-10 (2026-12-16):
+//   QueryRoot.products(first, after, query) — query "status:active" (the
+//     default filter value; Shopify shows only ACTIVE products in channels);
+//   Product.id / title / description (String!, HTML removed) / status /
+//     variantsCount (Count: count) / media(first) (MediaConnection; Product.images
+//     is deprecated) / variants(first);
+//   MediaImage.image (Image, null until READY) → Image.url (URL!);
+//   ProductVariant.id / sku (String, nullable) / price (Money!, decimal string) /
+//     inventoryItem (InventoryItem!) → InventoryItem.inventoryLevel(locationId)
+//     → InventoryLevel.quantities(names: [String!]!) → InventoryQuantity name / quantity.
+// InventoryItem.unitCost is NOT read: with granular permissions it needs the
+// "View product costs" permission, and an access error fails the whole query.
+// 25 a page: media ≤ 6 and two variants keep each page well under Shopify's
+// 1,000-point single query cost.
+
+const IMPORT_PRODUCT_FIELDS = `fragment SolImportProduct on Product {
+  id
+  title
+  description
+  status
+  variantsCount { count }
+  media(first: 6) { nodes { ... on MediaImage { image { url } } } }
+  variants(first: 2) {
+    nodes {
+      id
+      sku
+      price
+      inventoryItem { id inventoryLevel(locationId: $loc) { quantities(names: ["available"]) { name quantity } } }
+    }
+  }
+}`
+
+export const IMPORT_PRODUCTS_PAGE = `query SolImportProducts($after: String, $loc: ID!) {
+  products(first: 25, after: $after, query: "status:active") {
+    pageInfo { hasNextPage endCursor }
+    nodes { ...SolImportProduct }
+  }
+}
+${IMPORT_PRODUCT_FIELDS}`
+
+export const IMPORT_PRODUCTS_BY_ID = `query SolImportProductsById($ids: [ID!]!, $loc: ID!) {
+  nodes(ids: $ids) { ... on Product { ...SolImportProduct } }
+}
+${IMPORT_PRODUCT_FIELDS}`
+
+export const MAX_IMPORT_PAGES = 80
+
+/** Every ACTIVE product (25 a page, at most MAX_IMPORT_PAGES pages). `complete` false = there were more. */
+export async function allImportProducts(gql: Gql, locationId: string): Promise<GqlResult<{ nodes: ShopifyImportNode[]; complete: boolean }>> {
+  const nodes: ShopifyImportNode[] = []
+  let after: string | null = null
+  for (let page = 0; page < MAX_IMPORT_PAGES; page++) {
+    const r: GqlResult<{
+      products: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: ShopifyImportNode[] }
+    }> = await gql(IMPORT_PRODUCTS_PAGE, { after, loc: locationId })
+    if (!r.ok) return r
+    nodes.push(...r.data.products.nodes)
+    if (!r.data.products.pageInfo.hasNextPage) return { ok: true, data: { nodes, complete: true } }
+    after = r.data.products.pageInfo.endCursor
+  }
+  return { ok: true, data: { nodes, complete: false } }
+}
+
+/** The given products read again (the import never trusts the browser), 25 at a time. A missing one is left out. */
+export async function importProductsById(gql: Gql, locationId: string, ids: readonly string[]): Promise<GqlResult<ShopifyImportNode[]>> {
+  const out: ShopifyImportNode[] = []
+  for (let i = 0; i < ids.length; i += 25) {
+    const r = await gql<{ nodes: Array<ShopifyImportNode | Record<string, never> | null> }>(IMPORT_PRODUCTS_BY_ID, {
+      ids: ids.slice(i, i + 25),
+      loc: locationId,
+    })
+    if (!r.ok) return r
+    for (const n of r.data.nodes) if (n && typeof (n as ShopifyImportNode).id === 'string') out.push(n as ShopifyImportNode)
+  }
+  return { ok: true, data: out }
 }
 
 // ── Disconnect: nothing left for sale on Shopify ───────────────────────────

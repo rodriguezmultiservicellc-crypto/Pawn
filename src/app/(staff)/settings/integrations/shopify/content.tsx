@@ -10,11 +10,14 @@ import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import type { LinkReport } from '@/lib/channels/shopify/connect-server'
 import type { ShopifyLocation } from '@/lib/channels/shopify/ops'
 import { LinkReportSection, Row } from '@/components/channels/ChannelSettingsParts'
+import { ChannelImportSection } from '@/components/channels/ChannelImport'
 import {
   completeConnectAction,
   disconnectAction,
+  importProductsAction,
   linkBySkuAction,
   loadLocationsAction,
+  previewImportAction,
   testConnectionAction,
 } from './actions'
 
@@ -306,6 +309,11 @@ export default function ShopifySettingsContent({ view }: { view: ShopifyView }) 
       </section>
 
       {report ? <LinkReportSection report={report} labels={s} /> : null}
+
+      {/* Under Link by SKU: only once a location is picked (the import reads its counts). */}
+      {view.canLink && live && view.hasToken && view.locationRef ? (
+        <ChannelImportSection channel="Shopify" preview={previewImportAction} run={importProductsAction} />
+      ) : null}
     </div>
   )
 }

@@ -6,6 +6,7 @@
  */
 
 import type { Drift, LinkSkip } from '../shopify/ops'
+import type { WooImportRow } from '../import'
 import { WOO_WEBHOOK_NAME_PREFIX, WOO_WEBHOOK_TOPICS, type WooCall, type WooResponse } from './config'
 
 export type WooResult<T> = { ok: true; data: T } | { ok: false; error: string; retryable: boolean }
@@ -188,7 +189,69 @@ export async function wooProductsById(call: WooCall, ids: readonly string[]): Pr
   return { ok: true, data: out }
 }
 
-export type WooLinkCandidate = { sku: string; product_id: string; variant_id: string; inventory_item_id: string; quantity: number }
+// ── Import products (src/lib/channels/import.ts) ─────────────────────────
+// WooCommerce REST v3 product properties: id, name, type, status, sku, price,
+// regular_price, manage_stock, stock_quantity, stock_status (instock |
+// outofstock | onbackorder), description / short_description (HTML),
+// images[] { id, src, name, alt }.
+
+const IMPORT_FIELDS = 'id,name,type,status,sku,price,regular_price,manage_stock,stock_quantity,stock_status,description,short_description,images'
+
+export function wooImportRowOf(p: Record<string, unknown>): WooImportRow | null {
+  const base = rowOf(p)
+  if (!base) return null
+  const images = Array.isArray(p.images)
+    ? (p.images as Array<{ src?: unknown } | null>).map((i) => (typeof i?.src === 'string' ? i.src : '')).filter(Boolean)
+    : []
+  return {
+    id: base.id,
+    name: base.name,
+    type: base.type,
+    status: base.status,
+    sku: base.sku,
+    regularPrice: base.regularPrice,
+    price: typeof p.price === 'string' ? p.price : '',
+    manageStock: base.manageStock,
+    stock: base.stock,
+    stockStatus: typeof p.stock_status === 'string' ? p.stock_status : '',
+    description: typeof p.description === 'string' ? p.description : '',
+    shortDescription: typeof p.short_description === 'string' ? p.short_description : '',
+    images,
+  }
+}
+
+/** Every PUBLISHED product of the site for the import preview (100 a page, at most LINK_PAGES_MAX pages). */
+export async function allWooImportProducts(call: WooCall): Promise<WooResult<{ rows: WooImportRow[]; complete: boolean }>> {
+  const rows: WooImportRow[] = []
+  for (let page = 1; page <= LINK_PAGES_MAX; page++) {
+    const r = await call('GET', '/products', { query: { per_page: 100, page, status: 'publish', orderby: 'id', order: 'asc', _fields: IMPORT_FIELDS } })
+    if (!r.ok) return failOf(r)
+    const list = Array.isArray(r.json) ? (r.json as Array<Record<string, unknown>>) : []
+    for (const p of list) {
+      const row = wooImportRowOf(p)
+      if (row) rows.push(row)
+    }
+    if (list.length < 100 || (r.totalPages !== null && page >= r.totalPages)) return { ok: true, data: { rows, complete: true } }
+  }
+  return { ok: true, data: { rows, complete: false } }
+}
+
+/** The picked products read again (any status, so a product unpublished since is reported, not imported). */
+export async function wooImportProductsById(call: WooCall, ids: readonly string[]): Promise<WooResult<WooImportRow[]>> {
+  const out: WooImportRow[] = []
+  for (let i = 0; i < ids.length; i += 100) {
+    const part = ids.slice(i, i + 100)
+    const r = await call('GET', '/products', { query: { include: part.join(','), per_page: 100, status: 'any', _fields: IMPORT_FIELDS } })
+    if (!r.ok) return failOf(r)
+    for (const p of Array.isArray(r.json) ? (r.json as Array<Record<string, unknown>>) : []) {
+      const row = wooImportRowOf(p)
+      if (row) out.push(row)
+    }
+  }
+  return { ok: true, data: out }
+}
+
+export type WooLinkCandidate ={ sku: string; product_id: string; variant_id: string; inventory_item_id: string; quantity: number }
 
 /**
  * Which site products MAY be linked to Sol pieces: a SIMPLE product with a
