@@ -16,6 +16,8 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { readTenantSecret } from '@/lib/secrets/vault'
 import { NOT_SET_UP_LOG_TEXT, credsFailure, resendCredsProblem, setUpVerdict } from '@/lib/comms/set-up'
+import { brandEmailHtml } from './brand-shell'
+import { loadEmailBrand } from './brand-server'
 import type {
   MessageKind,
   MessageLogInsert,
@@ -50,9 +52,17 @@ export type SendEmailArgs = {
   tenantId: string
   to: string
   subject: string
+  /**
+   * The message itself. It goes out inside the shop's own header and footer
+   * (logo, colour, address — ./brand-shell.ts), added HERE and nowhere else.
+   */
   html: string
   text: string
   kind: MessageKind
+  /** true = `html` is a design the shop made itself (a campaign): sent as it is. */
+  rawHtml?: boolean
+  /** The language the message is written in — the shell's `lang` (default English). */
+  language?: 'en' | 'es'
   customerId?: string | null
   relatedLoanId?: string | null
   relatedRepairTicketId?: string | null
@@ -135,6 +145,10 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
     ? `${creds.fromName} <${creds.fromEmail}>`
     : creds.fromEmail
 
+  // The shop's look around the message. No brand read = the plain message.
+  const brand = args.rawHtml ? null : await loadEmailBrand(args.tenantId)
+  const html = brand ? brandEmailHtml(args.html, brand, args.language ?? 'en') : args.html
+
   let providerId: string | null = null
   let providerError: string | null = null
   /** The request went and Resend's answer was not read: nobody knows whether the email did. */
@@ -150,7 +164,7 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
         from: fromHeader,
         to: [args.to],
         subject: args.subject,
-        html: args.html,
+        html,
         text: args.text,
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),

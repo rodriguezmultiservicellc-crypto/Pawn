@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-branded-emails',
+    date: '2026-12-19',
+    en: {
+      title: 'Emails to customers look like your store',
+      body: "Every email the store sends a customer — reminders, repair quotes, tracking links, Sales CRM messages, portal invites — now comes inside your store's own header and footer: your logo (or your store's name on your color), your store color, and your address, phone and website at the bottom. The words of each message are the same as before. Your logo is the one in Settings > General, your color the one in Settings > Online store. A campaign you designed yourself goes out exactly as you made it.",
+    },
+    es: {
+      title: 'Los correos a los clientes se ven como su tienda',
+      body: 'Cada correo que la tienda envía a un cliente — recordatorios, cotizaciones de reparación, enlaces de seguimiento, mensajes del CRM de ventas, invitaciones al portal — ahora va dentro del encabezado y el pie de su propia tienda: su logo (o el nombre de su tienda en su color), el color de su tienda, y su dirección, teléfono y sitio web al final. Las palabras de cada mensaje son las mismas de antes. Su logo es el de Ajustes > General y su color el de Ajustes > Tienda en línea. Una campaña que usted diseñó sale tal como la hizo.',
+    },
+  },
+  {
     id: '2026-12-19-store-website-updates',
     date: '2026-12-19',
     en: {

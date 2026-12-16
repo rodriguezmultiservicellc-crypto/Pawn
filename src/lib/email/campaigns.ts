@@ -276,6 +276,9 @@ export async function dispatchCampaign(
         to: customer.email,
         subject: rendered.subject,
         html: operatorHtml || renderedHtml.html, // operator-authored HTML wins
+        // The shop's own design is sent as it is; plain words get the shop's
+        // header and footer like every other email (./brand-shell.ts).
+        rawHtml: !!operatorHtml,
         text: rendered.text,
         kind: 'email_campaign',
         customerId: row.customer_id,

@@ -356,6 +356,7 @@ export async function dispatchMessage(
     subject: rendered.subject,
     html: rendered.html,
     text: rendered.text,
+    language: template.language === 'es' ? 'es' : 'en',
     kind: args.kind,
     customerId: args.customerId,
     relatedLoanId: args.related?.loanId ?? null,

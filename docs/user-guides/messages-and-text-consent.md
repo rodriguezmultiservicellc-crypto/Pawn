@@ -98,6 +98,7 @@ Open with the permission "Automatic messages" (managers by default). On the page
 - The stop switch stops only automatic messages, only for that one ticket.
 - A new phone number resets the answer to Not asked; STOP records No.
 - Messages are in the customer's language; English when no Spanish version exists.
+- Every email to a customer comes inside the store's own header and footer: the logo from Settings → General (or the store's name on its color), the color from Settings → Online store, and the address, phone and website at the bottom. The words of the message are not changed. A campaign the store designed itself goes out exactly as it was made.
 
 ## Common questions
 **Why did the customer get an email instead of a text?** Their answer about texts is not Yes (or they have no phone). Record their answer with **Record answer**.
