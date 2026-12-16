@@ -101,6 +101,15 @@ describe('checkoutForStorefront', () => {
     expect(rpc).not.toHaveBeenCalled()
   })
 
+  it('a website with no hosts yet (added with its name only, patches/0270) refuses every return_url: bad_return_url', async () => {
+    siteRow.mockResolvedValue({ data: { hosts: [] }, error: null })
+    const r = await checkoutForStorefront(ctx, body, 'key-12345')
+    expect(r.status).toBe(422)
+    expect((r.body as { error: string }).error).toBe('bad_return_url')
+    expect(rpc).not.toHaveBeenCalled()
+    expect(startCheckout).not.toHaveBeenCalled()
+  })
+
   it('reserves through Sol with the site, keeps the answer, money as 4-decimal strings', async () => {
     rpcAnswers({ storefront_idem_claim: { data: [{ o_state: 'new', o_status: null, o_body: null }], error: null } })
     startCheckout.mockResolvedValue(started)

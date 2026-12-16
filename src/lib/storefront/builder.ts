@@ -47,10 +47,11 @@ export function tocoloroApiBase(raw: string | undefined): string {
 const LABEL_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/
 
 /**
- * The website's first addresses, before the website registers its own
- * through PUT /site (Tocoloro does it right after its 201): the builder's
- * address for this shop's slug and its order page. null = the slug cannot
- * be a web address.
+ * The address the builder gives this shop (`<public slug>.soljewelrysuite.com`),
+ * for the "Create my website" box to show. It is NOT written on the website:
+ * a builder website starts with no addresses and the builder registers them
+ * itself through PUT /site (patches/0270-0271). null = the slug cannot be a
+ * web address.
  */
 export function builderStartAddresses(
   slug: string | null | undefined,

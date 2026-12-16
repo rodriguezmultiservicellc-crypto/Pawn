@@ -16,10 +16,15 @@ export const SITE_NAME_MAX = 80
 export const SITE_HOSTS_MAX = 5
 export const TEMPLATE_MAX = 300
 
+/**
+ * Every address is OPTIONAL (patches/0270; Eddy, 2026-12-16): a website added
+ * with its name only gets them from the website itself (PUT /site) once it
+ * has its token. No hosts = no order page (it must be on one of them).
+ */
 export type SiteInput = {
   name: string
   hosts: string[]
-  orderPageTemplate: string
+  orderPageTemplate: string | null
   productPageTemplate: string | null
 }
 
@@ -62,10 +67,11 @@ export type SiteEnv = { appUrl?: string; baseDomain?: string }
 /**
  * THE rule for a site's hosts + page templates (the DB CHECKs
  * storefront_hosts_ok / storefront_template_ok mirror it). Hosts already
- * split; an empty / blank product template is none.
+ * split; everything is optional — an empty list / a blank template is none —
+ * and whatever IS typed must follow the rules (a page on one of the hosts).
  */
 export function cleanSiteAddresses(
-  raw: { hosts: readonly string[]; orderPageTemplate: string; productPageTemplate: string | null },
+  raw: { hosts: readonly string[]; orderPageTemplate: string | null; productPageTemplate: string | null },
   env: SiteEnv,
 ): { ok: true; value: SiteAddresses } | { ok: false; error: SiteAddressError } {
   const hosts: string[] = []
@@ -74,11 +80,14 @@ export function cleanSiteAddresses(
     if (!clean) return { ok: false, error: 'bad_hosts' }
     if (!hosts.includes(clean)) hosts.push(clean)
   }
-  if (hosts.length === 0 || hosts.length > SITE_HOSTS_MAX) return { ok: false, error: 'bad_hosts' }
+  if (hosts.length > SITE_HOSTS_MAX) return { ok: false, error: 'bad_hosts' }
   if (hosts.some((h) => isAppHost(h, env))) return { ok: false, error: 'app_host' }
 
-  const order = checkTemplate(raw.orderPageTemplate, hosts, TOKEN_PLACEHOLDER)
-  if (!order) return { ok: false, error: 'bad_order_template' }
+  let order: string | null = null
+  if (raw.orderPageTemplate?.trim()) {
+    order = checkTemplate(raw.orderPageTemplate, hosts, TOKEN_PLACEHOLDER)
+    if (!order) return { ok: false, error: 'bad_order_template' }
+  }
   let product: string | null = null
   if (raw.productPageTemplate?.trim()) {
     product = checkTemplate(raw.productPageTemplate, hosts, SKU_PLACEHOLDER)
@@ -110,6 +119,24 @@ export function cleanSiteInput(
   )
   if (!addresses.ok) return addresses
   return { ok: true, value: { name, ...addresses.value } }
+}
+
+/**
+ * The name a new website gets without typing (Eddy, 2026-12-16: "shouldn't it
+ * get it from the company info"): the shop's own name (dba, else name), with
+ * " 2", " 3"… when a live website of the store already has it (case and
+ * spaces ignored), cut to fit SITE_NAME_MAX. Used by the add form and by
+ * "Create my website".
+ */
+export function defaultSiteName(shop: { dba?: string | null; name?: string | null }, taken: readonly string[]): string {
+  const base = ((shop.dba ?? '').trim() || (shop.name ?? '').trim() || 'Website').replace(/\s+/g, ' ')
+  const used = new Set(taken.map((n) => n.trim().replace(/\s+/g, ' ').toLowerCase()))
+  const fit = (suffix: string) => base.slice(0, SITE_NAME_MAX - suffix.length).trimEnd() + suffix
+  if (!used.has(fit('').toLowerCase())) return fit('')
+  for (let i = 2; ; i++) {
+    const n = fit(` ${i}`)
+    if (!used.has(n.toLowerCase())) return n
+  }
 }
 
 /** POST /checkout's return_url: the site's template for this order, or null (bad_return_url). */

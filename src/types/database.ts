@@ -11636,7 +11636,7 @@ export type Database = {
           hosts: string[]
           id: string
           name: string
-          order_page_template: string
+          order_page_template: string | null
           origin: string
           pieces: string
           product_page_template: string | null
@@ -11669,7 +11669,7 @@ export type Database = {
           hosts: string[]
           id?: string
           name: string
-          order_page_template: string
+          order_page_template?: string | null
           origin?: string
           pieces?: string
           product_page_template?: string | null
@@ -11701,7 +11701,7 @@ export type Database = {
           hosts?: string[]
           id?: string
           name?: string
-          order_page_template?: string
+          order_page_template?: string | null
           origin?: string
           pieces?: string
           product_page_template?: string | null

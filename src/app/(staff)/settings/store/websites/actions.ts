@@ -39,7 +39,7 @@ import {
 } from '@/lib/storefront/webhook-server'
 import { cleanSiteInput, type SiteError, type SiteForm } from '@/lib/storefront/sites'
 import { saveSiteAddresses, siteEnv } from '@/lib/storefront/site-addresses-server'
-import { isSitePieces, type SitePieces } from '@/lib/storefront/pieces'
+import { DEFAULT_SITE_PIECES, isSitePieces, type SitePieces } from '@/lib/storefront/pieces'
 import { cleanSiteStyle, firstOfferedStyle, isStylePair, type SiteStyle } from '@/lib/storefront/styles'
 import { loadStyleOptions } from '@/lib/storefront/styles-server'
 import { changeSitesWithBilling, type BillingRefusal } from '@/lib/saas/addons-server'
@@ -119,12 +119,15 @@ export async function saveSiteAction(
   form: SiteForm,
   siteId: string | null,
   style: SiteStyle | null = null,
+  /** Adding only: which pieces it shows (null = every public piece). */
+  pieces: SitePieces | null = null,
 ): Promise<{ ok: true; id: string } | Fail> {
   const who = await ownerWithRetail()
   if (!who) return { ok: false, error: 'not_allowed' }
   if (siteId !== null && (typeof siteId !== 'string' || !UUID_RE.test(siteId))) return { ok: false, error: 'not_found' }
   const clean = cleanSiteInput(formOf(form), siteEnv())
   if (!clean.ok) return clean
+  if (pieces !== null && !isSitePieces(pieces)) return { ok: false, error: 'bad_pieces' }
   let pickedStyle: SiteStyle | null = null
   if (!siteId) {
     const options = await loadStyleOptions(who.tenantId)
@@ -182,7 +185,7 @@ export async function saveSiteAction(
     write: async (): Promise<{ ok: true; id: string } | Fail> => {
       const { data, error } = await admin
         .from('storefront_sites')
-        .insert({ ...row, ...styleCols, tenant_id: who.tenantId, created_by: who.userId })
+        .insert({ ...row, ...styleCols, pieces: pieces ?? DEFAULT_SITE_PIECES, tenant_id: who.tenantId, created_by: who.userId })
         .select('id')
         .single()
       if (error || !data) {
@@ -200,7 +203,7 @@ export async function saveSiteAction(
     action: 'storefront_site_save',
     tableName: 'storefront_sites',
     recordId: result.id,
-    changes: { created: true, ...row, ...styleCols },
+    changes: { created: true, ...row, ...styleCols, pieces: pieces ?? DEFAULT_SITE_PIECES },
   })
   revalidatePath(PATH)
   return { ok: true, id: result.id }

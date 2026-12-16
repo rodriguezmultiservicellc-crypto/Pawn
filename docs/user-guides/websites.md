@@ -33,21 +33,23 @@ Common questions:
 - "The button is not there." The store already has a website made by Sol (see its card), or the page asks to turn on the public catalog first.
 
 ## Add a website
-A store with no website yet sees the form open, under **Add your website**. A store that already has one presses **Add another website**: another website for the same store, like a second shop front. It reads the same stock as the first and checks out through Sol, so a piece sold on one is gone from both. The form says what it costs: the first website is included with the Sol plan; each website after it adds the website price to the Sol bill (see What a website costs). **Cancel** closes the form.
+This is for a website someone else builds for the store (its own web developer). Press **Add your website** (or **Add another website** when the store has one): another website for the same store, like a second shop front, reads the same stock and checks out through Sol, so a piece sold on one is gone from both. The form says what it costs: the first website is included with the Sol plan; each website after it adds the website price to the Sol bill (see What a website costs). **Cancel** closes the form.
 
-1. Open the form (**Add another website**, or it is already open when the store has no website).
-2. **Name**: any name, for you.
-3. **Web addresses**: the website's addresses, one per line, for example the address with and without www. Up to 5.
-4. **Order page address**: the website's page for one order, starting with https:// on one of those addresses, with {token} where the order goes. Order emails and texts for orders made on the website link there.
-5. **Product page address (optional)**: the website's page for one piece, with {sku} where the SKU goes. When it is set, the Google product feed and the store's catalog pages on Sol point to the website.
-6. Under **Style**, pick how the website looks (see below). A new website starts on the first style of the list (Luxe · Noir today).
-7. Press **Save website**.
+1. Open the form (**Add your website** or **Add another website**).
+2. **Name**: it is already filled in with the shop's name (with 2, 3… when another website of the store has that name). Change it only to tell two websites apart.
+3. Under **Style**, pick how the website looks (see below), and under **Pieces on this website** which pieces it shows. A new website starts on the first style of the list (Luxe · Noir today) and all public pieces.
+4. Press **Save website**. That is all: there are no web addresses to type.
+
+The web addresses, order page and product page are under **Advanced — your developer or website builder fills these in**, closed, and all optional. Leave them empty: the website sets them itself when it connects with its token. Until then the card says **Addresses: set by the website when it connects.**, order emails and texts link to Sol's own order page, and the website cannot start a checkout yet. If the developer asks for them to be typed here instead:
+- **Web addresses**: the website's addresses, one per line, for example the address with and without www. Up to 5.
+- **Order page address**: the website's page for one order, starting with https:// on one of those addresses, with {token} where the order goes. Order emails and texts for orders made on the website link there.
+- **Product page address (optional)**: the website's page for one piece, with {sku} where the SKU goes. When it is set, the Google product feed and the store's catalog pages on Sol point to the website.
 
 To change it later press **Edit** on its card. A store can connect up to 5 websites.
 
 A new website is NOT live yet: Sol approves every website before it goes live (see the next section).
 
-The website can also set its own web addresses, order page and product page, with its token: once its token is saved in the website builder, there is nothing to type here. The same rules apply as in the form, and the card then shows what the website saved. Every change the website makes is recorded with its token. A website that is not public yet (not shown on Google) leaves its product page empty, so the Google product feed keeps pointing to Sol's own pages until it goes live.
+The website sets its own web addresses, order page and product page with its token: once its token is saved in the website builder, there is nothing to type here. The same rules apply as in the form, and the card then shows what the website saved. Every change the website makes is recorded with its token. A website that is not public yet (not shown on Google) leaves its product page empty, so the Google product feed keeps pointing to Sol's own pages until it goes live.
 
 ## Going live: Sol approves every website
 Sol reviews every website before it goes live, so a store's website never starts selling by mistake. Until Sol approves it, no token can be made for it, it does not work, and it is not on the Sol bill.

@@ -25,7 +25,7 @@ export function siteEnv(): SiteEnv {
   return { appUrl: process.env.NEXT_PUBLIC_APP_URL, baseDomain: process.env.NEXT_PUBLIC_BASE_DOMAIN }
 }
 
-type AddressRow = { hosts: string[] | null; order_page_template: string; product_page_template: string | null }
+type AddressRow = { hosts: string[] | null; order_page_template: string | null; product_page_template: string | null }
 
 function addressesOf(row: AddressRow): SiteAddresses {
   return {

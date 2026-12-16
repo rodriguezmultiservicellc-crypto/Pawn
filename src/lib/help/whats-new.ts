@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-website-name-only',
+    date: '2026-12-19',
+    en: {
+      title: 'Adding a website: just press Save',
+      body: 'In Settings > Online store > Manage websites, the add form is already filled in with your shop\'s name; pick the style and which pieces it shows, and press Save website. There are no web addresses to type: the website sets them itself when your developer connects it. They are still there, if your developer asks, under "Advanced".',
+    },
+    es: {
+      title: 'Agregar un sitio web: solo pulse Guardar',
+      body: 'En Ajustes > Tienda en línea > Administrar sitios web, el formulario ya viene con el nombre de su tienda; elija el estilo y qué piezas muestra, y pulse Guardar sitio web. No hay direcciones web que escribir: el sitio las pone solo cuando su desarrollador lo conecta. Si su desarrollador las pide, siguen ahí, en "Avanzado".',
+    },
+  },
+  {
     id: '2026-12-19-create-my-website',
     date: '2026-12-19',
     en: {

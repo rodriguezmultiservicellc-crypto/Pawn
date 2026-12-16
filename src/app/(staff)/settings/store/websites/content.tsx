@@ -72,8 +72,11 @@ export default function WebsitesContent({
   billing,
   pieceCounts,
   builderHost,
+  defaultName,
 }: {
   sites: SettingsSite[]
+  /** A new website's name without typing: the shop's name (+ " 2"… when taken; defaultSiteName). */
+  defaultName: string
   /** The address "Create my website" gives this store (<slug>.soljewelrysuite.com); null = its public catalog is off. */
   builderHost: string | null
   /** loadPieceCounts: how many public pieces each "Pieces on this website" choice shows. */
@@ -142,9 +145,10 @@ export default function WebsitesContent({
 
         {adding ? (
           <SiteEditor
-            initial={EMPTY}
+            initial={{ ...EMPTY, name: defaultName }}
             siteId={null}
             styles={styles}
+            pieceCounts={pieceCounts}
             liveSites={approvedSites}
             onDone={() => setAdding(false)}
           />
@@ -245,12 +249,15 @@ function SiteEditor({
   initial,
   siteId,
   styles,
+  pieceCounts,
   liveSites = 0,
   onDone,
 }: {
   initial: SiteForm
   siteId: string | null
   styles: StyleOption[]
+  /** Adding only: the "Pieces on this website" choice. */
+  pieceCounts?: PieceCounts
   /** Adding only: the store's APPROVED websites now (the first is included with the plan; patches/0265). */
   liveSites?: number
   onDone: () => void
@@ -263,6 +270,7 @@ function SiteEditor({
   const [v, setV] = useState(initial)
   // Chosen here only when ADDING; a saved website changes its style on its card.
   const [style, setStyle] = useState<SiteStyle>(() => firstOfferedStyle(styles) ?? DEFAULT_SITE_STYLE)
+  const [pieces, setPieces] = useState<SitePieces>(DEFAULT_SITE_PIECES)
   const [err, setErr] = useState<WebsiteError | null>(null)
   const [pending, start] = useTransition()
   const set = (k: keyof SiteForm, val: string) => setV((p) => ({ ...p, [k]: val }))
@@ -274,7 +282,7 @@ function SiteEditor({
     setErr(null)
     if (cost.kind === 'adds' && !window.confirm(perBill(w.billing.confirmAddOnApproval, cost.cents))) return
     start(async () => {
-      const r = await saveSiteAction(v, siteId, siteId ? null : style)
+      const r = await saveSiteAction(v, siteId, siteId ? null : style, siteId ? null : pieces)
       if (!r.ok) {
         setErr(r.error)
         return
@@ -304,10 +312,17 @@ function SiteEditor({
   return (
     <section className="space-y-4 rounded-xl border border-border bg-card p-5">
       {siteId === null ? <AddIntroText liveSites={liveSites} /> : null}
-      {field('name', w.name)}
-      {field('hosts', w.hosts, w.hostsHelp, true)}
-      {field('orderPageTemplate', w.orderTemplate, w.orderTemplateHelp)}
-      {field('productPageTemplate', w.productTemplate, w.productTemplateHelp)}
+      {field('name', w.name, siteId === null ? w.nameHelp : undefined)}
+      {/* The addresses are optional: the website sets them itself (PUT /site) once it has its token (patches/0270). */}
+      <details className="rounded-xl border border-border p-3" open={siteId !== null && !!initial.hosts.trim()}>
+        <summary className="cursor-pointer text-sm font-semibold text-foreground">{w.advanced}</summary>
+        <div className="mt-3 space-y-4">
+          <p className="text-xs text-muted">{w.advancedHelp}</p>
+          {field('hosts', w.hosts, w.hostsHelp, true)}
+          {field('orderPageTemplate', w.orderTemplate, w.orderTemplateHelp)}
+          {field('productPageTemplate', w.productTemplate, w.productTemplateHelp)}
+        </div>
+      </details>
       {siteId === null ? (
         <div className="space-y-2">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -315,6 +330,14 @@ function SiteEditor({
           </h3>
           <StyleHelp />
           <StylePicker options={styles} value={style} current={null} onChange={setStyle} disabled={pending} />
+        </div>
+      ) : null}
+      {siteId === null && pieceCounts ? (
+        <div className="space-y-2">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Images size={16} /> {w.pieces.title}
+          </h3>
+          <PiecesRadios name="pieces-new-site" value={pieces} current={null} counts={pieceCounts} disabled={pending} onChange={setPieces} />
         </div>
       ) : null}
       <CostLine note={cost} onApproval />
@@ -381,7 +404,7 @@ function SiteCard({
         initial={{
           name: site.name,
           hosts: site.hosts.join('\n'),
-          orderPageTemplate: site.orderPageTemplate,
+          orderPageTemplate: site.orderPageTemplate ?? '',
           productPageTemplate: site.productPageTemplate ?? '',
         }}
         onDone={() => setEditing(false)}
@@ -436,8 +459,14 @@ function SiteCard({
           <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Globe size={18} /> {site.name}
           </h2>
-          <p className="mt-1 font-mono text-xs text-muted">{site.hosts.join(' · ')}</p>
-          <p className="mt-1 truncate font-mono text-xs text-muted">{site.orderPageTemplate}</p>
+          {site.hosts.length ? (
+            <p className="mt-1 font-mono text-xs text-muted">{site.hosts.join(' · ')}</p>
+          ) : (
+            <p className="mt-1 text-xs text-muted">{w.addressesPending}</p>
+          )}
+          {site.orderPageTemplate ? (
+            <p className="mt-1 truncate font-mono text-xs text-muted">{site.orderPageTemplate}</p>
+          ) : null}
           {site.productPageTemplate ? (
             <p className="truncate font-mono text-xs text-muted">{site.productPageTemplate}</p>
           ) : null}

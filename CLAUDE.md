@@ -2650,14 +2650,28 @@ Never kill node processes by image name — always by PID.
       button: owner check + changeSitesWithBilling first; its live token may
       be made by the server at once, never shown). `sandbox` follows the
       shop (trigger).
+    - **A website's addresses are OPTIONAL** (patches/0270; Eddy, 2026-12-16:
+      "how would a regular owner of a store know that"). The add form asks
+      the NAME only — pre-filled by `defaultSiteName` (sites.ts, tested: the
+      shop's dba, else name, " 2", " 3"… when a live website has it) — plus
+      style and pieces; hosts / order page / product page sit in a collapsed
+      "Advanced" and are optional. `hosts = '{}'` and `order_page_template`
+      NULL until the website's PUT /site (or the owner's Advanced) — the
+      CHECKs keep `storefront_hosts_ok` / `storefront_template_ok` for what is
+      set, and an order page must be on one of the hosts. With no hosts:
+      order messages go to Sol's own order page (`orderLinkFor`), product
+      links stay on Sol (`siteLinks`), and POST /checkout answers
+      `bad_return_url` (the developer page says to PUT /site first). The
+      card says "Addresses: set by the website when it connects".
     - **"Create my website"** (T-4, patches/0269; Eddy, 2026-12-16) on
       Settings → Websites (owner / chain_admin, retail, public catalog on):
       `createMyWebsiteAction` → `createBuilderWebsite`
       (`src/lib/storefront/builder-server.ts`): `changeSitesWithBilling`
       (`nextSites.added` — born approved = billed, first site included) →
-      `storefront_site_create_builder()` (first addresses
-      `<public_slug>.soljewelrysuite.com` + `/order/{token}` until the
-      website's PUT /site; `builderStartAddresses`) → pieces → `sendBuild`:
+      `storefront_site_create_builder()` (named `defaultSiteName`, NO
+      addresses — patches/0271: the builder registers them through PUT /site
+      right after its 201; `builderStartAddresses` only shows the address the
+      builder will use) → pieces → `sendBuild`:
       claim (`builder_result = 'sending'`, conditional on what was read,
       stale after 2 min) → a NEW live token (only its hash is stored, so a
       retry never resends one) → `POST <TOCOLORO_API_URL>/api/sol/v1/sites`

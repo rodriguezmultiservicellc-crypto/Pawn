@@ -3,6 +3,7 @@ import {
   checkReturnUrl,
   cleanSiteAddresses,
   cleanSiteInput,
+  defaultSiteName,
   siteAddressField,
   fillToken,
   isSiteOrder,
@@ -32,6 +33,20 @@ describe('cleanSiteInput', () => {
         productPageTemplate: 'https://www.eddysjewelers.com/p/{sku}',
       },
     })
+  })
+  it('a NAME only is a website (patches/0270): no hosts, no order page, no product page', () => {
+    expect(cleanSiteInput({ name: "Eddy's Jewelers", hosts: '  ', orderPageTemplate: '', productPageTemplate: '' }, env)).toEqual({
+      ok: true,
+      value: { name: "Eddy's Jewelers", hosts: [], orderPageTemplate: null, productPageTemplate: null },
+    })
+  })
+  it('hosts without an order page are fine; an order page without hosts is not', () => {
+    expect(cleanSiteInput({ ...raw, orderPageTemplate: ' ', productPageTemplate: '' }, env)).toMatchObject({
+      ok: true,
+      value: { hosts, orderPageTemplate: null },
+    })
+    expect(cleanSiteInput({ ...raw, hosts: '' }, env)).toEqual({ ok: false, error: 'bad_order_template' })
+    expect(cleanSiteInput({ ...raw, hosts: '', orderPageTemplate: '' }, env)).toEqual({ ok: false, error: 'bad_product_template' })
   })
   it('an empty product template is none', () => {
     const r = cleanSiteInput({ ...raw, productPageTemplate: '  ' }, env)
@@ -69,7 +84,8 @@ describe('cleanSiteAddresses (Settings and PUT /site share it, T-3)', () => {
       const r = cleanSiteAddresses({ ...raw, ...over }, env)
       return r.ok ? null : siteAddressField(r.error)
     }
-    expect(err({ hosts: [] })).toBe('hosts')
+    // No hosts is allowed (patches/0270); an order page then has no host to be on.
+    expect(err({ hosts: [] })).toBe('order_page')
     expect(err({ hosts: ['a.com', 'b.com', 'c.com', 'd.com', 'e.com', 'f.com'] })).toBe('hosts')
     expect(err({ hosts: ['10.0.0.1'] })).toBe('hosts')
     expect(err({ hosts: ['app.soljewelrysuite.com'] })).toBe('hosts')
@@ -80,7 +96,29 @@ describe('cleanSiteAddresses (Settings and PUT /site share it, T-3)', () => {
   })
 })
 
+describe('defaultSiteName', () => {
+  it("is the shop's dba, else its name, without typing", () => {
+    expect(defaultSiteName({ dba: "Eddy's Jewelers", name: "Eddy's Jewelers Corp." }, [])).toBe("Eddy's Jewelers")
+    expect(defaultSiteName({ dba: '  ', name: "Eddy's Jewelers Corp." }, [])).toBe("Eddy's Jewelers Corp.")
+    expect(defaultSiteName({ dba: null, name: null }, [])).toBe('Website')
+  })
+  it('adds " 2", " 3"… when a website of the store already has it (case and spaces ignored)', () => {
+    expect(defaultSiteName({ dba: 'Acme' }, ['acme '])).toBe('Acme 2')
+    expect(defaultSiteName({ dba: 'Acme' }, ['Acme', 'Acme 2', 'Other'])).toBe('Acme 3')
+  })
+  it('fits 80 characters, suffix included', () => {
+    const long = 'x'.repeat(90)
+    expect(defaultSiteName({ dba: long }, [])).toHaveLength(80)
+    const second = defaultSiteName({ dba: long }, ['x'.repeat(80)])
+    expect(second).toHaveLength(80)
+    expect(second.endsWith(' 2')).toBe(true)
+  })
+})
+
 describe('checkReturnUrl', () => {
+  it('a website with no hosts yet refuses every return_url (bad_return_url)', () => {
+    expect(checkReturnUrl('https://eddysjewelers.com/order/{token}', [])).toBeNull()
+  })
   it('takes https on a registered host with {token} once', () => {
     expect(checkReturnUrl('https://eddysjewelers.com/order/{token}', hosts)).toBe('https://eddysjewelers.com/order/{token}')
     expect(checkReturnUrl('https://www.eddysjewelers.com/o?t={token}&x=1', hosts)).toBe('https://www.eddysjewelers.com/o?t={token}&x=1')

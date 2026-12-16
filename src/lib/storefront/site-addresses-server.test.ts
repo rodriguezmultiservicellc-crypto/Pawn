@@ -136,7 +136,8 @@ describe('registerSiteAddresses', () => {
   })
 
   it.each([
-    ['hosts', { hosts: [] }],
+    // No hosts is fine (patches/0270) — but an order page must be on one of them.
+    ['order_page', { hosts: [] }],
     ['hosts', { hosts: ['not a host'] }],
     ['hosts', { hosts: ['a.com', 'b.com', 'c.com', 'd.com', 'e.com', 'f.com'] }],
     ['hosts', { hosts: ['app.soljewelrysuite.com'] }],
@@ -153,6 +154,19 @@ describe('registerSiteAddresses', () => {
     expect(r.body).toMatchObject({ error: 'bad_site', field })
     expect(updates).toHaveLength(0)
     expect(logAudit).not.toHaveBeenCalled()
+  })
+
+  it('a website added with its name only (no addresses, patches/0270) gets them from PUT /site', async () => {
+    sites = [testSite({ hosts: [], order_page_template: null, product_page_template: null })]
+    const r = await registerSiteAddresses(caller, body)
+    expect(r).toEqual({ status: 200, body: { ...body, changed: true } })
+    expect(sites[0]).toMatchObject({
+      hosts: ['eddysjewelers.com', 'www.eddysjewelers.com'],
+      order_page_template: 'https://eddysjewelers.com/order/{token}',
+    })
+    expect(logAudit.mock.calls[0][0]).toMatchObject({
+      changes: { by: 'site', old: { hosts: [], order_page: null, product_page: null } },
+    })
   })
 
   it('a site gone since the token check is 401, nothing written', async () => {

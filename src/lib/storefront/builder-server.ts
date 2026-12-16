@@ -32,6 +32,7 @@ import { logAudit } from '@/lib/audit'
 import { changeSitesWithBilling, type BillingRefusal } from '@/lib/saas/addons-server'
 import { nextSites } from '@/lib/saas/addons'
 import { makeStorefrontToken } from './tokens'
+import { defaultSiteName } from './sites'
 import { STOREFRONT_LIMITS } from './validation'
 import { DEFAULT_SITE_PIECES, type SitePieces } from './pieces'
 import { cleanSiteStyle, firstOfferedStyle, isStylePair, type SiteStyle } from './styles'
@@ -114,7 +115,7 @@ export async function createBuilderWebsite(args: {
   const admin = createAdminClient()
   const { data: t, error: tErr } = await admin
     .from('tenants')
-    .select('public_slug, public_catalog_enabled, has_retail')
+    .select('public_slug, public_catalog_enabled, has_retail, name, dba')
     .eq('id', args.tenantId)
     .maybeSingle()
   if (tErr) {
@@ -138,16 +139,18 @@ export async function createBuilderWebsite(args: {
   }
   if (existing) return { ok: false, error: 'builder_exists' }
 
-  const { count, error: cErr } = await admin
+  const { data: liveSites, error: cErr } = await admin
     .from('storefront_sites')
-    .select('id', { count: 'exact', head: true })
+    .select('name')
     .eq('tenant_id', args.tenantId)
     .is('deleted_at', null)
   if (cErr) {
     console.error('[storefront.builder] count', cErr.message)
     return { ok: false, error: 'generic' }
   }
-  if ((count ?? 0) >= STOREFRONT_LIMITS.sitesPerShop) return { ok: false, error: 'too_many_sites' }
+  if ((liveSites ?? []).length >= STOREFRONT_LIMITS.sitesPerShop) return { ok: false, error: 'too_many_sites' }
+  // The shop's own name, like the add form (" 2"… when a website has it).
+  const name = defaultSiteName(t, (liveSites ?? []).map((s) => s.name))
 
   const options = await loadStyleOptions(args.tenantId)
   const picked = args.style === null ? firstOfferedStyle(options) : cleanSiteStyle(args.style)
@@ -165,9 +168,11 @@ export async function createBuilderWebsite(args: {
       const { data: id, error } = await admin.rpc('storefront_site_create_builder', {
         p_tenant_id: args.tenantId,
         p_actor: args.userId,
-        p_name: start.name,
-        p_hosts: start.hosts,
-        p_order_template: start.orderPageTemplate,
+        p_name: name,
+        // No addresses: the builder registers them itself through PUT /site
+        // right after it builds the site (patches/0270-0271) — never guessed.
+        p_hosts: [],
+        p_order_template: '',
         p_product_template: '',
         p_style: picked.style,
         p_color: picked.color,
@@ -200,9 +205,7 @@ export async function createBuilderWebsite(args: {
     changes: {
       created: true,
       origin: 'builder',
-      name: start.name,
-      hosts: start.hosts,
-      order_page_template: start.orderPageTemplate,
+      name,
       style: picked.style,
       style_variation: picked.color,
       pieces: args.pieces,

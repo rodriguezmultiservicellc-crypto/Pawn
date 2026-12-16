@@ -24,7 +24,7 @@ export type SettingsSite = {
   id: string
   name: string
   hosts: string[]
-  orderPageTemplate: string
+  orderPageTemplate: string | null
   productPageTemplate: string | null
   createdAt: string
   tokens: SettingsToken[]

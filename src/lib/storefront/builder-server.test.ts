@@ -65,7 +65,7 @@ async function rpc(name: string, a: Record<string, unknown>) {
     tenant_id: a.p_tenant_id,
     name: a.p_name,
     hosts: a.p_hosts,
-    order_page_template: a.p_order_template,
+    order_page_template: String(a.p_order_template ?? '').trim() || null,
     origin: 'builder',
     approval: 'approved',
     style: a.p_style,
@@ -118,7 +118,7 @@ const sentToken = (i: number) => String((fetchMock.mock.calls[i][1] as { headers
 beforeEach(() => {
   seq = 0
   db = {
-    tenants: [{ id: T, public_slug: 'acme', public_catalog_enabled: true, has_retail: true }],
+    tenants: [{ id: T, public_slug: 'acme', public_catalog_enabled: true, has_retail: true, name: 'Acme Jewelry LLC', dba: 'Acme Jewelry' }],
     storefront_sites: [],
     storefront_tokens: [],
   }
@@ -141,8 +141,10 @@ describe('createBuilderWebsite', () => {
     expect(site()).toMatchObject({
       origin: 'builder',
       approval: 'approved',
-      hosts: ['acme.soljewelrysuite.com'],
-      order_page_template: 'https://acme.soljewelrysuite.com/order/{token}',
+      // The shop's own name; NO addresses — the builder registers them through PUT /site.
+      name: 'Acme Jewelry',
+      hosts: [],
+      order_page_template: null,
       builder_result: 'created',
       builder_url: 'https://acme.soljewelrysuite.com',
       builder_address: 'pending',
@@ -164,6 +166,13 @@ describe('createBuilderWebsite', () => {
     expect(JSON.stringify(logAudit.mock.calls)).not.toContain(token)
     const built = logAudit.mock.calls.map((c) => c[0] as Row).find((a) => a.action === 'storefront_site_built')!
     expect(built.changes).toMatchObject({ site_id: site().id, result: 'created', url: 'https://acme.soljewelrysuite.com', retry: false })
+  })
+
+  it('named like the shop, " 2" when another website of the store has that name', async () => {
+    db.storefront_sites.push({ id: 'o', tenant_id: T, origin: 'owner', name: 'Acme Jewelry', deleted_at: null, created_at: '2026-01-01' })
+    fetchMock.mockResolvedValueOnce(answer(201, { url: 'https://acme.soljewelrysuite.com', address: 'live' }))
+    await create()
+    expect(site().name).toBe('Acme Jewelry 2')
   })
 
   it('pieces "with photos" is saved before the call', async () => {

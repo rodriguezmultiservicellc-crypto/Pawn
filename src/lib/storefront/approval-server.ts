@@ -191,7 +191,7 @@ export type ApprovalRow = {
   storeName: string
   name: string
   hosts: string[]
-  orderPageTemplate: string
+  orderPageTemplate: string | null
   productPageTemplate: string | null
   style: string
   approval: 'pending' | 'approved' | 'declined'

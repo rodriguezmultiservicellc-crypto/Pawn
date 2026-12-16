@@ -32,7 +32,7 @@ export function approvalRequestEmail(args: {
   const lines = [
     `${args.storeName} asked Sol to put a website live through the Storefront API.`,
     `Website: ${args.siteName}`,
-    `Addresses: ${args.hosts.join(', ')}`,
+    `Addresses: ${args.hosts.length ? args.hosts.join(', ') : '(not set yet: the website sets them when it connects)'}`,
     `Asked by: ${args.askedBy}`,
     `Review it (approve or decline with a reason): ${args.reviewUrl}`,
   ]

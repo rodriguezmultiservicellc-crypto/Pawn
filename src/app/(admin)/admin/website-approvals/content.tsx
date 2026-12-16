@@ -112,9 +112,9 @@ function SiteRow({ row }: { row: ApprovalRow }) {
       </div>
       <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-[10rem_1fr]">
         <dt className="text-muted">{a.hosts}</dt>
-        <dd className="font-mono text-foreground">{row.hosts.join(' · ')}</dd>
+        <dd className="font-mono text-foreground">{row.hosts.length ? row.hosts.join(' · ') : '—'}</dd>
         <dt className="text-muted">{a.orderPage}</dt>
-        <dd className="break-all font-mono text-foreground">{row.orderPageTemplate}</dd>
+        <dd className="break-all font-mono text-foreground">{row.orderPageTemplate ?? '—'}</dd>
         {row.productPageTemplate ? (
           <>
             <dt className="text-muted">{a.productPage}</dt>

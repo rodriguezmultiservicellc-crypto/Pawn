@@ -8,6 +8,7 @@ import { loadStyleOptions } from '@/lib/storefront/styles-server'
 import { loadWebsiteBillingView } from '@/lib/saas/addons-server'
 import { STOREFRONT_LIMITS } from '@/lib/storefront/validation'
 import { builderStartAddresses } from '@/lib/storefront/builder'
+import { defaultSiteName } from '@/lib/storefront/sites'
 import WebsitesContent from './content'
 
 export const dynamic = 'force-dynamic'
@@ -26,7 +27,7 @@ export default async function WebsitesPage() {
   if (!ctx.tenantRole || !OWNER.has(ctx.tenantRole)) redirect('/settings/store')
   const { data: t, error } = await createAdminClient()
     .from('tenants')
-    .select('has_retail, custom_domain, public_slug, public_catalog_enabled')
+    .select('has_retail, custom_domain, public_slug, public_catalog_enabled, name, dba')
     .eq('id', ctx.tenantId)
     .maybeSingle()
   if (error) throw new Error(`tenants: ${error.message}`)
@@ -47,6 +48,7 @@ export default async function WebsitesPage() {
       styles={styles}
       billing={billing}
       pieceCounts={pieceCounts}
+      defaultName={defaultSiteName(t, sites.map((s) => s.name))}
       builderHost={t.public_catalog_enabled ? (builderStartAddresses(t.public_slug)?.hosts[0] ?? null) : null}
     />
   )
