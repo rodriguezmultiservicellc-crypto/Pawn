@@ -50,6 +50,12 @@ export type SecretKind =
   | 'woocommerce_consumer_key'
   | 'woocommerce_consumer_secret'
   | 'woocommerce_webhook_secret'
+  // "Set up texting" (patches/0301): the store's own Twilio SUBACCOUNT under
+  // RMS's account — its auth token (given once when Sol made it; also what
+  // Twilio signs that subaccount's webhooks with) and the secret of the
+  // Standard API key Sol made inside it. NOT the store's own `twilio_auth_token`.
+  | 'twilio_isv_auth_token'
+  | 'twilio_isv_api_key_secret'
   // tenant_ebay_credentials
   | 'ebay_access_token'
   | 'ebay_refresh_token'

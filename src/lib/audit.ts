@@ -375,6 +375,15 @@ export type AuditAction =
   | 'portal_domain_add'
   | 'portal_domain_state'
   | 'portal_domain_remove'
+  // "Set up texting" (patches/0301), superadmin: the review saved / submitted
+  // / cancelled / reopened, each Twilio step run, and the review status the
+  // daily job read. Never the EIN in full (last 4) and never a secret.
+  | 'texting_setup_save'
+  | 'texting_setup_submit'
+  | 'texting_setup_cancel'
+  | 'texting_setup_reopen'
+  | 'texting_setup_step'
+  | 'texting_setup_review'
 
 export async function logAudit(args: {
   tenantId: string

@@ -1,0 +1,70 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
+import { requireSuperAdmin } from '@/lib/supabase/guards'
+import {
+  cancelSetup,
+  lookupExistingNumber,
+  runNextStep,
+  saveDraft,
+  submitSetup,
+  type NumberLookupResult,
+  type RunResult,
+  type SetupError,
+} from '@/lib/twilio/onboarding-server'
+
+/**
+ * Admin → Tenants → a store → Texting (patches/0301). Superadmin only; every
+ * action checks it first. The store comes from the URL id, the Twilio
+ * subaccount ONLY from that store's texting_setups row (never the browser).
+ */
+
+const uuid = z.uuid()
+
+function refresh(tenantId: string) {
+  revalidatePath(`/admin/tenants/${tenantId}`)
+}
+
+export async function saveTextingDraftAction(tenantId: string, input: unknown): Promise<{ ok: true } | { ok: false; error: SetupError }> {
+  const { userId } = await requireSuperAdmin()
+  if (!uuid.safeParse(tenantId).success) return { ok: false, error: 'failed' }
+  const res = await saveDraft(tenantId, userId, input)
+  if (res.ok) refresh(tenantId)
+  return res
+}
+
+/** READ-ONLY lookup of an existing number on RMS's main account (nothing is changed). */
+export async function lookupTextingNumberAction(tenantId: string, phone: string): Promise<NumberLookupResult> {
+  await requireSuperAdmin()
+  if (!uuid.safeParse(tenantId).success || typeof phone !== 'string') return { ok: false, error: 'phone' }
+  return lookupExistingNumber(phone.slice(0, 30))
+}
+
+export async function submitTextingAction(
+  tenantId: string,
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: SetupError; errors?: Record<string, string> }> {
+  const { userId } = await requireSuperAdmin()
+  if (!uuid.safeParse(tenantId).success) return { ok: false, error: 'failed' }
+  const res = await submitSetup(tenantId, userId, input)
+  if (res.ok) refresh(tenantId)
+  return res
+}
+
+/** One Twilio step (the page calls it again while `more`). */
+export async function runTextingStepAction(tenantId: string): Promise<RunResult> {
+  const { userId } = await requireSuperAdmin()
+  if (!uuid.safeParse(tenantId).success) return { ok: false, step: null, status: null, error: 'failed', more: false }
+  const res = await runNextStep(tenantId, userId)
+  if (!res.more) refresh(tenantId)
+  return res
+}
+
+export async function cancelTextingAction(tenantId: string): Promise<{ ok: true } | { ok: false; error: SetupError }> {
+  const { userId } = await requireSuperAdmin()
+  if (!uuid.safeParse(tenantId).success) return { ok: false, error: 'failed' }
+  const res = await cancelSetup(tenantId, userId)
+  if (res.ok) refresh(tenantId)
+  return res
+}

@@ -3,12 +3,13 @@ import { z } from 'zod'
 import { requireSuperAdmin } from '@/lib/supabase/guards'
 import { loadAdminTenantDetail } from '@/lib/admin/tenants-server'
 import { listExports } from '@/lib/data-export/server'
+import { loadTextingView } from '@/lib/twilio/onboarding-server'
 import TenantDetailContent, { type TenantPageTab } from './content'
 
 type Params = Promise<{ id: string }>
 type SearchParams = Promise<{ tab?: string }>
 
-const TABS: readonly TenantPageTab[] = ['store', 'modules', 'chain', 'billing', 'data']
+const TABS: readonly TenantPageTab[] = ['store', 'modules', 'chain', 'billing', 'texting', 'data']
 
 /** An export started from the Data tab is built after the request (after()). */
 export const maxDuration = 300
@@ -28,5 +29,7 @@ export default async function AdminTenantPage(props: { params: Params; searchPar
   const raw = (await props.searchParams).tab
   const tab: TenantPageTab = (TABS as readonly string[]).includes(raw ?? '') ? (raw as TenantPageTab) : 'store'
   const exports = tab === 'data' ? await listExports(id) : []
-  return <TenantDetailContent detail={detail} tab={tab} appUrl={process.env.NEXT_PUBLIC_APP_URL ?? ''} exports={exports} />
+  // "Set up texting" (patches/0301): read only on its own tab (it asks Twilio for Sol's primary profile).
+  const texting = tab === 'texting' ? await loadTextingView(id) : null
+  return <TenantDetailContent detail={detail} tab={tab} appUrl={process.env.NEXT_PUBLIC_APP_URL ?? ''} exports={exports} texting={texting} />
 }

@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-17-texting-setup',
+    date: '2026-12-17',
+    href: '/admin/tenants',
+    en: {
+      title: 'Set up texting for a store',
+      body: 'Admin > Tenants > a store > Texting registers that store as its own business under Sol in RMS’s Twilio account: its own subaccount, business profile, A2P brand, campaign, Messaging Service and number — a new local number, or an existing number of the account (look it up first; if it is in use, you confirm it stops serving that). You type the legal name, EIN and the authorized representative; the rest is filled from the store. Carriers review the brand, then the campaign (days); a daily check reads their answer, and Continue picks up where it stopped. Sending does not move to the new number yet.',
+    },
+    es: {
+      title: 'Configurar mensajes de texto para una tienda',
+      body: 'Admin > Tenants > una tienda > Mensajes de texto registra esa tienda como su propio negocio bajo Sol en la cuenta de Twilio de RMS: su propia subcuenta, perfil del negocio, marca A2P, campaña, Messaging Service y número — un número local nuevo, o un número existente de la cuenta (búsquelo primero; si está en uso, usted confirma que deja de servir a eso). Usted escribe el nombre legal, el EIN y el representante autorizado; lo demás se llena desde la tienda. Los operadores revisan la marca y luego la campaña (días); una revisión diaria lee su respuesta, y Continuar sigue donde se detuvo. El envío todavía no pasa al número nuevo.',
+    },
+  },
+  {
     id: '2026-12-17-extra-location',
     date: '2026-12-17',
     href: '/admin/billing/websites',

@@ -120,6 +120,10 @@
     {
       "path": "/api/cron/promo-expiry",
       "schedule": "50 11 * * *"
+    },
+    {
+      "path": "/api/cron/texting-review",
+      "schedule": "20 13 * * *"
     }
   ]
 }

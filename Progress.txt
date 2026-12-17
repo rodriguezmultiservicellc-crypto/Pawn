@@ -200,6 +200,18 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       verified by Eddy 2026-12-17 — Connected, RMS, 34.60 USD.
       NEXT: Eddy's Jewelers' legal name + EIN → build "Set up texting"
       (plan steps 2-6) and run it for Eddy's Jewelers.
+    1102. SET UP TEXTING BUILT (patches/0301 applied; plan steps 2-3; built
+      by an agent, reviewed): Texting tab on Admin > Tenants, 12 resumable
+      Twilio steps (subaccount → its own key → address → secondary customer
+      profile → A2P trust product → brand → [brand review] → messaging
+      service → campaign → number (buy, or MOVE an existing one) → number
+      on the service → [campaign review]), daily cron texting-review. NOT
+      RUN LIVE. Eddy's Jewelers: Eddy's Jewelers Corp., EIN 20-5119430,
+      existing number +16562320020 (bought new for it). WAITING ON EDDY:
+      TWILIO_PRIMARY_PROFILE_SID on Vercel (RMS's approved ISV primary
+      profile, Twilio Console > Trust Hub), privacy + terms page URLs for
+      Eddy's Jewelers. NOT BUILT YET: sending from the new number (step 4),
+      two-way inbox on it (5), $99 / $29 billing (6).
 
   SESSION 116 (2026-12-17), items 1064-1077:
     1064. INVENTORY ADD-ONS (patches/0285, bd433be): spot price when added

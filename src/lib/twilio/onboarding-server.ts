@@ -1,0 +1,559 @@
+import 'server-only'
+
+/**
+ * "Set up texting" — the database side and the real Twilio calls
+ * (patches/0301). Called ONLY after requireSuperAdmin() (the admin actions)
+ * or the cron secret (the daily review job).
+ *
+ * One step per call (`runNextStep`), each result saved before the next.
+ * Credentials:
+ *  - 'main'      Sol's Main API key on RMS's account (platform.ts) — creating
+ *                the subaccount ("To create, update, or list subaccounts, use
+ *                a Main API key", https://www.twilio.com/docs/iam/api/account),
+ *                reading a number of the main account and moving it ("You must
+ *                use your main account's credentials",
+ *                https://www.twilio.com/docs/iam/api/subaccounts).
+ *  - 'sub_token' the subaccount's own SID + auth token (Vault), only to make
+ *                the subaccount's API key.
+ *  - 'sub_key'   that Standard API key (Vault) for everything else: "Main
+ *                account API Keys are only available to access main account
+ *                resources", and subdomain APIs (TrustHub, Messaging) "must be
+ *                accessed directly using subaccount credentials"
+ *                (https://www.twilio.com/docs/iam/api/subaccounts).
+ * RMS's auth token is never used. A call is refused unless `callAllowed`
+ * says it targets the main account or THE subaccount recorded on this row.
+ */
+
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { readTenantSecret, setTenantSecret } from '@/lib/secrets/vault'
+import { logAudit } from '@/lib/audit'
+import { getPlatformContact } from '@/lib/platform/contact-server'
+import { platformTwilio } from '@/lib/twilio/platform'
+import type { TextingDatabase, TextingSetupPatch, TextingSetupRow } from '@/types/texting-setups'
+import {
+  GATE_STEPS,
+  STEP_GROUPS,
+  groupState,
+  TRUSTHUB,
+  attachmentKey,
+  attachments,
+  callAllowed,
+  einLast4,
+  nextStep,
+  parseReview,
+  prefillSamples,
+  reviewFromJson,
+  toE164,
+  type NumberLookup,
+  type StepKey,
+  type TextingReview,
+  type TwilioCall,
+} from './onboarding'
+import { StepFail, executeStep, lookupMainNumber, type HttpResult, type TwilioHttp } from './onboarding-run'
+
+const TIMEOUT_MS = 20_000
+const LEASE_MS = 90_000
+
+function db(): SupabaseClient<TextingDatabase> {
+  return createAdminClient() as unknown as SupabaseClient<TextingDatabase>
+}
+
+/** Sol's primary (ISV) customer profile on RMS's main account — made in Twilio's Console only. */
+function primaryProfileSid(): string | null {
+  const v = process.env.TWILIO_PRIMARY_PROFILE_SID?.trim()
+  return v && /^BU[0-9a-f]{32}$/.test(v) ? v : null
+}
+
+// ── HTTP ─────────────────────────────────────────────────────────────────
+
+async function send(call: TwilioCall, authorization: string): Promise<HttpResult> {
+  try {
+    const res = await fetch(call.url, {
+      method: call.method,
+      headers: {
+        Authorization: authorization,
+        ...(call.form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
+      },
+      body: call.form ? call.form.toString() : undefined,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      redirect: 'manual',
+      cache: 'no-store',
+    })
+    const text = await res.text()
+    let body: unknown = null
+    try {
+      body = text ? JSON.parse(text) : null
+    } catch {
+      body = { message: text.slice(0, 200) }
+    }
+    return { status: res.status, body }
+  } catch (e) {
+    return { status: 0, body: { message: e instanceof Error ? e.message.slice(0, 200) : 'no answer' } }
+  }
+}
+
+function basic(user: string, secret: string): string {
+  return `Basic ${Buffer.from(`${user}:${secret}`).toString('base64')}`
+}
+
+/**
+ * The HTTP function for one setup. Credentials are resolved per call from
+ * Vault; the subaccount is ALWAYS the one recorded on the row (re-read by the
+ * caller just before), never one from a request.
+ */
+function httpFor(tenantId: string, getRow: () => TextingSetupRow): TwilioHttp {
+  return async (call) => {
+    const main = platformTwilio()
+    if (!main) return { status: 0, body: { message: 'Sol\'s Twilio key is not set up' } }
+    const row = getRow()
+    if (!callAllowed(call, main.accountSid, row.subaccount_sid)) {
+      return { status: 0, body: { message: 'refused: the call does not target this store\'s own subaccount' } }
+    }
+    if (call.auth === 'main') return send(call, main.authorization)
+    const sub = row.subaccount_sid as string
+    if (call.auth === 'sub_token') {
+      const t = await readTenantSecret(tenantId, 'twilio_isv_auth_token')
+      if (!t.ok || !t.value) return { status: 0, body: { message: 'the subaccount\'s auth token could not be read' } }
+      return send(call, basic(sub, t.value))
+    }
+    const k = await readTenantSecret(tenantId, 'twilio_isv_api_key_secret')
+    if (!row.api_key_sid || !k.ok || !k.value) return { status: 0, body: { message: 'the subaccount\'s API key could not be read' } }
+    return send(call, basic(row.api_key_sid, k.value))
+  }
+}
+
+/** Main-account-only HTTP (no setup row): read-only lookups. */
+function mainHttp(): TwilioHttp | null {
+  const main = platformTwilio()
+  if (!main) return null
+  return async (call) => {
+    if (call.auth !== 'main' || call.method !== 'GET' || !callAllowed(call, main.accountSid, null)) {
+      return { status: 0, body: { message: 'refused' } }
+    }
+    return send(call, main.authorization)
+  }
+}
+
+// ── Reads ────────────────────────────────────────────────────────────────
+
+export async function loadSetupRow(tenantId: string): Promise<{ ok: true; row: TextingSetupRow | null } | { ok: false }> {
+  const { data, error } = await db().from('texting_setups').select('*').eq('tenant_id', tenantId).maybeSingle()
+  if (error) {
+    console.error('[texting] load', error.message)
+    return { ok: false }
+  }
+  return { ok: true, row: (data as TextingSetupRow | null) ?? null }
+}
+
+export type PrimaryProfileState =
+  | { state: 'not_set_up' }
+  | { state: 'missing' }
+  | { state: 'ok'; status: string; approved: boolean }
+  | { state: 'error'; detail: string }
+
+/**
+ * READ-ONLY: Sol's primary customer profile and its status.
+ * https://www.twilio.com/docs/trust-hub/trusthub-rest-api/customer-profiles (fetch)
+ * The ISV guide: it must be "Twilio Approved" before secondaries.
+ */
+export async function primaryProfileState(): Promise<PrimaryProfileState> {
+  const http = mainHttp()
+  if (!http) return { state: 'not_set_up' }
+  const sid = primaryProfileSid()
+  if (!sid) return { state: 'missing' }
+  const res = await http({ method: 'GET', url: `${TRUSTHUB}/CustomerProfiles/${sid}`, auth: 'main' })
+  if (res.status < 200 || res.status >= 300) {
+    const m = (res.body as { message?: unknown } | null)?.message
+    return { state: 'error', detail: `${res.status || 'no answer'}${typeof m === 'string' ? `: ${m.slice(0, 120)}` : ''}` }
+  }
+  const status = String((res.body as { status?: unknown }).status ?? '')
+  return { state: 'ok', status, approved: status === 'twilio-approved' }
+}
+
+export type NumberLookupResult =
+  | { ok: true; lookup: NumberLookup; attachments: string[]; key: string }
+  | { ok: false; error: 'not_set_up' | 'phone' | 'failed'; detail?: string }
+
+/** READ-ONLY: an existing number of the main account and what it serves now. */
+export async function lookupExistingNumber(rawPhone: string): Promise<NumberLookupResult> {
+  const phone = toE164(rawPhone)
+  if (!/^\+1[2-9][0-9]{9}$/.test(phone)) return { ok: false, error: 'phone' }
+  const http = mainHttp()
+  const main = platformTwilio()
+  if (!http || !main) return { ok: false, error: 'not_set_up' }
+  try {
+    const lookup = await lookupMainNumber(phone, http, main.accountSid)
+    return { ok: true, lookup, attachments: attachments(lookup), key: attachmentKey(lookup) }
+  } catch (e) {
+    return { ok: false, error: 'failed', detail: e instanceof StepFail ? e.message : undefined }
+  }
+}
+
+export type TextingPrefill = {
+  storeName: string
+  legalName: string
+  ein: string
+  businessType: string
+  street: string
+  street2: string
+  city: string
+  state: string
+  zip: string
+  website: string
+  storePhone: string
+  notifyEmail: string
+  areaCode: string
+  samples: string[]
+}
+
+/** The review form's starting values: the store's own rows. The representative is never filled. */
+export async function loadPrefill(tenantId: string): Promise<TextingPrefill | null> {
+  const admin = createAdminClient()
+  const [{ data: t }, { data: bp }, { data: tpl }, contact] = await Promise.all([
+    admin.from('tenants').select('name, dba, phone, address, city, state, zip').eq('id', tenantId).maybeSingle(),
+    admin
+      .from('tenant_business_profile')
+      .select('legal_name, ein, entity_type, website, physical_address1, physical_address2, physical_city, physical_state, physical_zip')
+      .eq('tenant_id', tenantId)
+      .maybeSingle(),
+    admin
+      .from('message_templates')
+      .select('kind, body')
+      .eq('tenant_id', tenantId)
+      .eq('channel', 'sms')
+      .eq('language', 'en')
+      .eq('is_enabled', true)
+      .is('deleted_at', null)
+      .order('kind')
+      .limit(20),
+    getPlatformContact().catch(() => null),
+  ])
+  if (!t) return null
+  const storeName = t.dba?.trim() || t.name
+  const storePhone = t.phone?.trim() ?? ''
+  const digits = storePhone.replace(/\D/g, '')
+  const entity = bp?.entity_type
+  return {
+    storeName,
+    legalName: bp?.legal_name?.trim() || t.name,
+    ein: bp?.ein?.trim() ?? '',
+    businessType: entity === 'llc' ? 'Limited Liability Corporation' : entity === 'corporation' ? 'Corporation' : entity === 'partnership' ? 'Partnership' : '',
+    street: bp?.physical_address1?.trim() || t.address?.trim() || '',
+    street2: bp?.physical_address2?.trim() ?? '',
+    city: bp?.physical_city?.trim() || t.city?.trim() || '',
+    state: (bp?.physical_state?.trim() || t.state?.trim() || '').toUpperCase(),
+    zip: bp?.physical_zip?.trim() || t.zip?.trim() || '',
+    website: bp?.website?.trim() ?? '',
+    storePhone,
+    notifyEmail: contact?.email?.trim() ?? '',
+    areaCode: digits.length >= 10 ? digits.slice(-10, -7) : '',
+    samples: prefillSamples(
+      (tpl ?? []).map((x) => x.body),
+      { shopName: storeName, shopPhone: storePhone },
+    ),
+  }
+}
+
+// ── Writes ───────────────────────────────────────────────────────────────
+
+export type SetupError =
+  | 'failed'
+  | 'invalid'
+  | 'locked'
+  | 'not_set_up'
+  | 'primary_not_approved'
+  | 'number_ack'
+  | 'number_not_found'
+  | 'number_lookup_failed'
+  | 'busy'
+  | 'not_running'
+  | 'too_late'
+
+/** The draft as typed: only the form's own keys, only text / arrays of text, bounded. */
+function cleanDraft(input: unknown): Record<string, unknown> {
+  const pick = (v: unknown): unknown => {
+    if (typeof v === 'string') return v.slice(0, 4096)
+    if (typeof v === 'boolean') return v
+    if (Array.isArray(v)) return v.slice(0, 5).map((x) => (typeof x === 'string' ? x.slice(0, 1024) : ''))
+    if (v && typeof v === 'object') {
+      const o: Record<string, unknown> = {}
+      for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, 12)) if (/^[a-zA-Z0-9]{1,30}$/.test(k)) o[k] = pick(x)
+      return o
+    }
+    return ''
+  }
+  const out = pick(input)
+  return out && typeof out === 'object' && !Array.isArray(out) ? (out as Record<string, unknown>) : {}
+}
+
+/** Save the review as a draft (draft / cancelled only — a submitted review is frozen). */
+export async function saveDraft(tenantId: string, userId: string, input: unknown): Promise<{ ok: true } | { ok: false; error: SetupError }> {
+  const loaded = await loadSetupRow(tenantId)
+  if (!loaded.ok) return { ok: false, error: 'failed' }
+  const row = loaded.row
+  if (row && row.submitted_at) return { ok: false, error: 'locked' }
+  const draft = cleanDraft(input)
+  const mode = (draft.number as { mode?: unknown } | undefined)?.mode
+  const numberMode = mode === 'buy' || mode === 'existing' ? mode : null
+  const res = row
+    ? await db().from('texting_setups').update({ review: draft, number_mode: numberMode, status: 'draft', updated_by: userId }).eq('id', row.id)
+    : await db().from('texting_setups').insert({ tenant_id: tenantId, review: draft, number_mode: numberMode, status: 'draft', created_by: userId, updated_by: userId })
+  if (res.error) {
+    console.error('[texting] save draft', res.error.message)
+    return { ok: false, error: 'failed' }
+  }
+  await logAudit({
+    tenantId,
+    userId,
+    action: row?.status === 'cancelled' ? 'texting_setup_reopen' : 'texting_setup_save',
+    tableName: 'texting_setups',
+    recordId: row?.id ?? tenantId,
+    changes: { draft: true, number_mode: numberMode },
+  })
+  return { ok: true }
+}
+
+/**
+ * Submit: the review checked, Sol's Twilio key + approved primary profile
+ * present, an existing number looked up AGAIN and its attachment
+ * acknowledged; then frozen and the setup set running. Nothing is sent to
+ * Twilio here — the steps run one per runNextStep call.
+ */
+export async function submitSetup(
+  tenantId: string,
+  userId: string,
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: SetupError; errors?: Record<string, string> }> {
+  const parsed = parseReview(input)
+  if (!parsed.ok) return { ok: false, error: 'invalid', errors: parsed.errors }
+  const review = parsed.review
+  const loaded = await loadSetupRow(tenantId)
+  if (!loaded.ok) return { ok: false, error: 'failed' }
+  const row = loaded.row
+  if (row && row.submitted_at) return { ok: false, error: 'locked' }
+  if (!platformTwilio()) return { ok: false, error: 'not_set_up' }
+  const primary = await primaryProfileState()
+  if (primary.state !== 'ok' || !primary.approved) return { ok: false, error: 'primary_not_approved' }
+
+  if (review.number.mode === 'existing') {
+    const l = await lookupExistingNumber(review.number.phone)
+    if (!l.ok) return { ok: false, error: l.error === 'phone' ? 'invalid' : 'number_lookup_failed', errors: l.error === 'phone' ? { 'number.phone': 'phone' } : undefined }
+    if (!l.lookup.found) return { ok: false, error: 'number_not_found', errors: { 'number.phone': 'not_found' } }
+    if (l.key !== review.number.ackKey) return { ok: false, error: 'number_ack', errors: { 'number.ack': 'required' } }
+  }
+
+  const now = new Date().toISOString()
+  const patch = {
+    review: review as unknown,
+    number_mode: review.number.mode,
+    status: 'running' as const,
+    submitted_at: now,
+    submitted_by: userId,
+    last_error: null,
+    last_error_at: null,
+    updated_by: userId,
+  }
+  const res = row
+    ? await db().from('texting_setups').update(patch).eq('id', row.id).is('submitted_at', null)
+    : await db().from('texting_setups').insert({ ...patch, tenant_id: tenantId, created_by: userId })
+  if (res.error) {
+    console.error('[texting] submit', res.error.message)
+    return { ok: false, error: 'failed' }
+  }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'texting_setup_submit',
+    tableName: 'texting_setups',
+    recordId: row?.id ?? tenantId,
+    changes: {
+      legal_name: review.legalName,
+      ein_last4: einLast4(review.ein),
+      business_type: review.businessType,
+      use_case: review.useCase,
+      number_mode: review.number.mode,
+      number: review.number.mode === 'existing' ? review.number.phone : `area ${review.number.areaCode}`,
+      number_acknowledged: review.number.mode === 'existing' ? review.number.ackKey || null : null,
+    },
+  })
+  return { ok: true }
+}
+
+/** Cancel — only while nothing exists at Twilio (no subaccount yet). */
+export async function cancelSetup(tenantId: string, userId: string): Promise<{ ok: true } | { ok: false; error: SetupError }> {
+  const loaded = await loadSetupRow(tenantId)
+  if (!loaded.ok || !loaded.row) return { ok: false, error: 'failed' }
+  const row = loaded.row
+  if (row.subaccount_sid || row.steps_done.length > 0) return { ok: false, error: 'too_late' }
+  if (row.lease_until && Date.parse(row.lease_until) > Date.now()) return { ok: false, error: 'busy' }
+  const { data, error } = await db()
+    .from('texting_setups')
+    .update({ status: 'cancelled', submitted_at: null, submitted_by: null, updated_by: userId })
+    .eq('id', row.id)
+    .is('subaccount_sid', null)
+    .select('id')
+  if (error || !data?.length) return { ok: false, error: error ? 'failed' : 'too_late' }
+  await logAudit({ tenantId, userId, action: 'texting_setup_cancel', tableName: 'texting_setups', recordId: row.id, changes: { from: row.status } })
+  return { ok: true }
+}
+
+export type RunResult = {
+  ok: boolean
+  step: StepKey | null
+  status: TextingSetupRow['status'] | null
+  error: string | null
+  /** True when the caller may run the next step at once. */
+  more: boolean
+}
+
+/**
+ * Run the NEXT step (one Twilio step) and save what happened. Never throws.
+ * `gateOnly` (the daily job): only a waiting review gate is read.
+ */
+export async function runNextStep(tenantId: string, userId: string | null, opts: { gateOnly?: boolean } = {}): Promise<RunResult> {
+  const fail = (error: string, row?: TextingSetupRow | null): RunResult => ({ ok: false, step: null, status: row?.status ?? null, error, more: false })
+  try {
+    const loaded = await loadSetupRow(tenantId)
+    if (!loaded.ok) return fail('failed')
+    let row = loaded.row
+    if (!row || !row.submitted_at || !['running', 'failed', 'waiting_review'].includes(row.status)) return fail('not_running', row)
+    const review = reviewFromJson(row.review)
+    if (!review) return fail('invalid', row)
+    const step = nextStep({ steps_done: row.steps_done, review })
+    if (!step) {
+      await db().from('texting_setups').update({ status: 'approved', lease_until: null }).eq('id', row.id)
+      return { ok: true, step: null, status: 'approved', error: null, more: false }
+    }
+    if (opts.gateOnly && !GATE_STEPS.has(step)) return { ok: true, step, status: row.status, error: null, more: false }
+
+    // Claim the step: nobody else runs this setup for the next 90 s.
+    const now = new Date()
+    const { data: claimed, error: claimErr } = await db()
+      .from('texting_setups')
+      .update({ lease_until: new Date(now.getTime() + LEASE_MS).toISOString(), current_step: step })
+      .eq('id', row.id)
+      .eq('updated_at', row.updated_at)
+      .or(`lease_until.is.null,lease_until.lt."${now.toISOString()}"`)
+      .select('*')
+    if (claimErr) return fail('failed', row)
+    if (!claimed?.length) return fail('busy', row)
+    row = claimed[0] as TextingSetupRow
+    const setupId = row.id
+
+    const main = platformTwilio()
+    if (!main) {
+      await db().from('texting_setups').update({ lease_until: null, status: 'failed', last_error: 'Sol\'s Twilio key is not set up', last_error_at: now.toISOString() }).eq('id', setupId)
+      return fail('not_set_up', row)
+    }
+
+    let current = row
+    const outcome = await executeStep(step, current, review, {
+      http: httpFor(tenantId, () => current),
+      mainSid: main.accountSid,
+      primaryProfileSid: primaryProfileSid(),
+      save: async (patch: TextingSetupPatch) => {
+        const { data, error } = await db().from('texting_setups').update(patch).eq('id', setupId).select('*')
+        if (error || !data?.length) throw new Error(`could not save ${Object.keys(patch).join(', ')}: ${error?.message ?? 'no row'}`)
+        current = data[0] as TextingSetupRow
+      },
+      saveSecret: async (kind, value) => {
+        const r = await setTenantSecret(tenantId, kind === 'auth_token' ? 'twilio_isv_auth_token' : 'twilio_isv_api_key_secret', value)
+        if (!r.ok) throw new Error('could not save the secret in Vault')
+      },
+    })
+
+    const stamp = new Date().toISOString()
+    let patch: TextingSetupPatch
+    if (outcome.kind === 'done') {
+      const stepsDone = [...current.steps_done, step]
+      const after = nextStep({ steps_done: stepsDone, review })
+      patch = { steps_done: stepsDone, status: after ? 'running' : 'approved', current_step: after, last_error: null, last_error_at: null, lease_until: null }
+    } else if (outcome.kind === 'wait') {
+      patch = { status: 'waiting_review', lease_until: null, last_error: null }
+    } else if (outcome.kind === 'unreadable') {
+      // The review could not be read: the setup stays as it was; noted, tried again later.
+      patch = { status: current.status === 'running' ? 'waiting_review' : current.status, last_error: outcome.error.slice(0, 1000), last_error_at: stamp, lease_until: null }
+    } else {
+      patch = { status: 'failed', last_error: outcome.error.slice(0, 1000), last_error_at: stamp, lease_until: null }
+    }
+    if (userId) patch.updated_by = userId
+    const { error: endErr } = await db().from('texting_setups').update(patch).eq('id', setupId)
+    if (endErr) console.error('[texting] step end', step, endErr.message)
+
+    // A review gate that is still waiting is not an event worth a row every day.
+    if (!((outcome.kind === 'wait' || outcome.kind === 'unreadable') && current.status === 'waiting_review')) {
+      await logAudit({
+        tenantId,
+        userId,
+        action: GATE_STEPS.has(step) ? 'texting_setup_review' : 'texting_setup_step',
+        tableName: 'texting_setups',
+        recordId: setupId,
+        changes: {
+          step,
+          outcome: outcome.kind,
+          error: outcome.kind === 'failed' || outcome.kind === 'unreadable' ? outcome.error.slice(0, 300) : null,
+          brand_status: current.brand_status,
+          campaign_status: current.campaign_status,
+        },
+      })
+    }
+    const status = patch.status ?? current.status
+    return {
+      ok: outcome.kind !== 'failed' && outcome.kind !== 'unreadable',
+      step,
+      status,
+      error: outcome.kind === 'failed' || outcome.kind === 'unreadable' ? outcome.error : null,
+      // Only straight steps carry on by themselves; a gate that passes
+      // (brand approved) waits for a person to press Continue.
+      more: outcome.kind === 'done' && status === 'running' && !GATE_STEPS.has(step),
+    }
+  } catch (e) {
+    console.error('[texting] run', e instanceof Error ? e.message : e)
+    return fail('failed')
+  }
+}
+
+/** The daily job: read the waiting review of every setup in waiting_review. */
+export async function refreshWaitingSetups(): Promise<{ checked: number; approved: number; failed: number; errors: number }> {
+  const { data, error } = await db().from('texting_setups').select('tenant_id').eq('status', 'waiting_review').limit(500)
+  if (error) throw new Error(`texting_setups read failed: ${error.message}`)
+  const out = { checked: 0, approved: 0, failed: 0, errors: 0 }
+  for (const r of data ?? []) {
+    const res = await runNextStep(r.tenant_id, null, { gateOnly: true })
+    out.checked++
+    if (res.status === 'failed') out.failed++
+    else if (res.ok && res.status !== 'waiting_review') out.approved++
+    else if (!res.ok) out.errors++
+  }
+  return out
+}
+
+export type TextingView = {
+  row: (Omit<TextingSetupRow, 'review'> & { review: TextingReview | Record<string, unknown> | null }) | null
+  prefill: TextingPrefill | null
+  primary: PrimaryProfileState
+  platformReady: boolean
+  next: StepKey | null
+  /** The card's lines, worked out here (the page gets a submitted review with the EIN masked). */
+  groups: Array<{ key: string; state: 'done' | 'current' | 'todo' }>
+}
+
+/** Everything the Texting tab shows. A submitted EIN goes to the page as its last 4 only. */
+export async function loadTextingView(tenantId: string): Promise<TextingView | null> {
+  const loaded = await loadSetupRow(tenantId)
+  if (!loaded.ok) return null
+  const [prefill, primary] = await Promise.all([loadPrefill(tenantId), primaryProfileState()])
+  const row = loaded.row
+  let review: TextingReview | Record<string, unknown> | null = (row?.review as Record<string, unknown> | null) ?? null
+  if (row?.submitted_at && review && typeof review.ein === 'string') review = { ...review, ein: `•••••${einLast4(review.ein)}` }
+  const parsed = row ? reviewFromJson(row.review) : null
+  return {
+    row: row ? { ...row, review } : null,
+    prefill,
+    primary,
+    platformReady: platformTwilio() != null,
+    next: row && parsed ? nextStep({ steps_done: row.steps_done, review: parsed }) : null,
+    groups: row && parsed ? STEP_GROUPS.map((g) => ({ key: g.key, state: groupState(g, { steps_done: row.steps_done, review: parsed }) })) : [],
+  }
+}

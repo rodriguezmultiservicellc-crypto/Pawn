@@ -23,6 +23,7 @@ export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   'billing_invoices', // Sol Jewelry Suite's invoices to the shop
   'promo_review_invites', // Sol's promotion review link for the shop (patches/0293)
   'ffl_buyer_checkins', // a live link code + answers the buyer was told are cleared (patches/0298)
+  'texting_setups', // Sol's own Twilio registration of the store: EIN, representative, Twilio SIDs (patches/0301)
   'loan_public_links', // live customer-page tokens
   'layaway_public_links',
   'data_export_jobs', // the exports themselves

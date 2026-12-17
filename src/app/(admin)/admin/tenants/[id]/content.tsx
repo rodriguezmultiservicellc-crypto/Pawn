@@ -13,11 +13,13 @@ import type { AdminTenantDetail, ModuleKey } from '@/lib/admin/tenants-server'
 import { TENANT_CONTACT_FIELDS } from '@/lib/validations/tenant-profile'
 import { ExportJobsPanel } from '@/components/data-export/ExportJobsPanel'
 import type { ExportJob } from '@/lib/data-export/server'
+import type { TextingView } from '@/lib/twilio/onboarding-server'
+import { TextingSetupPanel } from '@/components/admin/TextingSetupPanel'
 import { adminExportDownloadAction, adminRequestExportAction, deleteTenantAction, restoreTenantAction, saveTenantModulesAction, saveTenantProfileAction, setTenantActiveAction } from './actions'
 import { followPlanStoreTypeAction, setTenantStoreTypeAction } from './menu/actions'
 import { convertToChainAction, copySetupAction } from '../convert-actions'
 
-export type TenantPageTab = 'store' | 'modules' | 'chain' | 'billing' | 'data'
+export type TenantPageTab = 'store' | 'modules' | 'chain' | 'billing' | 'texting' | 'data'
 
 const MODULES: ModuleKey[] = ['has_pawn', 'has_repair', 'has_retail', 'has_firearms']
 const inputCls =
@@ -29,12 +31,15 @@ export default function TenantDetailContent({
   tab,
   appUrl,
   exports,
+  texting,
 }: {
   detail: AdminTenantDetail
   tab: TenantPageTab
   appUrl: string
   /** This store's data exports (patches/0201), loaded on the Data tab. */
   exports: ExportJob[]
+  /** "Set up texting" (patches/0301), loaded on the Texting tab. */
+  texting: TextingView | null
 }) {
   const { t } = useI18n()
   const tt = t.admin.tenants
@@ -122,6 +127,7 @@ export default function TenantDetailContent({
     { key: 'modules', label: tp.tabs.modules },
     { key: 'chain', label: tp.tabs.chain },
     { key: 'billing', label: tp.tabs.billing },
+    { key: 'texting', label: tp.tabs.texting },
     { key: 'data', label: tp.tabs.data },
   ]
 
@@ -248,6 +254,13 @@ export default function TenantDetailContent({
           {tab === 'modules' ? <ModulesCard detail={d} /> : null}
           {tab === 'chain' ? <ChainCard detail={d} /> : null}
           {tab === 'billing' ? <BillingCard detail={d} /> : null}
+          {tab === 'texting' ? (
+            texting ? (
+              <TextingSetupPanel tenantId={tn.id} view={texting} />
+            ) : (
+              <div className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">{tp.texting.unavailable}</div>
+            )
+          ) : null}
           {tab === 'data' ? (
             <div className="rounded-xl border border-border bg-card p-5">
               <h2 className="mb-1 font-semibold text-navy">{t.dataExport.title}</h2>

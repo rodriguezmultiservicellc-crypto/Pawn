@@ -174,6 +174,16 @@ Never kill node processes by image name — always by PID.
     two-way texting (rule 77's inbox, same number); the system's own messages
     are in the plan; a store without it gets email. Plan:
     `docs/superpowers/plans/2026-12-17-sol-texting-isv.md`.
+    **Set up texting** (patches/0301; Admin > Tenants > a store > Texting,
+    superadmin): `texting_setups` (one per store; RLS on, NO policy; guard
+    trigger: SIDs write-once, review frozen at submit, no delete) and
+    `src/lib/twilio/onboarding*.ts` — one resumable step per call, every
+    result saved before the next, fenced by `callAllowed` (Sol's Main key only
+    on RMS's account; everything inside the store's subaccount only with that
+    subaccount's OWN key, made at step 2 and kept in Vault). Requires
+    `TWILIO_PRIMARY_PROFILE_SID` (RMS's approved ISV primary profile). Moving
+    an existing number checks again what it serves and records it first.
+    Daily cron `texting-review` reads brand / campaign review.
     **STANDING EXCEPTION (2026-12-09, Eddy: "shared account is fine"):
     Resend is RMS's shared account** (it also sends for Luna Azul,
     rodriguezmultiservicellc.com, OroCut, Para Cuba). Pawn has its own domain

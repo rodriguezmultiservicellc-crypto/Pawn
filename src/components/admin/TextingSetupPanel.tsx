@@ -1,0 +1,503 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { ChatCircleText } from '@phosphor-icons/react'
+import { useI18n } from '@/lib/i18n/context'
+import {
+  BUSINESS_TYPES,
+  COMPANY_TYPES,
+  INDUSTRIES,
+  JOB_POSITIONS,
+  USE_CASES,
+  defaultDescription,
+  defaultMessageFlow,
+} from '@/lib/twilio/onboarding'
+import type { TextingView } from '@/lib/twilio/onboarding-server'
+import type { NumberLookupResult } from '@/lib/twilio/onboarding-server'
+import {
+  cancelTextingAction,
+  lookupTextingNumberAction,
+  runTextingStepAction,
+  saveTextingDraftAction,
+  submitTextingAction,
+} from '@/app/(admin)/admin/tenants/[id]/texting-actions'
+
+/**
+ * Admin → Tenants → a store → Texting (patches/0301): "Set up texting" — the
+ * review form, then one Twilio step per server call with the progress shown.
+ * Superadmin only (the page and every action check it).
+ */
+
+type RepDraft = { firstName: string; lastName: string; title: string; jobPosition: string; email: string; phone: string }
+type Draft = {
+  storeName: string
+  legalName: string
+  ein: string
+  businessType: string
+  industry: string
+  companyType: string
+  street: string
+  street2: string
+  city: string
+  state: string
+  zip: string
+  website: string
+  rep: RepDraft
+  rep2: RepDraft
+  notifyEmail: string
+  useCase: string
+  description: string
+  messageFlow: string
+  samples: string[]
+  privacyPolicyUrl: string
+  termsUrl: string
+  number: { mode: 'buy' | 'existing'; areaCode: string; phone: string; ackKey: string }
+}
+
+const inputCls =
+  'w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-blue'
+const cardCls = 'rounded-xl border border-border bg-card p-5'
+
+function s(v: unknown, d = ''): string {
+  return typeof v === 'string' ? v : d
+}
+
+function repFrom(v: unknown): RepDraft {
+  const r = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
+  return {
+    firstName: s(r.firstName), lastName: s(r.lastName), title: s(r.title),
+    jobPosition: s(r.jobPosition), email: s(r.email), phone: s(r.phone),
+  }
+}
+
+function initialDraft(view: TextingView): Draft {
+  const p = view.prefill
+  const r = (view.row?.review ?? {}) as Record<string, unknown>
+  const storeName = s(r.storeName, p?.storeName ?? '')
+  const savedSamples = Array.isArray(r.samples) ? (r.samples as unknown[]).map((x) => s(x)) : null
+  const samples = (savedSamples ?? p?.samples ?? []).slice(0, 5)
+  while (samples.length < 3) samples.push('')
+  const n = (r.number && typeof r.number === 'object' ? r.number : {}) as Record<string, unknown>
+  return {
+    storeName,
+    legalName: s(r.legalName, p?.legalName ?? ''),
+    ein: s(r.ein, p?.ein ?? ''),
+    businessType: s(r.businessType, p?.businessType ?? ''),
+    industry: s(r.industry, 'JEWELRY'),
+    companyType: s(r.companyType, 'private'),
+    street: s(r.street, p?.street ?? ''),
+    street2: s(r.street2, p?.street2 ?? ''),
+    city: s(r.city, p?.city ?? ''),
+    state: s(r.state, p?.state ?? ''),
+    zip: s(r.zip, p?.zip ?? ''),
+    website: s(r.website, p?.website ?? ''),
+    // The representative is TYPED by the superadmin — never filled from a profile.
+    rep: repFrom(r.rep),
+    rep2: repFrom(r.rep2),
+    notifyEmail: s(r.notifyEmail, p?.notifyEmail ?? ''),
+    useCase: s(r.useCase, 'ACCOUNT_NOTIFICATION'),
+    description: s(r.description, storeName ? defaultDescription(storeName) : ''),
+    messageFlow: s(r.messageFlow, storeName ? defaultMessageFlow(storeName) : ''),
+    samples,
+    privacyPolicyUrl: s(r.privacyPolicyUrl),
+    termsUrl: s(r.termsUrl),
+    number: {
+      mode: n.mode === 'existing' ? 'existing' : 'buy',
+      areaCode: s(n.areaCode, p?.areaCode ?? ''),
+      phone: s(n.phone),
+      ackKey: '',
+    },
+  }
+}
+
+/** The form as sent: blank sample boxes dropped. */
+function payload(d: Draft) {
+  return { ...d, samples: d.samples.filter((x) => x.trim()) }
+}
+
+export function TextingSetupPanel({ tenantId, view }: { tenantId: string; view: TextingView }) {
+  const { t } = useI18n()
+  const tx = t.admin.tenants.page.texting
+  const router = useRouter()
+  const row = view.row
+  const status = row?.status ?? null
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState<Draft>(() => initialDraft(view))
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null)
+  const [progress, setProgress] = useState<string | null>(null)
+  const [lookup, setLookup] = useState<NumberLookupResult | null>(null)
+  const [busy, start] = useTransition()
+
+  const errText = (code: string | undefined) => (code ? ((tx.fieldErrors as Record<string, string>)[code] ?? code) : null)
+  const topErr = (code: string) => (tx.errors as Record<string, string>)[code] ?? code
+  const stepName = (k: string | null) => (k ? ((tx.steps as Record<string, string>)[k] ?? k) : '')
+
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }))
+  const setRep = (which: 'rep' | 'rep2', k: keyof RepDraft, v: string) => setDraft((d) => ({ ...d, [which]: { ...d[which], [k]: v } }))
+  const setNumber = (patch: Partial<Draft['number']>) => setDraft((d) => ({ ...d, number: { ...d.number, ...patch } }))
+
+  const canEdit = !row || status === 'draft' || status === 'cancelled'
+  const canCancel = !!row && status !== 'cancelled' && !row.subaccount_sid && row.steps_done.length === 0
+  const canContinue = !!row && (status === 'running' || status === 'failed' || status === 'waiting_review')
+
+  async function runSteps() {
+    // One step per server call; stop on a wait, a failure or a gate that passed.
+    for (let i = 0; i < 40; i++) {
+      setProgress(tx.runningStep.replace('{step}', stepName(null)))
+      const res = await runTextingStepAction(tenantId)
+      if (res.step) setProgress(tx.runningStep.replace('{step}', stepName(res.step)))
+      if (!res.ok) {
+        setMsg({ text: res.error ? `${tx.stoppedAt.replace('{step}', stepName(res.step))} ${topErr(res.error)}` : tx.errors.failed, bad: true })
+        break
+      }
+      if (!res.more) break
+    }
+    setProgress(null)
+    router.refresh()
+  }
+
+  function saveDraft() {
+    setMsg(null)
+    start(async () => {
+      const res = await saveTextingDraftAction(tenantId, payload(draft))
+      setMsg(res.ok ? { text: tx.saved } : { text: topErr(res.error), bad: true })
+      if (res.ok) router.refresh()
+    })
+  }
+
+  function submit() {
+    setMsg(null)
+    setErrors({})
+    start(async () => {
+      const res = await submitTextingAction(tenantId, payload(draft))
+      if (!res.ok) {
+        setErrors(res.errors ?? {})
+        setMsg({ text: topErr(res.error), bad: true })
+        return
+      }
+      setEditing(false)
+      await runSteps()
+    })
+  }
+
+  function cont() {
+    setMsg(null)
+    start(runSteps)
+  }
+
+  function cancel() {
+    if (!window.confirm(tx.cancelConfirm)) return
+    setMsg(null)
+    start(async () => {
+      const res = await cancelTextingAction(tenantId)
+      if (!res.ok) setMsg({ text: topErr(res.error), bad: true })
+      else router.refresh()
+    })
+  }
+
+  function doLookup() {
+    setLookup(null)
+    setNumber({ ackKey: '' })
+    start(async () => {
+      setLookup(await lookupTextingNumberAction(tenantId, draft.number.phone))
+    })
+  }
+
+  const field = (key: string, label: string, el: React.ReactNode, hint?: string) => (
+    <label className="block space-y-1">
+      <span className="text-xs font-semibold text-foreground">{label}</span>
+      {el}
+      {hint ? <span className="block text-xs text-muted">{hint}</span> : null}
+      {errors[key] ? <span className="block text-xs text-danger">{errText(errors[key])}</span> : null}
+    </label>
+  )
+  const text = (key: keyof Draft & string, label: string, hint?: string) =>
+    field(key, label, <input value={draft[key] as string} onChange={(e) => set(key, e.target.value as never)} className={inputCls} />, hint)
+  const select = (key: keyof Draft & string, label: string, options: readonly string[], labels?: Record<string, string>) =>
+    field(
+      key,
+      label,
+      <select value={draft[key] as string} onChange={(e) => set(key, e.target.value as never)} className={inputCls}>
+        <option value="">—</option>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {labels?.[o] ?? o}
+          </option>
+        ))}
+      </select>,
+    )
+  const repFields = (which: 'rep' | 'rep2') => (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {(['firstName', 'lastName', 'title', 'email', 'phone'] as const).map((k) =>
+        field(`${which}.${k}`, tx.fields[k], <input value={draft[which][k]} onChange={(e) => setRep(which, k, e.target.value)} className={inputCls} />),
+      )}
+      {field(
+        `${which}.jobPosition`,
+        tx.fields.jobPosition,
+        <select value={draft[which].jobPosition} onChange={(e) => setRep(which, 'jobPosition', e.target.value)} className={inputCls}>
+          <option value="">—</option>
+          {JOB_POSITIONS.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </select>,
+      )}
+    </div>
+  )
+
+  const lookupOk = lookup && lookup.ok ? lookup : null
+  const needsAck = !!lookupOk && lookupOk.lookup.found && lookupOk.attachments.length > 0
+
+  return (
+    <div className={cardCls}>
+      <h2 className="mb-1 flex items-center gap-2 font-semibold text-navy">
+        <ChatCircleText size={18} className="text-muted" /> {tx.title}
+      </h2>
+      <p className="mb-4 text-sm text-text-secondary">{tx.intro}</p>
+
+      {!view.platformReady ? <Notice bad text={tx.platformMissing} /> : null}
+      {view.primary.state === 'missing' ? <Notice bad text={tx.primary.missing} /> : null}
+      {view.primary.state === 'error' ? <Notice bad text={tx.primary.error.replace('{detail}', view.primary.detail)} /> : null}
+      {view.primary.state === 'ok' && !view.primary.approved ? <Notice bad text={tx.primary.notApproved.replace('{status}', view.primary.status || '—')} /> : null}
+
+      <dl className="mb-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+        <Line label={tx.statusLabel} value={status ? (tx.status as Record<string, string>)[status] : tx.status.none} />
+        {view.primary.state === 'ok' && view.primary.approved ? <Line label={tx.primary.label} value={tx.primary.approved} /> : null}
+        {row?.brand_status ? <Line label={tx.brandStatus} value={row.brand_status} /> : null}
+        {row?.campaign_status ? <Line label={tx.campaignStatus} value={row.campaign_status} /> : null}
+        {row?.phone_number ? <Line label={tx.number} value={row.phone_number} mono /> : null}
+        {row?.subaccount_sid ? <Line label={tx.subaccount} value={row.subaccount_sid} mono /> : null}
+      </dl>
+
+      {view.groups.length > 0 ? (
+        <ol className="mb-4 space-y-1.5">
+          {view.groups.map((g) => {
+            const st = g.state
+            return (
+              <li key={g.key} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+                <span className="text-foreground">{(tx.groups as Record<string, string>)[g.key]}</span>
+                <span className={`text-xs font-semibold ${st === 'done' ? 'text-success' : st === 'current' ? 'text-warning' : 'text-muted'}`}>
+                  {tx.groupState[st]}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      ) : null}
+
+      {status === 'waiting_review' ? <Notice text={view.next === 'brand_review' ? tx.waitingBrand : tx.waitingCampaign} /> : null}
+      {status === 'running' && view.next === 'messaging_service' && !progress ? <Notice text={tx.brandApproved} /> : null}
+      {status === 'approved' ? <Notice text={tx.approved.replace('{number}', row?.phone_number ?? '—')} /> : null}
+      {row?.last_error && status === 'failed' ? (
+        <Notice bad text={`${tx.lastError} (${stepName(row.current_step)}): ${row.last_error}`} />
+      ) : null}
+      {row?.number_previous ? (
+        <p className="mb-3 break-all text-xs text-muted">
+          {tx.previous}: {JSON.stringify(row.number_previous)}
+        </p>
+      ) : null}
+      {progress ? <Notice text={progress} /> : null}
+      {msg ? <Notice bad={msg.bad} text={msg.text} /> : null}
+
+      {!editing ? (
+        <div className="flex flex-wrap gap-2">
+          {canEdit ? (
+            <button type="button" onClick={() => setEditing(true)} disabled={busy} className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-50">
+              {row ? tx.edit : tx.start}
+            </button>
+          ) : null}
+          {canContinue ? (
+            <button type="button" onClick={cont} disabled={busy} className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-50">
+              {busy ? tx.continuing : tx.continue}
+            </button>
+          ) : null}
+          {canCancel ? (
+            <button type="button" onClick={cancel} disabled={busy} className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-2 text-sm font-semibold text-danger hover:bg-danger/10 disabled:opacity-50">
+              {tx.cancel}
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <div className="space-y-6">
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-navy">{tx.sections.business}</h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {text('storeName', tx.fields.storeName, tx.hints.storeName)}
+              {text('legalName', tx.fields.legalName, tx.hints.legalName)}
+              {text('ein', tx.fields.ein, tx.hints.ein)}
+              {select('businessType', tx.fields.businessType, BUSINESS_TYPES)}
+              {select('industry', tx.fields.industry, INDUSTRIES)}
+              {select('companyType', tx.fields.companyType, COMPANY_TYPES)}
+              {text('website', tx.fields.website, tx.hints.website)}
+              {text('notifyEmail', tx.fields.notifyEmail, tx.hints.notifyEmail)}
+            </div>
+          </section>
+
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-navy">{tx.sections.address}</h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {text('street', tx.fields.street)}
+              {text('street2', tx.fields.street2)}
+              {text('city', tx.fields.city)}
+              {text('state', tx.fields.state)}
+              {text('zip', tx.fields.zip)}
+            </div>
+          </section>
+
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-navy">{tx.sections.rep}</h3>
+            <p className="text-xs text-muted">{tx.hints.rep}</p>
+            {repFields('rep')}
+            <h3 className="pt-2 text-sm font-semibold text-navy">{tx.sections.rep2}</h3>
+            <p className="text-xs text-muted">{tx.hints.rep2}</p>
+            {repFields('rep2')}
+          </section>
+
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-navy">{tx.sections.campaign}</h3>
+            {select('useCase', tx.fields.useCase, USE_CASES)}
+            {field('description', tx.fields.description, <textarea rows={3} value={draft.description} onChange={(e) => set('description', e.target.value)} className={inputCls} />, tx.hints.description)}
+            {field('messageFlow', tx.fields.messageFlow, <textarea rows={4} value={draft.messageFlow} onChange={(e) => set('messageFlow', e.target.value)} className={inputCls} />, tx.hints.messageFlow)}
+            <div className="space-y-2">
+              <span className="text-xs font-semibold text-foreground">{tx.fields.samples}</span>
+              <span className="block text-xs text-muted">{tx.hints.samples}</span>
+              {draft.samples.map((v, i) => (
+                <div key={i}>
+                  <textarea
+                    rows={2}
+                    value={v}
+                    onChange={(e) => set('samples', draft.samples.map((x, j) => (j === i ? e.target.value : x)))}
+                    className={inputCls}
+                  />
+                  {errors[`samples.${i}`] ? <span className="block text-xs text-danger">{errText(errors[`samples.${i}`])}</span> : null}
+                </div>
+              ))}
+              {draft.samples.length < 5 ? (
+                <button type="button" onClick={() => set('samples', [...draft.samples, ''])} className="text-xs font-semibold text-blue hover:underline">
+                  {tx.addSample}
+                </button>
+              ) : null}
+              {errors.samples ? <span className="block text-xs text-danger">{errText(errors.samples)}</span> : null}
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {text('privacyPolicyUrl', tx.fields.privacyPolicyUrl, tx.hints.privacyPolicyUrl)}
+              {text('termsUrl', tx.fields.termsUrl)}
+            </div>
+          </section>
+
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-navy">{tx.sections.number}</h3>
+            <div className="flex flex-wrap gap-4 text-sm">
+              <label className="flex items-center gap-2">
+                <input type="radio" checked={draft.number.mode === 'buy'} onChange={() => setNumber({ mode: 'buy', ackKey: '' })} />
+                {tx.numberBuy}
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="radio" checked={draft.number.mode === 'existing'} onChange={() => setNumber({ mode: 'existing', ackKey: '' })} />
+                {tx.numberExisting}
+              </label>
+            </div>
+            {errors['number.mode'] ? <span className="block text-xs text-danger">{errText(errors['number.mode'])}</span> : null}
+            {draft.number.mode === 'buy' ? (
+              field('number.areaCode', tx.fields.areaCode, <input value={draft.number.areaCode} onChange={(e) => setNumber({ areaCode: e.target.value })} className={inputCls} />)
+            ) : (
+              <div className="space-y-2">
+                {field(
+                  'number.phone',
+                  tx.fields.existingPhone,
+                  <div className="flex gap-2">
+                    <input
+                      value={draft.number.phone}
+                      placeholder="+16562320020"
+                      onChange={(e) => {
+                        setNumber({ phone: e.target.value, ackKey: '' })
+                        setLookup(null)
+                      }}
+                      className={inputCls}
+                    />
+                    <button type="button" onClick={doLookup} disabled={busy || !draft.number.phone.trim()} className="whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground hover:bg-background disabled:opacity-50">
+                      {tx.lookUp}
+                    </button>
+                  </div>,
+                  tx.hints.existingPhone,
+                )}
+                {lookup && !lookup.ok ? <Notice bad text={`${topErr(`lookup_${lookup.error}`)}${lookup.detail ? ` — ${lookup.detail}` : ''}`} /> : null}
+                {lookupOk && !lookupOk.lookup.found ? <Notice bad text={tx.lookupNotFound} /> : null}
+                {lookupOk && lookupOk.lookup.found ? (
+                  <div className="rounded-lg border border-border bg-background/50 p-3 text-sm">
+                    <div className="font-semibold text-navy">
+                      {tx.lookupFound.replace('{sid}', lookupOk.lookup.sid ?? '').replace('{account}', lookupOk.lookup.accountSid ?? '—')}
+                    </div>
+                    {lookupOk.lookup.friendlyName ? <div className="text-xs text-muted">{lookupOk.lookup.friendlyName}</div> : null}
+                    {lookupOk.attachments.length === 0 ? (
+                      <div className="mt-1 text-xs text-success">{tx.lookupFree}</div>
+                    ) : (
+                      <>
+                        <div className="mt-1 text-xs font-semibold text-warning">{tx.lookupAttached}</div>
+                        <ul className="list-disc pl-5 text-xs text-foreground">
+                          {lookupOk.attachments.map((a) => (
+                            <li key={a}>{a}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                  </div>
+                ) : null}
+                {needsAck ? (
+                  <label className="flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={draft.number.ackKey === lookupOk.key}
+                      onChange={(e) => setNumber({ ackKey: e.target.checked ? lookupOk.key : '' })}
+                    />
+                    <span>{tx.ack.replace('{what}', lookupOk.attachments.join('; '))}</span>
+                  </label>
+                ) : null}
+                {errors['number.ack'] ? <span className="block text-xs text-danger">{errText(errors['number.ack'])}</span> : null}
+              </div>
+            )}
+          </section>
+
+          <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+            <button type="button" onClick={saveDraft} disabled={busy} className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-background disabled:opacity-50">
+              {tx.saveDraft}
+            </button>
+            <button
+              type="button"
+              onClick={submit}
+              disabled={busy || (draft.number.mode === 'existing' && (!lookupOk || !lookupOk.lookup.found || (needsAck && draft.number.ackKey !== lookupOk.key)))}
+              className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-50"
+            >
+              {busy ? tx.submitting : tx.submit}
+            </button>
+            <button type="button" onClick={() => setEditing(false)} disabled={busy} className="rounded-xl px-4 py-2 text-sm text-muted hover:text-foreground">
+              {tx.close}
+            </button>
+          </div>
+          <p className="text-xs text-muted">{tx.submitNote}</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Notice({ text, bad }: { text: string; bad?: boolean }) {
+  return (
+    <div className={`mb-3 rounded-xl border px-3 py-2 text-sm ${bad ? 'border-danger/30 bg-danger/5 text-danger' : 'border-info/30 bg-info/5 text-foreground'}`}>
+      {text}
+    </div>
+  )
+}
+
+function Line({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="flex justify-between gap-2">
+      <dt className="text-muted">{label}</dt>
+      <dd className={`truncate text-navy ${mono ? 'font-mono text-xs' : 'font-semibold'}`}>{value}</dd>
+    </div>
+  )
+}
