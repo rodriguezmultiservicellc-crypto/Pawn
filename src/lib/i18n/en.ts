@@ -6498,7 +6498,6 @@ export const en = {
     kept: 'Thank you for your reviews: you keep the {name} price for as long as your subscription continues.',
     ended: 'The {name} price ended on {date}. Your plan is billed at the list price.',
     closed: 'The {name} offer closed on {date}: plans are billed at the list price.',
-    listPrice: 'List price',
   },
   spotPrices: {
     title: 'Bullion spot prices',

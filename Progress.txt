@@ -68,39 +68,79 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  RESUME POINT (saved 2026-12-17, session 115):
-    Everything committed AND pushed (main = feature/sol-pawn-brief, code
-    commit e8f0ab0). Nothing half-built. ACTIVE FILES (last touched):
-    src/lib/channels/import.ts, src/lib/channels/import-server.ts,
-    src/components/channels/ChannelImport.tsx. No patch this session.
-    FIRST NEXT: Eddy tries IMPORT PRODUCTS (item 1062) on Constellation:
-    put a few products with photos on woo-test or the Shopify store ->
-    Settings > Integrations > the channel > Import products -> Find ->
-    Import; check pieces made (cost 0), photos, piece 1 linked and Sol's
-    push. Never run against a real store yet.
-    Then the CARD ID LIMIT (items 1059-1060) in
-    Constellation: Settings > General > ID for card payments = 200; New sale
-    $250 by card with no customer -> the notice; Manager override -> charge
-    again; then a customer with ID on file -> goes through, and a
-    card_id_checks row with the evidence. Also Redeem -> Card reader on a
-    real pawn pickup (item 1058, not exercised with a real card).
-    TEST STORE = "Constellation Jewelry Sales" (f5240d88-2472-4c9a-9073-
-    83df4df857c9, slug constellation-jewelry-sales, standalone, retail
-    only, comp, Eddy superadmin member) with BOTH channels connected:
-    WooCommerce https://woo-test.soljewelrysuite.com (Tocoloro's site on
-    Eddy's Hostinger) and Shopify mtcrvv-be (moved off Eddy's Jewelers).
-    Live: medal PND-AU-003382 on both, cameo RNG-WG-003381 on Shopify.
-    Eddy is satisfied for today ("it's showing, that is what I wanted").
-    COUNTER SALE TEST PASSED (item 1057). NEXT (when Eddy wants): publish the cameo
-    to WooCommerce, turn on Check payments in WP, buy it on the site, set
-    the order Processing -> a Sol sale, Shopify to 0, no drawer cash; then
-    webhooks off -> the 5-min poll books an order.
-    Also waiting on Eddy: run "Set up this computer" on each shop computer
-    (Settings > Tags & labels > RFID > Download the computer setup) — not
-    run on a real shop computer yet; Change principal on a fresh pawn; a
-    heart from a known customer (bar + Pipeline card + Saved by customers);
-    a Shopify paid order (needs Shopify Payments; then post to the channel).
-    Decisions: see PENDING. Lesson: `npm run typecheck` before every push.
+  RESUME POINT (saved 2026-12-17, session 116):
+    Everything committed AND pushed — to feature/sol-pawn-brief AND main
+    (PRODUCTION BUILDS FROM main: a push to the branch alone only builds a
+    Preview — push HEAD:main too and confirm with `npx vercel --scope
+    team_OOGQ47kZVGKPsB7DG6139799 list pawn --environment production`).
+    Patches 0285-0290 applied to the live DB. Nothing half-built.
+    ACTIVE FILES (last touched): src/lib/saas/promo.ts,
+    src/lib/saas/promo-expiry-server.ts, src/app/(admin)/admin/billing/content.tsx,
+    src/components/pos/CartLinePhotos.tsx.
+    FIRST NEXT — WAITING ON EDDY (live Stripe, only from the Admin screens;
+    the platform Stripe key is on Vercel only, not in .env.local):
+      1. Admin > Websites billing: website 49, Shopify/WooCommerce 39 (Sol
+         still bills $20 each until he saves).
+      2. Admin > Billing > Sync Stripe products (makes the 6 plans' list +
+         promo prices; until then nobody can check out on the new plans).
+      3. Admin > Billing > Promotion: the Capterra + website review links
+         (go in the reminder email).
+    THEN: read Tocoloro's reply in the channel (S-11 + addendum: update the
+    sites to plans v2 + build the Florida pawn page on soljewelrysuite.com)
+    and check the pages against what is live.
+    Session 115's items still wait on Eddy (Import products test on
+    Constellation, card ID limit test, Redeem on the reader, the WooCommerce
+    order test, "Set up this computer" on shop computers).
+
+  SESSION 116 (2026-12-17), items 1064-1074:
+    1064. INVENTORY ADD-ONS (patches/0285, bd433be): spot price when added
+      (gold family -> gold spot, silver -> silver spot, per troy oz PURE;
+      trigger trg_inventory_spot_at_add on every insert path, frozen,
+      re-priced at created_at when the metal moves gold <-> silver, 3-day
+      window on the feed), custom fields (inventory_items.custom_fields JSONB
+      label/value, <= 20, parseCustomFields tested, CustomFieldsEditor,
+      labels suggested by inventory_custom_field_labels), stone certificates
+      (certificate = number, certificate_lab, certificate_details; Edit on a
+      stone -> updateInventoryStoneAction, audit stone_update). Rule 75.
+    1065. [BUG] FIRST PUSH NEVER REACHED PRODUCTION: only the branch was
+      pushed (Preview build). Root cause: Production builds from main. Every
+      push since goes HEAD:feature/sol-pawn-brief HEAD:main.
+    1066. SPOT FOR IMPORTED PIECES (patches/0287, c231445): imports carry no
+      other date (acquired_at = import day), so all 6,331 Lightspeed pieces
+      got their import day's spot; back-fill ran with the table's user
+      triggers OFF for that one statement (no updated_at moved, no pings);
+      import exception removed everywhere.
+    1067. MELT BOX: "Spot today (24k)" per troy oz + per gram, same basis as
+      "spot when added" (518db60).
+    1068. PLANS V2 (patches/0286, edb60d3): Starter 39 / Pawn 99 / Jewelry 129
+      / Jewelry Suite 159 / Jewelry + Pawn Suite 179 / Chain 299, yearly 10x,
+      users 1/6/6/6/6/20, Chain 3 locations, no loan cap; basic/pro off.
+      PRICES + LIMITS ONLY — modules stay tenants.has_* switches (Eddy).
+      Comp stores get the TOP plan in every gate (they would have fallen to
+      Starter). Chain includes Shopify/WooCommerce (channel_sync_included).
+      Online catalog on every plan but Starter (Eddy). Rule 76.
+    1069. "PROMOTIONAL 2027" (patches/0288-0289, 10b4ebe): first built as
+      "founding", renamed promo everywhere (DB + code). 20 stores per state
+      (advisory lock), join until 2027-12-31, 6 months from the first promo
+      subscription (tenant_promo_start, webhook), kept for life while
+      subscribed with BOTH reviews (Capterra + website, ticked on Admin >
+      Billing), else the daily job /api/cron/promo-expiry moves the
+      subscription to list (no proration) and ends it; subscription ending
+      ends it; plan change = new plan's promo price. promoState /
+      promoApplies / planPrice tested. Owner Billing banner EN + ES.
+    1070. PROMO REMINDER EMAIL (patches/0290, 8f8c74a): a month before the
+      end, once, kind saas_promo_ending via sendDunningEmail (EN + ES, the
+      missing review + review links); promo_reminded_at only after an email
+      went out.
+    1071. ITEM PAGE: RFID tag + Sales channels cards under Pricing (0718988).
+    1072. NEW SALE LINE PHOTOS (CartLinePhotos + cartItemPhotosAction): main
+      photo on the line, viewer with arrows, +N badge. Guide, What's new.
+    1073. REVIEWED Eddy's "pricing comparison.xlsx" + "sol-state-pages-brief.md"
+      (Downloads) with Tocoloro's T-9; channel S-11 + addendum sent: plans v2,
+      the promo, add-on prices, corrections (repair live, FFL approved
+      wording, no setup fee/messaging overage/extra users yet), Florida page
+      facts from Sol's verified jurisdictions row, on soljewelrysuite.com.
+    1074. MEMORY: project_no_subscribers_yet (no paying stores 2026-12-17).
 
   SESSION 115 (2026-12-16 night -> 12-17), items 1062-1063:
     1062. IMPORT PRODUCTS FROM A CONNECTED SHOPIFY / WOOCOMMERCE STORE
@@ -2543,7 +2583,12 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    Eddy tries Import products on Constellation (item 1062), then the card
+    Eddy: set website 49 / channel 39, Sync Stripe products, review links
+    (Admin > Billing). Read Tocoloro's reply to S-11 and check the updated
+    sites + the Florida page. Not built yet (rule 76): extra user / extra
+    location billing (needs the user limit enforced), setup fee, gating
+    modules by plan.
+    Then: Eddy tries Import products on Constellation (item 1062), then the card
     ID limit + Redeem on the reader (see RESUME POINT); fix what he reports.
     Optional: fix the cameo's $2 price in Constellation. When Eddy wants: finish the channel tests in Constellation Jewelry Sales
     (paid WooCommerce order -> Sol sale, poll

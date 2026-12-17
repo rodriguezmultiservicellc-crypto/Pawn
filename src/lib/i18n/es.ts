@@ -6496,7 +6496,6 @@ export const es: Dictionary = {
     kept: 'Gracias por sus reseñas: conserva el precio de {name} mientras su suscripción continúe.',
     ended: 'El precio de {name} terminó el {date}. Su plan se cobra al precio de lista.',
     closed: 'La oferta {name} cerró el {date}: los planes se cobran al precio de lista.',
-    listPrice: 'Precio de lista',
   },
   spotPrices: {
     title: 'Precios spot de metales',
