@@ -5488,6 +5488,7 @@ export const en = {
       live_pay_link: 'Live sale pay link',
       clienteling_message: 'Sales CRM message',
       inbox_reply: 'Text inbox reply',
+      ffl_buyer_link: 'Firearm buyer check-in link',
       support_ticket: 'Support ticket (Sol Jewelry Suite)',
       storefront_site_approval: 'Website approval (Sol Jewelry Suite)',
       storefront_sandbox_verify: 'Sandbox token link (Sol Jewelry Suite)',
@@ -5536,6 +5537,8 @@ export const en = {
         'A text or email a salesperson wrote to a customer from the Sales CRM. Written by the salesperson, not a template.',
       inbox_reply:
         'A text someone at the store typed in the Text inbox to answer a customer. Written by that person, not a template.',
+      ffl_buyer_link:
+        'The email with a firearm buyer’s check-in link, so they can enter their own details before the visit. Written by Sol Jewelry Suite, not a template.',
       support_ticket:
         'Email about a problem report from Help & updates: to Sol Jewelry Suite when one is sent, to the employee when Sol Jewelry Suite answers. Written by Sol Jewelry Suite, not a template.',
       storefront_sandbox_verify:
@@ -11494,6 +11497,11 @@ export const en = {
   },
   platformContact: {
     title: 'Contact',
+    label: {
+      title: 'Mailing label',
+      help: 'Print a label with Sol Jewelry Suite’s own name and address (the saved ones below), for the return address on what you mail. On the label page pick the label size, or a #10 envelope. Save a changed address first.',
+      print: 'Print our mailing label',
+    },
     logo: {
       title: 'Logo',
       help: 'Sol Jewelry Suite’s own logo. It prints at the top of the letters you mail from the CRM, next to the company name and the contact details below. PNG or JPG, up to 1 MB. A PNG with a clear background looks best on paper.',

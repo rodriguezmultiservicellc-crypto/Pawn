@@ -5483,6 +5483,7 @@ export const es: Dictionary = {
       live_pay_link: 'Enlace de pago del live',
       clienteling_message: 'Mensaje del CRM de ventas',
       inbox_reply: 'Respuesta de la bandeja de mensajes',
+      ffl_buyer_link: 'Enlace de registro previo del comprador de arma',
       support_ticket: 'Reporte de soporte (Sol Jewelry Suite)',
       storefront_site_approval: 'Aprobación de sitio web (Sol Jewelry Suite)',
       storefront_sandbox_verify: 'Enlace del token del sandbox (Sol Jewelry Suite)',
@@ -5531,6 +5532,8 @@ export const es: Dictionary = {
         'Un mensaje de texto o correo que un vendedor le escribió a un cliente desde el CRM de ventas. Lo escribe el vendedor, no es una plantilla.',
       inbox_reply:
         'Un mensaje de texto que alguien de la tienda escribió en la Bandeja de mensajes para responder a un cliente. Escrito por esa persona, no es una plantilla.',
+      ffl_buyer_link:
+        'El correo con el enlace de registro previo de un comprador de arma, para que escriba sus propios datos antes de la visita. Escrito por Sol Jewelry Suite, no es una plantilla.',
       support_ticket:
         'Correo sobre un reporte de problema de Ayuda y novedades: a Sol Jewelry Suite cuando se envía, al empleado cuando Sol Jewelry Suite responde. Lo escribe Sol Jewelry Suite, no es una plantilla.',
       storefront_sandbox_verify:
@@ -11487,6 +11490,11 @@ export const es: Dictionary = {
   },
   platformContact: {
     title: 'Contacto',
+    label: {
+      title: 'Etiqueta de correo',
+      help: 'Imprima una etiqueta con el nombre y la dirección de Sol Jewelry Suite (los guardados abajo), para el remitente de lo que envía por correo. En la página de la etiqueta elija el tamaño, o un sobre #10. Guarde primero una dirección cambiada.',
+      print: 'Imprimir nuestra etiqueta de correo',
+    },
     logo: {
       title: 'Logo',
       help: 'El logo de Sol Jewelry Suite. Se imprime arriba en las cartas que envía desde el CRM, junto al nombre de la compañía y los datos de contacto de abajo. PNG o JPG, hasta 1 MB. Un PNG con fondo transparente se ve mejor en papel.',

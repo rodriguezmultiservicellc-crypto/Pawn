@@ -46,23 +46,29 @@ export async function GET(req: NextRequest) {
     }
     to = data ? recipientLines(data) : null
   }
-  if (!to || to.length === 0) return new NextResponse('Not found', { status: 404 })
+  // No prospect: Sol's OWN address label alone (the button on Admin > Contact).
+  const ownOnly = !letterId && !leadId && which === 'from'
+  if (!ownOnly && (!to || to.length === 0)) return new NextResponse('Not found', { status: 404 })
 
   const contact = await getPlatformContact()
   const from = returnAddressLines(contact.company || 'Sol Jewelry Suite', contact.address)
-  const base = letterId ? `letter=${letterId}` : `lead=${leadId}`
-  const href = (s: string, w: string) => `/api/admin/crm-label?${base}&size=${s}&who=${w}`
+  if (ownOnly && from.length < 2) {
+    return new NextResponse('Save the company name and address on Admin > Contact first.', { status: 409 })
+  }
+  const base = letterId ? `letter=${letterId}&` : leadId ? `lead=${leadId}&` : ''
+  const href = (s: string, w: string) => `/api/admin/crm-label?${base}size=${s}&who=${w}`
 
   const html = addressLabelHtml({
     size,
-    to,
+    to: to ?? [],
     from,
     which,
-    title: which === 'from' ? 'Return address label' : `Label: ${to[0]}`,
+    title: which === 'from' || !to ? 'Return address label' : `Label: ${to[0]}`,
     links: {
       sizes: LABEL_SIZES.map((s) => ({ id: s.id, name: s.name, href: href(s.id, which) })),
-      other:
-        which === 'from'
+      other: ownOnly
+        ? null
+        : which === 'from'
           ? { label: 'The prospect’s address', href: href(size.id, 'to') }
           : { label: 'Our return address', href: href(size.id, 'from') },
     },

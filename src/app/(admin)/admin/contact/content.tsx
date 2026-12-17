@@ -109,6 +109,19 @@ export default function ContactContent({ initial, logo }: { initial: PlatformCon
 
       <LogoCard logo={logo} />
 
+      <section className="max-w-2xl rounded-xl border border-border bg-card p-5">
+        <h2 className="text-base font-semibold text-foreground">{c.label.title}</h2>
+        <p className="mt-1 text-sm text-muted">{c.label.help}</p>
+        <a
+          href="/api/admin/crm-label?who=from"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 inline-block rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2"
+        >
+          {c.label.print}
+        </a>
+      </section>
+
       <form
         className="max-w-2xl space-y-4 rounded-xl border border-border bg-card p-5"
         onSubmit={(e) => {

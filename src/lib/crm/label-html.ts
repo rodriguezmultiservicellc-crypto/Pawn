@@ -63,7 +63,8 @@ export type LabelPage = {
   which: 'to' | 'from'
   title: string
   /** The same page for another size / the other address (the bar's links). */
-  links: { sizes: Array<{ id: string; name: string; href: string }>; other: { label: string; href: string } }
+  /** `other` null = there is no other address (Sol's own label from Admin > Contact). */
+  links: { sizes: Array<{ id: string; name: string; href: string }>; other: { label: string; href: string } | null }
 }
 
 const block = (lines: readonly string[]) => lines.map((l) => `<div>${esc(l)}</div>`).join('')
@@ -78,8 +79,9 @@ export function addressLabelHtml(p: LabelPage): string {
   const pt = fitPoints(main, boxW, boxH, size.envelope ? 13 : 16)
   const fromPt = fitPoints(p.from, 3.2, 0.9, 10)
   const body = size.envelope
-    ? `<div class="from" style="font-size:${fromPt}pt">${block(p.from)}</div>
-<div class="to env" style="font-size:${pt}pt">${block(p.to)}</div>`
+    ? `<div class="from" style="font-size:${fromPt}pt">${block(p.from)}</div>${
+        p.to.length > 0 ? `\n<div class="to env" style="font-size:${pt}pt">${block(p.to)}</div>` : ''
+      }`
     : `<div class="to" style="font-size:${pt}pt">${block(main)}</div>`
   return `<!doctype html>
 <html lang="en">
@@ -108,7 +110,7 @@ html, body { margin: 0; padding: 0; background: #e5e7eb; color: #000; font-famil
 <div class="bar">
   <button type="button" onclick="window.print()">Print</button>
   ${p.links.sizes.map((s) => `<a href="${esc(s.href)}"${s.id === size.id ? ' class="on"' : ''}>${esc(s.name)}</a>`).join('\n  ')}
-  ${size.envelope ? '' : `<a href="${esc(p.links.other.href)}">${esc(p.links.other.label)}</a>`}
+  ${size.envelope || !p.links.other ? '' : `<a href="${esc(p.links.other.href)}">${esc(p.links.other.label)}</a>`}
   <span class="hint">In the print window pick the label printer and the SAME paper size, margins "None", scale 100%. The white box below is the label at its real size.</span>
 </div>
 <div class="label">

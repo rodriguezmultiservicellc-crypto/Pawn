@@ -5473,6 +5473,80 @@ export type Database = {
           },
         ]
       }
+      ffl_buyer_checkins: {
+        Row: {
+          answers: Json | null
+          closed_at: string | null
+          closed_by: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          emailed_to: string | null
+          expires_at: string
+          id: string
+          language: string
+          status: string
+          submitted_at: string | null
+          tenant_id: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: Json | null
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          emailed_to?: string | null
+          expires_at: string
+          id?: string
+          language: string
+          status?: string
+          submitted_at?: string | null
+          tenant_id: string
+          token_hash: string
+        }
+        Update: {
+          answers?: Json | null
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          emailed_to?: string | null
+          expires_at?: string
+          id?: string
+          language?: string
+          status?: string
+          submitted_at?: string | null
+          tenant_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ffl_buyer_checkins_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_buyer_checkins_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ffl_buyer_checkins_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ffl_redemption_checks: {
         Row: {
           checked_at: string
@@ -18098,6 +18172,7 @@ export type Database = {
         | "storefront_sandbox_verify"
         | "saas_promo_ending"
         | "inbox_reply"
+        | "ffl_buyer_link"
       message_status: "queued" | "sent" | "delivered" | "failed" | "opted_out"
       metal_purity:
         | "pure_24k"
@@ -18545,6 +18620,7 @@ export const Constants = {
         "storefront_sandbox_verify",
         "saas_promo_ending",
         "inbox_reply",
+        "ffl_buyer_link",
       ],
       message_status: ["queued", "sent", "delivered", "failed", "opted_out"],
       metal_purity: [
