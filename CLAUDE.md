@@ -3308,6 +3308,12 @@ Never kill node processes by image name — always by PID.
       (banner, EN + ES `billingPromo`), the job. The webhook sets
       `tenant_subscriptions.promo_price` from the plan item's price; revenue
       (`monthlyCents`) and the signup email read it.
+    - **Who counts as a user of the plan** (Eddy, 2026-12-17: "the mobile phone
+      user does not count"): active staff memberships of the store ONLY. NOT
+      counted: a person locked to quick intake (`user_tenants.quick_intake_only`,
+      the phone — rule 64), portal customers (role client), inactive members,
+      and Sol's own superadmin. Whatever counts users for max_users, the
+      extra-user charge or a screen applies this ONE rule (one helper, tested).
     - Not built yet (sheet): extra user 0 / extra location 9 (needs the
       user limit enforced first), webpage setup fee + bundle, data migration
       fee, messaging overage (stores send from their OWN Twilio / Resend —
