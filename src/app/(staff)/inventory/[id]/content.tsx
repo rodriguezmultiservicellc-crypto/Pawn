@@ -553,8 +553,6 @@ export default function InventoryDetail({
 
       {/* Has forms of its own: outside the edit form. */}
       {firearm}
-      {rfid ? <div className="rounded-xl border border-border bg-card p-4">{rfid}</div> : null}
-      {channels}
 
       {/* Everything inside is the edit form — the photo, stone and eBay
           pieces in it hold no <form> and no named input of their own. */}
@@ -579,6 +577,15 @@ export default function InventoryDetail({
             meltBlock: melt ? <MeltBlock melt={melt} /> : null,
             ebayRow: <EbayRow connected={ebayConnected} listing={ebayListing} />,
             spotAtAdd: <SpotAtAdd item={item} />,
+            // Right side, under Pricing (Eddy, 2026-12-17). Neither holds a
+            // <form> or a named input; the tag reader box stops Enter.
+            railAfterPricing:
+              rfid || channels ? (
+                <>
+                  {rfid ? <div className="rounded-xl border border-border bg-card p-4">{rfid}</div> : null}
+                  {channels}
+                </>
+              ) : null,
           }}
         />
       </form>

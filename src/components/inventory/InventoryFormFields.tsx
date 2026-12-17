@@ -162,6 +162,8 @@ export type InventoryDetailSlots = {
   ebayRow: React.ReactNode
   /** "Spot when added" (patches/0285), under Sourcing; null = nothing to show. */
   spotAtAdd: React.ReactNode
+  /** Cards right under Pricing (RFID tag, sales channels). No <form>, no named input. */
+  railAfterPricing?: React.ReactNode
 }
 
 /** Margin at list in whole cents; null unless list and cost are both above 0. */
@@ -871,6 +873,7 @@ export function InventoryFormFields({
                 {detail.meltBlock ? <div className="col-span-2">{detail.meltBlock}</div> : null}
               </div>
             </Section>
+            {detail.railAfterPricing}
             <Section label={t.inventory.sectionLocationStatus}>
               <div className="grid gap-y-3.5">
                 {statusEl}
