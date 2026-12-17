@@ -11535,6 +11535,7 @@ export const es: Dictionary = {
       urgent_tickets: 'Reportes de problemas urgentes',
       hosting: 'Alojamiento (Vercel)',
       style_catalog: 'Estilos de sitio web (Tocoloro)',
+      twilio: 'Cuenta de textos (Twilio)',
     },
     details: {
       database: 'Respondió en {ms} ms.',
@@ -11550,6 +11551,7 @@ export const es: Dictionary = {
       urgent_tickets: '{n} abiertos.',
       hosting: 'Última publicación: {state} · {n} fallidas de las últimas 10.',
       style_catalog: 'Versión {note}.',
+      twilio: 'Conectada: {note}.',
     },
     help: {
       database: 'Más de 1.5 s es aviso; sin respuesta es crítico.',
@@ -11563,6 +11565,7 @@ export const es: Dictionary = {
       data_exports: 'El ZIP de datos de una tienda no terminó.',
       urgent_tickets: 'Admin > Reportes, urgencia Alta.',
       hosting: 'Desde la API de Vercel.',
+      twilio: 'La clave API Main propia de Sol en la cuenta de Twilio de RMS (nunca el token de autenticación de RMS).',
       style_catalog: 'Los estilos que las tiendas eligen en Configuración → Sitios web, leídos una vez al día. Una lectura fallida no cambia nada: queda la última lista buena.',
     },
     styleCatalog: {
@@ -11574,6 +11577,13 @@ export const es: Dictionary = {
       stale: 'Sin leer por más de 2 días (versión {note}).',
     },
     hostingNotSetUp: 'Sin conectar. En Vercel agregue VERCEL_API_TOKEN (solo lectura), VERCEL_PROJECT_ID y VERCEL_TEAM_ID y vuelva a publicar.',
+    twilio: {
+      not_set_up: 'Sin conectar. En Vercel agregue TWILIO_ACCOUNT_SID, TWILIO_API_KEY_SID y TWILIO_API_KEY_SECRET (una clave API Main) y vuelva a publicar.',
+      ok: 'Conectada: {note}. Cada tienda que envía textos por Sol se cobra de este saldo; menos de $20 es una advertencia.',
+      auth_failed: 'Twilio rechazó la clave de Sol ({note}). Revise la clave en Vercel o cree una clave API Main nueva.',
+      suspended: 'La cuenta de Twilio está {note}: ninguna tienda puede enviar textos por Sol.',
+      error: 'Twilio no respondió: {note}.',
+    },
     jobsTitle: 'Tareas programadas',
     jobsHelp: 'Cada ejecución desde el 10 de dic. de 2026, guardadas 14 días. Atrasada = sin éxito por más tiempo del que permite su horario; Fallando = su última ejecución falló.',
     jobCols: { job: 'Tarea', state: 'Estado', lastOk: 'Último éxito', runs: 'Ejecuciones (24 h)', error: 'Último error' },

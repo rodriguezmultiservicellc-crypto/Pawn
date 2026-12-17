@@ -68,6 +68,12 @@ export default function HealthContent({
       const state = (c.detail ?? 'unreadable') as keyof typeof states
       return (states[state] ?? states.unreadable).replace('{note}', c.note ?? '')
     }
+    if (c.key === 'twilio') {
+      const states = h.twilio
+      if (c.detail === 'ok') return states.ok.replace('{note}', c.note ?? '')
+      const state = (c.detail ?? 'error') as keyof typeof states
+      return (states[state] ?? states.error).replace('{note}', c.note ?? '')
+    }
     if (c.key === 'hosting') {
       if (c.detail === 'not_set_up') return h.hostingNotSetUp
       return d.replace('{state}', c.detail ?? '?').replace('{n}', String(c.count ?? 0))

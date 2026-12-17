@@ -6,6 +6,7 @@ import { getPlatformContact } from '@/lib/platform/contact-server'
 import { appBaseUrl } from '@/lib/store/orders'
 import { styleCatalogHealth } from '@/lib/storefront/style-catalog-server'
 import { CRON_JOBS, jobState, type JobState } from './jobs'
+import { checkPlatformTwilio, TWILIO_LOW_BALANCE } from '@/lib/twilio/platform'
 
 /**
  * Admin > System health (patches/0234): the checks, run live by the page and
@@ -29,6 +30,7 @@ export type CheckKey =
   | 'urgent_tickets'
   | 'hosting'
   | 'style_catalog'
+  | 'twilio'
 
 /** `note`: free text shown with the detail (style_catalog: the version or the last error). */
 export type HealthCheck = { key: CheckKey; status: CheckStatus; count?: number; ms?: number; detail?: string; note?: string }
@@ -133,6 +135,7 @@ export async function runHealthChecks(): Promise<{ checks: HealthCheck[]; jobs: 
       byCount('urgent_tickets', urgent, 1, null),
       await hostingCheck(),
       { key: 'style_catalog', ...(await styleCatalogHealth()) },
+      await twilioCheck(),
     ],
     jobs,
   }
@@ -167,6 +170,24 @@ async function jobRows(now: number): Promise<JobRow[]> {
       fails24h: day.filter((r) => r.ok === false).length,
     }
   })
+}
+
+/**
+ * Sol's own key on RMS's Twilio account (rule 17): it answers, the account is
+ * active, and its balance — every store's texts stop when it runs out. Not set
+ * up = "unknown" (stores still text with their own settings).
+ */
+async function twilioCheck(): Promise<HealthCheck> {
+  const r = await checkPlatformTwilio()
+  if (r.status === 'not_set_up') return { key: 'twilio', status: 'unknown', detail: 'not_set_up' }
+  if (r.status !== 'ok') return { key: 'twilio', status: 'critical', detail: r.status, note: r.detail }
+  const low = r.balance !== null && r.balance < TWILIO_LOW_BALANCE
+  return {
+    key: 'twilio',
+    status: low ? 'warning' : 'ok',
+    detail: 'ok',
+    note: `${r.name} · ${r.balance === null ? '?' : `${r.balance.toFixed(2)} ${r.currency ?? ''}`.trim()}`,
+  }
 }
 
 /**

@@ -11544,6 +11544,7 @@ export const en = {
       urgent_tickets: 'Urgent problem reports',
       hosting: 'Hosting (Vercel)',
       style_catalog: 'Website styles (Tocoloro)',
+      twilio: 'Texting account (Twilio)',
     },
     details: {
       database: 'Answered in {ms} ms.',
@@ -11559,6 +11560,7 @@ export const en = {
       urgent_tickets: '{n} open.',
       hosting: 'Latest production deploy: {state} · {n} failed of the last 10.',
       style_catalog: 'Version {note}.',
+      twilio: 'Connected: {note}.',
     },
     help: {
       database: 'Slower than 1.5 s is a warning; no answer is critical.',
@@ -11572,6 +11574,7 @@ export const en = {
       data_exports: 'A store’s ZIP of its data did not finish.',
       urgent_tickets: 'Admin > Tickets, urgency High.',
       hosting: 'From Vercel’s API.',
+      twilio: 'Sol’s own Main API key on RMS’s Twilio account (never RMS’s auth token).',
       style_catalog: 'The styles shops pick on Settings → Websites, read once a day. A failed read changes nothing: the last good list stays.',
     },
     styleCatalog: {
@@ -11583,6 +11586,13 @@ export const en = {
       stale: 'Not read for more than 2 days (version {note}).',
     },
     hostingNotSetUp: 'Not connected. On Vercel add VERCEL_API_TOKEN (read-only), VERCEL_PROJECT_ID and VERCEL_TEAM_ID, then redeploy.',
+    twilio: {
+      not_set_up: 'Not connected. On Vercel add TWILIO_ACCOUNT_SID, TWILIO_API_KEY_SID and TWILIO_API_KEY_SECRET (a Main API key), then redeploy.',
+      ok: 'Connected: {note}. Every store that texts through Sol bills to this balance; under $20 is a warning.',
+      auth_failed: 'Twilio refused Sol’s key ({note}). Check the key on Vercel, or make a new Main API key.',
+      suspended: 'The Twilio account is {note}: no store can text through Sol.',
+      error: 'Twilio did not answer: {note}.',
+    },
     jobsTitle: 'Scheduled jobs',
     jobsHelp: 'Every run since Dec 10, 2026, kept 14 days. Late = no success for longer than its schedule allows; Failing = its last run failed.',
     jobCols: { job: 'Job', state: 'State', lastOk: 'Last success', runs: 'Runs (24 h)', error: 'Last error' },
