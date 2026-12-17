@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-17-jewelry-plan-repair-tracking',
+    date: '2026-12-17',
+    href: '/admin/billing',
+    en: {
+      title: 'The Jewelry plan lists repair tracking and ready reminders',
+      body: 'Every plan with Repair (Jewelry, Jewelry Suite, Jewelry + Pawn Suite and Chain) now lists “Repair tracking page + ready reminders”, and the Jewelry plan’s description says so. It describes the plan only: a store still turns Repair on with its own switch.',
+    },
+    es: {
+      title: 'El plan Jewelry incluye el seguimiento de reparaciones y los avisos de listo',
+      body: 'Todos los planes con Reparaciones (Jewelry, Jewelry Suite, Jewelry + Pawn Suite y Chain) ahora incluyen “Página de seguimiento de reparaciones + avisos de listo”, y la descripción del plan Jewelry lo dice. Solo describe el plan: una tienda sigue activando Reparaciones con su propio interruptor.',
+    },
+  },
+  {
     id: '2026-12-17-website-contact-key',
     date: '2026-12-17',
     href: '/admin/contact',

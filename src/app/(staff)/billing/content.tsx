@@ -582,6 +582,7 @@ const FEATURE_LABELS: Record<string, string> = {
   inventory: 'Inventory',
   pawn: 'Pawn loans',
   repair: 'Repair tickets',
+  repair_tracking: 'Repair tracking page + ready reminders',
   pos: 'Retail POS',
   reports: 'Reports',
   audit_log: 'Audit log',

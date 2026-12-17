@@ -3336,6 +3336,9 @@ Never kill node processes by image name — always by PID.
     WooCommerce add-on item — `planIncludesChannels`, every
     `wantedAddonItems` caller passes `channelsIncluded`). Online catalog is
     on every plan but Starter (Eddy) — descriptive until gating is built.
+    The repair tracking page + ready reminders (`repair_tracking`,
+    patches/0299) are on every plan with Repair, Jewelry included (Eddy,
+    2026-12-17) — descriptive too.
     - **A comp store gets the TOP plan** in every plan gate
       (`resolveActivePlan`, `src/lib/saas/gates.ts`) — never the lowest-plan
       fallback (Starter).
