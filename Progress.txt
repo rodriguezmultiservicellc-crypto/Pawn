@@ -68,67 +68,64 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  RESUME POINT (saved 2026-12-17 ~12:40, session 117; context ~85% full):
-    Everything committed AND pushed to feature/sol-pawn-brief AND main
-    (production builds from main; confirm with `npx vercel --scope
-    team_OOGQ47kZVGKPsB7DG6139799 list pawn --environment production`).
-    Patches 0291-0298 applied to the live DB. Nothing half-built.
-    Tests 3140 pass, typecheck + lint clean.
-    ACTIVE FILES (last touched): src/lib/crm/label-html.ts,
-    src/app/api/admin/crm-label/route.ts, src/lib/ffl/buyer-checkin*.ts,
-    src/app/api/tocoloro/v1/contact/route.ts, src/lib/inbox/*.ts.
-    CHANNEL: T-16 (contact API 200 on all three sites) + T-17 ("Cancel any
-    time" on the sites) answered in S-21; nothing open from Tocoloro.
-    NEXT THING TO DO — WHATSAPP LIKE LUNA AZUL (Eddy, 2026-12-17: "save it
-    for next thing to do"). Luna Azul was READ only (lane rule): it sends
-    WhatsApp through KAPSO (api.kapso.ai — platform/v1 + meta/whatsapp/v24.0
-    pass-through to Meta's Cloud API), NOT Twilio (its Twilio WhatsApp never
-    delivered and was removed). One platform Kapso key (X-API-Key); each
-    tenant connects ITS OWN number via a Kapso setup link (Facebook login,
-    meta_billing_mode customer_managed = Meta bills the store); per-tenant
-    row (customer id, phone_number_id, WABA id, webhook id + secret, template
-    statuses jsonb); templates defined IN CODE (UTILITY, NAMED params, es +
-    en_US), submitted + polled automatically, sent only when APPROVED;
-    notices always templates, free text only inside the 24 h window (inbound
-    rows); per-tenant webhook /api/webhooks/kapso/<tenant> (HMAC-SHA256 hex
-    of raw body, header x-webhook-signature, events message.received /
-    delivered / failed); failed → SMS fallback once. Luna Azul files to read
-    again when building: src/src/lib/whatsapp/{kapso-client,templates,
-    connection,send}.ts, src/src/lib/messaging/notice.ts,
-    src/src/app/api/webhooks/kapso/[tenantId]/route.ts,
-    src/src/sql/add-kapso-whatsapp.sql, CLAUDE.md L2620-2664.
-    SOL'S VERSION (proposed, not built): Admin > Integrations Kapso key;
-    Settings > Communications "Connect WhatsApp" (owner); templates in code
-    EN + ES (pawn due reminders, pawn payment received, repair ready, layaway
-    reminder + payment received, online order ready); send only with
-    text_consent = yes (rule 39 — Luna Azul's gap: it ignores STOP), approved
-    template, reachable number; fallback SMS (if the store's texting is set
-    up) else email; WhatsApp replies into the Text inbox (rule 77), free text
-    within 24 h. Sol's existing src/lib/twilio/whatsapp.ts (Twilio Content
-    API, never live) gets replaced.
-    WAITING ON EDDY before building: (1) which Kapso account — RMS's existing
-    one (Luna Azul's; plan caps numbers: Free 1 = already used by RMS
-    813-298-6526, Pro 3, Platform 50 → upgrade needed) or Sol's own;
-    (2) pricing — Meta bills the store; Sol charges? (inside the $29 two-way
-    add-on / own add-on / free); (3) confirm the template list.
-    ALSO OPEN — TEXTING (Eddy's Jewelers): business profile
-    BUbfc10481fd26159990a1b7e2fdefac4e made in the console + adopted,
-    Pending Review at Twilio; the hourly job carries it on and emails Sol's
-    contact when ready / stopped (press Continue once after the deploy).
-    Twilio support message for an ISV primary profile — Eddy to send.
+  RESUME POINT (saved 2026-12-17 ~21:30, session 118; context very full):
+    Everything committed AND pushed to feature/sol-pawn-brief AND main.
+    Patches 0299-0301 applied to the live DB. Tests 3188 pass, typecheck +
+    lint clean. Nothing half-built in code.
+    ACTIVE FILES: src/lib/twilio/onboarding{,-run,-server}.ts,
+    src/lib/twilio/platform.ts, src/components/admin/TextingSetupPanel.tsx,
+    src/app/api/cron/texting-review/route.ts.
+    IMMEDIATE: Eddy decides the 3 WhatsApp questions below, then build Sol's
+    WhatsApp (Kapso) per the plan below. Meanwhile watch Eddy's Jewelers'
+    texting setup (Admin > Tenants > Eddy's Jewelers > Texting): it waits on
+    Twilio's review of business profile BUbfc10481fd26159990a1b7e2fdefac4e;
+    the HOURLY job carries it through profile review → A2P messaging profile
+    → brand ($46) → brand review → campaign ($15) → move +16562320020 →
+    campaign review, and emails Sol's contact when it stops or is approved.
+    If the job stops, read last_error on texting_setups and the Texting tab.
+    After approval: build plan steps 4-6 (send from the new number, two-way
+    inbox on it, $99 / $29 billing), then remove the rule-17 Luna Azul
+    token exception for Eddy's Jewelers.
+    NEXT THING TO DO — WHATSAPP LIKE LUNA AZUL (Eddy: "save it for next thing
+    to do"). Luna Azul was READ only (lane rule): it sends WhatsApp through
+    KAPSO (api.kapso.ai — platform/v1 + meta/whatsapp/v24.0 pass-through to
+    Meta's Cloud API), NOT Twilio (its Twilio WhatsApp never delivered and was
+    removed). One platform Kapso key (X-API-Key); each tenant connects ITS OWN
+    number via a Kapso setup link (Facebook login, meta_billing_mode
+    customer_managed = Meta bills the store); per-tenant row (customer id,
+    phone_number_id, WABA id, webhook id + secret, template statuses jsonb);
+    templates IN CODE (UTILITY, NAMED params, es + en_US), submitted + polled
+    automatically, sent only when APPROVED; notices always templates, free
+    text only inside the 24 h window; per-tenant webhook
+    /api/webhooks/kapso/<tenant> (HMAC-SHA256 hex of raw body, header
+    x-webhook-signature; message.received / delivered / failed); failed →
+    SMS fallback once. Luna Azul files to read again: src/src/lib/whatsapp/
+    {kapso-client,templates,connection,send}.ts, src/src/lib/messaging/
+    notice.ts, src/src/app/api/webhooks/kapso/[tenantId]/route.ts,
+    src/src/sql/add-kapso-whatsapp.sql, its CLAUDE.md L2620-2664.
+    SOL'S VERSION (proposed): Admin > Integrations Kapso key; Settings >
+    Communications "Connect WhatsApp" (owner); templates in code EN + ES (pawn
+    due reminders, pawn payment received, repair ready, layaway reminder +
+    payment received, online order ready); send only with text_consent = yes
+    (rule 39 — Luna Azul ignores STOP), approved template, reachable number;
+    fallback SMS (store texting set up) else email; replies into the Text
+    inbox (rule 77). Replaces src/lib/twilio/whatsapp.ts (never live).
     WAITING ON EDDY:
-      - Admin > Add-ons billing: Website 49, Sales channel 39 — NOT saved
-        (2026-12-17 check: still $20 / $20, no audit attempt; Save is per
-        row). Extra user $10 IS saved.
-      - SOL_REVIEWS_API_KEY: Eddy said done, but it is NOT on Sol's Vercel
-        project "pawn" (checked 2026-12-17) — maybe put on Tocoloro's.
-      - (CRM letter + return label printed by Eddy 2026-12-17: both good.
-        Store types per plan: Eddy said skip for now.)
+      - WhatsApp: (1) Kapso account — RMS's existing one (Free plan = 1 number,
+        used by RMS 813-298-6526; Pro 3, Platform 50 → upgrade) or Sol's own;
+        (2) what Sol charges (in the $29 two-way add-on / own add-on / free);
+        (3) confirm the template list.
+      - Send the Twilio support message (ISV primary profile; text given in
+        chat 2026-12-17) — then the next store needs no console visit.
+      - Press Continue once on Eddy's Jewelers' Texting tab after the deploy.
+      - Admin > Add-ons billing: Website 49, Sales channel 39 and Extra
+        location 69 — NOT saved (Save is per row). Extra user $10 IS saved.
+      - SOL_REVIEWS_API_KEY is NOT on Sol's Vercel project "pawn".
+      - Tocoloro waits on Eddy about the App Store / Google Play badges (S-22).
       - ATF / counsel on the firearm buyer check-in before a store uses it.
-      - Two-way texting: first real test needs a shop with its OWN Twilio
-        number (never Eddy's Jewelers while it uses Luna Azul's).
       - Session 115's tests (Import products on Constellation, card ID limit,
         Redeem on the reader, WooCommerce order, "Set up this computer").
+      - "Sol Jewelry Suite" account in Twilio's switcher: Eddy to say whose.
 
   SESSION 117 (2026-12-17), items 1078-1094:
     1078. TOCOLORO T-10 CHECKED: the five pages (three sites + Florida pawn
@@ -197,6 +194,7 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       (plan-users.ts) instead of copies; unused text key removed.
     1094. EDDY: made the contact key on Admin > Contact and saved it on
       Tocoloro's Vercel (SOL_PLATFORM_API_KEY). Tocoloro told in S-18.
+  SESSION 118 (2026-12-17), items 1095-1107:
     1095. EDDY ANSWERED T-10: repair tracking page + ready reminders on the
       Jewelry plan too (every plan with Repair). patches/0299 (applied):
       feature `repair_tracking` on jewelry / jewelry_suite /
@@ -249,6 +247,29 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       profile, Twilio Console > Trust Hub), privacy + terms page URLs for
       Eddy's Jewelers. NOT BUILT YET: sending from the new number (step 4),
       two-way inbox on it (5), $99 / $29 billing (6).
+    1103. [BUG] SUBACCOUNT AUTH TOKEN NOT RETURNED: Twilio creates the
+      subaccount for an API-key request but leaves auth_token out. Fix: Sol's
+      own SECONDARY auth token (TWILIO_AUTH_TOKEN_SECONDARY, Eddy) for creating
+      / finding / reading ONE subaccount only (callAllowed 'main_token');
+      a subaccount found in the LIST is read alone for its token. Rule 17.
+    1104. TWILIO REFUSED THE SECONDARY PROFILE BY API ("for direct_customer
+      can only be created through Twilio console" — RMS's primary
+      BU59106447c380c8f114ad1807eb68aa59 is a direct customer). Built
+      ADOPT: paste a BU made in the store's subaccount console
+      (adoptExistingProfile — read with the subaccount's own key, secondary
+      policy, submitted). Claude in Chrome made Eddy's Jewelers' profile
+      (handoffs in the scratchpad); adopted.
+    1105. NEW GATE STEP profile_review: the A2P messaging profile's evaluation
+      failed "Secondary Customer Profile Bundle Proof" while the profile was
+      pending — Sol now waits for twilio-approved.
+    1106. SET UP TEXTING RUNS ITSELF (Eddy: "there has to be an easier way"):
+      cron texting-review HOURLY (CRON_JOBS 3 h), advanceSetup carries every
+      submitted setup through reviews and the steps after them (no Continue
+      needed), emails Sol's contact once on stopped / approved. gateOnly
+      removed. Twilio support message (ISV primary) written for Eddy.
+    1107. PRIVACY + TERMS on eddysjewelers.com by Tocoloro (S-23 / T-19,
+      store phone (813) 876-3119, 3306 W. Columbus Dr.). WhatsApp research of
+      Luna Azul (read only) saved as the next thing to do.
 
   SESSION 116 (2026-12-17), items 1064-1077:
     1064. INVENTORY ADD-ONS (patches/0285, bd433be): spot price when added
