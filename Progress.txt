@@ -117,6 +117,18 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       it uses Luna Azul's number. First test = a shop with its own number:
       turn on, text the number, answer, text STOP.
 
+    1089. CRM MAILING LABEL: /api/admin/crm-label (DYMO address / large /
+      shipping, Zebra 4x2, #10 envelope), buttons on the Letters card, each
+      letter and Admin > Contact ("Print our mailing label").
+    1090. CANCEL COUNTDOWN on the dashboard of a store that cancelled (owner /
+      chain admin): days left, last day, Keep my subscription.
+    1091. FIREARM BUYER CHECK-IN (patches/0297-0298, rule 79): the lawful form
+      of "emailed 4473" — the buyer's own details from an emailed link or a
+      counter QR code, NOT the form, no eligibility questions, no signature.
+      ATF Ruling 2016-2 NOT read (atf.gov blocks automated readers): Eddy
+      confirms with ATF / counsel before a store uses it. Not tried in a
+      browser; no store has firearms switched on.
+
   RESUME POINT (saved 2026-12-17, session 116):
     Everything committed AND pushed — to feature/sol-pawn-brief AND main
     (PRODUCTION BUILDS FROM main: a push to the branch alone only builds a

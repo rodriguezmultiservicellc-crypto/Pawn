@@ -2,6 +2,8 @@
 
 import { useActionState, useRef, useState, useTransition } from 'react'
 import CustomerAlertsPanel from '@/components/customers/CustomerAlertsPanel'
+import { BuyerCheckinCard } from '@/components/ffl/BuyerCheckinCard'
+import type { CustomerCheckin } from '@/lib/ffl/buyer-checkin-server'
 import ChainWarningsSection from '@/components/customers/ChainWarningsSection'
 import type { ChainFlagView } from '@/lib/customers/chain-flags-server'
 import type { CustomerAlert } from '@/lib/customers/alerts'
@@ -295,8 +297,11 @@ export default function CustomerDetail({
   canMerge = false,
   justMerged = false,
   alerts,
+  buyerCheckin,
 }: {
   /** Customer alerts (patches/0222) + who may add / remove them. */
+  /** Firearm buyer check-in (patches/0298): null = this store / person has no such card. */
+  buyerCheckin?: { checkin: CustomerCheckin | null } | null
   alerts: {
     list: CustomerAlert[]
     canAdd: boolean
@@ -521,6 +526,8 @@ export default function CustomerDetail({
           {customer.banned_reason ? ` — ${customer.banned_reason}` : ''}
         </div>
       ) : null}
+
+      {buyerCheckin ? <BuyerCheckinCard customerId={customer.id} checkin={buyerCheckin.checkin} /> : null}
 
       <CustomerAlertsPanel
         customerId={customer.id}

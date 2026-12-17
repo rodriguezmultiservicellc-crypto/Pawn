@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-firearm-buyer-check-in',
+    date: '2026-12-19',
+    en: {
+      title: 'Firearm buyers can enter their details before they come in',
+      body: 'For stores with firearms: a customer’s page now has a Firearm buyer check-in box. Email the customer a link, or show a code they scan with their own phone at the counter, and they type their own details (name, address, date and place of birth, height, weight and a few more). You see them on the customer’s page and clear them when you are done. This is not the Form 4473: the customer still completes and signs the federal form in the store, and the link asks none of its yes / no questions.',
+    },
+    es: {
+      title: 'Los compradores de armas pueden escribir sus datos antes de venir',
+      body: 'Para tiendas con armas de fuego: la página de un cliente tiene ahora un cuadro de Registro previo del comprador de arma. Envíe al cliente un enlace por correo, o muestre un código que escanea con su propio teléfono en el mostrador, y el cliente escribe sus propios datos (nombre, dirección, fecha y lugar de nacimiento, estatura, peso y algunos más). Usted los ve en la página del cliente y los borra cuando termina. Esto no es el Form 4473: el cliente todavía completa y firma el formulario federal en la tienda, y el enlace no hace ninguna de sus preguntas de sí / no.',
+    },
+  },
+  {
     id: '2026-12-19-text-inbox',
     date: '2026-12-19',
     en: {

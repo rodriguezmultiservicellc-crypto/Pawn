@@ -3458,6 +3458,32 @@ Never kill node processes by image name — always by PID.
       subscription set by hand (no Stripe id) is refused (`by_hand`). The
       end itself is still `customer.subscription.deleted` (rule 70).
 
+79. **The firearm buyer check-in is NOT a Form 4473, and must never become
+    one** (patches/0297-0298; Eddy, 2026-12-17: "build the emailed 4473").
+    ATF Form 4473 says "Prepare in original only at the licensed premises" and
+    the buyer personally completes and signs their section (ATF's licensee
+    guide). ATF's sites could not be read from here: ATF Ruling 2016-2 itself
+    was NOT verified — confirm with ATF or counsel before a store relies on
+    this (rule 43).
+    - What it is: the buyer's OWN identifying details (name, address, county,
+      place and date of birth, height, weight, sex, ethnicity, race,
+      citizenship), typed by the buyer at `/f/<code>` from a link the store
+      emailed or a QR code at the counter, shown to staff on the customer's
+      page (`BuyerCheckinCard`). **Never add to it: the form's yes / no
+      eligibility questions, a signature or certification, a Social Security
+      number, an alien / admission number.** `cleanAnswers`
+      (`src/lib/ffl/buyer-checkin.ts`, tested) keeps ONLY the fields it knows.
+    - `ffl_buyer_checkins` (RLS on, NO policy): one live link per customer;
+      only the SHA-256 of the code is stored; the link lasts 7 days; answers
+      are cleared when staff press Done / Cancel (guard trigger) and 30 days
+      after the link was made. Not in the data export, not copied.
+    - Who: `fflContext()` (permission `pawn.firearms` + `tenants.has_firearms`).
+      The email is `dispatchMessage` kind `ffl_buyer_link`, written by the
+      SERVER (`WRITTEN_KINDS`), email only. The public page reaches a row only
+      by its code and only for an active store with firearms.
+    - It changes nothing in the gun log: the 4473 + NICS numbers are still
+      recorded as before (rule 43).
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

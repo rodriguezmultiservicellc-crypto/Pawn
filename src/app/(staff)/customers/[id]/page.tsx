@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import { getCtx } from '@/lib/supabase/ctx'
+import { loadCustomerCheckin } from '@/lib/ffl/buyer-checkin-server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   CUSTOMER_DOCUMENTS_BUCKET,
@@ -142,9 +143,20 @@ export default async function CustomerDetailPage(props: {
 
   const { data: tenant } = await ctx.supabase
     .from('tenants')
-    .select('has_pawn, has_repair, has_retail, has_clienteling')
+    .select('has_pawn, has_repair, has_retail, has_clienteling, has_firearms')
     .eq('id', customer.tenant_id)
     .maybeSingle()
+  // Firearm buyer check-in (patches/0298): only a store with firearms, only
+  // with the firearms permission. A failed read hides the card.
+  const buyerCheckin =
+    tenant?.has_firearms && ctx.can('pawn.firearms')
+      ? await loadCustomerCheckin(customer.tenant_id, customer.id)
+          .then((c) => ({ checkin: c }))
+          .catch((e: unknown) => {
+            console.error('[customer] buyer check-in', e instanceof Error ? e.message : e)
+            return null
+          })
+      : null
   const hasPawn = tenant?.has_pawn ?? false
   const hasRepair = tenant?.has_repair ?? false
   const hasRetail = tenant?.has_retail ?? false
@@ -384,6 +396,7 @@ export default async function CustomerDetailPage(props: {
       canDelete={ctx.can('customers.delete')}
       canMerge={ctx.can('customers.merge')}
       justMerged={justMerged}
+      buyerCheckin={buyerCheckin}
       alerts={await (async () => {
         const s = await loadCustomerAlerts(ctx.tenantId!, customer.id)
         return {

@@ -38,6 +38,7 @@ const PUBLIC_PATHS = [
   '/p', // public pawn ticket page — /p/<token> (patches/0127); exact '/p' or '/p/…' only, never /pawn
   '/l', // public layaway page — /l/<token> (patches/0166); exact '/l' or '/l/…' only
   '/q', // public custom-quote page — /q/<token> (patches/0063)
+  '/f', // firearm buyer check-in — /f/<token> (patches/0298); exact '/f' or '/f/…' only, never /ffl
   '/unsubscribe', // email-campaign unsubscribe link target
   '/terms', // Sol Jewelry Suite Terms of Service (patches/0173, edited at /admin/legal-pages)
   '/privacy', // Sol Jewelry Suite Privacy Policy (patches/0173)

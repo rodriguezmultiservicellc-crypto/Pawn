@@ -135,19 +135,28 @@ export type DispatchArgs = {
   }
 }
 
+/** The kinds sent as written (no template): see the check at the top of dispatchMessage. */
+const WRITTEN_KINDS: ReadonlySet<MessageKind> = new Set<MessageKind>(['clienteling_message', 'ffl_buyer_link'])
+
 export async function dispatchMessage(
   args: DispatchArgs,
 ): Promise<DispatchResult> {
   const admin = createAdminClient()
 
-  // A typed message belongs to ONE kind; that kind has no template to fall back on.
-  if ((args.kind === 'clienteling_message') !== (args.typed !== undefined)) {
+  // Words with no template belong to TWO kinds, and those kinds need them:
+  // 'clienteling_message' (a person typed it, Sales CRM) and 'ffl_buyer_link'
+  // (the SERVER wrote it: the firearm buyer check-in link, patches/0298 —
+  // email only, the caller passes channelOverride 'email').
+  if (WRITTEN_KINDS.has(args.kind) !== (args.typed !== undefined)) {
     return {
       ok: false,
       reason: 'template_missing',
-      error: 'A typed message is for clienteling_message, and that kind needs one',
+      error: 'Written words are for clienteling_message / ffl_buyer_link, and those kinds need them',
       messageLogId: null,
     }
+  }
+  if (args.kind === 'ffl_buyer_link' && args.channelOverride !== 'email') {
+    return { ok: false, reason: 'template_missing', error: 'ffl_buyer_link is an email', messageLogId: null }
   }
 
   // 0. Automatic messages stop while the transaction is on hold.

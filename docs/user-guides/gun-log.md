@@ -1,6 +1,6 @@
-<!-- summary: The firearms book (gun log): what Sol Jewelry Suite writes on its own, the Form 4473 and NICS check before a firearm is redeemed or sold, transfers in and out, and corrections. -->
-<!-- keywords: gun log, firearms, FFL, A&D book, acquisition and disposition, 4473, NICS, background check, gun, pistol, rifle, shotgun, transfer in, transfer out, libro de armas, armas de fuego, arma, pistola, rifle, escopeta, verificación de antecedentes, transferencia -->
-<!-- pages: /ffl -->
+<!-- summary: The gun log: what is written on its own, the Form 4473 and NICS check before a firearm leaves, the buyer check-in link, transfers in and out, and corrections. -->
+<!-- keywords: gun log, firearms, FFL, A&D book, acquisition and disposition, 4473, NICS, background check, gun, pistol, rifle, shotgun, transfer in, transfer out, buyer check-in, check-in link, 4473 by email, buyer details before the visit, QR code for the buyer, libro de armas, registro previo, enlace para el comprador, datos del comprador, armas de fuego, arma, pistola, rifle, escopeta, verificación de antecedentes, transferencia -->
+<!-- pages: /ffl, /customers -->
 <!-- module: firearms -->
 <!-- permission: pawn.firearms -->
 # The gun log (firearms book)
@@ -51,6 +51,16 @@ A firearm cannot be sold to a walk-in. The buyer's Form 4473 and NICS number com
 3. Type the **Form 4473 number** and the **NICS transaction number**, and press **Record 4473 and NICS**.
 4. The box says the 4473 is recorded for that customer. Ring the sale on New sale to that same customer. The gun log closes the line with the sale.
 
+## Firearm buyer check-in (before the visit)
+A customer who is going to buy or redeem a firearm can type their own details ahead of time, so the counter has them ready: name, address, county, place and date of birth, height, weight, sex, ethnicity, race and country of citizenship.
+1. Open the customer's page. The box **Firearm buyer check-in** is near the top (only in stores with firearms, for people who can use the gun log).
+2. Press **Email the link** to send it to the customer's email, or **Show the code at the counter** for a code the customer scans with their own phone in the store. The link is shown once and works for 7 days.
+3. When the customer has sent their details the box says **Filled in by the customer** and shows them under **What the customer entered**.
+4. When the Form 4473 is completed, press **Done: clear these details**. Details are also cleared by themselves 30 days after the link was made.
+- This is NOT the Form 4473 and never becomes one. The customer still completes and signs the federal form themselves, in person, in the store, and you check their ID as always. The link asks none of the form's yes / no questions, no Social Security number and no signature.
+- What the customer typed is not checked by anyone. Use it to help them, not as a record.
+- A new link cancels the customer's earlier one. **Cancel the link** stops it and clears anything entered.
+
 ## Transfer in (from another licensee)
 1. Open **FFL** → **Transfer in**.
 2. Under **Received from**, fill in **Their FFL number**, **Licensee name** and **Licensed address** (all required), the **Date**, and if you have them the **Carrier**, **Tracking number** and **Notes**. Add their **License copy** (a PDF or photo of their signed license, up to 3.5 MB).
@@ -86,6 +96,8 @@ The line then shows how many corrections it has. Anyone who can see the gun log 
 - Entering the store's FFL license: owner or chain admin only.
 
 ## Common questions
+**Can a customer fill in the Form 4473 at home?** No. The federal form says it is prepared at the licensed premises, and the customer completes and signs it there. The buyer check-in link only collects their own details ahead of time so the visit is faster.
+
 **Can I delete a wrong line?** No. Use **Correct** with a reason. A line from a voided pawn ticket is marked **Void** on its own.
 
 **The ticket will not let me redeem. Why?** It has a firearm. Record the pledgor's Form 4473 and NICS numbers in the **Firearms on the gun log** box first.
