@@ -33,6 +33,7 @@ import {
   type InventoryPickRow,
 } from './AddInventoryItemDialog'
 import { parseScan } from '@/lib/labels/scan'
+import { CartLinePhotos } from './CartLinePhotos'
 import { CartItemInfoDialog } from './CartItemInfoDialog'
 import { chargedPrice, itemDiscountTotal, priceEdit, withQuantity } from '@/lib/pos/price-edit'
 import { resolveScanAction } from '@/app/(staff)/scan-actions'
@@ -697,7 +698,12 @@ export function Cart({
                     </td>
                     <td className="px-4 py-4">
                       {isInventory ? (
-                        <span className="font-semibold text-foreground">{l.description}</span>
+                        <span className="flex items-center gap-3">
+                          {l.inventory_item_id ? (
+                            <CartLinePhotos itemId={l.inventory_item_id} description={l.description} />
+                          ) : null}
+                          <span className="font-semibold text-foreground">{l.description}</span>
+                        </span>
                       ) : (
                         <input
                           type="text"

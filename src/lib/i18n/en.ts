@@ -4312,6 +4312,7 @@ export const en = {
       addAnywayHelp: 'It goes in as a separate line that is not taken from inventory, so no stock record is marked sold.',
     },
     cart: {
+      viewPhotos: 'See the photos ({n})',
       qty: 'Qty',
       unitPrice: 'Unit price',
       listPriceDiscount: 'List price {price} · discount {discount}',

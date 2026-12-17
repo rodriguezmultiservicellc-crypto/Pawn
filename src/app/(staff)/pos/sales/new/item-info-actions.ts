@@ -11,6 +11,7 @@ import { requireStaff } from '@/lib/supabase/guards'
 import { matchKey } from '@/lib/pos/quick-sale'
 import { toMoney } from '@/lib/pos/cart'
 import type { CartItemInfo } from '@/lib/pos/item-info'
+import { INVENTORY_PHOTOS_BUCKET, getSignedUrl } from '@/lib/supabase/storage'
 
 export async function cartItemInfoAction(itemId: string): Promise<CartItemInfo | { error: 'not_found' }> {
   const id = String(itemId ?? '')
@@ -77,4 +78,43 @@ export async function cartItemInfoAction(itemId: string): Promise<CartItemInfo |
     })),
     inStock: (same ?? []).filter((r) => matchKey(r.description) === key).length,
   }
+}
+
+/**
+ * The photos of a piece on a New sale line (Eddy, 2026-12-17): main photo
+ * first, then the rest in their order, each a 1-hour signed link (rule 12).
+ * The person's own sign-in reads the rows (RLS as on the item page). A
+ * failed read = no photos, never an error on the sale.
+ */
+export async function cartItemPhotosAction(
+  itemId: string,
+): Promise<Array<{ id: string; url: string }>> {
+  const id = String(itemId ?? '')
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return []
+  const ctx = await getCtx()
+  if (!ctx?.tenantId) return []
+  const { supabase } = await requireStaff(ctx.tenantId)
+
+  const { data, error } = await supabase
+    .from('inventory_item_photos')
+    .select('id, storage_path')
+    .eq('tenant_id', ctx.tenantId)
+    .eq('item_id', id)
+    .is('deleted_at', null)
+    .order('is_primary', { ascending: false })
+    .order('position', { ascending: true })
+    .limit(12)
+  if (error) {
+    console.error('[pos.cart] photos read failed', error.message)
+    return []
+  }
+  const out = await Promise.all(
+    (data ?? []).map(async (p) => {
+      const url = await getSignedUrl({ bucket: INVENTORY_PHOTOS_BUCKET, path: p.storage_path, ttlSeconds: 3600 }).catch(
+        () => null,
+      )
+      return url ? { id: p.id, url } : null
+    }),
+  )
+  return out.filter((p): p is { id: string; url: string } => p != null)
 }

@@ -4305,6 +4305,7 @@ export const es: Dictionary = {
       addAnywayHelp: 'Se agrega como una línea aparte que no sale del inventario, así que ningún registro de existencias se marca como vendido.',
     },
     cart: {
+      viewPhotos: 'Ver las fotos ({n})',
       qty: 'Cant.',
       unitPrice: 'Precio unitario',
       listPriceDiscount: 'Precio de lista {price} · descuento {discount}',

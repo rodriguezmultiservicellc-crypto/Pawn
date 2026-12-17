@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-pos-line-photos',
+    date: '2026-12-19',
+    en: {
+      title: 'See the piece on New sale',
+      body: 'A piece with photos now shows its main photo next to its description on New sale. Press it to see it big and use the arrows to go through the others; +2, +3… on the photo says how many more there are. On the item page, the RFID tag and Sales channels cards moved to the right side, under Pricing.',
+    },
+    es: {
+      title: 'Vea la pieza en Nueva venta',
+      body: 'Una pieza con fotos muestra ahora su foto principal junto a la descripción en Nueva venta. Púlsela para verla en grande y use las flechas para ver las demás; +2, +3… en la foto dice cuántas más hay. En la página del artículo, las tarjetas de etiqueta RFID y de canales de venta pasaron al lado derecho, debajo de Precios.',
+    },
+  },
+  {
     id: '2026-12-19-inventory-spot-fields-certificates',
     date: '2026-12-19',
     en: {

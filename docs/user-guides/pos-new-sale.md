@@ -26,7 +26,7 @@ New sale is the counter screen where you sell items and take the payment. When t
 3. To sell something that is not in inventory, press **Add custom line**. Type the **Description**, the price, and use the plus and minus buttons for the quantity. A custom line takes nothing out of inventory.
 4. An inventory piece is one unit: its quantity is always 1. If you add the same piece twice, the program asks **Already in cart**. If there is another piece of the same item in stock it offers **Yes, add another**; otherwise it tells you there is none left.
 5. If an item has none left in stock, a person with the permission 'Sell an item with none left in stock' (managers by default) can press **Add anyway**. It goes in as a separate line not taken from inventory, so no stock record is marked sold.
-6. The magnifier on an inventory line opens **Item details** for that piece. The trash can removes a line. **Clear** empties the whole cart after asking.
+6. An inventory piece with photos shows its main photo next to its description; press it to see it big, and use the arrows to go through the others (a small +2, +3… on the photo says how many more). The magnifier on an inventory line opens **Item details** for that piece. The trash can removes a line. **Clear** empties the whole cart after asking.
 
 Pieces held for an online order or a live sale cannot be sold here until the hold is released.
 
