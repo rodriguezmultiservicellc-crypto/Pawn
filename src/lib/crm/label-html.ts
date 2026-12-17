@@ -6,32 +6,33 @@
  * by a person is escaped.
  */
 
+import { escapeHtml as esc } from '@/lib/html/escape'
+
 export type LabelSize = {
   id: string
   /** Inches, as fed: width × height. */
   w: number
   h: number
-  /** Shown in the size picker (paper names are the makers' own). */
-  name: string
   /** An envelope prints BOTH addresses: ours top left, theirs in the middle. */
   envelope?: true
 }
 
 export const LABEL_SIZES: readonly LabelSize[] = [
-  { id: 'address', w: 3.5, h: 1.125, name: 'Address label 1-1/8 × 3-1/2 in (DYMO 30252)' },
-  { id: 'large', w: 3.5, h: 1.4, name: 'Large address label 1-4/10 × 3-1/2 in (DYMO 30321)' },
-  { id: 'shipping', w: 4, h: 2.3125, name: 'Shipping label 2-5/16 × 4 in (DYMO 30256)' },
-  { id: 'zebra', w: 4, h: 2, name: 'Label 4 × 2 in (Zebra)' },
-  { id: 'envelope', w: 9.5, h: 4.125, name: 'Envelope #10 (9-1/2 × 4-1/8 in)', envelope: true },
+  // DYMO 30252, DYMO 30321, DYMO 30256, a Zebra 4 × 2, a #10 envelope. Their
+  // names on screen are crm.letters.printPage.sizes (EN + ES).
+  { id: 'address', w: 3.5, h: 1.125 },
+  { id: 'large', w: 3.5, h: 1.4 },
+  { id: 'shipping', w: 4, h: 2.3125 },
+  { id: 'zebra', w: 4, h: 2 },
+  { id: 'envelope', w: 9.5, h: 4.125, envelope: true },
 ]
+export type LabelSizeId = 'address' | 'large' | 'shipping' | 'zebra' | 'envelope'
 export const DEFAULT_LABEL_SIZE = 'address'
 
 export function labelSize(id: string | null | undefined): LabelSize {
   return LABEL_SIZES.find((s) => s.id === id) ?? LABEL_SIZES[0]
 }
 
-const esc = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 
 /** Sol's return address as label lines: the company, then the address split at its first comma. */
 export function returnAddressLines(company: string, address: string): string[] {
@@ -65,6 +66,8 @@ export type LabelPage = {
   /** The same page for another size / the other address (the bar's links). */
   /** `other` null = there is no other address (Sol's own label from Admin > Contact). */
   links: { sizes: Array<{ id: string; name: string; href: string }>; other: { label: string; href: string } | null }
+  /** The words of the bar above the label (not printed), in the reader's language. */
+  ui: { print: string; hint: string }
 }
 
 const block = (lines: readonly string[]) => lines.map((l) => `<div>${esc(l)}</div>`).join('')
@@ -108,10 +111,10 @@ html, body { margin: 0; padding: 0; background: #e5e7eb; color: #000; font-famil
 </head>
 <body>
 <div class="bar">
-  <button type="button" onclick="window.print()">Print</button>
+  <button type="button" onclick="window.print()">${esc(p.ui.print)}</button>
   ${p.links.sizes.map((s) => `<a href="${esc(s.href)}"${s.id === size.id ? ' class="on"' : ''}>${esc(s.name)}</a>`).join('\n  ')}
   ${size.envelope || !p.links.other ? '' : `<a href="${esc(p.links.other.href)}">${esc(p.links.other.label)}</a>`}
-  <span class="hint">In the print window pick the label printer and the SAME paper size, margins "None", scale 100%. The white box below is the label at its real size.</span>
+  <span class="hint">${esc(p.ui.hint)}</span>
 </div>
 <div class="label">
 ${body}

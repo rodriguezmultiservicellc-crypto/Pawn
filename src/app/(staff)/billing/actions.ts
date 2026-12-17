@@ -11,12 +11,11 @@ import { setSubscriptionCancelAtPeriodEnd } from '@/lib/stripe/saas'
 import { platformStripeReady } from '@/lib/saas/addons-server'
 import { getPlatformContact } from '@/lib/platform/contact-server'
 import { sendOperatorEmail } from '@/lib/email/platform'
+import { escapeHtml as esc } from '@/lib/html/escape'
 
 export type CancelResult =
   | { ok: true; endsAt: string | null }
   | { ok: false; error: 'no_subscription' | 'by_hand' | 'ended' | 'stripe_not_set_up' | 'failed' }
-
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 /**
  * Self-service cancel (Eddy, 2026-12-17). Owner / chain_admin only. `cancel`

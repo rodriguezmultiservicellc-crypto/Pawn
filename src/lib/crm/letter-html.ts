@@ -4,7 +4,8 @@
  * letter-html.test.ts. Everything typed by a person is escaped.
  */
 
-import { letterDate, letterParagraphs, type LetterLanguage } from './letters'
+import { escapeHtml as esc } from '@/lib/html/escape'
+import { bareSite, letterDate, letterParagraphs, type LetterLanguage } from './letters'
 
 export type LetterPage = {
   sol: { company: string; address: string; phone: string; email: string; website: string }
@@ -16,13 +17,12 @@ export type LetterPage = {
   recipient: readonly string[]
   title: string
   body: string
+  /** The words of the bar above the sheet (not printed), in the reader's language. */
+  ui: { print: string; hint: string }
 }
 
-const esc = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-
 export function letterPageHtml(p: LetterPage): string {
-  const site = p.sol.website.replace(/^https:\/\//, '').replace(/\/$/, '')
+  const site = bareSite(p.sol.website)
   const contactLine = [p.sol.phone, p.sol.email, site].filter((x) => x.trim() !== '').map(esc).join(' &nbsp;·&nbsp; ')
   const paragraphs = letterParagraphs(p.body)
     .map((para) => `<p>${esc(para).replace(/\n/g, '<br>')}</p>`)
@@ -54,7 +54,7 @@ body { font-family: Georgia, 'Times New Roman', serif; font-size: 12pt; line-hei
 </style>
 </head>
 <body>
-<div class="bar"><button type="button" onclick="window.print()">Print</button><span>${esc(p.title)} — US Letter, margins as set. The address block fits a standard window envelope when the page is folded in three.</span></div>
+<div class="bar"><button type="button" onclick="window.print()">${esc(p.ui.print)}</button><span>${esc(p.title)} — ${esc(p.ui.hint)}</span></div>
 <div class="sheet">
   <div class="head">
     ${p.logoUrl ? `<img src="${esc(p.logoUrl)}" alt="">` : ''}

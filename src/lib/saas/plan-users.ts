@@ -75,6 +75,12 @@ export function planUsersAfter(
   return { before, after: planUserIds(next, superadmins).size }
 }
 
+/** A plan's `feature_limits.max_users`: a number, or null = no limit. */
+export function maxUsersOf(featureLimits: unknown): number | null {
+  const v = (featureLimits as Record<string, unknown> | null | undefined)?.max_users
+  return typeof v === 'number' && Number.isFinite(v) ? v : null
+}
+
 /** Users above what the plan includes (0 when it has no limit). */
 export function extraUsersFor(users: number, included: number | null): number {
   if (included == null) return 0

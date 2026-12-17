@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
+import { useI18n } from '@/lib/i18n/context'
 import { ArrowsClockwise, CaretDown, Check } from '@phosphor-icons/react'
 import {
   setPromoPriceAction,
@@ -35,6 +36,7 @@ export default function BillingContent({
   reviewsApiReady?: boolean
 }) {
   const [openId, setOpenId] = useState<string | null>(null)
+  const notes = useI18n().t.adminBillingNotes
 
   return (
     <div className="space-y-6">
@@ -53,10 +55,9 @@ export default function BillingContent({
       <PlanSummary plans={plans} promoName={promo.name} />
 
       <p className="rounded-xl border border-border bg-card p-4 text-sm text-foreground">
-        Add-on prices &mdash; each website and premium style, each Shopify / WooCommerce store, and each
-        extra user above a plan&rsquo;s users &mdash; are set on{' '}
+        {notes.addons}{' '}
         <Link href="/admin/billing/websites" className="font-semibold text-blue hover:underline">
-          Add-ons billing
+          {notes.addonsLink}
         </Link>
         .
       </p>
@@ -64,10 +65,8 @@ export default function BillingContent({
       <PromoPanel promo={promo} rows={rows} />
 
       <p className="rounded-xl border border-border bg-card p-4 text-sm text-foreground">
-        <span className="font-semibold">Website review check: {reviewsApiReady ? 'set up' : 'not set up'}.</span>{' '}
-        {reviewsApiReady
-          ? 'Each promo store sees its personal review link on its Billing page and in the reminder email, and Sol ticks “Website review” by itself once the store has submitted one (any rating). The tick below still works by hand.'
-          : 'Make a Reviews API key in Tocoloro’s admin (tenant Sol Jewelry Suite → Account → Reviews API keys) and save it on Vercel as SOL_REVIEWS_API_KEY, then redeploy. Until then, tick “Website review” by hand below.'}
+        <span className="font-semibold">{reviewsApiReady ? notes.reviewOn : notes.reviewOff}</span>{' '}
+        {reviewsApiReady ? notes.reviewOnBody : notes.reviewOffBody}
       </p>
 
       <section className="overflow-hidden rounded-xl border border-border bg-card">

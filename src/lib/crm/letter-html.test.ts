@@ -8,6 +8,7 @@ const page: LetterPage = {
   letterDate: '2026-12-17',
   recipient: ['LA MINA DE ORO JOYERIA, LLC', '6620 W Flagler St', 'Miami, FL 33144'],
   title: 'Primera carta',
+  ui: { print: 'Imprimir', hint: 'Tamaño carta.' },
   body: 'Estimado(a) propietario(a):\n\nFelicidades.\nSegunda línea.\n\nAtentamente,\n\nEddy',
 }
 

@@ -63,6 +63,11 @@ export function titleCase(s: string): string {
   return t.toLowerCase().replace(/(^|[\s\-/.(])([a-zà-ÿ])/g, (_, a: string, b: string) => a + b.toUpperCase())
 }
 
+/** A web address as it is written on paper: no "https://", no closing slash. */
+export function bareSite(url: string): string {
+  return url.trim().replace(/^https:\/\//, '').replace(/\/$/, '')
+}
+
 /** A date written for a letter: "December 17, 2026" / "17 de diciembre de 2026" (UTC parts of YYYY-MM-DD). */
 export function letterDate(ymd: string, language: LetterLanguage): string {
   const d = new Date(`${ymd}T12:00:00Z`)
@@ -95,7 +100,7 @@ export function letterVars(args: {
     sol_company: sol.company,
     sol_phone: sol.phone,
     sol_email: sol.email,
-    sol_website: sol.website.replace(/^https:\/\//, '').replace(/\/$/, ''),
+    sol_website: bareSite(sol.website),
     promo_name: promo.name,
     promo_per_state: String(promo.perState),
     promo_months: String(promo.months),

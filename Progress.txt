@@ -68,7 +68,32 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  SESSION 117 (2026-12-17), items 1078-1086 — ALL COMMITTED + PUSHED (branch + main):
+  RESUME POINT (saved 2026-12-17 ~12:40, session 117; context ~85% full):
+    Everything committed AND pushed to feature/sol-pawn-brief AND main
+    (production builds from main; confirm with `npx vercel --scope
+    team_OOGQ47kZVGKPsB7DG6139799 list pawn --environment production`).
+    Patches 0291-0298 applied to the live DB. Nothing half-built.
+    Tests 3140 pass, typecheck + lint clean.
+    ACTIVE FILES (last touched): src/lib/crm/label-html.ts,
+    src/app/api/admin/crm-label/route.ts, src/lib/ffl/buyer-checkin*.ts,
+    src/app/api/tocoloro/v1/contact/route.ts, src/lib/inbox/*.ts.
+    FIRST NEXT: read the Tocoloro channel for their answer to S-18 (the
+    contact key is on their Vercel; they should report a 200 from
+    GET /api/tocoloro/v1/contact) and to S-15 / S-16 / S-17.
+    WAITING ON EDDY:
+      - Admin > Add-ons billing: Extra user 10, Website 49, Sales channel 39
+        (none saved yet; DB still $20 / $20 / blank).
+      - SOL_REVIEWS_API_KEY (rvk_ from Tocoloro's admin) on Sol's Vercel.
+      - ATF / counsel on the firearm buyer check-in before a store uses it.
+      - Repair tracking / ready reminders: Jewelry plan or Suites only (T-10 Q).
+      - Untick menu links per plan on the six new store types.
+      - Print one CRM letter + label and say how it lands on paper.
+      - Two-way texting: first real test needs a shop with its OWN Twilio
+        number (never Eddy's Jewelers while it uses Luna Azul's).
+      - Session 115's tests (Import products on Constellation, card ID limit,
+        Redeem on the reader, WooCommerce order, "Set up this computer").
+
+  SESSION 117 (2026-12-17), items 1078-1094:
     1078. TOCOLORO T-10 CHECKED: the five pages (three sites + Florida pawn
       EN/ES) match Sol; reply S-12 in the channel. "Any honest review counts,
       good or bad" (FTC) added to the reminder email, owner Billing banner and
@@ -84,7 +109,6 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       plan gate — set its plan (trialing) on Admin > Billing when creating it.
     1080. CLAUDE.md rule 76: prices corrected (39/99/129/159/179/299; the rule
       had lost a digit), user billing documented.
-
     1081. EXTRA USER PRICE NOT SAVED: Eddy pressed Save twice; no row, no audit.
       He could not find the row ("there is no extra user row") — the page was
       called "Websites billing". RENAMED "Add-ons billing" + a pointer on
@@ -116,7 +140,6 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       shop has its own Twilio yet. NEVER turn it on at Eddy's Jewelers while
       it uses Luna Azul's number. First test = a shop with its own number:
       turn on, text the number, answer, text STOP.
-
     1089. CRM MAILING LABEL: /api/admin/crm-label (DYMO address / large /
       shipping, Zebra 4x2, #10 envelope), buttons on the Letters card, each
       letter and Admin > Contact ("Print our mailing label").
@@ -128,30 +151,15 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       ATF Ruling 2016-2 NOT read (atf.gov blocks automated readers): Eddy
       confirms with ATF / counsel before a store uses it. Not tried in a
       browser; no store has firearms switched on.
-
     1092. CONTACT FOR THE MARKETING SITES (T-15): GET /api/tocoloro/v1/contact
       behind a key made on Admin > Contact. OPEN FOR EDDY: press "Make the
       key" there and save it on Tocoloro's Vercel as SOL_PLATFORM_API_KEY.
-
-  RESUME POINT (saved 2026-12-17, session 116):
-    Everything committed AND pushed — to feature/sol-pawn-brief AND main
-    (PRODUCTION BUILDS FROM main: a push to the branch alone only builds a
-    Preview — push HEAD:main too and confirm with `npx vercel --scope
-    team_OOGQ47kZVGKPsB7DG6139799 list pawn --environment production`).
-    Patches 0285-0290 applied to the live DB. Nothing half-built.
-    ACTIVE FILES (last touched): src/lib/saas/promo.ts,
-    src/lib/saas/promo-expiry-server.ts, src/app/(admin)/admin/billing/content.tsx,
-    src/components/pos/CartLinePhotos.tsx.
-    DONE BY EDDY (2026-12-17): website 49 / channel 39 saved, Stripe
-    products synced (6 plans, list + promo prices). Still open for him:
-    Admin > Billing > Promotion review links (Capterra + website) for the
-    reminder email.
-    FIRST NEXT: read Tocoloro's reply in the channel (S-11 + addendum: update the
-    sites to plans v2 + build the Florida pawn page on soljewelrysuite.com)
-    and check the pages against what is live.
-    Session 115's items still wait on Eddy (Import products test on
-    Constellation, card ID limit test, Redeem on the reader, the WooCommerce
-    order test, "Set up this computer" on shop computers).
+    1093. PRE-SAVE GATE: print-page words (letter + label bars, label size
+      names, the two Admin > Billing notes) moved into en/es; one escapeHtml
+      (src/lib/html/escape.ts), one bareSite (letters.ts), one maxUsersOf
+      (plan-users.ts) instead of copies; unused text key removed.
+    1094. EDDY: made the contact key on Admin > Contact and saved it on
+      Tocoloro's Vercel (SOL_PLATFORM_API_KEY). Tocoloro told in S-18.
 
   SESSION 116 (2026-12-17), items 1064-1077:
     1064. INVENTORY ADD-ONS (patches/0285, bd433be): spot price when added
@@ -2656,25 +2664,22 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    Eddy: the review links (Admin > Billing > Promotion). Read Tocoloro's reply to S-11 and check the updated
-    sites + the Florida page. Not built yet (rule 76): extra user / extra
-    location billing (needs the user limit enforced), setup fee, gating
-    modules by plan.
-    Then: Eddy tries Import products on Constellation (item 1062), then the card
-    ID limit + Redeem on the reader (see RESUME POINT); fix what he reports.
-    Optional: fix the cameo's $2 price in Constellation. When Eddy wants: finish the channel tests in Constellation Jewelry Sales
-    (paid WooCommerce order -> Sol sale, poll
-    with webhooks off; see RESUME POINT). Then ask Eddy how the shop tries went (computer setup on each
-    shop computer, principal change, heart as a known customer) and fix what
-    he reports. Then RFID R6 (badge quick switch).
+    Read the Tocoloro channel: their answer to S-18 (contact endpoint 200?)
+    and anything on S-15 / S-16 / S-17. Then the "WAITING ON EDDY" list in
+    the RESUME block — fix what he reports from his tries.
+    Not built yet (rule 76): extra location billing, setup fee, gating
+    modules by plan. Product gaps vs getpawned (S-14): AI pricing from
+    marketplace prices, a native customer app, QuickBooks / Xero — Eddy has
+    not chosen; two-way texting + self-cancel + buyer check-in are built.
     Decisions waiting on Eddy: (1) un-heart closes its Pipeline card? (today
     stays open) (2) default website style Luxe is paid — a free default?
     (3) Sol's Stripe failed-payment setting (4) restore a TEST shop for
     Tocoloro's Create-my-website test (5) Shopify multi-unit: one product per
     item with the grouped count, or per piece (before C4) (6) Sales CRM
-    messages require marketing opt-in (careful default, never answered).
-    Housekeeping: rotate the Resend key
-    pasted in chat; Eddy's Jewelers' own Twilio + A2P to replace Luna Azul's.
+    messages require marketing opt-in (careful default, never answered)
+    (7) hours on Admin > Contact for the marketing sites?
+    Housekeeping: rotate the Resend key pasted in chat; Eddy's Jewelers' own
+    Twilio + A2P to replace Luna Azul's (also unlocks two-way texting there).
 
   OLDER (still open):
     SALES CRM PHASE 3 - Eddy tries it at his store (it is live there). On

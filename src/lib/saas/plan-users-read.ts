@@ -16,7 +16,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { allRows, chunks } from '@/lib/reports/all-rows'
 import { amountToCents } from './addon-money'
 import { ADDON_EXTRA_USER, type AddonPriceRow } from './addons'
-import { extraUsersFor, planUserIds, type MembershipRow } from './plan-users'
+import { extraUsersFor, maxUsersOf, planUserIds, type MembershipRow } from './plan-users'
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -108,8 +108,7 @@ export async function includedUsers(
     if (error) throw new Error(`included users: ${error.message}`)
     limits = data?.feature_limits
   }
-  const max = (limits as Record<string, unknown> | null | undefined)?.max_users
-  return { included: typeof max === 'number' && Number.isFinite(max) ? max : null, comp: false }
+  return { included: maxUsersOf(limits), comp: false }
 }
 
 /** Users above the plan, for the add-on item (0 for a comp store or a plan with no limit). */

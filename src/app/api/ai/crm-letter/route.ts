@@ -3,10 +3,11 @@ import { z } from 'zod'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { draftCrmLetter, type CrmLetterFacts } from '@/lib/ai/crm-letter'
-import { LETTER_KINDS, LETTER_LANGUAGES, cleanLetterBody, letterDate } from '@/lib/crm/letters'
+import { LETTER_KINDS, LETTER_LANGUAGES, bareSite, cleanLetterBody, letterDate } from '@/lib/crm/letters'
 import { loadLetterContext } from '@/lib/crm/letters-server'
 import { amountToCents, formatAddonCents } from '@/lib/saas/addon-money'
 import { ADDON_CHANNEL, ADDON_EXTRA_USER, ADDON_WEBSITE } from '@/lib/saas/addons'
+import { maxUsersOf } from '@/lib/saas/plan-users'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -83,17 +84,16 @@ export async function POST(req: NextRequest) {
         company: letterCtx.sol.company,
         phone: letterCtx.sol.phone,
         email: letterCtx.sol.email,
-        website: letterCtx.sol.website.replace(/^https:\/\//, '').replace(/\/$/, ''),
+        website: bareSite(letterCtx.sol.website),
       },
       senderName: letterCtx.senderName,
       plans: (plans.data ?? []).map((p) => {
-        const users = (p.feature_limits as Record<string, unknown> | null)?.max_users
         return {
           name: p.name,
           description: p.description,
           monthly: formatAddonCents(p.price_monthly_cents),
           promoMonthly: p.promo_price_monthly_cents ? formatAddonCents(p.promo_price_monthly_cents) : null,
-          users: typeof users === 'number' ? users : null,
+          users: maxUsersOf(p.feature_limits),
         }
       }),
       addons: (addons.data ?? []).flatMap((a) => {

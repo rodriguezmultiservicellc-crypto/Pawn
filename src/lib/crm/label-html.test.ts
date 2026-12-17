@@ -9,7 +9,8 @@ const page = (over: Partial<LabelPage> = {}): LabelPage => ({
   from,
   which: 'to',
   title: 'Label',
-  links: { sizes: LABEL_SIZES.map((s) => ({ id: s.id, name: s.name, href: `?size=${s.id}` })), other: { label: 'Our return address', href: '?who=from' } },
+  ui: { print: 'Print', hint: 'Pick the label printer.' },
+  links: { sizes: LABEL_SIZES.map((s) => ({ id: s.id, name: `Size ${s.id}`, href: `?size=${s.id}` })), other: { label: 'Our return address', href: '?who=from' } },
   ...over,
 })
 

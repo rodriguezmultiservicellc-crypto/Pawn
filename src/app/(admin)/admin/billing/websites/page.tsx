@@ -12,7 +12,7 @@ import {
   type WebsitesAdminView,
 } from '@/lib/saas/addon-admin'
 import { styleCatalogHealth, styleCatalogUrl } from '@/lib/storefront/style-catalog-server'
-import { planUsersByStore, type MembershipRow } from '@/lib/saas/plan-users'
+import { maxUsersOf, planUsersByStore, type MembershipRow } from '@/lib/saas/plan-users'
 import WebsitesBillingContent, { type CatalogRow, type StoreOption } from './content'
 
 export const dynamic = 'force-dynamic'
@@ -95,16 +95,12 @@ export default async function AdminWebsitesBillingPage() {
     const failed = prices.error ?? styles.error ?? catalog.error ?? superadmins.error ?? lowest.error
     if (failed) throw new Error(failed.message)
 
-    const maxUsers = (limits: unknown): number | null => {
-      const v = (limits as Record<string, unknown> | null | undefined)?.max_users
-      return typeof v === 'number' && Number.isFinite(v) ? v : null
-    }
     const subLimits = new Map(subs.map((x) => [x.tenant_id, (x.plan as { feature_limits?: unknown } | null | undefined)?.feature_limits]))
     const planUsers = planUsersByStore({
       memberships,
       superadmins: new Set((superadmins.data ?? []).map((r) => r.id)),
       parentOf: new Map(parents.map((p) => [p.id, p.parent_tenant_id])),
-      included: (store) => maxUsers(subLimits.has(store) ? subLimits.get(store) : lowest.data?.feature_limits),
+      included: (store) => maxUsersOf(subLimits.has(store) ? subLimits.get(store) : lowest.data?.feature_limits),
       comp: new Set(tenants.filter((x) => x.website_billing_comp).map((x) => x.id)),
     })
     const view = buildWebsitesAdmin({
