@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { ensureStripeCustomerForTenant } from '@/lib/saas/customer'
 import { createSubscriptionCheckoutSession } from '@/lib/stripe/saas'
 import { logAudit } from '@/lib/audit'
+import { planPrice } from '@/lib/saas/founding'
 
 /**
  * POST /api/stripe/saas/checkout
@@ -107,7 +108,7 @@ export async function POST(req: NextRequest) {
   const { data: plan, error: planErr } = await admin
     .from('subscription_plans')
     .select(
-      'id, code, name, stripe_product_id, stripe_price_monthly_id, stripe_price_yearly_id, is_active',
+      'id, code, name, stripe_product_id, price_monthly_cents, price_yearly_cents, stripe_price_monthly_id, stripe_price_yearly_id, founding_price_monthly_cents, founding_price_yearly_cents, stripe_founding_price_monthly_id, stripe_founding_price_yearly_id, is_active',
     )
     .eq('code', planCode)
     .maybeSingle()
@@ -118,10 +119,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'plan_inactive' }, { status: 400 })
   }
 
-  const priceId =
-    cycle === 'monthly'
-      ? plan.stripe_price_monthly_id
-      : plan.stripe_price_yearly_id
+  // A founding store pays the plan's founding price (patches/0286).
+  const { data: foundingRow, error: foundingErr } = await admin
+    .from('tenants')
+    .select('founding_store')
+    .eq('id', tenantId)
+    .maybeSingle()
+  if (foundingErr) {
+    console.error('[saas.checkout] founding read failed', foundingErr.message)
+    return NextResponse.json({ error: 'tenant_read_failed' }, { status: 500 })
+  }
+  const { priceId } = planPrice(plan, cycle, !!foundingRow?.founding_store)
   if (!priceId) {
     return NextResponse.json(
       { error: 'plan_not_synced_to_stripe' },

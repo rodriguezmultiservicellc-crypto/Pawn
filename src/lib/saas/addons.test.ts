@@ -14,6 +14,7 @@ import {
   itemChangesBody,
   shrinkOps,
   subscriptionEditable,
+  planIncludesChannels,
   wantedAddonItems,
   type AddonPriceRow,
   type CurrentAddonItem,
@@ -339,5 +340,16 @@ describe('wantedAddonItems — sales channels (patches/0275)', () => {
   })
   it('a channel unpriced on Admin bills nothing', () => {
     expect(wantedAddonItems({ sites: [], channels: 2, prices: PRICES, interval: 'month', comp: false })).toEqual([])
+  })
+  it('a plan that includes the channels (Chain, patches/0286) bills none; websites still billed', () => {
+    expect(
+      wantedAddonItems({ sites: [], channels: 2, channelsIncluded: true, prices: WITH_CHANNEL, interval: 'month', comp: false }),
+    ).toEqual([])
+    expect(
+      wantedAddonItems({ sites: [{ style: 'luxe' }], channels: 1, channelsIncluded: true, prices: WITH_CHANNEL, interval: 'month', comp: false }),
+    ).toEqual([{ code: 'website', quantity: 1, priceId: 'price_web_m', unitCents: 2000 }])
+    expect(planIncludesChannels(['pawn', 'channel_sync_included'])).toBe(true)
+    expect(planIncludesChannels(['pawn'])).toBe(false)
+    expect(planIncludesChannels(null)).toBe(false)
   })
 })

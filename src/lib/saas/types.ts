@@ -15,7 +15,15 @@ export type SubscriptionStatus = Database['public']['Enums']['subscription_statu
 export type BillingCycle = Database['public']['Enums']['billing_cycle']
 
 export type TenantBillingRow = {
-  tenant: { id: string; name: string; tenant_type: string | null }
+  tenant: {
+    id: string
+    name: string
+    tenant_type: string | null
+    /** patches/0286 — pays founding prices. */
+    founding_store: boolean
+    /** Complimentary (tenants.website_billing_comp): pays nothing. */
+    comp: boolean
+  }
   subscription: TenantSubscription | null
   plan: {
     id: string

@@ -39,7 +39,7 @@ export default async function StaffBillingPage() {
       .limit(12),
     admin
       .from('tenants')
-      .select('id, name, dba')
+      .select('id, name, dba, founding_store')
       .eq('id', ctx.tenantId)
       .maybeSingle(),
   ])
@@ -58,6 +58,7 @@ export default async function StaffBillingPage() {
         subscription={subscription}
         currentPlan={currentPlan}
         invoices={invoicesRes.data ?? []}
+        foundingStore={tenantRes.data?.founding_store ?? false}
       />
     </Suspense>
   )

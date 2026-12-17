@@ -5173,7 +5173,7 @@ export const es: Dictionary = {
       linkTitle: 'Enlace para su sitio web',
       linkHelp:
         'Su sitio web muestra un botón "Mi cuenta" que abre esta dirección. El portal se abre con su logo y su nombre, y solo sus clientes pueden entrar allí.',
-      linkNotInPlan: 'Su plan no incluye el enlace al portal para su sitio web. Viene con los planes Pro y Chain.',
+      linkNotInPlan: 'Su plan no incluye el enlace al portal para su sitio web. Viene con los planes Jewelry Suite, Jewelry + Pawn Suite y Chain.',
       noPublicAddress: 'Su tienda todavía no tiene una dirección pública. Configúrela en Ajustes → General (página pública).',
       copy: 'Copiar',
       copied: 'Copiado',

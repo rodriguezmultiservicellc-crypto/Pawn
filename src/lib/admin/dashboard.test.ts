@@ -24,6 +24,16 @@ describe('monthlyCents', () => {
     expect(monthlyCents(sub({ plan_id: 'pro', billing_cycle: 'yearly' }), byId)).toBe(19900)
     expect(monthlyCents(sub({ plan_id: 'gone' }), byId)).toBe(0)
   })
+  it('a founding subscription counts the founding price; a plan without one, the list price', () => {
+    const withFounding = new Map<string, PlanLite>([
+      ['jewelry', { id: 'jewelry', price_monthly_cents: 12900, price_yearly_cents: 129000, founding_price_monthly_cents: 7900, founding_price_yearly_cents: 79000 }],
+      ...byId,
+    ])
+    expect(monthlyCents(sub({ plan_id: 'jewelry', founding_price: true }), withFounding)).toBe(7900)
+    expect(monthlyCents(sub({ plan_id: 'jewelry', founding_price: true, billing_cycle: 'yearly' }), withFounding)).toBe(6583)
+    expect(monthlyCents(sub({ plan_id: 'jewelry' }), withFounding)).toBe(12900)
+    expect(monthlyCents(sub({ founding_price: true }), withFounding)).toBe(9900)
+  })
 })
 
 describe('revenueSummary', () => {

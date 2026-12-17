@@ -12974,6 +12974,8 @@ export type Database = {
           description: string | null
           feature_limits: NonNullable<Json>
           features: NonNullable<Json>
+          founding_price_monthly_cents: number | null
+          founding_price_yearly_cents: number | null
           id: string
           is_active: boolean
           is_public: boolean
@@ -12981,6 +12983,8 @@ export type Database = {
           price_monthly_cents: number
           price_yearly_cents: number | null
           sort_order: number
+          stripe_founding_price_monthly_id: string | null
+          stripe_founding_price_yearly_id: string | null
           stripe_price_monthly_id: string | null
           stripe_price_yearly_id: string | null
           stripe_product_id: string | null
@@ -12993,6 +12997,8 @@ export type Database = {
           description?: string | null
           feature_limits?: NonNullable<Json>
           features?: NonNullable<Json>
+          founding_price_monthly_cents?: number | null
+          founding_price_yearly_cents?: number | null
           id?: string
           is_active?: boolean
           is_public?: boolean
@@ -13000,6 +13006,8 @@ export type Database = {
           price_monthly_cents: number
           price_yearly_cents?: number | null
           sort_order?: number
+          stripe_founding_price_monthly_id?: string | null
+          stripe_founding_price_yearly_id?: string | null
           stripe_price_monthly_id?: string | null
           stripe_price_yearly_id?: string | null
           stripe_product_id?: string | null
@@ -13011,6 +13019,8 @@ export type Database = {
           description?: string | null
           feature_limits?: NonNullable<Json>
           features?: NonNullable<Json>
+          founding_price_monthly_cents?: number | null
+          founding_price_yearly_cents?: number | null
           id?: string
           is_active?: boolean
           is_public?: boolean
@@ -13018,6 +13028,8 @@ export type Database = {
           price_monthly_cents?: number
           price_yearly_cents?: number | null
           sort_order?: number
+          stripe_founding_price_monthly_id?: string | null
+          stripe_founding_price_yearly_id?: string | null
           stripe_price_monthly_id?: string | null
           stripe_price_yearly_id?: string | null
           stripe_product_id?: string | null
@@ -14154,6 +14166,7 @@ export type Database = {
           created_at: string
           current_period_end: string | null
           current_period_start: string | null
+          founding_price: boolean
           internal_notes: string | null
           last_invoice_amount_cents: number | null
           last_invoice_id: string | null
@@ -14177,6 +14190,7 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          founding_price?: boolean
           internal_notes?: string | null
           last_invoice_amount_cents?: number | null
           last_invoice_id?: string | null
@@ -14199,6 +14213,7 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          founding_price?: boolean
           internal_notes?: string | null
           last_invoice_amount_cents?: number | null
           last_invoice_id?: string | null
@@ -14257,6 +14272,9 @@ export type Database = {
           ffl_expires_on: string | null
           ffl_license_type: string | null
           ffl_number: string | null
+          founding_store: boolean
+          founding_store_set_at: string | null
+          founding_store_set_by: string | null
           has_assistant: boolean
           has_clienteling: boolean
           has_firearms: boolean
@@ -14316,6 +14334,9 @@ export type Database = {
           ffl_expires_on?: string | null
           ffl_license_type?: string | null
           ffl_number?: string | null
+          founding_store?: boolean
+          founding_store_set_at?: string | null
+          founding_store_set_by?: string | null
           has_assistant?: boolean
           has_clienteling?: boolean
           has_firearms?: boolean
@@ -14374,6 +14395,9 @@ export type Database = {
           ffl_expires_on?: string | null
           ffl_license_type?: string | null
           ffl_number?: string | null
+          founding_store?: boolean
+          founding_store_set_at?: string | null
+          founding_store_set_by?: string | null
           has_assistant?: boolean
           has_clienteling?: boolean
           has_firearms?: boolean
@@ -17441,6 +17465,10 @@ export type Database = {
       tenant_copy_setup: {
         Args: { p_actor: string; p_from: string; p_to: string }
         Returns: Json
+      }
+      tenant_founding_store_set: {
+        Args: { p_actor: string; p_founding: boolean; p_tenant: string }
+        Returns: boolean
       }
       tenant_grace_days: { Args: { p_tenant_id: string }; Returns: number }
       tenant_today: { Args: { p_tenant_id: string }; Returns: string }

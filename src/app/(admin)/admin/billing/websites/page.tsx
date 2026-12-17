@@ -56,7 +56,7 @@ export default async function AdminWebsitesBillingPage() {
       allRows<AdminSubRow>('websites_subs', (from, to) =>
         admin
           .from('tenant_subscriptions')
-          .select('tenant_id, status, billing_cycle, stripe_subscription_id')
+          .select('tenant_id, status, billing_cycle, stripe_subscription_id, plan:subscription_plans(features)')
           .order('tenant_id')
           .range(from, to),
       ),

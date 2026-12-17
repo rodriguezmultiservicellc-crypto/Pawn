@@ -60,6 +60,7 @@ import {
   decideChange,
   itemChanges,
   itemChangesBody,
+  planIncludesChannels,
   shrinkOps,
   SOL_KIND_ADDON,
   subscriptionEditable,
@@ -89,6 +90,8 @@ export type AddonBillingState = {
   sites: BillableSite[]
   /** Connected sales channels — Shopify / WooCommerce, anything but disconnected (patches/0275). */
   channels: number
+  /** The store's plan includes the channels (Chain, patches/0286): none billed. */
+  channelsIncluded: boolean
 }
 
 /** Everything billing needs about a shop. A failed read throws (rule 53). */
@@ -97,7 +100,7 @@ export async function loadAddonState(tenantId: string, admin: Admin = createAdmi
     admin.from('tenants').select('website_billing_comp').eq('id', tenantId).maybeSingle(),
     admin
       .from('tenant_subscriptions')
-      .select('status, stripe_subscription_id, billing_cycle')
+      .select('status, stripe_subscription_id, billing_cycle, plan:subscription_plans(features)')
       .eq('tenant_id', tenantId)
       .maybeSingle(),
     admin.from('billing_addon_prices').select('code, amount_monthly, stripe_price_monthly_id, stripe_price_yearly_id'),
@@ -124,6 +127,9 @@ export async function loadAddonState(tenantId: string, admin: Admin = createAdmi
     // Only APPROVED sites are billed (patches/0265): billing starts at approval.
     sites: billableSites(sites.data ?? []).map((s) => ({ style: s.style })),
     channels: channels.count ?? 0,
+    channelsIncluded: planIncludesChannels(
+      (sub.data?.plan as { features?: unknown } | null | undefined)?.features,
+    ),
   }
 }
 
@@ -222,6 +228,7 @@ export async function syncShopAddons(
     wanted = wantedAddonItems({
       sites: opts.sites ?? state.sites,
       channels: opts.channels ?? state.channels,
+      channelsIncluded: state.channelsIncluded,
       prices: state.prices,
       interval,
       comp: state.comp,
@@ -354,8 +361,8 @@ export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
   const nextChannels = args.nextChannels ? Math.max(0, args.nextChannels(state.channels)) : state.channels
   let decision: ReturnType<typeof decideChange>
   try {
-    const before = wantedAddonItems({ sites: state.sites, channels: state.channels, prices: state.prices, interval: state.interval, comp: state.comp })
-    const after = wantedAddonItems({ sites: nextSites, channels: nextChannels, prices: state.prices, interval: state.interval, comp: state.comp })
+    const before = wantedAddonItems({ sites: state.sites, channels: state.channels, channelsIncluded: state.channelsIncluded, prices: state.prices, interval: state.interval, comp: state.comp })
+    const after = wantedAddonItems({ sites: nextSites, channels: nextChannels, channelsIncluded: state.channelsIncluded, prices: state.prices, interval: state.interval, comp: state.comp })
     decision = decideChange({ before, after, eligibility: state.eligibility })
   } catch (e) {
     // A price Sol cannot bill safely (part of a cent): refuse anything that would bill it.

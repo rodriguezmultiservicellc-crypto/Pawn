@@ -6,6 +6,7 @@ import { sendDunningEmail } from './dunning'
 import { sendNewTenantSignupNotification } from './admin-notify'
 import { PlanItemError, planItemOf, productIdOf } from './plan-item'
 import { syncShopAddons } from './addons-server'
+import { isFoundingPriceId } from './founding'
 import type { Database } from '@/types/database'
 
 type SubscriptionStatus = Database['public']['Enums']['subscription_status']
@@ -130,14 +131,19 @@ async function resolveTenantId(args: {
   return data?.tenant_id ?? null
 }
 
-async function resolvePlanId(stripeProductId: string): Promise<string | null> {
+/** The plan of a Stripe product, with its founding price ids (patches/0286). */
+async function resolvePlan(stripeProductId: string): Promise<{
+  id: string
+  stripe_founding_price_monthly_id: string | null
+  stripe_founding_price_yearly_id: string | null
+} | null> {
   const admin = createAdminClient()
   const { data } = await admin
     .from('subscription_plans')
-    .select('id')
+    .select('id, stripe_founding_price_monthly_id, stripe_founding_price_yearly_id')
     .eq('stripe_product_id', stripeProductId)
     .maybeSingle()
-  return data?.id ?? null
+  return data ?? null
 }
 
 // ── Handlers ────────────────────────────────────────────────────────────
@@ -241,10 +247,12 @@ export async function handleSubscriptionUpsert(
   }
 
   const productId = productIdOf(planItem)
-  const planId = productId ? await resolvePlanId(productId) : null
-  if (!planId) {
+  const planRow = productId ? await resolvePlan(productId) : null
+  if (!planRow) {
     return { ok: false, tenantId, reason: `unknown_plan_for_product:${productId}` }
   }
+  const planId = planRow.id
+  const foundingPrice = isFoundingPriceId(planRow, planItem.price?.id)
 
   // "Is this a brand-new tenant subscribing for the first time?" — used
   // below to fire the platform admin-notification email exactly once
@@ -270,6 +278,8 @@ export async function handleSubscriptionUpsert(
         plan_id: planId,
         status,
         billing_cycle: billingCycle,
+        // On a founding price (patches/0286): the revenue numbers read it.
+        founding_price: foundingPrice,
         stripe_customer_id: sub.customer,
         stripe_subscription_id: sub.id,
         trial_ends_at: isoFromUnix(sub.trial_end),
@@ -321,7 +331,7 @@ export async function handleSubscriptionUpsert(
   // Platform notification — best-effort, fire-and-forget. Never blocks
   // the webhook ack on email send results. Only fires on first signup.
   if (isNewSignup) {
-    void notifyAdminsOfNewSignup(tenantId, sub, planId, billingCycle).catch(
+    void notifyAdminsOfNewSignup(tenantId, sub, planId, billingCycle, foundingPrice).catch(
       (err) => {
         console.error('[saas-webhook] new_tenant_notify_failed', err)
       },
@@ -336,6 +346,7 @@ async function notifyAdminsOfNewSignup(
   sub: StripeSubscription,
   planId: string,
   billingCycle: BillingCycle,
+  foundingPrice: boolean,
 ): Promise<void> {
   const admin = createAdminClient()
 
@@ -347,7 +358,7 @@ async function notifyAdminsOfNewSignup(
       .maybeSingle(),
     admin
       .from('subscription_plans')
-      .select('code, name, price_monthly_cents, price_yearly_cents')
+      .select('code, name, price_monthly_cents, price_yearly_cents, founding_price_monthly_cents, founding_price_yearly_cents')
       .eq('id', planId)
       .maybeSingle(),
   ])
@@ -356,10 +367,12 @@ async function notifyAdminsOfNewSignup(
     tenantRes.data?.dba || tenantRes.data?.name || 'unnamed tenant'
   const planCode = planRes.data?.code ?? 'unknown'
   const planName = planRes.data?.name ?? planCode
-  const amountCents =
-    billingCycle === 'yearly'
-      ? planRes.data?.price_yearly_cents ?? null
-      : planRes.data?.price_monthly_cents ?? null
+  const p = planRes.data
+  const amountCents = !p
+    ? null
+    : billingCycle === 'yearly'
+      ? (foundingPrice ? p.founding_price_yearly_cents : null) ?? p.price_yearly_cents ?? null
+      : (foundingPrice ? p.founding_price_monthly_cents : null) ?? p.price_monthly_cents
 
   await sendNewTenantSignupNotification({
     tenantId,

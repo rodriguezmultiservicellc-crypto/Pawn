@@ -10,8 +10,8 @@ The customer portal is where a store's customers sign in to see their own pawn t
 The portal opens with the store's logo and name, and only the store's own customers can sign in there. Someone who is a customer of another store is told that account is not a customer of this store.
 
 ## Which plans have it
-- Basic: no link for the website.
-- Pro: the link for the website.
+- Starter, Pawn and Jewelry: no link for the website.
+- Jewelry Suite and Jewelry + Pawn Suite: the link for the website.
 - Chain: the link, and the portal on the store's own address.
 A store whose websites are complimentary gets everything.
 
@@ -41,7 +41,7 @@ If the section says it is not set up yet, Sol has not turned this on: ask Sol su
 
 **Can we use the store's main domain (yourstore.com)?** No. Use an address under it, like account.yourstore.com: the main domain usually shows the store's website.
 
-**Why does the page say the plan does not include it?** The store's plan is Basic. The link comes with the Pro and Chain plans.
+**Why does the page say the plan does not include it?** The store's plan does not include it. The link comes with the Jewelry Suite, Jewelry + Pawn Suite and Chain plans.
 
 **Why does the page say the store has no public address?** The link uses the store's web address. Set it on the General settings page (the public page section), then come back.
 

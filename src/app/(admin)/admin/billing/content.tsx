@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { ArrowsClockwise, CaretDown, Check } from '@phosphor-icons/react'
 import {
+  setFoundingStoreAction,
   setTenantPlanAction,
   syncStripePlansAction,
   type SyncStripePlansState,
@@ -85,7 +86,7 @@ export default function BillingContent({
 function PlanSummary({ plans }: { plans: SubscriptionPlan[] }) {
   if (plans.length === 0) return null
   return (
-    <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
+    <section className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-6">
       {plans.map((p) => (
         <article
           key={p.id}
@@ -105,6 +106,14 @@ function PlanSummary({ plans }: { plans: SubscriptionPlan[] }) {
           {p.price_yearly_cents != null ? (
             <p className="text-xs text-muted">
               {formatCents(p.price_yearly_cents)} / yr
+            </p>
+          ) : null}
+          {p.founding_price_monthly_cents != null ? (
+            <p className="mt-1 text-xs text-foreground">
+              Founding {formatCents(p.founding_price_monthly_cents)} / mo
+              {p.founding_price_yearly_cents != null
+                ? ` · ${formatCents(p.founding_price_yearly_cents)} / yr`
+                : ''}
             </p>
           ) : null}
           {/* The plan's feature keys — what the server gates on (e.g.
@@ -139,6 +148,22 @@ function PlanSummary({ plans }: { plans: SubscriptionPlan[] }) {
                 {p.stripe_price_monthly_id ?? 'not synced'}
               </dd>
             </div>
+            {p.founding_price_monthly_cents != null ? (
+              <div className="flex justify-between">
+                <dt>founding</dt>
+                <dd
+                  className={
+                    p.stripe_founding_price_monthly_id && p.stripe_founding_price_yearly_id
+                      ? 'text-foreground'
+                      : 'text-warning'
+                  }
+                >
+                  {p.stripe_founding_price_monthly_id && p.stripe_founding_price_yearly_id
+                    ? 'synced'
+                    : 'not synced'}
+                </dd>
+              </div>
+            ) : null}
             <div className="flex justify-between">
               <dt>price/yr</dt>
               <dd
@@ -166,7 +191,9 @@ function SyncStripeButton({ plans }: { plans: SubscriptionPlan[] }) {
       (p) =>
         p.stripe_product_id &&
         p.stripe_price_monthly_id &&
-        p.stripe_price_yearly_id,
+        p.stripe_price_yearly_id &&
+        (p.founding_price_monthly_cents == null || p.stripe_founding_price_monthly_id) &&
+        (p.founding_price_yearly_cents == null || p.stripe_founding_price_yearly_id),
     )
 
   const onClick = () => {
@@ -213,7 +240,8 @@ function SyncStripeButton({ plans }: { plans: SubscriptionPlan[] }) {
               <li key={p.code}>
                 <span className="font-bold">{p.code}</span>: product{' '}
                 {p.productAction} · monthly {p.monthlyAction} · yearly{' '}
-                {p.yearlyAction}
+                {p.yearlyAction} · founding {p.foundingMonthlyAction} /{' '}
+                {p.foundingYearlyAction}
               </li>
             ))}
           </ul>
@@ -256,7 +284,9 @@ function BillingRow({
           <div className="font-medium text-foreground">{row.tenant.name}</div>
           <div className="font-mono text-xs text-muted">
             {row.tenant.id.slice(0, 8)} · {row.tenant.tenant_type ?? '—'}
+            {row.tenant.comp ? ' · comp' : ''}
           </div>
+          <FoundingToggle tenantId={row.tenant.id} founding={row.tenant.founding_store} />
         </td>
         <td className="px-3 py-2">
           {row.plan ? (
@@ -441,6 +471,35 @@ function Field({
     <label className="flex flex-col gap-1">
       <span className="text-xs uppercase tracking-wide text-muted">{label}</span>
       {children}
+    </label>
+  )
+}
+
+/**
+ * Founding store (patches/0286): its checkout and plan changes use the
+ * plans' founding prices. You keep the 20-per-state cap by hand.
+ */
+function FoundingToggle({ tenantId, founding }: { tenantId: string; founding: boolean }) {
+  const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <label className="mt-1 inline-flex items-center gap-1.5 text-xs text-foreground">
+      <input
+        type="checkbox"
+        checked={founding}
+        disabled={pending}
+        onChange={(e) => {
+          const next = e.target.checked
+          setError(null)
+          startTransition(async () => {
+            const res = await setFoundingStoreAction(tenantId, next)
+            if (res.error) setError(res.error)
+          })
+        }}
+        className="h-3.5 w-3.5 rounded border-border"
+      />
+      Founding store
+      {error ? <span className="text-danger">({error})</span> : null}
     </label>
   )
 }

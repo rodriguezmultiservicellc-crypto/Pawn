@@ -11,6 +11,7 @@ import {
   addonEligibility,
   addonTotalCents,
   billableSites,
+  planIncludesChannels,
   styleCode,
   wantedAddonItems,
   type AddonInterval,
@@ -29,7 +30,14 @@ export type AdminTenantRow = {
   website_billing_comp_reason: string | null
   website_billing_comp_at: string | null
 }
-export type AdminSubRow = { tenant_id: string; status: string; billing_cycle: string | null; stripe_subscription_id: string | null }
+export type AdminSubRow = {
+  tenant_id: string
+  status: string
+  billing_cycle: string | null
+  stripe_subscription_id: string | null
+  /** The plan's features (patches/0286: Chain includes the channels); omitted = none. */
+  plan?: { features?: unknown } | null
+}
 /** A connected sales channel (patches/0275): status anything but 'disconnected' is billed. */
 export type AdminChannelRow = { tenant_id: string; status: string }
 export type AdminItemRow = { tenant_id: string; code: string; quantity: number; stripe_price_id: string | null }
@@ -186,6 +194,7 @@ export function buildWebsitesAdmin(input: {
         const w = wantedAddonItems({
           sites,
           channels: channelsBy.get(t.id) ?? 0,
+          channelsIncluded: planIncludesChannels(sub?.plan?.features),
           prices: input.prices,
           interval,
           comp: t.website_billing_comp,

@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { setTenantPlan } from '@/lib/saas/subscriptions'
 import { syncStripePlans, type SyncReport } from '@/lib/saas/sync'
 import { logAudit } from '@/lib/audit'
@@ -120,4 +121,35 @@ export async function syncStripePlansAction(
     const msg = err instanceof Error ? err.message : 'unknown'
     return { error: msg }
   }
+}
+
+export type FoundingStoreState = { error?: string; ok?: boolean }
+
+/**
+ * Marks a store founding or not (patches/0286): its checkout and plan
+ * changes then use the plans' founding prices. Only through
+ * tenant_founding_store_set() (guarded column, audited). Superadmin only. A
+ * store already subscribed moves to the founding price on its next plan
+ * change (Billing page), not by itself.
+ */
+export async function setFoundingStoreAction(
+  tenantId: string,
+  founding: boolean,
+): Promise<FoundingStoreState> {
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  if (ctx.globalRole !== 'superadmin') return { error: 'forbidden' }
+  if (!tenantId || typeof founding !== 'boolean') return { error: 'bad_request' }
+
+  const { error } = await createAdminClient().rpc('tenant_founding_store_set', {
+    p_tenant: tenantId,
+    p_founding: founding,
+    p_actor: ctx.userId,
+  })
+  if (error) {
+    console.error('[admin.billing] founding store', error.message)
+    return { error: error.message.includes('tenant_not_found') ? 'tenant_not_found' : 'failed' }
+  }
+  revalidatePath('/admin/billing')
+  return { ok: true }
 }

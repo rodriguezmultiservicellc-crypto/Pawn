@@ -14,6 +14,7 @@ import {
   type TenantSubscription,
 } from '@/lib/saas/types'
 import type { Database } from '@/types/database'
+import { planPrice } from '@/lib/saas/founding'
 import { shortDate } from '@/lib/format/money'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
@@ -26,7 +27,10 @@ export default function BillingContent({
   subscription,
   currentPlan,
   invoices,
+  foundingStore = false,
 }: {
+  /** patches/0286 — the store pays the plans' founding prices. */
+  foundingStore?: boolean
   tenantId: string
   tenantName: string
   plans: SubscriptionPlan[]
@@ -90,6 +94,7 @@ export default function BillingContent({
             <PlanCard
               key={p.id}
               plan={p}
+              foundingStore={foundingStore}
               cycle={cycle}
               isCurrent={p.id === currentPlan?.id}
               hasActiveSubscription={
@@ -288,7 +293,9 @@ function PlanCard({
   hasActiveSubscription,
   currentCycle,
   tenantId,
+  foundingStore,
 }: {
+  foundingStore: boolean
   plan: SubscriptionPlan
   cycle: 'monthly' | 'yearly'
   isCurrent: boolean
@@ -299,8 +306,8 @@ function PlanCard({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
-  const priceCents =
-    cycle === 'monthly' ? plan.price_monthly_cents : plan.price_yearly_cents
+  const price = planPrice(plan, cycle, foundingStore)
+  const priceCents = price.cents
   const features = planFeatures(plan)
   const limits = ['max_locations', 'max_users', 'max_active_loans']
 
@@ -398,6 +405,9 @@ function PlanCard({
             <span className="ml-1 text-xs text-muted">
               / {cycle === 'monthly' ? 'mo' : 'yr'}
             </span>
+            {price.founding && price.listCents != null ? (
+              <span className="ml-2 text-sm text-muted line-through">{formatCents(price.listCents)}</span>
+            ) : null}
           </>
         )}
       </p>

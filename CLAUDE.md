@@ -3264,6 +3264,37 @@ Never kill node processes by image name — always by PID.
       old / new). Staff only, like custom fields. Editing a piece, its stones
       and its fields stays any staff member (requireStaff), as before.
 
+76. **Sol's plans v2 — prices and limits, not module switches** (patches/0286;
+    Eddy, 2026-12-17, from the Dec 16 pricing sheet, "not set in stone"; no
+    subscribers existed). `subscription_plans`: starter 9 / pawn 9 /
+    jewelry 29 / jewelry_suite 59 / jewelry_pawn_suite 79 / chain 99 a
+    month, yearly = 10 x monthly, users 1 / 6 / 6 / 6 / 6 / 20, Chain 3
+    locations, no loan cap; basic / pro switched off (kept). Which modules a
+    store uses is STILL the per-store `tenants.has_*` switches: a plan's
+    `features` describe it and gate only portal_link / portal_own_domain /
+    multi_shop (as before) and `channel_sync_included` (Chain: no Shopify /
+    WooCommerce add-on item — `planIncludesChannels`, every
+    `wantedAddonItems` caller passes `channelsIncluded`). Online catalog is
+    on every plan but Starter (Eddy) — descriptive until gating is built.
+    - **A comp store gets the TOP plan** in every plan gate
+      (`resolveActivePlan`, `src/lib/saas/gates.ts`) — never the lowest-plan
+      fallback (Starter).
+    - **Founding price**: `subscription_plans.founding_price_*_cents` (+ their
+      Stripe ids, made by the plan sync with cycle tags founding_monthly /
+      founding_yearly); `tenants.founding_store` written ONLY by
+      `tenant_founding_store_set()` (Admin > Billing switch, superadmin,
+      guard flag `app.founding_store_write`, audited) — the 20-per-state cap
+      is kept by hand. Which price a store pays is ONLY `planPrice()`
+      (`src/lib/saas/founding.ts`, tested): checkout, change-plan (a store
+      marked founding later moves on its next plan change), the owner's
+      Billing page. The webhook sets `tenant_subscriptions.founding_price`
+      from the plan item's price; revenue (`monthlyCents`) and the signup
+      email read it.
+    - Not built yet (sheet): extra user 0 / extra location 9 (needs the
+      user limit enforced first), webpage setup fee + bundle, data migration
+      fee, messaging overage (stores send from their OWN Twilio / Resend —
+      Sol does not count their messages), gating modules by plan.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

@@ -32,6 +32,14 @@ export const ADDON_WEBSITE = 'website'
  * (comp = nothing, no proration).
  */
 export const ADDON_CHANNEL = 'channel'
+
+/** The plan feature that includes Shopify / WooCommerce (Chain, patches/0286). */
+export const PLAN_FEATURE_CHANNELS_INCLUDED = 'channel_sync_included'
+
+/** Does this plan feature list include the channels? */
+export function planIncludesChannels(features: unknown): boolean {
+  return Array.isArray(features) && features.includes(PLAN_FEATURE_CHANNELS_INCLUDED)
+}
 /** `price.metadata.sol_kind` of an add-on Price — never 'plan' (planItemOf). */
 export const SOL_KIND_ADDON = 'addon'
 
@@ -97,8 +105,10 @@ export function wantedAddonItems(args: {
   comp: boolean
   /** Connected sales channels (patches/0275); omitted = none. */
   channels?: number
+  /** The plan includes the channels (feature `channel_sync_included`, Chain — patches/0286): none billed. */
+  channelsIncluded?: boolean
 }): WantedItem[] {
-  const channels = Math.max(0, Math.trunc(args.channels ?? 0))
+  const channels = args.channelsIncluded ? 0 : Math.max(0, Math.trunc(args.channels ?? 0))
   if (args.comp || (args.sites.length === 0 && channels === 0)) return []
   const count = new Map<string, number>()
   count.set(ADDON_WEBSITE, billedWebsites(args.sites.length))

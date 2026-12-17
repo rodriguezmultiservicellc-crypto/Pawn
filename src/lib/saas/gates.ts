@@ -71,6 +71,30 @@ export class PlanGateError extends Error {
 async function resolveActivePlan(tenantId: string): Promise<SubscriptionPlan | null> {
   const admin = createAdminClient()
 
+  // A complimentary store (tenants.website_billing_comp — Eddy's Jewelers,
+  // Constellation) pays nothing and gets the TOP active plan (patches/0286):
+  // never the lowest-plan fallback below, which is Starter since plans v2.
+  const { data: tenant, error: tenantErr } = await admin
+    .from('tenants')
+    .select('website_billing_comp')
+    .eq('id', tenantId)
+    .maybeSingle()
+  // A failed read falls through to the subscription / lowest plan, which
+  // since plans v2 caps no loans: a pawn at the counter is never refused
+  // because this read failed.
+  if (tenantErr) console.error('[plan-gate] comp read failed', tenantErr.message)
+  if (tenant?.website_billing_comp) {
+    const { data: top, error: topErr } = await admin
+      .from('subscription_plans')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (topErr) console.error('[plan-gate] top plan read failed', topErr.message)
+    if (top) return top
+  }
+
   const { data: sub } = await admin
     .from('tenant_subscriptions')
     .select('plan_id, status')

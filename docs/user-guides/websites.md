@@ -136,7 +136,7 @@ For Eddy's Jewelers: remove eddysjewelers.com from **Your own domain** before ed
 - It never sees cost, consignors, customers, serial numbers, staff notes, firearms, hidden pieces (**Hide from public catalog**), pawned items, or pieces held for an order.
 - For an order, it sees only that order: the pieces, the amounts, the status, the tracking number and each piece's main photo. The photo stays visible to the website for that order even after the piece is sold (only with the order's own key — never in the public catalog). It never sees other orders or the customer's record.
 - It cannot change a price, a piece or a setting. Prices are changed in Sol, on the piece.
-- On the Pro and Chain plans the website gets a link to the store's customer portal and shows a "My account" button. The button only opens the portal on Sol (on the Chain plan it can be the store's own address, like account.yourstore.com), where the customer signs in; the website never sees the customer's tickets or balances. See **Customer portal** in **Settings** (`/settings/customer-portal`).
+- On the Jewelry Suite, Jewelry + Pawn Suite and Chain plans the website gets a link to the store's customer portal and shows a "My account" button. The button only opens the portal on Sol (on the Chain plan it can be the store's own address, like account.yourstore.com), where the customer signs in; the website never sees the customer's tickets or balances. See **Customer portal** in **Settings** (`/settings/customer-portal`).
 
 ## Website orders
 - Orders started on the website show on **Online orders** with a **Website** tag next to the customer, and are handled exactly like the other online orders (preparing, pickup, shipping, Zelle, refunds).

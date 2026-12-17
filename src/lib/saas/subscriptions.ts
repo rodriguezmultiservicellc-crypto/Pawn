@@ -34,7 +34,7 @@ export async function listTenantBilling(): Promise<TenantBillingRow[]> {
   // a subscription row yet.
   const { data: tenants, error } = await admin
     .from('tenants')
-    .select('id, name, tenant_type')
+    .select('id, name, tenant_type, founding_store, website_billing_comp')
     .is('deleted_at', null)
     .order('name', { ascending: true })
   if (error) throw new Error(`failed to load tenants: ${error.message}`)
@@ -61,7 +61,13 @@ export async function listTenantBilling(): Promise<TenantBillingRow[]> {
     const sub = subByTenant.get(t.id) ?? null
     const plan = sub ? (planById.get(sub.plan_id) ?? null) : null
     return {
-      tenant: { id: t.id, name: t.name, tenant_type: t.tenant_type ?? null },
+      tenant: {
+        id: t.id,
+        name: t.name,
+        tenant_type: t.tenant_type ?? null,
+        founding_store: t.founding_store,
+        comp: t.website_billing_comp,
+      },
       subscription: sub,
       plan,
     }

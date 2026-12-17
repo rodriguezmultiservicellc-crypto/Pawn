@@ -58,8 +58,8 @@ export default async function AdminDashboardPage() {
       .is('deleted_at', null)
       .order('created_at', { ascending: false })
       .limit(5000),
-    admin.from('tenant_subscriptions').select('tenant_id, plan_id, status, billing_cycle, trial_ends_at'),
-    admin.from('subscription_plans').select('id, price_monthly_cents, price_yearly_cents'),
+    admin.from('tenant_subscriptions').select('tenant_id, plan_id, status, billing_cycle, trial_ends_at, founding_price'),
+    admin.from('subscription_plans').select('id, price_monthly_cents, price_yearly_cents, founding_price_monthly_cents, founding_price_yearly_cents'),
     allRows<CrmLite>('crm_leads', (from, to) =>
       admin
         .from('crm_leads')

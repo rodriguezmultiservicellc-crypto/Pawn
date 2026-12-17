@@ -5179,7 +5179,7 @@ export const en = {
       linkTitle: 'Link for your website',
       linkHelp:
         'Your website shows a "My account" button that opens this address. The portal opens with your logo and name, and only your customers can sign in there.',
-      linkNotInPlan: 'Your plan does not include the portal link for your website. It comes with the Pro and Chain plans.',
+      linkNotInPlan: 'Your plan does not include the portal link for your website. It comes with the Jewelry Suite, Jewelry + Pawn Suite and Chain plans.',
       noPublicAddress: 'Your store has no public address yet. Set it in Settings → General (public page).',
       copy: 'Copy',
       copied: 'Copied',
