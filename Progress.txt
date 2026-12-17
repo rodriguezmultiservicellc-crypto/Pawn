@@ -86,7 +86,8 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       - SOL_REVIEWS_API_KEY (rvk_ from Tocoloro's admin) on Sol's Vercel.
       - ATF / counsel on the firearm buyer check-in before a store uses it.
       - Untick menu links per plan on the six new store types.
-      - Print one CRM letter + label and say how it lands on paper.
+      - Print one CRM letter and say how it lands on paper (Sol's return
+        label: printed by Eddy 2026-12-17, three lines, correct).
       - Two-way texting: first real test needs a shop with its OWN Twilio
         number (never Eddy's Jewelers while it uses Luna Azul's).
       - Session 115's tests (Import products on Constellation, card ID limit,
