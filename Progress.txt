@@ -190,8 +190,16 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       soljewelrysuite.com, any other path → same path on the app; the app's
       own landing page (old hard-coded prices $79 / $149) DELETED, signed-out
       "/" → soljewelrysuite.com. Tocoloro asked to link /developers (S-22).
-    1100. EDDY DECIDED: ONE Twilio account for all stores (Sol sends texts for
-      its stores). Design next — see the plan given to Eddy 2026-12-17.
+    1100. EDDY DECIDED: ONE Twilio account for all stores = RMS's company
+      account ("luna azul is really rms"): subaccount + own A2P brand /
+      campaign / number per store; $99 texting setup, $29/mo two-way. Rule 17
+      standing exception; plan docs/superpowers/plans/2026-12-17-sol-texting-isv.md.
+    1101. SOL'S TWILIO KEY LIVE: Main API key on Vercel (TWILIO_ACCOUNT_SID /
+      _API_KEY_SID / _API_KEY_SECRET, Sensitive — not pullable locally);
+      src/lib/twilio/platform.ts + System health "Texting account (Twilio)":
+      verified by Eddy 2026-12-17 — Connected, RMS, 34.60 USD.
+      NEXT: Eddy's Jewelers' legal name + EIN → build "Set up texting"
+      (plan steps 2-6) and run it for Eddy's Jewelers.
 
   SESSION 116 (2026-12-17), items 1064-1077:
     1064. INVENTORY ADD-ONS (patches/0285, bd433be): spot price when added
