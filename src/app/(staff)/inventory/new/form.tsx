@@ -1,5 +1,6 @@
 'use client'
 
+import type { TrayOption } from '@/lib/floor-plan/model'
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/context'
@@ -91,8 +92,11 @@ export default function NewInventoryItemForm({
   defaultCommissionPct = 0.2,
   targetMarginPct = 0.5,
   customFieldLabels = [],
+  trays = [],
 }: {
   customFieldLabels?: string[]
+  /** Floor plan trays (patches/0304); empty = no drawing. */
+  trays?: TrayOption[]
   consignmentEnabled?: boolean
   consignors?: ConsignorOption[]
   defaultCommissionPct?: number
@@ -154,6 +158,7 @@ export default function NewInventoryItemForm({
           defaultCommissionPct={defaultCommissionPct}
           targetMarginPct={targetMarginPct}
           customFieldLabels={customFieldLabels}
+          trays={trays}
         />
 
         <div className="flex items-center justify-end gap-3">

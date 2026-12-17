@@ -22,6 +22,7 @@ import {
 } from './options'
 import { formatMoney } from '@/lib/format/money'
 import { linkedWeight } from '@/lib/bench/weight'
+import { codeKey, type TrayOption } from '@/lib/floor-plan/model'
 import type {
   InventoryCategory,
   InventoryLocation,
@@ -201,6 +202,7 @@ export function InventoryFormFields({
   layout = 'stack',
   detail,
   customFieldLabels = [],
+  trays = [],
 }: {
   initial?: InventoryFieldValues
   fieldError?: (key: string) => string | undefined
@@ -218,11 +220,25 @@ export function InventoryFormFields({
   detail?: InventoryDetailSlots
   /** Labels the store already used in custom fields, most used first. */
   customFieldLabels?: string[]
+  /** The store's floor plan trays (patches/0304). Empty = no drawing: the
+   *  Shelf / tray box stays free text. */
+  trays?: TrayOption[]
 }) {
   const { t } = useI18n()
   const v = initial ?? emptyInventoryItem()
   const isDetail = layout === 'detail' && detail != null
 
+  // Location + Shelf / tray, driven together when the store has a floor plan
+  // (patches/0304): a tray belongs to one Location. The server puts a piece
+  // in the tray its text names anyway (placeOnPlan).
+  const [placeLoc, setPlaceLoc] = useState<string>(v.location)
+  const startTray = trays.find(
+    (tr) => tr.location === v.location && codeKey(tr.code) === codeKey(v.shelf_location ?? ''),
+  )
+  const [shelf, setShelf] = useState<string>(startTray?.code ?? v.shelf_location ?? '')
+  const [shelfMode, setShelfMode] = useState<'none' | 'tray' | 'other'>(
+    startTray ? 'tray' : (v.shelf_location ?? '').trim() ? 'other' : 'none',
+  )
   const [tags, setTags] = useState<string[]>(v.tags)
   const [tagInput, setTagInput] = useState('')
   // Sourcing drives whether the consignment block exists at all.
@@ -577,7 +593,24 @@ export function InventoryFormFields({
       </Section>
     ) : null
 
-  const locationEl = (
+  const hasTrays = trays.length > 0
+  const locationEl = hasTrays ? (
+    <Select
+      label={t.inventory.location}
+      name="location"
+      value={placeLoc}
+      onChange={(l) => {
+        // A tray belongs to one Location: changing it leaves that tray.
+        if (shelfMode === 'tray' && !trays.some((tr) => tr.location === l && codeKey(tr.code) === codeKey(shelf))) {
+          setShelf('')
+          setShelfMode('none')
+        }
+        setPlaceLoc(l)
+      }}
+      error={fieldError?.('location')}
+      options={inventoryLocationOptions(t.inventory)}
+    />
+  ) : (
     <Select
       label={t.inventory.location}
       name="location"
@@ -586,7 +619,47 @@ export function InventoryFormFields({
       options={inventoryLocationOptions(t.inventory)}
     />
   )
-  const shelfEl = (
+  const traysHere = trays.filter((tr) => tr.location === placeLoc)
+  const shelfEl = hasTrays ? (
+    <div className="space-y-2">
+      <Select
+        label={t.inventory.shelfLocation}
+        name="shelf_tray"
+        value={shelfMode === 'tray' ? `tray:${shelf}` : shelfMode === 'other' ? 'other' : ''}
+        onChange={(val) => {
+          if (val === 'other') {
+            setShelfMode('other')
+            if (shelfMode === 'tray') setShelf('')
+          } else if (val.startsWith('tray:')) {
+            setShelfMode('tray')
+            setShelf(val.slice(5))
+          } else {
+            setShelfMode('none')
+            setShelf('')
+          }
+        }}
+        options={[
+          { value: '', label: t.floorPlan.shelfNone },
+          ...traysHere.map((tr) => ({
+            value: `tray:${tr.code}`,
+            label: `${tr.fixtureName ? `${tr.fixtureCode} · ${tr.fixtureName}` : tr.fixtureCode} — ${tr.code}${tr.holds ? ` (${tr.holds})` : ''}`,
+          })),
+          { value: 'other', label: t.floorPlan.shelfOther },
+        ]}
+      />
+      {shelfMode === 'other' ? (
+        <Field
+          label={t.floorPlan.shelfOther}
+          name="shelf_location"
+          value={shelf}
+          onChange={setShelf}
+          placeholder={t.floorPlan.shelfOtherPlaceholder}
+        />
+      ) : (
+        <input type="hidden" name="shelf_location" value={shelf} />
+      )}
+    </div>
+  ) : (
     <Field
       label={t.inventory.shelfLocation}
       name="shelf_location"

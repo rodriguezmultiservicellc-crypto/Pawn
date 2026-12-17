@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 23
+export const CATALOG_VERSION = 24
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -155,6 +155,8 @@ export const PERMISSIONS = {
   'inventory.supplier_catalog': { group: 'inventory', defaults: M, grant: 'any', since: 10 }, // supplier catalog (patches/0217, Eddy 2026-12-09)
   // Link, replace and remove a piece's RFID tag (patches/0261; Eddy, 2026-12-16).
   'inventory.rfid_tags': { group: 'inventory', defaults: MC, grant: 'any', since: 19 },
+  // Draw the store's floor plan: cases, trays (patches/0304, Eddy 2026-12-17).
+  'inventory.floor_plan': { group: 'inventory', defaults: M, grant: 'any', since: 24 },
   'inventory.consignment': any('inventory', MC), // consignors STAFF_ROLES
   'inventory.consignors_manage': any('inventory', M), // consignors MANAGE_ROLES
   // ── Repair ──

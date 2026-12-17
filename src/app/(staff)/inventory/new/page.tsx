@@ -1,3 +1,4 @@
+import { loadTrayOptions } from '@/lib/floor-plan/server'
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -26,14 +27,16 @@ export default async function NewInventoryItemPage() {
         defaultCommissionPct(admin, ctx.tenantId),
       ])
     : [[], 0.2]
-  const [targetMarginPct, customFieldLabels] = await Promise.all([
+  const [targetMarginPct, customFieldLabels, trays] = await Promise.all([
     loadInventoryTargetMargin(admin, ctx.tenantId),
     loadCustomFieldLabels(ctx.supabase, ctx.tenantId),
+    loadTrayOptions(ctx.tenantId),
   ])
 
   return (
     <NewInventoryItemForm
       customFieldLabels={customFieldLabels}
+      trays={trays}
       consignmentEnabled={consignmentEnabled}
       consignors={consignors}
       defaultCommissionPct={commissionPct}

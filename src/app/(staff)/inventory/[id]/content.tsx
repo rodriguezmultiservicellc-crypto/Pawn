@@ -5,9 +5,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { DeleteWithReason } from '@/components/deletes/DeleteWithReason'
 import { INVENTORY_DELETE_REASONS } from '@/lib/deletes/rules'
+import { trayOfPiece, type TrayOption } from '@/lib/floor-plan/model'
 import { deleteErrorText } from '@/lib/deletes/messages'
 import {
   ArrowLeft,
+  MapTrifold,
   DotsThree,
   HandCoins,
   Image as ImageIcon,
@@ -298,9 +300,12 @@ export default function InventoryDetail({
   canDelete = false,
   storeUrl = null,
   customFieldLabels = [],
+  trays = [],
 }: {
   /** Custom-field labels the store already used (suggestions). */
   customFieldLabels?: string[]
+  /** The store's floor plan trays (patches/0304); empty = no drawing. */
+  trays?: TrayOption[]
   /** The piece's online store page; null when the store does not show it. */
   storeUrl?: string | null
   /** 'inventory.delete' (patches/0159, 0191). */
@@ -405,6 +410,8 @@ export default function InventoryDetail({
   const locationLabel =
     inventoryLocationOptions(t.inventory).find((o) => o.value === item.location)?.label ??
     item.location
+  // The tray this piece belongs in on the floor plan (patches/0304).
+  const tray = trayOfPiece(trays, item.location, item.shelf_location)
   const grams = item.weight_grams == null ? null : Number(item.weight_grams)
   const summary = [
     locationLabel,
@@ -472,6 +479,18 @@ export default function InventoryDetail({
             ) : null}
             {summary.length > 0 ? (
               <span className="text-sm text-muted">{summary.join(' · ')}</span>
+            ) : null}
+            {tray ? (
+              <Link
+                href={`/inventory/floor-plan?tray=${encodeURIComponent(tray.code)}`}
+                title={t.floorPlan.seeOnPlan}
+                className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-xs font-semibold text-foreground hover:bg-gold/20"
+              >
+                <MapTrifold size={14} weight="bold" className="text-gold" />
+                {t.floorPlan.onPlanLink
+                  .replace('{fixture}', tray.fixtureName ? `${tray.fixtureCode} · ${tray.fixtureName}` : tray.fixtureCode)
+                  .replace('{tray}', tray.code)}
+              </Link>
             ) : null}
           </>
         }
@@ -570,6 +589,7 @@ export default function InventoryDetail({
           targetMarginPct={targetMarginPct}
           layout="detail"
           customFieldLabels={customFieldLabels}
+          trays={trays}
           detail={{
             photos: <PhotosPanel itemId={item.id} photos={photos} />,
             stones: <StonesPanel itemId={item.id} stones={stones} />,

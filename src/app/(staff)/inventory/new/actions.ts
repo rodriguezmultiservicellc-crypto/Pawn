@@ -7,6 +7,8 @@ import { requireStaff } from '@/lib/supabase/guards'
 import { inventoryItemCreateSchema } from '@/lib/validations/inventory'
 import { logAudit } from '@/lib/audit'
 import { parseCustomFields } from '@/lib/inventory/custom-fields'
+import { placeOnPlan } from '@/lib/floor-plan/model'
+import { loadTrayOptions } from '@/lib/floor-plan/server'
 
 export type CreateInventoryItemState = {
   error?: string
@@ -93,6 +95,8 @@ export async function createInventoryItemAction(
   }
 
   const v = parsed.data
+  // A Shelf / tray that names a floor plan tray puts the piece IN it (patches/0304).
+  const place = placeOnPlan(await loadTrayOptions(ctx.tenantId, { strict: true }), v.location, v.shelf_location)
 
   // The BEFORE INSERT trigger assigns sku + sku_number when sku is null.
   // When sku is provided, we set sku_number to 0 (the trigger does this
@@ -117,7 +121,7 @@ export async function createInventoryItemAction(
       coating: v.coating,
       finish: v.finish,
       jewelry_size: v.jewelry_size,
-      shelf_location: v.shelf_location,
+      shelf_location: place.shelf,
       legacy_code: v.legacy_code,
       wholesale_price: v.wholesale_price,
       cost_basis: v.cost_basis,
@@ -127,7 +131,7 @@ export async function createInventoryItemAction(
       acquired_at: v.acquired_at,
       acquired_cost: v.acquired_cost,
       hold_until: v.hold_until,
-      location: v.location,
+      location: place.location,
       status: v.status,
       notes: v.notes,
       staff_memo: v.staff_memo,

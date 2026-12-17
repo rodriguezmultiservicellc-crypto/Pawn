@@ -41,6 +41,7 @@ import {
   Wallet,
   ListBullets,
   ListChecks,
+  MapTrifold,
   Globe,
   Broadcast,
   ShieldCheck,
@@ -358,6 +359,8 @@ export function Sidebar({
     // A supplier's catalog (Quality Gold…), never store inventory (patches/0217).
     { href: '/inventory/supplier-catalog', label: t.nav.supplierCatalog, icon: BookOpenText, visible: can('inventory.supplier_catalog') },
     { href: '/inventory/counts', label: t.nav.counts, icon: ListChecks, visible: canSeeCounts },
+    // The store's drawing: cases and trays (patches/0304). Every staff member looks.
+    { href: '/inventory/floor-plan', label: t.nav.floorPlan, icon: MapTrifold },
     // Consigned goods ARE inventory, the shop just doesn't own them.
     { href: '/consignors', label: t.nav.consignors, icon: HandCoins, visible: consignmentEnabled },
     { href: '/inventory/transfers', label: t.nav.transfers, icon: ArrowsLeftRight, visible: canSeeTransfers },

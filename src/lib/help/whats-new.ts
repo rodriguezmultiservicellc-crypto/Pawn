@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-floor-plan',
+    date: '2026-12-19',
+    en: {
+      title: 'A floor plan of the store: every case, every tray',
+      body: 'Inventory → Floor plan shows a drawing of the store with its showcases, wall cases and vault, and how many pieces each tray holds. Click a tray to see its pieces. A manager draws it (Edit: add cases, drag them into place, name the trays). Once it is drawn, Shelf / tray on a piece is a list of the trays, and the piece’s page links to its spot on the drawing.',
+    },
+    es: {
+      title: 'Un plano del local: cada vitrina, cada bandeja',
+      body: 'Inventario → Plano del local muestra un dibujo de la tienda con sus vitrinas, vitrinas de pared y bóveda, y cuántas piezas tiene cada bandeja. Haga clic en una bandeja para ver sus piezas. Un gerente lo dibuja (Editar: agregue vitrinas, arrástrelas a su lugar, nombre las bandejas). Una vez dibujado, Estante / bandeja en una pieza es una lista de las bandejas, y la página de la pieza lleva a su lugar en el dibujo.',
+    },
+  },
+  {
     id: '2026-12-19-pawn-amount-to-date',
     date: '2026-12-19',
     en: {

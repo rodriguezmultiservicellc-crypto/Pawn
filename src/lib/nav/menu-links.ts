@@ -69,6 +69,7 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '/inventory/receiving', label: 'receiving', group: 'inventory' },
   { key: '/inventory/supplier-catalog', label: 'supplierCatalog', group: 'inventory' },
   { key: '/inventory/counts', label: 'counts', group: 'inventory' },
+  { key: '/inventory/floor-plan', label: 'floorPlan', group: 'inventory' },
   { key: '/consignors', label: 'consignors', group: 'inventory' },
   { key: '/inventory/transfers', label: 'transfers', group: 'inventory' },
 

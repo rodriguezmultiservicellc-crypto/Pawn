@@ -3631,6 +3631,37 @@ Never kill node processes by image name — always by PID.
     - System health shows "WhatsApp (Kapso)" (key set or not). Guides:
       messages-and-text-consent.md, text-inbox.md. No assistant lookup (no policy).
 
+81. **The store floor plan: a tray IS a named shelf** (patches/0304; Eddy,
+    2026-12-17; plan `docs/superpowers/plans/2026-12-17-store-floor-plan.md`,
+    F1 built). ONE drawing per store (`floor_plans.tenant_id` UNIQUE; a
+    chain_hq has none, `floor_plan_chain_hq`). `floor_fixtures` (kind =
+    `FIXTURE_KINDS` AND the CHECK — change both; feet in half-foot steps; a
+    counter / door has no location and no trays) and `floor_trays` (code
+    unique per store on lower(btrim)). RLS on, NO policy: `src/lib/floor-plan/
+    server.ts` with the service role after requireStaff (look) or
+    `inventory.floor_plan` (draw; catalog 24, managers by default).
+    - A piece is IN a tray when `location` = the case's location AND
+      lower(btrim(`shelf_location`)) = lower(btrim(code)) — the SAME match as
+      `count_start`'s scope_shelf, so counts and RFID need no change. Never add
+      a tray FK on inventory_items; the text IS the link. Counted pieces =
+      available + held (`floor_piece_on_hand`).
+    - The drawing is written ONLY by `floor_plan_save()` (the whole plan in one
+      transaction, `version` checked: a stale page = `floor_plan_changed`). A
+      kept tray with a new code, or under a case of another location, takes its
+      pieces with it (shelf_location / location rewritten in the same
+      transaction); a tray or case removed while pieces are in it is refused
+      (`floor_tray_has_pieces:<code>:<n>`). Rules mirrored in `cleanPlan`
+      (`src/lib/floor-plan/model.ts`, tested) — change both.
+    - Item form: with trays, Shelf / tray is a pick list of the chosen
+      Location's trays + "Other…"; New item / item page save through
+      `placeOnPlan` (a typed tray code puts the piece IN that tray), reading the
+      trays `strict` (a failed read throws). The item page links its tray
+      (`/inventory/floor-plan?tray=<code>`).
+    - Not copied by `tenant_copy_setup` (a drawing is one building). Guide
+      `docs/user-guides/floor-plan.md`. F2 (count from the drawing, last-count
+      colors, the "not on the plan" list) and F3 (fill a tray by RFID reads)
+      are not built.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

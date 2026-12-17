@@ -5743,6 +5743,197 @@ export type Database = {
           },
         ]
       }
+      floor_fixtures: {
+        Row: {
+          code: string
+          created_at: string
+          deleted_at: string | null
+          depth_ft: number
+          id: string
+          kind: string
+          location: Database["public"]["Enums"]["inventory_location"] | null
+          name: string | null
+          plan_id: string
+          position: number
+          tenant_id: string
+          trays_per_row: number
+          updated_at: string
+          width_ft: number
+          x_ft: number
+          y_ft: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          deleted_at?: string | null
+          depth_ft: number
+          id?: string
+          kind: string
+          location?: Database["public"]["Enums"]["inventory_location"] | null
+          name?: string | null
+          plan_id: string
+          position?: number
+          tenant_id: string
+          trays_per_row?: number
+          updated_at?: string
+          width_ft: number
+          x_ft: number
+          y_ft: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          deleted_at?: string | null
+          depth_ft?: number
+          id?: string
+          kind?: string
+          location?: Database["public"]["Enums"]["inventory_location"] | null
+          name?: string | null
+          plan_id?: string
+          position?: number
+          tenant_id?: string
+          trays_per_row?: number
+          updated_at?: string
+          width_ft?: number
+          x_ft?: number
+          y_ft?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "floor_fixtures_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "floor_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "floor_fixtures_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "floor_fixtures_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      floor_plans: {
+        Row: {
+          created_at: string
+          depth_ft: number
+          id: string
+          name: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+          width_ft: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          depth_ft: number
+          id?: string
+          name?: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          width_ft: number
+        }
+        Update: {
+          created_at?: string
+          depth_ft?: number
+          id?: string
+          name?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          width_ft?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "floor_plans_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "floor_plans_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      floor_trays: {
+        Row: {
+          code: string
+          created_at: string
+          deleted_at: string | null
+          fixture_id: string
+          holds: string | null
+          id: string
+          position: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          deleted_at?: string | null
+          fixture_id: string
+          holds?: string | null
+          id?: string
+          position?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          deleted_at?: string | null
+          fixture_id?: string
+          holds?: string | null
+          id?: string
+          position?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "floor_trays_fixture_id_fkey"
+            columns: ["fixture_id"]
+            isOneToOne: false
+            referencedRelation: "floor_fixtures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "floor_trays_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "floor_trays_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       health_runs: {
         Row: {
           alerted: boolean
@@ -16479,6 +16670,40 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      floor_piece_on_hand: {
+        Args: {
+          p_deleted: string
+          p_status: Database["public"]["Enums"]["inventory_status"]
+        }
+        Returns: boolean
+      }
+      floor_plan_save: {
+        Args: {
+          p_expect_version: number
+          p_plan: Json
+          p_tenant: string
+          p_user: string
+        }
+        Returns: number
+      }
+      floor_plan_summary: {
+        Args: { p_tenant: string }
+        Returns: {
+          cost_value: number
+          pieces: number
+          tray_id: string
+        }[]
+      }
+      floor_tray_pieces: {
+        Args: { p_tenant: string; p_tray: string }
+        Returns: {
+          description: string
+          id: string
+          list_price: number
+          sku: string
+          status: Database["public"]["Enums"]["inventory_status"]
+        }[]
       }
       get_my_customer_id: { Args: Record<PropertyKey, never>; Returns: string }
       get_tenant_secret: {

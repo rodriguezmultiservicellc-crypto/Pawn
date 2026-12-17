@@ -1,3 +1,4 @@
+import { loadTrayOptions } from '@/lib/floor-plan/server'
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import {
@@ -295,6 +296,7 @@ export default async function InventoryItemPage(props: {
       justSaved={saved === '1'}
       canDelete={ctx.can('inventory.delete')}
       customFieldLabels={await loadCustomFieldLabels(ctx.supabase, item.tenant_id)}
+      trays={await loadTrayOptions(item.tenant_id)}
     />
   )
 }

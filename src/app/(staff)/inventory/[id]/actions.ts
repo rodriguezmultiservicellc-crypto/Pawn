@@ -31,6 +31,8 @@ import { resolveUploadMime } from '@/lib/uploads/mime'
 import { prepareUpload } from '@/lib/uploads/convert'
 import { logAudit } from '@/lib/audit'
 import { parseCustomFields } from '@/lib/inventory/custom-fields'
+import { placeOnPlan } from '@/lib/floor-plan/model'
+import { loadTrayOptions } from '@/lib/floor-plan/server'
 
 export type UpdateInventoryItemState = {
   error?: string
@@ -177,6 +179,8 @@ export async function updateInventoryItemAction(
   const source = buyHold ? buyHold.source : v.source
   const status = buyHold ? buyHold.status : v.status
   const holdUntil = buyHold ? buyHold.hold_until : v.hold_until
+  // A Shelf / tray that names a floor plan tray puts the piece IN it (patches/0304).
+  const place = placeOnPlan(await loadTrayOptions(tenantId, { strict: true }), v.location, v.shelf_location)
 
   const { error } = await supabase
     .from('inventory_items')
@@ -195,7 +199,7 @@ export async function updateInventoryItemAction(
       coating: v.coating,
       finish: v.finish,
       jewelry_size: v.jewelry_size,
-      shelf_location: v.shelf_location,
+      shelf_location: place.shelf,
       legacy_code: v.legacy_code,
       wholesale_price: v.wholesale_price,
       cost_basis: v.cost_basis,
@@ -206,7 +210,7 @@ export async function updateInventoryItemAction(
       acquired_at: v.acquired_at,
       acquired_cost: v.acquired_cost,
       hold_until: holdUntil,
-      location: v.location,
+      location: place.location,
       status,
       // If status flipped to sold and no sold_at yet, stamp it.
       sold_at:
@@ -243,7 +247,7 @@ export async function updateInventoryItemAction(
     changes: {
       description: v.description,
       status,
-      location: v.location,
+      location: place.location,
       list_price: v.list_price,
       sale_price: v.sale_price,
       custom_fields: custom.fields,
