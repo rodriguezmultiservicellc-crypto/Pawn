@@ -4,10 +4,18 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import { updateSubscriptionPrice } from '@/lib/stripe/saas'
 import { platformStripeReady } from './addons-server'
-import { planPrice, promoState } from './promo'
+import { missingReviews, planPrice, promoReminderDue, promoState, type PromoSettings } from './promo'
+import { sendDunningEmail } from './dunning'
 import { loadPromoSettings } from './promo-server'
 
-export type PromoExpiryResult = { checked: number; ended: number; failed: number; errors: string[] }
+export type PromoExpiryResult = {
+  checked: number
+  ended: number
+  /** Reminders sent a month before the end (patches/0290). */
+  reminded: number
+  failed: number
+  errors: string[]
+}
 
 /**
  * The promo's months are over and the store does not have BOTH reviews
@@ -16,16 +24,17 @@ export type PromoExpiryResult = { checked: number; ended: number; failed: number
  * (`tenant_promo_price_set`, reason promo_ended). Stripe first: a store whose
  * price could not be changed keeps the flag and is tried again tomorrow. A
  * store with no Stripe subscription, or one not on a promo price, is only
- * turned off. Run daily by /api/cron/promo-expiry.
+ * turned off. Also sends the reminder a month before the end (patches/0290).
+ * Run daily by /api/cron/promo-expiry.
  */
 export async function endExpiredPromos(): Promise<PromoExpiryResult> {
   const admin = createAdminClient()
-  const out: PromoExpiryResult = { checked: 0, ended: 0, failed: 0, errors: [] }
+  const out: PromoExpiryResult = { checked: 0, ended: 0, reminded: 0, failed: 0, errors: [] }
   const settings = await loadPromoSettings(admin)
 
   const { data: stores, error } = await admin
     .from('tenants')
-    .select('id, timezone, promo_price, promo_started_at, promo_review_capterra_at, promo_review_website_at')
+    .select('id, timezone, promo_price, promo_started_at, promo_review_capterra_at, promo_review_website_at, promo_reminded_at')
     .eq('promo_price', true)
     .not('promo_started_at', 'is', null)
     .is('deleted_at', null)
@@ -35,6 +44,19 @@ export async function endExpiredPromos(): Promise<PromoExpiryResult> {
   for (const t of stores ?? []) {
     out.checked++
     const state = promoState(t, settings, todayInTimezone(t.timezone || 'America/New_York'), now)
+    if (promoReminderDue(state, t, now) && state.kind === 'running') {
+      try {
+        if (await remindPromoEnding(t.id, t.timezone || 'America/New_York', state.endsAt, missingReviews(t), settings)) {
+          out.reminded++
+        }
+      } catch (e) {
+        out.failed++
+        const msg = e instanceof Error ? e.message.slice(0, 160) : 'failed'
+        out.errors.push(`${t.id}: reminder: ${msg}`)
+        console.error('[promo-expiry] reminder', t.id, msg)
+      }
+      continue
+    }
     if (state.kind !== 'ended') continue
     try {
       const { data: sub, error: subErr } = await admin
@@ -82,4 +104,39 @@ export async function endExpiredPromos(): Promise<PromoExpiryResult> {
     }
   }
   return out
+}
+
+/**
+ * The reminder email (kind saas_promo_ending) to the store's owners, then
+ * `tenant_promo_reminded` — only when at least one email went out, so a
+ * store whose emails all failed is tried again the next day. A store with no
+ * owner email to write to throws (shows on System health).
+ */
+async function remindPromoEnding(
+  tenantId: string,
+  timeZone: string,
+  endsAt: string,
+  missing: Array<'capterra' | 'website'>,
+  settings: PromoSettings,
+): Promise<boolean> {
+  const day = (locale: string) =>
+    new Intl.DateTimeFormat(locale, { timeZone, year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(endsAt))
+  const results = await sendDunningEmail({
+    tenantId,
+    kind: 'saas_promo_ending',
+    vars: {
+      promo_name: settings.name,
+      end_date_en: day('en-US'),
+      end_date_es: day('es-US'),
+      missing: missing.join(','),
+      capterra_url: settings.reviewCapterraUrl,
+      website_url: settings.reviewWebsiteUrl,
+    },
+  })
+  if (results.length === 0) throw new Error('no_owner_email')
+  if (!results.some((x) => x.ok)) throw new Error(`not_sent: ${results.map((x) => x.reason ?? 'failed').join(',')}`)
+  const admin = createAdminClient()
+  const { error } = await admin.rpc('tenant_promo_reminded', { p_tenant: tenantId })
+  if (error) throw new Error(`reminded: ${error.message}`)
+  return true
 }

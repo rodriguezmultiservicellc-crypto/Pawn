@@ -5490,6 +5490,7 @@ export const es: Dictionary = {
       saas_payment_failed: 'Pago fallido (plataforma)',
       saas_payment_recovered: 'Pago recuperado (plataforma)',
       saas_subscription_cancelled: 'Suscripción cancelada (plataforma)',
+      saas_promo_ending: 'Fin del precio promocional (plataforma)',
       portal_invite: 'Invitación al portal del cliente',
       email_campaign: 'Campaña de correo',
     },
@@ -5551,6 +5552,8 @@ export const es: Dictionary = {
         'Enviado por la plataforma: Sol Jewelry Suite (RMS) confirma que un pago previamente fallido se procesó correctamente.',
       saas_subscription_cancelled:
         'Enviado por la plataforma: Sol Jewelry Suite (RMS) confirma que la suscripción del inquilino fue cancelada.',
+      saas_promo_ending:
+        'Enviado por la plataforma: un mes antes de que termine el precio promocional de la tienda, Sol Jewelry Suite pide las reseñas que lo conservan.',
       portal_invite:
         'Se envía cuando el personal invita a un cliente al portal. No es configurable por inquilino — usa una plantilla bilingüe integrada.',
       email_campaign:

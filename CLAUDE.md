@@ -3296,7 +3296,12 @@ Never kill node processes by image name — always by PID.
       (`endExpiredPromos`) moves the subscription to the LIST price, no
       proration, Stripe first, then turns the promo off (promo_ended). The
       subscription ending turns it off too (subscription_ended) and frees the
-      place in the state. A plan change pays the NEW plan's promo price.
+      place in the state. A month before the end (PROMO_REMINDER_DAYS, `promoReminderDue`)
+      the same job emails the owners ONCE (message kind `saas_promo_ending`,
+      `sendDunningEmail`, EN + ES, the missing review(s) + the review links of
+      the setting); `tenants.promo_reminded_at` only by `tenant_promo_reminded`
+      (patches/0290), set only when an email went out, cleared when the promo
+      is turned off. A plan change pays the NEW plan's promo price.
       Every rule is `promoState` / `promoApplies` / `planPrice`
       (`src/lib/saas/promo.ts`, tested) through `loadPromo`
       (`promo-server.ts`): checkout, change-plan, the owner's Billing page

@@ -15,6 +15,8 @@ export type DunningKind =
   | 'saas_payment_failed'
   | 'saas_payment_recovered'
   | 'saas_subscription_cancelled'
+  /** A month before the promo's months end without both reviews (patches/0290). */
+  | 'saas_promo_ending'
 
 type Recipient = {
   authUserId: string
@@ -291,7 +293,68 @@ ${billingUrl}
       const html = paragraphHtml(text)
       return { subject, html, text }
     }
+
+    case 'saas_promo_ending': {
+      // vars: promo_name, end_date_en / end_date_es (written for the reader), missing
+      // ('capterra' | 'website' | 'capterra,website'), capterra_url, website_url.
+      const name = str(vars.promo_name) ?? 'Promotional 2027'
+      const endDate = str(lang === 'es' ? vars.end_date_es : vars.end_date_en) ?? ''
+      const missing = (str(vars.missing) ?? 'capterra,website').split(',')
+      const capterraUrl = str(vars.capterra_url)
+      const websiteUrl = str(vars.website_url)
+      const line = (kind: string): string => {
+        const url = kind === 'capterra' ? capterraUrl : websiteUrl
+        const label =
+          kind === 'capterra'
+            ? lang === 'es' ? 'Una reseña en Capterra' : 'A review on Capterra'
+            : lang === 'es' ? 'Una reseña en nuestro sitio web' : 'A review on our website'
+        return url ? `- ${label}: ${url}` : `- ${label}`
+      }
+      const list = missing.filter((m) => m === 'capterra' || m === 'website').map(line).join('\n')
+      if (lang === 'es') {
+        const subject = `Su precio ${name} termina el ${endDate}`
+        const text = `${greeting}
+
+El precio ${name} de ${tenant.tenantName} termina el ${endDate}. Para conservarlo mientras siga suscrito, solo nos falta:
+
+${list}
+
+Cuando estén las dos reseñas, el precio es suyo. Si no, desde esa fecha su plan se cobra al precio de lista.
+
+Puede ver su plan en:
+
+${billingUrl}
+
+Gracias por ser parte de Sol Jewelry Suite.
+
+— El equipo de Sol Jewelry Suite`
+        return { subject, html: paragraphHtml(text), text }
+      }
+      const subject = `Your ${name} price ends on ${endDate}`
+      const text = `${greeting}
+
+The ${name} price for ${tenant.tenantName} ends on ${endDate}. To keep it for as long as you stay subscribed, all we still need is:
+
+${list}
+
+Once both reviews are in, the price is yours. If not, your plan is billed at the list price from that date.
+
+You can see your plan here:
+
+${billingUrl}
+
+Thank you for being part of Sol Jewelry Suite.
+
+— The Sol Jewelry Suite team`
+      return { subject, html: paragraphHtml(text), text }
+    }
   }
+}
+
+function str(v: string | number | null | undefined): string | null {
+  if (v == null) return null
+  const t = String(v).trim()
+  return t === '' ? null : t
 }
 
 function num(v: string | number | null | undefined): number | null {

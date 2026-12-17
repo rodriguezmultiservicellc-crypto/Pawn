@@ -7,6 +7,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { setTenantPlan } from '@/lib/saas/subscriptions'
 import { syncStripePlans, type SyncReport } from '@/lib/saas/sync'
 import { logAudit, logPlatformAudit } from '@/lib/audit'
+import { cleanReviewUrl } from '@/lib/saas/promo'
 import type { Database } from '@/types/database'
 
 type SubscriptionStatus = Database['public']['Enums']['subscription_status']
@@ -185,6 +186,9 @@ export async function setPromoSettingsAction(input: {
   perState: number
   months: number
   openUntil: string
+  /** Where to leave each review (https or empty), sent in the reminder email. */
+  reviewCapterraUrl: string
+  reviewWebsiteUrl: string
 }): Promise<PromoActionState> {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
@@ -197,7 +201,18 @@ export async function setPromoSettingsAction(input: {
   if (!okInt(input.months, 120)) return { error: 'bad_months' }
   if (openUntil !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(openUntil)) return { error: 'bad_date' }
 
-  const value = { name, per_state: input.perState, months: input.months, open_until: openUntil || null }
+  const capterra = String(input.reviewCapterraUrl ?? '').trim()
+  const website = String(input.reviewWebsiteUrl ?? '').trim()
+  if ((capterra && !cleanReviewUrl(capterra)) || (website && !cleanReviewUrl(website))) return { error: 'bad_url' }
+
+  const value = {
+    name,
+    per_state: input.perState,
+    months: input.months,
+    open_until: openUntil || null,
+    review_capterra_url: cleanReviewUrl(capterra),
+    review_website_url: cleanReviewUrl(website),
+  }
   const admin = createAdminClient()
   const { data: before } = await admin.from('platform_settings').select('value').eq('key', 'promo').maybeSingle()
   const { error } = await admin

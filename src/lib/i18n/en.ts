@@ -5495,6 +5495,7 @@ export const en = {
       saas_payment_failed: 'Payment failed (platform)',
       saas_payment_recovered: 'Payment recovered (platform)',
       saas_subscription_cancelled: 'Subscription cancelled (platform)',
+      saas_promo_ending: 'Promotional price ending (platform)',
       portal_invite: 'Customer portal invite',
       email_campaign: 'Email campaign',
     },
@@ -5555,6 +5556,8 @@ export const en = {
         'Platform-sent: Sol Jewelry Suite (RMS) confirms a previously-failed payment has cleared.',
       saas_subscription_cancelled:
         'Platform-sent: Sol Jewelry Suite (RMS) confirms the tenant subscription has been cancelled.',
+      saas_promo_ending:
+        'Platform-sent: a month before the store\'s promotional price ends, Sol Jewelry Suite asks for the reviews that keep it.',
       portal_invite:
         'Sent when staff invites a customer to the customer portal. Not configurable per tenant — uses a built-in bilingual template.',
       email_campaign:

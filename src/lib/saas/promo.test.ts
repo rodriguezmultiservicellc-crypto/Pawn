@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  cleanReviewUrl,
   isPromoPriceId,
+  missingReviews,
+  promoReminderDue,
   planPrice,
   promoApplies,
   promoEndsAt,
@@ -97,5 +100,42 @@ describe('promoState', () => {
     )
     expect(kept).toEqual({ kind: 'kept' })
     expect(promoApplies(kept)).toBe(true)
+  })
+})
+
+describe('the reminder (patches/0290)', () => {
+  const S = PROMO_DEFAULTS
+  const base: PromoStore = {
+    promo_price: true,
+    promo_started_at: '2027-01-15T10:00:00.000Z',
+    promo_review_capterra_at: null,
+    promo_review_website_at: null,
+    promo_reminded_at: null,
+  }
+  const at = (now: string, store = base) => promoReminderDue(promoState(store, S, now.slice(0, 10), now), store, now)
+
+  it('due from 30 days before the end, not before', () => {
+    expect(at('2027-06-14T10:00:00.000Z')).toBe(false)
+    expect(at('2027-06-15T10:00:00.000Z')).toBe(true)
+    expect(at('2027-07-10T00:00:00.000Z')).toBe(true)
+  })
+  it('never twice, never once kept or ended, never off the promo', () => {
+    expect(at('2027-07-01T00:00:00.000Z', { ...base, promo_reminded_at: '2027-06-16T00:00:00.000Z' })).toBe(false)
+    expect(at('2027-07-01T00:00:00.000Z', { ...base, promo_review_capterra_at: 'x', promo_review_website_at: 'y' })).toBe(false)
+    expect(at('2027-08-01T00:00:00.000Z')).toBe(false)
+    expect(at('2027-07-01T00:00:00.000Z', { ...base, promo_price: false })).toBe(false)
+  })
+  it('says which review is missing', () => {
+    expect(missingReviews(base)).toEqual(['capterra', 'website'])
+    expect(missingReviews({ ...base, promo_review_capterra_at: 'x' })).toEqual(['website'])
+  })
+  it('review links: https only', () => {
+    expect(cleanReviewUrl('https://www.capterra.com/p/123/sol')).toBe('https://www.capterra.com/p/123/sol')
+    expect(cleanReviewUrl('http://x.com')).toBeNull()
+    expect(cleanReviewUrl('javascript:alert(1)')).toBeNull()
+    expect(cleanReviewUrl('')).toBeNull()
+    expect(promoSettingsFrom({ review_website_url: 'https://soljewelrysuite.com/review' }).reviewWebsiteUrl).toBe(
+      'https://soljewelrysuite.com/review',
+    )
   })
 })

@@ -14295,6 +14295,7 @@ export type Database = {
           promo_price: boolean
           promo_price_set_at: string | null
           promo_price_set_by: string | null
+          promo_reminded_at: string | null
           promo_review_capterra_at: string | null
           promo_review_capterra_by: string | null
           promo_review_website_at: string | null
@@ -14362,6 +14363,7 @@ export type Database = {
           promo_price?: boolean
           promo_price_set_at?: string | null
           promo_price_set_by?: string | null
+          promo_reminded_at?: string | null
           promo_review_capterra_at?: string | null
           promo_review_capterra_by?: string | null
           promo_review_website_at?: string | null
@@ -14428,6 +14430,7 @@ export type Database = {
           promo_price?: boolean
           promo_price_set_at?: string | null
           promo_price_set_by?: string | null
+          promo_reminded_at?: string | null
           promo_review_capterra_at?: string | null
           promo_review_capterra_by?: string | null
           promo_review_website_at?: string | null
@@ -17491,6 +17494,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      tenant_promo_reminded: { Args: { p_tenant: string }; Returns: boolean }
       tenant_promo_review_set: {
         Args: {
           p_actor: string
@@ -17797,6 +17801,7 @@ export type Database = {
         | "clienteling_message"
         | "storefront_site_approval"
         | "storefront_sandbox_verify"
+        | "saas_promo_ending"
       message_status: "queued" | "sent" | "delivered" | "failed" | "opted_out"
       metal_purity:
         | "pure_24k"
@@ -18242,6 +18247,7 @@ export const Constants = {
         "clienteling_message",
         "storefront_site_approval",
         "storefront_sandbox_verify",
+        "saas_promo_ending",
       ],
       message_status: ["queued", "sent", "delivered", "failed", "opted_out"],
       metal_purity: [

@@ -42,6 +42,9 @@ export type PromoSettings = {
   months: number
   /** YYYY-MM-DD, the last day a store can join; null = no end. */
   openUntil: string | null
+  /** Where to leave each review (https), sent in the reminder; null = not set. */
+  reviewCapterraUrl: string | null
+  reviewWebsiteUrl: string | null
 }
 
 export const PROMO_DEFAULTS: PromoSettings = {
@@ -49,6 +52,22 @@ export const PROMO_DEFAULTS: PromoSettings = {
   perState: 20,
   months: 6,
   openUntil: '2027-12-31',
+  reviewCapterraUrl: null,
+  reviewWebsiteUrl: null,
+}
+
+/** The reminder goes out this many days before the months end (patches/0290). */
+export const PROMO_REMINDER_DAYS = 30
+
+/** An https link, else null. */
+export function cleanReviewUrl(v: unknown): string | null {
+  if (typeof v !== 'string' || v.trim() === '') return null
+  try {
+    const u = new URL(v.trim())
+    return u.protocol === 'https:' && !u.username && !u.password ? u.toString() : null
+  } catch {
+    return null
+  }
 }
 
 /** Reads the setting leniently (a bad field = its default). */
@@ -66,6 +85,8 @@ export function promoSettingsFrom(value: unknown): PromoSettings {
         : v.open_until === null
           ? null
           : PROMO_DEFAULTS.openUntil,
+    reviewCapterraUrl: cleanReviewUrl(v.review_capterra_url),
+    reviewWebsiteUrl: cleanReviewUrl(v.review_website_url),
   }
 }
 
@@ -74,6 +95,16 @@ export type PromoStore = {
   promo_started_at: string | null
   promo_review_capterra_at: string | null
   promo_review_website_at: string | null
+  /** The reminder went out (patches/0290); omitted = not read. */
+  promo_reminded_at?: string | null
+}
+
+/** The reviews still missing, in a fixed order. */
+export function missingReviews(store: PromoStore): Array<'capterra' | 'website'> {
+  const out: Array<'capterra' | 'website'> = []
+  if (!store.promo_review_capterra_at) out.push('capterra')
+  if (!store.promo_review_website_at) out.push('website')
+  return out
 }
 
 /** Both reviews in: the promo is kept for life while subscribed. */
@@ -120,6 +151,19 @@ export function promoState(
   const endsAt = promoEndsAt(store, settings)
   if (endsAt && now >= endsAt) return { kind: 'ended', endedAt: endsAt }
   return { kind: 'running', endsAt: endsAt ?? now }
+}
+
+/**
+ * Is the reminder due? Running (so not kept, not ended), not reminded yet,
+ * and within PROMO_REMINDER_DAYS of the end. A store that joined with less
+ * than that left is reminded at once.
+ */
+export function promoReminderDue(state: PromoState, store: PromoStore, now: string): boolean {
+  if (state.kind !== 'running' || store.promo_reminded_at) return false
+  const ends = Date.parse(state.endsAt)
+  const at = Date.parse(now)
+  if (Number.isNaN(ends) || Number.isNaN(at)) return false
+  return ends - at <= PROMO_REMINDER_DAYS * 86_400_000
 }
 
 /** Does the store pay promo prices right now (checkout, plan change, the page)? */

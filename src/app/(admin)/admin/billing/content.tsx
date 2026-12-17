@@ -589,6 +589,8 @@ function PromoPanel({ promo, rows }: { promo: PromoSettings; rows: TenantBilling
         perState: Number.parseInt(String(fd.get('per_state') ?? ''), 10),
         months: Number.parseInt(String(fd.get('months') ?? ''), 10),
         openUntil: String(fd.get('open_until') ?? ''),
+        reviewCapterraUrl: String(fd.get('review_capterra_url') ?? ''),
+        reviewWebsiteUrl: String(fd.get('review_website_url') ?? ''),
       })
       setMsg(res)
     })
@@ -600,7 +602,8 @@ function PromoPanel({ promo, rows }: { promo: PromoSettings; rows: TenantBilling
         A store on the promo pays each plan&rsquo;s promo price for the months below, counted from the
         day its subscription starts. With a Capterra review AND a website review it keeps the price for
         life while subscribed; without both, Sol moves it to the list price when the months end. A store
-        must join by the last day. Tick it on a store&rsquo;s row below.
+        must join by the last day. A month before the end, a store still missing a review gets one
+        email reminder (with the links below, when set). Tick it on a store&rsquo;s row below.
       </p>
       <form onSubmit={onSubmit} className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-5">
         <Field label="Name">
@@ -615,6 +618,16 @@ function PromoPanel({ promo, rows }: { promo: PromoSettings; rows: TenantBilling
         <Field label="Last day to join">
           <input name="open_until" type="date" defaultValue={promo.openUntil ?? ''} className="w-full rounded-md border border-border bg-card px-2 py-1.5 font-mono text-sm" />
         </Field>
+        <div className="md:col-span-2">
+          <Field label="Capterra review link (in the reminder email)">
+            <input name="review_capterra_url" type="url" defaultValue={promo.reviewCapterraUrl ?? ''} placeholder="https://www.capterra.com/…" className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm" />
+          </Field>
+        </div>
+        <div className="md:col-span-2">
+          <Field label="Website review link (in the reminder email)">
+            <input name="review_website_url" type="url" defaultValue={promo.reviewWebsiteUrl ?? ''} placeholder="https://soljewelrysuite.com/…" className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm" />
+          </Field>
+        </div>
         <div className="flex items-end gap-2">
           <button type="submit" disabled={pending} className="rounded-md bg-gold px-3 py-1.5 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50">
             {pending ? 'Saving…' : 'Save'}
