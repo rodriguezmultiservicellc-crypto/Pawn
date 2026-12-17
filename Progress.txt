@@ -68,12 +68,17 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  RESUME POINT (saved 2026-12-16 ~17:50 local, session 114 checkpoint 2):
+  RESUME POINT (saved 2026-12-17, session 115):
     Everything committed AND pushed (main = feature/sol-pawn-brief, code
-    commit 8717cfc). Nothing half-built. ACTIVE FILES (last touched):
-    src/lib/pos/card-id-server.ts, src/components/pos/CardIdNotice.tsx.
-    Patch applied live this session: 0284 (card ID limit).
-    FIRST NEXT: Eddy tries the CARD ID LIMIT (items 1059-1060) in
+    commit e8f0ab0). Nothing half-built. ACTIVE FILES (last touched):
+    src/lib/channels/import.ts, src/lib/channels/import-server.ts,
+    src/components/channels/ChannelImport.tsx. No patch this session.
+    FIRST NEXT: Eddy tries IMPORT PRODUCTS (item 1062) on Constellation:
+    put a few products with photos on woo-test or the Shopify store ->
+    Settings > Integrations > the channel > Import products -> Find ->
+    Import; check pieces made (cost 0), photos, piece 1 linked and Sol's
+    push. Never run against a real store yet.
+    Then the CARD ID LIMIT (items 1059-1060) in
     Constellation: Settings > General > ID for card payments = 200; New sale
     $250 by card with no customer -> the notice; Manager override -> charge
     again; then a customer with ID on file -> goes through, and a
@@ -96,6 +101,34 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     heart from a known customer (bar + Pipeline card + Saved by customers);
     a Shopify paid order (needs Shopify Payments; then post to the channel).
     Decisions: see PENDING. Lesson: `npm run typecheck` before every push.
+
+  SESSION 115 (2026-12-16 night -> 12-17), items 1062-1063:
+    1062. IMPORT PRODUCTS FROM A CONNECTED SHOPIFY / WOOCOMMERCE STORE
+      (e8f0ab0; Eddy: "one piece per unit", "owner picks from a list").
+      Pure planner src/lib/channels/import.ts (+ tests): candidateFromShopify
+      / candidateFromWoo -> sortImport (offered vs skipped with why: draft,
+      several variants, out of stock, no price, SKU already in Sol = Link by
+      SKU, already imported, > 50 per product) -> planImport (<= 200 pieces
+      per run, refused whole). import-server.ts: previewChannelImport;
+      importChannelProducts RE-READS the picks from the channel, inserts
+      pieces with the person's own client (inventoryItemCreateSchema,
+      new_stock, cost 0 -> "cost to fill in"; Shopify unitCost NOT read —
+      granular permission could fail the whole query), import_ref
+      <product id>#<n> (re-run never doubles), photos via the new shared
+      copyRemotePictures (src/lib/uploads/remote-pictures*.ts, bytes sniffed;
+      Shopify cdn.shopify.com only, Woo the site's host through
+      fetchSitePicture = guarded caller; copySupplierPictures now wraps it),
+      piece 1 linked (channel_listings_link) + upsert queued — never a
+      grouped count. Channel SKU kept only by usableChannelSku. Permission
+      integrations.channels. ChannelImport.tsx on both settings pages
+      (maxDuration 300). Guide sales-channels.md, KB, What's new, rule 73.
+      Built by an agent, reviewed by Sol: vitest 342, typecheck, eslint clean.
+    1063. CONSTELLATION = SOL'S SAMPLE STORE (Eddy: "use it as a template or
+      sample store"): memory project_constellation_sample_store.md + channel
+      note to Tocoloro. Never delete it or test destructively there.
+      "Copy more pieces from Eddy's with photos": only 8 of his pieces have
+      photos; the 4 live ones are already copied, the other 4 are deleted —
+      options told, nothing copied. Import products is the way to fill it.
 
   SESSION 114 (2026-12-16 late afternoon), items 1050-1061:
     1058. [BUG] REDEEM NEVER LAUNCHED THE CARD READER (b5b8a2c; a customer
@@ -2510,8 +2543,9 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    Eddy tries the card ID limit + Redeem on the reader (see RESUME POINT)
-    and fix what he reports. When Eddy wants: finish the channel tests in Constellation Jewelry Sales
+    Eddy tries Import products on Constellation (item 1062), then the card
+    ID limit + Redeem on the reader (see RESUME POINT); fix what he reports.
+    Optional: fix the cameo's $2 price in Constellation. When Eddy wants: finish the channel tests in Constellation Jewelry Sales
     (paid WooCommerce order -> Sol sale, poll
     with webhooks off; see RESUME POINT). Then ask Eddy how the shop tries went (computer setup on each
     shop computer, principal change, heart as a known customer) and fix what
