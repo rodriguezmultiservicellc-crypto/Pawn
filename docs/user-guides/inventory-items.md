@@ -58,7 +58,7 @@ Open a row from the list. At the top: the description, the SKU, the status, and 
 - **Custom fields** card: your own label and value boxes (see Add a new item). **Add field** adds one, the X removes one; press **Save changes** to keep them.
 - **Pricing** card (right side): **List price**, **Cost**, **Sale price**, **Wholesale price**, and **Margin at list** — the list price minus the cost, in dollars and percent (red when the list price is under the cost).
   - When the list price is under the piece's full melt value, a warning says "Below melt" and by how much.
-  - **Estimated melt value** shows the **Full melt (100%)**, what **You pay** at the store's pay rate, and the spot price per gram, with when the price was last fetched. It shows only for a solid precious-metal piece with a purity and a weight.
+  - **Estimated melt value** shows the **Full melt (100%)**, what **You pay** at the store's pay rate, today's spot of the pure metal (24K for gold) per troy ounce and per gram — the same basis as the spot when added, so the two can be compared — and the spot per gram at the piece's purity, with when the price was last fetched. It shows only for a solid precious-metal piece with a purity and a weight.
 - **Location & status** card: status, location, shelf / tray.
 - **Selling channels** card: **Hide from public catalog**, **Live sale: layaway OK**, the **TikTok link** and **Instagram link** of a post showing the piece, and the eBay row.
 - **Staff only** card: notes, staff memo, tags.

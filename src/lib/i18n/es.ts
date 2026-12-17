@@ -6511,6 +6511,9 @@ export const es: Dictionary = {
     clearRate: 'Borrar',
     meltPanelTitle: 'Valor estimado de fundición',
     estimatedMelt: 'Fundición completa (100%)',
+    spotTodayLabel: 'Spot hoy ({purity})',
+    todayPerOz: '{amount} / onza troy',
+    todayPerGram: '{amount} / g',
     spotPerGramLabel: 'Spot / g',
     purityResolved: 'Pureza',
     // Tarjeta: spot vs lo que paga la tienda tras su ajuste.

@@ -10,6 +10,8 @@ import {
   purityFromItem,
 } from '@/lib/spot-prices/melt'
 import { isSolidMetal } from '@/lib/spot-prices/purity'
+import { getLatestSpotPrice } from '@/lib/spot-prices/lookup'
+import { GRAMS_PER_TROY_OZ, PURITY_MAP } from '@/lib/spot-prices/refresh'
 import { loadInventoryTargetMargin } from '@/lib/inventory/pricing'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isEbayConnected } from '@/lib/ebay/auth'
@@ -318,6 +320,13 @@ async function resolveMelt(args: {
   })
   if (!result) return null
 
+  // Today's spot of the PURE metal (gold 24K, silver .999, platinum /
+  // palladium pure): the top bucket of the feed, unscaled — the same basis
+  // as "spot when added" (patches/0285). Eddy, 2026-12-17.
+  const top = PURITY_MAP[metalType as keyof typeof PURITY_MAP]?.[0] ?? null
+  const topRow = top ? await getLatestSpotPrice({ metalType, purity: top.purity }) : null
+  const pureOz = topRow && top ? r4(toMoney(topRow.price_per_troy_oz) / top.multiplier) : null
+
   return {
     value: result.value,
     // Full melt = spot × weight at 100%, before the shop's pay rate.
@@ -328,5 +337,8 @@ async function resolveMelt(args: {
     source: result.source,
     fetched_at: result.fetchedAt,
     purity,
+    pure: pureOz != null && top && topRow
+      ? { purity: top.purity, per_oz: pureOz, per_gram: r4(pureOz / GRAMS_PER_TROY_OZ), fetched_at: topRow.fetched_at }
+      : null,
   }
 }

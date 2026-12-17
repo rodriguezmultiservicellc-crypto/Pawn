@@ -34,7 +34,7 @@ import type {
 } from '@/types/database-aliases'
 
 /** Troy ounce → grams, IAU-defined. */
-const GRAMS_PER_TROY_OZ = 31.1034768
+export const GRAMS_PER_TROY_OZ = 31.1034768
 
 /**
  * Per-purity multiplier table. Each pure metal expands into one row per

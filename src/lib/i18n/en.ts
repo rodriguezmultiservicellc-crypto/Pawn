@@ -6514,6 +6514,9 @@ export const en = {
     meltPanelTitle: 'Estimated melt value',
     estimatedMelt: 'Full melt (100%)',
     spotPerGramLabel: 'Spot / g',
+    spotTodayLabel: 'Spot today ({purity})',
+    todayPerOz: '{amount} / troy oz',
+    todayPerGram: '{amount} / g',
     purityResolved: 'Purity',
     // Card: spot vs what the shop pays after its override.
     spotLabel: 'Spot',

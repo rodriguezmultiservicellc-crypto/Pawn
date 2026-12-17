@@ -108,6 +108,8 @@ export type InventoryMeltSummary = {
   fetched_at: string
   /** Resolved purity bucket used for the lookup. */
   purity: MetalPurity
+  /** Today's spot of the PURE metal (gold 24K…), per troy oz and per gram; null = not read. */
+  pure: { purity: MetalPurity; per_oz: number; per_gram: number; fetched_at: string } | null
 }
 
 export type InventoryStoneItem = {
@@ -1534,6 +1536,22 @@ function MeltBlock({ melt }: { melt: InventoryMeltSummary }) {
           </dt>
           <dd className="font-mono font-semibold text-foreground">{formatMoney(melt.value)}</dd>
         </div>
+        {melt.pure ? (
+          <div className="flex items-baseline justify-between gap-2 border-t border-border pt-1.5">
+            <dt className="text-muted">
+              {t.spotPrices.spotTodayLabel.replace(
+                '{purity}',
+                t.spotPrices.purities[melt.pure.purity] ?? melt.pure.purity,
+              )}
+            </dt>
+            <dd className="text-right font-mono text-foreground">
+              <span className="font-semibold">{t.spotPrices.todayPerOz.replace('{amount}', formatMoney(melt.pure.per_oz))}</span>
+              <span className="block text-xs text-muted">
+                {t.spotPrices.todayPerGram.replace('{amount}', formatMoney(melt.pure.per_gram))}
+              </span>
+            </dd>
+          </div>
+        ) : null}
         <div className="flex items-baseline justify-between gap-2">
           <dt className="text-muted">{t.spotPrices.spotPerGramLabel}</dt>
           <dd className="font-mono text-foreground">
