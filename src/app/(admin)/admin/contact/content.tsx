@@ -237,11 +237,41 @@ export default function ContactContent({
             <span className={label}>{c.website}</span>
             <input type="url" maxLength={300} value={v.website} onChange={(e) => set('website', e.target.value)} placeholder="https://" className={CRM_INPUT} />
           </label>
-          <label className="block md:col-span-2">
-            <span className={label}>{c.address}</span>
-            <textarea rows={2} maxLength={300} value={v.address} onChange={(e) => set('address', e.target.value)} className={CRM_INPUT} />
-          </label>
         </div>
+
+        <fieldset className="border-t border-border pt-4">
+          <legend className="text-sm font-bold text-foreground">{c.address}</legend>
+          <div className="mt-2 grid gap-4 md:grid-cols-6">
+            <label className="block md:col-span-4">
+              <span className={label}>{c.street}</span>
+              <input maxLength={120} autoComplete="address-line1" value={v.street} onChange={(e) => set('street', e.target.value)} className={CRM_INPUT} />
+            </label>
+            <label className="block md:col-span-2">
+              <span className={label}>{c.street2}</span>
+              <input maxLength={80} autoComplete="address-line2" value={v.street2} onChange={(e) => set('street2', e.target.value)} className={CRM_INPUT} />
+            </label>
+            <label className="block md:col-span-3">
+              <span className={label}>{c.city}</span>
+              <input maxLength={80} autoComplete="address-level2" value={v.city} onChange={(e) => set('city', e.target.value)} className={CRM_INPUT} />
+            </label>
+            <label className="block md:col-span-1">
+              <span className={label}>{c.state}</span>
+              <input
+                maxLength={2}
+                autoComplete="address-level1"
+                value={v.state}
+                onChange={(e) => set('state', e.target.value.toUpperCase())}
+                placeholder="FL"
+                className={CRM_INPUT}
+              />
+            </label>
+            <label className="block md:col-span-2">
+              <span className={label}>{c.postal}</span>
+              <input maxLength={10} inputMode="numeric" autoComplete="postal-code" value={v.postal} onChange={(e) => set('postal', e.target.value)} className={CRM_INPUT} />
+            </label>
+          </div>
+          <p className={hint}>{c.addressHint}</p>
+        </fieldset>
 
         <fieldset className="border-t border-border pt-4">
           <legend className="text-sm font-bold text-foreground">{c.socials}</legend>

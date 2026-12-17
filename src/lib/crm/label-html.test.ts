@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { LABEL_SIZES, addressLabelHtml, fitPoints, labelSize, returnAddressLines, type LabelPage } from './label-html'
 
 const to = ['LA MINA DE ORO JOYERIA, LLC', '6620 W Flagler St', 'Miami, FL 33144']
-const from = returnAddressLines('Sol Jewelry Suite', '3308 W. Columbus Dr., Tampa, FL, 33607')
+const sol = { street: '3308 W. Columbus Dr.', street2: '', city: 'Tampa', state: 'FL', postal: '33607' }
+const from = returnAddressLines('Sol Jewelry Suite', sol)
 const page = (over: Partial<LabelPage> = {}): LabelPage => ({
   size: labelSize('address'),
   to,
@@ -15,10 +16,10 @@ const page = (over: Partial<LabelPage> = {}): LabelPage => ({
 })
 
 describe('returnAddressLines', () => {
-  it('company, street, then city / state / zip on one line', () => {
+  it('three rows: company, street (+ suite), then city / state / zip', () => {
     expect(from).toEqual(['Sol Jewelry Suite', '3308 W. Columbus Dr.', 'Tampa, FL 33607'])
-    expect(returnAddressLines('Sol', '')).toEqual(['Sol'])
-    expect(returnAddressLines('Sol', '1 Main St')).toEqual(['Sol', '1 Main St'])
+    expect(returnAddressLines('Sol', { ...sol, street2: 'Suite 2' })).toEqual(['Sol', '3308 W. Columbus Dr., Suite 2', 'Tampa, FL 33607'])
+    expect(returnAddressLines('Sol', { street: '', street2: '', city: '', state: '', postal: '' })).toEqual(['Sol'])
   })
 })
 

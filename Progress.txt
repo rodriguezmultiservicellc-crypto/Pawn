@@ -164,6 +164,14 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       feature `repair_tracking` on jewelry / jewelry_suite /
       jewelry_pawn_suite / chain + Jewelry description; Billing label; Admin
       update; rule 76; Tocoloro told in S-19. Descriptive only (no gating).
+    1096. [BUG] SOL'S MAILING LABEL CUT OFF (Eddy's photo: "3 rows not 2"):
+      the address was one typed box ("3308 W. Columbus Dr. ⏎ Tampa FL.
+      33607", no comma) so the label put it on one line. Admin > Contact now
+      keeps Street / Suite / City / State / ZIP (contact.ts; `address` built
+      by withAddressText); label = company, street, "City, ST ZIP"; the
+      contact API's address parts come from the same fields (they were all
+      null before). Sol's live contact was split into the parts in the DB.
+      Rule 50; Admin update; Tocoloro told in S-20.
 
   SESSION 116 (2026-12-17), items 1064-1077:
     1064. INVENTORY ADD-ONS (patches/0285, bd433be): spot price when added

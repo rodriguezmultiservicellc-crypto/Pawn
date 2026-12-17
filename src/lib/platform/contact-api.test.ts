@@ -1,22 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { bearerKey, contactApiBody, contactKeyMatches, hashContactKey, newContactKey, parseAddress } from './contact-api'
-import { EMPTY_CONTACT } from './contact'
+import { bearerKey, contactAddress, contactApiBody, contactKeyMatches, hashContactKey, newContactKey } from './contact-api'
+import { EMPTY_CONTACT, contactFromStored } from './contact'
 
-describe('parseAddress', () => {
-  it('splits street, city, state and ZIP', () => {
-    expect(parseAddress('3308 W. Columbus Dr., Tampa, FL, 33607')).toEqual({ line1: '3308 W. Columbus Dr.', city: 'Tampa', state: 'FL', postal: '33607' })
-    expect(parseAddress('3308 W. Columbus Dr., Suite 2, Tampa, fl 33607-1234')).toEqual({ line1: '3308 W. Columbus Dr., Suite 2', city: 'Tampa', state: 'FL', postal: '33607-1234' })
-  })
-  it('keeps the whole text when it cannot tell the parts apart', () => {
-    expect(parseAddress('Tampa, Florida')).toEqual({ line1: 'Tampa, Florida', city: null, state: null, postal: null })
-    expect(parseAddress('  ')).toEqual({ line1: null, city: null, state: null, postal: null })
+describe('contactAddress', () => {
+  it('the parts of Admin > Contact; the suite rides on line1; blanks are null', () => {
+    expect(contactAddress({ ...EMPTY_CONTACT, street: '3308 W. Columbus Dr.', street2: 'Suite 2', city: 'Tampa', state: 'FL', postal: '33607-1234' })).toEqual({
+      line1: '3308 W. Columbus Dr., Suite 2',
+      city: 'Tampa',
+      state: 'FL',
+      postal: '33607-1234',
+    })
+    expect(contactAddress(EMPTY_CONTACT)).toEqual({ line1: null, city: null, state: null, postal: null })
   })
 })
 
 describe('contactApiBody', () => {
   it('sends what Admin > Contact holds; blanks are null; hours are never Sol’s', () => {
     const body = contactApiBody(
-      { ...EMPTY_CONTACT, company: 'Sol Jewelry Suite', phone: '(813) 296-2693', email: 'support@soljewelrysuite.com', address: '3308 W. Columbus Dr., Tampa, FL, 33607' },
+      contactFromStored({ company: 'Sol Jewelry Suite', phone: '(813) 296-2693', email: 'support@soljewelrysuite.com', street: '3308 W. Columbus Dr.', city: 'Tampa', state: 'FL', postal: '33607' }),
       '2026-12-17T15:00:00Z',
     )
     expect(body).toMatchObject({
@@ -24,7 +25,7 @@ describe('contactApiBody', () => {
       phone: '(813) 296-2693',
       email: 'support@soljewelrysuite.com',
       address: { line1: '3308 W. Columbus Dr.', city: 'Tampa', state: 'FL', postal: '33607' },
-      address_text: '3308 W. Columbus Dr., Tampa, FL, 33607',
+      address_text: '3308 W. Columbus Dr., Tampa, FL 33607',
       hours: null,
       whatsapp: null,
       website: null,

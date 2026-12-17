@@ -1403,6 +1403,13 @@ Never kill node processes by image name — always by PID.
     - Sol Pawn's contact is `platform_settings` 'contact', read ONLY through
       `getPlatformContact()` (marketing footer, /terms, /privacy, /no-tenant).
       Never type Sol Pawn's email or phone in a page again.
+      **The address is kept in PARTS** (Eddy, 2026-12-17: the one-line
+      address printed cut off on the label): street, street2, city, state
+      (2 letters), postal (ZIP / ZIP+4) — `platformContactSchema`. `address`
+      is never typed: `withAddressText` builds it on save and on read; an
+      address saved before the parts is split by `addressPartsFromText`
+      (commas / line breaks) or left in street. Labels use `addressLines`
+      (street + suite, then "City, ST ZIP"); the contact API sends the parts.
       **Sol's marketing websites read it too** (channel T-15; Eddy,
       2026-12-17: private, not public): `GET /api/tocoloro/v1/contact`,
       `Authorization: Bearer solc_…` — the ONE key made on Admin > Contact

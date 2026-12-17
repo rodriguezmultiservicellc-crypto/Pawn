@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireSuperAdmin } from '@/lib/supabase/guards'
-import { platformContactSchema, type PlatformContact } from '@/lib/platform/contact'
+import { platformContactSchema, withAddressText, type PlatformContact } from '@/lib/platform/contact'
 import { setPlatformSetting } from '@/lib/platform/settings-server'
 import { removePlatformLogo, savePlatformLogo, type PlatformLogoResult } from '@/lib/platform/logo-server'
 import { logPlatformAudit } from '@/lib/audit'
@@ -15,7 +15,8 @@ export async function savePlatformContactAction(
   const { userId } = await requireSuperAdmin()
   const parsed = platformContactSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: 'invalid' }
-  const { ok } = await setPlatformSetting('contact', parsed.data, userId)
+  // `address` is never typed: it is the parts on one line (footers, letterheads).
+  const { ok } = await setPlatformSetting('contact', withAddressText(parsed.data), userId)
   if (!ok) return { ok: false, error: 'save_failed' }
   // The marketing page, /terms, /privacy and /no-tenant read it.
   revalidatePath('/', 'layout')

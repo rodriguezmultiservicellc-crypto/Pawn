@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-17-contact-address-parts',
+    date: '2026-12-17',
+    href: '/admin/contact',
+    en: {
+      title: 'Sol’s address is now in parts, and the label prints three lines',
+      body: 'Admin > Contact asks the mailing address as Street, Suite / unit, City, State and ZIP instead of one box. Your mailing label now prints the company, the street, then city, state and ZIP on three lines, so nothing is cut off. The footer, the letters and the marketing websites read the same address.',
+    },
+    es: {
+      title: 'La dirección de Sol ahora va por partes y la etiqueta imprime tres líneas',
+      body: 'Admin > Contacto pide la dirección postal como Calle, Suite / unidad, Ciudad, Estado y Código postal en lugar de un solo cuadro. Su etiqueta de correo ahora imprime la compañía, la calle y luego ciudad, estado y código postal en tres líneas, así nada queda cortado. El pie de página, las cartas y los sitios web de mercadeo leen la misma dirección.',
+    },
+  },
+  {
     id: '2026-12-17-jewelry-plan-repair-tracking',
     date: '2026-12-17',
     href: '/admin/billing',

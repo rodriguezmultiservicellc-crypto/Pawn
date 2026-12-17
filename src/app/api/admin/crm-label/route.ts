@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
   if (!ownOnly && (!to || to.length === 0)) return new NextResponse('Not found', { status: 404 })
 
   const contact = await getPlatformContact()
-  const from = returnAddressLines(contact.company || 'Sol Jewelry Suite', contact.address)
+  const from = returnAddressLines(contact.company || 'Sol Jewelry Suite', contact)
   if (ownOnly && from.length < 2) return new NextResponse(ui.noOwnAddress, { status: 409 })
   const base = letterId ? `letter=${letterId}&` : leadId ? `lead=${leadId}&` : ''
   const href = (s: string, w: string) => `/api/admin/crm-label?${base}size=${s}&who=${w}`

@@ -7,6 +7,7 @@
  */
 
 import { escapeHtml as esc } from '@/lib/html/escape'
+import { addressLines } from '@/lib/platform/contact'
 
 export type LabelSize = {
   id: string
@@ -34,12 +35,9 @@ export function labelSize(id: string | null | undefined): LabelSize {
 }
 
 
-/** Sol's return address as label lines: the company, then the address split at its first comma. */
-export function returnAddressLines(company: string, address: string): string[] {
-  const a = address.trim()
-  const cut = a.indexOf(',')
-  const rest = cut < 0 ? [a] : [a.slice(0, cut).trim(), a.slice(cut + 1).trim().replace(/,\s*(\d{5}(-\d{4})?)$/, ' $1')]
-  return [company.trim(), ...rest].filter((l) => l !== '')
+/** Sol's return address as label lines: company, street (+ suite), then "City, ST ZIP" — from Admin > Contact's parts. */
+export function returnAddressLines(company: string, address: Parameters<typeof addressLines>[0]): string[] {
+  return [company.trim(), ...addressLines(address)].filter((l) => l !== '')
 }
 
 /**

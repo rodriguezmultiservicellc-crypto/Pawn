@@ -11,24 +11,16 @@
  */
 
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import type { PlatformContact } from './contact'
+import { streetLine, type PlatformContact } from './contact'
 
 export type ContactAddress = { line1: string | null; city: string | null; state: string | null; postal: string | null }
 
-/**
- * "3308 W. Columbus Dr., Tampa, FL, 33607" (or "…, Tampa, FL 33607") into
- * parts. What cannot be told apart stays in line1 and the rest is null — the
- * website also gets the whole text.
- */
-export function parseAddress(text: string): ContactAddress {
-  const whole = text.trim()
-  if (whole === '') return { line1: null, city: null, state: null, postal: null }
-  const m = /^(.*?),\s*([^,]+?),\s*([A-Za-z]{2})[,\s]+(\d{5}(?:-\d{4})?)$/.exec(whole)
-  if (!m) return { line1: whole, city: null, state: null, postal: null }
-  return { line1: m[1].trim(), city: m[2].trim(), state: m[3].toUpperCase(), postal: m[4] }
-}
-
 const orNull = (v: string): string | null => (v.trim() === '' ? null : v.trim())
+
+/** The address parts Admin > Contact keeps (street + suite as line1). Blank = null. */
+export function contactAddress(contact: PlatformContact): ContactAddress {
+  return { line1: orNull(streetLine(contact)), city: orNull(contact.city), state: orNull(contact.state), postal: orNull(contact.postal) }
+}
 
 /** The answer of GET /api/tocoloro/v1/contact. Every field may be null. */
 export function contactApiBody(contact: PlatformContact, updatedAt: string | null) {
@@ -36,7 +28,7 @@ export function contactApiBody(contact: PlatformContact, updatedAt: string | nul
     company: orNull(contact.company),
     phone: orNull(contact.phone),
     email: orNull(contact.email),
-    address: parseAddress(contact.address),
+    address: contactAddress(contact),
     address_text: orNull(contact.address),
     /** Sol keeps no opening hours: the website shows its own. */
     hours: null,
