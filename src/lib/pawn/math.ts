@@ -587,6 +587,29 @@ export function extensionCostToDate(loan: PlanLoan, newDueDate: string): number 
   return moveCost(loan, daysBetween(loan.dueDate, newDueDate), null)
 }
 
+/**
+ * The reverse of extensionCostToDate (Eddy, 2026-12-17: "I want to put the
+ * amount and have it figure out the date"): the LATEST due date, from one day
+ * after the current one up to `maxDays` after it, whose interest the amount
+ * fully pays. null = the amount does not pay even one day. The cost never goes
+ * down as the date moves later, so a binary search finds it. Whatever the
+ * amount has left over (less than one more day) the payment puts on the loan,
+ * as planLoanPayment does with any amount above the interest.
+ */
+export function dueDateForAmount(loan: PlanLoan, amount: number, maxDays: number): string | null {
+  const have = Math.round(amount * 100)
+  const costCents = (d: number) => Math.round(extensionCostToDate(loan, addDaysIso(loan.dueDate, d)) * 100)
+  let lo = 1
+  let hi = Math.floor(maxDays)
+  if (!(have > 0) || hi < 1 || costCents(lo) > have) return null
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2)
+    if (costCents(mid) <= have) lo = mid
+    else hi = mid - 1
+  }
+  return addDaysIso(loan.dueDate, lo)
+}
+
 function periodDaysOf(charge: ChargeModel): number {
   return charge.periodDays > 0 ? charge.periodDays : RATE_PERIOD_DAYS
 }

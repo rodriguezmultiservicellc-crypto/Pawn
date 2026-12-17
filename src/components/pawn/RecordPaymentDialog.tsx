@@ -13,6 +13,7 @@ import {
   addDaysIso,
   daysBetween,
   extensionCostToDate,
+  dueDateForAmount,
   planLoanPayment,
   type ChargeModel,
   type LoanMoneyEvent,
@@ -135,6 +136,18 @@ export function RecordPaymentDialog({
     // The amount follows the date, like it follows a listed choice.
     const ok = date >= minDate && date <= maxDate
     setAmountStr(ok ? extensionCostToDate(loan, date).toFixed(2) : '')
+  }
+
+  /**
+   * The amount typed. On "Another date…" the date follows it: the latest date
+   * the amount fully pays (dueDateForAmount; Eddy, 2026-12-17). Not with
+   * "Principal first", where the money goes on the loan, not on time.
+   */
+  function typeAmount(value: string) {
+    setAmountStr(value)
+    if (toDate == null || principalFirst) return
+    const date = dueDateForAmount(loan, parseFloat(value || '0') || 0, MAX_EXTENSION_PERIODS * periodDays)
+    if (date) setToDate(date)
   }
 
   function pickPeriods(next: number) {
@@ -329,6 +342,7 @@ export function RecordPaymentDialog({
                     .replace('{cost}', usd(dateCost))}
                 </span>
               ) : null}
+              <span className="w-full text-xs text-muted">{tp.moveToDateHint}</span>
             </span>
           ) : null}
           <span className="block text-xs text-muted">
@@ -346,7 +360,7 @@ export function RecordPaymentDialog({
               step="0.01"
               min={0}
               value={amountStr}
-              onChange={(e) => setAmountStr(e.target.value)}
+              onChange={(e) => typeAmount(e.target.value)}
               className={INPUT}
             />
           </label>

@@ -1626,6 +1626,13 @@ Never kill node processes by image name — always by PID.
     - **Text typed by a person never goes raw into a PostgREST `.or()` /
       `.ilike()` string or a CSV cell** (`escapeIlikeLiteral`,
       `catalogSearchLiteral`, `csvSafeText`).
+    - **A word search or a count over a big table is slow through a staff
+      sign-in** (patches/0303; Eddy, 2026-12-17: the pawn list): the row checks
+      run on EVERY row, and `ilike` is not leakproof, so under RLS Postgres
+      never uses the trigram indexes (customers first / last name + phone,
+      loans.ticket_number). A list screen that searches or counts reads with the
+      service role AFTER `requireStaff` and filters `tenant_id` itself, like
+      the pawn list (0.47 s → 3 ms per name search, 0.33 s → 2 ms per count).
     - Next.js is pinned to an exact version: upgrade it by name
       (`npm install --save-exact next@x eslint-config-next@x`); `npm audit
       fix` alone leaves it.

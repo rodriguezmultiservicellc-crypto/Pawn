@@ -33,8 +33,8 @@ export async function loadLoanMoneyEvents(
     occurred_at: string
   }
   const byLoan = new Map<string, LoanMoneyEvent[]>()
-  for (const ids of chunks(loanIds)) {
-    const rows = await allRows<Row>('loan_events', (from, to) => {
+  const load = (ids: string[]) =>
+    allRows<Row>('loan_events', (from, to) => {
       let q = supabase
         .from('loan_events')
         .select(
@@ -44,6 +44,15 @@ export async function loadLoanMoneyEvents(
       if (tenantId) q = q.eq('tenant_id', tenantId)
       return q.order('id').range(from, to)
     })
+  // Several chunks at a time (each loan's events are all in its own chunk),
+  // at most PARALLEL requests in flight so a whole book does not flood the API.
+  const PARALLEL = 6
+  const all = chunks(loanIds)
+  const pages: Row[][] = []
+  for (let i = 0; i < all.length; i += PARALLEL) {
+    pages.push(...(await Promise.all(all.slice(i, i + PARALLEL).map(load))))
+  }
+  for (const rows of pages) {
     for (const e of rows) {
       const event: LoanMoneyEvent = {
         id: e.id,

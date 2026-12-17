@@ -11,6 +11,7 @@ import {
   addDaysIso,
   daysBetween,
   extensionCostToDate,
+  dueDateForAmount,
   planLoanPayment,
   type ChargeModel,
   type LoanMoneyEvent,
@@ -187,6 +188,20 @@ export function PayTogetherDialog({
     const pd = tk.loan.charge.periodDays
     const fromToday = addDaysIso(today, pd)
     update(i, { choice, date: fromToday > tk.loan.dueDate ? fromToday : addDaysIso(tk.loan.dueDate, pd) })
+  }
+
+  /**
+   * The amount typed. On "Another date…" with nothing toward principal, the
+   * date follows it: the latest date the amount fully pays (dueDateForAmount).
+   */
+  function typeAmount(i: number, amountStr: string) {
+    const r = rows[i]
+    if (r.choice === 'date' && num(r.principalStr) <= 0) {
+      const tk = tickets[i]
+      const date = dueDateForAmount(tk.loan, num(amountStr), MAX_EXTENSION_PERIODS * tk.loan.charge.periodDays)
+      if (date) return update(i, { amountStr, date })
+    }
+    update(i, { amountStr })
   }
 
   const previews = rows.map((r, i) =>
@@ -379,6 +394,7 @@ export function PayTogetherDialog({
                         .replace('{cost}', usd(moveCost(i, r)))}
                     </span>
                   ) : null}
+                  <span className="w-full text-xs text-muted">{tp.moveToDateHint}</span>
                 </span>
               ) : null}
 
@@ -403,7 +419,7 @@ export function PayTogetherDialog({
                     step="0.01"
                     min={0}
                     value={r.amountStr}
-                    onChange={(e) => update(i, { amountStr: e.target.value })}
+                    onChange={(e) => typeAmount(i, e.target.value)}
                     className={`${INPUT} font-mono font-bold`}
                   />
                 </label>

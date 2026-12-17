@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { requireStaff } from '@/lib/supabase/guards'
 import PawnContent, { type PawnListRow, type PawnStats } from './content'
 import type { LoanStatus } from '@/types/database-aliases'
 import { customerSearchFilters } from '@/lib/customers/search'
@@ -40,13 +41,23 @@ export default async function PawnListPage(props: {
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
 
-  // Module gate.
-  const { data: tenant } = await ctx.supabase
-    .from('tenants')
-    .select('has_pawn')
-    .eq('id', ctx.tenantId)
-    .maybeSingle()
+  const tenantId: string = ctx.tenantId
+
+  // The person (staff of this store, rule 10), the module gate (rule 16) and
+  // the store's rules, together. Everything after reads with the SERVICE ROLE,
+  // filtered to this store (rule 53): through the staff sign-in every row of a
+  // count or a name search went through the row checks — a search for one
+  // word took ~0.5 s and each status count ~0.3 s (Eddy, 2026-12-17: "the
+  // pawn list screen is slow"). The guard comes FIRST.
+  const [, { data: tenant }, rules] = await Promise.all([
+    requireStaff(tenantId),
+    ctx.supabase.from('tenants').select('has_pawn').eq('id', tenantId).maybeSingle(),
+    // The shop's day, not UTC's: in the evening UTC is already tomorrow, and a
+    // loan due today would be listed as overdue hours early.
+    loadTenantRules(ctx.supabase, tenantId),
+  ])
   if (!tenant?.has_pawn) redirect('/dashboard')
+  const db = createAdminClient()
 
   const params = await props.searchParams
   const q = (params.q ?? '').trim()
@@ -61,15 +72,11 @@ export default async function PawnListPage(props: {
     | 'dueSoon14'
   const customerFilter = (params.customer ?? '').trim()
 
-  // The shop's day, not UTC's: in the evening UTC is already tomorrow, and a
-  // loan due today would be listed as overdue hours early.
-  const rules = await loadTenantRules(ctx.supabase, ctx.tenantId)
   const today = todayInTimezone(rules.timezone)
   const charge = chargeModelOf(rules)
   const in7 = addDaysIso(today, 7)
   const in14 = addDaysIso(today, 14)
 
-  const tenantId: string = ctx.tenantId
   const LOAN_COLUMNS = `id, ticket_number, customer_id, principal, interest_rate_monthly,
        min_monthly_charge, term_days, issue_date, due_date, status,
        is_printed, created_at`
@@ -93,7 +100,7 @@ export default async function PawnListPage(props: {
 
   // Active police holds (patches/0157): few per shop, so all of them; the
   // table has RLS on with no policy — read with the service role.
-  const { data: holds } = await createAdminClient()
+  const { data: holds } = await db
     .from('loan_police_holds')
     .select('loan_id, agency, badge_number')
     .eq('tenant_id', tenantId)
@@ -106,7 +113,7 @@ export default async function PawnListPage(props: {
 
   /** The list query with the tab, due-date and customer filters applied. */
   const listQuery = (select: string) => {
-    let query = ctx.supabase
+    let query = db
       .from('loans')
       .select(select)
       .eq('tenant_id', tenantId)
@@ -149,11 +156,11 @@ export default async function PawnListPage(props: {
   // in another table, so these are two queries, merged. (Asking the database
   // for the ticket number first and matching names afterwards — the earlier
   // behaviour — could never find a customer by name.)
-  let loans: ListedLoan[]
-  if (!q) {
-    const { data } = await listQuery(`${LOAN_COLUMNS}, customer:customers(${CUSTOMER_COLUMNS})`)
-    loans = (data ?? []) as unknown as ListedLoan[]
-  } else {
+  const loadList = async (): Promise<ListedLoan[]> => {
+    if (!q) {
+      const { data } = await listQuery(`${LOAN_COLUMNS}, customer:customers(${CUSTOMER_COLUMNS})`)
+      return (data ?? []) as unknown as ListedLoan[]
+    }
     let byCustomer = listQuery(`${LOAN_COLUMNS}, customers!inner(${CUSTOMER_COLUMNS})`)
     // One filter per word, ANDed: "luis perez" and "Perez, Luis" both work.
     for (const filter of customerSearchFilters(q, ['first_name', 'last_name', 'phone'])) {
@@ -163,7 +170,7 @@ export default async function PawnListPage(props: {
       listQuery(`${LOAN_COLUMNS}, customer:customers(${CUSTOMER_COLUMNS})`).ilike('ticket_number', containsPattern(q)),
       byCustomer,
     ])
-    loans = mergeNewest(
+    return mergeNewest(
       (byTicket.data ?? []) as unknown as ListedLoan[],
       ((byName.data ?? []) as unknown as Array<ListedLoan & { customers: ListedCustomer | null }>).map((l) => ({
         ...l,
@@ -172,29 +179,38 @@ export default async function PawnListPage(props: {
     ).slice(0, 200)
   }
 
-  // Status counts (parallel) for the filter chips.
+  const since30 = addDaysIso(today, -30)
+  const printId = (params.print ?? '').trim()
+  // Everything this page shows that does not depend on another read, at once:
+  // the list, the chip counts, the stats strip's book, the print prompt, the reader.
   const [
+    loans,
     { count: countActive },
     { count: countOverdue },
     { count: countDueSoon7 },
     { count: countRedeemed },
     { count: countForfeited },
     { count: countVoided },
+    { data: activeBook },
+    { data: redeemed30 },
+    { data: toPrint },
+    counterReader,
   ] = await Promise.all([
-    ctx.supabase
+    loadList(),
+    db
       .from('loans')
       .select('id', { count: 'exact', head: true })
       .eq('tenant_id', ctx.tenantId)
       .is('deleted_at', null)
       .in('status', NON_TERMINAL_STATUSES),
-    ctx.supabase
+    db
       .from('loans')
       .select('id', { count: 'exact', head: true })
       .eq('tenant_id', ctx.tenantId)
       .is('deleted_at', null)
       .in('status', NON_TERMINAL_STATUSES)
       .lt('due_date', today),
-    ctx.supabase
+    db
       .from('loans')
       .select('id', { count: 'exact', head: true })
       .eq('tenant_id', ctx.tenantId)
@@ -202,24 +218,52 @@ export default async function PawnListPage(props: {
       .in('status', NON_TERMINAL_STATUSES)
       .gte('due_date', today)
       .lte('due_date', in7),
-    ctx.supabase
+    db
       .from('loans')
       .select('id', { count: 'exact', head: true })
       .eq('tenant_id', ctx.tenantId)
       .is('deleted_at', null)
       .eq('status', 'redeemed'),
-    ctx.supabase
+    db
       .from('loans')
       .select('id', { count: 'exact', head: true })
       .eq('tenant_id', ctx.tenantId)
       .is('deleted_at', null)
       .eq('status', 'forfeited'),
-    ctx.supabase
+    db
       .from('loans')
       .select('id', { count: 'exact', head: true })
       .eq('tenant_id', ctx.tenantId)
       .is('deleted_at', null)
       .eq('status', 'voided'),
+    // ── Book-wide stats strip (independent of the active filter) ─────────────
+    db
+      .from('loans')
+      .select('id, principal, interest_rate_monthly, issue_date, due_date, min_monthly_charge')
+      .eq('tenant_id', ctx.tenantId)
+      .is('deleted_at', null)
+      .in('status', NON_TERMINAL_STATUSES)
+      .limit(1000),
+    db
+      .from('loans')
+      .select('id')
+      .eq('tenant_id', ctx.tenantId)
+      .is('deleted_at', null)
+      .eq('status', 'redeemed')
+      .gte('updated_at', since30)
+      .limit(1000),
+    // Just issued: offer to print it — only while it is not printed yet, so a
+    // reload or Back after printing never asks again.
+    /^[0-9a-f-]{36}$/i.test(printId)
+      ? db
+          .from('loans')
+          .select('id, ticket_number, is_printed')
+          .eq('tenant_id', ctx.tenantId)
+          .eq('id', printId)
+          .is('deleted_at', null)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    counterReaderView(tenantId),
   ])
 
   // Loan-math fields kept per id so payoff can be recomputed during enrichment.
@@ -265,28 +309,6 @@ export default async function PawnListPage(props: {
 
   for (const r of rows) r.police_hold = holdByLoan.get(r.id) ?? null
 
-  // ── Book-wide stats strip (independent of the active filter) ───────────────
-  const since30 = addDaysIso(today, -30)
-  const [{ data: activeBook }, { data: redeemed30 }] = await Promise.all([
-    ctx.supabase
-      .from('loans')
-      .select(
-        'id, principal, interest_rate_monthly, issue_date, due_date, min_monthly_charge',
-      )
-      .eq('tenant_id', ctx.tenantId)
-      .is('deleted_at', null)
-      .in('status', NON_TERMINAL_STATUSES)
-      .limit(1000),
-    ctx.supabase
-      .from('loans')
-      .select('id')
-      .eq('tenant_id', ctx.tenantId)
-      .is('deleted_at', null)
-      .eq('status', 'redeemed')
-      .gte('updated_at', since30)
-      .limit(1000),
-  ])
-
   type ActiveLoan = {
     id: string
     principal: number | string
@@ -308,35 +330,38 @@ export default async function PawnListPage(props: {
     ]),
   )
 
-  const eventsByLoan = await loadLoanMoneyEvents(ctx.supabase, eventLoanIds)
-
-  // Collateral summary (first description + extra count) for displayed rows.
+  // The events (every payoff) and the collateral summary (first description
+  // + extra count) for the displayed rows, at once.
+  const [eventsByLoan, { data: collatRows }] = await Promise.all([
+    loadLoanMoneyEvents(db, eventLoanIds, tenantId),
+    rows.length
+      ? db
+          .from('loan_collateral_items')
+          .select('loan_id, description, position')
+          .eq('tenant_id', tenantId)
+          .in(
+            'loan_id',
+            rows.map((r) => r.id),
+          )
+          .is('deleted_at', null)
+          .order('position', { ascending: true })
+      : Promise.resolve({ data: [] }),
+  ])
   const collateralByLoan = new Map<
     string,
     { label: string; extra: number }
   >()
-  if (rows.length) {
-    const { data: collatRows } = await ctx.supabase
-      .from('loan_collateral_items')
-      .select('loan_id, description, position')
-      .in(
-        'loan_id',
-        rows.map((r) => r.id),
-      )
-      .is('deleted_at', null)
-      .order('position', { ascending: true })
-    for (const cRow of (collatRows ?? []) as unknown as {
-      loan_id: string
-      description: string | null
-    }[]) {
-      const cur = collateralByLoan.get(cRow.loan_id)
-      if (cur) cur.extra += 1
-      else
-        collateralByLoan.set(cRow.loan_id, {
-          label: cRow.description ?? '—',
-          extra: 0,
-        })
-    }
+  for (const cRow of (collatRows ?? []) as unknown as {
+    loan_id: string
+    description: string | null
+  }[]) {
+    const cur = collateralByLoan.get(cRow.loan_id)
+    if (cur) cur.extra += 1
+    else
+      collateralByLoan.set(cRow.loan_id, {
+        label: cRow.description ?? '—',
+        extra: 0,
+      })
   }
 
   // Enrich displayed rows with collateral label + payoff (open loans only).
@@ -440,19 +465,6 @@ export default async function PawnListPage(props: {
     redeemedInterest,
   }
 
-  // Just issued: offer to print it — only while it is not printed yet, so a
-  // reload or Back after printing never asks again.
-  const printId = (params.print ?? '').trim()
-  const { data: toPrint } = /^[0-9a-f-]{36}$/i.test(printId)
-    ? await ctx.supabase
-        .from('loans')
-        .select('id, ticket_number, is_printed')
-        .eq('tenant_id', ctx.tenantId)
-        .eq('id', printId)
-        .is('deleted_at', null)
-        .maybeSingle()
-    : { data: null }
-
   return (
     <PawnContent
       printPrompt={
@@ -480,7 +492,7 @@ export default async function PawnListPage(props: {
       }}
       stats={stats}
       today={today}
-      counterReader={await counterReaderView(ctx.tenantId)}
+      counterReader={counterReader}
       canPrincipalFirst={ctx.can('pawn.principal_first')}
       canGiveFreeTime={ctx.can('pawn.free_time')}
       charge={charge}

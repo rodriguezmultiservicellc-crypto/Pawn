@@ -20,6 +20,7 @@ import {
   appliedPayments,
   extensionCost,
   extensionCostToDate,
+  dueDateForAmount,
   dayInTimezone,
   daysBetween,
   interestAccrued,
@@ -843,6 +844,18 @@ describe('moving the due date to a day the clerk picks', () => {
   it('a full period away costs what one period costs', () => {
     expect(extensionCostToDate(loan, '2026-12-19')).toBe(extensionCost(loan, 1))
     expect(extensionCostToDate(loan, '2027-01-18')).toBe(extensionCost(loan, 2))
+  })
+
+  it('an amount finds the latest date it fully pays', () => {
+    // $8.3333 a day: $83.33 pays 10 days, a cent less only 9.
+    expect(dueDateForAmount(loan, 83.33, 180)).toBe('2026-11-29')
+    expect(dueDateForAmount(loan, 83.32, 180)).toBe('2026-11-28')
+    // A whole period's charge reaches the period's end.
+    expect(dueDateForAmount(loan, extensionCost(loan, 1), 180)).toBe('2026-12-19')
+    // Less than one day: no date. More than the limit: the limit.
+    expect(dueDateForAmount(loan, 5, 180)).toBeNull()
+    expect(dueDateForAmount(loan, 0, 180)).toBeNull()
+    expect(dueDateForAmount(loan, 100000, 60)).toBe('2027-01-18')
   })
 
   it('every day the date moves is a day of interest', () => {

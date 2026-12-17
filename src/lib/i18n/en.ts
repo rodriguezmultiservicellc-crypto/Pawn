@@ -3198,6 +3198,7 @@ export const en = {
       moveNone: 'Do not move it — stays {date}',
       moveToDate: 'Another date…',
       moveToDateCost: '{days} days · interest ${cost}',
+      moveToDateHint: 'Pick the date, or type the amount: the date moves to the latest day that amount pays. What is left over (less than a day) goes toward the loan.',
       moveHelp:
         'Counted from the current due date ({date}), not from today. The date moves only when the interest for that time is paid.',
       newDueDate: 'New due date',

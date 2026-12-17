@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-pawn-amount-to-date',
+    date: '2026-12-19',
+    en: {
+      title: 'Type what the customer pays, and see the new due date',
+      body: 'On Record payment and Pay several tickets, choose “Another date…” and type the amount instead of moving the calendar: the due date moves to the latest day that amount pays. The few cents left over go toward the loan.',
+    },
+    es: {
+      title: 'Escriba lo que paga el cliente y vea la nueva fecha de vencimiento',
+      body: 'En Registrar pago y Pagar varios boletos, elija “Otra fecha…” y escriba la cantidad en vez de mover el calendario: la fecha de vencimiento pasa al último día que esa cantidad paga. Los pocos centavos que sobran van al préstamo.',
+    },
+  },
+  {
     id: '2026-12-19-whatsapp',
     date: '2026-12-19',
     en: {
