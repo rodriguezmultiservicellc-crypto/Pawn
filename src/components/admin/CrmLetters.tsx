@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { EnvelopeSimple, PencilSimple, Printer, Sparkle } from '@phosphor-icons/react'
+import { EnvelopeSimple, PencilSimple, Printer, Sparkle, Tag } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { shortDate } from '@/lib/format/money'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
@@ -32,6 +32,8 @@ const BTN = 'inline-flex items-center gap-1.5 rounded-xl border border-border bg
 const GOLD = 'inline-flex items-center gap-1.5 rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg disabled:opacity-50'
 
 const printUrl = (id: string) => `/api/admin/crm-letter/${id}`
+/** The mailing label page (a label, or a #10 envelope) — as stamped on a letter, or of the prospect now. */
+const labelUrl = (by: 'letter' | 'lead', id: string) => `/api/admin/crm-label?${by}=${id}`
 
 type Draft = {
   /** A saved, never-printed letter being edited; null = a new one. */
@@ -191,8 +193,13 @@ export function CrmLetters({
         <Link href="/admin/crm/letters" className="text-xs font-semibold text-blue hover:underline">
           {L.templatesLink}
         </Link>
+        {!blocked ? (
+          <a href={labelUrl('lead', leadId)} target="_blank" rel="noopener noreferrer" className={`${BTN} ml-auto`}>
+            <Tag size={16} weight="bold" /> {L.addressLabel}
+          </a>
+        ) : null}
         {!draft && !blocked ? (
-          <button type="button" className={`${GOLD} ml-auto`} onClick={() => open()}>
+          <button type="button" className={GOLD} onClick={() => open()}>
             <EnvelopeSimple size={16} weight="bold" /> {L.newLetter}
           </button>
         ) : null}
@@ -345,6 +352,11 @@ export function CrmLetters({
               <button type="button" className={BTN} disabled={pending || doNotContact} onClick={() => print(x.id)}>
                 <Printer size={14} weight="bold" /> {x.printed_at ? L.printAgain : L.print}
               </button>
+              {!doNotContact ? (
+                <a href={labelUrl('letter', x.id)} target="_blank" rel="noopener noreferrer" className={BTN}>
+                  <Tag size={14} weight="bold" /> {L.addressLabel}
+                </a>
+              ) : null}
               {x.printed_at && !x.mailed_at ? (
                 <button
                   type="button"

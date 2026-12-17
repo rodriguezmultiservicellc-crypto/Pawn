@@ -6501,6 +6501,14 @@ export const en = {
   },
 
   // The owner's Billing page: cancel at the end of the period (self-service).
+  // Dashboard of a store that cancelled: the days it has left.
+  cancelCountdown: {
+    days: '{n} days left: your subscription was cancelled',
+    oneDay: '1 day left: your subscription was cancelled',
+    today: 'Today is the last day: your subscription was cancelled',
+    body: 'Sol Jewelry Suite stops working for this store after {date}: nobody on your team will be able to open it, and your store website stops. Download your data before then (Settings > Data), or keep your subscription.',
+    keep: 'Keep my subscription',
+  },
   billingCancel: {
     cancel: 'Cancel subscription',
     confirmTitle: 'Cancel your Sol Jewelry Suite subscription?',
@@ -9712,6 +9720,7 @@ export const en = {
       intro: 'Write a letter to print and mail. The page adds our letterhead, today’s date and the prospect’s address; the letter itself starts at the greeting.',
       templatesLink: 'Letter templates',
       newLetter: 'New letter',
+      addressLabel: 'Address label',
       none: 'No letters for this prospect yet.',
       doNotContact: 'This prospect is marked “Do not contact”: no letters.',
       missingAddress: 'A letter needs a full mailing address. Missing: {fields}. Fill it in under Details.',

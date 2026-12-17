@@ -15,6 +15,9 @@ import { loadLoanMoneyEvents } from '@/lib/pawn/load-money-events'
 import { layawayIdOf, saleHref } from '@/lib/pos/sale-href'
 import { myOpenCount } from '@/lib/clienteling/followups-server'
 import { flyerState } from '@/lib/store/flyer'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { billingStoreOf } from '@/lib/saas/plan-users-read'
+import { cancelCountdown, type CancelCountdown } from '@/lib/saas/cancel-countdown'
 
 
 export default async function DashboardPage() {
@@ -339,8 +342,28 @@ export default async function DashboardPage() {
     .sort((a, b) => (a.occurredAt < b.occurredAt ? 1 : a.occurredAt > b.occurredAt ? -1 : 0))
     .slice(0, 8)
 
+  // A cancelled subscription: the days left, for the people who can keep it
+  // (owner / chain admin). A chain's subscription is its HQ's. A failed read
+  // shows no banner, never an error on the dashboard.
+  let countdown: CancelCountdown | null = null
+  if (ctx.tenantRole === 'owner' || ctx.tenantRole === 'chain_admin') {
+    try {
+      const admin = createAdminClient()
+      const { data: sub, error: subErr } = await admin
+        .from('tenant_subscriptions')
+        .select('cancel_at_period_end, status, current_period_end, trial_ends_at')
+        .eq('tenant_id', await billingStoreOf(ctx.tenantId, admin))
+        .maybeSingle()
+      if (subErr) throw new Error(subErr.message)
+      countdown = cancelCountdown(sub, today, timezone)
+    } catch (e) {
+      console.error('[dashboard] cancel countdown', e instanceof Error ? e.message : e)
+    }
+  }
+
   return (
     <DashboardContent
+      cancelCountdown={countdown}
       hasPawn={hasPawn}
       hasRepair={hasRepair}
       hasRetail={hasRetail}

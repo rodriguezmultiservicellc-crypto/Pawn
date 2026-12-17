@@ -1,5 +1,7 @@
 'use client'
 
+import { CancelCountdownBanner } from '@/components/billing/CancelCountdownBanner'
+import type { CancelCountdown } from '@/lib/saas/cancel-countdown'
 import { useState } from 'react'
 import Link from 'next/link'
 import { MetalCalculator } from '@/components/dashboard/MetalCalculator'
@@ -86,6 +88,7 @@ type Library = {
 }
 
 export default function DashboardContent({
+  cancelCountdown,
   hasPawn,
   hasRepair,
   hasRetail,
@@ -104,6 +107,8 @@ export default function DashboardContent({
   followupsDue,
   onlineStoreSlug,
 }: {
+  /** The store cancelled its Sol subscription: the days left (owner / chain admin only). */
+  cancelCountdown?: CancelCountdown | null
   hasPawn: boolean
   hasRepair: boolean
   hasRetail: boolean
@@ -133,6 +138,7 @@ export default function DashboardContent({
 
   return (
     <div className="space-y-2">
+      {cancelCountdown ? <CancelCountdownBanner countdown={cancelCountdown} /> : null}
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">

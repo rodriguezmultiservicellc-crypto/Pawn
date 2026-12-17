@@ -6499,6 +6499,14 @@ export const es: Dictionary = {
   },
 
   // Página de Facturación del dueño: cancelar al final del período (autoservicio).
+  // Panel de una tienda que canceló: los días que le quedan.
+  cancelCountdown: {
+    days: 'Quedan {n} días: su suscripción fue cancelada',
+    oneDay: 'Queda 1 día: su suscripción fue cancelada',
+    today: 'Hoy es el último día: su suscripción fue cancelada',
+    body: 'Sol Jewelry Suite deja de funcionar para esta tienda después del {date}: nadie de su equipo podrá abrirlo y el sitio web de su tienda se detiene. Descargue sus datos antes (Ajustes > Datos) o conserve su suscripción.',
+    keep: 'Conservar mi suscripción',
+  },
   billingCancel: {
     cancel: 'Cancelar suscripción',
     confirmTitle: '¿Cancelar su suscripción a Sol Jewelry Suite?',
@@ -9708,6 +9716,7 @@ export const es: Dictionary = {
       intro: 'Escriba una carta para imprimir y enviar por correo. La página agrega nuestro membrete, la fecha de hoy y la dirección del prospecto; la carta empieza en el saludo.',
       templatesLink: 'Plantillas de cartas',
       newLetter: 'Carta nueva',
+      addressLabel: 'Etiqueta de dirección',
       none: 'Todavía no hay cartas para este prospecto.',
       doNotContact: 'Este prospecto está marcado “No contactar”: sin cartas.',
       missingAddress: 'Una carta necesita una dirección postal completa. Falta: {fields}. Complétela en Detalles.',

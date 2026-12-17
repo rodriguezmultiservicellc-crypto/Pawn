@@ -20,6 +20,31 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-17-cancel-countdown',
+    date: '2026-12-17',
+    en: {
+      title: 'A cancelled store sees its days left',
+      body: 'When a store has cancelled its subscription, its owner sees a red notice at the top of the dashboard every day: how many days are left, the last day, a reminder to download the data, and a “Keep my subscription” button that opens Billing. It disappears if they keep the subscription.',
+    },
+    es: {
+      title: 'Una tienda que canceló ve los días que le quedan',
+      body: 'Cuando una tienda ha cancelado su suscripción, su dueño ve cada día un aviso rojo arriba en el panel: cuántos días quedan, el último día, un recordatorio para descargar sus datos y un botón “Conservar mi suscripción” que abre Facturación. Desaparece si conserva la suscripción.',
+    },
+  },
+  {
+    id: '2026-12-17-crm-address-label',
+    date: '2026-12-17',
+    href: '/admin/crm',
+    en: {
+      title: 'CRM: print the mailing label',
+      body: 'The Letters card on a prospect has an “Address label” button (and one on each letter). It opens the label at its real size: pick the DYMO address label, a larger label, a Zebra 4 × 2, or a #10 envelope, then Print. “Our return address” prints Sol’s own address the same way; the envelope prints both. In the print window choose the label printer, the same paper size, no margins, 100%.',
+    },
+    es: {
+      title: 'CRM: imprima la etiqueta de dirección',
+      body: 'La tarjeta de Cartas de un prospecto tiene un botón “Etiqueta de dirección” (y uno en cada carta). Abre la etiqueta a tamaño real: elija la etiqueta de dirección DYMO, una más grande, una Zebra de 4 × 2 o un sobre #10, y luego Imprimir. “Our return address” imprime la dirección de Sol de la misma forma; el sobre imprime las dos. En la ventana de impresión elija la impresora de etiquetas, el mismo tamaño de papel, sin márgenes y al 100%.',
+    },
+  },
+  {
     id: '2026-12-17-sol-logo',
     date: '2026-12-17',
     href: '/admin/contact',
