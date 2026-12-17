@@ -162,6 +162,18 @@ Never kill node processes by image name — always by PID.
     9ada0b10). TEMPORARY until Eddy's Jewelers' own Twilio + A2P 10DLC
     campaign is approved; then replace it in Settings > Communications and
     remove this note. That token is also on the "change the secrets" list.
+    **STANDING EXCEPTION (2026-12-17, Eddy: "luna azul is really rms"):
+    Twilio is RMS's company account** — Luna Azul uses it too. Sol is an ISV
+    inside it: EVERY Sol store that texts gets its OWN SUBACCOUNT with its own
+    A2P brand (the store's legal name + EIN), campaign, Messaging Service and
+    number (carrier rule: a number is never shared across businesses). Sol
+    reaches the account ONLY with its own MAIN API key (Vercel
+    `TWILIO_ACCOUNT_SID` + `TWILIO_API_KEY_SID` / `TWILIO_API_KEY_SECRET`) —
+    never RMS's auth token — and never touches a subaccount it did not make.
+    Prices (Eddy): $99 texting setup (registration + own number), $29 a month
+    two-way texting (rule 77's inbox, same number); the system's own messages
+    are in the plan; a store without it gets email. Plan:
+    `docs/superpowers/plans/2026-12-17-sol-texting-isv.md`.
     **STANDING EXCEPTION (2026-12-09, Eddy: "shared account is fine"):
     Resend is RMS's shared account** (it also sends for Luna Azul,
     rodriguezmultiservicellc.com, OroCut, Para Cuba). Pawn has its own domain
