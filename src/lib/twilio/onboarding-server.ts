@@ -29,7 +29,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { readTenantSecret, setTenantSecret } from '@/lib/secrets/vault'
 import { logAudit } from '@/lib/audit'
 import { getPlatformContact } from '@/lib/platform/contact-server'
-import { platformTwilio } from '@/lib/twilio/platform'
+import { platformTwilio, platformTwilioTokenAuth } from '@/lib/twilio/platform'
 import type { TextingDatabase, TextingSetupPatch, TextingSetupRow } from '@/types/texting-setups'
 import {
   GATE_STEPS,
@@ -111,6 +111,11 @@ function httpFor(tenantId: string, getRow: () => TextingSetupRow): TwilioHttp {
       return { status: 0, body: { message: 'refused: the call does not target this store\'s own subaccount' } }
     }
     if (call.auth === 'main') return send(call, main.authorization)
+    if (call.auth === 'main_token') {
+      const token = platformTwilioTokenAuth()
+      if (!token) return { status: 0, body: { message: 'TWILIO_AUTH_TOKEN_SECONDARY is not set on Vercel' } }
+      return send(call, token)
+    }
     const sub = row.subaccount_sid as string
     if (call.auth === 'sub_token') {
       const t = await readTenantSecret(tenantId, 'twilio_isv_auth_token')

@@ -140,6 +140,12 @@ describe('nextStep', () => {
 describe('callAllowed', () => {
   it('lets the Main key create subaccounts and act on the main account only', () => {
     expect(callAllowed({ method: 'POST', url: 'https://api.twilio.com/2010-04-01/Accounts.json', auth: 'main' }, MAIN, null)).toBe(true)
+    // The secondary auth token reaches the account list ONLY (create / find a subaccount).
+    expect(callAllowed({ method: 'POST', url: 'https://api.twilio.com/2010-04-01/Accounts.json', auth: 'main_token' }, MAIN, null)).toBe(true)
+    expect(callAllowed({ method: 'GET', url: 'https://api.twilio.com/2010-04-01/Accounts.json?FriendlyName=x', auth: 'main_token' }, MAIN, null)).toBe(true)
+    expect(callAllowed({ method: 'GET', url: `https://api.twilio.com/2010-04-01/Accounts/${MAIN}/IncomingPhoneNumbers.json`, auth: 'main_token' }, MAIN, SUB)).toBe(false)
+    expect(callAllowed({ method: 'POST', url: `https://api.twilio.com/2010-04-01/Accounts/${SUB}/Keys.json`, auth: 'main_token' }, MAIN, SUB)).toBe(false)
+    expect(callAllowed({ method: 'GET', url: 'https://trusthub.twilio.com/v1/CustomerProfiles', auth: 'main_token' }, MAIN, SUB)).toBe(false)
     expect(callAllowed(transferNumberCall(MAIN, 'PN' + '1'.repeat(32), SUB), MAIN, SUB)).toBe(true)
     expect(callAllowed({ method: 'GET', url: `https://api.twilio.com/2010-04-01/Accounts/${OTHER}/IncomingPhoneNumbers.json`, auth: 'main' }, MAIN, SUB)).toBe(false)
   })

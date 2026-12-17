@@ -417,6 +417,13 @@ export function hasEmbeddedPhone(samples: string[]): boolean {
 export type CallAuth =
   /** Sol's Main API key on RMS's (main) account — main-account resources only. */
   | 'main'
+  /**
+   * RMS's account SID + Sol's SECONDARY auth token (TWILIO_AUTH_TOKEN_SECONDARY;
+   * Eddy, 2026-12-17) — ONLY to create / find a store's subaccount: Twilio
+   * returns the new subaccount's auth token only to an auth-token request, not
+   * to an API key. The fence allows it on /2010-04-01/Accounts.json alone.
+   */
+  | 'main_token'
   /** The subaccount's own SID + auth token — only to make its API key. */
   | 'sub_token'
   /** The Standard API key Sol made inside the subaccount. */
@@ -440,13 +447,16 @@ export function setupTag(setupId: string): string {
   return `Sol texting ${setupId}`
 }
 
-// https://www.twilio.com/docs/iam/api/account — "To create, update, or list
-// subaccounts, use a Main API key."
+// https://www.twilio.com/docs/iam/api/account — create / list subaccounts.
+// Made with RMS's SID + Sol's SECONDARY auth token ('main_token'): with a Main
+// API key Twilio creates the subaccount but leaves its auth_token out of the
+// answer (seen live 2026-12-17), and Sol needs it once to make the
+// subaccount's own key.
 export function createSubaccountCall(setupId: string): TwilioCall {
-  return { method: 'POST', url: `${API_2010}/Accounts.json`, auth: 'main', form: form([['FriendlyName', setupTag(setupId)]]) }
+  return { method: 'POST', url: `${API_2010}/Accounts.json`, auth: 'main_token', form: form([['FriendlyName', setupTag(setupId)]]) }
 }
 export function findSubaccountCall(setupId: string): TwilioCall {
-  return { method: 'GET', url: `${API_2010}/Accounts.json?FriendlyName=${encodeURIComponent(setupTag(setupId))}`, auth: 'main' }
+  return { method: 'GET', url: `${API_2010}/Accounts.json?FriendlyName=${encodeURIComponent(setupTag(setupId))}`, auth: 'main_token' }
 }
 
 // https://www.twilio.com/docs/iam/api-keys/key-resource-v2010 — POST
@@ -697,6 +707,8 @@ export function callAllowed(c: TwilioCall, mainSid: string, subSid: string | nul
   if (u.protocol !== 'https:' || u.username || u.password) return false
   const host = u.host
   if (host !== 'api.twilio.com' && host !== 'trusthub.twilio.com' && host !== 'messaging.twilio.com') return false
+  // The secondary auth token reaches ONE thing: the account list (create / find a subaccount).
+  if (c.auth === 'main_token') return host === 'api.twilio.com' && u.pathname === '/2010-04-01/Accounts.json'
   if (c.auth !== 'main' && (!subSid || !/^AC[0-9a-f]{32}$/.test(subSid) || subSid === mainSid)) return false
   if (host !== 'api.twilio.com') return true
   if (u.pathname === '/2010-04-01/Accounts.json') return c.auth === 'main'

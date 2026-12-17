@@ -291,7 +291,8 @@ export function TextingSetupPanel({ tenantId, view }: { tenantId: string; view: 
       {status === 'waiting_review' ? <Notice text={view.next === 'brand_review' ? tx.waitingBrand : tx.waitingCampaign} /> : null}
       {status === 'running' && view.next === 'messaging_service' && !progress ? <Notice text={tx.brandApproved} /> : null}
       {status === 'approved' ? <Notice text={tx.approved.replace('{number}', row?.phone_number ?? '—')} /> : null}
-      {row?.last_error && status === 'failed' ? (
+      {/* The saved error — not when the run just reported the same stop above / below. */}
+      {row?.last_error && status === 'failed' && !msg?.bad ? (
         <Notice bad text={`${tx.lastError} (${stepName(row.current_step)}): ${row.last_error}`} />
       ) : null}
       {row?.number_previous ? (

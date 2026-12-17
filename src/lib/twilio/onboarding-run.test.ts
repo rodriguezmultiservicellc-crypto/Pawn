@@ -148,7 +148,8 @@ describe('executeStep — a whole run against a fake Twilio', () => {
     expect(h.secrets).toEqual({ auth_token: 'tok_' + 'x'.repeat(28), api_key_secret: 's'.repeat(32) })
     expect(h.row.brand_registration_sid).toBe(sid('BN', '1'))
     // The subaccount is the only call on the main key so far.
-    expect(fake.calls.filter((c) => c.auth === 'main').map((c) => c.method)).toEqual(['GET', 'POST'])
+    // Finding / creating the subaccount uses the secondary auth token (an API key gets no auth_token back).
+    expect(fake.calls.filter((c) => c.auth === 'main_token').map((c) => c.method)).toEqual(['GET', 'POST'])
     expect(fake.calls.filter((c) => c.auth === 'sub_token').length).toBe(1)
     // Primary profile linked to the secondary.
     expect(fake.calls.some((c) => c.url.endsWith('/EntityAssignments') && c.form?.get('ObjectSid') === sid('BU', '9'))).toBe(true)

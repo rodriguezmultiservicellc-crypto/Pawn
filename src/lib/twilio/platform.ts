@@ -29,6 +29,21 @@ export function platformTwilio(): PlatformTwilio | null {
   return { accountSid, authorization: `Basic ${Buffer.from(`${keySid}:${secret}`).toString('base64')}` }
 }
 
+/**
+ * RMS's account SID + Sol's SECONDARY auth token (`TWILIO_AUTH_TOKEN_SECONDARY`,
+ * Sensitive on Vercel; Eddy, 2026-12-17), as a Basic header — or null. Used
+ * ONLY to create / find a store's subaccount (onboarding `main_token`): Twilio
+ * gives the new subaccount's auth token only to an auth-token request. Luna
+ * Azul keeps RMS's primary token; deleting this one never touches it. Never
+ * "Promote to primary" it in Twilio.
+ */
+export function platformTwilioTokenAuth(): string | null {
+  const accountSid = process.env.TWILIO_ACCOUNT_SID?.trim()
+  const token = process.env.TWILIO_AUTH_TOKEN_SECONDARY?.trim()
+  if (!accountSid || !token || !/^AC[0-9a-f]{32}$/i.test(accountSid) || !/^[0-9a-f]{32}$/i.test(token)) return null
+  return `Basic ${Buffer.from(`${accountSid}:${token}`).toString('base64')}`
+}
+
 export type PlatformTwilioCheck =
   | { status: 'not_set_up' }
   | { status: 'ok'; name: string; balance: number | null; currency: string | null }
