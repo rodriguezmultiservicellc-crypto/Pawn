@@ -592,9 +592,9 @@ export function extensionCostToDate(loan: PlanLoan, newDueDate: string): number 
  * amount and have it figure out the date"): the LATEST due date, from one day
  * after the current one up to `maxDays` after it, whose interest the amount
  * fully pays. null = the amount does not pay even one day. The cost never goes
- * down as the date moves later, so a binary search finds it. Whatever the
- * amount has left over (less than one more day) the payment puts on the loan,
- * as planLoanPayment does with any amount above the interest.
+ * down as the date moves later, so a binary search finds it. The payment
+ * screens then collect exactly that date's cost (extensionCostToDate) — the
+ * cents that buy no whole day are not taken (Eddy, 2026-12-17).
  */
 export function dueDateForAmount(loan: PlanLoan, amount: number, maxDays: number): string | null {
   const have = Math.round(amount * 100)

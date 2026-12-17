@@ -37,11 +37,11 @@ export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
     date: '2026-12-19',
     en: {
       title: 'Type what the customer pays, and see the new due date',
-      body: 'On Record payment and Pay several tickets, choose “Another date…” and type the amount instead of moving the calendar: the due date moves to the latest day that amount pays. The few cents left over go toward the loan.',
+      body: 'On Record payment and Pay several tickets, choose “Another date…” and type the amount instead of moving the calendar: the due date moves to the latest day that amount pays, and the amount is rounded down to whole days so no cents are taken for nothing.',
     },
     es: {
       title: 'Escriba lo que paga el cliente y vea la nueva fecha de vencimiento',
-      body: 'En Registrar pago y Pagar varios boletos, elija “Otra fecha…” y escriba la cantidad en vez de mover el calendario: la fecha de vencimiento pasa al último día que esa cantidad paga. Los pocos centavos que sobran van al préstamo.',
+      body: 'En Registrar pago y Pagar varios boletos, elija “Otra fecha…” y escriba la cantidad en vez de mover el calendario: la fecha de vencimiento pasa al último día que esa cantidad paga, y la cantidad se redondea a días completos para no cobrar centavos de más.',
     },
   },
   {

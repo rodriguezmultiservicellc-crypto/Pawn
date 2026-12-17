@@ -3186,7 +3186,7 @@ export const es: Dictionary = {
       moveNone: 'No moverla — se queda en {date}',
       moveToDate: 'Otra fecha…',
       moveToDateCost: '{days} días · interés ${cost}',
-      moveToDateHint: 'Elija la fecha, o escriba la cantidad: la fecha pasa al último día que esa cantidad paga. Lo que sobra (menos de un día) va al préstamo.',
+      moveToDateHint: 'Elija la fecha, o escriba la cantidad: la fecha pasa al último día que esa cantidad paga, y la cantidad se redondea hacia abajo a días completos (no se cobran centavos que no compran un día).',
       moveHelp:
         'Se cuenta desde la fecha de vencimiento actual ({date}), no desde hoy. La fecha solo se mueve cuando se paga el interés de ese tiempo.',
       newDueDate: 'Nueva fecha de vencimiento',

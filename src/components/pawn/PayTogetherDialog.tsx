@@ -204,6 +204,15 @@ export function PayTogetherDialog({
     update(i, { amountStr })
   }
 
+  /** Leaving the amount box: rounded DOWN to whole days (see RecordPaymentDialog.snapAmount). */
+  function snapAmount(i: number) {
+    const r = rows[i]
+    if (r.choice !== 'date' || num(r.principalStr) > 0) return
+    const tk = tickets[i]
+    const date = dueDateForAmount(tk.loan, num(r.amountStr), MAX_EXTENSION_PERIODS * tk.loan.charge.periodDays)
+    if (date) update(i, { date, amountStr: extensionCostToDate(tk.loan, date).toFixed(2) })
+  }
+
   const previews = rows.map((r, i) =>
     planLoanPayment({
       ...tickets[i].loan,
@@ -420,6 +429,7 @@ export function PayTogetherDialog({
                     min={0}
                     value={r.amountStr}
                     onChange={(e) => typeAmount(i, e.target.value)}
+                    onBlur={() => snapAmount(i)}
                     className={`${INPUT} font-mono font-bold`}
                   />
                 </label>

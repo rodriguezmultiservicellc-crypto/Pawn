@@ -24,7 +24,7 @@ Every payment on a pawn ticket goes through one dialog, **Payment / Extend**. Th
 1. Open **Payment / Extend**.
 2. In **Move the due date**, pick how far the payment moves the due date. Each choice shows the days, the new due date and the interest it costs. The amount fills in with that interest.
    - Moves are counted from the CURRENT due date, not from today. The date moves only when the interest for that time is paid.
-   - **Another date…** lets you pick a date; the dialog shows the days and the interest for it. Or type the amount the customer is paying instead: the date moves to the latest day that amount pays, and the few cents left over (less than one more day) go toward the loan.
+   - **Another date…** lets you pick a date; the dialog shows the days and the interest for it. Or type the amount the customer is paying instead: the date moves to the latest day that amount pays, and when you leave the box the amount is rounded down to what those days cost (cents that do not buy a whole day are not taken).
    - "Do not move it" keeps the due date, for a payment that only pays interest owed or pays down the loan.
 3. Type the **Amount collected** if it is different. More than the move's interest goes first to interest owed today, then toward the loan; the dialog explains this under the split. If you pay down the loan, the move may cost less, and the dialog says so.
 4. Pick the **Payment method**: **Cash**, **Card**, **Check** or **Other**.

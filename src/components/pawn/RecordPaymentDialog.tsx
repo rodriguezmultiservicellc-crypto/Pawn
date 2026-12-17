@@ -150,6 +150,20 @@ export function RecordPaymentDialog({
     if (date) setToDate(date)
   }
 
+  /**
+   * Leaving the amount box: the amount goes by whole days (Eddy, 2026-12-17:
+   * "don't move it penny by penny but amount by day") — it is rounded DOWN to
+   * what the dates it pays cost, so the customer never hands over cents that
+   * buy no time.
+   */
+  function snapAmount() {
+    if (toDate == null || principalFirst) return
+    const date = dueDateForAmount(loan, parseFloat(amountStr || '0') || 0, MAX_EXTENSION_PERIODS * periodDays)
+    if (!date) return
+    setToDate(date)
+    setAmountStr(extensionCostToDate(loan, date).toFixed(2))
+  }
+
   function pickPeriods(next: number) {
     setToDate(null)
     setPeriods(next)
@@ -361,6 +375,7 @@ export function RecordPaymentDialog({
               min={0}
               value={amountStr}
               onChange={(e) => typeAmount(e.target.value)}
+              onBlur={snapAmount}
               className={INPUT}
             />
           </label>
