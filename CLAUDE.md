@@ -1401,7 +1401,13 @@ Never kill node processes by image name — always by PID.
       `src/lib/announcements/model.ts` (tested); its lists are CHECKs in 0173.
       EN required, ES optional (blank = English shown).
     - Sol Pawn's contact is `platform_settings` 'contact', read ONLY through
-      `getPlatformContact()` (marketing footer, /terms, /privacy, /no-tenant).
+      `getPlatformContact()` (/terms, /privacy, /no-tenant, letters).
+      **Sol's marketing is ONE site, soljewelrysuite.com (Tocoloro)** (Eddy,
+      2026-12-17): the app's own landing page is gone (`/` signed out →
+      there) and solpawn.com is retired — `retiredHostRedirect`
+      (`src/lib/marketing/retired-host.ts`, first thing in the proxy): home →
+      soljewelrysuite.com, any other path → the same path on the app. Never
+      type plan prices into a page again.
       Never type Sol Pawn's email or phone in a page again.
       **The address is kept in PARTS** (Eddy, 2026-12-17: the one-line
       address printed cut off on the label): street, street2, city, state
@@ -2853,7 +2859,8 @@ Never kill node processes by image name — always by PID.
       lists sandbox websites. Everything touches the demo shop ONLY.
     - **The public developer page is `/developers`** (Eddy, 2026-12-16: a
       shop's own web developer connects without us; proxy PUBLIC_PATHS, EN +
-      ES `?lang=`, linked from Settings → Websites and the marketing footer).
+      ES `?lang=`, linked from Settings → Websites; the marketing sites link
+      it from their footer — asked of Tocoloro in S-22).
       It draws ONLY `buildDeveloperDoc()` (`src/lib/developers/doc.ts`):
       limits, codes, statuses, headers and event types come from the code
       (`STOREFRONT_ERRORS`, `STOREFRONT_LIMITS`, `STOREFRONT_BODY_MAX`,

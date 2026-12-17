@@ -4,6 +4,7 @@ import { extractTenantSubdomain } from '@/lib/tenant-resolver'
 import { isAppHost, normalizeHost, slugForCustomDomain } from '@/lib/store/custom-domain'
 import { portalSlugForHost } from '@/lib/portal/host-lookup'
 import { portalHostDecision } from '@/lib/portal/own-domain'
+import { retiredHostRedirect } from '@/lib/marketing/retired-host'
 
 /**
  * Next 16 renamed `middleware.ts` → `proxy.ts` and the export name from
@@ -117,6 +118,11 @@ function isPortalPath(pathname: string): boolean {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  // solpawn.com is retired (Eddy, 2026-12-17): home → soljewelrysuite.com,
+  // any other path → the same path on the app. Before every other rule.
+  const retired = retiredHostRedirect(request.headers.get('host'), pathname, request.nextUrl.search)
+  if (retired) return NextResponse.redirect(retired, 308)
 
   // Tenant-subdomain rewrite: `acme.basedomain.com/` (or any path) →
   // `/s/acme/<rest>`. Pure host-header parse, no DB call. The RSC at

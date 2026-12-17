@@ -182,9 +182,16 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       types 69 and presses Save on that row. Old countChildTenants removed.
       Known gap (rule 76): convert-to-chain leaves the subscription on the
       store; users + locations bill on the HQ.
-    1098. getpawned.io comparison running (agent), now incl. Sol's public
-      sites (soljewelrysuite.com, soljewelrysales.com, soljewelryrepair.com,
-      solpawn.com) — report at scratchpad getpawned-vs-sol.md.
+    1098. getpawned.io comparison DONE (agent; incl. Sol's public sites).
+      Top gaps: IRS Form 8300, signature pad + fingerprint reader, texting
+      Sol runs for its stores, AI market pricing, accounting export. Site
+      claims to fix sent to Tocoloro (S-22).
+    1099. SOLPAWN.COM RETIRED (Eddy): proxy `retiredHostRedirect` — home →
+      soljewelrysuite.com, any other path → same path on the app; the app's
+      own landing page (old hard-coded prices $79 / $149) DELETED, signed-out
+      "/" → soljewelrysuite.com. Tocoloro asked to link /developers (S-22).
+    1100. EDDY DECIDED: ONE Twilio account for all stores (Sol sends texts for
+      its stores). Design next — see the plan given to Eddy 2026-12-17.
 
   SESSION 116 (2026-12-17), items 1064-1077:
     1064. INVENTORY ADD-ONS (patches/0285, bd433be): spot price when added
