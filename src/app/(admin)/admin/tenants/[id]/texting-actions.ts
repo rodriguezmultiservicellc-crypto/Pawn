@@ -4,7 +4,9 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireSuperAdmin } from '@/lib/supabase/guards'
 import {
+  adoptExistingProfile,
   cancelSetup,
+  type AdoptResult,
   lookupExistingNumber,
   runNextStep,
   saveDraft,
@@ -58,6 +60,15 @@ export async function runTextingStepAction(tenantId: string): Promise<RunResult>
   if (!uuid.safeParse(tenantId).success) return { ok: false, step: null, status: null, error: 'failed', more: false }
   const res = await runNextStep(tenantId, userId)
   if (!res.more) refresh(tenantId)
+  return res
+}
+
+/** Use a business profile made by hand in the store's subaccount (Twilio refused the API). */
+export async function adoptTextingProfileAction(tenantId: string, profileSid: string): Promise<AdoptResult> {
+  const { userId } = await requireSuperAdmin()
+  if (!uuid.safeParse(tenantId).success || typeof profileSid !== 'string') return { ok: false, error: 'bad_sid' }
+  const res = await adoptExistingProfile(tenantId, userId, profileSid.slice(0, 40))
+  if (res.ok) refresh(tenantId)
   return res
 }
 

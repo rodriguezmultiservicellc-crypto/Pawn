@@ -779,6 +779,19 @@ export const es: Dictionary = {
           continuing: 'Trabajando…',
           cancel: 'Cancelar',
           cancelConfirm: '¿Cancelar esta configuración de mensajes de texto? Todavía no se creó nada en Twilio.',
+          adopt: {
+            title: 'Perfil de negocio hecho en la consola de Twilio',
+            help: 'Cuando Twilio no crea el perfil de negocio de la tienda a través de Sol, créelo a mano en la subcuenta propia de la tienda (Trust Hub → Customer Profiles → Create Secondary Profile), envíelo y pegue su ID aquí. Sol comprueba que pertenece a la subcuenta de esta tienda y sigue desde el próximo paso.',
+            use: 'Usar este perfil',
+            done: 'Perfil aceptado ({status}). Pulse Continuar para el próximo paso.',
+            errors: {
+              bad_sid: 'Eso no es un ID de perfil (empieza con BU y tiene 34 caracteres).',
+              not_found: 'La subcuenta de esta tienda no tiene un perfil con ese ID. Créelo dentro de la subcuenta de la tienda, no en la cuenta principal.',
+              not_secondary: 'Ese no es un perfil de negocio (secundario).',
+              not_submitted: 'Primero envíe ese perfil a revisión en Twilio.',
+              not_now: 'Solo se puede agregar un perfil mientras el perfil de negocio es el próximo paso.',
+            },
+          },
           sections: {
             business: 'Negocio',
             address: 'Dirección del negocio',

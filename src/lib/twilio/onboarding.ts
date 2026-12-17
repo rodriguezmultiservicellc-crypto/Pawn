@@ -120,6 +120,47 @@ export function nextStep(setup: { steps_done: readonly string[]; review: Texting
   return null
 }
 
+/**
+ * The steps that make the store's business (secondary customer) profile. When
+ * Twilio refuses to make it through the API (seen 2026-12-17: "Secondary
+ * Customer Profile for direct_customer can only be created through Twilio
+ * console" — RMS's primary is a direct customer), the profile is made by hand
+ * in the store's subaccount and ADOPTED: these steps are then done.
+ */
+export const PROFILE_STEPS: readonly StepKey[] = STEPS.slice(STEPS.indexOf('customer_profile'), STEPS.indexOf('profile_submit') + 1)
+
+/** A profile that may be adopted: submitted or approved, never a draft. */
+export const ADOPTABLE_PROFILE_STATUSES: ReadonlySet<string> = new Set(['pending-review', 'in-review', 'twilio-approved'])
+
+export type AdoptRefusal = 'bad_sid' | 'not_found' | 'not_secondary' | 'not_submitted' | 'not_now'
+
+/** May this setup adopt a profile now? Only while the profile steps are next and none was made by the API. */
+export function canAdoptProfile(setup: { steps_done: readonly string[]; review: TextingReview | null; customer_profile_sid: string | null }): boolean {
+  const next = nextStep(setup)
+  return !setup.customer_profile_sid && next !== null && PROFILE_STEPS.includes(next)
+}
+
+/** Checks Twilio's answer for the profile to adopt (read with the SUBACCOUNT's key — so it is the subaccount's). */
+export function adoptableProfile(sid: string, body: unknown): { ok: true; status: string } | { ok: false; error: AdoptRefusal } {
+  const b = (body && typeof body === 'object' ? body : {}) as { sid?: unknown; policy_sid?: unknown; status?: unknown }
+  if (b.sid !== sid) return { ok: false, error: 'not_found' }
+  if (b.policy_sid !== SECONDARY_PROFILE_POLICY_SID) return { ok: false, error: 'not_secondary' }
+  if (typeof b.status !== 'string' || !ADOPTABLE_PROFILE_STATUSES.has(b.status)) return { ok: false, error: 'not_submitted' }
+  return { ok: true, status: b.status }
+}
+
+/** steps_done after adopting: every profile step added once, order kept. */
+export function stepsAfterAdopt(stepsDone: readonly string[]): string[] {
+  const out = [...stepsDone]
+  for (const s of PROFILE_STEPS) if (!out.includes(s)) out.push(s)
+  return out
+}
+
+// https://www.twilio.com/docs/trust-hub/trusthub-rest-api/customer-profiles — GET one profile.
+export function fetchCustomerProfileCall(profileSid: string): TwilioCall {
+  return { method: 'GET', url: `${TRUSTHUB}/CustomerProfiles/${profileSid}`, auth: 'sub_key' }
+}
+
 export function groupState(
   group: { steps: StepKey[] },
   setup: { steps_done: readonly string[]; review: TextingReview | null },

@@ -783,6 +783,19 @@ export const en = {
           continuing: 'Working…',
           cancel: 'Cancel',
           cancelConfirm: 'Cancel this texting setup? Nothing was made at Twilio yet.',
+          adopt: {
+            title: 'Business profile made in Twilio’s console',
+            help: 'When Twilio will not make the store’s business profile through Sol, make it by hand in the store’s own subaccount (Trust Hub → Customer Profiles → Create Secondary Profile), submit it, and paste its ID here. Sol checks it belongs to this store’s subaccount and goes on from the next step.',
+            use: 'Use this profile',
+            done: 'Profile accepted ({status}). Press Continue for the next step.',
+            errors: {
+              bad_sid: 'That is not a profile ID (it starts with BU and has 34 characters).',
+              not_found: 'This store’s subaccount has no profile with that ID. Make it inside the store’s subaccount, not the main account.',
+              not_secondary: 'That is not a business (secondary) profile.',
+              not_submitted: 'Submit that profile for review in Twilio first.',
+              not_now: 'A profile can only be added while the business profile is the next step.',
+            },
+          },
           sections: {
             business: 'Business',
             address: 'Business address',

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  PROFILE_STEPS,
+  SECONDARY_PROFILE_POLICY_SID,
+  adoptableProfile,
+  canAdoptProfile,
+  fetchCustomerProfileCall,
+  stepsAfterAdopt,
   STEPS,
   attachmentKey,
   callAllowed,
@@ -235,5 +241,33 @@ describe('small helpers', () => {
     expect(normalizeEin('1234')).toBeNull()
     expect(toE164('656.232.0020')).toBe('+16562320020')
     expect(toE164('+1 (656) 232-0020')).toBe('+16562320020')
+  })
+})
+
+describe('adopting a business profile made in the console', () => {
+  const BU = 'BU' + 'a'.repeat(32)
+  it('the profile steps run from customer_profile to profile_submit', () => {
+    expect(PROFILE_STEPS[0]).toBe('customer_profile')
+    expect(PROFILE_STEPS[PROFILE_STEPS.length - 1]).toBe('profile_submit')
+  })
+  it('accepts only a submitted secondary profile of that SID', () => {
+    expect(adoptableProfile(BU, { sid: BU, policy_sid: SECONDARY_PROFILE_POLICY_SID, status: 'in-review' })).toEqual({ ok: true, status: 'in-review' })
+    expect(adoptableProfile(BU, { sid: BU, policy_sid: SECONDARY_PROFILE_POLICY_SID, status: 'twilio-approved' })).toMatchObject({ ok: true })
+    expect(adoptableProfile(BU, { sid: BU, policy_sid: SECONDARY_PROFILE_POLICY_SID, status: 'draft' })).toEqual({ ok: false, error: 'not_submitted' })
+    expect(adoptableProfile(BU, { sid: BU, policy_sid: 'RN' + 'b'.repeat(32), status: 'in-review' })).toEqual({ ok: false, error: 'not_secondary' })
+    expect(adoptableProfile(BU, { sid: 'BU' + 'c'.repeat(32) })).toEqual({ ok: false, error: 'not_found' })
+  })
+  it('marks every profile step done once, and only while they are next', () => {
+    const after = stepsAfterAdopt(['subaccount', 'api_key', 'address', 'customer_profile'])
+    expect(after.filter((s) => s === 'customer_profile')).toHaveLength(1)
+    for (const s of PROFILE_STEPS) expect(after).toContain(s)
+    expect(canAdoptProfile({ steps_done: ['subaccount', 'api_key', 'address'], review: null, customer_profile_sid: null })).toBe(true)
+    expect(canAdoptProfile({ steps_done: ['subaccount', 'api_key', 'address'], review: null, customer_profile_sid: BU })).toBe(false)
+    expect(canAdoptProfile({ steps_done: ['subaccount'], review: null, customer_profile_sid: null })).toBe(false)
+  })
+  it('reads the profile with the subaccount key only', () => {
+    const c = fetchCustomerProfileCall(BU)
+    expect(c.auth).toBe('sub_key')
+    expect(c.url).toBe(`https://trusthub.twilio.com/v1/CustomerProfiles/${BU}`)
   })
 })

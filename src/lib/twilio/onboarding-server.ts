@@ -34,6 +34,11 @@ import type { TextingDatabase, TextingSetupPatch, TextingSetupRow } from '@/type
 import {
   GATE_STEPS,
   STEP_GROUPS,
+  adoptableProfile,
+  canAdoptProfile,
+  fetchCustomerProfileCall,
+  stepsAfterAdopt,
+  type AdoptRefusal,
   groupState,
   TRUSTHUB,
   attachmentKey,
@@ -519,6 +524,68 @@ export async function runNextStep(tenantId: string, userId: string | null, opts:
   }
 }
 
+export type AdoptResult = { ok: true; status: string } | { ok: false; error: AdoptRefusal | 'failed' }
+
+/**
+ * Use a business (secondary customer) profile made BY HAND in the store's
+ * subaccount, when Twilio refused to make it through the API. Read with the
+ * subaccount's OWN key (so it can only be that subaccount's), checked
+ * (secondary policy, submitted), then its SID is saved (write-once) and the
+ * profile steps marked done. Never on a setup whose API flow already made one.
+ * Call after requireSuperAdmin.
+ */
+export async function adoptExistingProfile(tenantId: string, userId: string, rawSid: string): Promise<AdoptResult> {
+  const sid = rawSid.trim()
+  if (!/^BU[0-9a-f]{32}$/.test(sid)) return { ok: false, error: 'bad_sid' }
+  try {
+    const loaded = await loadSetupRow(tenantId)
+    if (!loaded.ok || !loaded.row) return { ok: false, error: 'failed' }
+    const row = loaded.row
+    const review = reviewFromJson(row.review)
+    if (!row.subaccount_sid || !row.api_key_sid || !canAdoptProfile({ steps_done: row.steps_done, review, customer_profile_sid: row.customer_profile_sid })) {
+      return { ok: false, error: 'not_now' }
+    }
+    if (!platformTwilio()) return { ok: false, error: 'failed' }
+    const res = await httpFor(tenantId, () => row)(fetchCustomerProfileCall(sid))
+    if (res.status === 404) return { ok: false, error: 'not_found' }
+    if (res.status < 200 || res.status >= 300) return { ok: false, error: 'failed' }
+    const check = adoptableProfile(sid, res.body)
+    if (!check.ok) return check
+    const stepsDone = stepsAfterAdopt(row.steps_done)
+    const after = nextStep({ steps_done: stepsDone, review })
+    const { error } = await db()
+      .from('texting_setups')
+      .update({
+        customer_profile_sid: sid,
+        steps_done: stepsDone,
+        status: 'running',
+        current_step: after,
+        last_error: null,
+        last_error_at: null,
+        updated_by: userId,
+      })
+      .eq('id', row.id)
+      .eq('updated_at', row.updated_at)
+      .is('customer_profile_sid', null)
+    if (error) {
+      console.error('[texting] adopt', error.message)
+      return { ok: false, error: 'failed' }
+    }
+    await logAudit({
+      tenantId,
+      userId,
+      action: 'texting_setup_step',
+      tableName: 'texting_setups',
+      recordId: row.id,
+      changes: { step: 'customer_profile', outcome: 'adopted', profile_sid: sid, profile_status: check.status },
+    })
+    return { ok: true, status: check.status }
+  } catch (e) {
+    console.error('[texting] adopt', e instanceof Error ? e.message : e)
+    return { ok: false, error: 'failed' }
+  }
+}
+
 /** The daily job: read the waiting review of every setup in waiting_review. */
 export async function refreshWaitingSetups(): Promise<{ checked: number; approved: number; failed: number; errors: number }> {
   const { data, error } = await db().from('texting_setups').select('tenant_id').eq('status', 'waiting_review').limit(500)
@@ -542,6 +609,8 @@ export type TextingView = {
   next: StepKey | null
   /** The card's lines, worked out here (the page gets a submitted review with the EIN masked). */
   groups: Array<{ key: string; state: 'done' | 'current' | 'todo' }>
+  /** A business profile made by hand in the console may be used now (`adoptExistingProfile`). */
+  canAdopt: boolean
 }
 
 /** Everything the Texting tab shows. A submitted EIN goes to the page as its last 4 only. */
@@ -560,5 +629,11 @@ export async function loadTextingView(tenantId: string): Promise<TextingView | n
     platformReady: platformTwilio() != null,
     next: row && parsed ? nextStep({ steps_done: row.steps_done, review: parsed }) : null,
     groups: row && parsed ? STEP_GROUPS.map((g) => ({ key: g.key, state: groupState(g, { steps_done: row.steps_done, review: parsed }) })) : [],
+    canAdopt:
+      !!row?.submitted_at &&
+      !!row.subaccount_sid &&
+      !!row.api_key_sid &&
+      ['running', 'failed'].includes(row.status) &&
+      canAdoptProfile({ steps_done: row.steps_done, review: parsed, customer_profile_sid: row.customer_profile_sid }),
   }
 }

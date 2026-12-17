@@ -16,6 +16,7 @@ import {
 import type { TextingView } from '@/lib/twilio/onboarding-server'
 import type { NumberLookupResult } from '@/lib/twilio/onboarding-server'
 import {
+  adoptTextingProfileAction,
   cancelTextingAction,
   lookupTextingNumberAction,
   runTextingStepAction,
@@ -128,6 +129,7 @@ export function TextingSetupPanel({ tenantId, view }: { tenantId: string; view: 
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null)
   const [progress, setProgress] = useState<string | null>(null)
   const [lookup, setLookup] = useState<NumberLookupResult | null>(null)
+  const [adoptSid, setAdoptSid] = useState('')
   const [busy, start] = useTransition()
 
   const errText = (code: string | undefined) => (code ? ((tx.fieldErrors as Record<string, string>)[code] ?? code) : null)
@@ -185,6 +187,20 @@ export function TextingSetupPanel({ tenantId, view }: { tenantId: string; view: 
   function cont() {
     setMsg(null)
     start(runSteps)
+  }
+
+  function adopt() {
+    setMsg(null)
+    start(async () => {
+      const res = await adoptTextingProfileAction(tenantId, adoptSid)
+      if (!res.ok) {
+        setMsg({ text: (tx.adopt.errors as Record<string, string>)[res.error] ?? tx.errors.failed, bad: true })
+        return
+      }
+      setAdoptSid('')
+      setMsg({ text: tx.adopt.done.replace('{status}', res.status) })
+      router.refresh()
+    })
   }
 
   function cancel() {
@@ -302,6 +318,31 @@ export function TextingSetupPanel({ tenantId, view }: { tenantId: string; view: 
       ) : null}
       {progress ? <Notice text={progress} /> : null}
       {msg ? <Notice bad={msg.bad} text={msg.text} /> : null}
+
+      {!editing && view.canAdopt ? (
+        <div className="mb-3 rounded-xl border border-border bg-background p-3">
+          <p className="text-sm font-semibold text-foreground">{tx.adopt.title}</p>
+          <p className="mt-1 text-xs text-muted">{tx.adopt.help}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input
+              value={adoptSid}
+              onChange={(e) => setAdoptSid(e.target.value.trim())}
+              placeholder="BU…"
+              maxLength={40}
+              className="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 font-mono text-sm"
+              aria-label={tx.adopt.title}
+            />
+            <button
+              type="button"
+              onClick={adopt}
+              disabled={busy || !adoptSid}
+              className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-background disabled:opacity-50"
+            >
+              {tx.adopt.use}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {!editing ? (
         <div className="flex flex-wrap gap-2">
