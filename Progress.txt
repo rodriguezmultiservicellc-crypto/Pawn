@@ -77,22 +77,18 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     ACTIVE FILES (last touched): src/lib/saas/promo.ts,
     src/lib/saas/promo-expiry-server.ts, src/app/(admin)/admin/billing/content.tsx,
     src/components/pos/CartLinePhotos.tsx.
-    FIRST NEXT — WAITING ON EDDY (live Stripe, only from the Admin screens;
-    the platform Stripe key is on Vercel only, not in .env.local):
-      1. Admin > Websites billing: website 49, Shopify/WooCommerce 39 (Sol
-         still bills $20 each until he saves).
-      2. Admin > Billing > Sync Stripe products (makes the 6 plans' list +
-         promo prices; until then nobody can check out on the new plans).
-      3. Admin > Billing > Promotion: the Capterra + website review links
-         (go in the reminder email).
-    THEN: read Tocoloro's reply in the channel (S-11 + addendum: update the
+    DONE BY EDDY (2026-12-17): website 49 / channel 39 saved, Stripe
+    products synced (6 plans, list + promo prices). Still open for him:
+    Admin > Billing > Promotion review links (Capterra + website) for the
+    reminder email.
+    FIRST NEXT: read Tocoloro's reply in the channel (S-11 + addendum: update the
     sites to plans v2 + build the Florida pawn page on soljewelrysuite.com)
     and check the pages against what is live.
     Session 115's items still wait on Eddy (Import products test on
     Constellation, card ID limit test, Redeem on the reader, the WooCommerce
     order test, "Set up this computer" on shop computers).
 
-  SESSION 116 (2026-12-17), items 1064-1074:
+  SESSION 116 (2026-12-17), items 1064-1077:
     1064. INVENTORY ADD-ONS (patches/0285, bd433be): spot price when added
       (gold family -> gold spot, silver -> silver spot, per troy oz PURE;
       trigger trg_inventory_spot_at_add on every insert path, frozen,
@@ -141,6 +137,18 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       wording, no setup fee/messaging overage/extra users yet), Florida page
       facts from Sol's verified jurisdictions row, on soljewelrysuite.com.
     1074. MEMORY: project_no_subscribers_yet (no paying stores 2026-12-17).
+    1075. HOUSE STORES ALL COMP (Eddy): Sol Demo Jewelers made comp through
+      tenant_website_comp_set (actor Eddy, reason "API practice store
+      (sandbox)") — it was falling to Starter in plan gates. Eddy's Jewelers +
+      Constellation already comp (Constellation's reason left as the old
+      WooCommerce-test wording: the writer only rewrites it on a flip, and
+      flipping off suspends its site). How to comp a store: Admin > Websites
+      billing > make a store complimentary (+ reason). Comp does NOT cancel
+      an existing Stripe plan subscription — cancel it in Stripe.
+    1076. RULE 76: who counts as a plan user (5ed5cee) — active staff only;
+      NOT the phone (quick_intake_only), portal clients, inactive members,
+      Sol's superadmin. Nothing counts users yet.
+    1077. EDDY: Stripe synced + add-on prices 49 / 39 set (live).
 
   SESSION 115 (2026-12-16 night -> 12-17), items 1062-1063:
     1062. IMPORT PRODUCTS FROM A CONNECTED SHOPIFY / WOOCOMMERCE STORE
@@ -2583,8 +2591,7 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    Eddy: set website 49 / channel 39, Sync Stripe products, review links
-    (Admin > Billing). Read Tocoloro's reply to S-11 and check the updated
+    Eddy: the review links (Admin > Billing > Promotion). Read Tocoloro's reply to S-11 and check the updated
     sites + the Florida page. Not built yet (rule 76): extra user / extra
     location billing (needs the user limit enforced), setup fee, gating
     modules by plan.
