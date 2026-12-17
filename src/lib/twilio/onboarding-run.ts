@@ -37,6 +37,7 @@ import {
   fetchServiceNumberCall,
   findNumberCall,
   findSubaccountCall,
+  fetchSubaccountCall,
   listBrandsCall,
   listCampaignsCall,
   listServicesCall,
@@ -140,6 +141,12 @@ async function run(step: StepKey, s: TextingSetupRow, r: TextingReview, deps: St
       if (!account) account = obj((await call(deps, createSubaccountCall(s.id))).body)
       const sid = sidOf(account, 'AC')
       if (sid === deps.mainSid) throw new StepFail('Twilio answered with the main account')
+      // Found in the list (an earlier try made it): the list leaves the auth
+      // token out — read that one subaccount on its own to get it.
+      if (typeof account.auth_token !== 'string' || !account.auth_token) {
+        account = obj((await call(deps, fetchSubaccountCall(sid))).body)
+        if (sidOf(account, 'AC') !== sid) throw new StepFail('Twilio answered with another account')
+      }
       const token = account.auth_token
       if (typeof token !== 'string' || token.length < 16) throw new StepFail('Twilio did not give the subaccount\'s auth token')
       await deps.saveSecret('auth_token', token)

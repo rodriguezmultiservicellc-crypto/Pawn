@@ -455,6 +455,11 @@ export function setupTag(setupId: string): string {
 export function createSubaccountCall(setupId: string): TwilioCall {
   return { method: 'POST', url: `${API_2010}/Accounts.json`, auth: 'main_token', form: form([['FriendlyName', setupTag(setupId)]]) }
 }
+// GET /2010-04-01/Accounts/{Sub}.json with the secondary token: a subaccount
+// found in the LIST comes without its auth_token; read alone, it carries it.
+export function fetchSubaccountCall(subSid: string): TwilioCall {
+  return { method: 'GET', url: `${API_2010}/Accounts/${subSid}.json`, auth: 'main_token' }
+}
 export function findSubaccountCall(setupId: string): TwilioCall {
   return { method: 'GET', url: `${API_2010}/Accounts.json?FriendlyName=${encodeURIComponent(setupTag(setupId))}`, auth: 'main_token' }
 }
@@ -707,8 +712,14 @@ export function callAllowed(c: TwilioCall, mainSid: string, subSid: string | nul
   if (u.protocol !== 'https:' || u.username || u.password) return false
   const host = u.host
   if (host !== 'api.twilio.com' && host !== 'trusthub.twilio.com' && host !== 'messaging.twilio.com') return false
-  // The secondary auth token reaches ONE thing: the account list (create / find a subaccount).
-  if (c.auth === 'main_token') return host === 'api.twilio.com' && u.pathname === '/2010-04-01/Accounts.json'
+  // The secondary auth token reaches the account list (create / find a subaccount)
+  // and READING one subaccount (never the main account, never anything under it).
+  if (c.auth === 'main_token') {
+    if (host !== 'api.twilio.com') return false
+    if (u.pathname === '/2010-04-01/Accounts.json') return true
+    const one = /^\/2010-04-01\/Accounts\/(AC[0-9a-f]{32})\.json$/.exec(u.pathname)
+    return !!one && c.method === 'GET' && one[1] !== mainSid
+  }
   if (c.auth !== 'main' && (!subSid || !/^AC[0-9a-f]{32}$/.test(subSid) || subSid === mainSid)) return false
   if (host !== 'api.twilio.com') return true
   if (u.pathname === '/2010-04-01/Accounts.json') return c.auth === 'main'

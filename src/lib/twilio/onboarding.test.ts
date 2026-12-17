@@ -146,6 +146,10 @@ describe('callAllowed', () => {
     expect(callAllowed({ method: 'GET', url: `https://api.twilio.com/2010-04-01/Accounts/${MAIN}/IncomingPhoneNumbers.json`, auth: 'main_token' }, MAIN, SUB)).toBe(false)
     expect(callAllowed({ method: 'POST', url: `https://api.twilio.com/2010-04-01/Accounts/${SUB}/Keys.json`, auth: 'main_token' }, MAIN, SUB)).toBe(false)
     expect(callAllowed({ method: 'GET', url: 'https://trusthub.twilio.com/v1/CustomerProfiles', auth: 'main_token' }, MAIN, SUB)).toBe(false)
+    // Reading ONE subaccount (for its auth token) — never the main account, never a write.
+    expect(callAllowed({ method: 'GET', url: `https://api.twilio.com/2010-04-01/Accounts/${SUB}.json`, auth: 'main_token' }, MAIN, null)).toBe(true)
+    expect(callAllowed({ method: 'GET', url: `https://api.twilio.com/2010-04-01/Accounts/${MAIN}.json`, auth: 'main_token' }, MAIN, null)).toBe(false)
+    expect(callAllowed({ method: 'POST', url: `https://api.twilio.com/2010-04-01/Accounts/${SUB}.json`, auth: 'main_token' }, MAIN, null)).toBe(false)
     expect(callAllowed(transferNumberCall(MAIN, 'PN' + '1'.repeat(32), SUB), MAIN, SUB)).toBe(true)
     expect(callAllowed({ method: 'GET', url: `https://api.twilio.com/2010-04-01/Accounts/${OTHER}/IncomingPhoneNumbers.json`, auth: 'main' }, MAIN, SUB)).toBe(false)
   })

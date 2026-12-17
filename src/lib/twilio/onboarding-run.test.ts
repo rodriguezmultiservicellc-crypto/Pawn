@@ -169,6 +169,23 @@ describe('executeStep — a whole run against a fake Twilio', () => {
     expect(h.row.steps_done).toEqual(STEPS.filter((s) => s !== 'rep2' && s !== 'rep2_assign'))
   })
 
+  it('a subaccount an earlier try made is found by name and read alone for its auth token, never made twice', async () => {
+    const fake = fakeTwilio([
+      (c) =>
+        c.method === 'GET' && c.url.includes('/Accounts.json?FriendlyName=')
+          ? { status: 200, body: { accounts: [{ sid: SUB, friendly_name: c.url.split('FriendlyName=')[1] ? decodeURIComponent(c.url.split('FriendlyName=')[1]) : '', owner_account_sid: MAIN }] } }
+          : undefined,
+      (c) => (c.method === 'GET' && c.url.endsWith(`/Accounts/${SUB}.json`) ? { status: 200, body: { sid: SUB, auth_token: 'tok_' + 'y'.repeat(28), owner_account_sid: MAIN } } : undefined),
+    ])
+    const h = harness(fake)
+    const s = await h.step(reviewOf())
+    expect(s).toMatchObject({ step: 'subaccount', kind: 'done' })
+    expect(h.row.subaccount_sid).toBe(SUB)
+    expect(h.secrets.auth_token).toBe('tok_' + 'y'.repeat(28))
+    expect(fake.calls.some((c) => c.method === 'POST' && c.url.endsWith('/2010-04-01/Accounts.json'))).toBe(false)
+    expect(fake.calls.filter((c) => c.auth === 'main_token').map((c) => c.method)).toEqual(['GET', 'GET'])
+  })
+
   it('a brand made by an interrupted try is adopted, never registered twice', async () => {
     const fake = fakeTwilio()
     fake.state.brands.push({ sid: sid('BN', '7'), status: 'IN_REVIEW', customer_profile_bundle_sid: sid('BU', '1') })
