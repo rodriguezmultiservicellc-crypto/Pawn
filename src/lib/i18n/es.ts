@@ -6485,6 +6485,15 @@ export const es: Dictionary = {
     },
   },
 
+  billingPromo: {
+    notStarted: 'Su tienda tiene {name}: cada plan abajo muestra su precio promocional. Suscríbase antes del {date} para obtenerlo.',
+    notStartedNoDate: 'Su tienda tiene {name}: cada plan abajo muestra su precio promocional.',
+    running: 'Usted paga el precio de {name} hasta el {date}. Para conservarlo después de esa fecha, déjenos una reseña en Capterra y una reseña en nuestro sitio web; cuando estén las dos, el precio es suyo mientras siga suscrito.',
+    kept: 'Gracias por sus reseñas: conserva el precio de {name} mientras su suscripción continúe.',
+    ended: 'El precio de {name} terminó el {date}. Su plan se cobra al precio de lista.',
+    closed: 'La oferta {name} cerró el {date}: los planes se cobran al precio de lista.',
+    listPrice: 'Precio de lista',
+  },
   spotPrices: {
     title: 'Precios spot de metales',
     subtitle:

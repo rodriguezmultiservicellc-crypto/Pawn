@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { getActivePlans } from '@/lib/saas/plans'
 import { listTenantBilling } from '@/lib/saas/subscriptions'
+import { loadPromoSettings } from '@/lib/saas/promo-server'
 import BillingContent from './content'
 
 /**
@@ -18,10 +19,11 @@ export default async function AdminBillingPage() {
   if (!ctx) redirect('/login')
   if (ctx.globalRole !== 'superadmin') redirect('/no-tenant')
 
-  const [rows, plans] = await Promise.all([
+  const [rows, plans, promo] = await Promise.all([
     listTenantBilling(),
     getActivePlans(),
+    loadPromoSettings(),
   ])
 
-  return <BillingContent rows={rows} plans={plans} />
+  return <BillingContent rows={rows} plans={plans} promo={promo} />
 }

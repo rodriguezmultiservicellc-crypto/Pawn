@@ -24,9 +24,9 @@ export type SyncReport = {
     monthlyAction: 'created' | 'reused' | 'deactivated' | 'unchanged' | 'skipped'
     yearlyPriceId: string | null
     yearlyAction: 'created' | 'reused' | 'deactivated' | 'unchanged' | 'skipped'
-    /** Founding prices (patches/0286). */
-    foundingMonthlyAction: 'created' | 'reused' | 'deactivated' | 'unchanged' | 'skipped'
-    foundingYearlyAction: 'created' | 'reused' | 'deactivated' | 'unchanged' | 'skipped'
+    /** Promo prices (patches/0286, 0289). */
+    promoMonthlyAction: 'created' | 'reused' | 'deactivated' | 'unchanged' | 'skipped'
+    promoYearlyAction: 'created' | 'reused' | 'deactivated' | 'unchanged' | 'skipped'
   }>
 }
 
@@ -127,23 +127,23 @@ export async function syncStripePlans(): Promise<SyncReport> {
       currentSavedId: plan.stripe_price_yearly_id,
     })
 
-    // Founding prices (patches/0286): same product, their own cycle tag so a
-    // founding and a list price of the same amount are never mixed up.
-    const foundingMonthly = await ensurePrice({
+    // Promo prices (patches/0286, 0289): same product, their own cycle tag so
+    // a promo and a list price of the same amount are never mixed up.
+    const promoMonthly = await ensurePrice({
       product,
       prices,
-      cycle: 'founding_monthly',
-      amountCents: plan.founding_price_monthly_cents,
+      cycle: 'promo_monthly',
+      amountCents: plan.promo_price_monthly_cents,
       planCode: plan.code,
-      currentSavedId: plan.stripe_founding_price_monthly_id,
+      currentSavedId: plan.stripe_promo_price_monthly_id,
     })
-    const foundingYearly = await ensurePrice({
+    const promoYearly = await ensurePrice({
       product,
       prices,
-      cycle: 'founding_yearly',
-      amountCents: plan.founding_price_yearly_cents,
+      cycle: 'promo_yearly',
+      amountCents: plan.promo_price_yearly_cents,
       planCode: plan.code,
-      currentSavedId: plan.stripe_founding_price_yearly_id,
+      currentSavedId: plan.stripe_promo_price_yearly_id,
     })
 
     // Write back to our DB if anything changed.
@@ -151,8 +151,8 @@ export async function syncStripePlans(): Promise<SyncReport> {
       product.id !== plan.stripe_product_id ||
       monthly.priceId !== plan.stripe_price_monthly_id ||
       yearly.priceId !== plan.stripe_price_yearly_id ||
-      foundingMonthly.priceId !== plan.stripe_founding_price_monthly_id ||
-      foundingYearly.priceId !== plan.stripe_founding_price_yearly_id
+      promoMonthly.priceId !== plan.stripe_promo_price_monthly_id ||
+      promoYearly.priceId !== plan.stripe_promo_price_yearly_id
     if (wantPatch) {
       const { error: upErr } = await admin
         .from('subscription_plans')
@@ -160,8 +160,8 @@ export async function syncStripePlans(): Promise<SyncReport> {
           stripe_product_id: product.id,
           stripe_price_monthly_id: monthly.priceId,
           stripe_price_yearly_id: yearly.priceId,
-          stripe_founding_price_monthly_id: foundingMonthly.priceId,
-          stripe_founding_price_yearly_id: foundingYearly.priceId,
+          stripe_promo_price_monthly_id: promoMonthly.priceId,
+          stripe_promo_price_yearly_id: promoYearly.priceId,
         })
         .eq('id', plan.id)
       if (upErr) {
@@ -177,8 +177,8 @@ export async function syncStripePlans(): Promise<SyncReport> {
       monthlyAction: monthly.action,
       yearlyPriceId: yearly.priceId,
       yearlyAction: yearly.action,
-      foundingMonthlyAction: foundingMonthly.action,
-      foundingYearlyAction: foundingYearly.action,
+      promoMonthlyAction: promoMonthly.action,
+      promoYearlyAction: promoYearly.action,
     })
   }
 
@@ -188,7 +188,7 @@ export async function syncStripePlans(): Promise<SyncReport> {
 async function ensurePrice(args: {
   product: StripeProduct
   prices: StripePrice[]
-  cycle: 'monthly' | 'yearly' | 'founding_monthly' | 'founding_yearly'
+  cycle: 'monthly' | 'yearly' | 'promo_monthly' | 'promo_yearly'
   amountCents: number | null
   planCode: string
   currentSavedId: string | null
@@ -208,7 +208,7 @@ async function ensurePrice(args: {
   }
 
   const interval: 'month' | 'year' =
-    args.cycle === 'monthly' || args.cycle === 'founding_monthly' ? 'month' : 'year'
+    args.cycle === 'monthly' || args.cycle === 'promo_monthly' ? 'month' : 'year'
 
   // Try to reuse an existing matching price at the right amount.
   const candidate =

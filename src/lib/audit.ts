@@ -348,6 +348,9 @@ export type AuditAction =
   // (cents before / after, Stripe ids), subscribers moved to the current
   // prices, the style catalog read by hand.
   | 'website_addon_price'
+  | 'promo_settings'
+  | 'promo_price'
+  | 'promo_review'
   | 'website_addon_move'
   | 'website_style_catalog_refresh'
   // RFID tags (patches/0261): a tag linked, replaced (link on a piece that had

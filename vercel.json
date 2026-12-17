@@ -116,6 +116,10 @@
     {
       "path": "/api/cron/channel-poll",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/promo-expiry",
+      "schedule": "50 11 * * *"
     }
   ]
 }

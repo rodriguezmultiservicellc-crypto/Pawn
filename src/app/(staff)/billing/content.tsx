@@ -14,7 +14,8 @@ import {
   type TenantSubscription,
 } from '@/lib/saas/types'
 import type { Database } from '@/types/database'
-import { planPrice } from '@/lib/saas/founding'
+import { planPrice, type PromoState } from '@/lib/saas/promo'
+import { useI18n } from '@/lib/i18n/context'
 import { shortDate } from '@/lib/format/money'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
@@ -27,10 +28,13 @@ export default function BillingContent({
   subscription,
   currentPlan,
   invoices,
-  foundingStore = false,
+  promoStore = false,
+  promo = null,
 }: {
-  /** patches/0286 — the store pays the plans' founding prices. */
-  foundingStore?: boolean
+  /** Where the store stands on the promo (patches/0289); null = not read. */
+  promo?: { name: string; state: PromoState } | null
+  /** The store pays the plans' promo prices right now (promoApplies). */
+  promoStore?: boolean
   tenantId: string
   tenantName: string
   plans: SubscriptionPlan[]
@@ -56,6 +60,8 @@ export default function BillingContent({
           <span className="font-medium text-foreground">{tenantName}</span>.
         </p>
       </header>
+
+      {promo ? <PromoBanner name={promo.name} state={promo.state} /> : null}
 
       {showSuccess ? (
         <Banner kind="success">
@@ -94,7 +100,7 @@ export default function BillingContent({
             <PlanCard
               key={p.id}
               plan={p}
-              foundingStore={foundingStore}
+              promoStore={promoStore}
               cycle={cycle}
               isCurrent={p.id === currentPlan?.id}
               hasActiveSubscription={
@@ -293,9 +299,9 @@ function PlanCard({
   hasActiveSubscription,
   currentCycle,
   tenantId,
-  foundingStore,
+  promoStore,
 }: {
-  foundingStore: boolean
+  promoStore: boolean
   plan: SubscriptionPlan
   cycle: 'monthly' | 'yearly'
   isCurrent: boolean
@@ -306,7 +312,7 @@ function PlanCard({
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
-  const price = planPrice(plan, cycle, foundingStore)
+  const price = planPrice(plan, cycle, promoStore)
   const priceCents = price.cents
   const features = planFeatures(plan)
   const limits = ['max_locations', 'max_users', 'max_active_loans']
@@ -405,7 +411,7 @@ function PlanCard({
             <span className="ml-1 text-xs text-muted">
               / {cycle === 'monthly' ? 'mo' : 'yr'}
             </span>
-            {price.founding && price.listCents != null ? (
+            {price.promo && price.listCents != null ? (
               <span className="ml-2 text-sm text-muted line-through">{formatCents(price.listCents)}</span>
             ) : null}
           </>
@@ -587,4 +593,30 @@ const LIMIT_LABELS: Record<string, string> = {
 
 function prettyLimitLabel(key: string): string {
   return LIMIT_LABELS[key] ?? key.replace(/_/g, ' ')
+}
+
+/** Where the store stands on the promo (patches/0289). */
+function PromoBanner({ name, state }: { name: string; state: PromoState }) {
+  const { t } = useI18n()
+  const timeZone = useShopTimeZone()
+  const p = t.billingPromo
+  const day = (ymd: string) => shortDate(ymd + 'T12:00:00Z', timeZone)
+  let text: string | null = null
+  if (state.kind === 'not_started') {
+    text = state.openUntil ? p.notStarted.replace('{date}', day(state.openUntil)) : p.notStartedNoDate
+  } else if (state.kind === 'running') {
+    text = p.running.replace('{date}', shortDate(state.endsAt, timeZone))
+  } else if (state.kind === 'kept') {
+    text = p.kept
+  } else if (state.kind === 'ended') {
+    text = p.ended.replace('{date}', shortDate(state.endedAt, timeZone))
+  } else if (state.kind === 'closed') {
+    text = p.closed.replace('{date}', day(state.openUntil))
+  }
+  if (!text) return null
+  return (
+    <div role="status" className="rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-foreground">
+      {text.replace('{name}', name)}
+    </div>
+  )
 }

@@ -4,7 +4,8 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { updateSubscriptionPrice } from '@/lib/stripe/saas'
 import { logAudit } from '@/lib/audit'
-import { planPrice } from '@/lib/saas/founding'
+import { planPrice } from '@/lib/saas/promo'
+import { loadPromo } from '@/lib/saas/promo-server'
 import { PlanItemError } from '@/lib/saas/plan-item'
 import { AddonNotReadyError } from '@/lib/saas/addons'
 
@@ -92,13 +93,13 @@ export async function POST(req: NextRequest) {
     admin
       .from('subscription_plans')
       .select(
-        'id, code, name, price_monthly_cents, price_yearly_cents, stripe_price_monthly_id, stripe_price_yearly_id, founding_price_monthly_cents, founding_price_yearly_cents, stripe_founding_price_monthly_id, stripe_founding_price_yearly_id, is_active',
+        'id, code, name, price_monthly_cents, price_yearly_cents, stripe_price_monthly_id, stripe_price_yearly_id, promo_price_monthly_cents, promo_price_yearly_cents, stripe_promo_price_monthly_id, stripe_promo_price_yearly_id, is_active',
       )
       .eq('code', planCode)
       .maybeSingle(),
     admin
       .from('tenant_subscriptions')
-      .select('plan_id, status, billing_cycle, stripe_subscription_id, founding_price')
+      .select('plan_id, status, billing_cycle, stripe_subscription_id, promo_price')
       .eq('tenant_id', tenantId)
       .maybeSingle(),
   ])
@@ -118,25 +119,23 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  // A founding store moves to the new plan's founding price (patches/0286).
-  const { data: foundingRow, error: foundingErr } = await admin
-    .from('tenants')
-    .select('founding_store')
-    .eq('id', tenantId)
-    .maybeSingle()
-  if (foundingErr) {
-    console.error('[saas.change-plan] founding read failed', foundingErr.message)
+  // A store on the promo moves to the new plan's promo price (src/lib/saas/promo.ts).
+  let promoApplies: boolean
+  try {
+    promoApplies = (await loadPromo(tenantId, admin)).applies
+  } catch (e) {
+    console.error('[saas.change-plan] promo read failed', e instanceof Error ? e.message : e)
     return NextResponse.json({ error: 'tenant_read_failed' }, { status: 500 })
   }
-  const newPrice = planPrice(planRes.data, cycle, !!foundingRow?.founding_store)
+  const newPrice = planPrice(planRes.data, cycle, promoApplies)
   const newPriceId = newPrice.priceId
 
-  // Idempotency: same plan + cycle + founding-or-not = no-op. A store marked
-  // founding after it subscribed moves to the founding price here.
+  // Idempotency: same plan + cycle + promo-or-not = no-op. A store put on
+  // the promo after it subscribed moves to the promo price here.
   if (
     sub.plan_id === planRes.data.id &&
     sub.billing_cycle === cycle &&
-    sub.founding_price === newPrice.founding
+    sub.promo_price === newPrice.promo
   ) {
     return NextResponse.json({
       ok: true,

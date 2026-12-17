@@ -44,6 +44,8 @@ export const CRON_JOBS: Record<string, { maxGapHours: number; weekdays?: true }>
   'channel-reconcile': { maxGapHours: 26 },
   // Every 5 minutes: WooCommerce orders read from each site, in case a webhook was lost (patches/0283).
   'channel-poll': { maxGapHours: 1 },
+  // Daily: a store whose promo months ended without both reviews goes to list price (patches/0289).
+  'promo-expiry': { maxGapHours: 26 },
 }
 
 export type JobState = 'ok' | 'late' | 'failing' | 'not_seen'

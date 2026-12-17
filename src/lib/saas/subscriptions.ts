@@ -34,7 +34,9 @@ export async function listTenantBilling(): Promise<TenantBillingRow[]> {
   // a subscription row yet.
   const { data: tenants, error } = await admin
     .from('tenants')
-    .select('id, name, tenant_type, founding_store, website_billing_comp')
+    .select(
+      'id, name, tenant_type, promo_price, promo_started_at, promo_review_capterra_at, promo_review_website_at, jurisdiction_code, timezone, website_billing_comp',
+    )
     .is('deleted_at', null)
     .order('name', { ascending: true })
   if (error) throw new Error(`failed to load tenants: ${error.message}`)
@@ -65,7 +67,12 @@ export async function listTenantBilling(): Promise<TenantBillingRow[]> {
         id: t.id,
         name: t.name,
         tenant_type: t.tenant_type ?? null,
-        founding_store: t.founding_store,
+        promo_price: t.promo_price,
+        promo_started_at: t.promo_started_at,
+        promo_review_capterra_at: t.promo_review_capterra_at,
+        promo_review_website_at: t.promo_review_website_at,
+        jurisdiction_code: t.jurisdiction_code,
+        timezone: t.timezone,
         comp: t.website_billing_comp,
       },
       subscription: sub,

@@ -12974,20 +12974,20 @@ export type Database = {
           description: string | null
           feature_limits: NonNullable<Json>
           features: NonNullable<Json>
-          founding_price_monthly_cents: number | null
-          founding_price_yearly_cents: number | null
           id: string
           is_active: boolean
           is_public: boolean
           name: string
           price_monthly_cents: number
           price_yearly_cents: number | null
+          promo_price_monthly_cents: number | null
+          promo_price_yearly_cents: number | null
           sort_order: number
-          stripe_founding_price_monthly_id: string | null
-          stripe_founding_price_yearly_id: string | null
           stripe_price_monthly_id: string | null
           stripe_price_yearly_id: string | null
           stripe_product_id: string | null
+          stripe_promo_price_monthly_id: string | null
+          stripe_promo_price_yearly_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -12997,20 +12997,20 @@ export type Database = {
           description?: string | null
           feature_limits?: NonNullable<Json>
           features?: NonNullable<Json>
-          founding_price_monthly_cents?: number | null
-          founding_price_yearly_cents?: number | null
           id?: string
           is_active?: boolean
           is_public?: boolean
           name: string
           price_monthly_cents: number
           price_yearly_cents?: number | null
+          promo_price_monthly_cents?: number | null
+          promo_price_yearly_cents?: number | null
           sort_order?: number
-          stripe_founding_price_monthly_id?: string | null
-          stripe_founding_price_yearly_id?: string | null
           stripe_price_monthly_id?: string | null
           stripe_price_yearly_id?: string | null
           stripe_product_id?: string | null
+          stripe_promo_price_monthly_id?: string | null
+          stripe_promo_price_yearly_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -13019,20 +13019,20 @@ export type Database = {
           description?: string | null
           feature_limits?: NonNullable<Json>
           features?: NonNullable<Json>
-          founding_price_monthly_cents?: number | null
-          founding_price_yearly_cents?: number | null
           id?: string
           is_active?: boolean
           is_public?: boolean
           name?: string
           price_monthly_cents?: number
           price_yearly_cents?: number | null
+          promo_price_monthly_cents?: number | null
+          promo_price_yearly_cents?: number | null
           sort_order?: number
-          stripe_founding_price_monthly_id?: string | null
-          stripe_founding_price_yearly_id?: string | null
           stripe_price_monthly_id?: string | null
           stripe_price_yearly_id?: string | null
           stripe_product_id?: string | null
+          stripe_promo_price_monthly_id?: string | null
+          stripe_promo_price_yearly_id?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -14166,7 +14166,6 @@ export type Database = {
           created_at: string
           current_period_end: string | null
           current_period_start: string | null
-          founding_price: boolean
           internal_notes: string | null
           last_invoice_amount_cents: number | null
           last_invoice_id: string | null
@@ -14174,6 +14173,7 @@ export type Database = {
           next_invoice_amount_cents: number | null
           next_invoice_due_at: string | null
           plan_id: string
+          promo_price: boolean
           status: Database["public"]["Enums"]["subscription_status"]
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
@@ -14190,7 +14190,6 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
-          founding_price?: boolean
           internal_notes?: string | null
           last_invoice_amount_cents?: number | null
           last_invoice_id?: string | null
@@ -14198,6 +14197,7 @@ export type Database = {
           next_invoice_amount_cents?: number | null
           next_invoice_due_at?: string | null
           plan_id: string
+          promo_price?: boolean
           status?: Database["public"]["Enums"]["subscription_status"]
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -14213,7 +14213,6 @@ export type Database = {
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
-          founding_price?: boolean
           internal_notes?: string | null
           last_invoice_amount_cents?: number | null
           last_invoice_id?: string | null
@@ -14221,6 +14220,7 @@ export type Database = {
           next_invoice_amount_cents?: number | null
           next_invoice_due_at?: string | null
           plan_id?: string
+          promo_price?: boolean
           status?: Database["public"]["Enums"]["subscription_status"]
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -14272,9 +14272,6 @@ export type Database = {
           ffl_expires_on: string | null
           ffl_license_type: string | null
           ffl_number: string | null
-          founding_store: boolean
-          founding_store_set_at: string | null
-          founding_store_set_by: string | null
           has_assistant: boolean
           has_clienteling: boolean
           has_firearms: boolean
@@ -14295,6 +14292,14 @@ export type Database = {
           parent_tenant_id: string | null
           phone: string | null
           police_report_format: Database["public"]["Enums"]["police_report_format"]
+          promo_price: boolean
+          promo_price_set_at: string | null
+          promo_price_set_by: string | null
+          promo_review_capterra_at: string | null
+          promo_review_capterra_by: string | null
+          promo_review_website_at: string | null
+          promo_review_website_by: string | null
+          promo_started_at: string | null
           public_about: string | null
           public_catalog_enabled: boolean
           public_hours: Json | null
@@ -14334,9 +14339,6 @@ export type Database = {
           ffl_expires_on?: string | null
           ffl_license_type?: string | null
           ffl_number?: string | null
-          founding_store?: boolean
-          founding_store_set_at?: string | null
-          founding_store_set_by?: string | null
           has_assistant?: boolean
           has_clienteling?: boolean
           has_firearms?: boolean
@@ -14357,6 +14359,14 @@ export type Database = {
           parent_tenant_id?: string | null
           phone?: string | null
           police_report_format?: Database["public"]["Enums"]["police_report_format"]
+          promo_price?: boolean
+          promo_price_set_at?: string | null
+          promo_price_set_by?: string | null
+          promo_review_capterra_at?: string | null
+          promo_review_capterra_by?: string | null
+          promo_review_website_at?: string | null
+          promo_review_website_by?: string | null
+          promo_started_at?: string | null
           public_about?: string | null
           public_catalog_enabled?: boolean
           public_hours?: Json | null
@@ -14395,9 +14405,6 @@ export type Database = {
           ffl_expires_on?: string | null
           ffl_license_type?: string | null
           ffl_number?: string | null
-          founding_store?: boolean
-          founding_store_set_at?: string | null
-          founding_store_set_by?: string | null
           has_assistant?: boolean
           has_clienteling?: boolean
           has_firearms?: boolean
@@ -14418,6 +14425,14 @@ export type Database = {
           parent_tenant_id?: string | null
           phone?: string | null
           police_report_format?: Database["public"]["Enums"]["police_report_format"]
+          promo_price?: boolean
+          promo_price_set_at?: string | null
+          promo_price_set_by?: string | null
+          promo_review_capterra_at?: string | null
+          promo_review_capterra_by?: string | null
+          promo_review_website_at?: string | null
+          promo_review_website_by?: string | null
+          promo_started_at?: string | null
           public_about?: string | null
           public_catalog_enabled?: boolean
           public_hours?: Json | null
@@ -17466,11 +17481,29 @@ export type Database = {
         Args: { p_actor: string; p_from: string; p_to: string }
         Returns: Json
       }
-      tenant_founding_store_set: {
-        Args: { p_actor: string; p_founding: boolean; p_tenant: string }
+      tenant_grace_days: { Args: { p_tenant_id: string }; Returns: number }
+      tenant_promo_price_set: {
+        Args: {
+          p_actor: string
+          p_on: boolean
+          p_reason?: string
+          p_tenant: string
+        }
         Returns: boolean
       }
-      tenant_grace_days: { Args: { p_tenant_id: string }; Returns: number }
+      tenant_promo_review_set: {
+        Args: {
+          p_actor: string
+          p_kind: string
+          p_on: boolean
+          p_tenant: string
+        }
+        Returns: boolean
+      }
+      tenant_promo_start: {
+        Args: { p_at: string; p_tenant: string }
+        Returns: boolean
+      }
       tenant_today: { Args: { p_tenant_id: string }; Returns: string }
       tenant_website_comp_set: {
         Args: {

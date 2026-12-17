@@ -19,8 +19,14 @@ export type TenantBillingRow = {
     id: string
     name: string
     tenant_type: string | null
-    /** patches/0286 — pays founding prices. */
-    founding_store: boolean
+    /** The promo (patches/0289): on it, its clock and its two reviews. */
+    promo_price: boolean
+    promo_started_at: string | null
+    promo_review_capterra_at: string | null
+    promo_review_website_at: string | null
+    /** The store's state (jurisdictions.code) — the promo limit is per state. */
+    jurisdiction_code: string | null
+    timezone: string | null
     /** Complimentary (tenants.website_billing_comp): pays nothing. */
     comp: boolean
   }

@@ -6487,6 +6487,15 @@ export const en = {
     },
   },
 
+  billingPromo: {
+    notStarted: 'Your store is on {name}: each plan below shows its promotional price. Subscribe by {date} to get it.',
+    notStartedNoDate: 'Your store is on {name}: each plan below shows its promotional price.',
+    running: 'You pay the {name} price until {date}. To keep it after that date, leave us a review on Capterra and a review on our website; when both are in, the price is yours for as long as you stay subscribed.',
+    kept: 'Thank you for your reviews: you keep the {name} price for as long as your subscription continues.',
+    ended: 'The {name} price ended on {date}. Your plan is billed at the list price.',
+    closed: 'The {name} offer closed on {date}: plans are billed at the list price.',
+    listPrice: 'List price',
+  },
   spotPrices: {
     title: 'Bullion spot prices',
     subtitle:

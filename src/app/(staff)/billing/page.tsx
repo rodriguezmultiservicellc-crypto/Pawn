@@ -5,6 +5,7 @@ import { requireOwner } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getActivePlans } from '@/lib/saas/plans'
 import { getTenantSubscription } from '@/lib/saas/subscriptions'
+import { loadPromo } from '@/lib/saas/promo-server'
 import BillingContent from './content'
 
 export const dynamic = 'force-dynamic'
@@ -39,10 +40,16 @@ export default async function StaffBillingPage() {
       .limit(12),
     admin
       .from('tenants')
-      .select('id, name, dba, founding_store')
+      .select('id, name, dba')
       .eq('id', ctx.tenantId)
       .maybeSingle(),
   ])
+
+  // A failed read shows list prices: checkout decides again on its own.
+  const promo = await loadPromo(ctx.tenantId, admin).catch((e: unknown) => {
+    console.error('[billing] promo read failed', e instanceof Error ? e.message : e)
+    return null
+  })
 
   const currentPlan =
     subscription?.plan_id != null
@@ -58,7 +65,8 @@ export default async function StaffBillingPage() {
         subscription={subscription}
         currentPlan={currentPlan}
         invoices={invoicesRes.data ?? []}
-        foundingStore={tenantRes.data?.founding_store ?? false}
+        promoStore={promo?.applies ?? false}
+        promo={promo ? { name: promo.settings.name, state: promo.state } : null}
       />
     </Suspense>
   )

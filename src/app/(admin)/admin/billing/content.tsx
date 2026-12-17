@@ -3,7 +3,9 @@
 import { useState, useTransition } from 'react'
 import { ArrowsClockwise, CaretDown, Check } from '@phosphor-icons/react'
 import {
-  setFoundingStoreAction,
+  setPromoPriceAction,
+  setPromoReviewAction,
+  setPromoSettingsAction,
   setTenantPlanAction,
   syncStripePlansAction,
   type SyncStripePlansState,
@@ -16,14 +18,17 @@ import {
   type TenantBillingRow,
 } from '@/lib/saas/types'
 import { shortDate } from '@/lib/format/money'
+import { promoState, type PromoSettings } from '@/lib/saas/promo'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 export default function BillingContent({
   rows,
   plans,
+  promo,
 }: {
   rows: TenantBillingRow[]
   plans: SubscriptionPlan[]
+  promo: PromoSettings
 }) {
   const [openId, setOpenId] = useState<string | null>(null)
 
@@ -41,7 +46,9 @@ export default function BillingContent({
         <SyncStripeButton plans={plans} />
       </header>
 
-      <PlanSummary plans={plans} />
+      <PlanSummary plans={plans} promoName={promo.name} />
+
+      <PromoPanel promo={promo} rows={rows} />
 
       <section className="overflow-hidden rounded-xl border border-border bg-card">
         <table className="w-full text-sm">
@@ -69,6 +76,7 @@ export default function BillingContent({
                   key={r.tenant.id}
                   row={r}
                   plans={plans}
+                  promo={promo}
                   open={openId === r.tenant.id}
                   onToggle={() =>
                     setOpenId(openId === r.tenant.id ? null : r.tenant.id)
@@ -83,7 +91,7 @@ export default function BillingContent({
   )
 }
 
-function PlanSummary({ plans }: { plans: SubscriptionPlan[] }) {
+function PlanSummary({ plans, promoName }: { plans: SubscriptionPlan[]; promoName: string }) {
   if (plans.length === 0) return null
   return (
     <section className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-6">
@@ -108,11 +116,11 @@ function PlanSummary({ plans }: { plans: SubscriptionPlan[] }) {
               {formatCents(p.price_yearly_cents)} / yr
             </p>
           ) : null}
-          {p.founding_price_monthly_cents != null ? (
+          {p.promo_price_monthly_cents != null ? (
             <p className="mt-1 text-xs text-foreground">
-              Founding {formatCents(p.founding_price_monthly_cents)} / mo
-              {p.founding_price_yearly_cents != null
-                ? ` · ${formatCents(p.founding_price_yearly_cents)} / yr`
+              {promoName} {formatCents(p.promo_price_monthly_cents)} / mo
+              {p.promo_price_yearly_cents != null
+                ? ` · ${formatCents(p.promo_price_yearly_cents)} / yr`
                 : ''}
             </p>
           ) : null}
@@ -148,17 +156,17 @@ function PlanSummary({ plans }: { plans: SubscriptionPlan[] }) {
                 {p.stripe_price_monthly_id ?? 'not synced'}
               </dd>
             </div>
-            {p.founding_price_monthly_cents != null ? (
+            {p.promo_price_monthly_cents != null ? (
               <div className="flex justify-between">
-                <dt>founding</dt>
+                <dt>promo</dt>
                 <dd
                   className={
-                    p.stripe_founding_price_monthly_id && p.stripe_founding_price_yearly_id
+                    p.stripe_promo_price_monthly_id && p.stripe_promo_price_yearly_id
                       ? 'text-foreground'
                       : 'text-warning'
                   }
                 >
-                  {p.stripe_founding_price_monthly_id && p.stripe_founding_price_yearly_id
+                  {p.stripe_promo_price_monthly_id && p.stripe_promo_price_yearly_id
                     ? 'synced'
                     : 'not synced'}
                 </dd>
@@ -192,8 +200,8 @@ function SyncStripeButton({ plans }: { plans: SubscriptionPlan[] }) {
         p.stripe_product_id &&
         p.stripe_price_monthly_id &&
         p.stripe_price_yearly_id &&
-        (p.founding_price_monthly_cents == null || p.stripe_founding_price_monthly_id) &&
-        (p.founding_price_yearly_cents == null || p.stripe_founding_price_yearly_id),
+        (p.promo_price_monthly_cents == null || p.stripe_promo_price_monthly_id) &&
+        (p.promo_price_yearly_cents == null || p.stripe_promo_price_yearly_id),
     )
 
   const onClick = () => {
@@ -240,8 +248,8 @@ function SyncStripeButton({ plans }: { plans: SubscriptionPlan[] }) {
               <li key={p.code}>
                 <span className="font-bold">{p.code}</span>: product{' '}
                 {p.productAction} · monthly {p.monthlyAction} · yearly{' '}
-                {p.yearlyAction} · founding {p.foundingMonthlyAction} /{' '}
-                {p.foundingYearlyAction}
+                {p.yearlyAction} · promo {p.promoMonthlyAction} /{' '}
+                {p.promoYearlyAction}
               </li>
             ))}
           </ul>
@@ -254,11 +262,13 @@ function SyncStripeButton({ plans }: { plans: SubscriptionPlan[] }) {
 function BillingRow({
   row,
   plans,
+  promo,
   open,
   onToggle,
 }: {
   row: TenantBillingRow
   plans: SubscriptionPlan[]
+  promo: PromoSettings
   open: boolean
   onToggle: () => void
 }) {
@@ -286,7 +296,7 @@ function BillingRow({
             {row.tenant.id.slice(0, 8)} · {row.tenant.tenant_type ?? '—'}
             {row.tenant.comp ? ' · comp' : ''}
           </div>
-          <FoundingToggle tenantId={row.tenant.id} founding={row.tenant.founding_store} />
+          <PromoControls tenant={row.tenant} promo={promo} />
         </td>
         <td className="px-3 py-2">
           {row.plan ? (
@@ -475,31 +485,150 @@ function Field({
   )
 }
 
+/** What a promo refusal code means (Admin is English only). */
+function promoErrorText(code: string): string {
+  if (code.startsWith('promo_price_limit:')) {
+    const [, state, n] = code.split(':')
+    return `${state} already has ${n} stores on the promo`
+  }
+  if (code.startsWith('promo_price_closed:')) return `the offer closed on ${code.split(':')[1]}`
+  if (code === 'promo_price_no_state') return 'the store has no state set (Settings > Compliance)'
+  return code
+}
+
 /**
- * Founding store (patches/0286): its checkout and plan changes use the
- * plans' founding prices. You keep the 20-per-state cap by hand.
+ * The promo on one store (patches/0289): on / off (refused past the state's
+ * limit or after the offer closed), where it stands, and the two reviews
+ * that let it keep the price after the months.
  */
-function FoundingToggle({ tenantId, founding }: { tenantId: string; founding: boolean }) {
+function PromoControls({ tenant, promo }: { tenant: TenantBillingRow['tenant']; promo: PromoSettings }) {
+  const timeZone = useShopTimeZone()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const now = new Date().toISOString()
+  const state = promoState(tenant, promo, now.slice(0, 10), now)
+  const run = (fn: () => Promise<{ error?: string }>) => {
+    setError(null)
+    startTransition(async () => {
+      const res = await fn()
+      if (res.error) setError(promoErrorText(res.error))
+    })
+  }
+  const status =
+    state.kind === 'not_started'
+      ? 'not subscribed yet'
+      : state.kind === 'closed'
+        ? 'joined too late: list price'
+        : state.kind === 'running'
+          ? `until ${shortDate(state.endsAt, timeZone)}`
+          : state.kind === 'kept'
+            ? 'kept: both reviews in'
+            : state.kind === 'ended'
+              ? 'ended: list price'
+              : null
   return (
-    <label className="mt-1 inline-flex items-center gap-1.5 text-xs text-foreground">
-      <input
-        type="checkbox"
-        checked={founding}
-        disabled={pending}
-        onChange={(e) => {
-          const next = e.target.checked
-          setError(null)
-          startTransition(async () => {
-            const res = await setFoundingStoreAction(tenantId, next)
-            if (res.error) setError(res.error)
-          })
-        }}
-        className="h-3.5 w-3.5 rounded border-border"
-      />
-      Founding store
-      {error ? <span className="text-danger">({error})</span> : null}
-    </label>
+    <div className="mt-1 space-y-0.5 text-xs text-foreground">
+      <label className="inline-flex items-center gap-1.5">
+        <input
+          type="checkbox"
+          checked={tenant.promo_price}
+          disabled={pending}
+          onChange={(e) => {
+            const next = e.target.checked
+            run(() => setPromoPriceAction(tenant.id, next))
+          }}
+          className="h-3.5 w-3.5 rounded border-border"
+        />
+        {promo.name}
+        {status ? <span className="text-muted">· {status}</span> : null}
+      </label>
+      {tenant.promo_price ? (
+        <div className="flex gap-3 pl-5">
+          {(['capterra', 'website'] as const).map((kind) => {
+            const at = kind === 'capterra' ? tenant.promo_review_capterra_at : tenant.promo_review_website_at
+            return (
+              <label key={kind} className="inline-flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={!!at}
+                  disabled={pending}
+                  onChange={(e) => {
+                    const next = e.target.checked
+                    run(() => setPromoReviewAction(tenant.id, kind, next))
+                  }}
+                  className="h-3 w-3 rounded border-border"
+                />
+                {kind === 'capterra' ? 'Capterra review' : 'Website review'}
+              </label>
+            )
+          })}
+        </div>
+      ) : null}
+      {error ? <div className="text-danger">{error}</div> : null}
+    </div>
+  )
+}
+
+/** The promo's settings and how many stores each state has on it. */
+function PromoPanel({ promo, rows }: { promo: PromoSettings; rows: TenantBillingRow[] }) {
+  const [pending, startTransition] = useTransition()
+  const [msg, setMsg] = useState<{ ok?: boolean; error?: string }>({})
+  const byState = new Map<string, number>()
+  for (const r of rows) {
+    if (!r.tenant.promo_price) continue
+    const k = r.tenant.jurisdiction_code ?? '—'
+    byState.set(k, (byState.get(k) ?? 0) + 1)
+  }
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const fd = new FormData(e.currentTarget)
+    setMsg({})
+    startTransition(async () => {
+      const res = await setPromoSettingsAction({
+        name: String(fd.get('name') ?? ''),
+        perState: Number.parseInt(String(fd.get('per_state') ?? ''), 10),
+        months: Number.parseInt(String(fd.get('months') ?? ''), 10),
+        openUntil: String(fd.get('open_until') ?? ''),
+      })
+      setMsg(res)
+    })
+  }
+  return (
+    <section className="rounded-xl border border-border bg-card p-4">
+      <h2 className="text-base font-semibold text-foreground">Promotion</h2>
+      <p className="mt-1 text-xs text-muted">
+        A store on the promo pays each plan&rsquo;s promo price for the months below, counted from the
+        day its subscription starts. With a Capterra review AND a website review it keeps the price for
+        life while subscribed; without both, Sol moves it to the list price when the months end. A store
+        must join by the last day. Tick it on a store&rsquo;s row below.
+      </p>
+      <form onSubmit={onSubmit} className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-5">
+        <Field label="Name">
+          <input name="name" defaultValue={promo.name} maxLength={60} className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm" />
+        </Field>
+        <Field label="Stores per state">
+          <input name="per_state" type="number" min={0} max={9999} defaultValue={promo.perState} className="w-full rounded-md border border-border bg-card px-2 py-1.5 font-mono text-sm" />
+        </Field>
+        <Field label="Months">
+          <input name="months" type="number" min={0} max={120} defaultValue={promo.months} className="w-full rounded-md border border-border bg-card px-2 py-1.5 font-mono text-sm" />
+        </Field>
+        <Field label="Last day to join">
+          <input name="open_until" type="date" defaultValue={promo.openUntil ?? ''} className="w-full rounded-md border border-border bg-card px-2 py-1.5 font-mono text-sm" />
+        </Field>
+        <div className="flex items-end gap-2">
+          <button type="submit" disabled={pending} className="rounded-md bg-gold px-3 py-1.5 text-sm font-medium text-navy hover:bg-gold-2 disabled:opacity-50">
+            {pending ? 'Saving…' : 'Save'}
+          </button>
+          {msg.ok ? <span className="text-xs text-success">Saved</span> : null}
+          {msg.error ? <span className="text-xs text-danger">{msg.error}</span> : null}
+        </div>
+      </form>
+      <p className="mt-3 text-xs text-muted">
+        On the promo now:{' '}
+        {byState.size === 0
+          ? 'none'
+          : [...byState].map(([st, n]) => `${st} ${n} of ${promo.perState}`).join(' · ')}
+      </p>
+    </section>
   )
 }

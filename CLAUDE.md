@@ -3279,17 +3279,30 @@ Never kill node processes by image name — always by PID.
     - **A comp store gets the TOP plan** in every plan gate
       (`resolveActivePlan`, `src/lib/saas/gates.ts`) — never the lowest-plan
       fallback (Starter).
-    - **Founding price**: `subscription_plans.founding_price_*_cents` (+ their
-      Stripe ids, made by the plan sync with cycle tags founding_monthly /
-      founding_yearly); `tenants.founding_store` written ONLY by
-      `tenant_founding_store_set()` (Admin > Billing switch, superadmin,
-      guard flag `app.founding_store_write`, audited) — the 20-per-state cap
-      is kept by hand. Which price a store pays is ONLY `planPrice()`
-      (`src/lib/saas/founding.ts`, tested): checkout, change-plan (a store
-      marked founding later moves on its next plan change), the owner's
-      Billing page. The webhook sets `tenant_subscriptions.founding_price`
-      from the plan item's price; revenue (`monthlyCents`) and the signup
-      email read it.
+    - **"Promotional 2027" — the promo price** (patches/0286 → 0289; Eddy,
+      2026-12-17; first called "founding", renamed everywhere).
+      `subscription_plans.promo_price_*_cents` (+ Stripe ids, made by the plan
+      sync, cycle tags promo_monthly / promo_yearly). `platform_settings`
+      'promo' = { name, per_state 20, months 6, open_until 2027-12-31 } (Admin >
+      Billing → Promotion). A store is put on it ONLY by
+      `tenant_promo_price_set()` (Admin > Billing row switch; refused without a
+      state, past the state's limit — per `jurisdiction_code`, advisory lock —
+      or after open_until in the shop's day; guard flag `app.promo_price_write`
+      on every promo column, audited). The months start when the subscription
+      first lands on a promo price (`tenant_promo_start`, the webhook, once).
+      The two reviews (Capterra, Sol's website) are recorded by the superadmin
+      (`tenant_promo_review_set`); with BOTH the store keeps the price for life
+      while subscribed. Without both, the daily job `/api/cron/promo-expiry`
+      (`endExpiredPromos`) moves the subscription to the LIST price, no
+      proration, Stripe first, then turns the promo off (promo_ended). The
+      subscription ending turns it off too (subscription_ended) and frees the
+      place in the state. A plan change pays the NEW plan's promo price.
+      Every rule is `promoState` / `promoApplies` / `planPrice`
+      (`src/lib/saas/promo.ts`, tested) through `loadPromo`
+      (`promo-server.ts`): checkout, change-plan, the owner's Billing page
+      (banner, EN + ES `billingPromo`), the job. The webhook sets
+      `tenant_subscriptions.promo_price` from the plan item's price; revenue
+      (`monthlyCents`) and the signup email read it.
     - Not built yet (sheet): extra user 0 / extra location 9 (needs the
       user limit enforced first), webpage setup fee + bundle, data migration
       fee, messaging overage (stores send from their OWN Twilio / Resend —

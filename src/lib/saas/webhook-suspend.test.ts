@@ -34,7 +34,8 @@ function query(table: string) {
   }
   return q
 }
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: query }) }))
+const rpc = vi.fn(async (_fn: string, _args: Record<string, unknown>) => ({ data: true, error: null }))
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: query, rpc }) }))
 
 const { suspendWebsitesForBilling, handleSubscriptionDeleted } = await import('./webhook-handlers')
 
@@ -48,7 +49,10 @@ function setup(comp: boolean) {
   ]
 }
 
-beforeEach(() => audit.mockReset())
+beforeEach(() => {
+  audit.mockReset()
+  rpc.mockClear()
+})
 
 describe('suspendWebsitesForBilling', () => {
   it("suspends the shop's live sites only, zeroes the mirror, audits", async () => {
@@ -103,6 +107,13 @@ describe('handleSubscriptionDeleted', () => {
     expect(db.tenant_subscriptions[0].status).toBe('cancelled')
     expect(db.tenant_addon_items[0].quantity).toBe(0)
     expect(db.storefront_sites.find((s) => s.id === 's1')?.billing_suspended_at).toBeTruthy()
+    // The promo is kept only while subscribed (patches/0288-0289).
+    expect(rpc).toHaveBeenCalledWith('tenant_promo_price_set', {
+      p_tenant: 't1',
+      p_on: false,
+      p_actor: null,
+      p_reason: 'subscription_ended',
+    })
   })
 
   it('no stored subscription id: as before (cancelled + suspended)', async () => {

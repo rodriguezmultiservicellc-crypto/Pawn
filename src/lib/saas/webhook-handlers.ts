@@ -6,7 +6,7 @@ import { sendDunningEmail } from './dunning'
 import { sendNewTenantSignupNotification } from './admin-notify'
 import { PlanItemError, planItemOf, productIdOf } from './plan-item'
 import { syncShopAddons } from './addons-server'
-import { isFoundingPriceId } from './founding'
+import { isPromoPriceId } from './promo'
 import type { Database } from '@/types/database'
 
 type SubscriptionStatus = Database['public']['Enums']['subscription_status']
@@ -35,6 +35,8 @@ export type StripeSubscription = {
   items: { data: StripeSubscriptionItem[] }
   current_period_start: number | null
   current_period_end: number | null
+  /** When the subscription started (Stripe sends it on every subscription). */
+  start_date?: number | null
   trial_end: number | null
   cancel_at_period_end: boolean
   canceled_at: number | null
@@ -131,16 +133,16 @@ async function resolveTenantId(args: {
   return data?.tenant_id ?? null
 }
 
-/** The plan of a Stripe product, with its founding price ids (patches/0286). */
+/** The plan of a Stripe product, with its promo price ids (patches/0286, 0289). */
 async function resolvePlan(stripeProductId: string): Promise<{
   id: string
-  stripe_founding_price_monthly_id: string | null
-  stripe_founding_price_yearly_id: string | null
+  stripe_promo_price_monthly_id: string | null
+  stripe_promo_price_yearly_id: string | null
 } | null> {
   const admin = createAdminClient()
   const { data } = await admin
     .from('subscription_plans')
-    .select('id, stripe_founding_price_monthly_id, stripe_founding_price_yearly_id')
+    .select('id, stripe_promo_price_monthly_id, stripe_promo_price_yearly_id')
     .eq('stripe_product_id', stripeProductId)
     .maybeSingle()
   return data ?? null
@@ -252,7 +254,7 @@ export async function handleSubscriptionUpsert(
     return { ok: false, tenantId, reason: `unknown_plan_for_product:${productId}` }
   }
   const planId = planRow.id
-  const foundingPrice = isFoundingPriceId(planRow, planItem.price?.id)
+  const promoPrice = isPromoPriceId(planRow, planItem.price?.id)
 
   // "Is this a brand-new tenant subscribing for the first time?" — used
   // below to fire the platform admin-notification email exactly once
@@ -278,8 +280,8 @@ export async function handleSubscriptionUpsert(
         plan_id: planId,
         status,
         billing_cycle: billingCycle,
-        // On a founding price (patches/0286): the revenue numbers read it.
-        founding_price: foundingPrice,
+        // On a promo price (patches/0286, 0289): the revenue numbers read it.
+        promo_price: promoPrice,
         stripe_customer_id: sub.customer,
         stripe_subscription_id: sub.id,
         trial_ends_at: isoFromUnix(sub.trial_end),
@@ -294,6 +296,15 @@ export async function handleSubscriptionUpsert(
 
   if (error) {
     return { ok: false, tenantId, reason: `db_upsert: ${error.message}` }
+  }
+
+  // The promo's months start the day the subscription first lands on a promo
+  // price (patches/0289; once — a later event changes nothing). A failed
+  // write throws → 500 → Stripe retries.
+  if (promoPrice) {
+    const startedAt = isoFromUnix(sub.start_date ?? null) ?? new Date().toISOString()
+    const { error: startErr } = await admin.rpc('tenant_promo_start', { p_tenant: tenantId, p_at: startedAt })
+    if (startErr) throw new Error(`promo_start: ${startErr.message}`)
   }
 
   await logAudit({
@@ -331,7 +342,7 @@ export async function handleSubscriptionUpsert(
   // Platform notification — best-effort, fire-and-forget. Never blocks
   // the webhook ack on email send results. Only fires on first signup.
   if (isNewSignup) {
-    void notifyAdminsOfNewSignup(tenantId, sub, planId, billingCycle, foundingPrice).catch(
+    void notifyAdminsOfNewSignup(tenantId, sub, planId, billingCycle, promoPrice).catch(
       (err) => {
         console.error('[saas-webhook] new_tenant_notify_failed', err)
       },
@@ -346,7 +357,7 @@ async function notifyAdminsOfNewSignup(
   sub: StripeSubscription,
   planId: string,
   billingCycle: BillingCycle,
-  foundingPrice: boolean,
+  promoPrice: boolean,
 ): Promise<void> {
   const admin = createAdminClient()
 
@@ -358,7 +369,7 @@ async function notifyAdminsOfNewSignup(
       .maybeSingle(),
     admin
       .from('subscription_plans')
-      .select('code, name, price_monthly_cents, price_yearly_cents, founding_price_monthly_cents, founding_price_yearly_cents')
+      .select('code, name, price_monthly_cents, price_yearly_cents, promo_price_monthly_cents, promo_price_yearly_cents')
       .eq('id', planId)
       .maybeSingle(),
   ])
@@ -371,8 +382,8 @@ async function notifyAdminsOfNewSignup(
   const amountCents = !p
     ? null
     : billingCycle === 'yearly'
-      ? (foundingPrice ? p.founding_price_yearly_cents : null) ?? p.price_yearly_cents ?? null
-      : (foundingPrice ? p.founding_price_monthly_cents : null) ?? p.price_monthly_cents
+      ? (promoPrice ? p.promo_price_yearly_cents : null) ?? p.price_yearly_cents ?? null
+      : (promoPrice ? p.promo_price_monthly_cents : null) ?? p.price_monthly_cents
 
   await sendNewTenantSignupNotification({
     tenantId,
@@ -429,6 +440,18 @@ export async function handleSubscriptionDeleted(
   // Websites go off with the subscription (comp shops excepted). A failed
   // write throws → 500 → Stripe retries the event.
   await suspendWebsitesForBilling(tenantId, sub.id)
+
+  // The promo price is kept for life WHILE SUBSCRIBED (patches/0288-0289,
+  // Eddy): the subscription ending ends it, and frees the store's place in
+  // its state's limit. A failed write throws → 500 → Stripe retries.
+  const { error: promoErr } = await admin.rpc('tenant_promo_price_set', {
+    p_tenant: tenantId,
+    p_on: false,
+    // The system (the generated types do not know the argument takes NULL).
+    p_actor: null as unknown as string,
+    p_reason: 'subscription_ended',
+  })
+  if (promoErr) throw new Error(`promo_off: ${promoErr.message}`)
 
   await logAudit({
     tenantId,

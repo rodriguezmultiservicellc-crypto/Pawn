@@ -6,7 +6,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { setTenantPlan } from '@/lib/saas/subscriptions'
 import { syncStripePlans, type SyncReport } from '@/lib/saas/sync'
-import { logAudit } from '@/lib/audit'
+import { logAudit, logPlatformAudit } from '@/lib/audit'
 import type { Database } from '@/types/database'
 
 type SubscriptionStatus = Database['public']['Enums']['subscription_status']
@@ -123,33 +123,96 @@ export async function syncStripePlansAction(
   }
 }
 
-export type FoundingStoreState = { error?: string; ok?: boolean }
+export type PromoActionState = { error?: string; ok?: boolean }
 
 /**
- * Marks a store founding or not (patches/0286): its checkout and plan
- * changes then use the plans' founding prices. Only through
- * tenant_founding_store_set() (guarded column, audited). Superadmin only. A
- * store already subscribed moves to the founding price on its next plan
- * change (Billing page), not by itself.
+ * Puts a store on the promo ("Promotional 2027") or takes it off — only
+ * through tenant_promo_price_set() (guarded, audited): refused without a
+ * state, past the state's limit or after the offer closed. A store already
+ * subscribed moves to the promo price on its next plan change, not by itself.
+ * Superadmin only.
  */
-export async function setFoundingStoreAction(
-  tenantId: string,
-  founding: boolean,
-): Promise<FoundingStoreState> {
+export async function setPromoPriceAction(tenantId: string, on: boolean): Promise<PromoActionState> {
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (ctx.globalRole !== 'superadmin') return { error: 'forbidden' }
-  if (!tenantId || typeof founding !== 'boolean') return { error: 'bad_request' }
+  if (!tenantId || typeof on !== 'boolean') return { error: 'bad_request' }
 
-  const { error } = await createAdminClient().rpc('tenant_founding_store_set', {
+  const { error } = await createAdminClient().rpc('tenant_promo_price_set', {
     p_tenant: tenantId,
-    p_founding: founding,
+    p_on: on,
+    p_actor: ctx.userId,
+    p_reason: 'superadmin',
+  })
+  if (error) {
+    console.error('[admin.billing] promo price', error.message)
+    const known = /promo_price_limit:[^\s]+|promo_price_closed:[^\s]+|promo_price_no_state|tenant_not_found/.exec(error.message)
+    return { error: known ? known[0] : 'failed' }
+  }
+  revalidatePath('/admin/billing')
+  return { ok: true }
+}
+
+/** A promo review received (Capterra or Sol's website) — tenant_promo_review_set(). Superadmin only. */
+export async function setPromoReviewAction(
+  tenantId: string,
+  kind: 'capterra' | 'website',
+  received: boolean,
+): Promise<PromoActionState> {
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  if (ctx.globalRole !== 'superadmin') return { error: 'forbidden' }
+  if (!tenantId || (kind !== 'capterra' && kind !== 'website') || typeof received !== 'boolean') {
+    return { error: 'bad_request' }
+  }
+  const { error } = await createAdminClient().rpc('tenant_promo_review_set', {
+    p_tenant: tenantId,
+    p_kind: kind,
+    p_on: received,
     p_actor: ctx.userId,
   })
   if (error) {
-    console.error('[admin.billing] founding store', error.message)
-    return { error: error.message.includes('tenant_not_found') ? 'tenant_not_found' : 'failed' }
+    console.error('[admin.billing] promo review', error.message)
+    return { error: 'failed' }
   }
+  revalidatePath('/admin/billing')
+  return { ok: true }
+}
+
+/** The promo's name, stores per state, months and last day to join (platform_settings 'promo'). Superadmin only. */
+export async function setPromoSettingsAction(input: {
+  name: string
+  perState: number
+  months: number
+  openUntil: string
+}): Promise<PromoActionState> {
+  const ctx = await getCtx()
+  if (!ctx) redirect('/login')
+  if (ctx.globalRole !== 'superadmin') return { error: 'forbidden' }
+  const name = String(input.name ?? '').trim()
+  const openUntil = String(input.openUntil ?? '').trim()
+  const okInt = (n: unknown, max: number) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max
+  if (name.length < 2 || name.length > 60) return { error: 'bad_name' }
+  if (!okInt(input.perState, 9999)) return { error: 'bad_limit' }
+  if (!okInt(input.months, 120)) return { error: 'bad_months' }
+  if (openUntil !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(openUntil)) return { error: 'bad_date' }
+
+  const value = { name, per_state: input.perState, months: input.months, open_until: openUntil || null }
+  const admin = createAdminClient()
+  const { data: before } = await admin.from('platform_settings').select('value').eq('key', 'promo').maybeSingle()
+  const { error } = await admin
+    .from('platform_settings')
+    .upsert({ key: 'promo', value, updated_by: ctx.userId }, { onConflict: 'key' })
+  if (error) {
+    console.error('[admin.billing] promo settings', error.message)
+    return { error: 'failed' }
+  }
+  await logPlatformAudit({
+    userId: ctx.userId,
+    action: 'promo_settings',
+    tableName: 'platform_settings',
+    changes: { from: before?.value ?? null, to: value },
+  })
   revalidatePath('/admin/billing')
   return { ok: true }
 }

@@ -25,30 +25,30 @@ export type SubLite = {
   status: string
   billing_cycle: 'monthly' | 'yearly'
   trial_ends_at: string | null
-  /** On the plan's founding price (patches/0286); omitted = list price. */
-  founding_price?: boolean
+  /** On the plan's promo price (patches/0286, 0289); omitted = list price. */
+  promo_price?: boolean
 }
 export type PlanLite = {
   id: string
   price_monthly_cents: number
   price_yearly_cents: number | null
-  founding_price_monthly_cents?: number | null
-  founding_price_yearly_cents?: number | null
+  promo_price_monthly_cents?: number | null
+  promo_price_yearly_cents?: number | null
 }
 
 /** One subscription's monthly value in cents. */
 export function monthlyCents(
-  sub: Pick<SubLite, 'plan_id' | 'billing_cycle' | 'founding_price'>,
+  sub: Pick<SubLite, 'plan_id' | 'billing_cycle' | 'promo_price'>,
   plans: Map<string, PlanLite>,
 ): number {
   const plan = plans.get(sub.plan_id)
   if (!plan) return 0
-  const founding = sub.founding_price === true
+  const promo = sub.promo_price === true
   if (sub.billing_cycle === 'yearly') {
-    const yearly = (founding ? plan.founding_price_yearly_cents : null) ?? plan.price_yearly_cents
+    const yearly = (promo ? plan.promo_price_yearly_cents : null) ?? plan.price_yearly_cents
     if (yearly != null) return Math.round(yearly / 12)
   }
-  return (founding ? plan.founding_price_monthly_cents : null) ?? plan.price_monthly_cents
+  return (promo ? plan.promo_price_monthly_cents : null) ?? plan.price_monthly_cents
 }
 
 export type AddonItemLite = { tenant_id: string; code: string; quantity: number }

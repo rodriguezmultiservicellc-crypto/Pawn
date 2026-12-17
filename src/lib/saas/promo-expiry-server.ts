@@ -1,0 +1,85 @@
+import 'server-only'
+
+import { createAdminClient } from '@/lib/supabase/admin'
+import { todayInTimezone } from '@/lib/jurisdictions/rules'
+import { updateSubscriptionPrice } from '@/lib/stripe/saas'
+import { platformStripeReady } from './addons-server'
+import { planPrice, promoState } from './promo'
+import { loadPromoSettings } from './promo-server'
+
+export type PromoExpiryResult = { checked: number; ended: number; failed: number; errors: string[] }
+
+/**
+ * The promo's months are over and the store does not have BOTH reviews
+ * (patches/0289): its subscription moves to the plan's LIST price (no
+ * proration: the next bill is at list), then the promo is turned off
+ * (`tenant_promo_price_set`, reason promo_ended). Stripe first: a store whose
+ * price could not be changed keeps the flag and is tried again tomorrow. A
+ * store with no Stripe subscription, or one not on a promo price, is only
+ * turned off. Run daily by /api/cron/promo-expiry.
+ */
+export async function endExpiredPromos(): Promise<PromoExpiryResult> {
+  const admin = createAdminClient()
+  const out: PromoExpiryResult = { checked: 0, ended: 0, failed: 0, errors: [] }
+  const settings = await loadPromoSettings(admin)
+
+  const { data: stores, error } = await admin
+    .from('tenants')
+    .select('id, timezone, promo_price, promo_started_at, promo_review_capterra_at, promo_review_website_at')
+    .eq('promo_price', true)
+    .not('promo_started_at', 'is', null)
+    .is('deleted_at', null)
+  if (error) throw new Error(`promo stores: ${error.message}`)
+
+  const now = new Date().toISOString()
+  for (const t of stores ?? []) {
+    out.checked++
+    const state = promoState(t, settings, todayInTimezone(t.timezone || 'America/New_York'), now)
+    if (state.kind !== 'ended') continue
+    try {
+      const { data: sub, error: subErr } = await admin
+        .from('tenant_subscriptions')
+        .select('stripe_subscription_id, plan_id, billing_cycle, promo_price')
+        .eq('tenant_id', t.id)
+        .maybeSingle()
+      if (subErr) throw new Error(`subscription: ${subErr.message}`)
+
+      if (sub?.stripe_subscription_id && sub.promo_price) {
+        if (!platformStripeReady()) throw new Error('stripe_not_set_up')
+        const [{ data: plan, error: planErr }, { data: products, error: prodErr }] = await Promise.all([
+          admin.from('subscription_plans').select('*').eq('id', sub.plan_id).maybeSingle(),
+          admin.from('subscription_plans').select('stripe_product_id'),
+        ])
+        if (planErr || prodErr || !plan) throw new Error(`plan: ${planErr?.message ?? prodErr?.message ?? 'not found'}`)
+        const cycle = sub.billing_cycle === 'yearly' ? 'yearly' : 'monthly'
+        const list = planPrice(plan, cycle, false)
+        if (!list.priceId) throw new Error('plan_not_synced_to_stripe')
+        await updateSubscriptionPrice({
+          subscriptionId: sub.stripe_subscription_id,
+          newPriceId: list.priceId,
+          planProductIds: (products ?? []).map((p) => p.stripe_product_id),
+          prorationBehavior: 'none',
+          metadata: { tenant_id: t.id, plan_code: plan.code, cycle },
+          // Same subscription, same price, same day: a retry replays, never moves twice.
+          idempotencyKey: `pawn_promo_end_${t.id}_${sub.stripe_subscription_id}_${list.priceId}`,
+        })
+      }
+
+      const { error: offErr } = await admin.rpc('tenant_promo_price_set', {
+        p_tenant: t.id,
+        p_on: false,
+        // The system (the generated types do not know the argument takes NULL).
+        p_actor: null as unknown as string,
+        p_reason: 'promo_ended',
+      })
+      if (offErr) throw new Error(`promo off: ${offErr.message}`)
+      out.ended++
+    } catch (e) {
+      out.failed++
+      const msg = e instanceof Error ? e.message.slice(0, 160) : 'failed'
+      out.errors.push(`${t.id}: ${msg}`)
+      console.error('[promo-expiry]', t.id, msg)
+    }
+  }
+  return out
+}
