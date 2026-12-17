@@ -47,7 +47,7 @@ export const CRON_JOBS: Record<string, { maxGapHours: number; weekdays?: true }>
   // Daily: a store whose promo months ended without both reviews goes to list price (patches/0289).
   'promo-expiry': { maxGapHours: 26 },
   // Daily: the carriers' review of each store's texting brand / campaign (patches/0301).
-  'texting-review': { maxGapHours: 26 },
+  'texting-review': { maxGapHours: 3 },
 }
 
 export type JobState = 'ok' | 'late' | 'failing' | 'not_seen'

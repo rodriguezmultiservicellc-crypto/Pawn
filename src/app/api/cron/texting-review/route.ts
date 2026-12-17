@@ -1,10 +1,10 @@
 /**
- * Cron — "Set up texting" review status (patches/0301). Daily: for every
- * store whose setup waits on carriers, reads its brand or campaign review at
- * Twilio (read-only) and moves the setup on: brand approved → ready for the
- * superadmin's Continue; campaign verified → approved; failed → stopped with
- * Twilio's reason (runNextStep with gateOnly, src/lib/twilio/onboarding-server.ts).
- * A setup that could not be read answers 502 so System health shows it.
+ * Cron — "Set up texting" (patches/0301). HOURLY (Eddy, 2026-12-17: make it
+ * easier): every submitted setup that is running or waiting on a review is
+ * carried as far as it can go (advanceSetup — reviews read, and the steps after
+ * a passed review run without a Continue). Sol's contact is emailed when a
+ * store stops or is approved. A setup that could not be read answers 502 so
+ * System health shows it.
  */
 
 import { NextResponse, type NextRequest } from 'next/server'

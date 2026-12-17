@@ -189,7 +189,15 @@ Never kill node processes by image name — always by PID.
     subaccount's OWN key, made at step 2 and kept in Vault). Requires
     `TWILIO_PRIMARY_PROFILE_SID` (RMS's approved ISV primary profile). Moving
     an existing number checks again what it serves and records it first.
-    Daily cron `texting-review` reads brand / campaign review.
+    HOURLY cron `texting-review` (`advanceSetup`; Eddy 2026-12-17: "there has
+    to be an easier way") carries every submitted setup on by itself — the
+    business profile, brand and campaign reviews, and the steps after a passed
+    review (Submit accepted the fees and the number move) — and emails Sol's
+    contact (`sendOperatorEmail`) once when a store STOPS or is APPROVED.
+    Twilio refused to create a secondary profile under RMS's direct-customer
+    primary through the API: the store's profile can be made in its
+    subaccount's console and ADOPTED (`adoptExistingProfile`, read with the
+    subaccount's own key) until Twilio support makes RMS's primary an ISV.
     **STANDING EXCEPTION (2026-12-09, Eddy: "shared account is fine"):
     Resend is RMS's shared account** (it also sends for Luna Azul,
     rodriguezmultiservicellc.com, OroCut, Para Cuba). Pawn has its own domain

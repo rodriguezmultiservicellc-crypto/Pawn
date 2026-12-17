@@ -29,6 +29,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { readTenantSecret, setTenantSecret } from '@/lib/secrets/vault'
 import { logAudit } from '@/lib/audit'
 import { getPlatformContact } from '@/lib/platform/contact-server'
+import { sendOperatorEmail } from '@/lib/email/platform'
+import { appBaseUrl } from '@/lib/store/orders'
+import { escapeHtml } from '@/lib/html/escape'
 import { platformTwilio, platformTwilioTokenAuth } from '@/lib/twilio/platform'
 import type { TextingDatabase, TextingSetupPatch, TextingSetupRow } from '@/types/texting-setups'
 import {
@@ -419,9 +422,9 @@ export type RunResult = {
 
 /**
  * Run the NEXT step (one Twilio step) and save what happened. Never throws.
- * `gateOnly` (the daily job): only a waiting review gate is read.
+ * The Continue button and the hourly job (`advanceSetup`) both use it.
  */
-export async function runNextStep(tenantId: string, userId: string | null, opts: { gateOnly?: boolean } = {}): Promise<RunResult> {
+export async function runNextStep(tenantId: string, userId: string | null): Promise<RunResult> {
   const fail = (error: string, row?: TextingSetupRow | null): RunResult => ({ ok: false, step: null, status: row?.status ?? null, error, more: false })
   try {
     const loaded = await loadSetupRow(tenantId)
@@ -435,7 +438,6 @@ export async function runNextStep(tenantId: string, userId: string | null, opts:
       await db().from('texting_setups').update({ status: 'approved', lease_until: null }).eq('id', row.id)
       return { ok: true, step: null, status: 'approved', error: null, more: false }
     }
-    if (opts.gateOnly && !GATE_STEPS.has(step)) return { ok: true, step, status: row.status, error: null, more: false }
 
     // Claim the step: nobody else runs this setup for the next 90 s.
     const now = new Date()
@@ -586,19 +588,80 @@ export async function adoptExistingProfile(tenantId: string, userId: string, raw
   }
 }
 
-/** The daily job: read the waiting review of every setup in waiting_review. */
+/**
+ * Carry ONE submitted setup as far as it can go now (Eddy, 2026-12-17: "there
+ * has to be an easier way"): step after step until a review to wait for, a
+ * stop, or the end. The superadmin's Submit already accepted what follows
+ * (brand + campaign fees, moving the number), so a review that passes no
+ * longer waits for a Continue. Steps run one per call, each claimed with the
+ * lease, exactly as the Continue button runs them.
+ */
+export async function advanceSetup(tenantId: string): Promise<RunResult> {
+  let last: RunResult = { ok: false, step: null, status: null, error: 'not_running', more: false }
+  for (let i = 0; i < 40; i++) {
+    last = await runNextStep(tenantId, null)
+    if (!last.ok || last.status !== 'running' || !last.step) break
+  }
+  return last
+}
+
+/**
+ * The hourly job: every submitted setup that is running or waiting on a
+ * review is advanced. Sol's contact is emailed when a store STOPS (needs a
+ * person) or is APPROVED (texting is ready) — once, on that change.
+ */
 export async function refreshWaitingSetups(): Promise<{ checked: number; approved: number; failed: number; errors: number }> {
-  const { data, error } = await db().from('texting_setups').select('tenant_id').eq('status', 'waiting_review').limit(500)
+  const { data, error } = await db()
+    .from('texting_setups')
+    .select('tenant_id, status')
+    .in('status', ['waiting_review', 'running'])
+    .not('submitted_at', 'is', null)
+    .limit(500)
   if (error) throw new Error(`texting_setups read failed: ${error.message}`)
   const out = { checked: 0, approved: 0, failed: 0, errors: 0 }
   for (const r of data ?? []) {
-    const res = await runNextStep(r.tenant_id, null, { gateOnly: true })
+    const res = await advanceSetup(r.tenant_id)
     out.checked++
-    if (res.status === 'failed') out.failed++
-    else if (res.ok && res.status !== 'waiting_review') out.approved++
-    else if (!res.ok) out.errors++
+    if (res.status === 'failed') {
+      out.failed++
+      await tellOperator(r.tenant_id, 'failed', res)
+    } else if (res.status === 'approved') {
+      out.approved++
+      await tellOperator(r.tenant_id, 'approved', res)
+    } else if (!res.ok && res.error !== 'busy') {
+      out.errors++
+    }
   }
   return out
+}
+
+/** One email to Sol's contact (Admin > Contact) about a store's texting setup. Never throws. */
+async function tellOperator(tenantId: string, what: 'failed' | 'approved', res: RunResult): Promise<void> {
+  try {
+    const [contact, tenant, setup] = await Promise.all([
+      getPlatformContact(),
+      createAdminClient().from('tenants').select('name, dba').eq('id', tenantId).maybeSingle(),
+      loadSetupRow(tenantId),
+    ])
+    if (!contact.email) return
+    const store = tenant.data?.dba?.trim() || tenant.data?.name || tenantId
+    const link = `${appBaseUrl()}/admin/tenants/${tenantId}?tab=texting`
+    const number = setup.ok ? (setup.row?.phone_number ?? '') : ''
+    const subject =
+      what === 'approved' ? `Texting is ready for ${store}${number ? ` (${number})` : ''}` : `Texting setup stopped for ${store} — needs you`
+    const line =
+      what === 'approved'
+        ? `Carriers approved ${store}'s texting campaign${number ? ` on ${number}` : ''}. The registration is complete.`
+        : `${store}'s texting setup stopped at "${res.step ?? '?'}": ${res.error ?? 'unknown error'}. Open the Texting tab to see what Twilio said.`
+    await sendOperatorEmail({
+      to: contact.email,
+      subject,
+      text: `${line}\n\n${link}`,
+      html: `<p>${escapeHtml(line)}</p><p><a href="${escapeHtml(link)}">Open the Texting tab</a></p>`,
+    })
+  } catch (e) {
+    console.error('[texting] operator email', e instanceof Error ? e.message : e)
+  }
 }
 
 export type TextingView = {
