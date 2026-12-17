@@ -79,6 +79,43 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     src/app/api/tocoloro/v1/contact/route.ts, src/lib/inbox/*.ts.
     CHANNEL: T-16 (contact API 200 on all three sites) + T-17 ("Cancel any
     time" on the sites) answered in S-21; nothing open from Tocoloro.
+    NEXT THING TO DO — WHATSAPP LIKE LUNA AZUL (Eddy, 2026-12-17: "save it
+    for next thing to do"). Luna Azul was READ only (lane rule): it sends
+    WhatsApp through KAPSO (api.kapso.ai — platform/v1 + meta/whatsapp/v24.0
+    pass-through to Meta's Cloud API), NOT Twilio (its Twilio WhatsApp never
+    delivered and was removed). One platform Kapso key (X-API-Key); each
+    tenant connects ITS OWN number via a Kapso setup link (Facebook login,
+    meta_billing_mode customer_managed = Meta bills the store); per-tenant
+    row (customer id, phone_number_id, WABA id, webhook id + secret, template
+    statuses jsonb); templates defined IN CODE (UTILITY, NAMED params, es +
+    en_US), submitted + polled automatically, sent only when APPROVED;
+    notices always templates, free text only inside the 24 h window (inbound
+    rows); per-tenant webhook /api/webhooks/kapso/<tenant> (HMAC-SHA256 hex
+    of raw body, header x-webhook-signature, events message.received /
+    delivered / failed); failed → SMS fallback once. Luna Azul files to read
+    again when building: src/src/lib/whatsapp/{kapso-client,templates,
+    connection,send}.ts, src/src/lib/messaging/notice.ts,
+    src/src/app/api/webhooks/kapso/[tenantId]/route.ts,
+    src/src/sql/add-kapso-whatsapp.sql, CLAUDE.md L2620-2664.
+    SOL'S VERSION (proposed, not built): Admin > Integrations Kapso key;
+    Settings > Communications "Connect WhatsApp" (owner); templates in code
+    EN + ES (pawn due reminders, pawn payment received, repair ready, layaway
+    reminder + payment received, online order ready); send only with
+    text_consent = yes (rule 39 — Luna Azul's gap: it ignores STOP), approved
+    template, reachable number; fallback SMS (if the store's texting is set
+    up) else email; WhatsApp replies into the Text inbox (rule 77), free text
+    within 24 h. Sol's existing src/lib/twilio/whatsapp.ts (Twilio Content
+    API, never live) gets replaced.
+    WAITING ON EDDY before building: (1) which Kapso account — RMS's existing
+    one (Luna Azul's; plan caps numbers: Free 1 = already used by RMS
+    813-298-6526, Pro 3, Platform 50 → upgrade needed) or Sol's own;
+    (2) pricing — Meta bills the store; Sol charges? (inside the $29 two-way
+    add-on / own add-on / free); (3) confirm the template list.
+    ALSO OPEN — TEXTING (Eddy's Jewelers): business profile
+    BUbfc10481fd26159990a1b7e2fdefac4e made in the console + adopted,
+    Pending Review at Twilio; the hourly job carries it on and emails Sol's
+    contact when ready / stopped (press Continue once after the deploy).
+    Twilio support message for an ISV primary profile — Eddy to send.
     WAITING ON EDDY:
       - Admin > Add-ons billing: Website 49, Sales channel 39 — NOT saved
         (2026-12-17 check: still $20 / $20, no audit attempt; Save is per
