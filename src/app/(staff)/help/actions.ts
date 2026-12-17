@@ -7,7 +7,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { requirePermission, requireStaff } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { appBaseUrl } from '@/lib/store/orders'
-import { WHATS_NEW } from '@/lib/help/whats-new'
+import { loadStoreWhatsNew } from '@/lib/help/whats-new-server'
 import { cleanPageUrl, newTicketSchema, replySchema } from '@/lib/help/tickets'
 import { addAttachment, addReply, createTicket, ticketById } from '@/lib/help/tickets-server'
 
@@ -101,7 +101,7 @@ export async function attachMyTicketAction(
 
 /** The person saw What's new up to this entry (the menu dot goes away). */
 export async function markWhatsNewSeenAction(entryId: string): Promise<void> {
-  if (!WHATS_NEW.some((e) => e.id === entryId)) return
+  if (typeof entryId !== 'string' || !(await loadStoreWhatsNew()).some((e) => e.id === entryId)) return
   const { ctx, tenantId } = await shopCtx()
   await requireStaff(tenantId)
   await createAdminClient().from('profiles').update({ whats_new_seen: entryId }).eq('id', ctx.userId)

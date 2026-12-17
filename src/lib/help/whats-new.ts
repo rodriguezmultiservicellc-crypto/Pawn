@@ -10,6 +10,11 @@
  * and the side menu shows a dot on Help & updates while there is a newer one.
  *
  * Add an entry in the SAME change as the feature it describes.
+ *
+ * ONLY what helps the people who work in the store (Eddy, 2026-12-17). NOT
+ * here: Sol's own billing and plan rules (user limits, add-on prices,
+ * promotions), and anything done in the Admin console — those go in
+ * ADMIN_UPDATES (src/lib/admin/admin-updates.ts, Admin > Admin updates).
  */
 
 export type WhatsNewEntry = {
@@ -17,23 +22,16 @@ export type WhatsNewEntry = {
   id: string
   /** The day it went live, YYYY-MM-DD. */
   date: string
+  /**
+   * Only on an admin update pushed to stores (store-updates.ts): the day it
+   * sorts by, when that is not `date`.
+   */
+  sort?: string
   en: { title: string; body: string }
   es: { title: string; body: string }
 }
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
-  {
-    id: '2026-12-19-plan-users',
-    date: '2026-12-19',
-    en: {
-      title: 'Users on your plan',
-      body: 'Team and Billing now show how many users your Sol plan includes and how many you have. The phone locked to Repair quick intake, customers on the portal and deactivated members do not count. When every user of the plan is in use, a new employee is either added to your Sol bill as an extra user (from the next bill, nothing charged that day) or, if extra users are not offered yet, refused with a note: deactivate someone or choose a bigger plan. Nobody already on the team is ever switched off.',
-    },
-    es: {
-      title: 'Usuarios de su plan',
-      body: 'Equipo y Facturación muestran ahora cuántos usuarios incluye su plan de Sol y cuántos tiene. El teléfono limitado a la entrada rápida de reparaciones, los clientes del portal y los miembros desactivados no cuentan. Cuando todos los usuarios del plan están en uso, un empleado nuevo se agrega a su factura de Sol como usuario extra (desde la próxima factura, ese día no se cobra nada) o, si todavía no se ofrecen usuarios extra, se rechaza con una nota: desactive a alguien o elija un plan mayor. Nadie que ya esté en el equipo queda desactivado.',
-    },
-  },
   {
     id: '2026-12-19-pos-line-photos',
     date: '2026-12-19',
@@ -816,22 +814,35 @@ export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   },
 ]
 
+/**
+ * The three helpers below take the list a store sees — the code's entries
+ * plus any admin update pushed to stores (`storeWhatsNew`, store-updates.ts).
+ * Left out, it is the code's list alone.
+ */
+
 /** The newest entry's id ('' when the list is empty). */
-export function latestWhatsNewId(): string {
-  return WHATS_NEW[0]?.id ?? ''
+export function latestWhatsNewId(list: readonly WhatsNewEntry[] = WHATS_NEW): string {
+  return list[0]?.id ?? ''
 }
 
-/** Is there an entry the person has not seen (their stored id is not the newest)? */
-export function hasUnseenWhatsNew(seen: string | null | undefined): boolean {
-  const latest = latestWhatsNewId()
-  return latest !== '' && seen !== latest
+/** Is there an entry the person has not seen? */
+export function hasUnseenWhatsNew(seen: string | null | undefined, list: readonly WhatsNewEntry[] = WHATS_NEW): boolean {
+  return unseenWhatsNewIds(seen, list).size > 0
 }
 
-/** Entries newer than the one the person saw last (all of them when none). */
-export function unseenWhatsNewIds(seen: string | null | undefined): Set<string> {
+/**
+ * Entries newer than the one the person saw last (all of them when none).
+ * When the stored id is no longer in the list (its entry was taken out, or a
+ * pushed admin update was pulled back), only entries dated AFTER it are new —
+ * never the whole list again.
+ */
+export function unseenWhatsNewIds(seen: string | null | undefined, list: readonly WhatsNewEntry[] = WHATS_NEW): Set<string> {
   const out = new Set<string>()
-  for (const e of WHATS_NEW) {
+  const known = !!seen && list.some((e) => e.id === seen)
+  const seenDate = seen && !known && /^\d{4}-\d{2}-\d{2}/.test(seen) ? seen.slice(0, 10) : null
+  for (const e of list) {
     if (e.id === seen) break
+    if (seenDate && (e.sort ?? e.date) <= seenDate) break
     out.add(e.id)
   }
   return out

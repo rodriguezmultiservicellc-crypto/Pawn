@@ -1,0 +1,74 @@
+/**
+ * "Admin updates" (Admin > Admin updates; Eddy, 2026-12-17). What changed in
+ * the ADMIN console and in Sol's own rules — billing, plans, limits, the
+ * sales CRM, approvals — written for the person who runs Sol. The store-side
+ * list is WHATS_NEW (src/lib/help/whats-new.ts): a change goes in ONE of the
+ * two, by who it is for. Pure.
+ *
+ * Newest FIRST. English AND Spanish. `id` = 'YYYY-MM-DD-short-name', unique,
+ * never edited. `href` (optional) = the admin page it is about.
+ */
+
+export type AdminUpdate = {
+  id: string
+  /** The day it went live, YYYY-MM-DD. */
+  date: string
+  href?: string
+  en: { title: string; body: string }
+  es: { title: string; body: string }
+}
+
+export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
+  {
+    id: '2026-12-17-crm-letters',
+    date: '2026-12-17',
+    href: '/admin/crm',
+    en: {
+      title: 'CRM: letters to print and mail',
+      body: 'A prospect’s page now has a Letters card. Start a letter from a template (First letter, Follow-up, Promotion, in English and Spanish), have the AI write a draft from Sol’s real plans and prices, or type it yourself. You always read and edit it before saving. Print adds our letterhead (from Admin > Contact), the date and the prospect’s address; “Mark as mailed” logs a Mailer on the timeline and moves a New lead to Contacted. A printed letter is kept as it was mailed. Reusable letters are under Letter templates. A prospect marked “Do not contact”, or with no full mailing address, gets no letter.',
+    },
+    es: {
+      title: 'CRM: cartas para imprimir y enviar',
+      body: 'La página de un prospecto tiene ahora una tarjeta de Cartas. Empiece una carta con una plantilla (Primera carta, Seguimiento, Promoción, en inglés y español), pida a la IA un borrador con los planes y precios reales de Sol, o escríbala usted. Siempre la lee y la edita antes de guardar. Imprimir agrega nuestro membrete (de Admin > Contacto), la fecha y la dirección del prospecto; “Marcar como enviada” registra un Correo postal en la cronología y pasa un prospecto Nuevo a Contactado. Una carta impresa se conserva como se envió. Las cartas reutilizables están en Plantillas de cartas. Un prospecto marcado “No contactar”, o sin dirección postal completa, no recibe carta.',
+    },
+  },
+  {
+    id: '2026-12-17-plan-store-types',
+    date: '2026-12-17',
+    href: '/admin/store-types',
+    en: {
+      title: 'A store type for each plan',
+      body: 'Each of the six plans now has its own store type (Starter, Pawn, Jewelry, Jewelry Suite, Jewelry + Pawn Suite, Chain). Edit a type’s side menu and Settings cards once, and every store on that plan shows it. A store set to “Follow its plan” (Admin > Tenants > the store > Modules) changes type by itself when its plan changes; a type picked by hand stays. On a store type’s page, the boxes under “Sol plans that use this type” say which plans use it. The new types start with the full menu: untick what each plan should not see.',
+    },
+    es: {
+      title: 'Un tipo de tienda para cada plan',
+      body: 'Cada uno de los seis planes tiene ahora su propio tipo de tienda (Starter, Pawn, Jewelry, Jewelry Suite, Jewelry + Pawn Suite, Chain). Edite una vez el menú lateral y las tarjetas de Ajustes de un tipo, y todas las tiendas de ese plan lo muestran. Una tienda con “Seguir su plan” (Admin > Inquilinos > la tienda > Módulos) cambia de tipo sola cuando cambia su plan; un tipo elegido a mano se mantiene. En la página de un tipo, las casillas de “Planes de Sol que usan este tipo” indican qué planes lo usan. Los tipos nuevos empiezan con el menú completo: desmarque lo que cada plan no debe ver.',
+    },
+  },
+  {
+    id: '2026-12-17-website-review-check',
+    date: '2026-12-17',
+    href: '/admin/billing',
+    en: {
+      title: 'Promotion: the website review checks itself',
+      body: 'Once the Reviews API key from Tocoloro is saved on Vercel (SOL_REVIEWS_API_KEY), each promotion store sees its own review link on its Billing page and in the reminder email, and Sol ticks “Website review” by itself when the store submits one, whatever the rating. Admin > Billing says whether the check is set up. Until then, and for Capterra always, tick the review by hand.',
+    },
+    es: {
+      title: 'Promoción: la reseña del sitio web se verifica sola',
+      body: 'Cuando la clave de la API de reseñas de Tocoloro esté guardada en Vercel (SOL_REVIEWS_API_KEY), cada tienda en promoción verá su propio enlace de reseña en su página de Facturación y en el correo recordatorio, y Sol marcará “Reseña del sitio web” por sí solo cuando la tienda envíe una, sea cual sea la calificación. Admin > Facturación indica si la verificación está configurada. Hasta entonces, y siempre para Capterra, marque la reseña a mano.',
+    },
+  },
+  {
+    id: '2026-12-17-plan-users',
+    date: '2026-12-17',
+    href: '/admin/billing/websites',
+    en: {
+      title: 'Plan users are counted, and extra users can be billed',
+      body: 'Each plan’s user count is now enforced (Starter 1; Pawn, Jewelry and the Suites 6; Chain 20 across its stores). The phone locked to repair quick intake, portal customers, deactivated members and Sol’s superadmin never count; complimentary stores have no limit. Set the “Extra user” price on Add-ons billing (this page was called Websites billing): with a price, a user above the plan goes on the store’s next bill; with no price, the plan’s number is a hard limit. Nobody already on a team is switched off. A store with no subscription counts as Starter (1 user), so set its plan when you create it.',
+    },
+    es: {
+      title: 'Se cuentan los usuarios del plan y se pueden cobrar usuarios extra',
+      body: 'Ahora se aplica el número de usuarios de cada plan (Starter 1; Pawn, Jewelry y las Suites 6; Chain 20 entre sus tiendas). El teléfono limitado a la entrada rápida de reparaciones, los clientes del portal, los miembros desactivados y el superadministrador de Sol nunca cuentan; las tiendas de cortesía no tienen límite. Ponga el precio de “Usuario extra” en Cobro de complementos (esta página se llamaba Cobro de sitios web): con precio, un usuario por encima del plan entra en la próxima factura de la tienda; sin precio, el número del plan es un límite fijo. Nadie que ya esté en un equipo queda desactivado. Una tienda sin suscripción cuenta como Starter (1 usuario), así que asigne su plan al crearla.',
+    },
+  },
+]

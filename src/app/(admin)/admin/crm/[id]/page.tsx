@@ -2,6 +2,8 @@ import { notFound, redirect } from 'next/navigation'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loadCrmOwners } from '@/lib/crm/server'
+import { loadLeadLetters, loadLetterContext, loadLetterTemplates, varsBothLanguages } from '@/lib/crm/letters-server'
+import { missingAddress } from '@/lib/crm/letters'
 import CrmLeadContent, { type CrmActivityRow, type CrmLeadDetail, type CrmTaskRow } from './content'
 
 export const dynamic = 'force-dynamic'
@@ -35,6 +37,14 @@ export default async function AdminCrmLeadPage(props: { params: Promise<{ id: st
   ])
   if (!lead) notFound()
 
+  // Letters (patches/0294). A failed read shows the page without the card's data, never a crash.
+  const letters = await Promise.all([loadLeadLetters(id, admin), loadLetterTemplates(admin), loadLetterContext(ctx.userId, admin)])
+    .then(([rows, templates, letterCtx]) => ({ rows, templates, vars: varsBothLanguages(lead, letterCtx) }))
+    .catch((e: unknown) => {
+      console.error('[admin.crm] letters read', e instanceof Error ? e.message : e)
+      return null
+    })
+
   const detail: CrmLeadDetail = {
     ...lead,
     estimated_value: lead.estimated_value == null ? null : Number(lead.estimated_value),
@@ -47,6 +57,7 @@ export default async function AdminCrmLeadPage(props: { params: Promise<{ id: st
       activities={(acts ?? []).map((a) => ({ ...a, amount: a.amount == null ? null : Number(a.amount) })) as CrmActivityRow[]}
       tasks={(tasks ?? []) as CrmTaskRow[]}
       owners={owners}
+      letters={letters ? { ...letters, missing: missingAddress(lead) } : null}
     />
   )
 }

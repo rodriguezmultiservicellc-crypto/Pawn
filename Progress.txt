@@ -68,7 +68,7 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  SESSION 117 (2026-12-17), items 1078-1080:
+  SESSION 117 (2026-12-17), items 1078-1086 — ALL COMMITTED + PUSHED (branch + main):
     1078. TOCOLORO T-10 CHECKED: the five pages (three sites + Florida pawn
       EN/ES) match Sol; reply S-12 in the channel. "Any honest review counts,
       good or bad" (FTC) added to the reminder email, owner Billing banner and
@@ -84,6 +84,28 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       plan gate — set its plan (trialing) on Admin > Billing when creating it.
     1080. CLAUDE.md rule 76: prices corrected (39/99/129/159/179/299; the rule
       had lost a digit), user billing documented.
+
+    1081. EXTRA USER PRICE NOT SAVED: Eddy pressed Save twice; no row, no audit.
+      He could not find the row ("there is no extra user row") — the page was
+      called "Websites billing". RENAMED "Add-ons billing" + a pointer on
+      Admin > Billing. ALSO FOUND: website / channel are still $20 / $20 in
+      the DB (item 1077's "49 / 39 saved" never happened). OPEN FOR EDDY: save
+      Extra user 10, Website 49, Sales channel 39 on Admin > Add-ons billing
+      and tell Sol what the row says if it fails.
+    1082. PROMO WEBSITE REVIEW THROUGH TOCOLORO'S API (T-11; patches/0293):
+      personal link on the store's Billing page + reminder email, auto-tick
+      (any rating). OPEN FOR EDDY: make the rvk_ key in Tocoloro's admin and
+      save it on Vercel as SOL_REVIEWS_API_KEY (then redeploy).
+    1083. STORE TYPE PER PLAN (patches/0292): six types named after the plans,
+      "Follow its plan" on a store, plans ticked on a store type's page. The
+      new types start with the FULL menu — Eddy unticks per plan.
+    1084. CRM LETTERS (patches/0294): Letters card on a lead (template / AI
+      draft / typed), print page with letterhead, Mark as mailed, templates at
+      /admin/crm/letters (6 starters EN + ES). AI draft tested live (~1 cent).
+    1085. WHAT'S NEW = STORE BENEFITS ONLY (Eddy): "Users on your plan" entry
+      removed; Admin > Admin updates (/admin/updates, ADMIN_UPDATES) with a
+      "Show to stores too" button per update. Memory + rule 65.
+    1086. MEMORY: competitor getpawned.io saved for a comparison (not done).
 
   RESUME POINT (saved 2026-12-17, session 116):
     Everything committed AND pushed — to feature/sol-pawn-brief AND main

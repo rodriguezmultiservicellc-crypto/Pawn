@@ -1341,6 +1341,26 @@ Never kill node processes by image name — always by PID.
     `src/lib/crm/model.ts` AND CHECKs in 0171 — change both. A first contact
     moves New → Contacted; a logged Sale moves the lead to Won with its date
     and amount; a follow-up time sets `next_follow_up_at` and adds a task.
+    - **Letters to print and mail** (patches/0294; Eddy, 2026-12-17: a Sunbiz
+      lead has no phone or email). The lead page's Letters card
+      (`CrmLetters`): start from a template (`crm_letter_templates`,
+      `{{variables}}` = `LETTER_VARIABLES`, edited on `/admin/crm/letters`; six
+      starters EN + ES), an AI draft, or a blank page. A LETTER
+      (`crm_letters`) holds the final words, the recipient block and the date
+      as stamped at save, and FREEZES at its first print (guard trigger; no
+      delete). Rules + lists in `src/lib/crm/letters.ts` (tested) AND CHECKs
+      in 0294 — change both. Refused: do-not-contact, no full mailing
+      address, a `{{…}}` left in the text. Print =
+      `/api/admin/crm-letter/<id>` (`letterPageHtml`, Sol's letterhead from
+      `getPlatformContact()`, everything escaped); "Mark as mailed" (once,
+      only a printed letter) logs a Mailer activity and moves New → Contacted.
+    - **The AI writer** (`/api/ai/crm-letter`, rule 5; `src/lib/ai/crm-letter.ts`,
+      `CRM_LETTER_MODEL`): a DRAFT into the editor, never saved by itself
+      (rule 7). Its product facts are the block in `CRM_LETTER_SYSTEM` — keep
+      it in step with what Sol really does and never add a claim Sol's site
+      may not make — and the plans, add-on prices, promotion and contact are
+      read from the database for EACH request (never a price from memory).
+      About 1 cent a letter. `CRM_LETTER_LIVE=1` runs one real draft test.
 
 50. **The admin console: dashboard, landing pages, announcements, contact,
     terms & privacy** (patches/0173; Eddy, 2026-12-01, modeled on Luna
@@ -1508,6 +1528,19 @@ Never kill node processes by image name — always by PID.
       layout and admin page. A new per-type feature goes on `store_types`
       and is read the same way; it is never a permission unless Eddy says
       so.
+    - **A store type per Sol plan** (patches/0292; Eddy, 2026-12-17: "the store
+      type connected to the billing type"). `subscription_plans.store_type_id`
+      (Admin > Store types → a type → "Sol plans that use this type",
+      `setPlanStoreTypeAction`) and `tenants.store_type_follows_plan`: a
+      store that follows gets its plan's type from
+      `tenant_apply_plan_store_type()` — the ONE writer, run by triggers when
+      the subscription's plan changes or a plan's type changes (errors are
+      WARNINGs: a menu never blocks billing). Picking a type by hand
+      (`setTenantStoreTypeAction`) turns following OFF; "Follow its plan"
+      (`followPlanStoreTypeAction`) turns it back on. A store with no
+      subscription (the comp house stores) keeps what it has. Six types named
+      after the plans exist; a type a plan uses cannot be deleted. Still
+      display only — modules stay the `tenants.has_*` switches (rule 76).
 
 53. **Rules the 2026-12-02 code check left behind** (patches/0177).
     - **A function is locked with `REVOKE ALL … FROM PUBLIC, anon,
@@ -1937,7 +1970,22 @@ Never kill node processes by image name — always by PID.
     - **What's new is code, not a table**: `WHATS_NEW` in
       `src/lib/help/whats-new.ts`, newest first, EN + ES, written for the
       people at the counter (no table names, no patch numbers). **A change the
-      shop will notice adds an entry in the SAME commit.** `id` never changes;
+      shop will notice adds an entry in the SAME commit.** ONLY features and
+      benefits for the people who work in a store (Eddy, 2026-12-17): never
+      Sol's own billing / plan rules (user limits, add-on prices, promotions)
+      and never anything done in the Admin console. Those go in
+      `ADMIN_UPDATES` (`src/lib/admin/admin-updates.ts`, EN + ES, Admin >
+      Admin updates, `/admin/updates`) — a change is in ONE of the two lists
+      (admin-updates.test.ts). Taking an entry out is safe:
+      `unseenWhatsNewIds` treats a stored id that is gone by its date.
+      **"Show to stores too"** on an admin update (Eddy, same day) puts it on
+      every store's What's new, on top and marked New, with the same words:
+      `platform_settings` 'whats_new_pushed' written ONLY by `setUpdatePushed`
+      (`src/lib/help/whats-new-server.ts`, audited `admin_update_push`);
+      what a store sees is ALWAYS `loadStoreWhatsNew()` (staff layout dot,
+      Help page, the seen action) = `storeWhatsNew(pushed)`
+      (`store-updates.ts`, tested) — never read `WHATS_NEW` alone on the
+      store side again. `id` never changes;
       `profiles.whats_new_seen` = the newest id the person saw (set when the
       tab is opened).
     - **Report a problem** = permission `help.report_problem` (catalog 14,
@@ -2830,7 +2878,8 @@ Never kill node processes by image name — always by PID.
       `billing_required`. Removing is never refused.
     - Prices: `billing_addon_prices` numeric(18,4) whole cents, money via
       `amountToCents` only; yearly Price = 12 × monthly, the item's interval =
-      the plan's. Saved ONLY on Admin > Websites billing
+      the plan's. Saved ONLY on Admin > Add-ons billing (named
+      "Websites billing" until 2026-12-17; same page)
       (`/admin/billing/websites`, `saveAddonPrice`: Stripe first, then
       amount + ids, platform audit `website_addon_price`). Subscribers keep
       their old Price until "Move subscribers" (`syncShopAddons({ movePrices
@@ -3302,6 +3351,17 @@ Never kill node processes by image name — always by PID.
       the setting); `tenants.promo_reminded_at` only by `tenant_promo_reminded`
       (patches/0290), set only when an email went out, cleared when the promo
       is turned off. A plan change pays the NEW plan's promo price.
+      **The website review checks itself** (patches/0293; Tocoloro's reviews
+      API, channel T-11): with `SOL_REVIEWS_API_KEY` (rvk_…, Vercel; optional
+      `SOL_REVIEWS_API_URL`) set, `websiteReviewLink` gives each store ONE
+      personal link (`promo_review_invites`, asked again only near expiry —
+      asking kills the old link) on its Billing page and in the reminder
+      email, and `syncWebsiteReview` (Billing page + the daily promo job,
+      BEFORE it decides) records a submitted review through
+      `tenant_promo_review_set` (actor NULL). It reads ONLY `reviewed` —
+      never the rating or status (FTC: any honest review counts) — and never
+      UNticks. Not set up / unreachable = the manual tick, as before
+      (`src/lib/saas/website-review*.ts`). Capterra stays a manual tick.
       Every rule is `promoState` / `promoApplies` / `planPrice`
       (`src/lib/saas/promo.ts`, tested) through `loadPromo`
       (`promo-server.ts`): checkout, change-plan, the owner's Billing page
@@ -3897,6 +3957,10 @@ NEXT_PUBLIC_BASE_DOMAIN=          # for tenant-subdomain landing pages later
 
 # Tocoloro (Sol's own website builder)
 TOCOLORO_API_URL=                 # "Create my website" calls <this>/api/sol/v1/sites; https only; default https://tocoloro.com
+
+# Tocoloro's reviews API (the promotion's "review on our website", rule 76) — server only
+SOL_REVIEWS_API_KEY=              # rvk_…, made in Tocoloro's admin; unset = the manual tick on Admin > Billing
+SOL_REVIEWS_API_URL=              # optional; default https://soljewelrysuite.com
 
 # Cron
 CRON_SECRET=                      # for /api/cron/* endpoints

@@ -12,6 +12,7 @@ import {
   Gear,
   Globe,
   Megaphone,
+  Newspaper,
   MapTrifold,
   Phone,
   Scales,
@@ -41,7 +42,14 @@ export function AdminSidebar() {
   const pathname = usePathname()
 
   const groups: Group[] = [
-    { label: n.overview, items: [{ href: '/admin', label: n.dashboard, icon: SquaresFour }] },
+    {
+      label: n.overview,
+      items: [
+        { href: '/admin', label: n.dashboard, icon: SquaresFour },
+        // What changed in the admin console and Sol's own rules (ADMIN_UPDATES).
+        { href: '/admin/updates', label: n.updates, icon: Newspaper },
+      ],
+    },
     {
       label: n.shops,
       items: [

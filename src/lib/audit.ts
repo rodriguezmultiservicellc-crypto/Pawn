@@ -350,6 +350,8 @@ export type AuditAction =
   | 'website_addon_price'
   // Admin > Store types: which store type a Sol plan's stores show (patches/0292).
   | 'plan_store_type'
+  // Admin > Admin updates: an update shown to stores too / taken off (platform_settings 'whats_new_pushed').
+  | 'admin_update_push'
   | 'promo_settings'
   | 'promo_price'
   | 'promo_review'

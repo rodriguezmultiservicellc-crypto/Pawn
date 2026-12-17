@@ -28,6 +28,16 @@ import {
 } from '../actions'
 import { CRM_INPUT, LeadForm, fromLocalInput, toLocalInput, type LeadFormValues } from '../LeadForm'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
+import { CrmLetters } from '@/components/admin/CrmLetters'
+import type { CrmLetterRow, CrmLetterTemplate } from '@/lib/crm/letters-server'
+import type { LetterLanguage, LetterVariable } from '@/lib/crm/letters'
+
+export type CrmLeadLetters = {
+  rows: CrmLetterRow[]
+  templates: CrmLetterTemplate[]
+  vars: Record<LetterLanguage, Record<LetterVariable, string>>
+  missing: Array<'address' | 'city' | 'state' | 'zip'>
+}
 
 export type CrmLeadDetail = {
   id: string
@@ -83,11 +93,14 @@ export default function CrmLeadContent({
   activities,
   tasks,
   owners,
+  letters,
 }: {
   lead: CrmLeadDetail
   activities: CrmActivityRow[]
   tasks: CrmTaskRow[]
   owners: CrmOwner[]
+  /** Letters to print and mail (patches/0294); null = not read. */
+  letters: CrmLeadLetters | null
 }) {
   const timeZone = useShopTimeZone()
   const { t } = useI18n()
@@ -203,6 +216,17 @@ export default function CrmLeadContent({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <LogCard leadId={lead.id} pending={pending} run={run} />
+
+          {letters ? (
+            <CrmLetters
+              leadId={lead.id}
+              letters={letters.rows}
+              templates={letters.templates}
+              vars={letters.vars}
+              missing={letters.missing}
+              doNotContact={lead.do_not_contact}
+            />
+          ) : null}
 
           <section className="rounded-xl border border-border bg-card p-4">
             <h2 className="mb-3 text-sm font-semibold text-foreground">{c.timeline}</h2>

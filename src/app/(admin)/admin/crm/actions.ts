@@ -14,6 +14,18 @@ import {
   type CrmActivityKind,
   type CrmStage,
 } from '@/lib/crm/model'
+import {
+  LETTER_KINDS,
+  LETTER_LANGUAGES,
+  LETTER_SOURCES,
+  LETTER_TITLE_MAX,
+  cleanLetterBody,
+  hasPlaceholder,
+  missingAddress,
+  recipientLines,
+  unknownVariables,
+} from '@/lib/crm/letters'
+import { letterToday } from '@/lib/crm/letters-server'
 
 /**
  * Sales CRM (patches/0171). Superadmin only; the three tables have RLS on
@@ -348,5 +360,207 @@ export async function removeCrmLeadAction(id: string): Promise<CrmResult> {
   if (error) return { ok: false, error: 'save_failed' }
   revalidatePath('/admin/leads')
   refresh()
+  return { ok: true }
+}
+
+// ── Letters (patches/0294) ──────────────────────────────────────────────
+
+export type CrmLetterResult =
+  | { ok: true; id: string }
+  | { ok: false; error: 'invalid' | 'not_found' | 'do_not_contact' | 'no_address' | 'placeholder' | 'printed' | 'save_failed' }
+
+const letterSchema = z.object({
+  id: z.uuid().nullish().transform((v) => v ?? null),
+  kind: z.enum(LETTER_KINDS),
+  language: z.enum(LETTER_LANGUAGES),
+  source: z.enum(LETTER_SOURCES),
+  template_id: z.uuid().nullish().transform((v) => v ?? null),
+  title: z.string().trim().min(1).max(LETTER_TITLE_MAX),
+  body: z.string(),
+})
+export type CrmLetterInput = z.input<typeof letterSchema>
+
+/**
+ * Save one prospect's letter (new, or changed while it has never been
+ * printed). The words are what the person saw and approved in the editor —
+ * template, AI draft or typed (rule 7). Refused: a lead marked do not
+ * contact, a lead with no full mailing address, a `{{…}}` left in the text.
+ * The recipient block and the date are stamped now and print as stamped.
+ */
+export async function saveCrmLetterAction(leadId: string, input: CrmLetterInput): Promise<CrmLetterResult> {
+  const { userId } = await requireSuperAdmin()
+  const v = letterSchema.safeParse(input)
+  if (!z.uuid().safeParse(leadId).success || !v.success) return { ok: false, error: 'invalid' }
+  const body = cleanLetterBody(v.data.body)
+  if (!body) return { ok: false, error: 'invalid' }
+  if (hasPlaceholder(body)) return { ok: false, error: 'placeholder' }
+
+  const admin = createAdminClient()
+  const { data: lead } = await admin
+    .from('crm_leads')
+    .select('company_name, contact_name, address, city, state, zip, do_not_contact')
+    .eq('id', leadId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (!lead) return { ok: false, error: 'not_found' }
+  if (lead.do_not_contact) return { ok: false, error: 'do_not_contact' }
+  if (missingAddress(lead).length > 0) return { ok: false, error: 'no_address' }
+
+  const row = {
+    kind: v.data.kind,
+    language: v.data.language,
+    source: v.data.source,
+    template_id: v.data.template_id,
+    title: v.data.title,
+    body,
+    recipient: recipientLines(lead),
+    letter_date: letterToday(),
+  }
+  if (v.data.id) {
+    const { data, error } = await admin
+      .from('crm_letters')
+      .update(row)
+      .eq('id', v.data.id)
+      .eq('lead_id', leadId)
+      .is('deleted_at', null)
+      .is('printed_at', null)
+      .select('id')
+    if (error) return { ok: false, error: 'save_failed' }
+    // No row: it was printed (or removed) since the page was read.
+    if (!data?.length) return { ok: false, error: 'printed' }
+    refresh(leadId)
+    return { ok: true, id: v.data.id }
+  }
+  const { data, error } = await admin
+    .from('crm_letters')
+    .insert({ ...row, lead_id: leadId, created_by: userId })
+    .select('id')
+    .single()
+  if (error || !data) return { ok: false, error: 'save_failed' }
+  refresh(leadId)
+  return { ok: true, id: data.id }
+}
+
+/** Stamp a print (the first one freezes the letter's words — guard trigger). */
+export async function markCrmLetterPrintedAction(letterId: string, leadId: string): Promise<CrmResult> {
+  await requireSuperAdmin()
+  if (!z.uuid().safeParse(letterId).success) return { ok: false, error: 'invalid' }
+  const admin = createAdminClient()
+  const { data: letter } = await admin
+    .from('crm_letters')
+    .select('printed_at, print_count')
+    .eq('id', letterId)
+    .eq('lead_id', leadId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (!letter) return { ok: false, error: 'not_found' }
+  const { error } = await admin
+    .from('crm_letters')
+    .update({ printed_at: letter.printed_at ?? new Date().toISOString(), print_count: letter.print_count + 1 })
+    .eq('id', letterId)
+  if (error) return { ok: false, error: 'save_failed' }
+  refresh(leadId)
+  return { ok: true }
+}
+
+/**
+ * "Mailed": the letter went in the mail. Once per letter: stamps it and logs
+ * a Mailer on the timeline (its words kept there), which moves a New lead to
+ * Contacted like any first contact.
+ */
+export async function markCrmLetterMailedAction(letterId: string, leadId: string): Promise<CrmResult> {
+  const { userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(letterId).success || !z.uuid().safeParse(leadId).success) return { ok: false, error: 'invalid' }
+  const admin = createAdminClient()
+  const now = new Date().toISOString()
+  // Claim it: only one press logs the Mailer.
+  const { data: claimed, error } = await admin
+    .from('crm_letters')
+    .update({ mailed_at: now })
+    .eq('id', letterId)
+    .eq('lead_id', leadId)
+    .is('deleted_at', null)
+    .is('mailed_at', null)
+    .not('printed_at', 'is', null)
+    .select('title, body')
+  if (error) return { ok: false, error: 'save_failed' }
+  if (!claimed?.length) return { ok: false, error: 'not_found' }
+
+  const { data: lead } = await admin.from('crm_leads').select('stage').eq('id', leadId).is('deleted_at', null).maybeSingle()
+  const { error: actErr } = await admin.from('crm_activities').insert({
+    lead_id: leadId,
+    kind: 'mailer',
+    direction: 'outbound',
+    outcome: 'sent',
+    subject: claimed[0].title.slice(0, 200),
+    body: claimed[0].body,
+    occurred_at: now,
+    created_by: userId,
+  })
+  if (actErr) console.error('[crm.letters] mailer activity failed', actErr.message)
+  if (lead?.stage === 'new') {
+    await moveStage(admin, leadId, 'new', { stage: 'contacted', won_at: null, won_amount: null, lost_reason: null }, userId)
+  }
+  refresh(leadId)
+  return { ok: true }
+}
+
+/** Remove a letter from the lead (kept with deleted_at; a mailed one stays on the timeline). */
+export async function removeCrmLetterAction(letterId: string, leadId: string): Promise<CrmResult> {
+  const { userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(letterId).success) return { ok: false, error: 'invalid' }
+  const { error } = await createAdminClient()
+    .from('crm_letters')
+    .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
+    .eq('id', letterId)
+    .eq('lead_id', leadId)
+  if (error) return { ok: false, error: 'save_failed' }
+  refresh(leadId)
+  return { ok: true }
+}
+
+const templateSchema = z.object({
+  id: z.uuid().nullish().transform((v) => v ?? null),
+  name: z.string().trim().min(1).max(LETTER_TITLE_MAX),
+  kind: z.enum(LETTER_KINDS),
+  language: z.enum(LETTER_LANGUAGES),
+  body: z.string(),
+})
+export type CrmLetterTemplateInput = z.input<typeof templateSchema>
+export type CrmTemplateResult = { ok: true; id: string } | { ok: false; error: 'invalid' | 'unknown_variable' | 'save_failed'; names?: string[] }
+
+/** Add or change a reusable letter. A `{{name}}` that is not a variable is refused (it would print as typed). */
+export async function saveCrmLetterTemplateAction(input: CrmLetterTemplateInput): Promise<CrmTemplateResult> {
+  const { userId } = await requireSuperAdmin()
+  const v = templateSchema.safeParse(input)
+  if (!v.success) return { ok: false, error: 'invalid' }
+  const body = cleanLetterBody(v.data.body)
+  if (!body) return { ok: false, error: 'invalid' }
+  const unknown = unknownVariables(body)
+  if (unknown.length > 0) return { ok: false, error: 'unknown_variable', names: unknown }
+
+  const admin = createAdminClient()
+  const row = { name: v.data.name, kind: v.data.kind, language: v.data.language, body, updated_by: userId, updated_at: new Date().toISOString() }
+  if (v.data.id) {
+    const { data, error } = await admin.from('crm_letter_templates').update(row).eq('id', v.data.id).is('deleted_at', null).select('id')
+    if (error || !data?.length) return { ok: false, error: 'save_failed' }
+    revalidatePath(PATH, 'layout')
+    return { ok: true, id: v.data.id }
+  }
+  const { data, error } = await admin.from('crm_letter_templates').insert({ ...row, created_by: userId }).select('id').single()
+  if (error || !data) return { ok: false, error: 'save_failed' }
+  revalidatePath(PATH, 'layout')
+  return { ok: true, id: data.id }
+}
+
+export async function removeCrmLetterTemplateAction(id: string): Promise<CrmResult> {
+  const { userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: 'invalid' }
+  const { error } = await createAdminClient()
+    .from('crm_letter_templates')
+    .update({ deleted_at: new Date().toISOString(), updated_by: userId })
+    .eq('id', id)
+  if (error) return { ok: false, error: 'save_failed' }
+  revalidatePath(PATH, 'layout')
   return { ok: true }
 }

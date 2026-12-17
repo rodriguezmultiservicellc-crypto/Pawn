@@ -33,6 +33,7 @@ import { loadStoreMenu } from '@/lib/nav/store-menu-server'
 import { roleMenuHidden } from '@/lib/permissions/server'
 import { UpdateWatcher } from '@/components/layout/UpdateWatcher'
 import { hasUnseenWhatsNew } from '@/lib/help/whats-new'
+import { loadStoreWhatsNew } from '@/lib/help/whats-new-server'
 import { unreadAnswers } from '@/lib/help/tickets-server'
 import { TicketAnswerBanner } from '@/components/help/TicketAnswerBanner'
 import { WebsiteWishesBanner } from '@/components/clienteling/WebsiteWishesBanner'
@@ -129,7 +130,8 @@ export default async function StaffLayout({
   // Help & updates gets a dot: a What's new entry not seen, or an answer to
   // one of the person's problem reports not opened yet (patches/0229).
   const answers = await unreadAnswers(ctx.userId)
-  const helpDot = hasUnseenWhatsNew(profile?.whats_new_seen) || answers.length > 0
+  // The code's entries plus any admin update pushed to stores.
+  const helpDot = hasUnseenWhatsNew(profile?.whats_new_seen, await loadStoreWhatsNew()) || answers.length > 0
 
   const [announcements, portfolio, storeMenu, pinState, roleHidden, waitingWishes, newHearts] = await Promise.all([
     ctx.tenantId

@@ -3,6 +3,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { requireStaff } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { listMyTickets } from '@/lib/help/tickets-server'
+import { loadStoreWhatsNew } from '@/lib/help/whats-new-server'
 import HelpContent from './content'
 
 /**
@@ -18,9 +19,11 @@ export default async function HelpPage({ searchParams }: { searchParams: Promise
   await requireStaff(ctx.tenantId)
   const { tab, r } = await searchParams
 
-  const [{ data: profile }, tickets] = await Promise.all([
+  const [{ data: profile }, tickets, entries] = await Promise.all([
     createAdminClient().from('profiles').select('whats_new_seen').eq('id', ctx.userId).maybeSingle(),
     listMyTickets(ctx.userId),
+    // The code's entries plus any admin update pushed to stores.
+    loadStoreWhatsNew(),
   ])
 
   return (
@@ -29,6 +32,7 @@ export default async function HelpPage({ searchParams }: { searchParams: Promise
       key={r ?? 'help'}
       initialTab={tab === 'report' ? 'report' : 'new'}
       seen={profile?.whats_new_seen ?? null}
+      entries={entries}
       canReport={ctx.can('help.report_problem')}
       tickets={tickets.map((t) => ({
         id: t.id,

@@ -7,7 +7,7 @@ import { CaretRight, Lifebuoy, PaperPlaneTilt, Sparkle } from '@phosphor-icons/r
 import { useI18n } from '@/lib/i18n/context'
 import { shortDate, shortDateTime } from '@/lib/format/money'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
-import { WHATS_NEW, hasUnseenWhatsNew, latestWhatsNewId, unseenWhatsNewIds } from '@/lib/help/whats-new'
+import { hasUnseenWhatsNew, latestWhatsNewId, unseenWhatsNewIds, type WhatsNewEntry } from '@/lib/help/whats-new'
 import {
   STATUS_CHIP,
   SUBJECT_MAX,
@@ -41,8 +41,11 @@ export default function HelpContent({
   tickets,
   version,
   builtAt,
+  entries,
 }: {
   initialTab: Tab
+  /** What this store sees: the code's list plus admin updates pushed to stores. */
+  entries: WhatsNewEntry[]
   seen: string | null
   canReport: boolean
   tickets: MyTicket[]
@@ -54,11 +57,11 @@ export default function HelpContent({
   const timeZone = useShopTimeZone()
   const [tab, setTab] = useState<Tab>(initialTab)
   // What was new when the page opened keeps its badge for this visit.
-  const [fresh] = useState(() => unseenWhatsNewIds(seen))
+  const [fresh] = useState(() => unseenWhatsNewIds(seen, entries))
 
   useEffect(() => {
-    if (tab === 'new' && hasUnseenWhatsNew(seen)) void markWhatsNewSeenAction(latestWhatsNewId())
-  }, [tab, seen])
+    if (tab === 'new' && hasUnseenWhatsNew(seen, entries)) void markWhatsNewSeenAction(latestWhatsNewId(entries))
+  }, [tab, seen, entries])
 
   const tabBtn = (id: Tab, label: string) => (
     <button
@@ -105,11 +108,11 @@ export default function HelpContent({
       </nav>
 
       {tab === 'new' ? (
-        WHATS_NEW.length === 0 ? (
+        entries.length === 0 ? (
           <p className="text-sm text-muted">{h.noEntries}</p>
         ) : (
           <ul className="space-y-3">
-            {WHATS_NEW.map((e) => {
+            {entries.map((e) => {
               const txt = lang === 'es' ? e.es : e.en
               return (
                 <li key={e.id} className="rounded-xl border border-border bg-card p-4">
