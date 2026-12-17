@@ -1609,7 +1609,6 @@ export const en = {
       perOz: '{amount} / troy oz',
       asOf: 'Spot price of {when}',
       notKept: 'Not recorded: there was no spot price for that day.',
-      notKeptImported: 'Not recorded: this piece came in from an import.',
     },
     addStone: 'Add stone',
     removeStone: 'Remove',

@@ -1603,7 +1603,6 @@ export const es: Dictionary = {
       perOz: '{amount} / onza troy',
       asOf: 'Precio spot del {when}',
       notKept: 'No registrado: no había precio spot de ese día.',
-      notKeptImported: 'No registrado: esta pieza llegó por una importación.',
     },
     addStone: 'Agregar piedra',
     removeStone: 'Quitar',

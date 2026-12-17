@@ -126,7 +126,7 @@ To bring one back: on the list press **Deleted** (top right; only people with th
 - Every staff member can open the list, add an item and edit an item. Deleting and restoring needs "Delete and restore stock".
 - The SKU cannot be changed after the item is created.
 - A firearm stays a firearm: its category cannot be changed, and nothing else can become a firearm on the item page.
-- The spot price when added is kept only for gold and silver pieces. Pieces that came in from an import (Lightspeed, Shopify, WooCommerce) show "Not recorded": the day they were imported is not the day the store got them.
+- The spot price when added is kept only for gold and silver pieces. A piece brought in from another system (Lightspeed, Shopify, WooCommerce) keeps the spot price of the day it was imported into Sol.
 - Melt values use the store's spot prices and pay rate; a plated or filled piece never gets one.
 
 ## Common questions

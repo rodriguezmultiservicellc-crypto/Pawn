@@ -3244,9 +3244,9 @@ Never kill node processes by image name — always by PID.
     piece's `created_at`, no older than 3 days, else nothing
     (`inventory_spot_at`: gold = the 24k row, silver = 'fine' / 0.999).
     Frozen after; a metal moved to the OTHER family is priced again at
-    `created_at`, platinum & co. clear it. An imported piece
-    (`import_source`) never gets one after insert, and the back-fill skipped
-    imports (their import day is not their buy day). The gold family is
+    `created_at`, platinum & co. clear it. Imported pieces get the spot of
+    their import day like any piece (patches/0287, Eddy: the imports carry no
+    other date — acquired_at = import day). The gold family is
     `inventory_spot_family()` = gold / rose_gold / white_gold — mirrors
     `meltMetalFromItem`; change both. Shown under Sourcing (`SpotAtAdd`).
     - **Custom fields**: `inventory_items.custom_fields` JSONB

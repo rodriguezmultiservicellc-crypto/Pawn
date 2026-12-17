@@ -1488,7 +1488,7 @@ function SpotAtAdd({ item }: { item: ItemRecord }) {
         <div className="text-xs font-semibold text-text-secondary">
           {family === 'gold' ? s.goldTitle : s.silverTitle}
         </div>
-        <p className="text-muted">{item.import_source ? s.notKeptImported : s.notKept}</p>
+        <p className="text-muted">{s.notKept}</p>
       </div>
     )
   }
