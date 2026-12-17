@@ -12,9 +12,10 @@ import { createAdminClient } from '@/lib/supabase/admin'
  * 'legal_pages' (src/lib/legal/content.ts), 'assistant' (the help
  * assistant's model, daily cap and memory — src/lib/assistant/config.ts),
  * 'whats_new_pushed' (admin updates shown to stores too —
- * src/lib/help/store-updates.ts).
+ * src/lib/help/store-updates.ts), 'logo' (Sol's own logo file —
+ * src/lib/platform/logo-server.ts).
  */
-export type PlatformSettingKey = 'contact' | 'legal_pages' | 'assistant' | 'whats_new_pushed'
+export type PlatformSettingKey = 'contact' | 'legal_pages' | 'assistant' | 'whats_new_pushed' | 'logo'
 
 export async function getPlatformSetting(
   key: PlatformSettingKey,

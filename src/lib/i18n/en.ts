@@ -6496,6 +6496,29 @@ export const en = {
     },
   },
 
+  // The owner's Billing page: cancel at the end of the period (self-service).
+  billingCancel: {
+    cancel: 'Cancel subscription',
+    confirmTitle: 'Cancel your Sol Jewelry Suite subscription?',
+    pointWorks: 'Your store keeps working as it does today until {date}. After that day the program is no longer available to your team and your store website stops.',
+    pointNoCharge: 'You are not charged again. Nothing already paid is refunded.',
+    pointData: 'Your data is yours: download all of it before that day under Settings > Data.',
+    pointBack: 'You can take this back any time before that day. A promotional price is not kept if you subscribe again later.',
+    reason: 'Would you tell us why? (optional)',
+    confirm: 'Yes, cancel on {date}',
+    back: 'Keep my subscription',
+    keep: 'Keep my subscription',
+    working: 'Working…',
+    periodEnd: 'the end of the period you paid for',
+    willEnd: 'Your subscription is set to end on {date}. Your store works as usual until then, and you will not be charged again.',
+    errors: {
+      no_subscription: 'This store has no subscription to cancel.',
+      by_hand: 'This subscription was set up by Sol Jewelry Suite directly, so it cannot be cancelled here. Write to us and we will do it.',
+      ended: 'This subscription has already ended.',
+      stripe_not_set_up: 'Billing is not available right now. Please try again later or write to us.',
+      failed: 'Could not save. Please try again.',
+    },
+  },
   billingPromo: {
     notStarted: 'Your store is on {name}: each plan below shows its promotional price. Subscribe by {date} to get it.',
     notStartedNoDate: 'Your store is on {name}: each plan below shows its promotional price.',
@@ -11383,6 +11406,24 @@ export const en = {
   },
   platformContact: {
     title: 'Contact',
+    logo: {
+      title: 'Logo',
+      help: 'Sol Jewelry Suite’s own logo. It prints at the top of the letters you mail from the CRM, next to the company name and the contact details below. PNG or JPG, up to 1 MB. A PNG with a clear background looks best on paper.',
+      none: 'No logo yet',
+      upload: 'Upload logo',
+      replace: 'Replace logo',
+      remove: 'Remove',
+      removeConfirm: 'Remove the logo? Letters will print with the company name alone.',
+      working: 'Working…',
+      saved: 'Logo saved.',
+      removed: 'Logo removed.',
+      errors: {
+        no_file: 'Pick a file first.',
+        too_large: 'That file is larger than 1 MB. Use a smaller one.',
+        bad_type: 'Only PNG or JPG files work.',
+        failed: 'Could not save the logo. Try again.',
+      },
+    },
     subtitle:
       'Sol Jewelry Suite’s own contact details. Shown on the marketing page footer, the Terms and Privacy pages, and the “no shop” page. Change them here and every page follows.',
     company: 'Company name',

@@ -6494,6 +6494,29 @@ export const es: Dictionary = {
     },
   },
 
+  // Página de Facturación del dueño: cancelar al final del período (autoservicio).
+  billingCancel: {
+    cancel: 'Cancelar suscripción',
+    confirmTitle: '¿Cancelar su suscripción a Sol Jewelry Suite?',
+    pointWorks: 'Su tienda sigue funcionando como hoy hasta el {date}. Después de ese día el programa deja de estar disponible para su equipo y el sitio web de su tienda se detiene.',
+    pointNoCharge: 'No se le vuelve a cobrar. No se reembolsa lo ya pagado.',
+    pointData: 'Sus datos son suyos: descárguelos todos antes de ese día en Ajustes > Datos.',
+    pointBack: 'Puede deshacer esto en cualquier momento antes de ese día. El precio promocional no se conserva si se suscribe de nuevo más adelante.',
+    reason: '¿Nos diría por qué? (opcional)',
+    confirm: 'Sí, cancelar el {date}',
+    back: 'Conservar mi suscripción',
+    keep: 'Conservar mi suscripción',
+    working: 'Procesando…',
+    periodEnd: 'el final del período que pagó',
+    willEnd: 'Su suscripción terminará el {date}. Su tienda funciona como siempre hasta entonces y no se le volverá a cobrar.',
+    errors: {
+      no_subscription: 'Esta tienda no tiene una suscripción que cancelar.',
+      by_hand: 'Esta suscripción la configuró Sol Jewelry Suite directamente, así que no se puede cancelar aquí. Escríbanos y lo hacemos.',
+      ended: 'Esta suscripción ya terminó.',
+      stripe_not_set_up: 'La facturación no está disponible en este momento. Inténtelo más tarde o escríbanos.',
+      failed: 'No se pudo guardar. Inténtelo de nuevo.',
+    },
+  },
   billingPromo: {
     notStarted: 'Su tienda tiene {name}: cada plan abajo muestra su precio promocional. Suscríbase antes del {date} para obtenerlo.',
     notStartedNoDate: 'Su tienda tiene {name}: cada plan abajo muestra su precio promocional.',
@@ -11376,6 +11399,24 @@ export const es: Dictionary = {
   },
   platformContact: {
     title: 'Contacto',
+    logo: {
+      title: 'Logo',
+      help: 'El logo de Sol Jewelry Suite. Se imprime arriba en las cartas que envía desde el CRM, junto al nombre de la compañía y los datos de contacto de abajo. PNG o JPG, hasta 1 MB. Un PNG con fondo transparente se ve mejor en papel.',
+      none: 'Sin logo todavía',
+      upload: 'Subir logo',
+      replace: 'Reemplazar logo',
+      remove: 'Quitar',
+      removeConfirm: '¿Quitar el logo? Las cartas se imprimirán solo con el nombre de la compañía.',
+      working: 'Procesando…',
+      saved: 'Logo guardado.',
+      removed: 'Logo quitado.',
+      errors: {
+        no_file: 'Elija un archivo primero.',
+        too_large: 'Ese archivo pesa más de 1 MB. Use uno más pequeño.',
+        bad_type: 'Solo sirven archivos PNG o JPG.',
+        failed: 'No se pudo guardar el logo. Inténtelo de nuevo.',
+      },
+    },
     subtitle:
       'Los datos de contacto de Sol Jewelry Suite. Aparecen en el pie de la página de mercadeo, en las páginas de Términos y Privacidad y en la página “sin tienda”. Cámbielos aquí y todas las páginas se actualizan.',
     company: 'Nombre de la compañía',

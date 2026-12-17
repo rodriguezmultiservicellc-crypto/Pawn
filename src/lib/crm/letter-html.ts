@@ -41,7 +41,7 @@ html, body { margin: 0; padding: 0; background: #fff; color: #1a1a1a; }
 body { font-family: Georgia, 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; }
 .sheet { max-width: 6.5in; margin: 0 auto; padding: 0.4in 0; }
 .head { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #c9a227; padding-bottom: 12px; }
-.head img { width: 54px; height: 54px; border-radius: 10px; }
+.head img { max-height: 64px; max-width: 220px; width: auto; height: auto; object-fit: contain; }
 .head .name { font-size: 20pt; font-weight: 700; letter-spacing: 0.01em; color: #0f1b33; line-height: 1.15; }
 .head .line { font-family: Arial, Helvetica, sans-serif; font-size: 9pt; color: #444; line-height: 1.4; }
 .date { margin-top: 0.35in; }

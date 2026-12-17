@@ -3,6 +3,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getPlatformContact } from '@/lib/platform/contact-server'
 import { letterPageHtml } from '@/lib/crm/letter-html'
+import { loadPlatformLogo } from '@/lib/platform/logo-server'
 import type { LetterLanguage } from '@/lib/crm/letters'
 
 export const runtime = 'nodejs'
@@ -22,7 +23,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
   if (!ctx || ctx.globalRole !== 'superadmin') return new NextResponse('Not found', { status: 404 })
   if (!/^[0-9a-f-]{36}$/i.test(id)) return new NextResponse('Not found', { status: 404 })
 
-  const [{ data: letter, error }, contact] = await Promise.all([
+  const [{ data: letter, error }, contact, logo] = await Promise.all([
     createAdminClient()
       .from('crm_letters')
       .select('title, body, language, letter_date, recipient')
@@ -30,6 +31,8 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
       .is('deleted_at', null)
       .maybeSingle(),
     getPlatformContact(),
+    // Sol's own logo (Admin > Contact); none = the app icon.
+    loadPlatformLogo(),
   ])
   if (error) return new NextResponse('Could not read the letter.', { status: 500 })
   if (!letter) return new NextResponse('Not found', { status: 404 })
@@ -42,7 +45,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
       email: contact.email,
       website: contact.website,
     },
-    logoUrl: '/icon-192.png',
+    logoUrl: logo ?? '/icon-192.png',
     language: letter.language as LetterLanguage,
     letterDate: letter.letter_date,
     recipient: letter.recipient,

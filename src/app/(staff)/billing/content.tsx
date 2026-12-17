@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { setSubscriptionCancelAction } from './actions'
 import { Check, ArrowSquareOut, CheckCircle, Warning } from '@phosphor-icons/react'
 import {
   formatCents,
@@ -242,6 +243,7 @@ function CurrentPlanCard({
           <Stat label="Cancels" value="at period end" tone="warning" />
         ) : null}
       </dl>
+      <CancelSubscription subscription={subscription} />
     </section>
   )
 }
@@ -662,6 +664,102 @@ function PromoBanner({
           ))}
         </ul>
       ) : null}
+    </div>
+  )
+}
+
+/**
+ * Cancel at the end of the paid period, or take it back (Eddy, 2026-12-17:
+ * self-service). Owner page only; the action decides again.
+ */
+function CancelSubscription({ subscription }: { subscription: TenantSubscription }) {
+  const { t } = useI18n()
+  const b = t.billingCancel
+  const timeZone = useShopTimeZone()
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  const [pending, start] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  if (subscription.status === 'cancelled' || subscription.status === 'incomplete_expired') return null
+  const end = subscription.current_period_end ?? subscription.trial_ends_at
+  const endText = end ? shortDate(end, timeZone) : b.periodEnd
+
+  const run = (cancel: boolean) => {
+    setError(null)
+    start(async () => {
+      const r = await setSubscriptionCancelAction(cancel, reason)
+      if (!r.ok) {
+        setError(b.errors[r.error])
+        return
+      }
+      setOpen(false)
+      router.refresh()
+    })
+  }
+
+  if (subscription.cancel_at_period_end) {
+    return (
+      <div className="mt-4 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm text-foreground">
+        <p>{b.willEnd.replace('{date}', endText)}</p>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => run(false)}
+          className="mt-2 rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-50"
+        >
+          {pending ? b.working : b.keep}
+        </button>
+        {error ? <p role="alert" className="mt-2 text-sm text-danger">{error}</p> : null}
+      </div>
+    )
+  }
+  return (
+    <div className="mt-4 border-t border-border pt-3">
+      {!open ? (
+        <button type="button" onClick={() => setOpen(true)} className="text-sm font-semibold text-muted hover:text-danger">
+          {b.cancel}
+        </button>
+      ) : (
+        <div className="space-y-3 rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm text-foreground">
+          <p className="font-semibold">{b.confirmTitle}</p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>{b.pointWorks.replace('{date}', endText)}</li>
+            <li>{b.pointNoCharge}</li>
+            <li>{b.pointData}</li>
+            <li>{b.pointBack}</li>
+          </ul>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold">{b.reason}</span>
+            <textarea
+              rows={2}
+              maxLength={500}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm"
+            />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => run(true)}
+              className="rounded-xl border border-danger bg-danger px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+            >
+              {pending ? b.working : b.confirm.replace('{date}', endText)}
+            </button>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => setOpen(false)}
+              className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold"
+            >
+              {b.back}
+            </button>
+          </div>
+          {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+        </div>
+      )}
     </div>
   )
 }

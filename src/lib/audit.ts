@@ -132,6 +132,8 @@ export type AuditAction =
   | 'buy_outright'
   // SaaS billing (platform-side)
   | 'tenant_plan_change'
+  // The owner set / took back "cancel at the end of the period" on Billing.
+  | 'tenant_subscription_cancel'
   | 'tenant_active_change'
   | 'tenant_deleted'
   | 'tenant_restored'
@@ -352,6 +354,8 @@ export type AuditAction =
   | 'plan_store_type'
   // Admin > Admin updates: an update shown to stores too / taken off (platform_settings 'whats_new_pushed').
   | 'admin_update_push'
+  // Admin > Contact: Sol's own logo uploaded / removed.
+  | 'platform_logo'
   | 'promo_settings'
   | 'promo_price'
   | 'promo_review'

@@ -6,9 +6,77 @@ import { FloppyDisk } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { SOCIAL_KEYS, SOCIAL_LABELS, type PlatformContact } from '@/lib/platform/contact'
 import { CRM_INPUT } from '../crm/LeadForm'
-import { savePlatformContactAction } from './actions'
+import { removePlatformLogoAction, savePlatformContactAction, uploadPlatformLogoAction } from './actions'
 
-export default function ContactContent({ initial }: { initial: PlatformContact }) {
+/** Sol's own logo: shown, replaced or removed (PNG / JPEG, up to 1 MB). */
+function LogoCard({ logo }: { logo: string | null }) {
+  const { t } = useI18n()
+  const c = t.platformContact.logo
+  const router = useRouter()
+  const [busy, start] = useTransition()
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const upload = (file: File | undefined) => {
+    if (!file) return
+    setMsg(null)
+    const fd = new FormData()
+    fd.set('logo', file)
+    start(async () => {
+      const r = await uploadPlatformLogoAction(fd)
+      setMsg(r.ok ? { ok: true, text: c.saved } : { ok: false, text: c.errors[r.error] })
+      router.refresh()
+    })
+  }
+  const remove = () => {
+    if (!window.confirm(c.removeConfirm)) return
+    setMsg(null)
+    start(async () => {
+      const r = await removePlatformLogoAction()
+      setMsg(r.ok ? { ok: true, text: c.removed } : { ok: false, text: c.errors[r.error] })
+      router.refresh()
+    })
+  }
+
+  return (
+    <section className="max-w-2xl space-y-3 rounded-xl border border-border bg-card p-5">
+      <h2 className="text-base font-semibold text-foreground">{c.title}</h2>
+      <p className="text-sm text-muted">{c.help}</p>
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex h-24 w-40 items-center justify-center rounded-xl border border-border bg-white p-2">
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a data URI from the private bucket
+            <img src={logo} alt="" className="max-h-full max-w-full object-contain" />
+          ) : (
+            <span className="text-xs text-muted">{c.none}</span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="cursor-pointer rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2">
+            {busy ? c.working : logo ? c.replace : c.upload}
+            <input
+              type="file"
+              accept="image/png,image/jpeg"
+              className="sr-only"
+              disabled={busy}
+              onChange={(e) => {
+                upload(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+          </label>
+          {logo ? (
+            <button type="button" disabled={busy} onClick={remove} className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-background disabled:opacity-50">
+              {c.remove}
+            </button>
+          ) : null}
+        </div>
+      </div>
+      {msg ? <p role="status" className={`text-sm ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</p> : null}
+    </section>
+  )
+}
+
+export default function ContactContent({ initial, logo }: { initial: PlatformContact; logo: string | null }) {
   const { t } = useI18n()
   const c = t.platformContact
   const router = useRouter()
@@ -38,6 +106,8 @@ export default function ContactContent({ initial }: { initial: PlatformContact }
         <h1 className="font-display text-2xl font-bold text-foreground">{c.title}</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted">{c.subtitle}</p>
       </header>
+
+      <LogoCard logo={logo} />
 
       <form
         className="max-w-2xl space-y-4 rounded-xl border border-border bg-card p-5"

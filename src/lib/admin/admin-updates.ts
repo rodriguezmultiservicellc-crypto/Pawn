@@ -20,6 +20,32 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-17-sol-logo',
+    date: '2026-12-17',
+    href: '/admin/contact',
+    en: {
+      title: 'Sol’s own logo on Admin > Contact',
+      body: 'Admin > Contact now has a Logo box: upload Sol Jewelry Suite’s logo (PNG or JPG, up to 1 MB). It prints at the top of every letter from the CRM, beside the company name and contact details. With no logo the letter prints the app icon.',
+    },
+    es: {
+      title: 'El logo de Sol en Admin > Contacto',
+      body: 'Admin > Contacto tiene ahora un cuadro de Logo: suba el logo de Sol Jewelry Suite (PNG o JPG, hasta 1 MB). Se imprime arriba en cada carta del CRM, junto al nombre de la compañía y los datos de contacto. Sin logo, la carta imprime el ícono de la aplicación.',
+    },
+  },
+  {
+    id: '2026-12-17-self-cancel',
+    date: '2026-12-17',
+    href: '/admin/billing',
+    en: {
+      title: 'Stores can cancel their own subscription',
+      body: 'A store owner’s Billing page now has “Cancel subscription”. It ends the subscription at the end of the period already paid (no refund, no new charge); the owner can take it back until that day. You get an email with the store and the reason they gave. A subscription you set by hand (not on Stripe) still has to be ended by you.',
+    },
+    es: {
+      title: 'Las tiendas pueden cancelar su propia suscripción',
+      body: 'La página de Facturación del dueño tiene ahora “Cancelar suscripción”. Termina la suscripción al final del período ya pagado (sin reembolso ni cobro nuevo); el dueño puede deshacerlo hasta ese día. Usted recibe un correo con la tienda y el motivo que dieron. Una suscripción que usted puso a mano (fuera de Stripe) todavía debe terminarla usted.',
+    },
+  },
+  {
     id: '2026-12-17-crm-letters',
     date: '2026-12-17',
     href: '/admin/crm',

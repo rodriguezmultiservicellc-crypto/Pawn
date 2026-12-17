@@ -357,6 +357,24 @@ export async function updateSubscriptionItems(args: {
   })
 }
 
+/**
+ * Cancel at the end of the paid period, or take that back (the owner's
+ * Billing page, `setSubscriptionCancelAction`). The subscription stays
+ * active until the period ends; Stripe then deletes it and the webhook does
+ * the rest. Nothing is refunded and nothing is charged.
+ */
+export async function setSubscriptionCancelAtPeriodEnd(args: {
+  subscriptionId: string
+  cancel: boolean
+  idempotencyKey: string
+}): Promise<StripeSubscription> {
+  return stripeFetch<StripeSubscription>(`/subscriptions/${args.subscriptionId}`, {
+    method: 'POST',
+    body: { cancel_at_period_end: args.cancel },
+    idempotencyKey: args.idempotencyKey,
+  })
+}
+
 /** Retrieve a subscription so we can locate its PLAN item's id (needed
  *  for the price-swap update call). Stripe's "update subscription with
  *  new price" requires us to PATCH the existing item, not the
