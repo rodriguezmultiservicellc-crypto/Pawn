@@ -169,7 +169,13 @@ Never kill node processes by image name — always by PID.
     number (carrier rule: a number is never shared across businesses). Sol
     reaches the account ONLY with its own MAIN API key (Vercel
     `TWILIO_ACCOUNT_SID` + `TWILIO_API_KEY_SID` / `TWILIO_API_KEY_SECRET`) —
-    never RMS's auth token — and never touches a subaccount it did not make.
+    never RMS's PRIMARY auth token — and never touches a subaccount it did not
+    make. ONE exception: Sol's own SECONDARY auth token
+    (`TWILIO_AUTH_TOKEN_SECONDARY`, Eddy 2026-12-17) creates / finds a store's
+    subaccount, because Twilio gives the new subaccount's auth token only to an
+    auth-token request (an API key got none, live 2026-12-17). `callAllowed`
+    lets it reach `/2010-04-01/Accounts.json` and nothing else. Never "Promote
+    to primary" it in Twilio (that breaks Luna Azul).
     Prices (Eddy): $99 texting setup (registration + own number), $29 a month
     two-way texting (rule 77's inbox, same number); the system's own messages
     are in the plan; a store without it gets email. Plan:
