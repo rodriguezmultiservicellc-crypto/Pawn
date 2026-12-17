@@ -7,6 +7,8 @@ import {
   saveErrorOf,
   snapHalf,
   trayOfPiece,
+  trayCountState,
+  type TrayLastCount,
   type FixtureInput,
   type PlanInput,
   type TrayOption,
@@ -30,6 +32,7 @@ const plan = (fixtures: FixtureInput[], over: Partial<PlanInput> = {}): PlanInpu
   name: 'Sales floor',
   width_ft: 30,
   depth_ft: 20,
+  count_stale_days: 30,
   fixtures,
   ...over,
 })
@@ -121,5 +124,24 @@ describe('pieces and trays', () => {
       location: 'case',
       shelf: 'Drawer under register',
     })
+  })
+})
+
+describe('last count of a tray', () => {
+  const now = new Date('2026-12-17T12:00:00Z')
+  const last = (over: Partial<TrayLastCount> = {}): TrayLastCount => ({
+    id: 'c', number: 'CNT-1', at: '2026-12-10T12:00:00Z', expected: 10, missing: 0, unexpected: 0, ...over,
+  })
+  it('never, clean, differences, stale', () => {
+    expect(trayCountState(null, 30, now)).toBe('never')
+    expect(trayCountState(last(), 30, now)).toBe('clean')
+    expect(trayCountState(last({ missing: 1 }), 30, now)).toBe('differences')
+    expect(trayCountState(last({ unexpected: 2 }), 30, now)).toBe('differences')
+    expect(trayCountState(last(), 5, now)).toBe('stale')
+  })
+  it('the plan keeps 1 to 365 days', () => {
+    expect(cleanPlan(plan([], { count_stale_days: 0 }))).toMatchObject({ ok: false, error: 'bad_stale_days' })
+    expect(cleanPlan(plan([], { count_stale_days: 366 }))).toMatchObject({ ok: false, error: 'bad_stale_days' })
+    expect(cleanPlan(plan([], { count_stale_days: 7 }))).toMatchObject({ ok: true })
   })
 })

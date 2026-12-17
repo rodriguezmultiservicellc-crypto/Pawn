@@ -15,7 +15,7 @@ Four inventory tools in one guide. **Counts** lets you scan a case or the pawn v
 
 ## Count a case (stock count)
 1. Open **Counts**. Under **Start a count**, pick **Case count**.
-2. Choose the **Location**. If you only want part of it, fill **Shelf / tray (optional)** (for example "Case 3, tray B") and/or pick a **Category** (or leave **All categories**).
+2. Choose the **Location**. If you only want part of it, fill **Shelf / tray (optional)** (for example "Case 3, tray B") and/or pick a **Category** (or leave **All categories**). When the store has a floor plan, a tray can also be counted straight from **Floor plan** (**Count this tray**) — see the floor plan guide.
 3. Add a **Note (optional)**, such as "Opening count", and press **Start count**.
 4. The count opens. Click in the scan box ("Scan or type a code, then Enter") and scan each tag. A barcode scanner types the code and presses Enter for you; you can also type a code and press Enter. Keep the box selected while you scan.
 5. Each scan shows a result: **Found**, **Already scanned**, **Not expected here** or **Unknown code**. A beep plays; turn it off with **Sound**.

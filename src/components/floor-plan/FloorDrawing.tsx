@@ -9,9 +9,23 @@
  */
 
 import { useRef } from 'react'
-import { snapHalf, type FixtureKind } from '@/lib/floor-plan/model'
+import { snapHalf, type FixtureKind, type TrayCountState } from '@/lib/floor-plan/model'
 
-export type DrawTray = { key: string; code: string; pieces: number | null }
+/**
+ * A tray cell. `pieces` = the number under the code (null = none, while
+ * editing); `count` = the "Last count" view: the cell is colored by it and
+ * shows its mark instead of the number (color AND a mark, never color alone).
+ */
+export type DrawTray = { key: string; code: string; pieces: number | null; count?: TrayCountState }
+
+const COUNT_CLASS: Record<TrayCountState, string> = {
+  clean: 'fill-success/25 stroke-success',
+  differences: 'fill-danger/20 stroke-danger',
+  stale: 'fill-warning/25 stroke-warning',
+  never: 'fill-background stroke-text-secondary',
+}
+/** The mark drawn in a tray on the "Last count" view (the legend explains it). */
+export const COUNT_MARK: Record<TrayCountState, string> = { clean: '✓', differences: '!', stale: '…', never: '–' }
 export type DrawFixture = {
   key: string
   kind: FixtureKind
@@ -225,7 +239,15 @@ export function FloorDrawing({
                     width={cellW * 0.92}
                     height={cellH * 0.88}
                     rx={unit * 0.08}
-                    className={on ? 'fill-gold/30 stroke-gold' : tr.pieces === 0 ? 'fill-background stroke-border' : 'fill-blue/10 stroke-blue/40'}
+                    className={
+                      on
+                        ? 'fill-gold/30 stroke-gold'
+                        : tr.count
+                          ? COUNT_CLASS[tr.count]
+                          : tr.pieces === 0
+                            ? 'fill-background stroke-border'
+                            : 'fill-blue/10 stroke-blue/40'
+                    }
                     strokeWidth={on ? unit * 0.12 : unit * 0.04}
                   />
                   <text
@@ -236,8 +258,12 @@ export function FloorDrawing({
                     fontSize={textSize}
                     className="pointer-events-none fill-foreground font-mono"
                   >
-                    <tspan x={x + cellW / 2} dy={tr.pieces === null ? 0 : -textSize * 0.55}>{tr.code}</tspan>
-                    {tr.pieces !== null ? (
+                    <tspan x={x + cellW / 2} dy={tr.pieces === null && !tr.count ? 0 : -textSize * 0.55}>{tr.code}</tspan>
+                    {tr.count ? (
+                      <tspan x={x + cellW / 2} dy={textSize * 1.15} fontWeight={700}>
+                        {COUNT_MARK[tr.count]}
+                      </tspan>
+                    ) : tr.pieces !== null ? (
                       <tspan x={x + cellW / 2} dy={textSize * 1.15} fontWeight={700}>
                         {tr.pieces}
                       </tspan>

@@ -5825,6 +5825,7 @@ export type Database = {
       }
       floor_plans: {
         Row: {
+          count_stale_days: number
           created_at: string
           depth_ft: number
           id: string
@@ -5837,6 +5838,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          count_stale_days?: number
           created_at?: string
           depth_ft: number
           id?: string
@@ -5848,6 +5850,7 @@ export type Database = {
           width_ft: number
         }
         Update: {
+          count_stale_days?: number
           created_at?: string
           depth_ft?: number
           id?: string
@@ -16671,6 +16674,16 @@ export type Database = {
         }
         Returns: string
       }
+      floor_move_pieces: {
+        Args: {
+          p_location: Database["public"]["Enums"]["inventory_location"]
+          p_shelf_key: string
+          p_tenant: string
+          p_tray: string
+          p_user: string
+        }
+        Returns: number
+      }
       floor_piece_on_hand: {
         Args: {
           p_deleted: string
@@ -16691,6 +16704,13 @@ export type Database = {
         Args: { p_tenant: string }
         Returns: {
           cost_value: number
+          last_count_at: string
+          last_count_id: string
+          last_count_number: string
+          last_expected: number
+          last_missing: number
+          last_unexpected: number
+          open_count_id: string
           pieces: number
           tray_id: string
         }[]
@@ -16703,6 +16723,15 @@ export type Database = {
           list_price: number
           sku: string
           status: Database["public"]["Enums"]["inventory_status"]
+        }[]
+      }
+      floor_unplaced: {
+        Args: { p_tenant: string }
+        Returns: {
+          location: Database["public"]["Enums"]["inventory_location"]
+          pieces: number
+          shelf: string
+          shelf_key: string
         }[]
       }
       get_my_customer_id: { Args: Record<PropertyKey, never>; Returns: string }

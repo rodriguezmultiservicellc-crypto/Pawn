@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-floor-plan-count-tray',
+    date: '2026-12-19',
+    en: {
+      title: 'Count a tray right from the floor plan',
+      body: 'On Floor plan, click a tray and press Count this tray: the count opens with that tray’s pieces expected. The tray shows its last count, and “Last count” colors every tray — counted with nothing off, had differences, not counted lately, or never counted. Pieces whose shelf name is not on the plan are listed below the drawing, with Move to tray.',
+    },
+    es: {
+      title: 'Cuente una bandeja desde el plano del local',
+      body: 'En Plano del local, haga clic en una bandeja y pulse Contar esta bandeja: el conteo se abre esperando las piezas de esa bandeja. La bandeja muestra su último conteo, y “Último conteo” colorea cada bandeja — contada sin diferencias, con diferencias, sin contar últimamente o nunca contada. Las piezas cuyo estante no está en el plano aparecen debajo del dibujo, con Mover a la bandeja.',
+    },
+  },
+  {
     id: '2026-12-19-floor-plan',
     date: '2026-12-19',
     en: {

@@ -15,6 +15,7 @@ import {
   type InventoryLocation,
   type PlanInput,
   type SaveError,
+  type TrayLastCount,
   type TrayOption,
 } from './model'
 
@@ -22,8 +23,13 @@ export type FloorTray = {
   id: string
   code: string
   holds: string | null
+  /** AVAILABLE pieces in it — what a count of the tray expects. */
   pieces: number
   costValue: number
+  /** The last closed count of exactly this tray (patches/0305). */
+  lastCount: TrayLastCount | null
+  /** A count of this tray still open. */
+  openCountId: string | null
 }
 
 export type FloorFixture = {
@@ -46,6 +52,8 @@ export type FloorPlan = {
   depth_ft: number
   version: number
   updatedAt: string | null
+  /** Days a tray's last count stays recent (patches/0305). */
+  count_stale_days: number
   fixtures: FloorFixture[]
 }
 
@@ -54,7 +62,7 @@ export async function loadFloorPlan(tenantId: string): Promise<FloorPlan | null>
   const admin = createAdminClient()
   const { data: plan, error } = await admin
     .from('floor_plans')
-    .select('id, name, width_ft, depth_ft, version, updated_at')
+    .select('id, name, width_ft, depth_ft, version, updated_at, count_stale_days')
     .eq('tenant_id', tenantId)
     .maybeSingle()
   if (error) throw new Error(`floor plan read failed: ${error.message}`)
@@ -80,14 +88,31 @@ export async function loadFloorPlan(tenantId: string): Promise<FloorPlan | null>
   if (trayRes.error) throw new Error(`floor trays read failed: ${trayRes.error.message}`)
   if (sumRes.error) throw new Error(`floor summary read failed: ${sumRes.error.message}`)
 
-  const counts = new Map<string, { pieces: number; cost: number }>()
-  for (const s of sumRes.data ?? []) counts.set(s.tray_id, { pieces: s.pieces, cost: Number(s.cost_value) })
+  const sums = new Map((sumRes.data ?? []).map((row) => [row.tray_id, row]))
 
   const traysBy = new Map<string, FloorTray[]>()
   for (const t of trayRes.data ?? []) {
-    const c = counts.get(t.id)
+    const c = sums.get(t.id)
     const list = traysBy.get(t.fixture_id) ?? []
-    list.push({ id: t.id, code: t.code, holds: t.holds, pieces: c?.pieces ?? 0, costValue: c?.cost ?? 0 })
+    list.push({
+      id: t.id,
+      code: t.code,
+      holds: t.holds,
+      pieces: c?.pieces ?? 0,
+      costValue: Number(c?.cost_value ?? 0),
+      lastCount:
+        c?.last_count_id && c.last_count_at
+          ? {
+              id: c.last_count_id,
+              number: c.last_count_number ?? '',
+              at: c.last_count_at,
+              expected: c.last_expected ?? 0,
+              missing: c.last_missing ?? 0,
+              unexpected: c.last_unexpected ?? 0,
+            }
+          : null,
+      openCountId: c?.open_count_id ?? null,
+    })
     traysBy.set(t.fixture_id, list)
   }
 
@@ -97,6 +122,7 @@ export async function loadFloorPlan(tenantId: string): Promise<FloorPlan | null>
     depth_ft: Number(plan.depth_ft),
     version: plan.version,
     updatedAt: plan.updated_at,
+    count_stale_days: plan.count_stale_days,
     fixtures: (fixRes.data ?? [])
       .filter((f) => (FIXTURE_KINDS as readonly string[]).includes(f.kind))
       .map((f) => ({
@@ -187,4 +213,38 @@ export async function saveFloorPlan(input: {
     return { ok: false, ...e }
   }
   return { ok: true, version: data as number }
+}
+
+/** Pieces whose Shelf / tray names no tray of their Location, grouped. */
+export type UnplacedGroup = { location: InventoryLocation; shelfKey: string; shelf: string; pieces: number }
+
+/** A failed read THROWS (an empty list would say "all placed"). */
+export async function loadUnplaced(tenantId: string): Promise<UnplacedGroup[]> {
+  const admin = createAdminClient()
+  const { data, error } = await admin.rpc('floor_unplaced', { p_tenant: tenantId })
+  if (error) throw new Error(`floor unplaced read failed: ${error.message}`)
+  return (data ?? []).map((g) => ({ location: g.location, shelfKey: g.shelf_key, shelf: g.shelf, pieces: g.pieces }))
+}
+
+/** Move one group of pieces into a tray. Returns how many moved, or null. */
+export async function movePiecesToTray(input: {
+  tenantId: string
+  userId: string
+  location: InventoryLocation
+  shelfKey: string
+  trayId: string
+}): Promise<number | null> {
+  const admin = createAdminClient()
+  const { data, error } = await admin.rpc('floor_move_pieces', {
+    p_tenant: input.tenantId,
+    p_user: input.userId,
+    p_location: input.location,
+    p_shelf_key: input.shelfKey,
+    p_tray: input.trayId,
+  })
+  if (error) {
+    console.error('[floor-plan] move failed', error.message)
+    return null
+  }
+  return data as number
 }

@@ -54,6 +54,10 @@ export const MAX_TRAYS_PER_FIXTURE = 100
 export const FIXTURE_CODE_MAX = 20
 export const TRAY_CODE_MAX = 60
 export const NAME_MAX = 80
+/** How many days a tray's last count stays recent (patches/0305 CHECK). */
+export const STALE_DAYS_MIN = 1
+export const STALE_DAYS_MAX = 365
+export const STALE_DAYS_DEFAULT = 30
 
 export type TrayInput = { id?: string | null; code: string; holds?: string | null }
 
@@ -75,6 +79,8 @@ export type PlanInput = {
   name: string
   width_ft: number
   depth_ft: number
+  /** Days a tray's last count stays recent on the drawing. */
+  count_stale_days: number
   fixtures: FixtureInput[]
 }
 
@@ -82,6 +88,7 @@ export type PlanError =
   | 'bad_plan'
   | 'bad_name'
   | 'bad_room_size'
+  | 'bad_stale_days'
   | 'too_many_fixtures'
   | 'too_many_trays'
   | 'bad_fixture_code'
@@ -150,6 +157,10 @@ export function cleanPlan(input: PlanInput): { ok: true; plan: PlanInput } | ({ 
   if (!(w >= ROOM_MIN_FT && w <= ROOM_MAX_FT && d >= ROOM_MIN_FT && d <= ROOM_MAX_FT) || !isHalfStep(w) || !isHalfStep(d)) {
     return { ok: false, error: 'bad_room_size' }
   }
+  const stale = Number(input.count_stale_days ?? STALE_DAYS_DEFAULT)
+  if (!Number.isInteger(stale) || stale < STALE_DAYS_MIN || stale > STALE_DAYS_MAX) {
+    return { ok: false, error: 'bad_stale_days' }
+  }
   if (input.fixtures.length > MAX_FIXTURES) return { ok: false, error: 'too_many_fixtures' }
 
   const fixtureCodes = new Set<string>()
@@ -207,7 +218,7 @@ export function cleanPlan(input: PlanInput): { ok: true; plan: PlanInput } | ({ 
     })
   }
 
-  return { ok: true, plan: { name, width_ft: w, depth_ft: d, fixtures } }
+  return { ok: true, plan: { name, width_ft: w, depth_ft: d, count_stale_days: stale, fixtures } }
 }
 
 export type SaveError =
@@ -271,4 +282,28 @@ export function placeOnPlan(
   const key = codeKey(shelf)
   const tray = trays.find((t) => codeKey(t.code) === key)
   return tray ? { location: tray.location, shelf: tray.code } : { location, shelf }
+}
+
+/** A tray's last closed count, as floor_plan_summary returns it. */
+export type TrayLastCount = {
+  id: string
+  number: string
+  at: string
+  expected: number
+  missing: number
+  unexpected: number
+}
+
+/**
+ * How a tray stands on the "Last count" view: never counted; counted with
+ * nothing missing and nothing extra (clean); counted with differences; or
+ * its last count is older than the plan's days (stale — whatever it found).
+ */
+export type TrayCountState = 'never' | 'clean' | 'differences' | 'stale'
+
+export function trayCountState(last: TrayLastCount | null, staleDays: number, now: Date): TrayCountState {
+  if (!last) return 'never'
+  const ageDays = (now.getTime() - new Date(last.at).getTime()) / 86_400_000
+  if (ageDays > staleDays) return 'stale'
+  return last.missing > 0 || last.unexpected > 0 ? 'differences' : 'clean'
 }

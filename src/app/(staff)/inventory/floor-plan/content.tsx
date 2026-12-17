@@ -38,13 +38,34 @@ import {
   type FixtureKind,
   type InventoryLocation,
   type PlanInput,
+  type TrayCountState,
+  type TrayLastCount,
+  STALE_DAYS_DEFAULT,
+  STALE_DAYS_MAX,
+  STALE_DAYS_MIN,
+  trayCountState,
 } from '@/lib/floor-plan/model'
-import type { FloorPlan } from '@/lib/floor-plan/server'
-import type { TrayPiece } from '@/lib/floor-plan/server'
-import { FloorDrawing, type DrawFixture } from '@/components/floor-plan/FloorDrawing'
-import { saveFloorPlanAction, trayPiecesAction, type SaveFloorPlanResult } from './actions'
+import type { FloorPlan, TrayPiece, UnplacedGroup } from '@/lib/floor-plan/server'
+import { COUNT_MARK, FloorDrawing, type DrawFixture } from '@/components/floor-plan/FloorDrawing'
+import { shopDate } from '@/lib/format/datetime'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
+import { startCountAction } from '../counts/actions'
+import {
+  movePiecesToTrayAction,
+  saveFloorPlanAction,
+  trayPiecesAction,
+  type SaveFloorPlanResult,
+} from './actions'
 
-type DraftTray = { key: string; id: string | null; code: string; holds: string; pieces: number | null }
+type DraftTray = {
+  key: string
+  id: string | null
+  code: string
+  holds: string
+  pieces: number | null
+  lastCount: TrayLastCount | null
+  openCountId: string | null
+}
 type DraftFixture = {
   key: string
   id: string | null
@@ -59,7 +80,7 @@ type DraftFixture = {
   trays_per_row: number
   trays: DraftTray[]
 }
-type Draft = { name: string; width_ft: number; depth_ft: number; fixtures: DraftFixture[] }
+type Draft = { name: string; width_ft: number; depth_ft: number; count_stale_days: number; fixtures: DraftFixture[] }
 
 let keySeq = 0
 const newKey = () => `new-${++keySeq}`
@@ -69,11 +90,12 @@ function fill(s: string, vars: Record<string, string | number>): string {
 }
 
 function draftOf(plan: FloorPlan | null, defaultName: string): Draft {
-  if (!plan) return { name: defaultName, width_ft: 30, depth_ft: 20, fixtures: [] }
+  if (!plan) return { name: defaultName, width_ft: 30, depth_ft: 20, count_stale_days: STALE_DAYS_DEFAULT, fixtures: [] }
   return {
     name: plan.name,
     width_ft: plan.width_ft,
     depth_ft: plan.depth_ft,
+    count_stale_days: plan.count_stale_days,
     fixtures: plan.fixtures.map((f) => ({
       key: f.id,
       id: f.id,
@@ -86,7 +108,15 @@ function draftOf(plan: FloorPlan | null, defaultName: string): Draft {
       width_ft: f.width_ft,
       depth_ft: f.depth_ft,
       trays_per_row: f.trays_per_row,
-      trays: f.trays.map((t) => ({ key: t.id, id: t.id, code: t.code, holds: t.holds ?? '', pieces: t.pieces })),
+      trays: f.trays.map((t) => ({
+        key: t.id,
+        id: t.id,
+        code: t.code,
+        holds: t.holds ?? '',
+        pieces: t.pieces,
+        lastCount: t.lastCount,
+        openCountId: t.openCountId,
+      })),
     })),
   }
 }
@@ -96,6 +126,7 @@ function planInputOf(d: Draft): PlanInput {
     name: d.name,
     width_ft: d.width_ft,
     depth_ft: d.depth_ft,
+    count_stale_days: d.count_stale_days,
     fixtures: d.fixtures.map((f) => ({
       id: f.id,
       kind: f.kind,
@@ -131,12 +162,21 @@ export default function FloorPlanContent({
   plan,
   chainHq,
   canEdit,
+  canCount,
   openTray,
+  unplaced,
+  nowIso,
 }: {
   plan: FloorPlan | null
   chainHq: boolean
   canEdit: boolean
+  /** 'inventory.count': Count this tray. */
+  canCount: boolean
   openTray: string | null
+  /** Pieces whose shelf name is not on the plan; null = the read failed. */
+  unplaced: UnplacedGroup[] | null
+  /** The server's clock, so the "Last count" colors match on both sides. */
+  nowIso: string
 }) {
   const { t } = useI18n()
   const fp = t.floorPlan
@@ -148,6 +188,10 @@ export default function FloorPlanContent({
   const [error, setError] = useState<string | null>(null)
   const [stale, setStale] = useState(false)
   const [saving, startSave] = useTransition()
+  // The view: pieces per tray, or each tray's last count.
+  const [show, setShow] = useState<'pieces' | 'count'>('pieces')
+  const now = useMemo(() => new Date(nowIso), [nowIso])
+  const countOf = (tr: DraftTray): TrayCountState => trayCountState(tr.lastCount, initial.count_stale_days, now)
 
   // Opened from an item page: ?tray=<code> selects that tray.
   const [opened] = useState(() => openedTray(initial, openTray))
@@ -165,6 +209,7 @@ export default function FloorPlanContent({
   }, [dirty])
 
   const shown = editing ? draft : initial
+  const hasTrays = initial.fixtures.some((f) => f.trays.length > 0)
   const selected = shown.fixtures.find((f) => f.key === selectedKey) ?? null
 
   const drawFixtures: DrawFixture[] = shown.fixtures.map((f) => ({
@@ -178,7 +223,12 @@ export default function FloorPlanContent({
     depth_ft: f.depth_ft,
     trays_per_row: f.trays_per_row,
     holdsPieces: !NO_PLACE_KINDS.includes(f.kind),
-    trays: f.trays.map((tr) => ({ key: tr.key, code: tr.code, pieces: editing ? null : tr.pieces })),
+    trays: f.trays.map((tr) => ({
+      key: tr.key,
+      code: tr.code,
+      pieces: editing ? null : tr.pieces,
+      count: !editing && show === 'count' ? countOf(tr) : undefined,
+    })),
   }))
 
   // ── Editing helpers ────────────────────────────────────────────────────
@@ -207,7 +257,7 @@ export default function FloorPlanContent({
     const code = nextFixtureCode(kind, draft.fixtures.map((f) => f.code))
     const trays =
       kind === 'showcase' || kind === 'wall_case'
-        ? nextTrayCodes(code, 4, allTrayCodes()).map((c) => ({ key: newKey(), id: null, code: c, holds: '', pieces: null }))
+        ? nextTrayCodes(code, 4, allTrayCodes()).map((c) => ({ key: newKey(), id: null, code: c, holds: '', pieces: null, lastCount: null, openCountId: null }))
         : []
     const f: DraftFixture = {
       key: newKey(),
@@ -246,7 +296,7 @@ export default function FloorPlanContent({
       code,
       x_ft: Math.min(f.x_ft + 1, Math.max(0, draft.width_ft - f.width_ft)),
       y_ft: Math.min(f.y_ft + 1, Math.max(0, draft.depth_ft - f.depth_ft)),
-      trays: f.trays.map((tr, i) => ({ key: newKey(), id: null, code: codes[i], holds: tr.holds, pieces: null })),
+      trays: f.trays.map((tr, i) => ({ key: newKey(), id: null, code: codes[i], holds: tr.holds, pieces: null, lastCount: null, openCountId: null })),
     }
     setDraft((d) => ({ ...d, fixtures: [...d.fixtures, copy] }))
     setSelectedKey(copy.key)
@@ -260,7 +310,7 @@ export default function FloorPlanContent({
   function addTrays(f: DraftFixture, n: number) {
     const codes = nextTrayCodes(f.code, n, allTrayCodes())
     updateFixture(f.key, {
-      trays: [...f.trays, ...codes.map((c) => ({ key: newKey(), id: null, code: c, holds: '', pieces: null }))],
+      trays: [...f.trays, ...codes.map((c) => ({ key: newKey(), id: null, code: c, holds: '', pieces: null, lastCount: null, openCountId: null }))],
     })
   }
 
@@ -401,9 +451,27 @@ export default function FloorPlanContent({
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section className="rounded-xl border border-border bg-card p-3">
-          <div className="mb-2 flex items-baseline justify-between px-1 text-sm">
+          <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-sm">
             <span className="font-semibold text-foreground">{shown.name}</span>
             <span className="text-muted">{fill(fp.feet, { w: shown.width_ft, d: shown.depth_ft })}</span>
+            {!editing && hasTrays ? (
+              <div role="radiogroup" aria-label={fp.show} className="ml-auto inline-flex rounded-lg border border-border p-0.5">
+                {(['pieces', 'count'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={show === v}
+                    onClick={() => setShow(v)}
+                    className={`min-h-8 rounded-md px-3 text-sm font-semibold ${
+                      show === v ? 'bg-navy text-white' : 'text-text-secondary hover:text-foreground'
+                    }`}
+                  >
+                    {v === 'pieces' ? fp.showPieces : fp.showLastCount}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
           <FloorDrawing
             width={shown.width_ft}
@@ -423,6 +491,18 @@ export default function FloorPlanContent({
             onChange={(key, box) => updateFixture(key, box)}
             labels={{ fixture: fixtureLabel, tray: trayLabel }}
           />
+          {!editing && show === 'count' ? (
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs text-text-secondary">
+              {(['clean', 'differences', 'stale', 'never'] as const).map((st) => (
+                <li key={st} className="inline-flex items-center gap-1.5">
+                  <span aria-hidden className={`inline-flex size-5 items-center justify-center rounded border font-mono font-bold ${COUNT_LEGEND[st]}`}>
+                    {COUNT_MARK[st]}
+                  </span>
+                  {countWord(t, st, initial.count_stale_days)}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </section>
 
         <aside className="space-y-4">
@@ -436,8 +516,8 @@ export default function FloorPlanContent({
                   onRotate={() => rotate(selected)}
                   onDuplicate={() => duplicate(selected)}
                   onRemove={() => removeFixture(selected)}
-                  onAddTrays={(n) => addTrays(selected as DraftFixture, n)}
-                  onMoveTray={(i, dir) => moveTray(selected as DraftFixture, i, dir)}
+                  onAddTrays={(n) => addTrays(selected, n)}
+                  onMoveTray={(i, dir) => moveTray(selected, i, dir)}
                 />
               ) : (
                 <p className="rounded-xl border border-border bg-card p-4 text-sm text-text-secondary">{fp.fixture.pickOneEdit}</p>
@@ -448,14 +528,42 @@ export default function FloorPlanContent({
               f={selected}
               selectedTrayKey={selectedTrayKey}
               onSelectTray={(k) => setSelectedTrayKey(k)}
+              show={show}
+              countOf={countOf}
+              staleDays={initial.count_stale_days}
+              canCount={canCount}
             />
           ) : (
             <p className="rounded-xl border border-border bg-card p-4 text-sm text-text-secondary">{fp.fixture.pickOne}</p>
           )}
         </aside>
       </div>
+
+      {!editing && plan ? (
+        <UnplacedCard
+          groups={unplaced}
+          trays={initial.fixtures.flatMap((f) =>
+            f.location && f.trays.some((tr) => tr.id)
+              ? f.trays.filter((tr) => tr.id).map((tr) => ({ id: tr.id as string, code: tr.code, fixture: f.code }))
+              : [],
+          )}
+          canEdit={canEdit}
+        />
+      ) : null}
     </div>
   )
+}
+
+const COUNT_LEGEND: Record<TrayCountState, string> = {
+  clean: 'border-success bg-success/25',
+  differences: 'border-danger bg-danger/20',
+  stale: 'border-warning bg-warning/25',
+  never: 'border-text-secondary bg-background',
+}
+
+function countWord(t: Dictionary, st: TrayCountState, staleDays: number): string {
+  const c = t.floorPlan.count
+  return st === 'stale' ? fill(c.stale, { n: staleDays }) : c[st]
 }
 
 // ── View: a case, its trays, the pieces of one tray ──────────────────────
@@ -464,10 +572,18 @@ function FixtureView({
   f,
   selectedTrayKey,
   onSelectTray,
+  show,
+  countOf,
+  staleDays,
+  canCount,
 }: {
   f: DraftFixture
   selectedTrayKey: string | null
   onSelectTray: (key: string) => void
+  show: 'pieces' | 'count'
+  countOf: (tr: DraftTray) => TrayCountState
+  staleDays: number
+  canCount: boolean
 }) {
   const { t } = useI18n()
   const fp = t.floorPlan
@@ -505,13 +621,27 @@ function FixtureView({
               >
                 <span className="font-mono font-semibold text-foreground">{tr.code}</span>
                 <span className="min-w-0 flex-1 truncate text-text-secondary">{tr.holds}</span>
-                <span className="font-mono text-foreground">{tr.pieces ?? 0}</span>
+                {show === 'count' ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs text-text-secondary">
+                    <span aria-hidden className={`inline-flex size-5 items-center justify-center rounded border font-mono font-bold ${COUNT_LEGEND[countOf(tr)]}`}>
+                      {COUNT_MARK[countOf(tr)]}
+                    </span>
+                    {countWord(t, countOf(tr), staleDays)}
+                  </span>
+                ) : (
+                  <span className="font-mono text-foreground">{tr.pieces ?? 0}</span>
+                )}
               </button>
             </li>
           ))}
         </ul>
       )}
-      {tray && f.location ? <TrayPieces key={tray.key} trayId={tray.id} code={tray.code} location={f.location} /> : null}
+      {tray && f.location ? (
+        <>
+          <TrayCount tray={tray} location={f.location} canCount={canCount} />
+          <TrayPieces key={tray.key} trayId={tray.id} code={tray.code} location={f.location} />
+        </>
+      ) : null}
     </section>
   )
 }
@@ -550,6 +680,9 @@ function TrayPieces({ trayId, code, location }: { trayId: string | null; code: s
                 <Link href={`/inventory/${p.id}`} className="flex items-baseline gap-2 py-1.5 text-sm hover:text-blue">
                   <span className="font-mono text-xs text-muted">{p.sku}</span>
                   <span className="min-w-0 flex-1 truncate text-foreground">{p.description}</span>
+                  {p.status === 'held' ? (
+                    <span className="rounded-full border border-warning/40 bg-warning/10 px-1.5 text-xs text-foreground">{t.inventory.statusHeld}</span>
+                  ) : null}
                   <span className="font-mono text-foreground">{p.listPrice === null ? '' : formatMoney(p.listPrice)}</span>
                 </Link>
               </li>
@@ -559,6 +692,165 @@ function TrayPieces({ trayId, code, location }: { trayId: string | null; code: s
         </>
       )}
     </div>
+  )
+}
+
+// ── Count a tray (patches/0305) ──────────────────────────────────────────
+// "Count this tray" = a case count of the tray's Location and code — the
+// same count Counts starts by hand; it opens the count page.
+
+function TrayCount({ tray, location, canCount }: { tray: DraftTray; location: InventoryLocation; canCount: boolean }) {
+  const { t } = useI18n()
+  const c = t.floorPlan.count
+  const tz = useShopTimeZone()
+  const [pending, start] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  const last = tray.lastCount
+
+  function countIt() {
+    setError(null)
+    start(async () => {
+      const r = await startCountAction({ kind: 'case', location, shelf: tray.code })
+      // On success the action opens the count page.
+      if (r && !r.ok) setError(t.counts.errors[r.error])
+    })
+  }
+
+  return (
+    <div className="space-y-2 border-t border-border px-4 py-3">
+      {last ? (
+        <p className="text-sm text-text-secondary">
+          <Link href={`/inventory/counts/${last.id}`} className="text-blue hover:underline">
+            {fill(c.lastLine, {
+              number: last.number,
+              date: shopDate(last.at, tz),
+              expected: last.expected,
+              missing: last.missing,
+              unexpected: last.unexpected,
+            })}
+          </Link>
+        </p>
+      ) : (
+        <p className="text-sm text-text-secondary">{c.never}</p>
+      )}
+      {tray.openCountId ? (
+        <Link
+          href={`/inventory/counts/${tray.openCountId}`}
+          className="inline-flex min-h-10 items-center rounded-xl bg-gold px-4 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg"
+        >
+          {c.continueCount}
+        </Link>
+      ) : canCount && tray.id ? (
+        <>
+          <button
+            type="button"
+            onClick={countIt}
+            disabled={pending}
+            className="inline-flex min-h-10 items-center rounded-xl bg-gold px-4 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg disabled:translate-y-0 disabled:opacity-60 disabled:shadow-none"
+          >
+            {pending ? c.starting : c.countTray}
+          </button>
+          <p className="text-xs text-muted">{fill(c.expects, { n: tray.pieces ?? 0 })}</p>
+        </>
+      ) : null}
+      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+    </div>
+  )
+}
+
+// ── Pieces whose shelf name is not on the plan (patches/0305) ────────────
+
+function UnplacedCard({
+  groups,
+  trays,
+  canEdit,
+}: {
+  groups: UnplacedGroup[] | null
+  trays: { id: string; code: string; fixture: string }[]
+  canEdit: boolean
+}) {
+  const { t } = useI18n()
+  const u = t.floorPlan.unplaced
+  const router = useRouter()
+  const [pick, setPick] = useState<Record<string, string>>({})
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [pending, start] = useTransition()
+
+  function move(g: UnplacedGroup) {
+    const trayId = pick[g.location + '|' + g.shelfKey]
+    const tray = trays.find((x) => x.id === trayId)
+    if (!tray) return
+    setMsg(null)
+    start(async () => {
+      const r = await movePiecesToTrayAction({ location: g.location, shelfKey: g.shelfKey, trayId: tray.id })
+      setMsg(r.ok ? { ok: true, text: fill(u.moved, { n: r.moved, code: tray.code }) } : { ok: false, text: u.moveFailed })
+      if (r.ok) router.refresh()
+    })
+  }
+
+  return (
+    <section className="rounded-xl border border-border bg-card">
+      <div className="border-b border-border px-5 py-3">
+        <h2 className="text-sm font-semibold text-foreground">{u.title}</h2>
+        <p className="text-xs text-muted">{u.help}</p>
+      </div>
+      {groups === null ? (
+        <p className="px-5 py-3 text-sm text-danger">{u.failed}</p>
+      ) : groups.length === 0 ? (
+        <p className="px-5 py-3 text-sm text-text-secondary">{u.none}</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {groups.map((g) => {
+            const key = g.location + '|' + g.shelfKey
+            return (
+              <li key={key} className="flex flex-wrap items-center gap-3 px-5 py-2 text-sm">
+                <span className="min-w-0 flex-1">
+                  <span className="font-mono text-foreground">{g.shelf}</span>
+                  <span className="text-text-secondary"> · {locationLabel(g.location, t)}</span>
+                </span>
+                <span className="font-mono text-foreground">
+                  {g.pieces === 1 ? t.floorPlan.tray.onePiece : fill(t.floorPlan.tray.pieces, { n: g.pieces })}
+                </span>
+                {canEdit ? (
+                  trays.length === 0 ? (
+                    <span className="text-xs text-muted">{u.noTrays}</span>
+                  ) : (
+                    <span className="inline-flex gap-2">
+                      <select
+                        aria-label={u.moveTo}
+                        value={pick[key] ?? ''}
+                        onChange={(e) => setPick((p) => ({ ...p, [key]: e.target.value }))}
+                        className="min-h-9 rounded-md border border-border bg-card px-2 text-sm"
+                      >
+                        <option value="">{u.moveTo}</option>
+                        {trays.map((tr) => (
+                          <option key={tr.id} value={tr.id}>
+                            {tr.fixture} — {tr.code}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={pending || !pick[key]}
+                        onClick={() => move(g)}
+                        className="min-h-9 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-background disabled:opacity-50"
+                      >
+                        {u.move}
+                      </button>
+                    </span>
+                  )
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {msg ? (
+        <p role="status" className={`border-t border-border px-5 py-2 text-sm ${msg.ok ? 'text-success' : 'text-danger'}`}>
+          {msg.text}
+        </p>
+      ) : null}
+    </section>
   )
 }
 
@@ -629,6 +921,14 @@ function RoomPanel({ draft, setDraft }: { draft: Draft; setDraft: React.Dispatch
         <NumberBox label={fp.width} value={draft.width_ft} min={needW} max={200} onChange={(n) => setDraft((d) => ({ ...d, width_ft: n }))} />
         <NumberBox label={fp.depth} value={draft.depth_ft} min={needD} max={200} onChange={(n) => setDraft((d) => ({ ...d, depth_ft: n }))} />
       </div>
+      <NumberBox
+        label={fp.staleDays}
+        value={draft.count_stale_days}
+        min={STALE_DAYS_MIN}
+        max={STALE_DAYS_MAX}
+        step={1}
+        onChange={(n) => setDraft((d) => ({ ...d, count_stale_days: n }))}
+      />
     </section>
   )
 }

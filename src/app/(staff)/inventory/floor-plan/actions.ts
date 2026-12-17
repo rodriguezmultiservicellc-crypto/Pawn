@@ -11,8 +11,8 @@ import { revalidatePath } from 'next/cache'
 import { getCtx } from '@/lib/supabase/ctx'
 import { requirePermission, requireStaff } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
-import { cleanPlan, type PlanError, type PlanInput, type SaveError } from '@/lib/floor-plan/model'
-import { loadTrayPieces, saveFloorPlan, type TrayPiece } from '@/lib/floor-plan/server'
+import { cleanPlan, PLACE_LOCATIONS, type PlanError, type PlanInput, type SaveError } from '@/lib/floor-plan/model'
+import { loadTrayPieces, movePiecesToTray, saveFloorPlan, type TrayPiece } from '@/lib/floor-plan/server'
 
 export type SaveFloorPlanResult =
   | { ok: true; version: number }
@@ -65,4 +65,38 @@ export async function trayPiecesAction(
   if (!/^[0-9a-f-]{36}$/i.test(trayId)) return { ok: false }
   const pieces = await loadTrayPieces(ctx.tenantId, trayId)
   return pieces ? { ok: true, pieces } : { ok: false }
+}
+
+/**
+ * "Not on the plan" → Move to tray: every on-hand piece of one
+ * (Location, shelf name) group goes into the chosen tray. Permission
+ * 'inventory.floor_plan', audited with what moved.
+ */
+export async function movePiecesToTrayAction(input: {
+  location: string
+  shelfKey: string
+  trayId: string
+}): Promise<{ ok: true; moved: number } | { ok: false }> {
+  const ctx = await getCtx()
+  if (!ctx?.tenantId) return { ok: false }
+  const tenantId = ctx.tenantId
+  const { userId } = await requirePermission(tenantId, 'inventory.floor_plan')
+
+  const location = PLACE_LOCATIONS.find((l) => l === input.location)
+  const shelfKey = typeof input.shelfKey === 'string' ? input.shelfKey.trim().toLowerCase().slice(0, 200) : ''
+  if (!location || !shelfKey || !/^[0-9a-f-]{36}$/i.test(input.trayId)) return { ok: false }
+
+  const moved = await movePiecesToTray({ tenantId, userId, location, shelfKey, trayId: input.trayId })
+  if (moved === null) return { ok: false }
+
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'floor_plan_move_pieces',
+    tableName: 'inventory_items',
+    recordId: input.trayId,
+    changes: { from_location: location, from_shelf: shelfKey, to_tray_id: input.trayId, moved },
+  })
+  revalidatePath('/inventory/floor-plan')
+  return { ok: true, moved }
 }

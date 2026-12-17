@@ -3657,10 +3657,22 @@ Never kill node processes by image name — always by PID.
       `placeOnPlan` (a typed tray code puts the piece IN that tray), reading the
       trays `strict` (a failed read throws). The item page links its tray
       (`/inventory/floor-plan?tray=<code>`).
+    - **F2 (patches/0305)**: a tray's number = its AVAILABLE pieces, exactly
+      what `count_start` expects (held pieces show in its list, marked Held).
+      "Count this tray" calls the SAME `startCountAction` (kind case, location
+      = the case's, shelf = the tray code, no category; permission
+      `inventory.count`) — never a second way to start a count; `count_*` is
+      unchanged. `floor_plan_summary` gives each tray its last CLOSED count of
+      exactly that scope and any open one. Colors: `trayCountState` (model.ts,
+      tested) against `floor_plans.count_stale_days` (1–365, saved with the
+      plan) — color AND a mark (`COUNT_MARK`). "Not on the floor plan" =
+      `floor_unplaced` (on-hand pieces whose shelf names no tray of their
+      location); "Move to tray" = `floor_move_pieces` only
+      (`inventory.floor_plan`, audited `floor_plan_move_pieces`). No "count
+      this case" (several counts at once) — plan decision 3.
     - Not copied by `tenant_copy_setup` (a drawing is one building). Guide
-      `docs/user-guides/floor-plan.md`. F2 (count from the drawing, last-count
-      colors, the "not on the plan" list) and F3 (fill a tray by RFID reads)
-      are not built.
+      `docs/user-guides/floor-plan.md`. F3 (fill a tray by RFID reads, find a
+      piece on the drawing) is not built.
 
 ---
 
