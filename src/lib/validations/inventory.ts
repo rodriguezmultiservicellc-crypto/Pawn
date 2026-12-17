@@ -360,7 +360,16 @@ export const inventoryStoneSchema = z.object({
   is_total_carat: z.coerce.boolean().default(false),
   color: optionalTrimmedString,
   clarity: optionalTrimmedString,
-  certificate: optionalTrimmedString,
+  // patches/0285: the report NUMBER, its lab and its details (the CHECK
+  // holds the same lengths).
+  certificate: optionalTrimmedString.refine((s) => s == null || s.length <= 60),
+  certificate_lab: optionalTrimmedString.refine((s) => s == null || s.length <= 40),
+  certificate_details: z
+    .preprocess(
+      (v) => (typeof v === 'string' ? (v.trim() === '' ? null : v.trim()) : v),
+      z.string().max(2000).nullable().optional(),
+    )
+    .transform((v) => v ?? null),
   position: z.coerce.number().int().min(0).default(0),
   notes: optionalTrimmedString,
 })

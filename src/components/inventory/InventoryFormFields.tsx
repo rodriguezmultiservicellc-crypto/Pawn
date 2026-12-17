@@ -13,6 +13,8 @@ import {
   type Coating,
 } from '@/lib/spot-prices/purity'
 import { PurityField } from '@/components/pawn/PurityField'
+import { CustomFieldsEditor } from './CustomFieldsEditor'
+import type { CustomField } from '@/lib/inventory/custom-fields'
 import {
   inventoryCategoryOptions,
   inventoryLocationOptions,
@@ -95,6 +97,8 @@ export type InventoryFieldValues = {
   consignment_commission_pct: string | null
   consignment_min_price: string | null
   consignment_expires_on: string | null
+  /** patches/0285 — the staff's own label / value boxes. */
+  custom_fields: CustomField[]
 }
 
 export function emptyInventoryItem(): InventoryFieldValues {
@@ -138,6 +142,7 @@ export function emptyInventoryItem(): InventoryFieldValues {
     consignment_commission_pct: null,
     consignment_min_price: null,
     consignment_expires_on: null,
+    custom_fields: [],
   }
 }
 
@@ -155,6 +160,8 @@ export type InventoryDetailSlots = {
   meltBlock: React.ReactNode
   /** The eBay row, last in Selling channels. */
   ebayRow: React.ReactNode
+  /** "Spot when added" (patches/0285), under Sourcing; null = nothing to show. */
+  spotAtAdd: React.ReactNode
 }
 
 /** Margin at list in whole cents; null unless list and cost are both above 0. */
@@ -191,6 +198,7 @@ export function InventoryFormFields({
   targetMarginPct = 0.5,
   layout = 'stack',
   detail,
+  customFieldLabels = [],
 }: {
   initial?: InventoryFieldValues
   fieldError?: (key: string) => string | undefined
@@ -206,6 +214,8 @@ export function InventoryFormFields({
   layout?: Look
   /** Required with layout="detail". */
   detail?: InventoryDetailSlots
+  /** Labels the store already used in custom fields, most used first. */
+  customFieldLabels?: string[]
 }) {
   const { t } = useI18n()
   const v = initial ?? emptyInventoryItem()
@@ -253,6 +263,13 @@ export function InventoryFormFields({
   }
 
   // ── The fields, one element each; the two layouts place them. ──────────
+  const customFieldsEl = (
+    <CustomFieldsEditor
+      initial={v.custom_fields}
+      labels={customFieldLabels}
+      error={fieldError?.('custom_fields')}
+    />
+  )
   const skuEl = (
     <Field
       label={t.inventory.sku}
@@ -802,6 +819,10 @@ export function InventoryFormFields({
                 {acquiredAtEl}
                 {holdUntilEl}
               </div>
+              {detail.spotAtAdd ? <div className="mt-4">{detail.spotAtAdd}</div> : null}
+            </Section>
+            <Section label={t.inventory.customFields.title} note={t.inventory.customFields.note}>
+              {customFieldsEl}
             </Section>
             {consignmentSection}
             <Section label={t.inventory.sectionStaffOnly} note={d.staffOnlyNote}>
@@ -925,6 +946,11 @@ export function InventoryFormFields({
           />
           {holdUntilEl}
         </div>
+      </Section>
+
+      <Section label={t.inventory.customFields.title}>
+        <p className="mb-2 text-xs text-muted">{t.inventory.customFields.note}</p>
+        {customFieldsEl}
       </Section>
 
       {consignmentSection}

@@ -43,9 +43,12 @@ import {
   reorderInventoryPhotosAction,
   replaceInventoryPhotoAction,
   updateInventoryItemAction,
+  updateInventoryStoneAction,
   uploadInventoryPhotoAction,
   type UpdateInventoryItemState,
 } from './actions'
+import { customFieldsFromDb, customFieldsFromEcho } from '@/lib/inventory/custom-fields'
+import { meltMetalFromItem } from '@/lib/spot-prices/purity'
 import { PhotoViewer } from '@/components/uploads/PhotoViewer'
 import { FOCUS } from '@/lib/ui/ledger'
 import { PHOTO_ACCEPT } from '@/lib/uploads/mime'
@@ -116,7 +119,10 @@ export type InventoryStoneItem = {
   is_total_carat: boolean
   color: string | null
   clarity: string | null
+  /** The grading report number (patches/0285). */
   certificate: string | null
+  certificate_lab: string | null
+  certificate_details: string | null
   position: number
   notes: string | null
 }
@@ -166,6 +172,11 @@ type ItemRecord = {
   consignment_min_price: number | string | null
   consignment_expires_on: string | null
   import_source: string | null
+  /** patches/0285 — written by the database only. */
+  spot_at_add_metal: string | null
+  spot_at_add_oz: number | string | null
+  spot_at_add_fetched_at: string | null
+  custom_fields: unknown
   created_at: string
   updated_at: string
 }
@@ -252,6 +263,7 @@ function echoToInventoryFieldValues(
     consignment_commission_pct: s('consignment_commission_pct'),
     consignment_min_price: s('consignment_min_price'),
     consignment_expires_on: s('consignment_expires_on'),
+    custom_fields: customFieldsFromEcho(echo.custom_fields) ?? fallback.custom_fields,
   }
 }
 
@@ -283,7 +295,10 @@ export default function InventoryDetail({
   channels = null,
   canDelete = false,
   storeUrl = null,
+  customFieldLabels = [],
 }: {
+  /** Custom-field labels the store already used (suggestions). */
+  customFieldLabels?: string[]
   /** The piece's online store page; null when the store does not show it. */
   storeUrl?: string | null
   /** 'inventory.delete' (patches/0159, 0191). */
@@ -361,6 +376,7 @@ export default function InventoryDetail({
     consignment_commission_pct: asFieldStr(item.consignment_commission_pct),
     consignment_min_price: asFieldStr(item.consignment_min_price),
     consignment_expires_on: item.consignment_expires_on,
+    custom_fields: customFieldsFromDb(item.custom_fields),
   }
 
   // Form-reset workaround: React 19 auto-resets <form action={fn}> after
@@ -553,12 +569,14 @@ export default function InventoryDetail({
           defaultCommissionPct={defaultCommissionPct}
           targetMarginPct={targetMarginPct}
           layout="detail"
+          customFieldLabels={customFieldLabels}
           detail={{
             photos: <PhotosPanel itemId={item.id} photos={photos} />,
             stones: <StonesPanel itemId={item.id} stones={stones} />,
             meltFullValue: melt?.full_value ?? null,
             meltBlock: melt ? <MeltBlock melt={melt} /> : null,
             ebayRow: <EbayRow connected={ebayConnected} listing={ebayListing} />,
+            spotAtAdd: <SpotAtAdd item={item} />,
           }}
         />
       </form>
@@ -1097,38 +1115,67 @@ function StonesPanel({
   stones: InventoryStoneItem[]
 }) {
   const { t } = useI18n()
+  const c = t.inventory.certificate
+  const [editing, setEditing] = useState<string | null>(null)
 
   return (
     <div className="overflow-x-auto">
       <div className="min-w-[680px] space-y-3">
         {stones.length === 0 ? null : (
           <ul className="divide-y divide-border rounded-md border border-border">
-            {stones.map((s) => (
-              <li
-                key={s.id}
-                className="flex items-start justify-between gap-2 px-3 py-2 text-sm"
-              >
-                <div className="grid min-w-0 flex-1 grid-cols-6 gap-x-3">
-                  <Cell label={t.inventory.stoneCount} value={String(s.count)} />
-                  <Cell label={t.inventory.stoneType} value={s.stone_type ?? '—'} />
-                  <Cell label={t.inventory.stoneCut} value={s.cut ?? '—'} />
-                  <Cell
-                    label={
-                      s.is_total_carat
-                        ? t.inventory.stoneIsTotalCarat
-                        : t.inventory.stoneCarat
-                    }
-                    value={s.carat == null ? '—' : String(s.carat)}
-                  />
-                  <Cell label={t.inventory.stoneColor} value={s.color ?? '—'} />
-                  <Cell label={t.inventory.stoneClarity} value={s.clarity ?? '—'} />
-                </div>
-                <DeleteStoneButton stoneId={s.id} itemId={itemId} />
-              </li>
-            ))}
+            {stones.map((s) =>
+              editing === s.id ? (
+                <li key={s.id} className="p-2">
+                  <StoneEditor itemId={itemId} stone={s} onDone={() => setEditing(null)} />
+                </li>
+              ) : (
+                <li key={s.id} className="px-3 py-2 text-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="grid min-w-0 flex-1 grid-cols-6 gap-x-3">
+                      <Cell label={t.inventory.stoneCount} value={String(s.count)} />
+                      <Cell label={t.inventory.stoneType} value={s.stone_type ?? '—'} />
+                      <Cell label={t.inventory.stoneCut} value={s.cut ?? '—'} />
+                      <Cell
+                        label={
+                          s.is_total_carat
+                            ? t.inventory.stoneIsTotalCarat
+                            : t.inventory.stoneCarat
+                        }
+                        value={s.carat == null ? '—' : String(s.carat)}
+                      />
+                      <Cell label={t.inventory.stoneColor} value={s.color ?? '—'} />
+                      <Cell label={t.inventory.stoneClarity} value={s.clarity ?? '—'} />
+                    </div>
+                    <div className="flex shrink-0 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setEditing(s.id)}
+                        className="rounded-md border border-border bg-card px-2 py-1 text-xs font-semibold text-foreground hover:border-blue"
+                      >
+                        {t.common.edit}
+                      </button>
+                      <DeleteStoneButton stoneId={s.id} itemId={itemId} />
+                    </div>
+                  </div>
+                  {s.certificate || s.certificate_lab || s.certificate_details ? (
+                    <div className="mt-2 rounded-md bg-background px-3 py-2">
+                      <div className="text-xs uppercase tracking-wide text-muted">{c.title}</div>
+                      <div className="font-mono text-foreground">
+                        {[s.certificate_lab, s.certificate ? `#${s.certificate}` : null]
+                          .filter(Boolean)
+                          .join(' ')}
+                      </div>
+                      {s.certificate_details ? (
+                        <p className="mt-1 whitespace-pre-wrap text-foreground">{s.certificate_details}</p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </li>
+              ),
+            )}
           </ul>
         )}
-        <AddStoneRow itemId={itemId} />
+        <StoneEditor itemId={itemId} />
       </div>
     </div>
   )
@@ -1182,74 +1229,167 @@ const EMPTY_STONE = {
   color: '',
   clarity: '',
   is_total_carat: false,
+  certificate: '',
+  certificate_lab: '',
+  certificate_details: '',
+}
+
+/** Grading labs offered in the Lab box (any other may be typed). */
+const CERT_LABS = ['GIA', 'IGI', 'AGS', 'GCAL', 'HRD', 'EGL', 'GRS', 'Gübelin', 'SSEF', 'AGL']
+
+function stoneDraft(s: InventoryStoneItem): typeof EMPTY_STONE {
+  return {
+    count: String(s.count),
+    stone_type: s.stone_type ?? '',
+    cut: s.cut ?? '',
+    carat: s.carat == null ? '' : String(s.carat),
+    color: s.color ?? '',
+    clarity: s.clarity ?? '',
+    is_total_carat: s.is_total_carat,
+    certificate: s.certificate ?? '',
+    certificate_lab: s.certificate_lab ?? '',
+    certificate_details: s.certificate_details ?? '',
+  }
 }
 
 /**
- * The add-stone row. It sits inside the item's edit form, so it is NOT a
- * form: its inputs have no name (Save never sends them) and Enter adds the
- * stone instead of saving the item.
+ * The add-stone row, and the same fields to change a stone (`stone` given).
+ * It sits inside the item's edit form, so it is NOT a form: its inputs have
+ * no name (Save never sends them) and Enter adds / saves the stone instead
+ * of saving the item.
  */
-function AddStoneRow({ itemId }: { itemId: string }) {
+function StoneEditor({
+  itemId,
+  stone,
+  onDone,
+}: {
+  itemId: string
+  stone?: InventoryStoneItem
+  onDone?: () => void
+}) {
   const { t } = useI18n()
+  const c = t.inventory.certificate
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const [s, setS] = useState(EMPTY_STONE)
-  const set = (k: keyof typeof EMPTY_STONE) => (value: string) =>
+  const [s, setS] = useState(() => (stone ? stoneDraft(stone) : EMPTY_STONE))
+  const [showCert, setShowCert] = useState(
+    () => !!(stone && (stone.certificate || stone.certificate_lab || stone.certificate_details)),
+  )
+  const set = (k: Exclude<keyof typeof EMPTY_STONE, 'is_total_carat'>) => (value: string) =>
     setS((cur) => ({ ...cur, [k]: value }))
+  const labsId = `cert-labs-${stone?.id ?? 'new'}`
 
-  function add() {
+  function save() {
     setError(null)
     const fd = new FormData()
     fd.set('item_id', itemId)
+    if (stone) fd.set('stone_id', stone.id)
     fd.set('count', s.count)
     fd.set('stone_type', s.stone_type)
     fd.set('cut', s.cut)
     fd.set('carat', s.carat)
     fd.set('color', s.color)
     fd.set('clarity', s.clarity)
+    fd.set('certificate', s.certificate)
+    fd.set('certificate_lab', s.certificate_lab)
+    fd.set('certificate_details', s.certificate_details)
     if (s.is_total_carat) fd.set('is_total_carat', 'on')
     startTransition(async () => {
-      const res = await addInventoryStoneAction(fd)
-      if (res.error) setError(res.error)
-      else setS(EMPTY_STONE)
+      const res = stone ? await updateInventoryStoneAction(fd) : await addInventoryStoneAction(fd)
+      if (res.error) {
+        setError(res.error === 'validation_failed' ? c.invalid : res.error)
+        return
+      }
+      if (stone) onDone?.()
+      else {
+        setS(EMPTY_STONE)
+        setShowCert(false)
+      }
     })
   }
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       e.preventDefault()
-      add()
+      save()
     }
   }
 
   return (
-    <div className="grid grid-cols-7 gap-2 rounded-md border border-dashed border-border bg-background p-3">
-      <SmallField label={t.inventory.stoneCount} value={s.count} onChange={set('count')} onKeyDown={onKeyDown} type="number" min="1" />
-      <SmallField label={t.inventory.stoneType} value={s.stone_type} onChange={set('stone_type')} onKeyDown={onKeyDown} />
-      <SmallField label={t.inventory.stoneCut} value={s.cut} onChange={set('cut')} onKeyDown={onKeyDown} />
-      <SmallField label={t.inventory.stoneCarat} value={s.carat} onChange={set('carat')} onKeyDown={onKeyDown} type="number" step="0.0001" />
-      <SmallField label={t.inventory.stoneColor} value={s.color} onChange={set('color')} onKeyDown={onKeyDown} />
-      <SmallField label={t.inventory.stoneClarity} value={s.clarity} onChange={set('clarity')} onKeyDown={onKeyDown} />
-      <div className="flex flex-col justify-end gap-1">
-        <label className="flex items-center gap-1 text-xs text-foreground">
-          <input
-            type="checkbox"
-            checked={s.is_total_carat}
-            onChange={(e) => setS((cur) => ({ ...cur, is_total_carat: e.target.checked }))}
-            className="h-3 w-3 rounded border-border"
-          />
-          {t.inventory.stoneIsTotalCarat}
-        </label>
+    <div className="space-y-2 rounded-md border border-dashed border-border bg-background p-3">
+      <div className="grid grid-cols-7 gap-2">
+        <SmallField label={t.inventory.stoneCount} value={s.count} onChange={set('count')} onKeyDown={onKeyDown} type="number" min="1" />
+        <SmallField label={t.inventory.stoneType} value={s.stone_type} onChange={set('stone_type')} onKeyDown={onKeyDown} />
+        <SmallField label={t.inventory.stoneCut} value={s.cut} onChange={set('cut')} onKeyDown={onKeyDown} />
+        <SmallField label={t.inventory.stoneCarat} value={s.carat} onChange={set('carat')} onKeyDown={onKeyDown} type="number" step="0.0001" />
+        <SmallField label={t.inventory.stoneColor} value={s.color} onChange={set('color')} onKeyDown={onKeyDown} />
+        <SmallField label={t.inventory.stoneClarity} value={s.clarity} onChange={set('clarity')} onKeyDown={onKeyDown} />
+        <div className="flex flex-col justify-end gap-1">
+          <label className="flex items-center gap-1 text-xs text-foreground">
+            <input
+              type="checkbox"
+              checked={s.is_total_carat}
+              onChange={(e) => setS((cur) => ({ ...cur, is_total_carat: e.target.checked }))}
+              className="h-3 w-3 rounded border-border"
+            />
+            {t.inventory.stoneIsTotalCarat}
+          </label>
+        </div>
+      </div>
+
+      {showCert ? (
+        <div className="grid grid-cols-[minmax(0,10rem)_minmax(0,14rem)_minmax(0,1fr)] gap-2">
+          <datalist id={labsId}>
+            {CERT_LABS.map((l) => (
+              <option key={l} value={l} />
+            ))}
+          </datalist>
+          <SmallField label={c.lab} value={s.certificate_lab} onChange={set('certificate_lab')} onKeyDown={onKeyDown} list={labsId} maxLength={40} />
+          <SmallField label={c.number} value={s.certificate} onChange={set('certificate')} onKeyDown={onKeyDown} maxLength={60} />
+          <label className="block space-y-0.5">
+            <span className="block text-[10px] uppercase tracking-wide text-muted">{c.details}</span>
+            <textarea
+              rows={2}
+              value={s.certificate_details}
+              maxLength={2000}
+              placeholder={c.detailsPlaceholder}
+              onChange={(e) => set('certificate_details')(e.target.value)}
+              className="block min-h-9 w-full rounded border border-border bg-card px-2 py-1 text-sm text-foreground focus:border-blue focus:outline-none"
+            />
+          </label>
+        </div>
+      ) : (
         <button
           type="button"
-          onClick={add}
-          disabled={pending}
-          className="inline-flex min-h-9 items-center justify-center gap-1 rounded-md bg-navy px-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+          onClick={() => setShowCert(true)}
+          className="inline-flex min-h-9 items-center gap-1 rounded-md border border-border bg-card px-2 text-xs font-semibold text-foreground hover:border-blue"
         >
           <Plus size={10} weight="bold" />
-          {pending ? t.common.saving : t.inventory.addStone}
+          {c.add}
+        </button>
+      )}
+
+      <div className="flex items-center justify-end gap-2">
+        {stone ? (
+          <button
+            type="button"
+            onClick={onDone}
+            disabled={pending}
+            className="inline-flex min-h-9 items-center rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground disabled:opacity-50"
+          >
+            {t.common.cancel}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={save}
+          disabled={pending}
+          className="inline-flex min-h-9 items-center justify-center gap-1 rounded-md bg-navy px-3 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+        >
+          {stone ? null : <Plus size={10} weight="bold" />}
+          {pending ? t.common.saving : stone ? c.saveStone : t.inventory.addStone}
         </button>
       </div>
-      {error ? <div className="col-span-full text-xs text-danger">{error}</div> : null}
+      {error ? <div className="text-xs text-danger">{error}</div> : null}
     </div>
   )
 }
@@ -1262,6 +1402,8 @@ function SmallField({
   type = 'text',
   step,
   min,
+  list,
+  maxLength,
 }: {
   label: string
   value: string
@@ -1270,6 +1412,8 @@ function SmallField({
   type?: string
   step?: string
   min?: string
+  list?: string
+  maxLength?: number
 }) {
   return (
     <label className="block space-y-0.5">
@@ -1281,6 +1425,8 @@ function SmallField({
         onKeyDown={onKeyDown}
         step={step}
         min={min}
+        list={list}
+        maxLength={maxLength}
         className="block min-h-9 w-full rounded border border-border bg-card px-2 py-1 text-sm text-foreground focus:border-blue focus:outline-none"
       />
     </label>
@@ -1320,6 +1466,46 @@ function DeleteItemButton({
       reasons={INVENTORY_DELETE_REASONS.map((r) => ({ value: r, label: d.itemReasons[r] }))}
       errorText={(code) => deleteErrorText(t, code)}
     />
+  )
+}
+
+/**
+ * The spot market price the day the piece was added (patches/0285): gold
+ * pieces keep the gold spot, silver pieces the silver spot, per troy ounce.
+ * Nothing for any other metal. Written by the database only.
+ */
+function SpotAtAdd({ item }: { item: ItemRecord }) {
+  const timeZone = useShopTimeZone()
+  const { t } = useI18n()
+  const s = t.inventory.spotAtAdd
+  const family = meltMetalFromItem(item.metal)
+  const kept = item.spot_at_add_metal === 'gold' || item.spot_at_add_metal === 'silver'
+  if (!kept && family !== 'gold' && family !== 'silver') return null
+
+  if (!kept) {
+    return (
+      <div className="rounded-md bg-background px-3 py-2 text-sm">
+        <div className="text-xs font-semibold text-text-secondary">
+          {family === 'gold' ? s.goldTitle : s.silverTitle}
+        </div>
+        <p className="text-muted">{item.import_source ? s.notKeptImported : s.notKept}</p>
+      </div>
+    )
+  }
+  return (
+    <div className="rounded-md bg-background px-3 py-2 text-sm">
+      <div className="text-xs font-semibold text-text-secondary">
+        {item.spot_at_add_metal === 'gold' ? s.goldTitle : s.silverTitle}
+      </div>
+      <div className="font-mono font-semibold text-foreground">
+        {s.perOz.replace('{amount}', formatMoney(toMoney(item.spot_at_add_oz)))}
+      </div>
+      {item.spot_at_add_fetched_at ? (
+        <div className="text-xs text-muted">
+          {s.asOf.replace('{when}', shortDateTime(item.spot_at_add_fetched_at, timeZone))}
+        </div>
+      ) : null}
+    </div>
   )
 }
 

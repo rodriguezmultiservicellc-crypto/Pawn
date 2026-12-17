@@ -5660,6 +5660,8 @@ export type Database = {
         Row: {
           carat: number | null
           certificate: string | null
+          certificate_details: string | null
+          certificate_lab: string | null
           clarity: string | null
           color: string | null
           count: number
@@ -5678,6 +5680,8 @@ export type Database = {
         Insert: {
           carat?: number | null
           certificate?: string | null
+          certificate_details?: string | null
+          certificate_lab?: string | null
           clarity?: string | null
           color?: string | null
           count?: number
@@ -5695,6 +5699,8 @@ export type Database = {
         Update: {
           carat?: number | null
           certificate?: string | null
+          certificate_details?: string | null
+          certificate_lab?: string | null
           clarity?: string | null
           color?: string | null
           count?: number
@@ -5756,6 +5762,7 @@ export type Database = {
           cost_basis: number
           created_at: string
           created_by: string | null
+          custom_fields: NonNullable<Json>
           deleted_at: string | null
           deleted_by: string | null
           deleted_reason: string | null
@@ -5797,6 +5804,9 @@ export type Database = {
           source_loan_id: string | null
           source_repair_id: string | null
           source_vendor: string | null
+          spot_at_add_fetched_at: string | null
+          spot_at_add_metal: string | null
+          spot_at_add_oz: number | null
           staff_memo: string | null
           status: Database["public"]["Enums"]["inventory_status"]
           tag_printed_at: string | null
@@ -5831,6 +5841,7 @@ export type Database = {
           cost_basis?: number
           created_at?: string
           created_by?: string | null
+          custom_fields?: NonNullable<Json>
           deleted_at?: string | null
           deleted_by?: string | null
           deleted_reason?: string | null
@@ -5872,6 +5883,9 @@ export type Database = {
           source_loan_id?: string | null
           source_repair_id?: string | null
           source_vendor?: string | null
+          spot_at_add_fetched_at?: string | null
+          spot_at_add_metal?: string | null
+          spot_at_add_oz?: number | null
           staff_memo?: string | null
           status?: Database["public"]["Enums"]["inventory_status"]
           tag_printed_at?: string | null
@@ -5899,6 +5913,7 @@ export type Database = {
           cost_basis?: number
           created_at?: string
           created_by?: string | null
+          custom_fields?: NonNullable<Json>
           deleted_at?: string | null
           deleted_by?: string | null
           deleted_reason?: string | null
@@ -5940,6 +5955,9 @@ export type Database = {
           source_loan_id?: string | null
           source_repair_id?: string | null
           source_vendor?: string | null
+          spot_at_add_fetched_at?: string | null
+          spot_at_add_metal?: string | null
+          spot_at_add_oz?: number | null
           staff_memo?: string | null
           status?: Database["public"]["Enums"]["inventory_status"]
           tag_printed_at?: string | null
@@ -15826,6 +15844,7 @@ export type Database = {
           cost_basis: number
           created_at: string
           created_by: string | null
+          custom_fields: NonNullable<Json>
           deleted_at: string | null
           deleted_by: string | null
           deleted_reason: string | null
@@ -15867,6 +15886,9 @@ export type Database = {
           source_loan_id: string | null
           source_repair_id: string | null
           source_vendor: string | null
+          spot_at_add_fetched_at: string | null
+          spot_at_add_metal: string | null
+          spot_at_add_oz: number | null
           staff_memo: string | null
           status: Database["public"]["Enums"]["inventory_status"]
           tag_printed_at: string | null
@@ -15885,6 +15907,13 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      inventory_custom_field_labels: {
+        Args: { p_tenant: string }
+        Returns: {
+          label: string
+          uses: number
+        }[]
       }
       inventory_list_groups: {
         Args: {
@@ -15921,6 +15950,17 @@ export type Database = {
       }
       inventory_same_item_key: {
         Args: { p_brand: string; p_description: string; p_model: string }
+        Returns: string
+      }
+      inventory_spot_at: {
+        Args: { p_at: string; p_family: string }
+        Returns: {
+          fetched_at: string
+          oz: number
+        }[]
+      }
+      inventory_spot_family: {
+        Args: { p_metal: Database["public"]["Enums"]["metal_type"] }
         Returns: string
       }
       jurisdiction_max_rate: {

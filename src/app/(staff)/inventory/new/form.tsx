@@ -16,6 +16,7 @@ import type {
   InventoryStatus,
   MetalType,
 } from '@/types/database-aliases'
+import { customFieldsFromEcho } from '@/lib/inventory/custom-fields'
 import {
   createInventoryItemAction,
   type CreateInventoryItemState,
@@ -80,6 +81,7 @@ function echoToFieldValues(
     consignment_commission_pct: s('consignment_commission_pct'),
     consignment_min_price: s('consignment_min_price'),
     consignment_expires_on: s('consignment_expires_on'),
+    custom_fields: customFieldsFromEcho(echo.custom_fields) ?? fallback.custom_fields,
   }
 }
 
@@ -88,7 +90,9 @@ export default function NewInventoryItemForm({
   consignors = [],
   defaultCommissionPct = 0.2,
   targetMarginPct = 0.5,
+  customFieldLabels = [],
 }: {
+  customFieldLabels?: string[]
   consignmentEnabled?: boolean
   consignors?: ConsignorOption[]
   defaultCommissionPct?: number
@@ -149,6 +153,7 @@ export default function NewInventoryItemForm({
           consignors={consignors}
           defaultCommissionPct={defaultCommissionPct}
           targetMarginPct={targetMarginPct}
+          customFieldLabels={customFieldLabels}
         />
 
         <div className="flex items-center justify-end gap-3">

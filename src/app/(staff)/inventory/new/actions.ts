@@ -6,6 +6,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { requireStaff } from '@/lib/supabase/guards'
 import { inventoryItemCreateSchema } from '@/lib/validations/inventory'
 import { logAudit } from '@/lib/audit'
+import { parseCustomFields } from '@/lib/inventory/custom-fields'
 
 export type CreateInventoryItemState = {
   error?: string
@@ -76,13 +77,18 @@ export async function createInventoryItemAction(
     echo[key] = typeof v === 'string' ? v : ''
   }
 
+  const customRaw = formData.get('custom_fields')
+  echo.custom_fields = typeof customRaw === 'string' ? customRaw : ''
+  const custom = parseCustomFields(customRaw)
+
   const parsed = inventoryItemCreateSchema.safeParse(raw)
-  if (!parsed.success) {
+  if (!parsed.success || !custom.ok) {
     const fieldErrors: Record<string, string> = {}
-    for (const issue of parsed.error.issues) {
+    for (const issue of parsed.success ? [] : parsed.error.issues) {
       const path = issue.path.join('.')
       if (path) fieldErrors[path] = issue.message
     }
+    if (!custom.ok) fieldErrors.custom_fields = custom.error
     return { fieldErrors, values: echo }
   }
 
@@ -134,6 +140,7 @@ export async function createInventoryItemAction(
       consignment_commission_pct: v.consignment_commission_pct,
       consignment_min_price: v.consignment_min_price,
       consignment_expires_on: v.consignment_expires_on,
+      custom_fields: custom.fields,
       created_by: userId,
       updated_by: userId,
     })
@@ -156,6 +163,7 @@ export async function createInventoryItemAction(
       source: v.source,
       cost_basis: v.cost_basis,
       consignor_id: v.consignor_id,
+      custom_fields: custom.fields,
     },
   })
 

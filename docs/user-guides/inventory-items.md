@@ -1,5 +1,5 @@
-<!-- summary: The inventory list (one row per item, Qty available, pieces), adding a new item, the item page, photos, stones, tags, statuses, the buy hold, and deleting or restoring an item. -->
-<!-- keywords: inventory, stock, item, piece, SKU, tag, label, photo, picture, stones, karat, purity, weight, grams, dwt, cost, list price, margin, melt, buy hold, held, sold, delete, restore, deleted items, inventario, mercancía, artículo, pieza, etiqueta, foto, piedras, kilates, quilates, pureza, peso, gramos, costo, precio, margen, fundición, retención, apartado, borrar, eliminar, restaurar -->
+<!-- summary: The inventory list, adding an item, the item page, photos, stones and certificates, custom fields, spot price when added, tags, statuses, the buy hold, delete and restore. -->
+<!-- keywords: inventory, stock, item, piece, SKU, tag, label, photo, picture, stones, certificate, GIA, IGI, grading report, custom fields, spot price when added, gold spot, silver spot, karat, purity, weight, grams, dwt, cost, list price, margin, melt, buy hold, held, sold, delete, restore, deleted items, inventario, mercancía, artículo, pieza, etiqueta, foto, piedras, certificado, campos propios, precio spot al agregarla, kilates, quilates, pureza, peso, gramos, costo, precio, margen, fundición, retención, apartado, borrar, eliminar, restaurar -->
 <!-- pages: /inventory -->
 # Inventory: the list and one item
 
@@ -41,8 +41,9 @@ The columns are **SKU**, **Legacy code** (the code from the old system), **Descr
 7. Under **Pricing**, **Cost basis** is required (what the store paid). Fill **List price**. **Suggest price** fills the list price from the cost and the store's target margin (set in Settings).
 8. Under **Sourcing**, pick the **Source** (Bought, Pawn forfeit, Consigned, New stock, Repair excess, Abandoned repair), the **Vendor**, **Acquired on** and **Acquired cost**. **Held until** is the end of the hold for a piece bought from a customer.
 9. Under **Location & status**, pick the **Location** (Case, Safe, Vault, Display, Workshop, Off-site, Transfer), the **Shelf / tray** and the **Status**.
-10. Under **Staff only**: **Notes**, **Staff memo** (never shown to customers), **Tags** (press Enter after each word), **Hide from public catalog** (keeps it off the online store) and **Live sale: layaway OK** (a live sale winner may put this piece on layaway).
-11. Press **Create item**. The item page opens and asks "Item saved. Print its tag now?" — press **Print tag**, or **Not now**.
+10. Under **Custom fields**, press **Add field** for anything else you want to keep about the piece: type a **Label** (for example Collection or Ring style) and its **Value**. Labels already used on other pieces of the store are offered as you type. Up to 20 per piece, staff only.
+11. Under **Staff only**: **Notes**, **Staff memo** (never shown to customers), **Tags** (press Enter after each word), **Hide from public catalog** (keeps it off the online store) and **Live sale: layaway OK** (a live sale winner may put this piece on layaway).
+12. Press **Create item**. The item page opens and asks "Item saved. Print its tag now?" — press **Print tag**, or **Not now**.
 
 Photos and stones are added on the item page after it is created.
 
@@ -53,7 +54,8 @@ Open a row from the list. At the top: the description, the SKU, the status, and 
 
 - **Description** card: two tabs. **Details** has the description, category, condition, size, brand, model, serial number, SKU (cannot be changed) and legacy code. **Online store** holds the **Online store description**: a longer text shown only on this piece's page in the online store (up to 5,000 characters). Tags, receipts and the register keep the short description.
 - **Metal & stones** card: metal, purity, weights, coating, finish, and the stones table.
-- **Sourcing** card: source, vendor, acquired date, held until.
+- **Sourcing** card: source, vendor, acquired date, held until. A gold piece (gold, rose gold, white gold) also shows **Gold spot when added** and a silver piece **Silver spot when added**: the spot market price per troy ounce of the pure metal on the day the piece was added to Sol, with the time of that price. Sol saves it by itself; nobody can change it. Other metals keep nothing.
+- **Custom fields** card: your own label and value boxes (see Add a new item). **Add field** adds one, the X removes one; press **Save changes** to keep them.
 - **Pricing** card (right side): **List price**, **Cost**, **Sale price**, **Wholesale price**, and **Margin at list** — the list price minus the cost, in dollars and percent (red when the list price is under the cost).
   - When the list price is under the piece's full melt value, a warning says "Below melt" and by how much.
   - **Estimated melt value** shows the **Full melt (100%)**, what **You pay** at the store's pay rate, and the spot price per gram, with when the price was last fetched. It shows only for a solid precious-metal piece with a purity and a weight.
@@ -72,6 +74,13 @@ On the item page, in **Photos**:
 
 ## Stones
 In the **Metal & stones** card, fill **Count**, **Type**, **Cut**, **Carat**, **Color** and **Clarity** (tick **Total carat (across the row)** when the carat is for all the stones in the row) and press **Add stone**. **Remove** takes a stone row off.
+
+A stone with a grading report (a diamond certificate):
+1. Press **Add certificate** under the stone fields.
+2. Fill **Lab** (GIA, IGI, AGS… or type another), **Certificate #** and **Certificate details** (shape, measurements, carat, color, clarity, cut, polish, symmetry, fluorescence — whatever the report says).
+3. Press **Add stone**.
+
+To add or fix a certificate on a stone already on the piece, press **Edit** on its row, change what you need and press **Save stone** (**Cancel** leaves it as it was). The certificate shows under the stone's row. It is staff only: never on the online store or a channel.
 
 ## RFID tag
 When the store uses RFID, the item page has an RFID tag box: **Link RFID tag** reads a tag and links it to the piece; **Replace** puts a new tag on; **Remove** takes it off. A linked tag is always shown, even while RFID is turned off. A sold or scrapped piece cannot get a tag. See the RFID tags guide.
@@ -117,6 +126,7 @@ To bring one back: on the list press **Deleted** (top right; only people with th
 - Every staff member can open the list, add an item and edit an item. Deleting and restoring needs "Delete and restore stock".
 - The SKU cannot be changed after the item is created.
 - A firearm stays a firearm: its category cannot be changed, and nothing else can become a firearm on the item page.
+- The spot price when added is kept only for gold and silver pieces. Pieces that came in from an import (Lightspeed, Shopify, WooCommerce) show "Not recorded": the day they were imported is not the day the store got them.
 - Melt values use the store's spot prices and pay rate; a plated or filled piece never gets one.
 
 ## Common questions
@@ -129,5 +139,7 @@ To bring one back: on the list press **Deleted** (top right; only people with th
 **Where do I add photos to a new item?** Create the item first, then add photos on its page.
 
 **How do I see each piece separately?** Press **Every piece** at the top of the list, or press the "N pieces" link on a row.
+
+**Can I change the spot price saved when the piece was added?** No. Sol saves it when the piece is added. If you change the metal between gold and silver, Sol takes the other metal's spot price of that same day.
 
 **Can I undo a delete?** Yes, a manager or owner can press **Restore** under **Deleted** — except for a firearm or a piece from a voided receipt.

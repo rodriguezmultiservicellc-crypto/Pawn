@@ -36,6 +36,7 @@ import { isRfidEnabled, loadActiveTags } from '@/lib/rfid/server'
 import { ItemChannelListings } from '@/components/channels/ItemChannelListings'
 import { loadChannelSummaries, loadItemListings } from '@/lib/channels/channels-server'
 import { channelUsable } from '@/lib/channels/types'
+import { loadCustomFieldLabels } from '@/lib/inventory/custom-fields-server'
 
 type Params = Promise<{ id: string }>
 type SearchParams = Promise<{ saved?: string }>
@@ -53,7 +54,7 @@ export default async function InventoryItemPage(props: {
   const { data: item } = await ctx.supabase
     .from('inventory_items')
     .select(
-      'id, tenant_id, sku, sku_number, description, category, brand, model, serial_number, metal, karat, weight_grams, weight_dwt, condition, coating, finish, jewelry_size, shelf_location, legacy_code, wholesale_price, cost_basis, list_price, sale_price, sold_at, source, source_vendor, acquired_at, acquired_cost, hold_until, location, status, notes, staff_memo, online_description, tags, tiktok_url, instagram_url, is_hidden_from_catalog, layaway_allowed, consignor_id, consignment_commission_pct, consignment_min_price, consignment_expires_on, import_source, is_firearm, created_at, updated_at',
+      'id, tenant_id, sku, sku_number, description, category, brand, model, serial_number, metal, karat, weight_grams, weight_dwt, condition, coating, finish, jewelry_size, shelf_location, legacy_code, wholesale_price, cost_basis, list_price, sale_price, sold_at, source, source_vendor, acquired_at, acquired_cost, hold_until, location, status, notes, staff_memo, online_description, tags, tiktok_url, instagram_url, is_hidden_from_catalog, layaway_allowed, consignor_id, consignment_commission_pct, consignment_min_price, consignment_expires_on, import_source, is_firearm, spot_at_add_metal, spot_at_add_oz, spot_at_add_fetched_at, custom_fields, created_at, updated_at',
     )
     .eq('id', id)
     .eq('tenant_id', ctx.tenantId)
@@ -91,7 +92,7 @@ export default async function InventoryItemPage(props: {
   const { data: stoneRows } = await ctx.supabase
     .from('inventory_item_stones')
     .select(
-      'id, count, stone_type, cut, carat, is_total_carat, color, clarity, certificate, position, notes, created_at',
+      'id, count, stone_type, cut, carat, is_total_carat, color, clarity, certificate, certificate_lab, certificate_details, position, notes, created_at',
     )
     .eq('item_id', id)
     .is('deleted_at', null)
@@ -112,6 +113,8 @@ export default async function InventoryItemPage(props: {
     color: s.color,
     clarity: s.clarity,
     certificate: s.certificate,
+    certificate_lab: s.certificate_lab,
+    certificate_details: s.certificate_details,
     position: s.position,
     notes: s.notes,
   }))
@@ -289,6 +292,7 @@ export default async function InventoryItemPage(props: {
       )}
       justSaved={saved === '1'}
       canDelete={ctx.can('inventory.delete')}
+      customFieldLabels={await loadCustomFieldLabels(ctx.supabase, item.tenant_id)}
     />
   )
 }

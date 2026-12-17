@@ -30,6 +30,7 @@ import {
 import { resolveUploadMime } from '@/lib/uploads/mime'
 import { prepareUpload } from '@/lib/uploads/convert'
 import { logAudit } from '@/lib/audit'
+import { parseCustomFields } from '@/lib/inventory/custom-fields'
 
 export type UpdateInventoryItemState = {
   error?: string
@@ -119,13 +120,18 @@ export async function updateInventoryItemAction(
     echo[key] = typeof v === 'string' ? v : ''
   }
 
+  const customRaw = formData.get('custom_fields')
+  echo.custom_fields = typeof customRaw === 'string' ? customRaw : ''
+  const custom = parseCustomFields(customRaw)
+
   const parsed = inventoryItemUpdateSchema.safeParse(raw)
-  if (!parsed.success) {
+  if (!parsed.success || !custom.ok) {
     const fieldErrors: Record<string, string> = {}
-    for (const issue of parsed.error.issues) {
+    for (const issue of parsed.success ? [] : parsed.error.issues) {
       const path = issue.path.join('.')
       if (path) fieldErrors[path] = issue.message
     }
+    if (!custom.ok) fieldErrors.custom_fields = custom.error
     return { fieldErrors, values: echo }
   }
 
@@ -220,6 +226,7 @@ export async function updateInventoryItemAction(
       consignment_commission_pct: v.consignment_commission_pct,
       consignment_min_price: v.consignment_min_price,
       consignment_expires_on: v.consignment_expires_on,
+      custom_fields: custom.fields,
       updated_by: userId,
     })
     .eq('id', id)
@@ -239,6 +246,7 @@ export async function updateInventoryItemAction(
       location: v.location,
       list_price: v.list_price,
       sale_price: v.sale_price,
+      custom_fields: custom.fields,
     },
   })
 
@@ -729,28 +737,35 @@ async function deletePhotoFileIfUnused(
 
 // ── Stones ──────────────────────────────────────────────────────────────
 
+const STONE_FORM_KEYS = [
+  'count',
+  'stone_type',
+  'cut',
+  'carat',
+  'is_total_carat',
+  'color',
+  'clarity',
+  'certificate',
+  'certificate_lab',
+  'certificate_details',
+  'position',
+  'notes',
+] as const
+
+function parseStoneForm(formData: FormData) {
+  const raw: Record<string, FormDataEntryValue | null> = {}
+  for (const key of STONE_FORM_KEYS) raw[key] = formData.get(key)
+  // An unticked checkbox is absent, and z.coerce.boolean(null) is false.
+  return inventoryStoneSchema.safeParse(raw)
+}
+
 export async function addInventoryStoneAction(
   formData: FormData,
 ): Promise<{ error?: string }> {
   const itemId = (formData.get('item_id') as string | null)?.trim()
   if (!itemId) return { error: 'missing item_id' }
 
-  const raw: Record<string, FormDataEntryValue | null> = {}
-  for (const key of [
-    'count',
-    'stone_type',
-    'cut',
-    'carat',
-    'is_total_carat',
-    'color',
-    'clarity',
-    'certificate',
-    'position',
-    'notes',
-  ]) {
-    raw[key] = formData.get(key)
-  }
-  const parsed = inventoryStoneSchema.safeParse(raw)
+  const parsed = parseStoneForm(formData)
   if (!parsed.success) return { error: 'validation_failed' }
   const v = parsed.data
 
@@ -782,6 +797,8 @@ export async function addInventoryStoneAction(
       color: v.color,
       clarity: v.clarity,
       certificate: v.certificate,
+      certificate_lab: v.certificate_lab,
+      certificate_details: v.certificate_details,
       position,
       notes: v.notes,
     })
@@ -802,9 +819,80 @@ export async function addInventoryStoneAction(
         count: v.count,
         stone_type: v.stone_type,
         carat: v.carat,
+        certificate: v.certificate,
+        certificate_lab: v.certificate_lab,
       },
     })
   }
+
+  revalidatePath(`/inventory/${itemId}`)
+  return {}
+}
+
+const STONE_EDIT_COLUMNS =
+  'count, stone_type, cut, carat, is_total_carat, color, clarity, certificate, certificate_lab, certificate_details, notes' as const
+
+/**
+ * Changes one stone of a piece (patches/0285: mostly to add its grading
+ * certificate after the fact). Same people as adding a stone. The audit row
+ * keeps what the stone was and what it became.
+ */
+export async function updateInventoryStoneAction(
+  formData: FormData,
+): Promise<{ error?: string }> {
+  const itemId = (formData.get('item_id') as string | null)?.trim()
+  const stoneId = (formData.get('stone_id') as string | null)?.trim()
+  if (!itemId || !stoneId) return { error: 'missing id' }
+
+  const parsed = parseStoneForm(formData)
+  if (!parsed.success) return { error: 'validation_failed' }
+  const v = parsed.data
+
+  const { tenantId, supabase, userId } = await resolveItemTenant(itemId)
+
+  const { data: before, error: readErr } = await supabase
+    .from('inventory_item_stones')
+    .select(STONE_EDIT_COLUMNS)
+    .eq('id', stoneId)
+    .eq('item_id', itemId)
+    .eq('tenant_id', tenantId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (readErr) return { error: readErr.message }
+  if (!before) return { error: 'stone_not_found' }
+
+  const after = {
+    count: v.count,
+    stone_type: v.stone_type,
+    cut: v.cut,
+    carat: v.carat,
+    is_total_carat: v.is_total_carat,
+    color: v.color,
+    clarity: v.clarity,
+    certificate: v.certificate,
+    certificate_lab: v.certificate_lab,
+    certificate_details: v.certificate_details,
+    notes: v.notes,
+  }
+  const { data: saved, error } = await supabase
+    .from('inventory_item_stones')
+    .update(after)
+    .eq('id', stoneId)
+    .eq('item_id', itemId)
+    .eq('tenant_id', tenantId)
+    .is('deleted_at', null)
+    .select('id')
+  if (error) return { error: error.message }
+  if (!saved || saved.length === 0) return { error: 'stone_not_found' }
+
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'stone_update',
+    tableName: 'inventory_item_stones',
+    recordId: stoneId,
+    changes: { item_id: itemId, old: before, new: after },
+  })
 
   revalidatePath(`/inventory/${itemId}`)
   return {}

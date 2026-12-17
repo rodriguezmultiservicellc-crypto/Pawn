@@ -45,6 +45,7 @@ export type AuditAction =
   | 'photo_replace'
   | 'stone_add'
   | 'stone_delete'
+  | 'stone_update'
   // Transfer-specific
   | 'transfer_request'
   | 'transfer_accept'

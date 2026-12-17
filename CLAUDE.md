@@ -3233,6 +3233,37 @@ Never kill node processes by image name — always by PID.
       screens show `<CardIdNotice code>` (what is missing, a link to the
       customer, the override). Not copied by `tenant_copy_setup`.
 
+75. **A piece keeps the spot price of the day it was added — gold or silver
+    only — and only the database writes it** (patches/0285; Eddy,
+    2026-12-17: "only if the piece is gold … if is silver the market value of
+    silver, anything else disregard"). `inventory_items.spot_at_add_metal`
+    ('gold' | 'silver') / `spot_at_add_oz` (USD per troy oz, PURE metal) /
+    `spot_at_add_fetched_at`, all three or none (CHECK). Written ONLY by
+    the trigger `trg_inventory_spot_at_add` (every insert path — New item,
+    buy, forfeit, receiving, imports): the newest `spot_prices` row at the
+    piece's `created_at`, no older than 3 days, else nothing
+    (`inventory_spot_at`: gold = the 24k row, silver = 'fine' / 0.999).
+    Frozen after; a metal moved to the OTHER family is priced again at
+    `created_at`, platinum & co. clear it. An imported piece
+    (`import_source`) never gets one after insert, and the back-fill skipped
+    imports (their import day is not their buy day). The gold family is
+    `inventory_spot_family()` = gold / rose_gold / white_gold — mirrors
+    `meltMetalFromItem`; change both. Shown under Sourcing (`SpotAtAdd`).
+    - **Custom fields**: `inventory_items.custom_fields` JSONB
+      [{label, value}], ≤ 20 (CHECK); every other rule is
+      `parseCustomFields` (`src/lib/inventory/custom-fields.ts`, tested:
+      label ≤ 40, value ≤ 500, a value needs a label, no label twice) —
+      change both. Saved by the New item / item page form through the hidden
+      `custom_fields` input (`CustomFieldsEditor`); suggestions from
+      `inventory_custom_field_labels()` (SECURITY INVOKER). STAFF ONLY: never
+      in a public view, the Storefront API, a channel or a tag.
+    - **Stone certificates**: `inventory_item_stones.certificate` = the
+      report NUMBER (≤ 60), `certificate_lab` (≤ 40), `certificate_details`
+      (≤ 2,000) — CHECK and `inventoryStoneSchema`, change both. A stone is
+      changed only by `updateInventoryStoneAction` (audit `stone_update`,
+      old / new). Staff only, like custom fields. Editing a piece, its stones
+      and its fields stays any staff member (requireStaff), as before.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

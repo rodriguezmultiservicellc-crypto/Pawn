@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-inventory-spot-fields-certificates',
+    date: '2026-12-19',
+    en: {
+      title: 'Inventory: spot price when added, your own fields, diamond certificates',
+      body: 'Every gold piece now keeps the gold spot price of the day it was added, and every silver piece the silver spot (Sourcing card on the item page). Sol saves it by itself. A new Custom fields card lets you add your own boxes to any piece: a label and its value, with labels you used before offered as you type. On a stone, press Add certificate to keep its lab, certificate number and the report details; press Edit on a stone already on the piece to add or fix them.',
+    },
+    es: {
+      title: 'Inventario: precio spot al agregarla, campos propios, certificados de diamantes',
+      body: 'Cada pieza de oro guarda ahora el precio spot del oro del día en que se agregó, y cada pieza de plata el de la plata (tarjeta Origen en la página del artículo). Sol lo guarda solo. Una nueva tarjeta Campos propios le permite agregar sus propias casillas a cualquier pieza: un nombre y su valor, y se le sugieren los nombres que ya usó. En una piedra, pulse Agregar certificado para guardar el laboratorio, el número de certificado y los detalles del informe; pulse Editar en una piedra que ya está en la pieza para agregarlos o corregirlos.',
+    },
+  },
+  {
     id: '2026-12-19-channel-import',
     date: '2026-12-19',
     en: {

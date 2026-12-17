@@ -7,6 +7,7 @@ import {
   loadConsignorOptions,
 } from '@/lib/consignment/payables'
 import { loadInventoryTargetMargin } from '@/lib/inventory/pricing'
+import { loadCustomFieldLabels } from '@/lib/inventory/custom-fields-server'
 import NewInventoryItemForm from './form'
 
 export default async function NewInventoryItemPage() {
@@ -25,10 +26,14 @@ export default async function NewInventoryItemPage() {
         defaultCommissionPct(admin, ctx.tenantId),
       ])
     : [[], 0.2]
-  const targetMarginPct = await loadInventoryTargetMargin(admin, ctx.tenantId)
+  const [targetMarginPct, customFieldLabels] = await Promise.all([
+    loadInventoryTargetMargin(admin, ctx.tenantId),
+    loadCustomFieldLabels(ctx.supabase, ctx.tenantId),
+  ])
 
   return (
     <NewInventoryItemForm
+      customFieldLabels={customFieldLabels}
       consignmentEnabled={consignmentEnabled}
       consignors={consignors}
       defaultCommissionPct={commissionPct}
