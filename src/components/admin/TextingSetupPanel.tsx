@@ -313,11 +313,7 @@ export function TextingSetupPanel({ tenantId, view }: { tenantId: string; view: 
       {row?.last_error && status === 'failed' && !msg?.bad ? (
         <Notice bad text={`${tx.lastError} (${stepName(row.current_step)}): ${row.last_error}`} />
       ) : null}
-      {row?.number_previous ? (
-        <p className="mb-3 break-all text-xs text-muted">
-          {tx.previous}: {JSON.stringify(row.number_previous)}
-        </p>
-      ) : null}
+      {row?.number_previous ? <PreviousNumber prev={row.number_previous} /> : null}
       {progress ? <Notice text={progress} /> : null}
       {msg ? <Notice bad={msg.bad} text={msg.text} /> : null}
 
@@ -542,6 +538,46 @@ function Line({ label, value, mono }: { label: string; value: string; mono?: boo
     <div className="flex justify-between gap-2">
       <dt className="text-muted">{label}</dt>
       <dd className={`truncate text-navy ${mono ? 'font-mono text-xs' : 'font-semibold'}`}>{value}</dd>
+    </div>
+  )
+}
+
+/** What the number served before Sol moved it (number_previous), in words. */
+function PreviousNumber({ prev }: { prev: unknown }) {
+  const { t } = useI18n()
+  const p = t.admin.tenants.page.texting.previousNumber
+  const o = (prev && typeof prev === 'object' ? prev : {}) as Record<string, unknown>
+  const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null)
+  const host = (v: unknown) => {
+    const u = text(v)
+    if (!u) return null
+    try {
+      return new URL(u).host
+    } catch {
+      return u.slice(0, 80)
+    }
+  }
+  const ms = o.messaging_service && typeof o.messaging_service === 'object' ? (o.messaging_service as Record<string, unknown>) : null
+  const app = text(o.sms_application_sid) ?? text(o.voice_application_sid)
+  const rows: Array<[string, string]> = [
+    [p.account, text(o.account_sid) ?? '—'],
+    [p.texts, host(o.sms_url) ?? p.nowhere],
+    [p.calls, host(o.voice_url) ?? p.nowhere],
+    [p.service, text(ms?.name) ?? text(ms?.sid) ?? p.none],
+    ...(app ? ([[p.app, app]] as Array<[string, string]>) : []),
+    ...(text(o.trunk_sid) ? ([[p.trunk, text(o.trunk_sid)!]] as Array<[string, string]>) : []),
+  ]
+  return (
+    <div className="mb-3 rounded-xl border border-border bg-background p-3 text-xs text-muted">
+      <p className="font-semibold text-foreground">{p.title.replace('{phone}', text(o.phone) ?? '—')}</p>
+      <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+        {rows.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt>{k}</dt>
+            <dd className="break-all font-mono text-foreground">{v}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   )
 }
