@@ -21,6 +21,7 @@ export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   'tenant_billing_settings', // Sol Jewelry Suite ↔ Stripe Connect plumbing
   'tenant_subscriptions', // Sol Jewelry Suite's subscription to the shop
   'billing_invoices', // Sol Jewelry Suite's invoices to the shop
+  'promo_review_invites', // Sol's promotion review link for the shop (patches/0293)
   'loan_public_links', // live customer-page tokens
   'layaway_public_links',
   'data_export_jobs', // the exports themselves

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireSuperAdmin } from '@/lib/supabase/guards'
-import { logAudit } from '@/lib/audit'
+import { logAudit, logPlatformAudit } from '@/lib/audit'
 import { cleanHiddenLinks } from '@/lib/nav/menu-links'
 import { cleanMenuLayout } from '@/lib/nav/menu-layout'
 import type { MenuSaveResult } from '@/components/admin/MenuEditor'
@@ -77,6 +77,35 @@ export async function updateStoreTypeAction(id: string, nameIn: unknown, descrip
   return { ok: true, id }
 }
 
+/**
+ * Which store type a Sol plan's stores show (patches/0292). `null` = none.
+ * The database trigger moves every store that follows its plan at once.
+ */
+export async function setPlanStoreTypeAction(planId: string, typeId: string | null): Promise<{ ok: boolean }> {
+  const { admin, userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(planId).success || (typeId !== null && !z.uuid().safeParse(typeId).success)) return { ok: false }
+  if (typeId) {
+    const { data: type } = await admin.from('store_types').select('id').eq('id', typeId).is('deleted_at', null).maybeSingle()
+    if (!type) return { ok: false }
+  }
+  const { data: before, error: readErr } = await admin.from('subscription_plans').select('code, store_type_id').eq('id', planId).maybeSingle()
+  if (readErr || !before) return { ok: false }
+  const { error } = await admin.from('subscription_plans').update({ store_type_id: typeId }).eq('id', planId)
+  if (error) {
+    console.error('[admin.store-types] plan type failed', error.message)
+    return { ok: false }
+  }
+  await logPlatformAudit({
+    userId,
+    action: 'plan_store_type',
+    tableName: 'subscription_plans',
+    changes: { plan: before.code, from: before.store_type_id, to: typeId },
+  })
+  revalidatePath('/admin/store-types')
+  revalidatePath('/', 'layout')
+  return { ok: true }
+}
+
 /** Soft delete. Refused while any store has the type (move them off first). */
 export async function deleteStoreTypeAction(id: string): Promise<StoreTypeResult> {
   const { admin } = await requireSuperAdmin()
@@ -91,6 +120,16 @@ export async function deleteStoreTypeAction(id: string): Promise<StoreTypeResult
     return { ok: false, error: 'failed' }
   }
   if ((count ?? 0) > 0) return { ok: false, error: 'in_use' }
+  // …or while a Sol plan uses it (patches/0292): untick the plan first.
+  const { count: plans, error: planErr } = await admin
+    .from('subscription_plans')
+    .select('id', { count: 'exact', head: true })
+    .eq('store_type_id', id)
+  if (planErr) {
+    console.error('[admin.store-types] plan usage read failed', planErr.message)
+    return { ok: false, error: 'failed' }
+  }
+  if ((plans ?? 0) > 0) return { ok: false, error: 'in_use' }
 
   const { data, error } = await admin
     .from('store_types')

@@ -7,6 +7,7 @@ import { getActivePlans } from '@/lib/saas/plans'
 import { getTenantSubscription } from '@/lib/saas/subscriptions'
 import { loadPromo } from '@/lib/saas/promo-server'
 import { loadPlanUsersView } from '@/lib/saas/plan-users-server'
+import { syncWebsiteReview, websiteReviewLink } from '@/lib/saas/website-review-server'
 import BillingContent from './content'
 
 export const dynamic = 'force-dynamic'
@@ -47,10 +48,37 @@ export default async function StaffBillingPage() {
   ])
 
   // A failed read shows list prices: checkout decides again on its own.
-  const promo = await loadPromo(ctx.tenantId, admin).catch((e: unknown) => {
-    console.error('[billing] promo read failed', e instanceof Error ? e.message : e)
-    return null
-  })
+  const readPromo = () =>
+    loadPromo(ctx.tenantId!, admin).catch((e: unknown) => {
+      console.error('[billing] promo read failed', e instanceof Error ? e.message : e)
+      return null
+    })
+  let promo = await readPromo()
+
+  // The promotion's two reviews (rule 76). The website one goes through
+  // Tocoloro's reviews API: Sol asks whether the store has reviewed (recorded
+  // when it has) and otherwise shows the store's personal link. Neither call
+  // throws; not set up = no website link.
+  let reviewLinks: { website: string | null; capterra: string | null } | null = null
+  if (promo?.state.kind === 'running') {
+    let website: string | null = null
+    if (!promo.store.promo_review_website_at) {
+      if (await syncWebsiteReview(ctx.tenantId, admin)) {
+        promo = (await readPromo()) ?? promo
+      } else {
+        const { data: me } = await admin.from('profiles').select('language').eq('id', ctx.userId).maybeSingle()
+        website = await websiteReviewLink(ctx.tenantId, me?.language === 'es' ? 'es' : 'en', admin)
+        // "Already reviewed" came back from the link request: it is recorded now.
+        if (!website) promo = (await readPromo()) ?? promo
+      }
+    }
+    if (promo.state.kind === 'running') {
+      reviewLinks = {
+        website: promo.store.promo_review_website_at ? null : website,
+        capterra: promo.store.promo_review_capterra_at ? null : promo.settings.reviewCapterraUrl,
+      }
+    }
+  }
 
   // Users on the plan (rule 76). A failed read shows a line, never a 0.
   const planUsers = await loadPlanUsersView(ctx.tenantId).catch((e: unknown) => {
@@ -75,6 +103,10 @@ export default async function StaffBillingPage() {
         promoStore={promo?.applies ?? false}
         promo={promo ? { name: promo.settings.name, state: promo.state } : null}
         planUsers={planUsers}
+        reviewLinks={reviewLinks}
+        reviewsIn={
+          promo ? { website: !!promo.store.promo_review_website_at, capterra: !!promo.store.promo_review_capterra_at } : null
+        }
       />
     </Suspense>
   )

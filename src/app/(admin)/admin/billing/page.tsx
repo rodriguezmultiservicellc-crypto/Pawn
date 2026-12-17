@@ -3,6 +3,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { getActivePlans } from '@/lib/saas/plans'
 import { listTenantBilling } from '@/lib/saas/subscriptions'
 import { loadPromoSettings } from '@/lib/saas/promo-server'
+import { websiteReviewsReady } from '@/lib/saas/website-review-server'
 import BillingContent from './content'
 
 /**
@@ -25,5 +26,5 @@ export default async function AdminBillingPage() {
     loadPromoSettings(),
   ])
 
-  return <BillingContent rows={rows} plans={plans} promo={promo} />
+  return <BillingContent rows={rows} plans={plans} promo={promo} reviewsApiReady={websiteReviewsReady()} />
 }

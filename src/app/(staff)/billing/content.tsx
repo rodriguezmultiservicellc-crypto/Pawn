@@ -33,7 +33,13 @@ export default function BillingContent({
   promoStore = false,
   promo = null,
   planUsers = null,
+  reviewLinks = null,
+  reviewsIn = null,
 }: {
+  /** While the promo runs: the links of the reviews still missing (null = none to show). */
+  reviewLinks?: { website: string | null; capterra: string | null } | null
+  /** Which of the promo's two reviews Sol has on file. */
+  reviewsIn?: { website: boolean; capterra: boolean } | null
   /** Users on the plan (rule 76); null = not read. */
   planUsers?: PlanUsersView | null
   /** Where the store stands on the promo (patches/0289); null = not read. */
@@ -66,7 +72,7 @@ export default function BillingContent({
         </p>
       </header>
 
-      {promo ? <PromoBanner name={promo.name} state={promo.state} /> : null}
+      {promo ? <PromoBanner name={promo.name} state={promo.state} reviewLinks={reviewLinks} reviewsIn={reviewsIn} /> : null}
 
       <PlanUsersCard view={planUsers} billingLink={false} />
 
@@ -603,7 +609,17 @@ function prettyLimitLabel(key: string): string {
 }
 
 /** Where the store stands on the promo (patches/0289). */
-function PromoBanner({ name, state }: { name: string; state: PromoState }) {
+function PromoBanner({
+  name,
+  state,
+  reviewLinks,
+  reviewsIn,
+}: {
+  name: string
+  state: PromoState
+  reviewLinks: { website: string | null; capterra: string | null } | null
+  reviewsIn: { website: boolean; capterra: boolean } | null
+}) {
   const { t } = useI18n()
   const timeZone = useShopTimeZone()
   const p = t.billingPromo
@@ -624,6 +640,28 @@ function PromoBanner({ name, state }: { name: string; state: PromoState }) {
   return (
     <div role="status" className="rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-foreground">
       {text.replace('{name}', name)}
+      {state.kind === 'running' && reviewsIn ? (
+        <ul className="mt-2 space-y-1">
+          {(['website', 'capterra'] as const).map((kind) => (
+            <li key={kind} className="flex flex-wrap items-center gap-2">
+              <span className={reviewsIn[kind] ? 'text-success' : 'text-foreground'}>
+                {reviewsIn[kind] ? '✓' : '○'} {kind === 'website' ? p.reviewWebsite : p.reviewCapterra}
+                {reviewsIn[kind] ? ` — ${p.reviewReceived}` : ''}
+              </span>
+              {!reviewsIn[kind] && reviewLinks?.[kind] ? (
+                <a
+                  href={reviewLinks[kind]!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-md bg-gold px-2.5 py-1 text-xs font-bold text-navy hover:bg-gold-2"
+                >
+                  {p.reviewWrite}
+                </a>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   )
 }

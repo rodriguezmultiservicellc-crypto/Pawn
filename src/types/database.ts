@@ -9108,6 +9108,46 @@ export type Database = {
           },
         ]
       }
+      promo_review_invites: {
+        Row: {
+          created_at: string
+          expires_at: string
+          locale: string
+          tenant_id: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          locale: string
+          tenant_id: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          locale?: string
+          tenant_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promo_review_invites_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promo_review_invites_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quick_sale_buttons: {
         Row: {
           created_at: string
@@ -12983,6 +13023,7 @@ export type Database = {
           promo_price_monthly_cents: number | null
           promo_price_yearly_cents: number | null
           sort_order: number
+          store_type_id: string | null
           stripe_price_monthly_id: string | null
           stripe_price_yearly_id: string | null
           stripe_product_id: string | null
@@ -13006,6 +13047,7 @@ export type Database = {
           promo_price_monthly_cents?: number | null
           promo_price_yearly_cents?: number | null
           sort_order?: number
+          store_type_id?: string | null
           stripe_price_monthly_id?: string | null
           stripe_price_yearly_id?: string | null
           stripe_product_id?: string | null
@@ -13028,6 +13070,7 @@ export type Database = {
           promo_price_monthly_cents?: number | null
           promo_price_yearly_cents?: number | null
           sort_order?: number
+          store_type_id?: string | null
           stripe_price_monthly_id?: string | null
           stripe_price_yearly_id?: string | null
           stripe_product_id?: string | null
@@ -13035,7 +13078,15 @@ export type Database = {
           stripe_promo_price_yearly_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "subscription_plans_store_type_id_fkey"
+            columns: ["store_type_id"]
+            isOneToOne: false
+            referencedRelation: "store_types"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sunbiz_lead_settings: {
         Row: {
@@ -14309,6 +14360,7 @@ export type Database = {
           settings_hidden_cards: string[]
           share_market_data: boolean
           state: string | null
+          store_type_follows_plan: boolean
           store_type_id: string | null
           storefront_sandbox: boolean
           tenant_type: Database["public"]["Enums"]["tenant_type"]
@@ -14377,6 +14429,7 @@ export type Database = {
           settings_hidden_cards?: string[]
           share_market_data?: boolean
           state?: string | null
+          store_type_follows_plan?: boolean
           store_type_id?: string | null
           storefront_sandbox?: boolean
           tenant_type?: Database["public"]["Enums"]["tenant_type"]
@@ -14444,6 +14497,7 @@ export type Database = {
           settings_hidden_cards?: string[]
           share_market_data?: boolean
           state?: string | null
+          store_type_follows_plan?: boolean
           store_type_id?: string | null
           storefront_sandbox?: boolean
           tenant_type?: Database["public"]["Enums"]["tenant_type"]
@@ -17474,6 +17528,10 @@ export type Database = {
           style_number: string
           weight_grams: number
         }[]
+      }
+      tenant_apply_plan_store_type: {
+        Args: { p_tenant: string }
+        Returns: undefined
       }
       tenant_buy_hold_days: { Args: { p_tenant_id: string }; Returns: number }
       tenant_convert_to_chain: {

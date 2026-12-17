@@ -83,7 +83,7 @@ export async function setTenantStoreTypeAction(tenantId: string, storeTypeId: st
 
   const { data: tenant, error: readError } = await admin
     .from('tenants')
-    .select('id, store_type_id')
+    .select('id, store_type_id, store_type_follows_plan')
     .eq('id', tenantId)
     .maybeSingle()
   if (readError) {
@@ -91,15 +91,18 @@ export async function setTenantStoreTypeAction(tenantId: string, storeTypeId: st
     return { ok: false, error: 'failed' }
   }
   if (!tenant) return { ok: false, error: 'not_found' }
-  if (tenant.store_type_id === storeTypeId) return { ok: true, leftType: null }
+  if (tenant.store_type_id === storeTypeId && !tenant.store_type_follows_plan) return { ok: true, leftType: null }
 
+  // Picked by hand: the store stops following its plan's type (patches/0292).
   let update: {
+    store_type_follows_plan: boolean
     store_type_id: string | null
     menu_hidden_links?: string[]
     menu_layout?: Json
     settings_hidden_cards?: string[]
     menu_style?: Json | null
   } = {
+    store_type_follows_plan: false,
     store_type_id: storeTypeId,
   }
   let leftType: string | null = null
@@ -126,6 +129,7 @@ export async function setTenantStoreTypeAction(tenantId: string, storeTypeId: st
     if (old) {
       leftType = old.name
       update = {
+        store_type_follows_plan: false,
         store_type_id: null,
         menu_hidden_links: cleanHiddenLinks(old.menu_hidden_links),
         menu_layout: cleanMenuLayout(old.menu_layout) as unknown as Json,
@@ -151,6 +155,7 @@ export async function setTenantStoreTypeAction(tenantId: string, storeTypeId: st
     recordId: tenantId,
     changes: {
       store_type_id: { from: tenant.store_type_id, to: storeTypeId },
+      store_type_follows_plan: { from: tenant.store_type_follows_plan, to: false },
       ...(leftType ? { menu_copied_from_type: leftType } : {}),
     },
   })
@@ -159,6 +164,53 @@ export async function setTenantStoreTypeAction(tenantId: string, storeTypeId: st
   revalidatePath('/admin/store-types')
   revalidatePath('/', 'layout')
   return { ok: true, leftType }
+}
+
+/**
+ * "Follow its plan" (patches/0292): the store's type becomes its plan's store
+ * type and moves with every plan change, through tenant_apply_plan_store_type
+ * (the one writer). A store with no subscription keeps its type until it has one.
+ */
+export async function followPlanStoreTypeAction(tenantId: string): Promise<SetStoreTypeResult> {
+  const { admin, userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(tenantId).success) return { ok: false, error: 'invalid' }
+  const { data: before, error: readError } = await admin
+    .from('tenants')
+    .select('id, store_type_id, store_type_follows_plan')
+    .eq('id', tenantId)
+    .maybeSingle()
+  if (readError) {
+    console.error('[admin.tenant-type] read failed', readError.message)
+    return { ok: false, error: 'failed' }
+  }
+  if (!before) return { ok: false, error: 'not_found' }
+  const { error } = await admin.from('tenants').update({ store_type_follows_plan: true }).eq('id', tenantId)
+  if (error) {
+    console.error('[admin.tenant-type] follow plan failed', error.message)
+    return { ok: false, error: 'failed' }
+  }
+  const { error: applyErr } = await admin.rpc('tenant_apply_plan_store_type', { p_tenant: tenantId })
+  if (applyErr) {
+    console.error('[admin.tenant-type] apply plan type failed', applyErr.message)
+    return { ok: false, error: 'failed' }
+  }
+  const { data: after } = await admin.from('tenants').select('store_type_id').eq('id', tenantId).maybeSingle()
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'tenants',
+    recordId: tenantId,
+    changes: {
+      store_type_follows_plan: { from: before.store_type_follows_plan, to: true },
+      store_type_id: { from: before.store_type_id, to: after?.store_type_id ?? null },
+    },
+  })
+  revalidatePath(`/admin/tenants/${tenantId}`)
+  revalidatePath(`/admin/tenants/${tenantId}/menu`)
+  revalidatePath('/admin/store-types')
+  revalidatePath('/', 'layout')
+  return { ok: true, leftType: null }
 }
 
 /** Save the store's OWN Settings page cards (patches/0230). Display only. */

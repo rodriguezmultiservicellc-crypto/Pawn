@@ -14,7 +14,7 @@ import { TENANT_CONTACT_FIELDS } from '@/lib/validations/tenant-profile'
 import { ExportJobsPanel } from '@/components/data-export/ExportJobsPanel'
 import type { ExportJob } from '@/lib/data-export/server'
 import { adminExportDownloadAction, adminRequestExportAction, deleteTenantAction, restoreTenantAction, saveTenantModulesAction, saveTenantProfileAction, setTenantActiveAction } from './actions'
-import { setTenantStoreTypeAction } from './menu/actions'
+import { followPlanStoreTypeAction, setTenantStoreTypeAction } from './menu/actions'
 import { convertToChainAction, copySetupAction } from '../convert-actions'
 
 export type TenantPageTab = 'store' | 'modules' | 'chain' | 'billing' | 'data'
@@ -552,7 +552,9 @@ function ModulesCard({ detail }: { detail: AdminTenantDetail }) {
   })
   const [msg, setMsg] = useState<{ ok: boolean; lines: string[] } | null>(null)
   const [saving, startSave] = useTransition()
-  const [typeId, setTypeId] = useState(detail.tenant.store_type_id ?? '')
+  // '' = its own menu, '__plan__' = follow its plan's type (patches/0292), else a type id.
+  const savedType = detail.tenant.store_type_follows_plan ? '__plan__' : (detail.tenant.store_type_id ?? '')
+  const [typeId, setTypeId] = useState(savedType)
   const [typeMsg, setTypeMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const menuErrors = tt.menuPage.errors as Record<string, string>
 
@@ -577,7 +579,10 @@ function ModulesCard({ detail }: { detail: AdminTenantDetail }) {
   function saveType() {
     setTypeMsg(null)
     startSave(async () => {
-      const res = await setTenantStoreTypeAction(detail.tenant.id, typeId || null)
+      const res =
+        typeId === '__plan__'
+          ? await followPlanStoreTypeAction(detail.tenant.id)
+          : await setTenantStoreTypeAction(detail.tenant.id, typeId || null)
       if (!res.ok) {
         setTypeMsg({ ok: false, text: menuErrors[res.error] ?? errors.failed })
         return
@@ -657,6 +662,12 @@ function ModulesCard({ detail }: { detail: AdminTenantDetail }) {
         <p className="mb-3 text-sm text-text-secondary">{m.storeTypeHint}</p>
         <div className="flex flex-wrap items-center gap-2">
           <select value={typeId} onChange={(e) => setTypeId(e.target.value)} className={`${inputCls} max-w-xs border-border`}>
+            <option value="__plan__">
+              {m.storeTypeFollowPlan}
+              {detail.tenant.store_type_follows_plan && detail.tenant.store_type_id
+                ? ` (${detail.storeTypes.find((s) => s.id === detail.tenant.store_type_id)?.name ?? '—'})`
+                : ''}
+            </option>
             <option value="">{m.storeTypeNone}</option>
             {detail.storeTypes.map((s) => (
               <option key={s.id} value={s.id}>
@@ -667,7 +678,7 @@ function ModulesCard({ detail }: { detail: AdminTenantDetail }) {
           <button
             type="button"
             onClick={saveType}
-            disabled={saving || typeId === (detail.tenant.store_type_id ?? '')}
+            disabled={saving || typeId === savedType}
             className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-background disabled:opacity-50"
           >
             {tp.profile.save}

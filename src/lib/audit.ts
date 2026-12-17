@@ -348,6 +348,8 @@ export type AuditAction =
   // (cents before / after, Stripe ids), subscribers moved to the current
   // prices, the style catalog read by hand.
   | 'website_addon_price'
+  // Admin > Store types: which store type a Sol plan's stores show (patches/0292).
+  | 'plan_store_type'
   | 'promo_settings'
   | 'promo_price'
   | 'promo_review'

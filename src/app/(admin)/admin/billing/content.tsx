@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import { ArrowsClockwise, CaretDown, Check } from '@phosphor-icons/react'
 import {
   setPromoPriceAction,
@@ -25,10 +26,13 @@ export default function BillingContent({
   rows,
   plans,
   promo,
+  reviewsApiReady = false,
 }: {
   rows: TenantBillingRow[]
   plans: SubscriptionPlan[]
   promo: PromoSettings
+  /** SOL_REVIEWS_API_KEY is set: the website review is checked through Tocoloro's reviews API. */
+  reviewsApiReady?: boolean
 }) {
   const [openId, setOpenId] = useState<string | null>(null)
 
@@ -48,7 +52,23 @@ export default function BillingContent({
 
       <PlanSummary plans={plans} promoName={promo.name} />
 
+      <p className="rounded-xl border border-border bg-card p-4 text-sm text-foreground">
+        Add-on prices &mdash; each website and premium style, each Shopify / WooCommerce store, and each
+        extra user above a plan&rsquo;s users &mdash; are set on{' '}
+        <Link href="/admin/billing/websites" className="font-semibold text-blue hover:underline">
+          Add-ons billing
+        </Link>
+        .
+      </p>
+
       <PromoPanel promo={promo} rows={rows} />
+
+      <p className="rounded-xl border border-border bg-card p-4 text-sm text-foreground">
+        <span className="font-semibold">Website review check: {reviewsApiReady ? 'set up' : 'not set up'}.</span>{' '}
+        {reviewsApiReady
+          ? 'Each promo store sees its personal review link on its Billing page and in the reminder email, and Sol ticks “Website review” by itself once the store has submitted one (any rating). The tick below still works by hand.'
+          : 'Make a Reviews API key in Tocoloro’s admin (tenant Sol Jewelry Suite → Account → Reviews API keys) and save it on Vercel as SOL_REVIEWS_API_KEY, then redeploy. Until then, tick “Website review” by hand below.'}
+      </p>
 
       <section className="overflow-hidden rounded-xl border border-border bg-card">
         <table className="w-full text-sm">

@@ -7,6 +7,7 @@ import { platformStripeReady } from './addons-server'
 import { missingReviews, planPrice, promoReminderDue, promoState, type PromoSettings } from './promo'
 import { sendDunningEmail } from './dunning'
 import { loadPromoSettings } from './promo-server'
+import { syncWebsiteReview, websiteReviewLink } from './website-review-server'
 
 export type PromoExpiryResult = {
   checked: number
@@ -43,6 +44,13 @@ export async function endExpiredPromos(): Promise<PromoExpiryResult> {
   const now = new Date().toISOString()
   for (const t of stores ?? []) {
     out.checked++
+    // The website review (Tocoloro's reviews API): asked BEFORE anything is
+    // decided, so a store that reviewed is never reminded or moved to list for
+    // it. Recorded by tenant_promo_review_set; not set up / unreachable = as
+    // Sol has it (the manual tick still counts).
+    if (!t.promo_review_website_at && (await syncWebsiteReview(t.id, admin))) {
+      t.promo_review_website_at = now
+    }
     const state = promoState(t, settings, todayInTimezone(t.timezone || 'America/New_York'), now)
     if (promoReminderDue(state, t, now) && state.kind === 'running') {
       try {
@@ -121,6 +129,9 @@ async function remindPromoEnding(
 ): Promise<boolean> {
   const day = (locale: string) =>
     new Intl.DateTimeFormat(locale, { timeZone, year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(endsAt))
+  // The store's personal review link when the reviews API is set up, else the
+  // general link of the promo setting.
+  const personal = missing.includes('website') ? await websiteReviewLink(tenantId, 'en') : null
   const results = await sendDunningEmail({
     tenantId,
     kind: 'saas_promo_ending',
@@ -130,7 +141,7 @@ async function remindPromoEnding(
       end_date_es: day('es-US'),
       missing: missing.join(','),
       capterra_url: settings.reviewCapterraUrl,
-      website_url: settings.reviewWebsiteUrl,
+      website_url: personal ?? settings.reviewWebsiteUrl,
     },
   })
   if (results.length === 0) throw new Error('no_owner_email')
