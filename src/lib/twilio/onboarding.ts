@@ -54,6 +54,10 @@ export const STEPS = [
   'primary_assign',
   'profile_evaluate',
   'profile_submit',
+  // Twilio reviews the business profile (seen 2026-12-17: the A2P messaging
+  // profile's evaluation fails "Secondary Customer Profile Bundle Proof" while
+  // it is still pending). Waits like the brand / campaign reviews.
+  'profile_review',
   // A2P messaging profile (TrustProduct).
   'trust_product',
   'messaging_profile',
@@ -76,7 +80,7 @@ export const STEPS = [
 export type StepKey = (typeof STEPS)[number]
 
 /** Steps that only READ Twilio's review status and wait for it. */
-export const GATE_STEPS: ReadonlySet<StepKey> = new Set<StepKey>(['brand_review', 'campaign_review'])
+export const GATE_STEPS: ReadonlySet<StepKey> = new Set<StepKey>(['profile_review', 'brand_review', 'campaign_review'])
 
 /** The groups the card shows (one line each). */
 export const STEP_GROUPS: ReadonlyArray<{ key: string; steps: StepKey[] }> = [
@@ -86,6 +90,7 @@ export const STEP_GROUPS: ReadonlyArray<{ key: string; steps: StepKey[] }> = [
     steps: [
       'customer_profile', 'business_info', 'business_info_assign', 'rep1', 'rep1_assign', 'rep2', 'rep2_assign',
       'address_document', 'address_document_assign', 'primary_assign', 'profile_evaluate', 'profile_submit',
+      'profile_review',
     ],
   },
   {

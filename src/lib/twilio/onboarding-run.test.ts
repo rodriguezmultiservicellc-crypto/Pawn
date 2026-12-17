@@ -62,6 +62,8 @@ function fakeTwilio(extra: Route[] = []) {
     (c) => (c.url.endsWith('/Keys.json') ? { status: 201, body: { sid: sid('SK', '1'), secret: 's'.repeat(32) } } : undefined),
     (c) => (c.url.endsWith('/Addresses.json') ? { status: 201, body: { sid: sid('AD', '1') } } : undefined),
     (c) => (c.method === 'POST' && c.url.endsWith('/v1/CustomerProfiles') ? { status: 201, body: { sid: sid('BU', '1') } } : undefined),
+    // Twilio's review of the business profile (profile_review): approved in these runs.
+    (c) => (c.method === 'GET' && /\/v1\/CustomerProfiles\/BU[0-9a-f]+$/.test(c.url) ? { status: 200, body: { sid: c.url.split('/').pop(), status: 'twilio-approved' } } : undefined),
     (c) => (c.method === 'POST' && c.url.endsWith('/v1/TrustProducts') ? { status: 201, body: { sid: sid('BU', '2') } } : undefined),
     (c) => (c.url.endsWith('/v1/EndUsers') ? { status: 201, body: { sid: sid('IT', c.form?.get('Type') === 'authorized_representative_1' ? '2' : c.form?.get('Type') === 'us_a2p_messaging_profile_information' ? '3' : '1') } } : undefined),
     (c) => (c.url.endsWith('/v1/SupportingDocuments') ? { status: 201, body: { sid: sid('RD', '1') } } : undefined),

@@ -304,7 +304,9 @@ export function TextingSetupPanel({ tenantId, view }: { tenantId: string; view: 
         </ol>
       ) : null}
 
-      {status === 'waiting_review' ? <Notice text={view.next === 'brand_review' ? tx.waitingBrand : tx.waitingCampaign} /> : null}
+      {status === 'waiting_review' ? (
+        <Notice text={view.next === 'profile_review' ? tx.waitingProfile : view.next === 'brand_review' ? tx.waitingBrand : tx.waitingCampaign} />
+      ) : null}
       {status === 'running' && view.next === 'messaging_service' && !progress ? <Notice text={tx.brandApproved} /> : null}
       {status === 'approved' ? <Notice text={tx.approved.replace('{number}', row?.phone_number ?? '—')} /> : null}
       {/* The saved error — not when the run just reported the same stop above / below. */}

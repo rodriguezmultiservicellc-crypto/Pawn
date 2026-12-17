@@ -33,6 +33,7 @@ import {
   evaluateCall,
   evaluationProblems,
   fetchBrandCall,
+  fetchCustomerProfileCall,
   fetchCampaignCall,
   fetchServiceNumberCall,
   findNumberCall,
@@ -257,6 +258,15 @@ async function run(step: StepKey, s: TextingSetupRow, r: TextingReview, deps: St
         brand_status: typeof brand.status === 'string' ? brand.status.slice(0, 40) : null,
       })
       return done
+    }
+    case 'profile_review': {
+      const res = await readGate(deps, fetchCustomerProfileCall(need(s.customer_profile_sid, 'customer profile')))
+      if ('unreadable' in res) return { kind: 'unreadable', error: res.unreadable }
+      const p = obj(res.body)
+      const status = typeof p.status === 'string' ? p.status : ''
+      if (status === 'twilio-approved') return done
+      if (status === 'twilio-rejected') throw new StepFail(`Business profile rejected by Twilio: ${reviewErrors(p)}`)
+      return { kind: 'wait' }
     }
     case 'brand_review': {
       const res = await readGate(deps, fetchBrandCall(need(s.brand_registration_sid, 'brand')))

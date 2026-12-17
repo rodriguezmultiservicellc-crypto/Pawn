@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  GATE_STEPS,
   PROFILE_STEPS,
   SECONDARY_PROFILE_POLICY_SID,
   adoptableProfile,
@@ -269,5 +270,15 @@ describe('adopting a business profile made in the console', () => {
     const c = fetchCustomerProfileCall(BU)
     expect(c.auth).toBe('sub_key')
     expect(c.url).toBe(`https://trusthub.twilio.com/v1/CustomerProfiles/${BU}`)
+  })
+})
+
+describe('waiting for Twilio to review the business profile', () => {
+  it('comes right after the profile is submitted, before the A2P messaging profile, and is a review gate', () => {
+    expect(STEPS.indexOf('profile_review')).toBe(STEPS.indexOf('profile_submit') + 1)
+    expect(STEPS.indexOf('profile_review')).toBeLessThan(STEPS.indexOf('trust_product_evaluate'))
+    expect(GATE_STEPS.has('profile_review')).toBe(true)
+    // An adopted profile still waits for its review.
+    expect(stepsAfterAdopt([])).not.toContain('profile_review')
   })
 })
