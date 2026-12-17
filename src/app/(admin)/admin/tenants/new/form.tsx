@@ -44,7 +44,7 @@ export default function NewTenantForm({
 
       {state.error ? (
         <div className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
-          {planErrorText(state.error, t.admin.newTenant.planErrors)}
+          {planErrorText(state.error, t.admin.newTenant.planErrors, t.planUsers.errors)}
         </div>
       ) : null}
 
@@ -254,11 +254,12 @@ function ModuleCheckbox({
 function planErrorText(
   error: string,
   m: { multiShop: string; maxLocations: string },
+  billing: Record<'billing_required' | 'addon_not_ready' | 'billing_unavailable', string>,
 ): string {
   const parts = error.split(':')
   if (parts[0] === 'plan_gate' && parts[1] === 'multi_shop_unavailable') return m.multiShop.replace('{plan}', parts[2] ?? '—')
-  if (parts[0] === 'plan_limit_reached' && parts[1] === 'max_locations') {
-    return m.maxLocations.replace('{count}', parts[2] ?? '—').replace('{plan}', parts[3] ?? '—')
-  }
+  // changeLocationsWithBilling (rule 76): the plan's locations, or a billing refusal.
+  if (parts[0] === 'plan_location_limit') return m.maxLocations.replace('{count}', parts[1] ?? '—')
+  if (error === 'billing_required' || error === 'addon_not_ready' || error === 'billing_unavailable') return billing[error]
   return error
 }

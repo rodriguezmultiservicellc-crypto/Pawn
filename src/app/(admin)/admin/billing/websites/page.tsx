@@ -13,6 +13,7 @@ import {
 } from '@/lib/saas/addon-admin'
 import { styleCatalogHealth, styleCatalogUrl } from '@/lib/storefront/style-catalog-server'
 import { maxUsersOf, planUsersByStore, type MembershipRow } from '@/lib/saas/plan-users'
+import { locationsByStore, maxLocationsOf, type StoreRow } from '@/lib/saas/plan-locations'
 import WebsitesBillingContent, { type CatalogRow, type StoreOption } from './content'
 
 export const dynamic = 'force-dynamic'
@@ -86,8 +87,14 @@ export default async function AdminWebsitesBillingPage() {
         admin.from('user_tenants').select('tenant_id, user_id, role, is_active, quick_intake_only').order('id').range(from, to),
       ),
       admin.from('profiles').select('id').eq('role', 'superadmin'),
-      allRows<{ id: string; parent_tenant_id: string | null }>('websites_parents', (from, to) =>
-        admin.from('tenants').select('id, parent_tenant_id').is('deleted_at', null).order('id').range(from, to),
+      // Each store's chain HQ, type and status: users and locations (rule 76) count on the HQ.
+      allRows<StoreRow>('websites_parents', (from, to) =>
+        admin
+          .from('tenants')
+          .select('id, parent_tenant_id, tenant_type, is_active, deleted_at')
+          .is('deleted_at', null)
+          .order('id')
+          .range(from, to),
       ),
       // No subscription = the lowest active plan (the plan gates' fallback).
       admin.from('subscription_plans').select('feature_limits').eq('is_active', true).order('sort_order').limit(1).maybeSingle(),
@@ -103,6 +110,12 @@ export default async function AdminWebsitesBillingPage() {
       included: (store) => maxUsersOf(subLimits.has(store) ? subLimits.get(store) : lowest.data?.feature_limits),
       comp: new Set(tenants.filter((x) => x.website_billing_comp).map((x) => x.id)),
     })
+    const compStores = new Set(tenants.filter((x) => x.website_billing_comp).map((x) => x.id))
+    const planLocations = locationsByStore({
+      stores: parents,
+      included: (store) => maxLocationsOf(subLimits.has(store) ? subLimits.get(store) : lowest.data?.feature_limits),
+      comp: compStores,
+    })
     const view = buildWebsitesAdmin({
       prices: prices.data ?? [],
       styles: styles.data ?? [],
@@ -112,6 +125,7 @@ export default async function AdminWebsitesBillingPage() {
       items,
       channels,
       planUsers,
+      planLocations,
     })
     const stores = tenants
       .map((t) => ({ id: t.id, name: t.dba?.trim() || t.name, comp: t.website_billing_comp }))

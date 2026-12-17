@@ -41,6 +41,14 @@ export const ADDON_CHANNEL = 'channel'
  */
 export const ADDON_EXTRA_USER = 'extra_user'
 
+/**
+ * A location above what the store's plan includes (rule 76; plan-locations.ts):
+ * `extra_location` × (active locations − the plan's `max_locations`). Same
+ * writer, same rules (comp = nothing, no proration). Not priced = not sold:
+ * the plan's number is then a hard limit (`locationDecision`).
+ */
+export const ADDON_EXTRA_LOCATION = 'extra_location'
+
 /** The plan feature that includes Shopify / WooCommerce (Chain, patches/0286). */
 export const PLAN_FEATURE_CHANNELS_INCLUDED = 'channel_sync_included'
 
@@ -117,14 +125,18 @@ export function wantedAddonItems(args: {
   channelsIncluded?: boolean
   /** Users above the plan (`extraUsersFor`, plan-users.ts); omitted = none. */
   extraUsers?: number
+  /** Locations above the plan (`extraLocationsFor`, plan-locations.ts); omitted = none. */
+  extraLocations?: number
 }): WantedItem[] {
   const channels = args.channelsIncluded ? 0 : Math.max(0, Math.trunc(args.channels ?? 0))
   const extraUsers = Math.max(0, Math.trunc(args.extraUsers ?? 0))
-  if (args.comp || (args.sites.length === 0 && channels === 0 && extraUsers === 0)) return []
+  const extraLocations = Math.max(0, Math.trunc(args.extraLocations ?? 0))
+  if (args.comp || (args.sites.length === 0 && channels === 0 && extraUsers === 0 && extraLocations === 0)) return []
   const count = new Map<string, number>()
   count.set(ADDON_WEBSITE, billedWebsites(args.sites.length))
   count.set(ADDON_CHANNEL, channels)
   count.set(ADDON_EXTRA_USER, extraUsers)
+  count.set(ADDON_EXTRA_LOCATION, extraLocations)
   for (const s of args.sites) count.set(styleCode(s.style), (count.get(styleCode(s.style)) ?? 0) + 1)
 
   const out: WantedItem[] = []

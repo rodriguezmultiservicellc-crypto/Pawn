@@ -3,7 +3,9 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { requireSuperAdmin } from '@/lib/supabase/guards'
-import { checkPlanFeature, countChildTenants, checkPlanLimit } from '@/lib/saas/gates'
+import { checkPlanFeature } from '@/lib/saas/gates'
+import { changeLocationsWithBilling } from '@/lib/saas/plan-locations-server'
+import { planLocationErrorCode } from '@/lib/saas/plan-locations'
 import type {
   PoliceReportFormat,
   TenantType,
@@ -81,19 +83,43 @@ export async function createTenantAction(
         error: `plan_gate:multi_shop_unavailable:${featureCheck.planCode ?? '—'}`,
       }
     }
-    const childCount = await countChildTenants(parentTenantId)
-    const limitCheck = await checkPlanLimit(
-      parentTenantId,
-      'max_locations',
-      childCount + 1, // pass the post-create count so we error at the limit
-    )
-    if (!limitCheck.allowed) {
-      return {
-        error: `plan_limit_reached:max_locations:${limitCheck.current}/${limitCheck.limit ?? 0}:${limitCheck.planCode ?? '—'}`,
-      }
-    }
   }
 
+  // A new branch is one more location of its chain (rule 76): above the
+  // plan it is an extra location on the HQ's bill (Stripe first), or refused
+  // while extra locations are not sold — the override lifts only that refusal.
+  // A new standalone store or HQ has no subscription yet: nothing to bill.
+  const create = () => createTenantRow(admin, formData, { name, userId, parentTenantId, tenantType, policeFormat })
+  const made =
+    tenantType === 'shop' && parentTenantId
+      ? await changeLocationsWithBilling({
+          billingStoreId: parentTenantId,
+          delta: 1,
+          override: overrideGate,
+          actorId: userId,
+          reason: 'location_added',
+          write: create,
+        })
+      : await create()
+  if (!made.ok) return { error: planLocationErrorCode(made) }
+  const { tenantId, licenseKey } = made
+
+  revalidatePath('/admin/tenants')
+
+  redirect(
+    `/admin/tenants?created=${tenantId}&license=${encodeURIComponent(
+      licenseKey,
+    )}&name=${encodeURIComponent(name)}`,
+  )
+}
+
+/** create_tenant_with_owner, answered as ok / error (the write the billing order wraps). */
+async function createTenantRow(
+  admin: Awaited<ReturnType<typeof requireSuperAdmin>>['admin'],
+  formData: FormData,
+  v: { name: string; userId: string; parentTenantId: string | null; tenantType: TenantType; policeFormat: PoliceReportFormat },
+): Promise<{ ok: true; tenantId: string; licenseKey: string } | { ok: false; error: string }> {
+  const { name, userId, parentTenantId, tenantType, policeFormat } = v
   const { data, error } = await admin.rpc('create_tenant_with_owner', {
     p_name: name,
     p_superadmin_user_id: userId,
@@ -113,7 +139,7 @@ export async function createTenantAction(
   })
 
   if (error) {
-    return { error: error.message }
+    return { ok: false, error: error.message }
   }
 
   // RPC returns SETOF (tenant_id, license_key) — normalize.
@@ -122,14 +148,7 @@ export async function createTenantAction(
   const licenseKey = (row as { license_key: string } | null)?.license_key
 
   if (!tenantId || !licenseKey) {
-    return { error: 'create_tenant_with_owner returned no row' }
+    return { ok: false, error: 'create_tenant_with_owner returned no row' }
   }
-
-  revalidatePath('/admin/tenants')
-
-  redirect(
-    `/admin/tenants?created=${tenantId}&license=${encodeURIComponent(
-      licenseKey,
-    )}&name=${encodeURIComponent(name)}`,
-  )
+  return { ok: true, tenantId, licenseKey }
 }

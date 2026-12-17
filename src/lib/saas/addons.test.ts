@@ -380,3 +380,22 @@ describe('wantedAddonItems — extra users (rule 76)', () => {
     expect(decideChange({ before, after, eligibility: { kind: 'refused', reason: 'billing_required' } })).toEqual({ ok: false, error: 'billing_required' })
   })
 })
+
+describe('wantedAddonItems — extra locations (rule 76)', () => {
+  const WITH_LOCATION: AddonPriceRow[] = [
+    ...PRICES,
+    { code: 'extra_location', amount_monthly: '69', stripe_price_monthly_id: 'price_el_m', stripe_price_yearly_id: 'price_el_y' },
+  ]
+  it('extra_location × the locations above the plan, alone or with other items', () => {
+    expect(wantedAddonItems({ sites: [], extraLocations: 2, prices: WITH_LOCATION, interval: 'month', comp: false })).toEqual([
+      { code: 'extra_location', quantity: 2, priceId: 'price_el_m', unitCents: 6900 },
+    ])
+    expect(wantedAddonItems({ sites: [], extraLocations: 1, prices: WITH_LOCATION, interval: 'year', comp: false })).toEqual([
+      { code: 'extra_location', quantity: 1, priceId: 'price_el_y', unitCents: 82800 },
+    ])
+  })
+  it('comp pays for none; not priced = nothing billed', () => {
+    expect(wantedAddonItems({ sites: [], extraLocations: 3, prices: WITH_LOCATION, interval: 'month', comp: true })).toEqual([])
+    expect(wantedAddonItems({ sites: [], extraLocations: 3, prices: PRICES, interval: 'month', comp: false })).toEqual([])
+  })
+})

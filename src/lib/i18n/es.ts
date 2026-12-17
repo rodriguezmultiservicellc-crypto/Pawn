@@ -880,10 +880,10 @@ export const es: Dictionary = {
     newTenant: {
       title: 'Nuevo tenant',
       overridePlan: 'Omitir la revisión del plan (superadmin)',
-      overridePlanHint: 'La oficina central todavía no tiene un plan con más de una ubicación. Márquelo para agregar la sucursal de todos modos — el precio por ubicación está por decidirse.',
+      overridePlanHint: 'Omite las revisiones del plan: un plan sin varias ubicaciones, y el límite de ubicaciones mientras las ubicaciones extra no se venden. Cuando las ubicaciones extra tienen precio, una sucursal por encima del plan se cobra igual como ubicación extra.',
       planErrors: {
         multiShop: 'El plan de esta cadena ({plan}) no incluye más de una ubicación. Marque "Omitir la revisión del plan" para agregar la sucursal de todos modos.',
-        maxLocations: 'Esta cadena llegó al límite de ubicaciones de su plan ({count}, plan {plan}). Marque "Omitir la revisión del plan" para agregarla de todos modos.',
+        maxLocations: 'El plan de esta cadena incluye {count} ubicaciones y las ubicaciones extra todavía no se venden (ponga su precio en Admin > Facturación de complementos). Marque "Omitir la revisión del plan" para agregarla de todos modos, sin cobrarla.',
       },
       name: 'Nombre',
       dba: 'Nombre comercial (DBA)',
@@ -11420,6 +11420,9 @@ export const es: Dictionary = {
     extraUserPrice: 'Usuario extra',
     extraUserPriceHelp: 'Cada usuario por encima de lo que incluye el plan de la tienda (el teléfono, los clientes del portal y el superadministrador de Sol nunca cuentan). En blanco = no se vende: el número del plan es un límite fijo. La columna Sitios web cuenta los usuarios extra.',
     shopExtraUsers: '+ {n} usuario(s) extra ({users} usuarios)',
+    extraLocationPrice: 'Ubicación extra',
+    extraLocationPriceHelp: 'Cada tienda por encima de las ubicaciones que incluye el plan (Chain 3, los demás planes 1), contada en la oficina central de la cadena. En blanco = no se vende: el número del plan es un límite fijo. La columna Sitios web cuenta las ubicaciones extra.',
+    shopExtraLocations: '+ {n} ubicación(es) extra ({locations} ubicaciones)',
     removed: 'quitado por Tocoloro',
     premiumHint: 'Tocoloro: premium',
     cols: {

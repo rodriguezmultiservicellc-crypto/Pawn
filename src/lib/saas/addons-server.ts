@@ -51,6 +51,7 @@ import {
 import { amountToCents, centsForInterval, centsToAmount, parseAdminAmount } from './addon-money'
 import {
   ADDON_CHANNEL,
+  ADDON_EXTRA_LOCATION,
   ADDON_EXTRA_USER,
   ADDON_WEBSITE,
   addonEligibility,
@@ -76,6 +77,7 @@ import {
 } from './addons'
 import { PlanItemError, planItemOf } from './plan-item'
 import { loadExtraUsers } from './plan-users-read'
+import { loadExtraLocations } from './plan-locations-read'
 import type { WebsiteBillingView } from '@/lib/storefront/website-billing'
 
 type Admin = ReturnType<typeof createAdminClient>
@@ -99,6 +101,8 @@ export type AddonBillingState = {
    * of this store AND its branches when it is a chain HQ. 0 for comp.
    */
   extraUsers: number
+  /** Locations above what the plan includes (rule 76, plan-locations-read.ts) — counted on the chain HQ. 0 for comp. */
+  extraLocations: number
 }
 
 /** Everything billing needs about a shop. A failed read throws (rule 53). */
@@ -122,8 +126,11 @@ export async function loadAddonState(tenantId: string, admin: Admin = createAdmi
   if (failed) throw new Error(`addon state: ${failed.message}`)
   if (!tenant.data) throw new Error('addon state: tenant not found')
   const comp = !!tenant.data.website_billing_comp
-  // A branch's users are billed on its chain HQ's subscription (plan-users-read.ts).
-  const extraUsers = comp || tenant.data.parent_tenant_id ? 0 : await loadExtraUsers(tenantId, admin)
+  const billsItself = !comp && !tenant.data.parent_tenant_id
+  // A branch's users and locations are billed on its chain HQ's subscription.
+  const [extraUsers, extraLocations] = billsItself
+    ? await Promise.all([loadExtraUsers(tenantId, admin), loadExtraLocations(tenantId, admin)])
+    : [0, 0]
   const subscription: SubscriptionState = sub.data
     ? { status: sub.data.status, stripeSubscriptionId: sub.data.stripe_subscription_id }
     : null
@@ -140,6 +147,7 @@ export async function loadAddonState(tenantId: string, admin: Admin = createAdmi
       (sub.data?.plan as { features?: unknown } | null | undefined)?.features,
     ),
     extraUsers,
+    extraLocations,
   }
 }
 
@@ -192,6 +200,8 @@ export async function syncShopAddons(
     channels?: number
     /** Users above the plan as they WILL be (a member about to be added / removed); omitted = the database's. */
     extraUsers?: number
+    /** Locations above the plan as they WILL be (a store about to be added / closed); omitted = the database's. */
+    extraLocations?: number
     actorId?: string | null
     reason: string
     /** Items on an older Price of their code move to the current one (Admin > Websites billing only). */
@@ -242,6 +252,7 @@ export async function syncShopAddons(
       channels: opts.channels ?? state.channels,
       channelsIncluded: state.channelsIncluded,
       extraUsers: opts.extraUsers ?? state.extraUsers,
+      extraLocations: opts.extraLocations ?? state.extraLocations,
       prices: state.prices,
       interval,
       comp: state.comp,
@@ -352,6 +363,8 @@ export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
   nextChannels?: (current: number) => number
   /** A plan user added / removed (rule 76, `changeUsersWithBilling`): the users above the plan after the change. */
   nextExtraUsers?: (current: number) => number
+  /** A location added / closed (rule 76, `changeLocationsWithBilling`): the locations above the plan after the change. */
+  nextExtraLocations?: (current: number) => number
   write: () => Promise<R>
   /**
    * The change can only take sites away (a delete): it never bills more, so
@@ -375,11 +388,24 @@ export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
   const nextSites = args.next(state.sites)
   const nextChannels = args.nextChannels ? Math.max(0, args.nextChannels(state.channels)) : state.channels
   const nextExtra = args.nextExtraUsers ? Math.max(0, args.nextExtraUsers(state.extraUsers)) : state.extraUsers
+  const nextLocations = args.nextExtraLocations ? Math.max(0, args.nextExtraLocations(state.extraLocations)) : state.extraLocations
   let decision: ReturnType<typeof decideChange>
   try {
     const common = { channelsIncluded: state.channelsIncluded, prices: state.prices, interval: state.interval, comp: state.comp }
-    const before = wantedAddonItems({ ...common, sites: state.sites, channels: state.channels, extraUsers: state.extraUsers })
-    const after = wantedAddonItems({ ...common, sites: nextSites, channels: nextChannels, extraUsers: nextExtra })
+    const before = wantedAddonItems({
+      ...common,
+      sites: state.sites,
+      channels: state.channels,
+      extraUsers: state.extraUsers,
+      extraLocations: state.extraLocations,
+    })
+    const after = wantedAddonItems({
+      ...common,
+      sites: nextSites,
+      channels: nextChannels,
+      extraUsers: nextExtra,
+      extraLocations: nextLocations,
+    })
     decision = decideChange({ before, after, eligibility: state.eligibility })
   } catch (e) {
     // A price Sol cannot bill safely (part of a cent): refuse anything that would bill it.
@@ -389,7 +415,14 @@ export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
   if (!decision.ok) return { ok: false, error: decision.error }
 
   if (decision.order === 'stripe_first') {
-    const pre = await syncShopAddons(args.tenantId, { sites: nextSites, channels: nextChannels, extraUsers: nextExtra, actorId: args.actorId, reason: `${args.reason}:before` })
+    const pre = await syncShopAddons(args.tenantId, {
+      sites: nextSites,
+      channels: nextChannels,
+      extraUsers: nextExtra,
+      extraLocations: nextLocations,
+      actorId: args.actorId,
+      reason: `${args.reason}:before`,
+    })
     if (pre.status === 'not_ready') return { ok: false, error: 'addon_not_ready' }
     if (pre.status === 'failed') return { ok: false, error: 'billing_unavailable' }
     if (pre.status === 'no_subscription') return { ok: false, error: 'billing_required' }
@@ -470,6 +503,7 @@ export function addonProductName(code: string, styleNames: ReadonlyMap<string, s
   if (code === ADDON_WEBSITE) return 'Sol website'
   if (code === ADDON_CHANNEL) return 'Sol sales channel'
   if (code === ADDON_EXTRA_USER) return 'Sol extra user'
+  if (code === ADDON_EXTRA_LOCATION) return 'Sol extra location'
   const slug = code.replace(/^style:/, '')
   return `Sol website style: ${styleNames.get(slug) ?? slug}`
 }
@@ -634,9 +668,12 @@ export function platformStripeReady(): boolean {
   return !!process.env.STRIPE_SECRET_KEY?.trim()
 }
 
-/** `website`, `channel`, `extra_user` or `style:<slug>` of a style the catalog holds (removed ones included: their sites are still billed). */
+/** The add-on codes that are not a style (the CHECK in patches/0300 lists the same). */
+const FIXED_ADDON_CODES: ReadonlySet<string> = new Set([ADDON_WEBSITE, ADDON_CHANNEL, ADDON_EXTRA_USER, ADDON_EXTRA_LOCATION])
+
+/** `website`, `channel`, `extra_user`, `extra_location` or `style:<slug>` of a style the catalog holds (removed ones included: their sites are still billed). */
 export function isAddonCode(code: string): boolean {
-  return code === ADDON_WEBSITE || code === ADDON_CHANNEL || code === ADDON_EXTRA_USER || /^style:[a-z0-9-]{1,40}$/.test(code)
+  return FIXED_ADDON_CODES.has(code) || /^style:[a-z0-9-]{1,40}$/.test(code)
 }
 
 /**
@@ -676,7 +713,7 @@ export async function saveAddonPrice(args: { code: string; amountText: string; a
     console.error('[website-addons] price read', args.code, e instanceof Error ? e.message : e)
     return { ok: false, error: 'read_failed' }
   }
-  if (args.code !== ADDON_WEBSITE && args.code !== ADDON_CHANNEL && args.code !== ADDON_EXTRA_USER && !styleNames.has(args.code.slice('style:'.length))) {
+  if (!FIXED_ADDON_CODES.has(args.code) && !styleNames.has(args.code.slice('style:'.length))) {
     return { ok: false, error: 'unknown_code' }
   }
 

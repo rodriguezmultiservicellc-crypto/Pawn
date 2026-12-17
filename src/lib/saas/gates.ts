@@ -239,14 +239,5 @@ export async function countActiveLoans(tenantId: string): Promise<number> {
   return count ?? 0
 }
 
-/** Count the child shops under a chain_hq tenant. Used by multi_shop
- *  feature gate when adding another shop to a chain. */
-export async function countChildTenants(parentTenantId: string): Promise<number> {
-  const admin = createAdminClient()
-  const { count } = await admin
-    .from('tenants')
-    .select('id', { count: 'exact', head: true })
-    .eq('parent_tenant_id', parentTenantId)
-    .eq('is_active', true)
-  return count ?? 0
-}
+// Locations are counted ONLY by plan-locations-read.ts (`countLocations`) and
+// changed only through `changeLocationsWithBilling` (rule 76).

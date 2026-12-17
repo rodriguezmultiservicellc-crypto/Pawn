@@ -69,6 +69,7 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: query
 // Plan users (rule 76) are their own reads; these tests bill websites and channels only.
 const extraUsers = vi.fn(async () => 0)
 vi.mock('./plan-users-read', () => ({ loadExtraUsers: () => extraUsers() }))
+vi.mock('./plan-locations-read', () => ({ loadExtraLocations: async () => 0 }))
 
 const audit = vi.fn()
 const platformAudit = vi.fn()

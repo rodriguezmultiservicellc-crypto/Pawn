@@ -884,10 +884,10 @@ export const en = {
     newTenant: {
       title: 'New tenant',
       overridePlan: 'Skip the plan check (superadmin)',
-      overridePlanHint: 'The chain HQ has no plan with more than one location yet. Tick this to add the branch anyway — pricing per location is still to be decided.',
+      overridePlanHint: 'Skips the plan checks: a plan without several locations, and the location limit while extra locations are not sold. When extra locations have a price, a branch above the plan is still billed as an extra location.',
       planErrors: {
         multiShop: 'This chain’s plan ({plan}) does not include more than one location. Tick "Skip the plan check" to add the branch anyway.',
-        maxLocations: 'This chain is at its plan’s location limit ({count}, plan {plan}). Tick "Skip the plan check" to add it anyway.',
+        maxLocations: 'This chain’s plan includes {count} locations and extra locations are not sold yet (set their price on Admin > Add-ons billing). Tick "Skip the plan check" to add it anyway, without billing it.',
       },
       name: 'Name',
       dba: 'Doing business as',
@@ -11429,6 +11429,9 @@ export const en = {
     extraUserPrice: 'Extra user',
     extraUserPriceHelp: 'Each user above what the store’s plan includes (the phone, portal customers and Sol’s superadmin never count). Blank = not sold: the plan’s number is a hard limit. The Websites column counts extra users.',
     shopExtraUsers: '+ {n} extra user(s) ({users} users)',
+    extraLocationPrice: 'Extra location',
+    extraLocationPriceHelp: 'Each store above the locations the plan includes (Chain 3, the other plans 1), counted on the chain’s head office. Blank = not sold: the plan’s number is a hard limit. The Websites column counts extra locations.',
+    shopExtraLocations: '+ {n} extra location(s) ({locations} locations)',
     removed: 'removed by Tocoloro',
     premiumHint: 'Tocoloro: premium',
     cols: {

@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-17-extra-location',
+    date: '2026-12-17',
+    href: '/admin/billing/websites',
+    en: {
+      title: 'Extra locations can be sold',
+      body: 'Admin > Add-ons billing has a new row, “Extra location”. Each store above the locations a plan includes (Chain 3, the other plans 1) is billed at that price on the chain’s bill, from the next bill, with no proration. While the price is blank, the plan’s number is a hard limit: a new branch or a re-enabled store above it is refused, unless you tick “Skip the plan check” on New tenant. No store is ever switched off for being over its plan. Set the price ($69) and press Save on that row.',
+    },
+    es: {
+      title: 'Ya se pueden vender ubicaciones extra',
+      body: 'Admin > Facturación de complementos tiene una fila nueva, “Ubicación extra”. Cada tienda por encima de las ubicaciones que incluye un plan (Chain 3, los demás planes 1) se cobra a ese precio en la factura de la cadena, desde la próxima factura, sin prorrateo. Mientras el precio esté en blanco, el número del plan es un límite fijo: una sucursal nueva o una tienda reactivada por encima de él se rechaza, salvo que marque “Omitir la revisión del plan” en Nuevo tenant. Ninguna tienda se apaga nunca por pasarse de su plan. Ponga el precio ($69) y pulse Guardar en esa fila.',
+    },
+  },
+  {
     id: '2026-12-17-contact-address-parts',
     date: '2026-12-17',
     href: '/admin/contact',

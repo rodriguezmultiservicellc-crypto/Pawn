@@ -1478,7 +1478,8 @@ Never kill node processes by image name — always by PID.
       chain_admin at the HQ (they keep owner at the store), audit on both.
       Never flip tenant_type / parent_tenant_id by hand. "Add a branch" on
       an HQ opens New tenant with the HQ picked; the multi_shop plan gate
-      reads the HQ's plan (pricing undecided — use the override for now).
+      reads the HQ's plan, and a branch above the plan's locations is an
+      extra location (rule 76, `changeLocationsWithBilling`).
     - **A branch's setup is copied ONLY through `tenant_copy_setup()`**
       (patches/0176, Admin > Tenants > "Copy setup from…" on a branch,
       superadmin): both stores branches of the SAME chain; one transaction;
@@ -3416,8 +3417,26 @@ Never kill node processes by image name — always by PID.
       extra-user quantity after a plan change. Shown on Team and Billing
       (`PlanUsersCard`, `loadPlanUsersView`); refusals are one code string
       (`planUserErrorCode` → `usePlanUserError`).
-    - Not built yet (sheet): extra location 69 (needs a location count by
-      plan), webpage setup fee + bundle, data migration fee, messaging
+    - **Extra locations are BUILT the same way** (patches/0300; Eddy,
+      2026-12-17: "build the extra location for 69"). A location = an active,
+      not deleted store that is not a `chain_hq` (`isLocation`,
+      `src/lib/saas/plan-locations.ts`, tested), counted on the billing store
+      (the chain HQ, else the store) against its plan's `max_locations`
+      (Chain 3, others 1; no subscription = the lowest plan; comp = no limit).
+      Above it each is the add-on `extra_location` (`wantedAddonItems({
+      extraLocations })`, one writer `syncShopAddons`, Stripe first, no
+      proration), price on Admin > Add-ons billing ("Extra location"; sheet
+      $69). Blank / 0 = NOT SOLD: a hard limit (`plan_location_limit`) — New
+      tenant's "Skip the plan check" lifts ONLY that refusal (a priced one is
+      still billed). Every change that adds or removes a location goes
+      through `changeLocationsWithBilling` (`plan-locations-server.ts`): New
+      tenant (a branch) and Enable / Disable a store. Counted ONLY by
+      `countLocations` (plan-locations-read.ts); the plan's limits are read
+      ONLY by `billingPlanLimits` (plan-users-read.ts, shared with users).
+      Known gap: `tenant_convert_to_chain` leaves the subscription on the
+      store, while users and locations bill on the HQ — a chain's
+      subscription must be on its HQ (Admin > Billing) before it is billed.
+    - Not built yet (sheet): webpage setup fee + bundle, data migration fee, messaging
       overage (stores send from their OWN Twilio / Resend — Sol does not
       count their messages), gating modules by plan.
 

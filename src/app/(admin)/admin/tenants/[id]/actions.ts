@@ -8,6 +8,8 @@ import { tenantContactShape } from '@/lib/validations/tenant-profile'
 import { moduleOffBlockers, type ModuleKey } from '@/lib/admin/tenants-server'
 import { after } from 'next/server'
 import { exportDownloadUrl, queueExport, runExport } from '@/lib/data-export/server'
+import { changeLocationsWithBilling } from '@/lib/saas/plan-locations-server'
+import { planLocationErrorCode } from '@/lib/saas/plan-locations'
 
 /**
  * Admin → Tenants → one store (Eddy, 2026-12-04, modeled on Luna Azul's
@@ -200,7 +202,11 @@ export async function restoreTenantAction(tenantId: string): Promise<{ ok: true 
   return { ok: true }
 }
 
-export type TenantActiveResult = { ok: true } | { ok: false; error: 'not_found' | 'name_mismatch' | 'has_active_branches' | 'deleted' | 'failed' }
+export type TenantActiveResult =
+  | { ok: true }
+  | { ok: false; error: 'not_found' | 'name_mismatch' | 'has_active_branches' | 'deleted' | 'failed' }
+  /** Re-enabling a location above the plan (rule 76): `plan_location_limit:<n>` or a billing refusal. */
+  | { ok: false; error: string }
 
 /**
  * Enable / disable a store. Disabled = nobody signs in to it (memberships of
@@ -211,7 +217,11 @@ export type TenantActiveResult = { ok: true } | { ok: false; error: 'not_found' 
 export async function setTenantActiveAction(tenantId: string, active: boolean, typedName: string): Promise<TenantActiveResult> {
   const { admin, userId } = await requireSuperAdmin()
   if (!z.uuid().safeParse(tenantId).success || typeof active !== 'boolean') return { ok: false, error: 'not_found' }
-  const { data: t } = await admin.from('tenants').select('id, name, dba, tenant_type, is_active, deleted_at').eq('id', tenantId).maybeSingle()
+  const { data: t } = await admin
+    .from('tenants')
+    .select('id, name, dba, tenant_type, parent_tenant_id, is_active, deleted_at')
+    .eq('id', tenantId)
+    .maybeSingle()
   if (!t) return { ok: false, error: 'not_found' }
   if (t.is_active === active) return { ok: true }
   // A deleted store is restored first (patches/0200: never active while deleted).
@@ -230,10 +240,27 @@ export async function setTenantActiveAction(tenantId: string, active: boolean, t
       if ((count ?? 0) > 0) return { ok: false, error: 'has_active_branches' }
     }
   }
-  const { error } = await admin.from('tenants').update({ is_active: active, updated_at: new Date().toISOString() }).eq('id', tenantId)
-  if (error) {
-    console.error('[admin.tenant] active', error.message)
-    return { ok: false, error: 'failed' }
+  const write = async (): Promise<{ ok: boolean }> => {
+    const { error } = await admin.from('tenants').update({ is_active: active, updated_at: new Date().toISOString() }).eq('id', tenantId)
+    if (error) console.error('[admin.tenant] active', error.message)
+    return { ok: !error }
+  }
+  // A shop floor is a location of its billing store (rule 76): enabling one
+  // above the plan is an extra location (Stripe first) or refused while those
+  // are not sold; disabling one is never refused. A chain HQ is no location.
+  const written =
+    t.tenant_type === 'chain_hq'
+      ? await write()
+      : await changeLocationsWithBilling({
+          billingStoreId: t.parent_tenant_id ?? t.id,
+          delta: active ? 1 : -1,
+          actorId: userId,
+          reason: active ? 'location_enabled' : 'location_disabled',
+          write,
+        })
+  if (!written.ok) {
+    const refused = written as { error?: string; included?: number }
+    return { ok: false, error: refused.error ? planLocationErrorCode({ error: refused.error, included: refused.included }) : 'failed' }
   }
   await logAudit({
     tenantId,

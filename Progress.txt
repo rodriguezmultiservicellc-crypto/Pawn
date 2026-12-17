@@ -80,13 +80,14 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     CHANNEL: T-16 (contact API 200 on all three sites) + T-17 ("Cancel any
     time" on the sites) answered in S-21; nothing open from Tocoloro.
     WAITING ON EDDY:
-      - Admin > Add-ons billing: Extra user 10, Website 49, Sales channel 39
-        (none saved yet; DB still $20 / $20 / blank).
-      - SOL_REVIEWS_API_KEY (rvk_ from Tocoloro's admin) on Sol's Vercel.
+      - Admin > Add-ons billing: Website 49, Sales channel 39 — NOT saved
+        (2026-12-17 check: still $20 / $20, no audit attempt; Save is per
+        row). Extra user $10 IS saved.
+      - SOL_REVIEWS_API_KEY: Eddy said done, but it is NOT on Sol's Vercel
+        project "pawn" (checked 2026-12-17) — maybe put on Tocoloro's.
+      - (CRM letter + return label printed by Eddy 2026-12-17: both good.
+        Store types per plan: Eddy said skip for now.)
       - ATF / counsel on the firearm buyer check-in before a store uses it.
-      - Untick menu links per plan on the six new store types.
-      - Print one CRM letter and say how it lands on paper (Sol's return
-        label: printed by Eddy 2026-12-17, three lines, correct).
       - Two-way texting: first real test needs a shop with its OWN Twilio
         number (never Eddy's Jewelers while it uses Luna Azul's).
       - Session 115's tests (Import products on Constellation, card ID limit,
@@ -172,6 +173,18 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       contact API's address parts come from the same fields (they were all
       null before). Sol's live contact was split into the parts in the DB.
       Rule 50; Admin update; Tocoloro told in S-20.
+    1097. EXTRA LOCATION ADD-ON (patches/0300 applied; Eddy: "build the extra
+      location for 69"): rule 76. plan-locations.ts (pure, tested) /
+      -read.ts / -server.ts (`changeLocationsWithBilling`), code
+      `extra_location` in wantedAddonItems + the one writer; New tenant (a
+      branch) and Enable / Disable a store go through it; Admin > Add-ons
+      billing row "Extra location" + per-store line. NO PRICE SAVED: Eddy
+      types 69 and presses Save on that row. Old countChildTenants removed.
+      Known gap (rule 76): convert-to-chain leaves the subscription on the
+      store; users + locations bill on the HQ.
+    1098. getpawned.io comparison running (agent), now incl. Sol's public
+      sites (soljewelrysuite.com, soljewelrysales.com, soljewelryrepair.com,
+      solpawn.com) — report at scratchpad getpawned-vs-sol.md.
 
   SESSION 116 (2026-12-17), items 1064-1077:
     1064. INVENTORY ADD-ONS (patches/0285, bd433be): spot price when added

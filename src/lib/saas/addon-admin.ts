@@ -7,6 +7,7 @@
 import { amountToCents } from './addon-money'
 import {
   ADDON_CHANNEL,
+  ADDON_EXTRA_LOCATION,
   ADDON_EXTRA_USER,
   ADDON_WEBSITE,
   addonEligibility,
@@ -86,6 +87,9 @@ export type AdminShop = {
   /** Plan users (rule 76; a chain HQ counts its branches) and those above the plan. */
   users: number
   extraUsers: number
+  /** Locations (rule 76; a chain HQ counts its branches) and those above the plan. */
+  locations: number
+  extraLocations: number
   suspended: number
   styles: Array<{ slug: string; count: number }>
   comp: boolean
@@ -108,6 +112,8 @@ export type WebsitesAdminView = {
   channel: AdminPrice & { channels: number }
   /** The extra-user price (rule 76, patches/0291); `users` = extra users across stores. */
   extraUser: AdminPrice & { users: number }
+  /** The extra-location price (rule 76, patches/0300); `locations` = extra locations across stores. */
+  extraLocation: AdminPrice & { locations: number }
   styles: AdminStyle[]
   shops: AdminShop[]
   /** Items, across shops, on an older Price. */
@@ -141,8 +147,11 @@ export function buildWebsitesAdmin(input: {
   channels?: readonly AdminChannelRow[]
   /** Plan users per BILLING store (`planUsersByStore`); omitted = none counted. */
   planUsers?: ReadonlyMap<string, { users: number; extra: number }>
+  /** Locations per BILLING store (`locationsByStore`); omitted = none counted. */
+  planLocations?: ReadonlyMap<string, { locations: number; extra: number }>
 }): WebsitesAdminView {
   const planUsers = input.planUsers ?? new Map<string, { users: number; extra: number }>()
+  const planLocations = input.planLocations ?? new Map<string, { locations: number; extra: number }>()
   // Billing starts at approval (patches/0265): every count below is of APPROVED sites.
   const approved = billableSites(input.sites)
   const website = adminPrice(ADDON_WEBSITE, priceOf(input.prices, ADDON_WEBSITE), input.items)
@@ -157,6 +166,10 @@ export function buildWebsitesAdmin(input: {
   const extraUser = {
     ...adminPrice(ADDON_EXTRA_USER, priceOf(input.prices, ADDON_EXTRA_USER), input.items),
     users: [...planUsers.values()].reduce((a, b) => a + b.extra, 0),
+  }
+  const extraLocation = {
+    ...adminPrice(ADDON_EXTRA_LOCATION, priceOf(input.prices, ADDON_EXTRA_LOCATION), input.items),
+    locations: [...planLocations.values()].reduce((a, b) => a + b.extra, 0),
   }
 
   const styles: AdminStyle[] = [...input.styles]
@@ -190,6 +203,7 @@ export function buildWebsitesAdmin(input: {
         (notApprovedBy.get(t.id) ?? 0) > 0 ||
         (channelsBy.get(t.id) ?? 0) > 0 ||
         (planUsers.get(t.id)?.extra ?? 0) > 0 ||
+        (planLocations.get(t.id)?.extra ?? 0) > 0 ||
         t.website_billing_comp,
     )
     .map((t) => {
@@ -210,6 +224,7 @@ export function buildWebsitesAdmin(input: {
           channels: channelsBy.get(t.id) ?? 0,
           channelsIncluded: planIncludesChannels(sub?.plan?.features),
           extraUsers: planUsers.get(t.id)?.extra ?? 0,
+          extraLocations: planLocations.get(t.id)?.extra ?? 0,
           prices: input.prices,
           interval,
           comp: t.website_billing_comp,
@@ -235,6 +250,8 @@ export function buildWebsitesAdmin(input: {
         channels: channelsBy.get(t.id) ?? 0,
         users: planUsers.get(t.id)?.users ?? 0,
         extraUsers: planUsers.get(t.id)?.extra ?? 0,
+        locations: planLocations.get(t.id)?.locations ?? 0,
+        extraLocations: planLocations.get(t.id)?.extra ?? 0,
         suspended: sites.filter((s) => s.billing_suspended_at).length,
         styles: [...counts].map(([slug, count]) => ({ slug, count })).sort((a, b) => a.slug.localeCompare(b.slug)),
         comp: t.website_billing_comp,
@@ -255,6 +272,7 @@ export function buildWebsitesAdmin(input: {
     website,
     channel,
     extraUser,
+    extraLocation,
     styles,
     shops,
     olderPriceItems: input.items.filter((i) => i.quantity > 0 && i.stripe_price_id && !allCurrent.has(i.stripe_price_id)).length,

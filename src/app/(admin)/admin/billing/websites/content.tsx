@@ -115,6 +115,7 @@ function PricesCard({ view }: { view: WebsitesAdminView }) {
             <PriceRow label={w.websitePrice} sub={w.websitePriceHelp} price={view.website} sites={null} />
             <PriceRow label={w.channelPrice} sub={w.channelPriceHelp} price={view.channel} sites={view.channel.channels} />
             <PriceRow label={w.extraUserPrice} sub={w.extraUserPriceHelp} price={view.extraUser} sites={view.extraUser.users} />
+            <PriceRow label={w.extraLocationPrice} sub={w.extraLocationPriceHelp} price={view.extraLocation} sites={view.extraLocation.locations} />
             {view.styles.map((s) => (
               <PriceRow
                 key={s.slug}
@@ -423,6 +424,11 @@ function ShopRow({ shop }: { shop: AdminShop }) {
         {shop.extraUsers > 0 ? (
           <div className="font-sans text-xs text-muted">
             {w.shopExtraUsers.replace('{n}', String(shop.extraUsers)).replace('{users}', String(shop.users))}
+          </div>
+        ) : null}
+        {shop.extraLocations > 0 ? (
+          <div className="font-sans text-xs text-muted">
+            {w.shopExtraLocations.replace('{n}', String(shop.extraLocations)).replace('{locations}', String(shop.locations))}
           </div>
         ) : null}
         {shop.channels > 0 ? (

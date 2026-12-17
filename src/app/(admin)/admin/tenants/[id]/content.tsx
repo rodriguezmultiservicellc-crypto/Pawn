@@ -101,8 +101,14 @@ export default function TenantDetailContent({
     start(async () => {
       const res = await setTenantActiveAction(tn.id, active, typed)
       if (!res.ok) {
-        if (active) setTopMsg(errors[res.error])
-        else setDisableErr(errors[res.error])
+        // Re-enabling a location above the plan (rule 76): the plan's locations, or a billing refusal.
+        const limit = /^plan_location_limit:(\d+)$/.exec(res.error)
+        const billing = t.planUsers.errors as Record<string, string>
+        const text = limit
+          ? t.admin.newTenant.planErrors.maxLocations.replace('{count}', limit[1])
+          : (errors[res.error] ?? billing[res.error] ?? errors.failed)
+        if (active) setTopMsg(text)
+        else setDisableErr(text)
         return
       }
       setDisabling(false)
