@@ -1403,6 +1403,17 @@ Never kill node processes by image name — always by PID.
     - Sol Pawn's contact is `platform_settings` 'contact', read ONLY through
       `getPlatformContact()` (marketing footer, /terms, /privacy, /no-tenant).
       Never type Sol Pawn's email or phone in a page again.
+      **Sol's marketing websites read it too** (channel T-15; Eddy,
+      2026-12-17: private, not public): `GET /api/tocoloro/v1/contact`,
+      `Authorization: Bearer solc_…` — the ONE key made on Admin > Contact
+      (`makeContactApiKeyAction`; only its SHA-256 + last 4 are kept in
+      `platform_settings` 'contact_api'; shown once; a new one replaces it).
+      Read-only, `private, no-store`, 401 without the key, 500 on a failed
+      read (never an empty contact). The body is `contactApiBody`
+      (`src/lib/platform/contact-api.ts`, tested): company, phone, email,
+      address (parts + `address_text`), whatsapp, website, social;
+      `hours` is always null (Sol keeps none). Tocoloro holds the key as
+      SOL_PLATFORM_API_KEY on ITS Vercel — never in the channel.
     - /terms and /privacy (public, EN + ES, `?lang=`) come from
       `platform_settings` 'legal_pages' merged over `DEFAULT_LEGAL_CONTENT`
       (`src/lib/legal/content.ts`). The defaults are a starting point —

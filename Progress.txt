@@ -129,6 +129,10 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
       confirms with ATF / counsel before a store uses it. Not tried in a
       browser; no store has firearms switched on.
 
+    1092. CONTACT FOR THE MARKETING SITES (T-15): GET /api/tocoloro/v1/contact
+      behind a key made on Admin > Contact. OPEN FOR EDDY: press "Make the
+      key" there and save it on Tocoloro's Vercel as SOL_PLATFORM_API_KEY.
+
   RESUME POINT (saved 2026-12-17, session 116):
     Everything committed AND pushed — to feature/sol-pawn-brief AND main
     (PRODUCTION BUILDS FROM main: a push to the branch alone only builds a

@@ -11571,6 +11571,22 @@ export const es: Dictionary = {
   },
   platformContact: {
     title: 'Contacto',
+    websiteKey: {
+      title: 'Clave para los sitios web de mercadeo',
+      help: 'Los sitios web de mercadeo de Sol Jewelry Suite (administrados por Tocoloro) leen los datos de contacto de esta página con esta clave, así que un cambio aquí les llega solo en pocos minutos. Cree la clave aquí y guárdela en el Vercel de Tocoloro como SOL_PLATFORM_API_KEY. Nunca la envíe por chat ni por correo.',
+      none: 'Todavía no hay clave: los sitios web no pueden leer esta página.',
+      has: 'Hay una clave activa que termina en {hint} (creada el {date}).',
+      make: 'Crear la clave',
+      replace: 'Crear una clave nueva',
+      replaceConfirm: '¿Crear una clave nueva? La actual deja de funcionar de inmediato, y los sitios web conservan sus últimos datos hasta que la clave nueva se guarde de su lado.',
+      revoke: 'Apagar la clave',
+      revokeConfirm: '¿Apagar la clave? Los sitios web dejan de leer esta página (conservan sus últimos datos).',
+      shownOnce: 'Copie esta clave ahora. Se muestra solo esta vez.',
+      copy: 'Copiar clave',
+      copied: 'Copiado',
+      working: 'Procesando…',
+      failed: 'No se pudo guardar. Inténtelo de nuevo.',
+    },
     label: {
       title: 'Etiqueta de correo',
       help: 'Imprima una etiqueta con el nombre y la dirección de Sol Jewelry Suite (los guardados abajo), para el remitente de lo que envía por correo. En la página de la etiqueta elija el tamaño, o un sobre #10. Guarde primero una dirección cambiada.',

@@ -11580,6 +11580,22 @@ export const en = {
   },
   platformContact: {
     title: 'Contact',
+    websiteKey: {
+      title: 'Key for the marketing websites',
+      help: 'Sol Jewelry Suite’s marketing websites (run by Tocoloro) read the contact details on this page with this key, so a change here reaches them by itself within a few minutes. Make the key here, then save it on Tocoloro’s Vercel as SOL_PLATFORM_API_KEY. Never send it by chat or email.',
+      none: 'No key yet: the websites cannot read this page.',
+      has: 'A key ending in {hint} is active (made {date}).',
+      make: 'Make the key',
+      replace: 'Make a new key',
+      replaceConfirm: 'Make a new key? The current one stops working at once, and the websites keep their last details until the new key is saved on their side.',
+      revoke: 'Turn the key off',
+      revokeConfirm: 'Turn the key off? The websites stop reading this page (they keep their last details).',
+      shownOnce: 'Copy this key now. It is shown this one time only.',
+      copy: 'Copy key',
+      copied: 'Copied',
+      working: 'Working…',
+      failed: 'Could not save. Try again.',
+    },
     label: {
       title: 'Mailing label',
       help: 'Print a label with Sol Jewelry Suite’s own name and address (the saved ones below), for the return address on what you mail. On the label page pick the label size, or a #10 envelope. Save a changed address first.',

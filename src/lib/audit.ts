@@ -356,6 +356,8 @@ export type AuditAction =
   | 'admin_update_push'
   // Admin > Contact: Sol's own logo uploaded / removed.
   | 'platform_logo'
+  // Admin > Contact: the websites' contact key made / revoked (never the key).
+  | 'platform_contact_key'
   | 'promo_settings'
   | 'promo_price'
   | 'promo_review'

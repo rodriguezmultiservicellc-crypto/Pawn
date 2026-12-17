@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-17-website-contact-key',
+    date: '2026-12-17',
+    href: '/admin/contact',
+    en: {
+      title: 'The marketing websites read your contact details from here',
+      body: 'Admin > Contact has a new box at the bottom, “Key for the marketing websites”. Press “Make the key”, copy it (it is shown once) and save it on Tocoloro’s Vercel as SOL_PLATFORM_API_KEY. From then on the three Sol websites read the company name, phone, email, address, WhatsApp and social links from this page, so a change here reaches them within a few minutes. Opening hours are not kept in Sol: the websites keep their own. The same page also has “Print our mailing label” and the logo.',
+    },
+    es: {
+      title: 'Los sitios web de mercadeo leen sus datos de contacto desde aquí',
+      body: 'Admin > Contacto tiene un cuadro nuevo al final, “Clave para los sitios web de mercadeo”. Pulse “Crear la clave”, cópiela (se muestra una sola vez) y guárdela en el Vercel de Tocoloro como SOL_PLATFORM_API_KEY. Desde entonces los tres sitios de Sol leen de esta página el nombre de la compañía, el teléfono, el correo, la dirección, WhatsApp y las redes sociales, así que un cambio aquí les llega en pocos minutos. Los horarios no se guardan en Sol: los sitios conservan los suyos. La misma página tiene también “Imprimir nuestra etiqueta de correo” y el logo.',
+    },
+  },
+  {
     id: '2026-12-17-cancel-countdown',
     date: '2026-12-17',
     en: {

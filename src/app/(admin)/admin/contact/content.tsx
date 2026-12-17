@@ -6,7 +6,84 @@ import { FloppyDisk } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { SOCIAL_KEYS, SOCIAL_LABELS, type PlatformContact } from '@/lib/platform/contact'
 import { CRM_INPUT } from '../crm/LeadForm'
-import { removePlatformLogoAction, savePlatformContactAction, uploadPlatformLogoAction } from './actions'
+import {
+  makeContactApiKeyAction,
+  removePlatformLogoAction,
+  revokeContactApiKeyAction,
+  savePlatformContactAction,
+  uploadPlatformLogoAction,
+} from './actions'
+
+/** The key Sol's marketing websites read this contact with (GET /api/tocoloro/v1/contact). */
+function WebsiteKeyCard({ websiteKey }: { websiteKey: { hint: string; createdAt: string | null } | null }) {
+  const { t } = useI18n()
+  const c = t.platformContact.websiteKey
+  const router = useRouter()
+  const [busy, start] = useTransition()
+  const [shown, setShown] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  const make = () => {
+    if (websiteKey && !window.confirm(c.replaceConfirm)) return
+    setFailed(false)
+    setCopied(false)
+    start(async () => {
+      const r = await makeContactApiKeyAction()
+      if (r.ok) setShown(r.key)
+      else setFailed(true)
+      router.refresh()
+    })
+  }
+  const revoke = () => {
+    if (!window.confirm(c.revokeConfirm)) return
+    setFailed(false)
+    start(async () => {
+      const r = await revokeContactApiKeyAction()
+      if (!r.ok) setFailed(true)
+      setShown(null)
+      router.refresh()
+    })
+  }
+
+  return (
+    <section className="max-w-2xl space-y-3 rounded-xl border border-border bg-card p-5">
+      <h2 className="text-base font-semibold text-foreground">{c.title}</h2>
+      <p className="text-sm text-muted">{c.help}</p>
+      <p className="text-sm text-foreground">
+        {websiteKey
+          ? c.has.replace('{hint}', websiteKey.hint).replace('{date}', websiteKey.createdAt ? websiteKey.createdAt.slice(0, 10) : '—')
+          : c.none}
+      </p>
+      {shown ? (
+        <div className="rounded-xl border border-warning/40 bg-warning/10 p-3">
+          <p className="text-sm font-semibold text-foreground">{c.shownOnce}</p>
+          <p className="mt-2 break-all font-mono text-sm text-foreground">{shown}</p>
+          <button
+            type="button"
+            className="mt-2 rounded-xl border border-border bg-card px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-background"
+            onClick={() => {
+              void navigator.clipboard.writeText(shown).then(() => setCopied(true))
+            }}
+          >
+            {copied ? c.copied : c.copy}
+          </button>
+        </div>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy} onClick={make} className="rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-50">
+          {busy ? c.working : websiteKey ? c.replace : c.make}
+        </button>
+        {websiteKey ? (
+          <button type="button" disabled={busy} onClick={revoke} className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-background disabled:opacity-50">
+            {c.revoke}
+          </button>
+        ) : null}
+      </div>
+      {failed ? <p role="alert" className="text-sm text-danger">{c.failed}</p> : null}
+    </section>
+  )
+}
 
 /** Sol's own logo: shown, replaced or removed (PNG / JPEG, up to 1 MB). */
 function LogoCard({ logo }: { logo: string | null }) {
@@ -76,7 +153,15 @@ function LogoCard({ logo }: { logo: string | null }) {
   )
 }
 
-export default function ContactContent({ initial, logo }: { initial: PlatformContact; logo: string | null }) {
+export default function ContactContent({
+  initial,
+  logo,
+  websiteKey,
+}: {
+  initial: PlatformContact
+  logo: string | null
+  websiteKey: { hint: string; createdAt: string | null } | null
+}) {
   const { t } = useI18n()
   const c = t.platformContact
   const router = useRouter()
@@ -182,6 +267,7 @@ export default function ContactContent({ initial, logo }: { initial: PlatformCon
           {msg ? <span className={`text-xs ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</span> : null}
         </div>
       </form>
+      <WebsiteKeyCard websiteKey={websiteKey} />
     </div>
   )
 }
