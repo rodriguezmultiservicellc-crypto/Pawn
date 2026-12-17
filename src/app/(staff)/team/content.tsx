@@ -30,6 +30,8 @@ import Link from 'next/link'
 import type { TeamMemberRow } from '@/lib/team/members'
 import { shortDate } from '@/lib/format/money'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
+import { PlanUsersCard, usePlanUserError } from '@/components/team/PlanUsersCard'
+import type { PlanUsersView } from '@/lib/saas/plan-users-server'
 
 export type { TeamMemberRow }
 
@@ -69,6 +71,7 @@ export default function TeamContent({
   currentUserId,
   counterPinEnabled,
   oneDeviceEnabled,
+  planUsers,
 }: {
   roles: ShopRoleView[]
   tenantId: string
@@ -77,6 +80,8 @@ export default function TeamContent({
   currentUserId: string
   counterPinEnabled: boolean
   oneDeviceEnabled: boolean
+  /** Users on the store's Sol plan (rule 76); null = the read failed. */
+  planUsers: PlanUsersView | null
 }) {
   // tenantId / currentUserId currently informational only — server
   // actions re-resolve the active tenant from getCtx() so we can't be
@@ -106,6 +111,8 @@ export default function TeamContent({
 
       {canManage ? <CounterPinSwitch enabled={counterPinEnabled} /> : null}
       {canManage ? <OneDeviceSwitch enabled={oneDeviceEnabled} /> : null}
+
+      {canManage ? <PlanUsersCard view={planUsers} /> : null}
 
       {canManage ? <InvitePanel roles={roles} /> : null}
 
@@ -139,6 +146,7 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
   const [how, setHow] = useState<'link' | 'password' | 'username'>('link')
   const [showPw, setShowPw] = useState(false)
   const tt = t.team
+  const planUserError = usePlanUserError()
   useEffect(() => {
     if (!copied) return
     const id = setTimeout(() => setCopied(false), 2000)
@@ -296,7 +304,7 @@ function InvitePanel({ roles }: { roles: ShopRoleView[] }) {
       {state.error ? (
         <div className="mt-3 flex items-start gap-2 rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
           <Warning size={14} weight="bold" />
-          <span>{(tt.errors as Record<string, string>)[state.error] ?? translateInviteError(state.error)}</span>
+          <span>{(tt.errors as Record<string, string>)[state.error] ?? planUserError(state.error) ?? translateInviteError(state.error)}</span>
         </div>
       ) : null}
 
@@ -554,6 +562,7 @@ export function ToggleActiveButton({ member }: { member: TeamMemberRow }) {
     { ok?: boolean; error?: string },
     FormData
   >(setMemberActiveAction, {})
+  const planUserError = usePlanUserError()
 
   return (
     <form action={formAction} className="inline-flex items-center gap-2">
@@ -581,7 +590,7 @@ export function ToggleActiveButton({ member }: { member: TeamMemberRow }) {
       </button>
       {state.error ? (
         <span className="text-[10px] text-danger">
-          {state.error === 'last_owner' ? 'last owner' : state.error}
+          {state.error === 'last_owner' ? 'last owner' : (planUserError(state.error) ?? state.error)}
         </span>
       ) : null}
     </form>

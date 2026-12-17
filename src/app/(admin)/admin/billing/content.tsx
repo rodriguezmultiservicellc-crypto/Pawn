@@ -603,7 +603,9 @@ function PromoPanel({ promo, rows }: { promo: PromoSettings; rows: TenantBilling
         day its subscription starts. With a Capterra review AND a website review it keeps the price for
         life while subscribed; without both, Sol moves it to the list price when the months end. A store
         must join by the last day. A month before the end, a store still missing a review gets one
-        email reminder (with the links below, when set). Tick it on a store&rsquo;s row below.
+        email reminder (with the links below, when set). Tick it on a store&rsquo;s row below once the
+        review EXISTS &mdash; any rating counts, good or bad (the FTC review rule: the discount may never
+        depend on what the review says).
       </p>
       <form onSubmit={onSubmit} className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-5">
         <Field label="Name">

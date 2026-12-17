@@ -16,6 +16,8 @@ import type { TenantRole } from '@/types/database-aliases'
 import { isValidUsername, newStaffOnlyEmail, normalizeUsername } from '@/lib/auth/username'
 import { setUsername } from '@/lib/auth/staff-logins-server'
 import { endSignIns } from '@/lib/auth/sign-in-devices-server'
+import { changeUsersWithBilling, checkUserChange } from '@/lib/saas/plan-users-server'
+import { planUserErrorCode } from '@/lib/saas/plan-users'
 
 /**
  * Team-management server actions: invite a new staff member, change
@@ -129,6 +131,16 @@ export async function inviteTeamMemberAction(
     return { error: 'auth_lookup_failed' }
   }
 
+  // The plan's users (rule 76): refused BEFORE an account is made when one
+  // more would be above the plan and extra users are not sold (or billing
+  // cannot add it). Decided again at the write below.
+  const room = await checkUserChange({
+    tenantId: ctx.tenantId,
+    userId: existing.userId,
+    after: { role: choice.role, is_active: true },
+  })
+  if (!room.ok) return { error: planUserErrorCode(room) }
+
   let userIdNew: string | null = existing.userId
   let actionLink: string | null = null
   const isExistingAccount = existing.userId !== null
@@ -183,18 +195,28 @@ export async function inviteTeamMemberAction(
   if (!userIdNew) return { error: 'auth_lookup_failed' }
 
   // Upsert the membership row. UNIQUE(user_id, tenant_id) means re-
-  // inviting an existing member just rebumps role + reactivates.
-  const { error: utErr } = await admin.from('user_tenants').upsert(
-    {
-      user_id: userIdNew,
-      tenant_id: ctx.tenantId,
-      role: choice.role,
-      shop_role_id: choice.shopRoleId,
-      is_active: true,
+  // inviting an existing member just rebumps role + reactivates. Through the
+  // plan's users (rule 76): an extra user goes on the bill first.
+  const newUserId = userIdNew
+  const member = await changeUsersWithBilling({
+    change: { tenantId: ctx.tenantId, userId: newUserId, after: { role: choice.role, is_active: true } },
+    actorId: userId,
+    reason: 'team_invite',
+    write: async () => {
+      const { error: utErr } = await admin.from('user_tenants').upsert(
+        {
+          user_id: newUserId,
+          tenant_id: ctx.tenantId!,
+          role: choice.role,
+          shop_role_id: choice.shopRoleId,
+          is_active: true,
+        },
+        { onConflict: 'user_id,tenant_id' },
+      )
+      return utErr ? { ok: false as const, error: 'membership_failed' } : { ok: true as const }
     },
-    { onConflict: 'user_id,tenant_id' },
-  )
-  if (utErr) return { error: 'membership_failed' }
+  })
+  if (!member.ok) return { error: planUserErrorCode(member) }
 
   // The username goes on a NEW account only — an existing account's
   // sign-in is its owner's (patches/0195).
@@ -353,12 +375,31 @@ export async function setMemberActiveAction(
     }
   }
 
-  const { error } = await admin
+  // The plan's users (rule 76): reactivating one above the plan bills an
+  // extra user first (or is refused); deactivating lowers the bill after.
+  const { data: member, error: mErr } = await admin
     .from('user_tenants')
-    .update({ is_active: targetActive })
+    .select('role')
     .eq('user_id', userIdTarget)
     .eq('tenant_id', ctx.tenantId)
-  if (error) return { error: error.message }
+    .maybeSingle()
+  if (mErr) return { error: 'generic' }
+  if (!member) return { error: 'invalid' }
+  const tenantId = ctx.tenantId
+  const written = await changeUsersWithBilling({
+    change: { tenantId, userId: userIdTarget, after: { role: member.role, is_active: targetActive } },
+    actorId,
+    reason: targetActive ? 'team_reactivate' : 'team_deactivate',
+    write: async () => {
+      const { error } = await admin
+        .from('user_tenants')
+        .update({ is_active: targetActive })
+        .eq('user_id', userIdTarget)
+        .eq('tenant_id', tenantId)
+      return error ? { ok: false as const, error: error.message } : { ok: true as const }
+    },
+  })
+  if (!written.ok) return { error: planUserErrorCode(written) }
 
   // Deactivated and staff nowhere else: their open sign-ins end now
   // (patches/0225), so a screen left open does not stay up until a click.

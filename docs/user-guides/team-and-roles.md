@@ -1,5 +1,5 @@
-<!-- summary: For owners: adding and deactivating employees, usernames, counter PINs, roles and what each can do, extra permissions for one person, one device per person, and locking a phone to quick intake. -->
-<!-- keywords: team, employee, staff, invite, add employee, user, username, password, PIN, counter PIN, switch clerk, role, roles, permissions, what they can do, deactivate, sign out everywhere, one device, quick intake phone, equipo, empleado, usuario, contraseña, clave, rol, roles, permisos, desactivar, cerrar sesión en todos, un dispositivo -->
+<!-- summary: For owners: users on the plan, adding and deactivating employees, usernames, PINs, roles and what each can do, extras for one person, one device, and the quick-intake phone. -->
+<!-- keywords: team, employee, staff, invite, add employee, user, username, password, PIN, counter PIN, switch clerk, role, roles, permissions, what they can do, deactivate, sign out everywhere, one device, quick intake phone, users on your plan, user limit, extra user, how many users, equipo, empleado, usuario, contraseña, clave, rol, roles, permisos, desactivar, cerrar sesión en todos, un dispositivo, usuarios del plan, límite de usuarios, usuario extra, cuántos usuarios -->
 <!-- pages: /team, /settings/roles -->
 <!-- owner: true -->
 # Team and roles
@@ -10,6 +10,13 @@ The **Team** page lists everyone who works at this store, how they sign in and w
 ## How to get there
 - Side menu: **Team** (`/team`). Press a person's name to open their own employee page.
 - Side menu: **Settings** → the **Roles** card (`/settings/roles`). Only owners and chain admins see this card.
+
+## Users on your plan
+Your Sol plan includes a number of users (Starter 1; Pawn, Jewelry and the two Suites 6; Chain 20 for all its stores). The box **Users on your plan** at the top of **Team** (and on **Billing**) shows how many you have and how many the plan includes.
+- Who counts: everyone active on the team. Not counted: the phone locked to Repair quick intake, customers who use the portal, deactivated members, and Sol's own support account. A person who works at two stores of your chain counts once.
+- When every user of the plan is in use, adding one more (a new employee, **Reactivate**, or taking the quick-intake lock off a phone) is either added to your Sol bill as an extra user, from your next bill with nothing charged that day, or, when Sol does not sell extra users yet, refused: the box says which. Then deactivate someone or change to a bigger plan on **Billing**.
+- Nobody is ever switched off for being over the plan (for example after a move to a smaller plan); only adding is refused.
+- A complimentary store has no user limit.
 
 ## Add an employee
 1. Open **Team**. The box "Invite a team member" is near the top.
@@ -97,5 +104,9 @@ For a phone kept signed in at the bench that should only take envelope numbers a
 **Why can't I delete a role?** Someone still has it. Move them to another role first.
 
 **I hid a link from a role but they can still open the page. Why?** The side menu only hides links. Untick the role's permission boxes to keep them out.
+
+**Sol says the plan's users are all in use. What can I do?** Deactivate someone who no longer works here, or change to a bigger plan on **Billing**. When Sol sells extra users, the box **Users on your plan** shows the price and the new person is simply added to your next bill.
+
+**Does the phone for Repair quick intake count as a user?** No. Locking a phone to quick intake frees a user; taking the lock off counts it again.
 
 **Why was I signed out?** The store may use one device per person and you signed in somewhere else, or the owner signed you out everywhere, or you were deactivated.

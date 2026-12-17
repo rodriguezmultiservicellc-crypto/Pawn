@@ -319,7 +319,7 @@ El precio ${name} de ${tenant.tenantName} termina el ${endDate}. Para conservarl
 
 ${list}
 
-Cuando estén las dos reseñas, el precio es suyo. Si no, desde esa fecha su plan se cobra al precio de lista.
+Cualquier reseña honesta cuenta, buena o mala. Cuando estén las dos reseñas, el precio es suyo. Si no, desde esa fecha su plan se cobra al precio de lista.
 
 Puede ver su plan en:
 
@@ -337,7 +337,7 @@ The ${name} price for ${tenant.tenantName} ends on ${endDate}. To keep it for as
 
 ${list}
 
-Once both reviews are in, the price is yours. If not, your plan is billed at the list price from that date.
+Any honest review counts, good or bad. Once both reviews are in, the price is yours. If not, your plan is billed at the list price from that date.
 
 You can see your plan here:
 

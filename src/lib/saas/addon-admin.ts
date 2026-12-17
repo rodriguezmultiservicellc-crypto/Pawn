@@ -7,6 +7,7 @@
 import { amountToCents } from './addon-money'
 import {
   ADDON_CHANNEL,
+  ADDON_EXTRA_USER,
   ADDON_WEBSITE,
   addonEligibility,
   addonTotalCents,
@@ -35,8 +36,8 @@ export type AdminSubRow = {
   status: string
   billing_cycle: string | null
   stripe_subscription_id: string | null
-  /** The plan's features (patches/0286: Chain includes the channels); omitted = none. */
-  plan?: { features?: unknown } | null
+  /** The plan's features (patches/0286: Chain includes the channels) and limits (max_users); omitted = none. */
+  plan?: { features?: unknown; feature_limits?: unknown } | null
 }
 /** A connected sales channel (patches/0275): status anything but 'disconnected' is billed. */
 export type AdminChannelRow = { tenant_id: string; status: string }
@@ -82,6 +83,9 @@ export type AdminShop = {
   notApproved: number
   /** Connected sales channels — Shopify / WooCommerce (billed per channel). */
   channels: number
+  /** Plan users (rule 76; a chain HQ counts its branches) and those above the plan. */
+  users: number
+  extraUsers: number
   suspended: number
   styles: Array<{ slug: string; count: number }>
   comp: boolean
@@ -102,6 +106,8 @@ export type WebsitesAdminView = {
   website: AdminPrice
   /** The per-channel price (patches/0275). */
   channel: AdminPrice & { channels: number }
+  /** The extra-user price (rule 76, patches/0291); `users` = extra users across stores. */
+  extraUser: AdminPrice & { users: number }
   styles: AdminStyle[]
   shops: AdminShop[]
   /** Items, across shops, on an older Price. */
@@ -133,7 +139,10 @@ export function buildWebsitesAdmin(input: {
   items: readonly AdminItemRow[]
   /** Sales channels of every store (omitted = none). */
   channels?: readonly AdminChannelRow[]
+  /** Plan users per BILLING store (`planUsersByStore`); omitted = none counted. */
+  planUsers?: ReadonlyMap<string, { users: number; extra: number }>
 }): WebsitesAdminView {
+  const planUsers = input.planUsers ?? new Map<string, { users: number; extra: number }>()
   // Billing starts at approval (patches/0265): every count below is of APPROVED sites.
   const approved = billableSites(input.sites)
   const website = adminPrice(ADDON_WEBSITE, priceOf(input.prices, ADDON_WEBSITE), input.items)
@@ -144,6 +153,10 @@ export function buildWebsitesAdmin(input: {
   const channel = {
     ...adminPrice(ADDON_CHANNEL, priceOf(input.prices, ADDON_CHANNEL), input.items),
     channels: [...channelsBy.values()].reduce((a, b) => a + b, 0),
+  }
+  const extraUser = {
+    ...adminPrice(ADDON_EXTRA_USER, priceOf(input.prices, ADDON_EXTRA_USER), input.items),
+    users: [...planUsers.values()].reduce((a, b) => a + b.extra, 0),
   }
 
   const styles: AdminStyle[] = [...input.styles]
@@ -176,6 +189,7 @@ export function buildWebsitesAdmin(input: {
         (sitesBy.get(t.id)?.length ?? 0) > 0 ||
         (notApprovedBy.get(t.id) ?? 0) > 0 ||
         (channelsBy.get(t.id) ?? 0) > 0 ||
+        (planUsers.get(t.id)?.extra ?? 0) > 0 ||
         t.website_billing_comp,
     )
     .map((t) => {
@@ -195,6 +209,7 @@ export function buildWebsitesAdmin(input: {
           sites,
           channels: channelsBy.get(t.id) ?? 0,
           channelsIncluded: planIncludesChannels(sub?.plan?.features),
+          extraUsers: planUsers.get(t.id)?.extra ?? 0,
           prices: input.prices,
           interval,
           comp: t.website_billing_comp,
@@ -218,6 +233,8 @@ export function buildWebsitesAdmin(input: {
         sites: sites.length,
         notApproved: notApprovedBy.get(t.id) ?? 0,
         channels: channelsBy.get(t.id) ?? 0,
+        users: planUsers.get(t.id)?.users ?? 0,
+        extraUsers: planUsers.get(t.id)?.extra ?? 0,
         suspended: sites.filter((s) => s.billing_suspended_at).length,
         styles: [...counts].map(([slug, count]) => ({ slug, count })).sort((a, b) => a.slug.localeCompare(b.slug)),
         comp: t.website_billing_comp,
@@ -237,6 +254,7 @@ export function buildWebsitesAdmin(input: {
   return {
     website,
     channel,
+    extraUser,
     styles,
     shops,
     olderPriceItems: input.items.filter((i) => i.quantity > 0 && i.stripe_price_id && !allCurrent.has(i.stripe_price_id)).length,

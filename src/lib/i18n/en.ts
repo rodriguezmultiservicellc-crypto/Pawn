@@ -6494,7 +6494,7 @@ export const en = {
   billingPromo: {
     notStarted: 'Your store is on {name}: each plan below shows its promotional price. Subscribe by {date} to get it.',
     notStartedNoDate: 'Your store is on {name}: each plan below shows its promotional price.',
-    running: 'You pay the {name} price until {date}. To keep it after that date, leave us a review on Capterra and a review on our website; when both are in, the price is yours for as long as you stay subscribed.',
+    running: 'You pay the {name} price until {date}. To keep it after that date, leave us a review on Capterra and a review on our website; when both are in, the price is yours for as long as you stay subscribed. Any honest review counts, good or bad.',
     kept: 'Thank you for your reviews: you keep the {name} price for as long as your subscription continues.',
     ended: 'The {name} price ended on {date}. Your plan is billed at the list price.',
     closed: 'The {name} offer closed on {date}: plans are billed at the list price.',
@@ -8631,6 +8631,25 @@ export const en = {
         'Stripe responded but the status could not be saved. Try again.',
       connect_not_enabled:
         'The platform’s Stripe account has not signed up for Stripe Connect yet, so shops cannot connect here. Card payments can still run on the shop’s own Stripe key — see Settings → Card reader.',
+    },
+  },
+  // Users on the store's Sol plan (rule 76, patches/0291).
+  planUsers: {
+    title: 'Users on your plan',
+    count: '{users} of {included} users included in your plan',
+    noLimit: '{users} users. Your plan has no user limit.',
+    comp: '{users} users. Complimentary: no user limit.',
+    chain: 'Counted together for every store of your chain.',
+    notCounted: 'Not counted: the phone locked to Repair quick intake, customers on the portal, and switched-off members.',
+    extraNow: '{extra} extra user(s) at {price} a month each, on your Sol bill.',
+    extraPrice: 'Each user above that is {price} a month, added to your next Sol bill (nothing is charged today).',
+    notSold: 'To add more users, change to a bigger plan on Billing.',
+    readFailed: 'Could not read your plan’s users just now.',
+    errors: {
+      plan_user_limit: 'Your plan includes {n} users and they are all in use. Switch someone off, or change to a bigger plan on Billing.',
+      billing_required: 'This would be an extra user on your Sol bill, and your subscription cannot take it right now (no active subscription, or a payment is due). Open Billing.',
+      addon_not_ready: 'Extra users are not ready on Sol’s billing yet. Please try again later or contact Sol.',
+      billing_unavailable: 'Sol could not read your billing just now, so nothing was changed. Please try again.',
     },
   },
   team: {
@@ -11074,6 +11093,9 @@ export const en = {
     channelPrice: 'Sales channel',
     channelPriceHelp: 'Each connected Shopify or WooCommerce store (none included). The Websites column counts connected channels.',
     shopChannels: '+ {n} sales channel(s)',
+    extraUserPrice: 'Extra user',
+    extraUserPriceHelp: 'Each user above what the store’s plan includes (the phone, portal customers and Sol’s superadmin never count). Blank = not sold: the plan’s number is a hard limit. The Websites column counts extra users.',
+    shopExtraUsers: '+ {n} extra user(s) ({users} users)',
     removed: 'removed by Tocoloro',
     premiumHint: 'Tocoloro: premium',
     cols: {

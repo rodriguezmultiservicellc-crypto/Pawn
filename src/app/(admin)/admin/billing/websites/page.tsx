@@ -12,6 +12,7 @@ import {
   type WebsitesAdminView,
 } from '@/lib/saas/addon-admin'
 import { styleCatalogHealth, styleCatalogUrl } from '@/lib/storefront/style-catalog-server'
+import { planUsersByStore, type MembershipRow } from '@/lib/saas/plan-users'
 import WebsitesBillingContent, { type CatalogRow, type StoreOption } from './content'
 
 export const dynamic = 'force-dynamic'
@@ -35,7 +36,7 @@ export default async function AdminWebsitesBillingPage() {
   const configured = styleCatalogUrl() !== null
   let loaded: { view: WebsitesAdminView; catalog: CatalogRow | null; stores: StoreOption[] } | null = null
   try {
-    const [prices, styles, catalog, sites, subs, items, tenants, channels] = await Promise.all([
+    const [prices, styles, catalog, sites, subs, items, tenants, channels, memberships, superadmins, parents, lowest] = await Promise.all([
       admin
         .from('billing_addon_prices')
         .select('code, amount_monthly, stripe_product_id, stripe_price_monthly_id, stripe_price_yearly_id, updated_at'),
@@ -56,7 +57,7 @@ export default async function AdminWebsitesBillingPage() {
       allRows<AdminSubRow>('websites_subs', (from, to) =>
         admin
           .from('tenant_subscriptions')
-          .select('tenant_id, status, billing_cycle, stripe_subscription_id, plan:subscription_plans(features)')
+          .select('tenant_id, status, billing_cycle, stripe_subscription_id, plan:subscription_plans(features, feature_limits)')
           .order('tenant_id')
           .range(from, to),
       ),
@@ -80,10 +81,32 @@ export default async function AdminWebsitesBillingPage() {
       allRows<AdminChannelRow>('websites_channels', (from, to) =>
         admin.from('sales_channels').select('tenant_id, status').order('id').range(from, to),
       ),
+      // Plan users (rule 76): every membership, Sol's superadmins, each store's chain HQ.
+      allRows<MembershipRow>('websites_members', (from, to) =>
+        admin.from('user_tenants').select('tenant_id, user_id, role, is_active, quick_intake_only').order('id').range(from, to),
+      ),
+      admin.from('profiles').select('id').eq('role', 'superadmin'),
+      allRows<{ id: string; parent_tenant_id: string | null }>('websites_parents', (from, to) =>
+        admin.from('tenants').select('id, parent_tenant_id').is('deleted_at', null).order('id').range(from, to),
+      ),
+      // No subscription = the lowest active plan (the plan gates' fallback).
+      admin.from('subscription_plans').select('feature_limits').eq('is_active', true).order('sort_order').limit(1).maybeSingle(),
     ])
-    const failed = prices.error ?? styles.error ?? catalog.error
+    const failed = prices.error ?? styles.error ?? catalog.error ?? superadmins.error ?? lowest.error
     if (failed) throw new Error(failed.message)
 
+    const maxUsers = (limits: unknown): number | null => {
+      const v = (limits as Record<string, unknown> | null | undefined)?.max_users
+      return typeof v === 'number' && Number.isFinite(v) ? v : null
+    }
+    const subLimits = new Map(subs.map((x) => [x.tenant_id, (x.plan as { feature_limits?: unknown } | null | undefined)?.feature_limits]))
+    const planUsers = planUsersByStore({
+      memberships,
+      superadmins: new Set((superadmins.data ?? []).map((r) => r.id)),
+      parentOf: new Map(parents.map((p) => [p.id, p.parent_tenant_id])),
+      included: (store) => maxUsers(subLimits.has(store) ? subLimits.get(store) : lowest.data?.feature_limits),
+      comp: new Set(tenants.filter((x) => x.website_billing_comp).map((x) => x.id)),
+    })
     const view = buildWebsitesAdmin({
       prices: prices.data ?? [],
       styles: styles.data ?? [],
@@ -92,6 +115,7 @@ export default async function AdminWebsitesBillingPage() {
       subs,
       items,
       channels,
+      planUsers,
     })
     const stores = tenants
       .map((t) => ({ id: t.id, name: t.dba?.trim() || t.name, comp: t.website_billing_comp }))

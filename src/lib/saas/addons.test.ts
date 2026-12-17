@@ -353,3 +353,30 @@ describe('wantedAddonItems — sales channels (patches/0275)', () => {
     expect(planIncludesChannels(null)).toBe(false)
   })
 })
+
+describe('wantedAddonItems — extra users (rule 76)', () => {
+  const WITH_USER: AddonPriceRow[] = [
+    ...PRICES,
+    { code: 'extra_user', amount_monthly: '10', stripe_price_monthly_id: 'price_eu_m', stripe_price_yearly_id: 'price_eu_y' },
+  ]
+  it('extra_user × the users above the plan, even with no website or channel', () => {
+    expect(wantedAddonItems({ sites: [], extraUsers: 2, prices: WITH_USER, interval: 'month', comp: false })).toEqual([
+      { code: 'extra_user', quantity: 2, priceId: 'price_eu_m', unitCents: 1000 },
+    ])
+  })
+  it('yearly = 12 × monthly', () => {
+    expect(wantedAddonItems({ sites: [], extraUsers: 1, prices: WITH_USER, interval: 'year', comp: false })).toEqual([
+      { code: 'extra_user', quantity: 1, priceId: 'price_eu_y', unitCents: 12000 },
+    ])
+  })
+  it('comp pays for nobody; not priced = nothing billed', () => {
+    expect(wantedAddonItems({ sites: [], extraUsers: 3, prices: WITH_USER, interval: 'month', comp: true })).toEqual([])
+    expect(wantedAddonItems({ sites: [], extraUsers: 3, prices: PRICES, interval: 'month', comp: false })).toEqual([])
+  })
+  it('a new extra user bills more (Stripe first)', () => {
+    const before = wantedAddonItems({ sites: [], extraUsers: 0, prices: WITH_USER, interval: 'month', comp: false })
+    const after = wantedAddonItems({ sites: [], extraUsers: 1, prices: WITH_USER, interval: 'month', comp: false })
+    expect(decideChange({ before, after, eligibility: { kind: 'billable', trial: false } })).toEqual({ ok: true, order: 'stripe_first' })
+    expect(decideChange({ before, after, eligibility: { kind: 'refused', reason: 'billing_required' } })).toEqual({ ok: false, error: 'billing_required' })
+  })
+})

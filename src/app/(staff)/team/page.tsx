@@ -4,6 +4,7 @@ import TeamContent from './content'
 import type { TenantRole } from '@/types/database-aliases'
 import { loadShopRoles } from '@/lib/permissions/roles-server'
 import { loadTeamMembers } from '@/lib/team/members-server'
+import { loadPlanUsersView, type PlanUsersView } from '@/lib/saas/plan-users-server'
 
 const TEAM_MANAGE_ROLES = new Set<TenantRole>(['owner', 'chain_admin'])
 
@@ -30,6 +31,14 @@ export default async function TeamPage() {
   // Its roles, for the Role picker and "What they can do" (patches/0191).
   const roles = await loadShopRoles(ctx.tenantId)
 
+  // Users on the plan (rule 76). A failed read shows a line, never a 0.
+  let planUsers: PlanUsersView | null = null
+  try {
+    planUsers = await loadPlanUsersView(ctx.tenantId)
+  } catch (e) {
+    console.error('[team] plan users', e instanceof Error ? e.message : e)
+  }
+
   return (
     <TeamContent
       roles={roles}
@@ -39,6 +48,7 @@ export default async function TeamPage() {
       currentUserId={ctx.userId}
       counterPinEnabled={counterPinEnabled}
       oneDeviceEnabled={oneDeviceEnabled}
+      planUsers={planUsers}
     />
   )
 }

@@ -8,6 +8,8 @@ import { logAudit } from '@/lib/audit'
 import { isStaffOnlyEmail } from '@/lib/auth/username'
 import { clearPin, onlyMemberHere, setPin, setUsername } from '@/lib/auth/staff-logins-server'
 import { endSignIns } from '@/lib/auth/sign-in-devices-server'
+import { changeUsersWithBilling } from '@/lib/saas/plan-users-server'
+import { planUserErrorCode } from '@/lib/saas/plan-users'
 
 /**
  * The owner's side of sign-in on Team (patches/0195): the shop's PIN switch,
@@ -192,22 +194,30 @@ export async function setMemberQuickIntakeOnlyAction(memberUserId: string, on: b
   const admin = createAdminClient()
   const { data: row, error: readErr } = await admin
     .from('user_tenants')
-    .select('role')
+    .select('role, is_active')
     .eq('tenant_id', tenantId)
     .eq('user_id', memberUserId)
     .maybeSingle()
   if (readErr) return { error: 'generic' }
   if (!row) return { error: 'not_member' }
   if (on && (row.role === 'owner' || row.role === 'chain_admin' || row.role === 'client')) return { error: 'not_lockable' }
-  const { error } = await admin
-    .from('user_tenants')
-    .update({ quick_intake_only: on === true })
-    .eq('tenant_id', tenantId)
-    .eq('user_id', memberUserId)
-  if (error) {
-    console.error('[team.quick-intake-only] save failed', error.message)
-    return { error: 'generic' }
-  }
+  // The phone is not a plan user (rule 76): locking frees a user, unlocking
+  // takes one — above the plan it is billed first, or refused.
+  const written = await changeUsersWithBilling({
+    change: { tenantId, userId: memberUserId, after: { role: row.role, is_active: row.is_active, quick_intake_only: on === true } },
+    actorId: userId,
+    reason: on ? 'quick_intake_lock' : 'quick_intake_unlock',
+    write: async () => {
+      const { error } = await admin
+        .from('user_tenants')
+        .update({ quick_intake_only: on === true })
+        .eq('tenant_id', tenantId)
+        .eq('user_id', memberUserId)
+      if (error) console.error('[team.quick-intake-only] save failed', error.message)
+      return error ? { ok: false as const, error: 'generic' } : { ok: true as const }
+    },
+  })
+  if (!written.ok) return { error: planUserErrorCode(written) }
   await logAudit({
     tenantId,
     userId,

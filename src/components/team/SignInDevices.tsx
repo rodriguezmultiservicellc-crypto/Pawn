@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { DeviceMobile, Devices, Monitor, SignOut } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { usePlanUserError } from './PlanUsersCard'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import { shortDateTime } from '@/lib/format/money'
 import { createClient } from '@/lib/supabase/client'
@@ -30,7 +31,9 @@ const btn =
 
 function useErr() {
   const { t } = useI18n()
-  return (code: string) => (t.logins.errors as Record<string, string>)[code] ?? t.logins.errors.generic
+  const planUserError = usePlanUserError()
+  return (code: string) =>
+    (t.logins.errors as Record<string, string>)[code] ?? planUserError(code) ?? t.logins.errors.generic
 }
 
 export function OneDeviceSwitch({ enabled }: { enabled: boolean }) {

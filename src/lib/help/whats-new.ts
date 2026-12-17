@@ -23,6 +23,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-plan-users',
+    date: '2026-12-19',
+    en: {
+      title: 'Users on your plan',
+      body: 'Team and Billing now show how many users your Sol plan includes and how many you have. The phone locked to Repair quick intake, customers on the portal and deactivated members do not count. When every user of the plan is in use, a new employee is either added to your Sol bill as an extra user (from the next bill, nothing charged that day) or, if extra users are not offered yet, refused with a note: deactivate someone or choose a bigger plan. Nobody already on the team is ever switched off.',
+    },
+    es: {
+      title: 'Usuarios de su plan',
+      body: 'Equipo y Facturación muestran ahora cuántos usuarios incluye su plan de Sol y cuántos tiene. El teléfono limitado a la entrada rápida de reparaciones, los clientes del portal y los miembros desactivados no cuentan. Cuando todos los usuarios del plan están en uso, un empleado nuevo se agrega a su factura de Sol como usuario extra (desde la próxima factura, ese día no se cobra nada) o, si todavía no se ofrecen usuarios extra, se rechaza con una nota: desactive a alguien o elija un plan mayor. Nadie que ya esté en el equipo queda desactivado.',
+    },
+  },
+  {
     id: '2026-12-19-pos-line-photos',
     date: '2026-12-19',
     en: {

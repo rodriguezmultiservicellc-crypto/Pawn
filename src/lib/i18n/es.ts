@@ -6492,7 +6492,7 @@ export const es: Dictionary = {
   billingPromo: {
     notStarted: 'Su tienda tiene {name}: cada plan abajo muestra su precio promocional. Suscríbase antes del {date} para obtenerlo.',
     notStartedNoDate: 'Su tienda tiene {name}: cada plan abajo muestra su precio promocional.',
-    running: 'Usted paga el precio de {name} hasta el {date}. Para conservarlo después de esa fecha, déjenos una reseña en Capterra y una reseña en nuestro sitio web; cuando estén las dos, el precio es suyo mientras siga suscrito.',
+    running: 'Usted paga el precio de {name} hasta el {date}. Para conservarlo después de esa fecha, déjenos una reseña en Capterra y una reseña en nuestro sitio web; cuando estén las dos, el precio es suyo mientras siga suscrito. Cualquier reseña honesta cuenta, buena o mala.',
     kept: 'Gracias por sus reseñas: conserva el precio de {name} mientras su suscripción continúe.',
     ended: 'El precio de {name} terminó el {date}. Su plan se cobra al precio de lista.',
     closed: 'La oferta {name} cerró el {date}: los planes se cobran al precio de lista.',
@@ -8627,6 +8627,25 @@ export const es: Dictionary = {
         'Stripe respondió pero no se pudo guardar el estado. Inténtalo de nuevo.',
       connect_not_enabled:
         'La cuenta de Stripe de la plataforma todavía no se inscribió en Stripe Connect, así que las tiendas no pueden conectarse aquí. Los pagos con tarjeta pueden usar la clave de Stripe propia de la tienda — vea Configuración → Lector de tarjetas.',
+    },
+  },
+  // Usuarios del plan de Sol de la tienda (regla 76, patches/0291).
+  planUsers: {
+    title: 'Usuarios de su plan',
+    count: '{users} de {included} usuarios incluidos en su plan',
+    noLimit: '{users} usuarios. Su plan no tiene límite de usuarios.',
+    comp: '{users} usuarios. Cortesía: sin límite de usuarios.',
+    chain: 'Se cuentan juntos para todas las tiendas de su cadena.',
+    notCounted: 'No cuentan: el teléfono limitado a la entrada rápida de reparaciones, los clientes del portal y los miembros desactivados.',
+    extraNow: '{extra} usuario(s) extra a {price} al mes cada uno, en su factura de Sol.',
+    extraPrice: 'Cada usuario por encima de eso cuesta {price} al mes, en su próxima factura de Sol (hoy no se cobra nada).',
+    notSold: 'Para agregar más usuarios, cambie a un plan mayor en Facturación.',
+    readFailed: 'No se pudieron leer los usuarios de su plan en este momento.',
+    errors: {
+      plan_user_limit: 'Su plan incluye {n} usuarios y todos están en uso. Desactive a alguien o cambie a un plan mayor en Facturación.',
+      billing_required: 'Sería un usuario extra en su factura de Sol y su suscripción no puede aceptarlo ahora (no hay suscripción activa o hay un pago pendiente). Abra Facturación.',
+      addon_not_ready: 'Los usuarios extra todavía no están listos en la facturación de Sol. Inténtelo más tarde o comuníquese con Sol.',
+      billing_unavailable: 'Sol no pudo leer su facturación en este momento, así que no se cambió nada. Inténtelo de nuevo.',
     },
   },
   team: {
@@ -11067,6 +11086,9 @@ export const es: Dictionary = {
     channelPrice: 'Canal de venta',
     channelPriceHelp: 'Cada tienda de Shopify o WooCommerce conectada (ninguna incluida). La columna Sitios web cuenta los canales conectados.',
     shopChannels: '+ {n} canal(es) de venta',
+    extraUserPrice: 'Usuario extra',
+    extraUserPriceHelp: 'Cada usuario por encima de lo que incluye el plan de la tienda (el teléfono, los clientes del portal y el superadministrador de Sol nunca cuentan). En blanco = no se vende: el número del plan es un límite fijo. La columna Sitios web cuenta los usuarios extra.',
+    shopExtraUsers: '+ {n} usuario(s) extra ({users} usuarios)',
     removed: 'quitado por Tocoloro',
     premiumHint: 'Tocoloro: premium',
     cols: {

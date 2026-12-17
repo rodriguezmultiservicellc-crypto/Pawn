@@ -3266,9 +3266,9 @@ Never kill node processes by image name — always by PID.
 
 76. **Sol's plans v2 — prices and limits, not module switches** (patches/0286;
     Eddy, 2026-12-17, from the Dec 16 pricing sheet, "not set in stone"; no
-    subscribers existed). `subscription_plans`: starter 9 / pawn 9 /
-    jewelry 29 / jewelry_suite 59 / jewelry_pawn_suite 79 / chain 99 a
-    month, yearly = 10 x monthly, users 1 / 6 / 6 / 6 / 6 / 20, Chain 3
+    subscribers existed). `subscription_plans`: starter 39 / pawn 99 /
+    jewelry 129 / jewelry_suite 159 / jewelry_pawn_suite 179 / chain 299 a
+    month (promo 19 / 59 / 79 / 89 / 99 / 149), yearly = 10 x monthly, users 1 / 6 / 6 / 6 / 6 / 20, Chain 3
     locations, no loan cap; basic / pro switched off (kept). Which modules a
     store uses is STILL the per-store `tenants.has_*` switches: a plan's
     `features` describe it and gate only portal_link / portal_own_domain /
@@ -3309,15 +3309,36 @@ Never kill node processes by image name — always by PID.
       `tenant_subscriptions.promo_price` from the plan item's price; revenue
       (`monthlyCents`) and the signup email read it.
     - **Who counts as a user of the plan** (Eddy, 2026-12-17: "the mobile phone
-      user does not count"): active staff memberships of the store ONLY. NOT
-      counted: a person locked to quick intake (`user_tenants.quick_intake_only`,
-      the phone — rule 64), portal customers (role client), inactive members,
-      and Sol's own superadmin. Whatever counts users for max_users, the
-      extra-user charge or a screen applies this ONE rule (one helper, tested).
-    - Not built yet (sheet): extra user 0 / extra location 9 (needs the
-      user limit enforced first), webpage setup fee + bundle, data migration
-      fee, messaging overage (stores send from their OWN Twilio / Resend —
-      Sol does not count their messages), gating modules by plan.
+      user does not count"): active staff memberships ONLY. NOT counted: a
+      person locked to quick intake (`user_tenants.quick_intake_only`, the
+      phone — rule 64), portal customers (role client), inactive members, and
+      Sol's own superadmin; one person counts once across a chain. The ONE
+      rule is `isPlanUser` / `planUserIds` (`src/lib/saas/plan-users.ts`,
+      tested) — every count goes through it.
+    - **The user limit and extra users are BUILT** (patches/0291; Eddy,
+      2026-12-17: "build the user billing control"). A chain's users count on
+      its HQ (`billingStoreOf`, `src/lib/saas/plan-users-read.ts`) against
+      that store's plan `max_users` (no subscription = the lowest plan, like
+      the gates; comp = no limit). Above it each user is the add-on
+      `extra_user` (rule 70: `wantedAddonItems({ extraUsers })`, one writer
+      `syncShopAddons`, Stripe first when it bills more, no proration), its
+      price on Admin > Websites billing ("Extra user"; Sol's sheet: $10).
+      Price blank / 0 = NOT SOLD: the plan's number is a hard limit
+      (`seatDecision` → `plan_user_limit`). Every membership change that can
+      add or remove a plan user goes through `changeUsersWithBilling`
+      (`plan-users-server.ts`; invite — checked by `checkUserChange` BEFORE an
+      account is made —, Reactivate / Deactivate, the quick-intake lock), which
+      recounts the whole chain before and after (`planUsersAfter`, never ±1).
+      A new writer of `user_tenants.is_active` / `role` / `quick_intake_only`
+      goes through it too. Nobody is ever switched off for being over the plan
+      (a downgrade): only adding is refused; the nightly reconcile moves the
+      extra-user quantity after a plan change. Shown on Team and Billing
+      (`PlanUsersCard`, `loadPlanUsersView`); refusals are one code string
+      (`planUserErrorCode` → `usePlanUserError`).
+    - Not built yet (sheet): extra location 69 (needs a location count by
+      plan), webpage setup fee + bundle, data migration fee, messaging
+      overage (stores send from their OWN Twilio / Resend — Sol does not
+      count their messages), gating modules by plan.
 
 ---
 

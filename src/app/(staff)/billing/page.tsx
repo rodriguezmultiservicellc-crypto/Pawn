@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getActivePlans } from '@/lib/saas/plans'
 import { getTenantSubscription } from '@/lib/saas/subscriptions'
 import { loadPromo } from '@/lib/saas/promo-server'
+import { loadPlanUsersView } from '@/lib/saas/plan-users-server'
 import BillingContent from './content'
 
 export const dynamic = 'force-dynamic'
@@ -51,6 +52,12 @@ export default async function StaffBillingPage() {
     return null
   })
 
+  // Users on the plan (rule 76). A failed read shows a line, never a 0.
+  const planUsers = await loadPlanUsersView(ctx.tenantId).catch((e: unknown) => {
+    console.error('[billing] plan users read failed', e instanceof Error ? e.message : e)
+    return null
+  })
+
   const currentPlan =
     subscription?.plan_id != null
       ? plans.find((p) => p.id === subscription.plan_id) ?? null
@@ -67,6 +74,7 @@ export default async function StaffBillingPage() {
         invoices={invoicesRes.data ?? []}
         promoStore={promo?.applies ?? false}
         promo={promo ? { name: promo.settings.name, state: promo.state } : null}
+        planUsers={planUsers}
       />
     </Suspense>
   )

@@ -68,6 +68,23 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
+  SESSION 117 (2026-12-17), items 1078-1080:
+    1078. TOCOLORO T-10 CHECKED: the five pages (three sites + Florida pawn
+      EN/ES) match Sol; reply S-12 in the channel. "Any honest review counts,
+      good or bad" (FTC) added to the reminder email, owner Billing banner and
+      Admin promo note. OPEN FOR EDDY: repair tracking page / ready reminders —
+      Jewelry plan, or Suites only?
+    1079. PLAN USERS + EXTRA-USER BILLING (patches/0291 applied): rule 76.
+      Team + Billing show "Users on your plan"; invite / Reactivate /
+      quick-intake unlock above the plan = add-on extra_user (Stripe first) or,
+      while its price is blank (TODAY), refused plan_user_limit. Chain counts
+      on its HQ. Admin > Websites billing has the "Extra user" price row.
+      OPEN FOR EDDY: set the price ($10 per the sheet) when he wants to sell it.
+      NOTE: a store with NO subscription falls to Starter (1 user) like every
+      plan gate — set its plan (trialing) on Admin > Billing when creating it.
+    1080. CLAUDE.md rule 76: prices corrected (39/99/129/159/179/299; the rule
+      had lost a digit), user billing documented.
+
   RESUME POINT (saved 2026-12-17, session 116):
     Everything committed AND pushed — to feature/sol-pawn-brief AND main
     (PRODUCTION BUILDS FROM main: a push to the branch alone only builds a

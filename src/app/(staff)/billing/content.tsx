@@ -18,6 +18,8 @@ import { planPrice, type PromoState } from '@/lib/saas/promo'
 import { useI18n } from '@/lib/i18n/context'
 import { shortDate } from '@/lib/format/money'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
+import { PlanUsersCard } from '@/components/team/PlanUsersCard'
+import type { PlanUsersView } from '@/lib/saas/plan-users-server'
 
 type BillingInvoice = Database['public']['Tables']['billing_invoices']['Row']
 
@@ -30,7 +32,10 @@ export default function BillingContent({
   invoices,
   promoStore = false,
   promo = null,
+  planUsers = null,
 }: {
+  /** Users on the plan (rule 76); null = not read. */
+  planUsers?: PlanUsersView | null
   /** Where the store stands on the promo (patches/0289); null = not read. */
   promo?: { name: string; state: PromoState } | null
   /** The store pays the plans' promo prices right now (promoApplies). */
@@ -62,6 +67,8 @@ export default function BillingContent({
       </header>
 
       {promo ? <PromoBanner name={promo.name} state={promo.state} /> : null}
+
+      <PlanUsersCard view={planUsers} billingLink={false} />
 
       {showSuccess ? (
         <Banner kind="success">
