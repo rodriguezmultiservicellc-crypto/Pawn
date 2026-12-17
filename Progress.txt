@@ -77,9 +77,8 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     ACTIVE FILES (last touched): src/lib/crm/label-html.ts,
     src/app/api/admin/crm-label/route.ts, src/lib/ffl/buyer-checkin*.ts,
     src/app/api/tocoloro/v1/contact/route.ts, src/lib/inbox/*.ts.
-    FIRST NEXT: read the Tocoloro channel for their answer to S-18 (the
-    contact key is on their Vercel; they should report a 200 from
-    GET /api/tocoloro/v1/contact) and to S-15 / S-16 / S-17.
+    CHANNEL: T-16 (contact API 200 on all three sites) + T-17 ("Cancel any
+    time" on the sites) answered in S-21; nothing open from Tocoloro.
     WAITING ON EDDY:
       - Admin > Add-ons billing: Extra user 10, Website 49, Sales channel 39
         (none saved yet; DB still $20 / $20 / blank).
