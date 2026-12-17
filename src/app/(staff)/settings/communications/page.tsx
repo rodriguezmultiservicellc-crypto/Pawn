@@ -53,7 +53,7 @@ export default async function CommunicationsSettingsPage() {
       .eq('marketing_opt_in', true)
       .is('deleted_at', null),
     // Imported pawn tickets and their automatic-message hold (patches/0182).
-    admin.from('settings').select('hold_imported_loan_messages').eq('tenant_id', ctx.tenantId).maybeSingle(),
+    admin.from('settings').select('hold_imported_loan_messages, text_inbox_enabled').eq('tenant_id', ctx.tenantId).maybeSingle(),
     admin
       .from('loans')
       .select('id', { count: 'exact', head: true })
@@ -127,6 +127,10 @@ export default async function CommunicationsSettingsPage() {
       templates={templates}
       automations={mergeAutomations(automationRows ?? [])}
       marketingOptInCount={optInCount ?? 0}
+      textInbox={{
+        enabled: holdRow?.text_inbox_enabled === true,
+        isOwner: ctx.tenantRole === 'owner' || ctx.tenantRole === 'chain_admin',
+      }}
       importHold={
         (importedCount ?? 0) > 0
           ? {

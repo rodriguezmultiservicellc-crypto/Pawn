@@ -44,10 +44,17 @@ export type SendSmsArgs = {
    * (the shop's templates) is left alone.
    */
   alwaysFooter?: boolean
+  /**
+   * No opt-out footer at all: ONLY a typed reply in the text inbox to a
+   * customer who already said yes to texts (dispatchInboxReply decides).
+   */
+  noFooter?: boolean
 }
 
 export async function sendSms(args: SendSmsArgs): Promise<SendSmsResult> {
-  const body = withComplianceFooter(args.body, args.language ?? 'en', { always: args.alwaysFooter === true })
+  const body = args.noFooter
+    ? args.body
+    : withComplianceFooter(args.body, args.language ?? 'en', { always: args.alwaysFooter === true })
 
   return runTwilioSend({
     channel: 'sms',

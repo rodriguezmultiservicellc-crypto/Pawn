@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react'
 import { ImportedLoanHoldCard } from '@/components/settings/ImportedLoanHoldCard'
+import { TextInboxSwitch } from '@/components/settings/TextInboxSwitch'
 import Link from 'next/link'
 import {
   ArrowLeft,
@@ -80,6 +81,7 @@ export default function CommunicationsContent({
   automations,
   marketingOptInCount,
   importHold,
+  textInbox,
 }: {
   settings: CommsSettingsView
   templates: TemplateRowView[]
@@ -87,6 +89,8 @@ export default function CommunicationsContent({
   marketingOptInCount: number
   /** Imported pawn tickets and their automatic-message hold (patches/0182); null = none imported. */
   importHold: { held: boolean; importedCount: number; canChange: boolean } | null
+  /** Two-way texting (patches/0296): on for this store, and may this person switch it. */
+  textInbox: { enabled: boolean; isOwner: boolean }
 }) {
   const { t } = useI18n()
   const [editing, setEditing] = useState<TemplateRowView | null>(null)
@@ -127,6 +131,8 @@ export default function CommunicationsContent({
         </header>
         <CredsForm settings={settings} action={updateCommsSettingsAction} />
       </section>
+
+      <TextInboxSwitch enabled={textInbox.enabled} isOwner={textInbox.isOwner} />
 
       {importHold ? (
         <ImportedLoanHoldCard

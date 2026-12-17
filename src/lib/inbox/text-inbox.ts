@@ -1,0 +1,163 @@
+/**
+ * Two-way texting — the rules (patches/0296; Eddy, 2026-12-17). Pure:
+ * text-inbox.test.ts. The Twilio calls are src/lib/twilio/inbound-config.ts,
+ * the reads / the reply src/lib/inbox/server.ts, the webhook
+ * /api/twilio/inbound/<tenant id>.
+ *
+ * - An incoming text reaches Sol through the shop's OWN Twilio number: Twilio
+ *   POSTs it to the shop's webhook, signed with the shop's auth token
+ *   (`validTwilioSignature`) — an unsigned or wrongly signed request is
+ *   refused, so nobody can write into a shop's inbox.
+ * - A conversation is one PHONE NUMBER (`phoneKey`, the last 10 digits), not a
+ *   customer: two customers may share a phone, and a stranger may text.
+ * - A reply is a text a person typed. Rule 39 stands: Sol does not text people
+ *   who did not agree. A reply goes ONLY to (a) a customer who said yes to
+ *   texts, or (b) a number that texted the shop first within
+ *   `REPLY_WINDOW_DAYS` (answering their own message). Never to a number that
+ *   said STOP, or whose customer record says no (`replyRule`).
+ */
+
+import { createHmac, timingSafeEqual } from 'node:crypto'
+
+/** How long after someone's text the shop may still answer it. */
+export const REPLY_WINDOW_DAYS = 7
+/** Twilio's limit for one message body. */
+export const TEXT_BODY_MAX = 1600
+/** What a person may type in one reply (a few SMS segments). */
+export const REPLY_MAX = 640
+
+// ── Twilio's request signature ──────────────────────────────────────────
+
+/**
+ * The signature Twilio puts in X-Twilio-Signature for a form POST
+ * (twilio.com/docs/usage/security, checked 2026-12-17): the full URL it
+ * called, then every POST parameter sorted by name (case-sensitive) as
+ * name + value with no delimiter, HMAC-SHA1 with the account's auth token,
+ * Base64.
+ */
+export function twilioSignature(authToken: string, url: string, params: ReadonlyArray<readonly [string, string]>): string {
+  const sorted = [...params].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+  let data = url
+  for (const [k, v] of sorted) data += k + v
+  return createHmac('sha1', authToken).update(Buffer.from(data, 'utf-8')).digest('base64')
+}
+
+export function validTwilioSignature(
+  authToken: string,
+  url: string,
+  params: ReadonlyArray<readonly [string, string]>,
+  header: string | null,
+): boolean {
+  if (!authToken || !header) return false
+  const want = Buffer.from(twilioSignature(authToken, url, params))
+  const got = Buffer.from(header.trim())
+  return want.length === got.length && timingSafeEqual(want, got)
+}
+
+// ── Numbers ─────────────────────────────────────────────────────────────
+
+/**
+ * The key of a conversation: the number's last 10 digits (US numbers with or
+ * without +1 are the same conversation). null = not a phone number (a short
+ * code or an alphanumeric sender has no conversation to answer).
+ */
+export function phoneKey(raw: string | null | undefined): string | null {
+  const digits = (raw ?? '').replace(/\D/g, '')
+  if (digits.length < 10 || digits.length > 15) return null
+  return digits.slice(-10)
+}
+
+/** A number as E.164 for sending: what Twilio gave us when it is one, else +1 and the key. */
+export function sendableNumber(fromNumber: string | null, key: string): string | null {
+  const raw = (fromNumber ?? '').trim()
+  if (/^\+[1-9]\d{9,14}$/.test(raw) && phoneKey(raw) === key) return raw
+  return /^\d{10}$/.test(key) ? `+1${key}` : null
+}
+
+/** "(813) 555-0142" for a 10-digit key. */
+export function formatPhoneKey(key: string): string {
+  return /^\d{10}$/.test(key) ? `(${key.slice(0, 3)}) ${key.slice(3, 6)}-${key.slice(6)}` : key
+}
+
+// ── Opt-out words ───────────────────────────────────────────────────────
+
+export type OptOut = 'STOP' | 'START' | 'HELP'
+
+/** Twilio's default keywords for US numbers (docs, 2026-12-17). The whole message must be the word. */
+const STOP_WORDS = new Set(['stop', 'stopall', 'unsubscribe', 'cancel', 'end', 'quit', 'revoke', 'optout'])
+const START_WORDS = new Set(['start', 'unstop', 'yes'])
+const HELP_WORDS = new Set(['help', 'info'])
+
+/**
+ * Is this incoming text an opt-out / opt-in / help word? Twilio says so
+ * itself (`OptOutType`) only with Advanced Opt-Out on a Messaging Service, so
+ * the body is checked too.
+ */
+export function optOutOf(body: string, optOutType?: string | null): OptOut | null {
+  const t = (optOutType ?? '').trim().toUpperCase()
+  if (t === 'STOP' || t === 'START' || t === 'HELP') return t
+  const word = body.trim().toLowerCase().replace(/[.!]+$/, '')
+  if (STOP_WORDS.has(word)) return 'STOP'
+  if (START_WORDS.has(word)) return 'START'
+  if (HELP_WORDS.has(word)) return 'HELP'
+  return null
+}
+
+// ── May the shop answer? ────────────────────────────────────────────────
+
+export type ReplyVerdict =
+  | { ok: true; footer: boolean }
+  | { ok: false; reason: 'said_stop' | 'consent_no' | 'window_closed' | 'never_wrote' }
+
+/**
+ * May a person at the shop text this number now?
+ * - The number's last opt word was STOP → no.
+ * - A customer with this phone said no to texts → no.
+ * - A customer with this phone said YES → yes, any time, no footer.
+ * - Otherwise only inside the reply window after their last text, and the
+ *   message carries the opt-out footer (they never agreed to texts).
+ */
+export function replyRule(args: {
+  /** Consent of every customer with this phone: 'yes' | 'no' | 'not_asked'. */
+  consents: readonly string[]
+  /** The number's latest STOP / START word, if any. */
+  lastOptWord: OptOut | null
+  /** When the number last texted the shop (ISO), if ever. */
+  lastInboundAt: string | null
+  now: string
+}): ReplyVerdict {
+  if (args.lastOptWord === 'STOP') return { ok: false, reason: 'said_stop' }
+  if (args.consents.includes('no')) return { ok: false, reason: 'consent_no' }
+  if (args.consents.includes('yes')) return { ok: true, footer: false }
+  if (!args.lastInboundAt) return { ok: false, reason: 'never_wrote' }
+  const age = Date.parse(args.now) - Date.parse(args.lastInboundAt)
+  if (!Number.isFinite(age) || age > REPLY_WINDOW_DAYS * 86_400_000) return { ok: false, reason: 'window_closed' }
+  return { ok: true, footer: true }
+}
+
+/** What a person typed, cleaned: trimmed, 1 … REPLY_MAX characters. */
+export function cleanReply(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const text = raw.replace(/\r\n/g, '\n').trim()
+  return text.length >= 1 && text.length <= REPLY_MAX ? text : null
+}
+
+// ── A conversation's lines ──────────────────────────────────────────────
+
+export type InboxLine = {
+  id: string
+  direction: 'in' | 'out'
+  body: string
+  at: string
+  /** out: what Sol sent it as (a reminder, a reply…); in: null. */
+  kind: string | null
+  /** out: sent | delivered | failed | opted_out | queued. */
+  status: string | null
+  /** in: pictures that came with it (not kept). */
+  media: number
+}
+
+/** Both sides in time order (oldest first); same moment = incoming first. */
+export function mergeConversation(incoming: readonly InboxLine[], outgoing: readonly InboxLine[]): InboxLine[] {
+  return [...incoming, ...outgoing].sort((a, b) => a.at.localeCompare(b.at) || (a.direction === b.direction ? 0 : a.direction === 'in' ? -1 : 1))
+}

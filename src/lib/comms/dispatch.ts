@@ -453,6 +453,47 @@ export async function dispatchLiveOrderText(args: {
   return { ok: false, reason, error: res.error }
 }
 
+export type InboxReplyResult =
+  | { ok: true; messageLogId: string }
+  | { ok: false; reason: 'opted_out' | 'not_configured' | 'provider_failed' | 'unknown'; error: string | null }
+
+/**
+ * A reply a person typed in the text inbox (two-way texting, patches/0296) —
+ * like `dispatchLiveOrderText`, a narrow way out beside `dispatchMessage`:
+ * the CALLER has already decided with `replyRule` (src/lib/inbox/text-inbox.ts)
+ * that this number may be answered (a customer who said yes to texts, or a
+ * number that texted the shop within the reply window) and whether the
+ * opt-out footer goes on. Sent as written, kind 'inbox_reply', SMS only. A
+ * send whose answer was never read is `unknown` (it may have gone out).
+ */
+export async function dispatchInboxReply(args: {
+  tenantId: string
+  to: string
+  body: string
+  customerId: string | null
+  language: 'en' | 'es'
+  footer: boolean
+}): Promise<InboxReplyResult> {
+  const res = await sendSms({
+    tenantId: args.tenantId,
+    to: args.to,
+    body: args.body,
+    kind: 'inbox_reply',
+    customerId: args.customerId,
+    language: args.language,
+    alwaysFooter: args.footer,
+    noFooter: !args.footer,
+  })
+  if (res.ok) return { ok: true, messageLogId: res.messageLogId }
+  if (res.reason === 'opted_out') {
+    if (args.customerId) await recordStopReply(args.tenantId, args.customerId)
+    return { ok: false, reason: 'opted_out', error: res.error }
+  }
+  if (isNotConfigured(res.reason)) return { ok: false, reason: 'not_configured', error: res.error }
+  if ('uncertain' in res && res.uncertain === true) return { ok: false, reason: 'unknown', error: res.error }
+  return { ok: false, reason: 'provider_failed', error: res.error }
+}
+
 /** The number replied STOP (Twilio 21610) → the customer's answer is 'no'. */
 async function recordStopReply(tenantId: string, customerId: string): Promise<void> {
   const admin = createAdminClient()

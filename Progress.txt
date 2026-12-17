@@ -105,7 +105,17 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     1085. WHAT'S NEW = STORE BENEFITS ONLY (Eddy): "Users on your plan" entry
       removed; Admin > Admin updates (/admin/updates, ADMIN_UPDATES) with a
       "Show to stores too" button per update. Memory + rule 65.
-    1086. MEMORY: competitor getpawned.io saved for a comparison (not done).
+    1086. MEMORY: competitor getpawned.io saved; Tocoloro's T-12 comparison
+      answered in S-14 (what Sol has / may claim, checked in code).
+    1087. SOL'S LOGO on Admin > Contact (platform_settings 'logo'), printed on
+      CRM letters; SELF-SERVICE CANCEL on the owner's Billing page. Rule 78.
+    1088. TWO-WAY TEXTING (patches/0295-0296, rule 77): Twilio inbound webhook
+      (signature checked), Text inbox /messages (permission
+      customers.text_inbox), replies by replyRule, STOP → consent no, owner
+      switch in Settings > Communications. NOT TESTED WITH A REAL NUMBER: no
+      shop has its own Twilio yet. NEVER turn it on at Eddy's Jewelers while
+      it uses Luna Azul's number. First test = a shop with its own number:
+      turn on, text the number, answer, text STOP.
 
   RESUME POINT (saved 2026-12-17, session 116):
     Everything committed AND pushed — to feature/sol-pawn-brief AND main

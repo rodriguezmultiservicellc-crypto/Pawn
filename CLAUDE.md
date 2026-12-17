@@ -3400,6 +3400,64 @@ Never kill node processes by image name — always by PID.
       overage (stores send from their OWN Twilio / Resend — Sol does not
       count their messages), gating modules by plan.
 
+77. **Two-way texting: a customer's text reaches the shop's Text inbox, and a
+    reply goes only to someone who may be texted** (patches/0295-0296; Eddy,
+    2026-12-17). Rules in `src/lib/inbox/text-inbox.ts` (tested), reads and
+    the reply in `src/lib/inbox/server.ts`.
+    - **In**: Twilio POSTs to `/api/twilio/inbound/<tenant id>`. The request
+      must carry the shop's AccountSid AND a valid `X-Twilio-Signature`
+      (`validTwilioSignature`: HMAC-SHA1 with the shop's auth token over the
+      EXACT address from `inboundWebhookUrl` + the sorted form fields — the
+      test reproduces Twilio's documented example). Anything else = 403,
+      nothing written. Never loosen it: it is what keeps strangers out of a
+      shop's inbox. `text_inbox_messages` (RLS on, NO policy): one row per
+      Twilio message id, frozen but for read_at / read_by, no delete. Sol
+      answers Twilio with empty TwiML — it never auto-replies.
+    - A conversation is a PHONE (`phoneKey` = last 10 digits;
+      `text_phone_key()` in SQL — change both), never a customer: two
+      customers may share a phone, a stranger may text. Outgoing lines of a
+      conversation are the `message_log` SMS rows to that phone (reminders
+      included).
+    - **STOP** (Twilio's words, `optOutOf`: the whole message is the word)
+      records 'no' on every customer with that phone through
+      `customer_text_consent_set` (source stop_reply), like a refused send.
+    - **Out**: `sendInboxReplyAction` (permission `customers.text_inbox`,
+      catalog 23, manager + clerk) → `sendInboxReply` → `dispatchInboxReply`
+      (kind `inbox_reply`; the third narrow way out beside `dispatchMessage`,
+      with `dispatchLiveOrderText`). Rule 39 stands: `replyRule`, decided on
+      the server at send time, allows ONLY a customer with `text_consent =
+      'yes'` (any time, no footer) or a number that texted the shop within
+      `REPLY_WINDOW_DAYS` (7; the STOP footer goes on); never after STOP or a
+      recorded no. Never text a number from the inbox any other way.
+    - **The switch** is the OWNER's (Settings → Communications → Two-way
+      texting, `setTextInboxAction`, not a key): Sol finds the Twilio webhook
+      that receives the shop's texts (`findInboundTarget`: the number's
+      SmsUrl, or its Messaging Service's InboundRequestUrl), keeps what was
+      there (`settings.text_inbox_previous_url`) and points it at the shop's
+      own address; OFF puts it back. A webhook that already points elsewhere
+      is NEVER replaced without the owner's confirm (it names the host).
+      **Do NOT turn it on at Eddy's Jewelers while it sends from Luna Azul's
+      Twilio number (rule 17's open exception): it would take Luna Azul's
+      incoming texts.** Not copied by `tenant_copy_setup`.
+    - Menu link `/messages` (MENU_LINKS + Sidebar + proxy prefix), a dot for
+      unread (`countUnreadTexts`). Pictures are counted, not kept. Guide
+      `docs/user-guides/text-inbox.md`. No assistant lookup (no policy).
+
+78. **Sol's own logo and the self-service cancel** (Eddy, 2026-12-17).
+    - Logo: Admin > Contact. PNG / JPEG ≤ 1 MB, sniffed + shrunk like a
+      shop's (rule 41), private `brand-assets` bucket under `platform/`,
+      path in `platform_settings` 'logo', written only by
+      `savePlatformLogo` / `removePlatformLogo`
+      (`src/lib/platform/logo-server.ts`, superadmin, audited). Documents
+      embed `loadPlatformLogo()` as a data URI (CRM letters today); a new
+      Sol-branded document adds it the same way.
+    - Cancel: the owner's Billing page → Cancel subscription
+      (`setSubscriptionCancelAction`, owner / chain_admin): Stripe
+      `cancel_at_period_end` FIRST, then Sol's row; "Keep my subscription"
+      takes it back; no refund, no proration; Sol's contact is emailed; a
+      subscription set by hand (no Stripe id) is refused (`by_hand`). The
+      end itself is still `customer.subscription.deleted` (rule 70).
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

@@ -11743,6 +11743,10 @@ export type Database = {
           stripe_terminal_tip_config_id: string | null
           tag_cost_code: string | null
           tenant_id: string
+          text_inbox_enabled: boolean
+          text_inbox_previous_url: string | null
+          text_inbox_target_kind: string | null
+          text_inbox_target_sid: string | null
           twilio_account_sid: string | null
           twilio_messaging_service_sid: string | null
           twilio_phone_number: string | null
@@ -11839,6 +11843,10 @@ export type Database = {
           stripe_terminal_tip_config_id?: string | null
           tag_cost_code?: string | null
           tenant_id: string
+          text_inbox_enabled?: boolean
+          text_inbox_previous_url?: string | null
+          text_inbox_target_kind?: string | null
+          text_inbox_target_sid?: string | null
           twilio_account_sid?: string | null
           twilio_messaging_service_sid?: string | null
           twilio_phone_number?: string | null
@@ -11934,6 +11942,10 @@ export type Database = {
           stripe_terminal_tip_config_id?: string | null
           tag_cost_code?: string | null
           tenant_id?: string
+          text_inbox_enabled?: boolean
+          text_inbox_previous_url?: string | null
+          text_inbox_target_kind?: string | null
+          text_inbox_target_sid?: string | null
           twilio_account_sid?: string | null
           twilio_messaging_service_sid?: string | null
           twilio_phone_number?: string | null
@@ -14655,6 +14667,77 @@ export type Database = {
             columns: ["store_type_id"]
             isOneToOne: false
             referencedRelation: "store_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      text_inbox_messages: {
+        Row: {
+          body: string
+          customer_id: string | null
+          from_number: string
+          id: string
+          media_count: number
+          opt_word: string | null
+          phone_key: string
+          read_at: string | null
+          read_by: string | null
+          received_at: string
+          tenant_id: string
+          to_number: string
+          twilio_sid: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          customer_id?: string | null
+          from_number: string
+          id?: string
+          media_count?: number
+          opt_word?: string | null
+          phone_key: string
+          read_at?: string | null
+          read_by?: string | null
+          received_at?: string
+          tenant_id: string
+          to_number: string
+          twilio_sid: string
+        }
+        Update: {
+          body?: string
+          customer_id?: string | null
+          from_number?: string
+          id?: string
+          media_count?: number
+          opt_word?: string | null
+          phone_key?: string
+          read_at?: string | null
+          read_by?: string | null
+          received_at?: string
+          tenant_id?: string
+          to_number?: string
+          twilio_sid?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "text_inbox_messages_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "text_inbox_messages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "text_inbox_messages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -17700,6 +17783,41 @@ export type Database = {
         Returns: Database["public"]["Enums"]["payment_method"]
       }
       tender_set: { Args: { p_line: Json }; Returns: undefined }
+      text_inbox_customers: {
+        Args: { p_keys: string[]; p_tenant: string }
+        Returns: {
+          customer_id: string
+          first_name: string
+          language: string
+          last_name: string
+          phone_key: string
+          text_consent: string
+        }[]
+      }
+      text_inbox_outgoing: {
+        Args: { p_key: string; p_limit?: number; p_tenant: string }
+        Returns: {
+          at: string
+          body: string
+          id: string
+          kind: string
+          status: string
+        }[]
+      }
+      text_inbox_threads: {
+        Args: { p_limit?: number; p_tenant: string }
+        Returns: {
+          from_number: string
+          last_inbound_at: string
+          last_inbound_body: string
+          last_opt_word: string
+          last_outbound_at: string
+          last_outbound_body: string
+          phone_key: string
+          unread: number
+        }[]
+      }
+      text_phone_key: { Args: { p: string }; Returns: string }
       ticket_counter_highest_used: {
         Args: { p_counter: string; p_tenant: string }
         Returns: number
@@ -17979,6 +18097,7 @@ export type Database = {
         | "storefront_site_approval"
         | "storefront_sandbox_verify"
         | "saas_promo_ending"
+        | "inbox_reply"
       message_status: "queued" | "sent" | "delivered" | "failed" | "opted_out"
       metal_purity:
         | "pure_24k"
@@ -18425,6 +18544,7 @@ export const Constants = {
         "storefront_site_approval",
         "storefront_sandbox_verify",
         "saas_promo_ending",
+        "inbox_reply",
       ],
       message_status: ["queued", "sent", "delivered", "failed", "opted_out"],
       metal_purity: [

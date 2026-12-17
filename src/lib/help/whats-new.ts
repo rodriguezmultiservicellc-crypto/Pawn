@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-text-inbox',
+    date: '2026-12-19',
+    en: {
+      title: 'Customers can text you back: the Text inbox',
+      body: 'When a customer answers one of the store’s texts, it now lands in the new Text inbox on the side menu, where anyone with access can read it and answer. Reminders the store sent show in the same conversation. A dot on the menu means there are texts nobody has read. You can answer a customer who said yes to texts at any time, and anyone else for 7 days after they write; a customer who texts STOP is marked “no texts” by itself. The owner turns it on once under Settings > Communications > Two-way texting.',
+    },
+    es: {
+      title: 'Los clientes pueden responderle: la Bandeja de mensajes',
+      body: 'Cuando un cliente responde a un mensaje de texto de la tienda, ahora llega a la nueva Bandeja de mensajes en el menú lateral, donde cualquiera con acceso puede leerlo y responder. Los recordatorios que envió la tienda aparecen en la misma conversación. Un punto en el menú indica que hay mensajes sin leer. Puede responder en cualquier momento a un cliente que dijo que sí a los mensajes, y a cualquier otra persona durante 7 días después de que escriba; un cliente que envía STOP queda marcado “sin mensajes” automáticamente. El dueño lo activa una sola vez en Ajustes > Comunicaciones > Mensajes en ambos sentidos.',
+    },
+  },
+  {
     id: '2026-12-19-pos-line-photos',
     date: '2026-12-19',
     en: {

@@ -96,6 +96,7 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/l/[token]",
   "/login",
   "/magic-link",
+  "/messages",
   "/no-tenant",
   "/onboard",
   "/p/[token]",

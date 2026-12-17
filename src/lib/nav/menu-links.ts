@@ -54,6 +54,8 @@ export const MENU_LINKS_NOT_PER_STORE: ReadonlyArray<string> = ['/all-stores']
 export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '/dashboard', label: 'dashboard' },
   { key: '/customers', label: 'customers' },
+  // The text inbox (two-way texting, patches/0296).
+  { key: '/messages', label: 'textInbox' },
 
   // Sales CRM (patches/0241, 0243, 0247): only where the store has it switched on.
   { key: '#clienteling', label: 'salesCrm', group: 'clienteling', isGroup: true, module: 'clienteling' },

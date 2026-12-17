@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import {
   House,
   Users,
+  ChatsCircle,
   Package,
   Coins,
   Scales,
@@ -337,6 +338,8 @@ export function Sidebar({
   const defs: ItemDef[] = [
     { href: '/dashboard', label: t.nav.dashboard, icon: House },
     { href: '/customers', label: t.nav.customers, icon: Users },
+    // The text inbox (two-way texting, patches/0296): customers' texts and the store's replies.
+    { href: '/messages', label: t.nav.textInbox, icon: ChatsCircle, visible: can('customers.text_inbox') },
     // Sales CRM (patches/0241, 0243, 0247): the heading, My day and the Pipeline for everyone who
     // uses it ('clienteling.use'); the team page needs 'clienteling.manage' ON
     // TOP of it, as the page itself does. Without 'clienteling.use' the whole

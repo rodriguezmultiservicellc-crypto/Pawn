@@ -50,6 +50,7 @@ const PUBLIC_PATHS = [
 const STAFF_PATH_PREFIXES = [
   '/dashboard',
   '/customers',
+  '/messages',
   '/clienteling',
   '/inventory',
   '/consignors',

@@ -34,6 +34,7 @@ import { roleMenuHidden } from '@/lib/permissions/server'
 import { UpdateWatcher } from '@/components/layout/UpdateWatcher'
 import { hasUnseenWhatsNew } from '@/lib/help/whats-new'
 import { loadStoreWhatsNew } from '@/lib/help/whats-new-server'
+import { countUnreadTexts } from '@/lib/inbox/server'
 import { unreadAnswers } from '@/lib/help/tickets-server'
 import { TicketAnswerBanner } from '@/components/help/TicketAnswerBanner'
 import { WebsiteWishesBanner } from '@/components/clienteling/WebsiteWishesBanner'
@@ -133,7 +134,7 @@ export default async function StaffLayout({
   // The code's entries plus any admin update pushed to stores.
   const helpDot = hasUnseenWhatsNew(profile?.whats_new_seen, await loadStoreWhatsNew()) || answers.length > 0
 
-  const [announcements, portfolio, storeMenu, pinState, roleHidden, waitingWishes, newHearts] = await Promise.all([
+  const [announcements, portfolio, storeMenu, pinState, roleHidden, waitingWishes, newHearts, unreadTexts] = await Promise.all([
     ctx.tenantId
       ? loadStaffAnnouncements(ctx.tenantId, ctx.userId)
       : Promise.resolve({ list: [], readIds: [] }),
@@ -159,11 +160,15 @@ export default async function StaffLayout({
     ctx.tenantId && activeTenant?.has_clienteling && ctx.can('clienteling.use')
       ? loadNewHearts(ctx.tenantId, ctx.userId)
       : Promise.resolve(null),
+    // Unread texts from customers (two-way texting, patches/0296): a dot on
+    // the Text inbox link. Never throws (0).
+    ctx.tenantId && ctx.can('customers.text_inbox') ? countUnreadTexts(ctx.tenantId) : Promise.resolve(0),
   ])
   const wishCount = waitingWishes ?? 0
   const menuDots = [
     ...(helpDot ? ['/help'] : []),
     ...(wishCount > 0 ? ['/clienteling/website-wishes'] : []),
+    ...(unreadTexts > 0 ? ['/messages'] : []),
   ]
 
   return (
