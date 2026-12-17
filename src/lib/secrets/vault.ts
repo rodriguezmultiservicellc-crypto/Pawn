@@ -56,6 +56,9 @@ export type SecretKind =
   // Standard API key Sol made inside it. NOT the store's own `twilio_auth_token`.
   | 'twilio_isv_auth_token'
   | 'twilio_isv_api_key_secret'
+  // WhatsApp through Kapso (patches/0302): the secret Kapso signs the store's
+  // number webhook with (made by Sol when the store connects).
+  | 'kapso_webhook_secret'
   // tenant_ebay_credentials
   | 'ebay_access_token'
   | 'ebay_refresh_token'

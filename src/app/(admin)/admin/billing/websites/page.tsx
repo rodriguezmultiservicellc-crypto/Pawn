@@ -37,7 +37,7 @@ export default async function AdminWebsitesBillingPage() {
   const configured = styleCatalogUrl() !== null
   let loaded: { view: WebsitesAdminView; catalog: CatalogRow | null; stores: StoreOption[] } | null = null
   try {
-    const [prices, styles, catalog, sites, subs, items, tenants, channels, memberships, superadmins, parents, lowest] = await Promise.all([
+    const [prices, styles, catalog, sites, subs, items, tenants, channels, memberships, superadmins, parents, lowest, inboxOn, waOn] = await Promise.all([
       admin
         .from('billing_addon_prices')
         .select('code, amount_monthly, stripe_product_id, stripe_price_monthly_id, stripe_price_yearly_id, updated_at'),
@@ -98,6 +98,13 @@ export default async function AdminWebsitesBillingPage() {
       ),
       // No subscription = the lowest active plan (the plan gates' fallback).
       admin.from('subscription_plans').select('feature_limits').eq('is_active', true).order('sort_order').limit(1).maybeSingle(),
+      // Two-way texting (rule 80): the Text inbox on, or WhatsApp connected.
+      allRows<{ tenant_id: string }>('websites_inbox', (from, to) =>
+        admin.from('settings').select('tenant_id').eq('text_inbox_enabled', true).order('tenant_id').range(from, to),
+      ),
+      allRows<{ tenant_id: string }>('websites_whatsapp', (from, to) =>
+        admin.from('whatsapp_connections').select('tenant_id').eq('status', 'connected').order('tenant_id').range(from, to),
+      ),
     ])
     const failed = prices.error ?? styles.error ?? catalog.error ?? superadmins.error ?? lowest.error
     if (failed) throw new Error(failed.message)
@@ -126,6 +133,7 @@ export default async function AdminWebsitesBillingPage() {
       channels,
       planUsers,
       planLocations,
+      twoWay: new Set([...inboxOn, ...waOn].map((r) => r.tenant_id)),
     })
     const stores = tenants
       .map((t) => ({ id: t.id, name: t.dba?.trim() || t.name, comp: t.website_billing_comp }))

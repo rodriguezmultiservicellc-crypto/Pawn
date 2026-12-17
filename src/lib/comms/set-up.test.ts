@@ -57,7 +57,7 @@ describe('isNotConfigured', () => {
   test('only the two "not set up" reasons', () => {
     expect(isNotConfigured('missing_creds')).toBe(true)
     expect(isNotConfigured('missing_from')).toBe(true)
-    for (const r of ['provider_error', 'rate_limited', 'opted_out', 'skipped_test', 'missing_content_sid']) {
+    for (const r of ['provider_error', 'rate_limited', 'opted_out', 'skipped_test']) {
       expect(isNotConfigured(r)).toBe(false)
     }
   })

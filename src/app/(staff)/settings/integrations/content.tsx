@@ -12,7 +12,6 @@ import {
   Star,
   Storefront,
   WarningCircle,
-  WhatsappLogo,
   Plug,
   Clock,
   Lightning,
@@ -52,7 +51,6 @@ export type IntegrationsView = {
     connected: boolean
     accountSid: string | null
     smsFrom: string | null
-    whatsappFrom: string | null
     messagingServiceSid: string | null
   }
   resend: {
@@ -263,11 +261,6 @@ export default function IntegrationsContent({
                   k: 'SMS from',
                   v: view.twilio.smsFrom ?? '—',
                   icon: <PaperPlaneTilt size={11} weight="bold" />,
-                },
-                {
-                  k: 'WhatsApp from',
-                  v: view.twilio.whatsappFrom ?? '—',
-                  icon: <WhatsappLogo size={11} weight="bold" />,
                 },
                 {
                   k: 'Messaging service',

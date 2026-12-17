@@ -10,8 +10,10 @@
  * Channel selection: `chooseChannel()` (./channel) — comm_preference, the
  * destination on file, and TEXT CONSENT (patches/0142): no SMS / WhatsApp
  * to a customer whose text_consent is not 'yes' (email instead when on
- * file). Then whatsapp without an enabled, SID-approved template falls back
- * to sms. A refusal writes NO message_log row.
+ * file). Then WhatsApp (rule 80, `tryWhatsapp`): only through the store's
+ * connected Kapso number with a template Meta approved; otherwise — or when
+ * WhatsApp refuses — the same message goes as a text. A refusal writes NO
+ * message_log row.
  *
  * `automatic` is REQUIRED: an automatic message (cron, status change) is
  * not sent while the transaction it is about has an open hold
@@ -43,8 +45,12 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendSms } from '@/lib/twilio/sms'
 import { withBilingualComplianceFooter } from '@/lib/twilio/compliance'
-import { sendWhatsApp } from '@/lib/twilio/whatsapp'
 import { sendEmail } from '@/lib/email/send'
+import { phoneKey } from '@/lib/inbox/text-inbox'
+import { usableTemplate, whatsappConnected } from '@/lib/whatsapp/connection-server'
+import { sendWhatsappNotice, whatsappUnreachable } from '@/lib/whatsapp/send-server'
+import { goesOnWhatsapp, whatsappAddress } from '@/lib/whatsapp/rules'
+import { WHATSAPP_NOTICES, noticeParams, renderNotice, type NoticeLang } from '@/lib/whatsapp/templates'
 import type { EmailAttachment } from '@/lib/email/resend-payload'
 import { escapeHtml, renderTemplate, renderEmailTemplate, textToSimpleHtml, type RenderVars } from './render'
 import { chooseChannel } from './channel'
@@ -133,6 +139,81 @@ export type DispatchArgs = {
     byLanguage: Record<Language, { html: string; text: string }>
     attachments?: readonly EmailAttachment[]
   }
+  /**
+   * Never on WhatsApp — the fallback of a WhatsApp message WhatsApp reported
+   * failed (`sendWhatsappFallback`): it goes as a text on the same number.
+   */
+  noWhatsapp?: boolean
+}
+
+/**
+ * What a WhatsApp message keeps to be sent another way if WhatsApp later
+ * reports it failed (whatsapp_sends.fallback): dispatchMessage's own
+ * arguments, minus the email block (its files are not kept).
+ */
+export type WhatsappFallback = Pick<
+  DispatchArgs,
+  'customerId' | 'kind' | 'automatic' | 'vars' | 'varsByLanguage' | 'related'
+>
+
+/**
+ * Step 5 of dispatchMessage: send on WhatsApp when the store's number is
+ * connected and this kind has a template Meta approved (rule 80). Answers the
+ * dispatch result, or null = send it as a text instead (not connected, not
+ * this customer's channel, no approved template, a number WhatsApp could not
+ * reach lately, or a send WhatsApp refused).
+ */
+async function tryWhatsapp(
+  args: DispatchArgs,
+  channel: MessageChannel,
+  to: string,
+  language: Language,
+  baseVars: RenderVars,
+): Promise<DispatchResult | null> {
+  const spec = WHATSAPP_NOTICES[args.kind]
+  if (!spec) return null
+  const conn = await whatsappConnected(args.tenantId)
+  if (!conn || !goesOnWhatsapp({ channel, connected: true, whatsappFirst: conn.whatsappFirst })) return null
+  const address = whatsappAddress(to)
+  const key = phoneKey(to)
+  if (!address || !key || (await whatsappUnreachable(args.tenantId, key))) return null
+
+  const wanted: NoticeLang = language === 'es' ? 'es' : 'en'
+  let lang: NoticeLang = wanted
+  let template = await usableTemplate(conn, spec, wanted)
+  if (!template && wanted !== 'en') {
+    lang = 'en'
+    template = await usableTemplate(conn, spec, 'en')
+  }
+  if (!template) return null
+
+  const params = noticeParams(spec, { ...baseVars, ...(args.varsByLanguage?.[lang] ?? {}) })
+  const fallback: WhatsappFallback = {
+    customerId: args.customerId,
+    kind: args.kind,
+    automatic: args.automatic,
+    vars: args.vars,
+    varsByLanguage: args.varsByLanguage,
+    related: args.related,
+  }
+  const res = await sendWhatsappNotice({
+    conn,
+    to: address,
+    template,
+    params,
+    body: renderNotice(spec, lang, params),
+    kind: args.kind,
+    customerId: args.customerId,
+    related: args.related,
+    fallback: args.toOverride ? null : (fallback as Record<string, unknown>),
+  })
+  if (res.ok) return { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'whatsapp' }
+  // It may have gone out: never send it a second time as a text.
+  if (res.uncertain) {
+    return { ok: false, reason: 'provider_failed', error: res.error, messageLogId: res.messageLogId, uncertain: true }
+  }
+  console.warn('[dispatch] WhatsApp refused, sending a text instead', args.kind, res.error)
+  return null
 }
 
 /** The kinds sent as written (no template): see the check at the top of dispatchMessage. */
@@ -281,19 +362,26 @@ export async function dispatchMessage(
       : providerFailed(res, 'sms')
   }
 
-  // 5. Pick template (preferred lang then fallback to en).
-  let template = await loadTemplate(args.tenantId, args.kind, language, channel)
-  // WhatsApp Business only delivers approved templates (Content SID). Until
-  // the shop has one enabled for this kind, a WhatsApp-preferring customer
-  // gets the SMS version on the same number.
-  if (
-    channel === 'whatsapp' &&
-    !args.channelOverride &&
-    (!template || !template.is_enabled || !template.whatsapp_content_sid)
-  ) {
-    channel = 'sms'
-    template = await loadTemplate(args.tenantId, args.kind, language, channel)
+  const baseVars: RenderVars = {
+    shop_name: tenant.dba ?? tenant.name,
+    customer_first_name: customer.first_name,
+    customer_last_name: customer.last_name,
+    ...(args.vars ?? {}),
   }
+
+  // 5. WhatsApp (rule 80): the store's connected number, an APPROVED template
+  // of this kind, a number WhatsApp can reach. Anything short of that — or a
+  // send WhatsApp refused — goes as a text on the same number (below).
+  // A Settings test to a typed number tests the channel it names: WhatsApp only when it names WhatsApp.
+  const skipWhatsapp = args.noWhatsapp === true || (!!args.toOverride && args.channelOverride !== 'whatsapp')
+  if (channel !== 'email' && !skipWhatsapp) {
+    const wa = await tryWhatsapp(args, channel, to, language, baseVars)
+    if (wa) return wa
+    channel = 'sms'
+  }
+
+  // 6. Pick template (preferred lang then fallback to en).
+  const template = await loadTemplate(args.tenantId, args.kind, language, channel)
   if (!template) {
     return {
       ok: false,
@@ -311,16 +399,13 @@ export async function dispatchMessage(
     }
   }
 
-  // 6. Build vars (template-supplied + system-supplied).
+  // 7. Build vars (template-supplied + system-supplied).
   const vars: RenderVars = {
-    shop_name: tenant.dba ?? tenant.name,
-    customer_first_name: customer.first_name,
-    customer_last_name: customer.last_name,
-    ...(args.vars ?? {}),
+    ...baseVars,
     ...(args.varsByLanguage?.[template.language === 'es' ? 'es' : 'en'] ?? {}),
   }
 
-  // 7. Render + dispatch.
+  // 8. Render + dispatch.
   if (channel === 'sms') {
     const body = renderTemplate(template.body, vars)
     const res = await sendSms({
@@ -341,28 +426,6 @@ export async function dispatchMessage(
     return res.ok
       ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'sms' }
       : providerFailed(res, 'sms')
-  }
-
-  if (channel === 'whatsapp') {
-    const body = renderTemplate(template.body, vars)
-    const res = await sendWhatsApp({
-      tenantId: args.tenantId,
-      to,
-      contentSid: template.whatsapp_content_sid,
-      contentVars: stringifyVars(vars),
-      body,
-      kind: args.kind,
-      customerId: args.customerId,
-      relatedLoanId: args.related?.loanId ?? null,
-      relatedRepairTicketId: args.related?.repairTicketId ?? null,
-      relatedLayawayId: args.related?.layawayId ?? null,
-    })
-    if (!res.ok && res.reason === 'opted_out' && !args.toOverride) {
-      await recordStopReply(args.tenantId, args.customerId)
-    }
-    return res.ok
-      ? { ok: true, messageLogId: res.messageLogId, providerId: res.providerId, channel: 'whatsapp' }
-      : providerFailed(res, 'whatsapp')
   }
 
   // email
@@ -544,13 +607,4 @@ async function loadTemplate(
   if (exact) return exact
   if (language !== 'en') return fetchOne('en')
   return null
-}
-
-function stringifyVars(vars: RenderVars): Record<string, string> {
-  const out: Record<string, string> = {}
-  for (const [k, v] of Object.entries(vars)) {
-    if (v == null) continue
-    out[k] = String(v)
-  }
-  return out
 }

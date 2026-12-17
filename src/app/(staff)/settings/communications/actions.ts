@@ -12,7 +12,6 @@ import { dispatchErrorCode } from '@/lib/comms/set-up'
 import { getAutomationDef } from '@/lib/comms/automations'
 import { renderEmailTemplate, renderTemplate } from '@/lib/comms/render'
 import { sendSms } from '@/lib/twilio/sms'
-import { sendWhatsApp } from '@/lib/twilio/whatsapp'
 import { sendEmail } from '@/lib/email/send'
 import { checkResendKey } from '@/lib/email/resend-key'
 import { LOAN_MESSAGE_COLUMNS, loanMessageVars } from '@/lib/comms/loan-message-vars'
@@ -52,7 +51,6 @@ export async function updateCommsSettingsAction(
     'twilio_account_sid',
     'twilio_auth_token',
     'twilio_sms_from',
-    'twilio_whatsapp_from',
     'twilio_messaging_service_sid',
     'resend_api_key',
     'resend_from_email',
@@ -79,7 +77,6 @@ export async function updateCommsSettingsAction(
   const settingsUpdate = {
     twilio_account_sid: v.twilio_account_sid,
     twilio_sms_from: v.twilio_sms_from,
-    twilio_whatsapp_from: v.twilio_whatsapp_from,
     twilio_messaging_service_sid: v.twilio_messaging_service_sid,
     resend_from_email: v.resend_from_email,
     resend_from_name: v.resend_from_name,
@@ -194,7 +191,6 @@ export async function updateMessageTemplateAction(
     id: formData.get('id'),
     subject: formData.get('subject'),
     body: formData.get('body'),
-    whatsapp_content_sid: formData.get('whatsapp_content_sid'),
     is_enabled: formData.get('is_enabled') ?? false,
   })
   if (!parsed.success) {
@@ -211,7 +207,6 @@ export async function updateMessageTemplateAction(
   const update: MessageTemplateUpdate = {
     subject: v.subject,
     body: v.body,
-    whatsapp_content_sid: v.whatsapp_content_sid,
     is_enabled: v.is_enabled,
     updated_by: ctx.userId,
   }
@@ -383,16 +378,8 @@ export async function testSendTemplateAction(
     })
     if (!res.ok) return { error: res.error ?? res.reason }
   } else if (tpl.channel === 'whatsapp') {
-    const body = renderTemplate(tpl.body, sampleVars)
-    const res = await sendWhatsApp({
-      tenantId: ctx.tenantId,
-      to: parsed.data.to,
-      contentSid: tpl.whatsapp_content_sid,
-      contentVars: stringifyVars(sampleVars),
-      body,
-      kind: tpl.kind as MessageKind,
-    })
-    if (!res.ok) return { error: res.error ?? res.reason }
+    // WhatsApp's words are in code and approved by Meta (rule 80), not a template here.
+    return { error: 'invalid_input' }
   } else {
     const rendered = renderEmailTemplate({
       subject: tpl.subject,
@@ -539,15 +526,6 @@ async function buildVarsForRelated(
     }
   }
   return { vars }
-}
-
-function stringifyVars(vars: Record<string, string | number | null | undefined>): Record<string, string> {
-  const out: Record<string, string> = {}
-  for (const [k, v] of Object.entries(vars)) {
-    if (v == null) continue
-    out[k] = String(v)
-  }
-  return out
 }
 
 function formatUsd(n: number): string {

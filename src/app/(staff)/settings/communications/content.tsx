@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from 'react'
 import { ImportedLoanHoldCard } from '@/components/settings/ImportedLoanHoldCard'
 import { TextInboxSwitch } from '@/components/settings/TextInboxSwitch'
+import { WhatsappCard, type WhatsappView } from '@/components/settings/WhatsappCard'
 import Link from 'next/link'
 import {
   ArrowLeft,
@@ -33,7 +34,6 @@ export type CommsSettingsView = {
   twilio_account_sid: string | null
   twilio_auth_token_set: boolean
   twilio_sms_from: string | null
-  twilio_whatsapp_from: string | null
   twilio_messaging_service_sid: string | null
   resend_api_key_set: boolean
   resend_from_email: string | null
@@ -47,7 +47,6 @@ export type TemplateRowView = {
   channel: MessageChannel
   subject: string | null
   body: string
-  whatsapp_content_sid: string | null
   is_enabled: boolean
 }
 
@@ -82,6 +81,8 @@ export default function CommunicationsContent({
   marketingOptInCount,
   importHold,
   textInbox,
+  whatsapp,
+  billing,
 }: {
   settings: CommsSettingsView
   templates: TemplateRowView[]
@@ -91,6 +92,10 @@ export default function CommunicationsContent({
   importHold: { held: boolean; importedCount: number; canChange: boolean } | null
   /** Two-way texting (patches/0296): on for this store, and may this person switch it. */
   textInbox: { enabled: boolean; isOwner: boolean }
+  /** WhatsApp through Kapso (rule 80). */
+  whatsapp: WhatsappView
+  /** The two-way texting add-on: monthly cents (null = not priced) and whether the store pays nothing (comp). */
+  billing: { twoWayCents: number | null; comp: boolean }
 }) {
   const { t } = useI18n()
   const [editing, setEditing] = useState<TemplateRowView | null>(null)
@@ -132,7 +137,9 @@ export default function CommunicationsContent({
         <CredsForm settings={settings} action={updateCommsSettingsAction} />
       </section>
 
-      <TextInboxSwitch enabled={textInbox.enabled} isOwner={textInbox.isOwner} />
+      <TextInboxSwitch enabled={textInbox.enabled} isOwner={textInbox.isOwner} billing={billing} />
+
+      <WhatsappCard view={whatsapp} isOwner={textInbox.isOwner} billing={billing} twoWayOn={textInbox.enabled} />
 
       {importHold ? (
         <ImportedLoanHoldCard

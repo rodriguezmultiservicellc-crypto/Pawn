@@ -66,7 +66,6 @@ export const messageChannelSchema = z.enum(['sms', 'whatsapp', 'email'])
 export const commsSettingsSchema = z.object({
   twilio_account_sid: optionalTrimmed,
   twilio_sms_from: optionalPhone,
-  twilio_whatsapp_from: optionalPhone,
   twilio_messaging_service_sid: optionalTrimmed,
   resend_from_email: optionalEmail,
   resend_from_name: optionalTrimmed,
@@ -82,7 +81,6 @@ export const messageTemplateEditSchema = z.object({
     (v) => (typeof v === 'string' ? v : ''),
     z.string().min(1, 'body_required').max(4000, 'body_too_long'),
   ),
-  whatsapp_content_sid: optionalTrimmed,
   is_enabled: z.preprocess(
     (v) => v === 'on' || v === 'true' || v === true,
     z.boolean(),

@@ -53,6 +53,7 @@ import {
   ADDON_CHANNEL,
   ADDON_EXTRA_LOCATION,
   ADDON_EXTRA_USER,
+  ADDON_TWO_WAY,
   ADDON_WEBSITE,
   addonEligibility,
   addonItemsOf,
@@ -66,6 +67,7 @@ import {
   shrinkOps,
   SOL_KIND_ADDON,
   subscriptionEditable,
+  twoWayOn,
   wantedAddonItems,
   type AddonInterval,
   type AddonPriceRow,
@@ -103,11 +105,13 @@ export type AddonBillingState = {
   extraUsers: number
   /** Locations above what the plan includes (rule 76, plan-locations-read.ts) — counted on the chain HQ. 0 for comp. */
   extraLocations: number
+  /** Two-way texting is on: the Text inbox, or WhatsApp connected (rule 80). */
+  twoWay: boolean
 }
 
 /** Everything billing needs about a shop. A failed read throws (rule 53). */
 export async function loadAddonState(tenantId: string, admin: Admin = createAdminClient()): Promise<AddonBillingState> {
-  const [tenant, sub, prices, sites, channels] = await Promise.all([
+  const [tenant, sub, prices, sites, channels, inbox, whatsapp] = await Promise.all([
     admin.from('tenants').select('website_billing_comp, parent_tenant_id').eq('id', tenantId).maybeSingle(),
     admin
       .from('tenant_subscriptions')
@@ -121,8 +125,10 @@ export async function loadAddonState(tenantId: string, admin: Admin = createAdmi
       .select('id', { count: 'exact', head: true })
       .eq('tenant_id', tenantId)
       .neq('status', 'disconnected'),
+    admin.from('settings').select('text_inbox_enabled').eq('tenant_id', tenantId).maybeSingle(),
+    admin.from('whatsapp_connections').select('status').eq('tenant_id', tenantId).maybeSingle(),
   ])
-  const failed = tenant.error ?? sub.error ?? prices.error ?? sites.error ?? channels.error
+  const failed = tenant.error ?? sub.error ?? prices.error ?? sites.error ?? channels.error ?? inbox.error ?? whatsapp.error
   if (failed) throw new Error(`addon state: ${failed.message}`)
   if (!tenant.data) throw new Error('addon state: tenant not found')
   const comp = !!tenant.data.website_billing_comp
@@ -148,6 +154,7 @@ export async function loadAddonState(tenantId: string, admin: Admin = createAdmi
     ),
     extraUsers,
     extraLocations,
+    twoWay: twoWayOn(inbox.data?.text_inbox_enabled === true, whatsapp.data?.status ?? null),
   }
 }
 
@@ -202,6 +209,8 @@ export async function syncShopAddons(
     extraUsers?: number
     /** Locations above the plan as they WILL be (a store about to be added / closed); omitted = the database's. */
     extraLocations?: number
+    /** Two-way texting as it WILL be (a switch about to be turned on / off); omitted = the database's. */
+    twoWay?: boolean
     actorId?: string | null
     reason: string
     /** Items on an older Price of their code move to the current one (Admin > Websites billing only). */
@@ -253,6 +262,7 @@ export async function syncShopAddons(
       channelsIncluded: state.channelsIncluded,
       extraUsers: opts.extraUsers ?? state.extraUsers,
       extraLocations: opts.extraLocations ?? state.extraLocations,
+      twoWay: opts.twoWay ?? state.twoWay,
       prices: state.prices,
       interval,
       comp: state.comp,
@@ -365,6 +375,8 @@ export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
   nextExtraUsers?: (current: number) => number
   /** A location added / closed (rule 76, `changeLocationsWithBilling`): the locations above the plan after the change. */
   nextExtraLocations?: (current: number) => number
+  /** Two-way texting turned on / off (rule 80, `changeTwoWayWithBilling`): on after the change. */
+  nextTwoWay?: (current: boolean) => boolean
   write: () => Promise<R>
   /**
    * The change can only take sites away (a delete): it never bills more, so
@@ -389,6 +401,7 @@ export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
   const nextChannels = args.nextChannels ? Math.max(0, args.nextChannels(state.channels)) : state.channels
   const nextExtra = args.nextExtraUsers ? Math.max(0, args.nextExtraUsers(state.extraUsers)) : state.extraUsers
   const nextLocations = args.nextExtraLocations ? Math.max(0, args.nextExtraLocations(state.extraLocations)) : state.extraLocations
+  const nextTwoWay = args.nextTwoWay ? args.nextTwoWay(state.twoWay) : state.twoWay
   let decision: ReturnType<typeof decideChange>
   try {
     const common = { channelsIncluded: state.channelsIncluded, prices: state.prices, interval: state.interval, comp: state.comp }
@@ -398,6 +411,7 @@ export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
       channels: state.channels,
       extraUsers: state.extraUsers,
       extraLocations: state.extraLocations,
+      twoWay: state.twoWay,
     })
     const after = wantedAddonItems({
       ...common,
@@ -405,6 +419,7 @@ export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
       channels: nextChannels,
       extraUsers: nextExtra,
       extraLocations: nextLocations,
+      twoWay: nextTwoWay,
     })
     decision = decideChange({ before, after, eligibility: state.eligibility })
   } catch (e) {
@@ -420,6 +435,7 @@ export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
       channels: nextChannels,
       extraUsers: nextExtra,
       extraLocations: nextLocations,
+      twoWay: nextTwoWay,
       actorId: args.actorId,
       reason: `${args.reason}:before`,
     })
@@ -668,8 +684,8 @@ export function platformStripeReady(): boolean {
   return !!process.env.STRIPE_SECRET_KEY?.trim()
 }
 
-/** The add-on codes that are not a style (the CHECK in patches/0300 lists the same). */
-const FIXED_ADDON_CODES: ReadonlySet<string> = new Set([ADDON_WEBSITE, ADDON_CHANNEL, ADDON_EXTRA_USER, ADDON_EXTRA_LOCATION])
+/** The add-on codes that are not a style (the CHECK in patches/0302 lists the same). */
+const FIXED_ADDON_CODES: ReadonlySet<string> = new Set([ADDON_WEBSITE, ADDON_CHANNEL, ADDON_EXTRA_USER, ADDON_EXTRA_LOCATION, ADDON_TWO_WAY])
 
 /** `website`, `channel`, `extra_user`, `extra_location` or `style:<slug>` of a style the catalog holds (removed ones included: their sites are still billed). */
 export function isAddonCode(code: string): boolean {

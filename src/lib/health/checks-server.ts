@@ -7,6 +7,7 @@ import { appBaseUrl } from '@/lib/store/orders'
 import { styleCatalogHealth } from '@/lib/storefront/style-catalog-server'
 import { CRON_JOBS, jobState, type JobState } from './jobs'
 import { checkPlatformTwilio, TWILIO_LOW_BALANCE } from '@/lib/twilio/platform'
+import { kapsoConfigured } from '@/lib/whatsapp/kapso-client'
 
 /**
  * Admin > System health (patches/0234): the checks, run live by the page and
@@ -31,6 +32,7 @@ export type CheckKey =
   | 'hosting'
   | 'style_catalog'
   | 'twilio'
+  | 'whatsapp'
 
 /** `note`: free text shown with the detail (style_catalog: the version or the last error). */
 export type HealthCheck = { key: CheckKey; status: CheckStatus; count?: number; ms?: number; detail?: string; note?: string }
@@ -136,6 +138,7 @@ export async function runHealthChecks(): Promise<{ checks: HealthCheck[]; jobs: 
       await hostingCheck(),
       { key: 'style_catalog', ...(await styleCatalogHealth()) },
       await twilioCheck(),
+      whatsappCheck(),
     ],
     jobs,
   }
@@ -188,6 +191,15 @@ async function twilioCheck(): Promise<HealthCheck> {
     detail: 'ok',
     note: `${r.name} · ${r.balance === null ? '?' : `${r.balance.toFixed(2)} ${r.currency ?? ''}`.trim()}`,
   }
+}
+
+/**
+ * WhatsApp through RMS's Kapso account (rule 80): the key is set on Vercel.
+ * Not set = "unknown" (stores send texts instead). Failed WhatsApp sends are
+ * in "Texts that failed".
+ */
+function whatsappCheck(): HealthCheck {
+  return kapsoConfigured() ? { key: 'whatsapp', status: 'ok', detail: 'ok' } : { key: 'whatsapp', status: 'unknown', detail: 'not_set_up' }
 }
 
 /**

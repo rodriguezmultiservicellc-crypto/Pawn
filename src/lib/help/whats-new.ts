@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-whatsapp',
+    date: '2026-12-19',
+    en: {
+      title: 'Reminders on WhatsApp, and WhatsApp messages in the Text inbox',
+      body: 'The owner can connect the store’s own WhatsApp number under Settings > Communications. Pawn ticket reminders, repair ready notices, layaway reminders and online orders ready for pickup then go out on WhatsApp to customers who said yes to texts — and as a text when WhatsApp cannot reach them. Customers’ WhatsApp messages arrive in the Text inbox, and for 24 hours after they write, your answer goes back on WhatsApp.',
+    },
+    es: {
+      title: 'Recordatorios por WhatsApp, y mensajes de WhatsApp en la Bandeja de textos',
+      body: 'El dueño puede conectar el número de WhatsApp de la tienda en Ajustes > Comunicaciones. Los recordatorios de boletos de empeño, los avisos de reparación lista, los recordatorios de apartados y los pedidos en línea listos para recoger salen entonces por WhatsApp a los clientes que aceptaron textos — y como texto cuando WhatsApp no les llega. Los mensajes de WhatsApp de los clientes llegan a la Bandeja de textos, y durante 24 horas después de que escriben, su respuesta sale por WhatsApp.',
+    },
+  },
+  {
     id: '2026-12-19-firearm-buyer-check-in',
     date: '2026-12-19',
     en: {

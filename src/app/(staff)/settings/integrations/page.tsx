@@ -70,7 +70,7 @@ export default async function IntegrationsPage(props: {
     admin
       .from('settings')
       .select(
-        'twilio_account_sid, twilio_sms_from, twilio_whatsapp_from, twilio_messaging_service_sid, resend_from_email, google_place_id, orocut_style_names, stripe_charge_mode, leadsonline_api_store_id, leadsonline_api_username, leadsonline_api_env',
+        'twilio_account_sid, twilio_sms_from, twilio_messaging_service_sid, resend_from_email, google_place_id, orocut_style_names, stripe_charge_mode, leadsonline_api_store_id, leadsonline_api_username, leadsonline_api_env',
       )
       .eq('tenant_id', ctx.tenantId)
       .maybeSingle(),
@@ -131,7 +131,6 @@ export default async function IntegrationsPage(props: {
       connected: !!(settings?.twilio_account_sid && secrets.has('twilio_auth_token')),
       accountSid: settings?.twilio_account_sid ?? null,
       smsFrom: settings?.twilio_sms_from ?? null,
-      whatsappFrom: settings?.twilio_whatsapp_from ?? null,
       messagingServiceSid: settings?.twilio_messaging_service_sid ?? null,
     },
     resend: {

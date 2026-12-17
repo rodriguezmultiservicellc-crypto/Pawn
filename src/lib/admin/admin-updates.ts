@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-17-two-way-addon-whatsapp',
+    date: '2026-12-17',
+    href: '/admin/billing/websites',
+    en: {
+      title: 'Two-way texting add-on, with WhatsApp through Kapso',
+      body: 'Stores connect their own WhatsApp number (Settings > Communications) through RMS’s Kapso account; Sol needs KAPSO_API_KEY on Vercel (System health shows it). Two-way texting is now billed: ONE "Two-way texting" item while a store has its Text inbox on or WhatsApp connected — save its price ($29) on Admin > Add-ons billing; blank bills nothing. Turning either on charges Stripe first; comp stores pay nothing. RMS’s Kapso Free plan has room for one number (RMS already uses it): upgrade the plan before a store connects.',
+    },
+    es: {
+      title: 'Complemento de mensajes de ida y vuelta, con WhatsApp por Kapso',
+      body: 'Las tiendas conectan su propio número de WhatsApp (Ajustes > Comunicaciones) por la cuenta de Kapso de RMS; Sol necesita KAPSO_API_KEY en Vercel (Estado del sistema lo muestra). Los mensajes de ida y vuelta ahora se cobran: UN artículo "Mensajes de ida y vuelta" mientras una tienda tiene su Bandeja de textos activa o WhatsApp conectado — guarde su precio ($29) en Admin > Facturación de complementos; en blanco no cobra nada. Activar cualquiera de los dos cobra primero en Stripe; las tiendas sin costo no pagan. El plan gratis de Kapso de RMS tiene lugar para un número (RMS ya lo usa): suba el plan antes de que una tienda conecte.',
+    },
+  },
+  {
     id: '2026-12-17-texting-setup',
     date: '2026-12-17',
     href: '/admin/tenants',

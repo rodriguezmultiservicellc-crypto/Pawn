@@ -8,12 +8,14 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { resolveTwilioCreds } from '@/lib/twilio/sms'
 import { findInboundTarget, inboundWebhookUrl, setInboundUrl, type InboundError } from '@/lib/twilio/inbound-config'
+import { changeTwoWayWithBilling } from '@/lib/saas/two-way-server'
+import type { BillingRefusal } from '@/lib/saas/addons-server'
 
 export type TextInboxSwitchResult =
   | { ok: true }
   /** The number's incoming texts go somewhere else today: ask before taking them. */
   | { ok: false; error: 'replaces'; host: string }
-  | { ok: false; error: InboundError | 'not_set_up' | 'app_url' | 'failed' }
+  | { ok: false; error: InboundError | 'not_set_up' | 'app_url' | 'failed' | BillingRefusal }
 
 const hostOf = (url: string): string => {
   try {
@@ -36,6 +38,9 @@ const hostOf = (url: string): string => {
  * OFF: the address that was there before is put back, then the switch goes
  * off. If Twilio cannot be changed the switch stays as it was (a switch that
  * is off while Twilio still sends here would lose every text).
+ * BILLING (rule 80): the switch is part of the two-way texting add-on —
+ * `changeTwoWayWithBilling` bills Stripe first when it starts the add-on
+ * (refused = nothing changes), and follows a switch-off.
  */
 export async function setTextInboxAction(on: boolean, confirmReplace: boolean): Promise<TextInboxSwitchResult> {
   const ctx = await getCtx()
@@ -44,7 +49,19 @@ export async function setTextInboxAction(on: boolean, confirmReplace: boolean): 
   const tenantId = ctx.tenantId
   const { userId } = await requireOwner(tenantId)
   if (typeof on !== 'boolean') return { ok: false, error: 'failed' }
+  const res = await changeTwoWayWithBilling<TextInboxSwitchResult>({
+    tenantId,
+    actorId: userId,
+    reason: on ? 'text_inbox_on' : 'text_inbox_off',
+    change: { textInbox: on },
+    write: () => switchTextInbox(tenantId, userId, on, confirmReplace),
+  })
+  revalidatePath('/settings/communications')
+  revalidatePath('/messages')
+  return res
+}
 
+async function switchTextInbox(tenantId: string, userId: string, on: boolean, confirmReplace: boolean): Promise<TextInboxSwitchResult> {
   const admin = createAdminClient()
   const [creds, { data: row, error }] = await Promise.all([
     resolveTwilioCreds(tenantId),
@@ -118,7 +135,5 @@ export async function setTextInboxAction(on: boolean, confirmReplace: boolean): 
       changes: { text_inbox_enabled: false, restored_host: row.text_inbox_previous_url ? hostOf(row.text_inbox_previous_url) : null },
     })
   }
-  revalidatePath('/settings/communications')
-  revalidatePath('/messages')
   return { ok: true }
 }

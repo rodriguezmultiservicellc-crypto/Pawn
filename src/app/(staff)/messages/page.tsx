@@ -3,6 +3,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loadInboxConversation, loadInboxThreads, markInboxRead, type InboxConversation, type InboxThread } from '@/lib/inbox/server'
 import TextInboxContent from './content'
+import { whatsappConnected } from '@/lib/whatsapp/connection-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,11 +23,11 @@ export default async function TextInboxPage({ searchParams }: { searchParams: Pr
   const key = typeof n === 'string' && /^\d{10}$/.test(n) ? n : null
 
   // settings is readable only by an owner through RLS (rule 53): service role after the check.
-  const { data: settings } = await createAdminClient()
-    .from('settings')
-    .select('text_inbox_enabled')
-    .eq('tenant_id', ctx.tenantId)
-    .maybeSingle()
+  const [{ data: settings }, whatsapp] = await Promise.all([
+    createAdminClient().from('settings').select('text_inbox_enabled').eq('tenant_id', ctx.tenantId).maybeSingle(),
+    // A connected WhatsApp number brings messages here too (rule 80).
+    whatsappConnected(ctx.tenantId),
+  ])
 
   let threads: InboxThread[] | null = null
   let conversation: InboxConversation | null = null
@@ -42,7 +43,7 @@ export default async function TextInboxPage({ searchParams }: { searchParams: Pr
 
   return (
     <TextInboxContent
-      enabled={settings?.text_inbox_enabled === true}
+      enabled={settings?.text_inbox_enabled === true || !!whatsapp}
       isOwner={ctx.tenantRole === 'owner' || ctx.tenantRole === 'chain_admin'}
       threads={threads}
       conversation={conversation}

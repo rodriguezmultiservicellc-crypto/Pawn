@@ -74,6 +74,7 @@ export default function HealthContent({
       const state = (c.detail ?? 'error') as keyof typeof states
       return (states[state] ?? states.error).replace('{note}', c.note ?? '')
     }
+    if (c.key === 'whatsapp' && c.detail === 'not_set_up') return h.whatsappNotSetUp
     if (c.key === 'hosting') {
       if (c.detail === 'not_set_up') return h.hostingNotSetUp
       return d.replace('{state}', c.detail ?? '?').replace('{n}', String(c.count ?? 0))

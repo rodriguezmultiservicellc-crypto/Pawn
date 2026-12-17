@@ -9,9 +9,13 @@ import 'server-only'
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { dispatchInboxReply } from '@/lib/comms/dispatch'
+import { whatsappConnected, type WhatsappConnection } from '@/lib/whatsapp/connection-server'
+import { sendWhatsappReply } from '@/lib/whatsapp/send-server'
+import { sessionOpen, whatsappAddress } from '@/lib/whatsapp/rules'
 import {
   cleanReply,
   mergeConversation,
+  replyChannel,
   replyRule,
   sendableNumber,
   type InboxLine,
@@ -29,6 +33,8 @@ export type InboxThread = {
   lastAt: string
   lastBody: string
   lastDirection: 'in' | 'out'
+  /** The channel of that last line (rule 80). */
+  lastChannel: 'sms' | 'whatsapp'
   unread: number
   customers: InboxCustomer[]
 }
@@ -67,6 +73,7 @@ export async function loadInboxThreads(tenantId: string, admin: Admin = createAd
       lastAt: outNewer ? r.last_outbound_at : r.last_inbound_at,
       lastBody: (outNewer ? r.last_outbound_body : r.last_inbound_body) ?? '',
       lastDirection: outNewer ? 'out' : 'in',
+      lastChannel: (outNewer ? r.last_outbound_channel : r.last_inbound_channel) === 'whatsapp' ? 'whatsapp' : 'sms',
       unread: r.unread,
       customers: people.get(r.phone_key) ?? [],
     }
@@ -94,15 +101,24 @@ export type InboxConversation = {
   lines: InboxLine[]
   /** May the shop text this number now, and why not. */
   reply: ReplyVerdict
+  /** How an answer goes out now: WhatsApp inside its 24-hour window, else a text (rule 80). */
+  replyOn: 'sms' | 'whatsapp'
 }
 
-type ThreadState = { fromNumber: string | null; lastInboundAt: string | null; lastOptWord: OptOut | null }
+type ThreadState = {
+  fromNumber: string | null
+  lastInboundAt: string | null
+  lastOptWord: OptOut | null
+  lastChannel: 'sms' | 'whatsapp' | null
+  /** When the number last wrote on WhatsApp (its 24-hour window). */
+  lastWhatsappAt: string | null
+}
 
 async function threadState(admin: Admin, tenantId: string, key: string): Promise<ThreadState> {
-  const [last, opt] = await Promise.all([
+  const [last, opt, wa] = await Promise.all([
     admin
       .from('text_inbox_messages')
-      .select('from_number, received_at')
+      .select('from_number, received_at, channel')
       .eq('tenant_id', tenantId)
       .eq('phone_key', key)
       .order('received_at', { ascending: false })
@@ -117,13 +133,38 @@ async function threadState(admin: Admin, tenantId: string, key: string): Promise
       .order('received_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    admin
+      .from('text_inbox_messages')
+      .select('received_at')
+      .eq('tenant_id', tenantId)
+      .eq('phone_key', key)
+      .eq('channel', 'whatsapp')
+      .order('received_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ])
-  if (last.error || opt.error) throw new Error(`inbox thread: ${last.error?.message ?? opt.error?.message}`)
+  if (last.error || opt.error || wa.error) {
+    throw new Error(`inbox thread: ${last.error?.message ?? opt.error?.message ?? wa.error?.message}`)
+  }
   return {
     fromNumber: last.data?.from_number ?? null,
     lastInboundAt: last.data?.received_at ?? null,
     lastOptWord: (opt.data?.opt_word as OptOut | null | undefined) ?? null,
+    lastChannel: last.data ? (last.data.channel === 'whatsapp' ? 'whatsapp' : 'sms') : null,
+    lastWhatsappAt: wa.data?.received_at ?? null,
   }
+}
+
+/** How a reply to this conversation goes out now (rule 80). */
+async function replyChannelOf(tenantId: string, state: ThreadState): Promise<{ channel: 'sms' | 'whatsapp'; conn: WhatsappConnection | null }> {
+  if (state.lastChannel !== 'whatsapp') return { channel: 'sms', conn: null }
+  const conn = await whatsappConnected(tenantId)
+  const channel = replyChannel({
+    lastInboundChannel: state.lastChannel,
+    whatsappConnected: !!conn,
+    whatsappSessionOpen: sessionOpen(state.lastWhatsappAt, new Date().toISOString()),
+  })
+  return { channel, conn }
 }
 
 /** One conversation: both sides, who it is, and whether it may be answered. A failed read throws. */
@@ -131,7 +172,7 @@ export async function loadInboxConversation(tenantId: string, key: string, admin
   const [incoming, outgoing, people, state] = await Promise.all([
     admin
       .from('text_inbox_messages')
-      .select('id, body, received_at, media_count')
+      .select('id, body, received_at, media_count, channel')
       .eq('tenant_id', tenantId)
       .eq('phone_key', key)
       .order('received_at', { ascending: false })
@@ -143,9 +184,28 @@ export async function loadInboxConversation(tenantId: string, key: string, admin
   if (incoming.error || outgoing.error) throw new Error(`inbox conversation: ${incoming.error?.message ?? outgoing.error?.message}`)
   const customers = people.get(key) ?? []
   const lines = mergeConversation(
-    (incoming.data ?? []).map((m) => ({ id: m.id, direction: 'in' as const, body: m.body, at: m.received_at, kind: null, status: null, media: m.media_count })),
-    (outgoing.data ?? []).map((m) => ({ id: m.id, direction: 'out' as const, body: m.body, at: m.at, kind: m.kind, status: m.status, media: 0 })),
+    (incoming.data ?? []).map((m) => ({
+      id: m.id,
+      direction: 'in' as const,
+      body: m.body,
+      at: m.received_at,
+      kind: null,
+      status: null,
+      media: m.media_count,
+      channel: m.channel === 'whatsapp' ? ('whatsapp' as const) : ('sms' as const),
+    })),
+    (outgoing.data ?? []).map((m) => ({
+      id: m.id,
+      direction: 'out' as const,
+      body: m.body,
+      at: m.at,
+      kind: m.kind,
+      status: m.status,
+      media: 0,
+      channel: m.channel === 'whatsapp' ? ('whatsapp' as const) : ('sms' as const),
+    })),
   )
+  const { channel: replyOn } = await replyChannelOf(tenantId, state)
   return {
     phoneKey: key,
     fromNumber: state.fromNumber,
@@ -157,6 +217,7 @@ export async function loadInboxConversation(tenantId: string, key: string, admin
       lastInboundAt: state.lastInboundAt,
       now: new Date().toISOString(),
     }),
+    replyOn,
   }
 }
 
@@ -218,6 +279,17 @@ export async function sendInboxReply(args: { tenantId: string; phoneKey: string;
   if (!to) return { ok: false, error: 'no_number' }
 
   const one = customers.length === 1 ? customers[0] : null
+
+  // The person wrote on WhatsApp and its 24-hour window is open: answer there (rule 80).
+  const via = await replyChannelOf(args.tenantId, state)
+  if (via.channel === 'whatsapp' && via.conn) {
+    const wa = await sendWhatsappReply({ conn: via.conn, to: whatsappAddress(to), body, customerId: one?.id ?? null })
+    if (wa.ok) return { ok: true }
+    if ('uncertain' in wa && wa.uncertain) return { ok: false, error: 'send_unknown' }
+    if (wa.error !== 'session_closed') return { ok: false, error: 'failed' }
+    // The window closed while they typed: it goes as a text (replyRule already allowed one).
+  }
+
   const sent = await dispatchInboxReply({
     tenantId: args.tenantId,
     to,

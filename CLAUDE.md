@@ -3567,6 +3567,63 @@ Never kill node processes by image name — always by PID.
     - It changes nothing in the gun log: the 4473 + NICS numbers are still
       recorded as before (rule 43).
 
+80. **WhatsApp goes through KAPSO on RMS's account, and two-way texting is
+    ONE billed add-on** (patches/0302; Eddy, 2026-12-17: "use RMS's Kapso
+    account, include it in the $29 add-on"; modeled on Luna Azul, read only).
+    Everything is in `src/lib/whatsapp/`. Twilio WhatsApp is GONE (never live):
+    never send WhatsApp through Twilio again.
+    - ONE platform key, Vercel `KAPSO_API_KEY` (X-API-Key; `kapso-client.ts`,
+      server only). Each store connects ITS OWN number with a Kapso setup link
+      (Facebook login, `meta_billing_mode: customer_managed` — Meta bills the
+      store). Settings → Communications → WhatsApp (`WhatsappCard`,
+      `whatsapp-actions.ts`), OWNER / chain_admin, not a key. The link returns
+      to `/api/whatsapp/connected`: the store is the session's ACTIVE store,
+      and `finishConnection` refuses a number that is not THIS store's Kapso
+      customer's or is connected at another store; the per-number webhook is
+      made BEFORE the row says connected. RMS's Kapso Free plan = 1 number
+      (RMS uses it): upgrade before a store connects.
+    - `whatsapp_connections` (one per store) and `whatsapp_sends` (one per
+      message Sol sent, by wamid): RLS on, NO policy. The webhook secret is in
+      Vault (`kapso_webhook_secret`), never a column.
+    - **The words are in code** (`templates.ts`, tested against Meta's rules:
+      UTILITY, NAMED params, never starting / ending with one, EN `en_US` + ES).
+      `WHATSAPP_NOTICES` maps a message kind to its template; params come from
+      the SAME vars dispatch builds for the SMS. Submitted on connect, sent only
+      once APPROVED (`usableTemplate` asks Meta again at most every 15 min).
+      Never rename a template in use (a new name = a new approval). A kind not
+      mapped goes as a text. The old WhatsApp rows of message_templates are
+      hidden on Settings.
+    - **Sending is ONLY `dispatchMessage`** (step 5, `tryWhatsapp`): after
+      `chooseChannel` (rule 39 — a WhatsApp message IS a text: consent 'yes'
+      required), when connected AND (`channel === 'whatsapp'` or the store's
+      `whatsapp_first`, `goesOnWhatsapp`), a template is approved, and the
+      number did not fail 131026 in 30 days. Anything else, or a send WhatsApp
+      REFUSED, goes as a text on the same number; an UNCERTAIN send is never
+      sent again as a text. Each send keeps `fallback` (dispatch's own args);
+      the webhook's `whatsapp.message.failed` claims `fallback_sent_at` ONCE
+      and `sendWhatsappFallback` re-dispatches with `noWhatsapp` (text, else
+      email when the store has no texting). Typed Sales CRM messages never go
+      on WhatsApp (marketing would need MARKETING templates).
+    - **The webhook** `/api/webhooks/kapso/<tenant>`: hex HMAC-SHA256 of the RAW
+      body (`validKapsoSignature`) or 401; ignored unless connected. Received →
+      `text_inbox_messages` channel 'whatsapp' (+ wamid; twilio_sid is SMS-only,
+      CHECK) — the SAME Text inbox (rule 77), STOP recorded like a text STOP;
+      delivered / failed → whatsapp_sends + message_log.
+    - **Inbox replies**: WhatsApp only when the person's LATEST message came on
+      WhatsApp and its 24-hour window is open (`replyChannel`, `sessionOpen`,
+      checked again at send by `sendWhatsappReply`); else a text under
+      `replyRule`. Connecting WhatsApp opens /messages even with the SMS switch
+      off.
+    - **Billing** (rule 70's one writer): add-on code `two_way_texting`, ONE item
+      while `twoWayOn` = Text inbox on OR WhatsApp CONNECTED. Every switch of
+      either goes through `changeTwoWayWithBilling` (`src/lib/saas/two-way-server.ts`):
+      starting it = Stripe first (refused = nothing written), ending it = the
+      switch first. Price on Admin > Add-ons billing ("Two-way texting", $29 per
+      Eddy); blank = not billed. Comp pays nothing. Its code is in the CHECK of
+      0302 AND `FIXED_ADDON_CODES` — change both.
+    - System health shows "WhatsApp (Kapso)" (key set or not). Guides:
+      messages-and-text-consent.md, text-inbox.md. No assistant lookup (no policy).
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN
@@ -4128,6 +4185,9 @@ TOCOLORO_API_URL=                 # "Create my website" calls <this>/api/sol/v1/
 # Tocoloro's reviews API (the promotion's "review on our website", rule 76) — server only
 SOL_REVIEWS_API_KEY=              # rvk_…, made in Tocoloro's admin; unset = the manual tick on Admin > Billing
 SOL_REVIEWS_API_URL=              # optional; default https://soljewelrysuite.com
+
+# WhatsApp through Kapso (rule 80) — RMS's Kapso account, server only
+KAPSO_API_KEY=                    # unset = WhatsApp "not available yet" on Settings; stores text instead
 
 # Cron
 CRON_SECRET=                      # for /api/cron/* endpoints

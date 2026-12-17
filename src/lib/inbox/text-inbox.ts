@@ -155,6 +155,17 @@ export type InboxLine = {
   status: string | null
   /** in: pictures that came with it (not kept). */
   media: number
+  /** A text, or a WhatsApp message (rule 80). */
+  channel: 'sms' | 'whatsapp'
+}
+
+/**
+ * How a reply goes out (rule 80): on WhatsApp when the person's latest message
+ * came on WhatsApp, the store's WhatsApp is connected and WhatsApp's 24-hour
+ * window is open; otherwise as a text (`replyRule` decides whether at all).
+ */
+export function replyChannel(args: { lastInboundChannel: string | null; whatsappConnected: boolean; whatsappSessionOpen: boolean }): 'sms' | 'whatsapp' {
+  return args.lastInboundChannel === 'whatsapp' && args.whatsappConnected && args.whatsappSessionOpen ? 'whatsapp' : 'sms'
 }
 
 /** Both sides in time order (oldest first); same moment = incoming first. */

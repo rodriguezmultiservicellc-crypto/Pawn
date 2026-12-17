@@ -9,7 +9,6 @@ export type CredsFormProps = {
     twilio_account_sid: string | null
     twilio_auth_token_set: boolean
     twilio_sms_from: string | null
-    twilio_whatsapp_from: string | null
     twilio_messaging_service_sid: string | null
     resend_api_key_set: boolean
     resend_from_email: string | null
@@ -99,14 +98,6 @@ export function CredsForm({ settings, action }: CredsFormProps) {
             placeholder="+18135551234"
             error={fieldErrors['twilio_sms_from']}
             help={t.comms.twilioSmsFromHelp}
-          />
-          <Field
-            label={t.comms.twilioWhatsappFrom}
-            name="twilio_whatsapp_from"
-            defaultValue={settings.twilio_whatsapp_from ?? ''}
-            placeholder="+18135551234"
-            error={fieldErrors['twilio_whatsapp_from']}
-            help={t.comms.twilioWhatsappFromHelp}
           />
           <Field
             label={t.comms.twilioMessagingServiceSid}

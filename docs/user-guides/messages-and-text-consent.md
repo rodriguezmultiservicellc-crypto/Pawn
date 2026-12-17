@@ -1,5 +1,5 @@
 <!-- summary: Messages to customers: text, WhatsApp and email, recording text consent, sending a reminder, automatic reminders and how to stop them, the Messages panel and Settings > Communications. -->
-<!-- keywords: message, messages, text, SMS, WhatsApp, email, consent, text consent, STOP, reminder, send reminder, automatic messages, stop messages, templates, communications, Twilio, mensaje, mensajes, texto, correo, consentimiento, recordatorio, enviar recordatorio, mensajes automáticos, detener mensajes, plantillas, comunicaciones -->
+<!-- keywords: message, messages, text, SMS, WhatsApp, email, consent, text consent, STOP, reminder, send reminder, automatic messages, stop messages, templates, communications, Twilio, connect WhatsApp, WhatsApp number, Meta, Kapso, mensaje, mensajes, texto, correo, consentimiento, recordatorio, enviar recordatorio, mensajes automáticos, detener mensajes, plantillas, comunicaciones -->
 <!-- pages: /settings/communications -->
 # Messages to customers and text consent
 
@@ -88,13 +88,25 @@ The **Messages** panel on a pawn ticket, repair ticket or layaway lists every me
 
 ## Settings → Communications
 Open with the permission "Automatic messages" (managers by default). On the page:
-- **Provider credentials**: the store's Twilio account (SMS and WhatsApp) and Resend (email). Owner or chain admin only.
+- **Provider credentials**: the store's Twilio account (SMS) and Resend (email). Owner or chain admin only.
 - **Automations**: one line per automatic message. Tick it on or off, set the number of days (and **before the due date** or **after the due date** for pawn reminders), then press **Save**. Lines still at the standard setting show "default". Permission "Automatic messages".
-- **Message templates**: every message by language (EN / ES) and channel. **Enabled** turns one on or off. **Edit** changes the **Subject (email only)** and **Body** (with placeholders such as the ticket number and due date, listed in the editor) and shows a preview. **Test send** sends it to one **Recipient** you type, with sample details. Templates are changed by the owner or a chain admin.
-- WhatsApp messages need a **WhatsApp Content SID** approved by Twilio and Meta before they work for real. Until a message has one (and is enabled), a customer who prefers WhatsApp gets the SMS version on the same number.
+- **WhatsApp**: the owner connects the store's own WhatsApp number (see below).
+- **Message templates**: every text and email message by language (EN / ES). **Enabled** turns one on or off. **Edit** changes the **Subject (email only)** and **Body** (with placeholders such as the ticket number and due date, listed in the editor) and shows a preview. **Test send** sends it to one **Recipient** you type, with sample details. Templates are changed by the owner or a chain admin.
+
+## WhatsApp
+The store sends its reminders and notices on WhatsApp from its OWN WhatsApp number, and customers' WhatsApp messages arrive in the Text inbox.
+1. The owner opens **Settings** → Communications, finds the **WhatsApp** box and presses **Connect WhatsApp**.
+2. A Facebook window opens: sign in with the store's own Meta (Facebook) business account and pick or add the store's WhatsApp number. The number must not be in use on the WhatsApp app.
+3. Back on the page the box says **Connected**, with the number and the name customers see.
+- Meta must approve each WhatsApp message, in English and in Spanish, before it goes out on WhatsApp (minutes to a day). The box lists each message and whether it is **Approved** or **Waiting for Meta**. **Check again** asks Meta now; Sol also checks by itself.
+- Which messages go on WhatsApp: pawn ticket reminders (due, past due, final notice), repair ready and pickup reminders, layaway payment due and past due, and an online order ready for pickup. Every other message goes as a text.
+- **Send WhatsApp first to customers who prefer texts**: on, customers whose preference is SMS get WhatsApp too; off, only customers whose preference is WhatsApp get it.
+- When WhatsApp cannot reach a customer (no WhatsApp on that phone, or the message failed), the same message goes as a text instead — or by email when the store has no texting set up.
+- WhatsApp is part of two-way texting on the store's Sol bill (the price shows in the box). Meta charges the store for WhatsApp messages on its own Meta account.
+- **Disconnect** stops Sol sending and reading WhatsApp for the store; customers get texts again.
 
 ## Rules to know
-- No text or WhatsApp without a recorded Yes. Email still goes when on file.
+- No text or WhatsApp without a recorded Yes. Email still goes when on file. A customer who writes STOP on WhatsApp is marked "no texts", like a text STOP.
 - The stop switch stops only automatic messages, only for that one ticket.
 - A new phone number resets the answer to Not asked; STOP records No.
 - Messages are in the customer's language; English when no Spanish version exists.

@@ -14748,6 +14748,7 @@ export type Database = {
       text_inbox_messages: {
         Row: {
           body: string
+          channel: string
           customer_id: string | null
           from_number: string
           id: string
@@ -14759,11 +14760,13 @@ export type Database = {
           received_at: string
           tenant_id: string
           to_number: string
-          twilio_sid: string
+          twilio_sid: string | null
+          wamid: string | null
         }
         ComputedFields: never
         Insert: {
           body: string
+          channel?: string
           customer_id?: string | null
           from_number: string
           id?: string
@@ -14775,10 +14778,12 @@ export type Database = {
           received_at?: string
           tenant_id: string
           to_number: string
-          twilio_sid: string
+          twilio_sid?: string | null
+          wamid?: string | null
         }
         Update: {
           body?: string
+          channel?: string
           customer_id?: string | null
           from_number?: string
           id?: string
@@ -14790,7 +14795,8 @@ export type Database = {
           received_at?: string
           tenant_id?: string
           to_number?: string
-          twilio_sid?: string
+          twilio_sid?: string | null
+          wamid?: string | null
         }
         Relationships: [
           {
@@ -14811,6 +14817,136 @@ export type Database = {
             foreignKeyName: "text_inbox_messages_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      texting_setups: {
+        Row: {
+          address_document_sid: string | null
+          address_sid: string | null
+          api_key_sid: string | null
+          brand_registration_sid: string | null
+          brand_status: string | null
+          business_info_sid: string | null
+          campaign_sid: string | null
+          campaign_status: string | null
+          created_at: string
+          created_by: string | null
+          current_step: string | null
+          customer_profile_sid: string | null
+          id: string
+          last_error: string | null
+          last_error_at: string | null
+          lease_until: string | null
+          messaging_profile_sid: string | null
+          messaging_service_sid: string | null
+          number_mode: string | null
+          number_previous: Json | null
+          phone_number: string | null
+          phone_number_sid: string | null
+          rep1_sid: string | null
+          rep2_sid: string | null
+          review: Json | null
+          reviewed_at: string | null
+          status: string
+          steps_done: string[]
+          subaccount_sid: string | null
+          submitted_at: string | null
+          submitted_by: string | null
+          tenant_id: string
+          trust_product_sid: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address_document_sid?: string | null
+          address_sid?: string | null
+          api_key_sid?: string | null
+          brand_registration_sid?: string | null
+          brand_status?: string | null
+          business_info_sid?: string | null
+          campaign_sid?: string | null
+          campaign_status?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_step?: string | null
+          customer_profile_sid?: string | null
+          id?: string
+          last_error?: string | null
+          last_error_at?: string | null
+          lease_until?: string | null
+          messaging_profile_sid?: string | null
+          messaging_service_sid?: string | null
+          number_mode?: string | null
+          number_previous?: Json | null
+          phone_number?: string | null
+          phone_number_sid?: string | null
+          rep1_sid?: string | null
+          rep2_sid?: string | null
+          review?: Json | null
+          reviewed_at?: string | null
+          status?: string
+          steps_done?: string[]
+          subaccount_sid?: string | null
+          submitted_at?: string | null
+          submitted_by?: string | null
+          tenant_id: string
+          trust_product_sid?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          address_document_sid?: string | null
+          address_sid?: string | null
+          api_key_sid?: string | null
+          brand_registration_sid?: string | null
+          brand_status?: string | null
+          business_info_sid?: string | null
+          campaign_sid?: string | null
+          campaign_status?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_step?: string | null
+          customer_profile_sid?: string | null
+          id?: string
+          last_error?: string | null
+          last_error_at?: string | null
+          lease_until?: string | null
+          messaging_profile_sid?: string | null
+          messaging_service_sid?: string | null
+          number_mode?: string | null
+          number_previous?: Json | null
+          phone_number?: string | null
+          phone_number_sid?: string | null
+          rep1_sid?: string | null
+          rep2_sid?: string | null
+          review?: Json | null
+          reviewed_at?: string | null
+          status?: string
+          steps_done?: string[]
+          subaccount_sid?: string | null
+          submitted_at?: string | null
+          submitted_by?: string | null
+          tenant_id?: string
+          trust_product_sid?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "texting_setups_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "texting_setups_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
@@ -15219,6 +15355,156 @@ export type Database = {
           year_start?: number | null
         }
         Relationships: []
+      }
+      whatsapp_connections: {
+        Row: {
+          business_account_id: string | null
+          connected_at: string | null
+          created_at: string
+          display_phone_number: string | null
+          kapso_customer_id: string | null
+          last_error: string | null
+          phone_number_id: string | null
+          setup_link_expires_at: string | null
+          setup_link_id: string | null
+          setup_link_url: string | null
+          status: string
+          templates: NonNullable<Json>
+          templates_checked_at: string | null
+          tenant_id: string
+          updated_at: string
+          verified_name: string | null
+          webhook_id: string | null
+          whatsapp_first: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          business_account_id?: string | null
+          connected_at?: string | null
+          created_at?: string
+          display_phone_number?: string | null
+          kapso_customer_id?: string | null
+          last_error?: string | null
+          phone_number_id?: string | null
+          setup_link_expires_at?: string | null
+          setup_link_id?: string | null
+          setup_link_url?: string | null
+          status?: string
+          templates?: NonNullable<Json>
+          templates_checked_at?: string | null
+          tenant_id: string
+          updated_at?: string
+          verified_name?: string | null
+          webhook_id?: string | null
+          whatsapp_first?: boolean
+        }
+        Update: {
+          business_account_id?: string | null
+          connected_at?: string | null
+          created_at?: string
+          display_phone_number?: string | null
+          kapso_customer_id?: string | null
+          last_error?: string | null
+          phone_number_id?: string | null
+          setup_link_expires_at?: string | null
+          setup_link_id?: string | null
+          setup_link_url?: string | null
+          status?: string
+          templates?: NonNullable<Json>
+          templates_checked_at?: string | null
+          tenant_id?: string
+          updated_at?: string
+          verified_name?: string | null
+          webhook_id?: string | null
+          whatsapp_first?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_connections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_connections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_sends: {
+        Row: {
+          created_at: string
+          error_code: number | null
+          error_text: string | null
+          fallback: Json | null
+          fallback_sent_at: string | null
+          id: string
+          message_log_id: string | null
+          phone_key: string
+          status: string
+          template_name: string | null
+          tenant_id: string
+          updated_at: string
+          wamid: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          error_code?: number | null
+          error_text?: string | null
+          fallback?: Json | null
+          fallback_sent_at?: string | null
+          id?: string
+          message_log_id?: string | null
+          phone_key: string
+          status?: string
+          template_name?: string | null
+          tenant_id: string
+          updated_at?: string
+          wamid: string
+        }
+        Update: {
+          created_at?: string
+          error_code?: number | null
+          error_text?: string | null
+          fallback?: Json | null
+          fallback_sent_at?: string | null
+          id?: string
+          message_log_id?: string | null
+          phone_key?: string
+          status?: string
+          template_name?: string | null
+          tenant_id?: string
+          updated_at?: string
+          wamid?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_sends_message_log_id_fkey"
+            columns: ["message_log_id"]
+            isOneToOne: false
+            referencedRelation: "message_log"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_sends_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_sends_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       xpawn_import_events: {
         Row: {
@@ -17873,6 +18159,7 @@ export type Database = {
         Returns: {
           at: string
           body: string
+          channel: string
           id: string
           kind: string
           status: string
@@ -17884,9 +18171,11 @@ export type Database = {
           from_number: string
           last_inbound_at: string
           last_inbound_body: string
+          last_inbound_channel: string
           last_opt_word: string
           last_outbound_at: string
           last_outbound_body: string
+          last_outbound_channel: string
           phone_key: string
           unread: number
         }[]

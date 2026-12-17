@@ -420,10 +420,8 @@ export type SettingsCommsColumns = Pick<
   Database['public']['Tables']['settings']['Row'],
   | 'twilio_account_sid'
   | 'twilio_phone_number'
-  | 'twilio_whatsapp_number'
   | 'twilio_messaging_service_sid'
   | 'twilio_sms_from'
-  | 'twilio_whatsapp_from'
   | 'email_from'
   | 'resend_from_email'
   | 'resend_from_name'

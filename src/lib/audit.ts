@@ -384,6 +384,10 @@ export type AuditAction =
   | 'texting_setup_reopen'
   | 'texting_setup_step'
   | 'texting_setup_review'
+  // WhatsApp through Kapso (patches/0302, rule 80)
+  | 'whatsapp_connect_started'
+  | 'whatsapp_connected'
+  | 'whatsapp_disconnected'
 
 export async function logAudit(args: {
   tenantId: string

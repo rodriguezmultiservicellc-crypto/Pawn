@@ -1,5 +1,5 @@
 <!-- summary: The Text inbox: reading the texts customers send to the store's number and answering them, who can be answered, STOP, and how the owner turns two-way texting on. -->
-<!-- keywords: text inbox, texts, two-way texting, reply to a text, answer a text, customer texted, incoming text, SMS, inbox, unread texts, STOP, opt out, shared inbox, Twilio, turn on two-way texting, bandeja de mensajes, mensajes de texto, responder un mensaje, mensaje entrante, el cliente escribió, sin leer, cancelar mensajes, mensajes en ambos sentidos, activar mensajes -->
+<!-- keywords: text inbox, texts, two-way texting, WhatsApp, WhatsApp message, reply on WhatsApp, reply to a text, answer a text, customer texted, incoming text, SMS, inbox, unread texts, STOP, opt out, shared inbox, Twilio, turn on two-way texting, bandeja de mensajes, mensajes de texto, responder un mensaje, mensaje entrante, el cliente escribió, sin leer, cancelar mensajes, mensajes en ambos sentidos, activar mensajes, mensaje de WhatsApp, responder por WhatsApp -->
 <!-- pages: /messages, /settings/communications -->
 <!-- permission: customers.text_inbox -->
 # Text inbox
@@ -25,6 +25,11 @@ When a customer answers one of the store's texts, or texts the store's number on
 - A number that texted STOP, or a customer whose record says no to texts: never. The page says so instead of showing the box. Call them.
 - To answer someone after the 7 days, record their yes on the customer's page first.
 
+## WhatsApp messages
+When the store has connected WhatsApp (**Settings** → Communications), customers' WhatsApp messages land in the same inbox, in the same conversation as that phone's texts, marked WhatsApp.
+- For 24 hours after their last WhatsApp message, your answer goes on WhatsApp (the note under the box says so). After that, WhatsApp does not allow a typed answer: it goes as a text, with the same rules as any text answer.
+- Connecting WhatsApp turns the inbox on even when texting's two-way switch is off.
+
 ## STOP
 A customer who texts STOP (or UNSUBSCRIBE, CANCEL, END, QUIT) is marked "no texts" by itself on every customer record with that phone, and the store's automatic texts to them stop. They can text START to open it again; then record their yes on the customer's page.
 
@@ -36,7 +41,7 @@ A customer who texts STOP (or UNSUBSCRIBE, CANCEL, END, QUIT) is marked "no text
 - Only the owner (or a chain admin) can turn it on or off.
 
 ## Rules to know
-- Only incoming texts to the store's own number arrive. WhatsApp messages do not.
+- Only messages to the store's own texting number, or to its connected WhatsApp number, arrive.
 - An answer you type is sent exactly as written. It cannot be edited or taken back after **Send**.
 - If the page says an answer "may have gone out", look at the conversation before sending it again.
 

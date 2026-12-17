@@ -1,0 +1,91 @@
+import { createHmac } from 'node:crypto'
+import { describe, expect, it } from 'vitest'
+import { cleanPhoneNumberId, goesOnWhatsapp, sessionOpen, validKapsoSignature, whatsappAddress } from './rules'
+import { replyChannel } from '@/lib/inbox/text-inbox'
+import { ADDON_TWO_WAY, twoWayOn, wantedAddonItems } from '@/lib/saas/addons'
+
+describe('whatsappAddress', () => {
+  it('is E.164 digits without the +', () => {
+    expect(whatsappAddress('+1 (813) 555-0142')).toBe('18135550142')
+    expect(whatsappAddress('813-555-0142')).toBe('18135550142')
+    expect(whatsappAddress('18135550142')).toBe('18135550142')
+    expect(whatsappAddress('+52 55 1234 5678')).toBe('525512345678')
+    expect(whatsappAddress('555-0142')).toBe('')
+    expect(whatsappAddress(null)).toBe('')
+  })
+})
+
+describe('goesOnWhatsapp', () => {
+  it('only through a connected number', () => {
+    expect(goesOnWhatsapp({ channel: 'whatsapp', connected: false, whatsappFirst: true })).toBe(false)
+  })
+  it('a customer who prefers WhatsApp gets it; one who prefers texts only with "WhatsApp first"', () => {
+    expect(goesOnWhatsapp({ channel: 'whatsapp', connected: true, whatsappFirst: false })).toBe(true)
+    expect(goesOnWhatsapp({ channel: 'sms', connected: true, whatsappFirst: true })).toBe(true)
+    expect(goesOnWhatsapp({ channel: 'sms', connected: true, whatsappFirst: false })).toBe(false)
+  })
+  it('email stays email', () => {
+    expect(goesOnWhatsapp({ channel: 'email', connected: true, whatsappFirst: true })).toBe(false)
+  })
+})
+
+describe('Kapso webhook signature', () => {
+  const raw = '{"message":{"id":"wamid.X"}}'
+  const secret = 'a'.repeat(64)
+  const good = createHmac('sha256', secret).update(raw).digest('hex')
+  it('accepts the hex HMAC of the raw body', () => {
+    expect(validKapsoSignature(raw, good, secret)).toBe(true)
+    expect(validKapsoSignature(raw, good.toUpperCase(), secret)).toBe(true)
+  })
+  it('refuses anything else', () => {
+    expect(validKapsoSignature(raw + ' ', good, secret)).toBe(false)
+    expect(validKapsoSignature(raw, null, secret)).toBe(false)
+    expect(validKapsoSignature(raw, good, '')).toBe(false)
+    expect(validKapsoSignature(raw, 'abc', secret)).toBe(false)
+  })
+})
+
+describe('the 24-hour window', () => {
+  const now = '2026-12-17T20:00:00Z'
+  it('is open for 24 hours after their last WhatsApp message', () => {
+    expect(sessionOpen('2026-12-17T08:00:00Z', now)).toBe(true)
+    expect(sessionOpen('2026-12-16T20:00:00Z', now)).toBe(true)
+    expect(sessionOpen('2026-12-16T19:59:00Z', now)).toBe(false)
+    expect(sessionOpen(null, now)).toBe(false)
+  })
+  it('decides how an inbox answer goes', () => {
+    expect(replyChannel({ lastInboundChannel: 'whatsapp', whatsappConnected: true, whatsappSessionOpen: true })).toBe('whatsapp')
+    expect(replyChannel({ lastInboundChannel: 'whatsapp', whatsappConnected: true, whatsappSessionOpen: false })).toBe('sms')
+    expect(replyChannel({ lastInboundChannel: 'whatsapp', whatsappConnected: false, whatsappSessionOpen: true })).toBe('sms')
+    expect(replyChannel({ lastInboundChannel: 'sms', whatsappConnected: true, whatsappSessionOpen: true })).toBe('sms')
+  })
+})
+
+describe('setup link return', () => {
+  it('takes digits only', () => {
+    expect(cleanPhoneNumberId('1234567890')).toBe('1234567890')
+    expect(cleanPhoneNumberId('12;drop')).toBeNull()
+    expect(cleanPhoneNumberId(null)).toBeNull()
+  })
+})
+
+describe('the two-way texting add-on', () => {
+  const prices = [{ code: ADDON_TWO_WAY, amount_monthly: '29.0000', stripe_price_monthly_id: 'price_m', stripe_price_yearly_id: 'price_y' }]
+  it('is on with the inbox OR a connected WhatsApp number', () => {
+    expect(twoWayOn(true, null)).toBe(true)
+    expect(twoWayOn(false, 'connected')).toBe(true)
+    expect(twoWayOn(false, 'pending')).toBe(false)
+    expect(twoWayOn(false, null)).toBe(false)
+  })
+  it('bills ONE item, never two for both', () => {
+    expect(wantedAddonItems({ sites: [], prices, interval: 'month', comp: false, twoWay: true })).toEqual([
+      { code: ADDON_TWO_WAY, quantity: 1, priceId: 'price_m', unitCents: 2900 },
+    ])
+    expect(wantedAddonItems({ sites: [], prices, interval: 'year', comp: false, twoWay: true })[0].unitCents).toBe(34800)
+  })
+  it('nothing when off, comp, or not priced', () => {
+    expect(wantedAddonItems({ sites: [], prices, interval: 'month', comp: false, twoWay: false })).toEqual([])
+    expect(wantedAddonItems({ sites: [], prices, interval: 'month', comp: true, twoWay: true })).toEqual([])
+    expect(wantedAddonItems({ sites: [], prices: [], interval: 'month', comp: false, twoWay: true })).toEqual([])
+  })
+})

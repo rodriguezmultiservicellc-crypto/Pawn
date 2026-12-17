@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { ChatsCircle } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { setTextInboxAction } from '@/app/(staff)/settings/communications/text-inbox-actions'
+import { TwoWayPriceNote, type TwoWayBilling } from './WhatsappCard'
 
 /**
  * Settings → Communications → Two-way texting (patches/0296). The owner turns
@@ -13,7 +14,7 @@ import { setTextInboxAction } from '@/app/(staff)/settings/communications/text-i
  * the number's incoming texts already go to another program, the owner is
  * told where and must confirm before Sol takes them.
  */
-export function TextInboxSwitch({ enabled, isOwner }: { enabled: boolean; isOwner: boolean }) {
+export function TextInboxSwitch({ enabled, isOwner, billing }: { enabled: boolean; isOwner: boolean; billing: TwoWayBilling }) {
   const { t } = useI18n()
   const s = t.textInbox.setup
   const router = useRouter()
@@ -53,6 +54,7 @@ export function TextInboxSwitch({ enabled, isOwner }: { enabled: boolean; isOwne
         <li>{s.point2}</li>
         <li>{s.point3}</li>
       </ul>
+      <TwoWayPriceNote billing={billing} />
 
       {replaces ? (
         <div className="mt-3 space-y-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm text-foreground">

@@ -49,6 +49,19 @@ export const ADDON_EXTRA_USER = 'extra_user'
  */
 export const ADDON_EXTRA_LOCATION = 'extra_location'
 
+/**
+ * Two-way texting (rule 77 + rule 80; Eddy, 2026-12-17: $29 a month, WhatsApp
+ * included): ONE item while the store has the Text inbox on OR its WhatsApp
+ * connected. Same writer, same rules (comp = nothing, no proration). Not
+ * priced = not billed (the switches still work).
+ */
+export const ADDON_TWO_WAY = 'two_way_texting'
+
+/** Is two-way texting on? The Text inbox switch, or a CONNECTED WhatsApp number (a setup link still open is not). */
+export function twoWayOn(textInboxEnabled: boolean, whatsappStatus: string | null): boolean {
+  return textInboxEnabled || whatsappStatus === 'connected'
+}
+
 /** The plan feature that includes Shopify / WooCommerce (Chain, patches/0286). */
 export const PLAN_FEATURE_CHANNELS_INCLUDED = 'channel_sync_included'
 
@@ -127,16 +140,22 @@ export function wantedAddonItems(args: {
   extraUsers?: number
   /** Locations above the plan (`extraLocationsFor`, plan-locations.ts); omitted = none. */
   extraLocations?: number
+  /** Two-way texting is on (Text inbox on or WhatsApp connected); omitted = off. */
+  twoWay?: boolean
 }): WantedItem[] {
   const channels = args.channelsIncluded ? 0 : Math.max(0, Math.trunc(args.channels ?? 0))
   const extraUsers = Math.max(0, Math.trunc(args.extraUsers ?? 0))
   const extraLocations = Math.max(0, Math.trunc(args.extraLocations ?? 0))
-  if (args.comp || (args.sites.length === 0 && channels === 0 && extraUsers === 0 && extraLocations === 0)) return []
+  const twoWay = args.twoWay === true ? 1 : 0
+  if (args.comp || (args.sites.length === 0 && channels === 0 && extraUsers === 0 && extraLocations === 0 && twoWay === 0)) {
+    return []
+  }
   const count = new Map<string, number>()
   count.set(ADDON_WEBSITE, billedWebsites(args.sites.length))
   count.set(ADDON_CHANNEL, channels)
   count.set(ADDON_EXTRA_USER, extraUsers)
   count.set(ADDON_EXTRA_LOCATION, extraLocations)
+  count.set(ADDON_TWO_WAY, twoWay)
   for (const s of args.sites) count.set(styleCode(s.style), (count.get(styleCode(s.style)) ?? 0) + 1)
 
   const out: WantedItem[] = []

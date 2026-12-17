@@ -30,7 +30,6 @@ export type TemplateEditorRow = {
   channel: MessageChannel
   subject: string | null
   body: string
-  whatsapp_content_sid: string | null
   is_enabled: boolean
 }
 
@@ -51,7 +50,6 @@ export function TemplateEditor({
   const [error, setError] = useState<string | null>(null)
   const [subject, setSubject] = useState<string>(template.subject ?? '')
   const [body, setBody] = useState<string>(template.body)
-  const [contentSid, setContentSid] = useState<string>(template.whatsapp_content_sid ?? '')
   const [isEnabled, setIsEnabled] = useState<boolean>(template.is_enabled)
 
   const preview = useMemo(() => renderPreview(body, SAMPLE_VARS), [body])
@@ -66,7 +64,6 @@ export function TemplateEditor({
     fd.set('id', template.id)
     if (template.channel === 'email') fd.set('subject', subject)
     fd.set('body', body)
-    if (template.channel === 'whatsapp') fd.set('whatsapp_content_sid', contentSid)
     if (isEnabled) fd.set('is_enabled', 'on')
     startTransition(async () => {
       const res = await action(null, fd)
@@ -121,24 +118,6 @@ export function TemplateEditor({
                   onChange={(e) => setSubject(e.target.value)}
                   className="block w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/10"
                 />
-              </label>
-            ) : null}
-
-            {template.channel === 'whatsapp' ? (
-              <label className="block space-y-1">
-                <span className="text-sm font-medium text-foreground">
-                  {t.comms.editorContentSid}
-                </span>
-                <input
-                  type="text"
-                  value={contentSid}
-                  onChange={(e) => setContentSid(e.target.value)}
-                  placeholder="HXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                  className="block w-full rounded-md border border-border bg-card px-3 py-2 font-mono text-xs text-foreground focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/10"
-                />
-                <span className="block text-xs text-muted">
-                  {t.comms.editorContentSidHelp}
-                </span>
               </label>
             ) : null}
 

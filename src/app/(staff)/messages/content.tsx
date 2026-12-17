@@ -88,6 +88,7 @@ export default function TextInboxContent({
                     </div>
                     {th.customers.length > 0 ? <div className="font-mono text-xs text-muted">{formatPhoneKey(th.phoneKey)}</div> : null}
                     <p className="mt-0.5 truncate text-xs text-muted">
+                      {th.lastChannel === 'whatsapp' ? `${x.whatsappTag} · ` : ''}
                       {th.lastDirection === 'out' ? `${x.you}: ` : ''}
                       {th.lastBody}
                     </p>
@@ -167,6 +168,7 @@ function Conversation({ conversation, name }: { conversation: InboxConversation;
               {l.media > 0 ? <p className="mt-1 text-xs italic opacity-80">{x.pictures.replace('{n}', String(l.media))}</p> : null}
               <p className={`mt-1 text-[11px] ${l.direction === 'out' ? 'text-white/70' : 'text-muted'}`}>
                 {shortDateTime(l.at, timeZone)}
+                {l.channel === 'whatsapp' ? ` · ${x.whatsappTag}` : ''}
                 {l.direction === 'out' && l.kind && l.kind !== 'inbox_reply' ? ` · ${kinds[l.kind] ?? x.automatic}` : ''}
                 {l.direction === 'out' && (l.status === 'failed' || l.status === 'opted_out') ? ` · ${x.notSent}` : ''}
               </p>
@@ -201,7 +203,9 @@ function Conversation({ conversation, name }: { conversation: InboxConversation;
                 <PaperPlaneRight size={16} weight="fill" /> {pending ? x.sending : x.send}
               </button>
             </div>
-            <p className="mt-1 text-xs text-muted">{conversation.reply.footer ? x.footerNote : x.consentNote}</p>
+            <p className="mt-1 text-xs text-muted">
+              {conversation.replyOn === 'whatsapp' ? x.replyOnWhatsapp : conversation.reply.footer ? x.footerNote : x.consentNote}
+            </p>
           </>
         ) : (
           <p className="text-sm text-foreground">{x.cannotReply[conversation.reply.reason]}</p>

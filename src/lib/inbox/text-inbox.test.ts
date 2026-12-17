@@ -102,7 +102,7 @@ describe('cleanReply / mergeConversation', () => {
     expect(cleanReply(7)).toBeNull()
   })
   it('both sides in time order', () => {
-    const line = (id: string, direction: 'in' | 'out', at: string): InboxLine => ({ id, direction, body: id, at, kind: null, status: null, media: 0 })
+    const line = (id: string, direction: 'in' | 'out', at: string): InboxLine => ({ id, direction, body: id, at, kind: null, status: null, media: 0, channel: 'sms' })
     const out = mergeConversation([line('a', 'in', '2026-12-17T10:00:00Z'), line('c', 'in', '2026-12-17T12:00:00Z')], [line('b', 'out', '2026-12-17T11:00:00Z'), line('d', 'out', '2026-12-17T12:00:00Z')])
     expect(out.map((l) => l.id)).toEqual(['a', 'b', 'c', 'd'])
   })

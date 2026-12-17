@@ -1,18 +1,14 @@
 /**
- * Shared core for outbound Twilio sends (SMS + WhatsApp).
+ * Shared core for outbound Twilio sends (SMS). WhatsApp goes through Kapso
+ * (src/lib/whatsapp/, rule 80), never Twilio.
  *
- * Both rails — sendSms (sms.ts) and sendWhatsApp (whatsapp.ts) — funnel
- * through runTwilioSend() so the queued-log insert, NODE_ENV=test
- * short-circuit, the Twilio REST POST, 429/error handling, and the
- * markSent/markFailed message_log writes exist exactly once.
+ * sendSms (sms.ts) funnels through runTwilioSend() so the queued-log insert,
+ * NODE_ENV=test short-circuit, the Twilio REST POST, 429/error handling, and
+ * the markSent/markFailed message_log writes exist exactly once. sms.ts keeps
+ * its credential resolution and framing (the TCPA footer) in a `prepare()`
+ * callback that either returns a ready-to-POST request or a pre-send failure.
  *
- * Each per-rail wrapper keeps its own credential resolution (which Vault
- * secret + which `settings` column the From comes from) and channel
- * framing (whatsapp: prefix, ContentSid, the SMS TCPA footer) by passing a
- * `prepare()` callback that either returns a ready-to-POST request or a
- * pre-send failure.
- *
- * Behavior contract (unchanged from the pre-refactor sms.ts/whatsapp.ts):
+ * Behavior contract:
  *   1. Always insert a message_log row up-front with status='queued'. We
  *      want a record even if the provider call hangs / panics.
  *   2. On provider success, UPDATE the row to status='sent' + provider_id +
@@ -38,7 +34,7 @@ const TIMEOUT_MS = 15_000
 /** Twilio error: "Attempt to send to unsubscribed recipient". */
 const TWILIO_UNSUBSCRIBED = 21610
 
-export type Channel = 'sms' | 'whatsapp'
+export type Channel = 'sms'
 
 export type SendReason =
   | 'missing_creds'
@@ -47,7 +43,6 @@ export type SendReason =
   | 'opted_out'
   | 'provider_error'
   | 'skipped_test'
-  | 'missing_content_sid'
 
 export type RunTwilioSendResult =
   | {

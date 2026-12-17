@@ -117,7 +117,6 @@ type TwilioCreds = {
   accountSid: string | null
   authToken: string | null
   smsFrom: string | null
-  whatsappFrom: string | null
   messagingServiceSid: string | null
 }
 
@@ -132,7 +131,7 @@ async function readTwilioCreds(tenantId: string): Promise<{ creds: TwilioCreds; 
     admin
       .from('settings')
       .select(
-        'twilio_account_sid, twilio_phone_number, twilio_whatsapp_number, twilio_messaging_service_sid, twilio_sms_from, twilio_whatsapp_from',
+        'twilio_account_sid, twilio_phone_number, twilio_messaging_service_sid, twilio_sms_from',
       )
       .eq('tenant_id', tenantId)
       .maybeSingle<SettingsCommsColumns>(),
@@ -146,7 +145,6 @@ async function readTwilioCreds(tenantId: string): Promise<{ creds: TwilioCreds; 
       accountSid: row?.twilio_account_sid ?? null,
       authToken: secret.ok ? secret.value : null,
       smsFrom: row?.twilio_sms_from ?? row?.twilio_phone_number ?? null,
-      whatsappFrom: row?.twilio_whatsapp_from ?? row?.twilio_whatsapp_number ?? null,
       messagingServiceSid: row?.twilio_messaging_service_sid ?? null,
     },
     readFailed: !!error || !secret.ok,
