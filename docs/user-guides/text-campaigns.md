@@ -1,6 +1,6 @@
 <!-- summary: Text campaigns: sending one text to many customers (a sale, new arrivals), who can get one, what it costs, and buying the store's text credit. -->
-<!-- keywords: text campaign, campaign, bulk text, mass text, text blast, send a text to all customers, promotion, marketing text, sale announcement, SMS campaign, text credit, buy credit, balance, prepaid, cost per text, SMS part, quiet hours, STOP, campaña de textos, campaña, texto masivo, enviar a todos los clientes, promoción, texto de promociones, crédito de textos, comprar crédito, saldo, costo por texto -->
-<!-- pages: /campaigns, /campaigns/new, /settings/text-credit -->
+<!-- keywords: text campaign, campaign, bulk text, mass text, text blast, send a text to all customers, promotion, marketing text, sale announcement, SMS campaign, text credit, buy credit, balance, prepaid, cost per text, SMS part, quiet hours, STOP, template, campaign template, saved message, leave out, plantilla, plantilla de campaña, dejar fuera, campaña de textos, campaña, texto masivo, enviar a todos los clientes, promoción, texto de promociones, crédito de textos, comprar crédito, saldo, costo por texto -->
+<!-- pages: /campaigns, /campaigns/new, /campaigns/templates, /settings/text-credit -->
 <!-- permission: customers.text_campaigns, customers.text_credit -->
 # Text campaigns
 
@@ -16,14 +16,20 @@ Phone carriers must approve the store's marketing texts first. Sol does that reg
 
 ## Send a campaign
 1. Press **New campaign**.
-2. Give it a name (only staff see it) and write the words in English. Spanish words are optional: customers whose language is Spanish get them when you write them.
+2. To start from saved words, pick one under **Start from a template** (yours, or one ready-made by Sol), then change what you need. Give it a name (only staff see it) and write the words in English. Spanish words are optional: customers whose language is Spanish get them when you write them.
 3. Under each box you see the text exactly as the customer gets it: the store's name first (when your words do not already say it) and the STOP line last. It also shows how many SMS parts it takes and the cost of one text. Accents (á, é, í, ó, ú) and emoji make a text use more parts; the page lists those characters.
 4. Press **Save draft**.
 5. Under **Who gets it**, pick the customers: language, last purchase, birthday month, only pawn customers, only open layaways, a salesperson (with the Sales CRM), and earlier campaigns to leave out. Press **Build list**.
-6. The page says how many customers will get it and how many were left out, and why.
+6. The page says how many customers will get it and how many were left out, and why. Below it, **Who will get it** lists each customer and phone number. Press **Leave out** to take one person off this campaign (building the list again brings them back).
 7. Under **Send** check the cost against the **Text credit**. Tick the box that you are sending a marketing text and press **Start sending**.
 - A list older than a day must be built again before starting.
 - One text per phone number, even when two customers share it.
+
+## Templates
+Save words you send again and again (a holiday sale, "we buy gold").
+- On a campaign draft, press **Save as template** to keep its name and words.
+- On the Campaigns page press **Templates** (`/campaigns/templates`): **Add a template**, **Edit** or **Remove** your own, and see Sol's ready-made ones. **Use in a new campaign** opens a new campaign with those words; **Copy to my templates** makes a ready-made one yours to change.
+- A template is only words: the list and sending are done on each campaign, as above.
 
 ## While it sends
 - Texts go out a few each second, only between 9:00 and 20:00 store time. A campaign started at night waits until morning.
@@ -47,6 +53,8 @@ Phone carriers must approve the store's marketing texts first. Sol does that reg
 
 ## Common questions
 **Why are so few customers on the list?** Only customers who said yes to texts AND to marketing can get a campaign. Record both on the customer's page when they agree. The list page shows how many were left out for each reason.
+
+**Can I send a test to just one person first?** Build the list, then press **Leave out** on everyone but that person. The test still needs the store's marketing texts to be approved and text credit, like any campaign.
 
 **Can I put the customer's first name in the text?** Not yet. Campaign texts are sent exactly as written, the same to everyone.
 

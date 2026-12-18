@@ -408,6 +408,9 @@ export type AuditAction =
   | 'text_campaign_start'
   | 'text_campaign_control'
   | 'text_campaign_delete'
+  | 'text_campaign_leave_out'
+  | 'text_campaign_template_save'
+  | 'text_campaign_template_remove'
   // The store's MARKETING texting registration (second Messaging Service + campaign + number).
   | 'texting_marketing_submit'
   | 'texting_marketing_step'

@@ -6,9 +6,10 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeft, Pause, Play, Stop, Trash, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { AudienceSave, CampaignPageContext, CampaignRow, Quote, RecipientLine } from '@/lib/campaigns/server'
+import type { CampaignTemplate } from '@/lib/campaigns/templates'
 import { DEFAULT_FILTER, SEND_FROM_HOUR, SEND_UNTIL_HOUR, campaignText, moneyText, rateText, type AudienceFilter } from '@/lib/campaigns/model'
 import { FOCUS, INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
-import { buildAudienceAction, controlCampaignAction, deleteCampaignAction, startCampaignAction } from '../actions'
+import { buildAudienceAction, controlCampaignAction, deleteCampaignAction, leaveOutAction, startCampaignAction } from '../actions'
 import { CampaignStatusBadge } from '../status-badge'
 import { WordsEditor } from '../words-editor'
 
@@ -18,9 +19,11 @@ type Props = {
   quote: Quote | null
   recipients: RecipientLine[] | null
   canBuyCredit: boolean
+  /** The store's campaign templates (drafts only; patches/0316). */
+  ownTemplates: CampaignTemplate[] | null
 }
 
-export default function CampaignContent({ campaign, context, quote, recipients, canBuyCredit }: Props) {
+export default function CampaignContent({ campaign, context, quote, recipients, canBuyCredit, ownTemplates }: Props) {
   const { t } = useI18n()
   const c = t.textCampaigns
   const router = useRouter()
@@ -54,8 +57,10 @@ export default function CampaignContent({ campaign, context, quote, recipients, 
             initial={{ name: campaign.name, bodyEn: campaign.body_en, bodyEs: campaign.body_es ?? '' }}
             storeName={context.storeName}
             rate={context.rate}
+            ownTemplates={ownTemplates}
           />
           <AudienceSection campaign={campaign} context={context} />
+          {campaign.audience_built_at ? <Recipients rows={recipients} draftId={campaign.id} /> : null}
           <SendSection campaign={campaign} quote={quote} canBuyCredit={canBuyCredit} />
         </>
       ) : (
@@ -400,24 +405,46 @@ function SentWords({ campaign, storeName }: { campaign: CampaignRow; storeName: 
   )
 }
 
-function Recipients({ rows }: { rows: RecipientLine[] | null }) {
+/** The list: on a draft, who will get it (Leave out one person); once started, each text's result. */
+function Recipients({ rows, draftId }: { rows: RecipientLine[] | null; draftId?: string }) {
   const { t, lang } = useI18n()
   const c = t.textCampaigns
   const r = c.recipients
+  const router = useRouter()
+  const [pending, start] = useTransition()
+  const [failed, setFailed] = useState(false)
+  const leave = (recipientId: string) =>
+    start(async () => {
+      if (!draftId) return
+      const res = await leaveOutAction(draftId, recipientId)
+      setFailed(!res.ok)
+      if (res.ok) router.refresh()
+    })
   if (rows === null) return <p className="rounded-xl border border-border bg-card p-6 text-sm text-danger">{c.loadFailed}</p>
   const when = (iso: string | null) =>
     iso ? new Date(iso).toLocaleString(lang === 'es' ? 'es-US' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''
   return (
     <section className="space-y-2">
-      <h2 className="font-semibold text-foreground">{r.title}</h2>
+      <h2 className="font-semibold text-foreground">{draftId ? r.draftTitle : r.title}</h2>
+      {draftId ? <p className="text-xs text-muted">{r.draftHelp}</p> : null}
+      {failed ? <p role="alert" className="text-sm text-danger">{r.leaveOutFailed}</p> : null}
+      {rows.length === 0 ? (
+        <p className="rounded-xl border border-border bg-card p-6 text-sm text-muted">{r.noneYet}</p>
+      ) : (
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left">
               <th className={`px-4 py-2 ${LABEL}`}>{r.customer}</th>
               <th className={`px-4 py-2 ${LABEL}`}>{r.phone}</th>
-              <th className={`px-4 py-2 ${LABEL}`}>{r.status}</th>
-              <th className={`px-4 py-2 text-right ${LABEL}`}>{r.cost}</th>
+              {draftId ? (
+                <th className="px-4 py-2" />
+              ) : (
+                <>
+                  <th className={`px-4 py-2 ${LABEL}`}>{r.status}</th>
+                  <th className={`px-4 py-2 text-right ${LABEL}`}>{r.cost}</th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -430,6 +457,14 @@ function Recipients({ rows }: { rows: RecipientLine[] | null }) {
                   <span className="ml-1 text-xs uppercase text-muted">{x.language}</span>
                 </td>
                 <td className="whitespace-nowrap px-4 py-2 font-mono text-muted">{x.phone}</td>
+                {draftId ? (
+                  <td className="px-4 py-2 text-right">
+                    <button type="button" disabled={pending} onClick={() => leave(x.id)} className={OUTLINE_BTN}>
+                      {r.leaveOut}
+                    </button>
+                  </td>
+                ) : (
+                <>
                 <td className="px-4 py-2">
                   <span className="font-semibold text-foreground">{(r.statuses as Record<string, string>)[x.status] ?? x.status}</span>
                   {x.skip_reason ? <span className="text-muted"> — {(r.reasons as Record<string, string>)[x.skip_reason] ?? x.skip_reason}</span> : null}
@@ -437,11 +472,14 @@ function Recipients({ rows }: { rows: RecipientLine[] | null }) {
                   {x.error && x.status !== 'sent' ? <p className="text-xs text-muted">{x.error}</p> : null}
                 </td>
                 <td className="whitespace-nowrap px-4 py-2 text-right font-mono">{x.charged != null ? rateText(x.charged) : ''}</td>
+                </>
+                )}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      )}
       {rows.length >= 1000 ? <p className="text-xs text-muted">{r.first1000}</p> : null}
     </section>
   )

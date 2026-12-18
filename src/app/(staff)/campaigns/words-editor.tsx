@@ -5,11 +5,12 @@ import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/context'
 import { BODY_MAX, NAME_MAX, campaignText, rateText } from '@/lib/campaigns/model'
 import { nonGsmCharacters, smsParts } from '@/lib/campaigns/sms-parts'
-import { INPUT, LABEL, PRIMARY_BTN } from '@/lib/ui/ledger'
-import { saveCampaignAction } from './actions'
+import { fromTemplate, starterTemplates, type CampaignTemplate } from '@/lib/campaigns/templates'
+import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
+import { saveCampaignAction, saveTemplateAction } from './actions'
 
 /** One language's words, and below it the text exactly as the customer gets it. */
-function WordsBox({
+export function WordsBox({
   label,
   value,
   onChange,
@@ -62,18 +63,36 @@ export function WordsEditor({
   initial,
   storeName,
   rate,
+  ownTemplates,
 }: {
   id: string | null
   initial: { name: string; bodyEn: string; bodyEs: string }
   storeName: string
   rate: string | null
+  /** The store's own templates (patches/0316); Sol's starters are added here. undefined = no picker (null = could not be read: starters only). */
+  ownTemplates?: CampaignTemplate[] | null
 }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const templates = ownTemplates === undefined ? undefined : [...(ownTemplates ?? []), ...starterTemplates(lang)]
   const c = t.textCampaigns
   const router = useRouter()
   const [pending, start] = useTransition()
   const [form, setForm] = useState(initial)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [picked, setPicked] = useState('')
+  const pick = (tid: string) => {
+    setPicked(tid)
+    const tpl = templates?.find((x) => x.id === tid)
+    if (tpl) setForm(fromTemplate(tpl))
+  }
+  const saveAsTemplate = () => {
+    setMsg(null)
+    start(async () => {
+      const r = await saveTemplateAction(null, form)
+      setMsg(r.ok ? { ok: true, text: c.templates.savedAsTemplate } : { ok: false, text: r.error === 'not_found' ? c.templates.notFound : c.errors[r.error] })
+      if (r.ok) router.refresh()
+    })
+  }
   const changed = form.name !== initial.name || form.bodyEn !== initial.bodyEn || form.bodyEs !== initial.bodyEs
 
   const save = () => {
@@ -95,6 +114,27 @@ export function WordsEditor({
   return (
     <section className="space-y-4 rounded-xl border border-border bg-card p-5">
       <h2 className="font-semibold text-foreground">{c.wordsTitle}</h2>
+      {templates && templates.length ? (
+        <label className="block">
+          <span className={`mb-1 block ${LABEL}`}>{c.templates.pick}</span>
+          <select value={picked} onChange={(e) => pick(e.target.value)} className={`${INPUT} max-w-md`}>
+            <option value="">{c.templates.pickNone}</option>
+            {templates.some((x) => !x.starter) ? (
+              <optgroup label={c.templates.mine}>
+                {templates.filter((x) => !x.starter).map((x) => (
+                  <option key={x.id} value={x.id}>{x.name}</option>
+                ))}
+              </optgroup>
+            ) : null}
+            <optgroup label={c.templates.starters}>
+              {templates.filter((x) => x.starter).map((x) => (
+                <option key={x.id} value={x.id}>{x.name}</option>
+              ))}
+            </optgroup>
+          </select>
+          {id ? <span className="mt-1 block text-xs text-muted">{c.templates.replacesWords}</span> : null}
+        </label>
+      ) : null}
       <label className="block">
         <span className={`mb-1 block ${LABEL}`}>{c.name}</span>
         <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={NAME_MAX} placeholder={c.namePlaceholder} className={INPUT} />
@@ -109,6 +149,11 @@ export function WordsEditor({
       <button type="button" onClick={save} disabled={pending || !form.name.trim() || !form.bodyEn.trim() || (!!id && !changed)} className={`${PRIMARY_BTN} h-11`}>
         {pending ? c.saving : id ? c.save : c.createDraft}
       </button>
+      {templates ? (
+        <button type="button" onClick={saveAsTemplate} disabled={pending || !form.name.trim() || !form.bodyEn.trim()} className={`${OUTLINE_BTN} ml-2 h-11`}>
+          {c.templates.saveAsTemplate}
+        </button>
+      ) : null}
     </section>
   )
 }

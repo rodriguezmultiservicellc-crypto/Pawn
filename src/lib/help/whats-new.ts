@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-campaign-templates',
+    date: '2026-12-19',
+    en: {
+      title: 'Campaign templates, and see who will get a campaign',
+      body: 'Messaging → Campaigns → Templates keeps the words you send again and again, and has ready-made ones (holiday sale, Valentine’s Day, we buy gold…). Start a new campaign from a template, or save a campaign’s words as one. Before sending, the campaign now lists each customer who will get it, and Leave out takes one person off — handy to send a first test to just yourself.',
+    },
+    es: {
+      title: 'Plantillas de campañas, y ver quién recibirá una campaña',
+      body: 'Mensajes → Campañas → Plantillas guarda las palabras que envía una y otra vez, y trae plantillas listas (venta de fiestas, San Valentín, compramos oro…). Empiece una campaña nueva con una plantilla, o guarde las palabras de una campaña como plantilla. Antes de enviar, la campaña ahora muestra cada cliente que la va a recibir, y Dejar fuera quita a una persona — útil para enviarse primero una prueba solo a usted.',
+    },
+  },
+  {
     id: '2026-12-19-text-campaigns',
     date: '2026-12-19',
     en: {

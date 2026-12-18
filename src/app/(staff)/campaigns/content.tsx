@@ -41,6 +41,9 @@ export default function CampaignsListContent({
               {c.addCredit}
             </Link>
           ) : null}
+          <Link href="/campaigns/templates" className={OUTLINE_BTN}>
+            {c.templates.button}
+          </Link>
           <Link href="/campaigns/new" className={`${PRIMARY_BTN} h-11`}>
             <Plus size={14} weight="bold" />
             {c.newCampaign}

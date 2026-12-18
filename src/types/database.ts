@@ -15116,6 +15116,64 @@ export type Database = {
           },
         ]
       }
+      text_campaign_templates: {
+        Row: {
+          body_en: string
+          body_es: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          id: string
+          name: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body_en: string
+          body_es?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          name: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body_en?: string
+          body_es?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          name?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "text_campaign_templates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "text_campaign_templates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       text_campaigns: {
         Row: {
           audience: Json | null
@@ -18925,6 +18983,10 @@ export type Database = {
       text_campaign_delete_draft: {
         Args: { p_campaign: string; p_tenant: string }
         Returns: undefined
+      }
+      text_campaign_leave_out: {
+        Args: { p_campaign: string; p_recipient: string; p_tenant: string }
+        Returns: boolean
       }
       text_campaign_maybe_finish: {
         Args: { p_campaign: string }

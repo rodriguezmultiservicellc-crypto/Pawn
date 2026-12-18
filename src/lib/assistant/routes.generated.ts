@@ -51,6 +51,7 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/campaigns",
   "/campaigns/[id]",
   "/campaigns/new",
+  "/campaigns/templates",
   "/clienteling",
   "/clienteling/pipeline",
   "/clienteling/team",

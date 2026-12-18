@@ -3815,7 +3815,16 @@ Never kill node processes by image name — always by PID.
       guessed, never 0. Sol's cost NEVER reaches a store: `text_cost_days` is
       in EXCLUDED_TABLES and the twilio_* columns are left out of the export
       (`SOL_COST_COLUMNS`). RMS's Twilio balance pays every store's subaccount
-      AND Luna Azul: auto-recharge must be on before a big campaign.
+      AND Luna Azul. Eddy keeps auto-recharge OFF (2026-12-18: "this way I can control the spending") — the balance is filled by hand; at $0 Twilio stops ALL texting. Guard planned (to-do 019022c5).
+    - **Templates** (patches/0316; Eddy, 2026-12-18): `text_campaign_templates`
+      (name + EN / ES words; removed once, never deleted; RLS on, NO policy;
+      `templates-server.ts` after 'customers.text_campaigns'), checked by the
+      SAME `cleanCampaign` as a campaign. Sol's starters are CODE
+      (`STARTER_TEMPLATES`, templates.ts — the test keeps each ≤ 2 parts with a
+      long store name). A template is only words: picking one fills a draft.
+      Not copied by `tenant_copy_setup`. A DRAFT lists who will get it and
+      "Leave out" removes one row (`text_campaign_leave_out`, patches/0315,
+      draft + queued only; building the list again brings them back).
 
 ---
 

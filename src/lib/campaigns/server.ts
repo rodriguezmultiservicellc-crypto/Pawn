@@ -139,7 +139,7 @@ export async function loadRecipients(tenantId: string, campaignId: string): Prom
   })
 }
 
-async function storeNameOf(tenantId: string): Promise<string> {
+export async function storeNameOf(tenantId: string): Promise<string> {
   const { data } = await createAdminClient().from('tenants').select('name, dba').eq('id', tenantId).maybeSingle()
   return data?.dba?.trim() || data?.name || ''
 }
@@ -328,6 +328,19 @@ export async function deleteDraft(tenantId: string, userId: string, id: string):
     return { ok: false, error: 'failed' }
   }
   await logAudit({ tenantId, userId, action: 'text_campaign_delete', tableName: 'text_campaigns', recordId: id })
+  return { ok: true }
+}
+
+/** Take one person off a DRAFT campaign's list (patches/0315). Caller: the permission check. */
+export async function leaveOut(tenantId: string, userId: string, campaignId: string, recipientId: string): Promise<{ ok: true } | { ok: false; error: 'not_draft' | 'failed' }> {
+  const { data, error } = await createAdminClient().rpc('text_campaign_leave_out', { p_tenant: tenantId, p_campaign: campaignId, p_recipient: recipientId })
+  if (error) {
+    if (/text_campaign_not_draft/.test(error.message)) return { ok: false, error: 'not_draft' }
+    console.error('[campaigns] leave out', error.message)
+    return { ok: false, error: 'failed' }
+  }
+  if (data !== true) return { ok: false, error: 'failed' }
+  await logAudit({ tenantId, userId, action: 'text_campaign_leave_out', tableName: 'text_campaign_recipients', recordId: recipientId, changes: { campaign_id: campaignId } })
   return { ok: true }
 }
 
