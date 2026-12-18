@@ -16,6 +16,7 @@ export function VoiceAnsweringPanel({ tenantId, view }: { tenantId: string; view
   const [enabled, setEnabled] = useState(view.enabled)
   const [agentId, setAgentId] = useState(view.agentId ?? '')
   const [number, setNumber] = useState(view.number ?? '')
+  const [transferNumber, setTransferNumber] = useState(view.transferNumber ?? '')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [prompt, setPrompt] = useState(view.prompt ?? view.defaultPrompt)
   const [pushMsg, setPushMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -30,7 +31,7 @@ export function VoiceAnsweringPanel({ tenantId, view }: { tenantId: string; view
     })
   const save = () =>
     start(async () => {
-      const r = await saveVoiceAnsweringAction(tenantId, { enabled, agentId, number })
+      const r = await saveVoiceAnsweringAction(tenantId, { enabled, agentId, number, transferNumber })
       setMsg(r.ok ? { ok: true, text: v.saved } : { ok: false, text: (v.errors as Record<string, string>)[r.error] ?? v.errors.failed })
       if (r.ok) router.refresh()
     })
@@ -54,6 +55,13 @@ export function VoiceAnsweringPanel({ tenantId, view }: { tenantId: string; view
         <label className="block">
           <span className={`mb-1 block ${LABEL}`}>{v.number}</span>
           <input value={number} onChange={(e) => setNumber(e.target.value)} maxLength={20} className={`${INPUT} font-mono`} placeholder="+1 813 555 0100" />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className={`mb-1 block ${LABEL}`}>{v.transferNumber}</span>
+          <input value={transferNumber} onChange={(e) => setTransferNumber(e.target.value)} maxLength={20} className={`${INPUT} font-mono`} placeholder={view.storePhone ?? '+1 813 555 0100'} />
+          <span className="mt-1 block text-xs text-muted">
+            {view.storePhone ? v.transferHelp.replace('{phone}', view.storePhone) : v.transferHelpNoPhone}
+          </span>
         </label>
       </div>
       <div className="space-y-1 text-sm">

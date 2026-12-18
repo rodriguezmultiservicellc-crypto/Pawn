@@ -31,4 +31,6 @@ When the store has AI phone answering, an AI agent answers the store's calls in 
 
 **Who can see the calls?** Anyone whose role has "See calls the AI answered and the messages it took" (Settings → Roles, Messaging section). Managers and pawn clerks have it by default. Each role can also hide the **Calls** link from its side menu there.
 
+**Where does the AI send a caller who asks for a person?** To the number Sol set as the store's transfer number, or the store's own phone when none is set. If the store's line forwards to the AI, ask Sol to set a different number (a cell or a direct line) — a transfer to the forwarded line would ring the AI again.
+
 **How do we turn it on?** Contact Sol. Sol creates the store's AI agent and phone number and turns it on.

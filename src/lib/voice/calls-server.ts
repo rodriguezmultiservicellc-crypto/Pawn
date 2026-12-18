@@ -153,6 +153,10 @@ export type VoiceAdminView = {
   enabled: boolean
   agentId: string | null
   number: string | null
+  /** Where a caller who asks for a person is transferred (patches/0319); null = the store's phone. */
+  transferNumber: string | null
+  /** The store's own phone (the transfer when no transfer number is set). */
+  storePhone: string | null
   /** What to paste as the agent's webhook in Retell. */
   webhookUrl: string
   /** RETELL_API_KEY is set on the server (sending the prompt needs it). */
@@ -171,7 +175,7 @@ export async function loadVoiceAdminView(tenantId: string, appUrl: string): Prom
   const { data, error } = await createAdminClient()
     .from('tenants')
     .select(
-      'has_voice_answering, retell_agent_id, retell_number, retell_prompt, retell_pushed_at, name, dba, address, city, state, zip, phone, email, public_hours, has_pawn, has_repair, has_retail',
+      'has_voice_answering, retell_agent_id, retell_number, retell_transfer_number, retell_prompt, retell_pushed_at, name, dba, address, city, state, zip, phone, email, public_hours, has_pawn, has_repair, has_retail',
     )
     .eq('id', tenantId)
     .maybeSingle()
@@ -180,6 +184,8 @@ export async function loadVoiceAdminView(tenantId: string, appUrl: string): Prom
     enabled: data.has_voice_answering,
     agentId: data.retell_agent_id,
     number: data.retell_number,
+    transferNumber: data.retell_transfer_number,
+    storePhone: data.phone,
     webhookUrl: `${appUrl.replace(/\/$/, '')}/api/webhooks/retell/${tenantId}`,
     keySet: !!retellApiKey(),
     webhookKeySet: !!process.env.RETELL_WEBHOOK_KEY?.trim(),

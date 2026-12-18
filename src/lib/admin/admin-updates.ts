@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-18-retell-transfer-number',
+    date: '2026-12-18',
+    href: '/admin/tenants',
+    en: {
+      title: 'Choose where the AI phone agent transfers a caller',
+      body: 'The AI phone answering card has a new “Transfer calls to” number: when a caller asks for a person, the AI transfers them there. Blank = the store’s phone, as before. Set it whenever the store’s line is forwarded to the AI number (otherwise the transfer rings the AI again), then press “Save and send to Retell”. It can never be the AI number itself.',
+    },
+    es: {
+      title: 'Elegir a dónde transfiere la IA del teléfono',
+      body: 'La tarjeta del contestador con IA tiene un nuevo número “Transferir llamadas a”: cuando alguien pide hablar con una persona, la IA lo transfiere ahí. En blanco = el teléfono de la tienda, como antes. Póngalo cuando la línea de la tienda esté desviada al número de IA (si no, la transferencia vuelve a sonar en la IA) y pulse “Guardar y enviar a Retell”. Nunca puede ser el mismo número de IA.',
+    },
+  },
+  {
     id: '2026-12-18-retell-send-prompt',
     date: '2026-12-18',
     href: '/admin/tenants',

@@ -70,12 +70,17 @@ describe('callStatus', () => {
 
 describe('cleanVoiceInput', () => {
   it('takes an agent id and a US number in any shape', () => {
-    expect(cleanVoiceInput({ agentId: ' agent_abc123 ', number: '(813) 555-0100' })).toEqual({ ok: true, agentId: 'agent_abc123', number: '+18135550100' })
-    expect(cleanVoiceInput({ agentId: '', number: '' })).toEqual({ ok: true, agentId: null, number: null })
-    expect(cleanVoiceInput({ agentId: 'agent_abc123', number: '+44 20 7946 0958' })).toEqual({ ok: true, agentId: 'agent_abc123', number: '+442079460958' })
+    expect(cleanVoiceInput({ agentId: ' agent_abc123 ', number: '(813) 555-0100' })).toEqual({ ok: true, agentId: 'agent_abc123', number: '+18135550100', transferNumber: null })
+    expect(cleanVoiceInput({ agentId: '', number: '' })).toEqual({ ok: true, agentId: null, number: null, transferNumber: null })
+    expect(cleanVoiceInput({ agentId: 'agent_abc123', number: '+44 20 7946 0958' })).toEqual({ ok: true, agentId: 'agent_abc123', number: '+442079460958', transferNumber: null })
+    expect(cleanVoiceInput({ agentId: '', number: '8135550100', transferNumber: '(813) 555-0199' })).toEqual({ ok: true, agentId: null, number: '+18135550100', transferNumber: '+18135550199' })
   })
   it('refuses junk', () => {
     expect(cleanVoiceInput({ agentId: 'a b', number: '' })).toEqual({ ok: false, error: 'bad_agent' })
     expect(cleanVoiceInput({ agentId: '', number: '123' })).toEqual({ ok: false, error: 'bad_number' })
+    expect(cleanVoiceInput({ agentId: '', number: '', transferNumber: '12' })).toEqual({ ok: false, error: 'bad_transfer' })
+  })
+  it('never transfers to the AI number itself (a loop)', () => {
+    expect(cleanVoiceInput({ agentId: '', number: '+18135550100', transferNumber: '813-555-0100' })).toEqual({ ok: false, error: 'transfer_is_ai' })
   })
 })

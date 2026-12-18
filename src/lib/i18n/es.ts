@@ -11911,6 +11911,9 @@ export const es: Dictionary = {
     enabled: 'El contestador con IA está encendido para esta tienda',
     agentId: 'ID del agente de Retell',
     number: 'Número de IA (Retell)',
+    transferNumber: 'Transferir llamadas a',
+    transferHelp: 'Cuando alguien pide hablar con una persona, la IA lo transfiere aquí. En blanco = el teléfono de la tienda ({phone}). Si la línea de la tienda está desviada al número de IA, ponga aquí otro número (un celular o una línea directa); si no, la transferencia vuelve a sonar en la IA. Después de guardar, pulse “Guardar y enviar a Retell” abajo.',
+    transferHelpNoPhone: 'Cuando alguien pide hablar con una persona, la IA lo transfiere aquí. En blanco y sin teléfono de la tienda = no hay transferencia: la IA toma un mensaje. Después de guardar, pulse “Guardar y enviar a Retell” abajo.',
     webhook: 'URL del webhook del agente (péguela en Retell)',
     steps: [
       'En la cuenta de Retell de RMS, cree el agente de la tienda (copie el agente de filtro + mensajes) y compre o conecte su número.',
@@ -11949,6 +11952,8 @@ export const es: Dictionary = {
       not_found: 'No se encontró esta tienda.',
       bad_agent: 'El ID del agente tiene de 6 a 100 letras, números, - o _.',
       bad_number: 'Escriba el número con su código de área, p. ej. +1 813 555 0100.',
+      bad_transfer: 'Escriba el número de transferencia con su código de área, p. ej. +1 813 555 0100.',
+      transfer_is_ai: 'El número de transferencia no puede ser el mismo número de IA: la llamada volvería a sonar en la IA.',
       agent_needed: 'Escriba el ID del agente de Retell de la tienda antes de encenderlo.',
       agent_taken: 'Ese agente ya contesta para otra tienda.',
       billing_required: 'La tienda no tiene una suscripción activa de Sol, así que no se puede cobrar el complemento.',

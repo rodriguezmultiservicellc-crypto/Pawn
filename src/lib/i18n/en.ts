@@ -11920,6 +11920,9 @@ export const en = {
     enabled: 'AI phone answering is on for this store',
     agentId: 'Retell agent ID',
     number: 'AI phone number (Retell)',
+    transferNumber: 'Transfer calls to',
+    transferHelp: 'When a caller asks for a person, the AI transfers them here. Blank = the store’s phone ({phone}). If the store’s line is forwarded to the AI number, put a different number here (a cell or a direct line) — otherwise the transfer rings the AI again. After saving, press “Save and send to Retell” below.',
+    transferHelpNoPhone: 'When a caller asks for a person, the AI transfers them here. Blank and no store phone = no transfer: the AI takes a message. After saving, press “Save and send to Retell” below.',
     webhook: 'The agent’s webhook URL (paste it in Retell)',
     steps: [
       'In RMS’s Retell account, create the store’s agent (copy the screening + message agent) and buy or connect its number.',
@@ -11958,6 +11961,8 @@ export const en = {
       not_found: 'This store was not found.',
       bad_agent: 'The agent ID has 6–100 letters, numbers, - or _.',
       bad_number: 'Type the number with its area code, e.g. +1 813 555 0100.',
+      bad_transfer: 'Type the transfer number with its area code, e.g. +1 813 555 0100.',
+      transfer_is_ai: 'The transfer number cannot be the AI number itself — the call would ring the AI again.',
       agent_needed: 'Type the store’s Retell agent ID before turning it on.',
       agent_taken: 'That agent already answers for another store.',
       billing_required: 'The store has no active Sol subscription, so the add-on cannot be billed.',

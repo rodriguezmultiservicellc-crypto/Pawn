@@ -99,18 +99,29 @@ export function parseRetellEvent(body: unknown, nowIso: string): RetellCallRecor
   }
 }
 
-/** The store's agent / number as typed on Admin, cleaned; the rules mirror the CHECKs of patches/0317. */
-export function cleanVoiceInput(input: { agentId: string; number: string }):
-  | { ok: true; agentId: string | null; number: string | null }
-  | { ok: false; error: 'bad_agent' | 'bad_number' } {
+/** A typed phone number as E.164 ('' = null); false = not a number. Mirrors the CHECKs of 0317 / 0319. */
+function phoneE164(typed: string | null | undefined): string | null | false {
+  const digits = String(typed ?? '').replace(/[^0-9+]/g, '')
+  if (!digits) return null
+  const plain = digits.replace(/^\+/, '')
+  const n = digits.startsWith('+') ? digits : plain.length === 10 ? `+1${plain}` : `+${plain}`
+  return /^\+[1-9][0-9]{7,14}$/.test(n) ? n : false
+}
+
+/**
+ * The store's agent / AI number / transfer number as typed on Admin, cleaned;
+ * the rules mirror the CHECKs of patches/0317 and 0319 (the transfer number is
+ * never the AI number — that would ring the AI again).
+ */
+export function cleanVoiceInput(input: { agentId: string; number: string; transferNumber?: string }):
+  | { ok: true; agentId: string | null; number: string | null; transferNumber: string | null }
+  | { ok: false; error: 'bad_agent' | 'bad_number' | 'bad_transfer' | 'transfer_is_ai' } {
   const agentId = String(input.agentId ?? '').trim()
-  const digits = String(input.number ?? '').replace(/[^0-9+]/g, '')
   if (agentId && !/^[A-Za-z0-9_-]{6,100}$/.test(agentId)) return { ok: false, error: 'bad_agent' }
-  let number: string | null = null
-  if (digits) {
-    const plain = digits.replace(/^\+/, '')
-    number = digits.startsWith('+') ? digits : plain.length === 10 ? `+1${plain}` : `+${plain}`
-    if (!/^\+[1-9][0-9]{7,14}$/.test(number)) return { ok: false, error: 'bad_number' }
-  }
-  return { ok: true, agentId: agentId || null, number }
+  const number = phoneE164(input.number)
+  if (number === false) return { ok: false, error: 'bad_number' }
+  const transferNumber = phoneE164(input.transferNumber)
+  if (transferNumber === false) return { ok: false, error: 'bad_transfer' }
+  if (transferNumber && transferNumber === number) return { ok: false, error: 'transfer_is_ai' }
+  return { ok: true, agentId: agentId || null, number, transferNumber }
 }

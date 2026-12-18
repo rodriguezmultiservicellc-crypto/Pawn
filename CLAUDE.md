@@ -3885,6 +3885,11 @@ Never kill node processes by image name — always by PID.
       → update-phone-number (the store's AI number on 'latest_published'). The
       key is Sensitive on Vercel: only the server can use it, never this
       session. Audited per push (step + error, never the prompt text).
+    - **Transfer number** (patches/0319; Eddy, 2026-12-18): `tenants.retell_transfer_number`
+      (NULL = the store's phone) is where transfer_to_store rings — a store whose line
+      forwards to the AI needs another number, or the transfer loops. Never the AI
+      number (CHECK + `cleanVoiceInput` → `transfer_is_ai` — change both). Reaches
+      Retell only with "Save and send to Retell".
     - Not built: answering from Sol's data (pawn payoff, repair status — needs
       caller-scoped rules), creating agents / buying numbers through Retell's
       API, warm transfer.
