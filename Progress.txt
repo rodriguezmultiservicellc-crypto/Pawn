@@ -73,31 +73,65 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
   (CLAUDE.md rule 82). Eddy's items come first. Mark items in_progress /
   done as you work; add follow-ups there with `add`.
 
-  RESUME POINT (saved 2026-12-19, session 127):
+  RESUME POINT (saved 2026-12-19, session 128):
     SESSION CLOSED CLEANLY - nothing half-built, everything pushed to main.
-    Built: RingCentral caller pop shows the caller's open pawns + active
-    layaways (7c404940); MEMO STOCK from vendors (52a105a2, patches/0325,
-    rule 86) - SAM DIAMOND CORP's 41 costed pieces put on memo at Eddy's
-    Jewelers for testing ($21,070.45); MEMO REPORT (1e1dfa65) + sale day,
-    24k gold at the sale and the piece's gold value (999495c2) for Sam;
-    SALES CRM CALENDAR (99538609, patches/0326-0327, rule 87) with the
-    day-before reminder (hourly cron appointment-reminders, ON at Eddy's).
-    ACTIVE FILES: src/lib/reports/memo.ts, src/lib/inventory/memo*.ts,
-    src/lib/clienteling/appointments*.ts, patches/0325-0327.
-    IMMEDIATE: node scripts/todos.mjs; get Eddy's answer on b2e56d4c (bill
-    Sam on the gold value of the sale day? his formula: full 24k value, a %,
-    or minus a discount) - if yes: per-vendor memo pricing + the bill written
-    from the 24k spot at the sale (trigger side, patches/0325's
-    memo_write_bill). Then Phase 1 step 2 (commissions, 9e1aa97a).
-    WAITING ON EDDY: memo test (416f64fa: sell a SAM piece, MB- bill, undo);
-    the 20 SAM pieces with no cost; calendar click-through (book, reminder);
-    session 126's list (RingCentral sign-in, DYMO check, Twilio balance check,
-    phone system add-on).
-    LIVE STATE: Eddy's Jewelers has 41 open memos (vendor SAM DIAMOND CORP,
-    terms due on sale day, no return-by); settings.appointment_reminders = on.
-    KNOWN: Reading .env.local is blocked for this session; scripts that load
-    it themselves work. Bash eats backticks / ${} inside double-quoted node -e:
-    write edit scripts to the scratchpad with a quoted heredoc instead.
+    Phase 1 of the brainstorm plan is DONE but gold buying without pawn:
+    memo part 2 (17d10a29, patches/0328: receive a delivery on memo, Memo
+    tag + filter on inventory), COMMISSIONS (7eda7706, patches/0329, rule
+    88), TIME CLOCK (8c5aabaf, patches/0330, rule 89). Session 127 (same
+    day) shipped the caller pop pawns/layaways, memo stock + report + gold
+    on the sale day, and the Sales CRM calendar.
+    ACTIVE FILES: src/lib/team/{commissions,timeclock,staff}*.ts,
+    patches/0328-0330, src/app/(staff)/timeclock/*.
+    IMMEDIATE: node scripts/todos.mjs. Eddy's answer on b2e56d4c (bill Sam
+    on the gold value of the sale day? his formula). Then the last Phase 1
+    item: gold buying without pawn (784236e8) - VERIFY Fla. Stat. ch. 538
+    (secondhand dealer hold) before building (rule 18). Then 05e81d19
+    (per-person permission switch-off).
+    WAITING ON EDDY (tests): memo (416f64fa), calendar + reminder, set the
+    commission percents (Settings > Commissions; nobody earns until then),
+    time clock with a counter PIN; session 126's list.
+    LIVE STATE: Eddy's Jewelers: 41 SAM DIAMOND memos; reminders on; no
+    commission rates set; no time shifts.
+    KNOWN: .env.local unreadable here (scripts load it). Bash eats
+    backticks and ${} in double quotes AND in node -e: write edit scripts
+    to the scratchpad (quoted heredoc or the Write tool). JS String.replace
+    halves $$ in a replacement string: pass a function. PL/pgSQL PERFORM
+    resets FOUND.
+
+  SESSION 128 (2026-12-19), items 1181-1185:
+    1181. MEMO PART 2 (17d10a29, patches/0328): inventory_receipts.on_memo
+      set only by inventory_receipt_create_memo() = receipt + memo_start of
+      every piece in one transaction (a piece with no cost refuses all);
+      owes nothing, no payment (trigger payment_invoice_memo), never paid at
+      the counter; void ends its pieces' memos first. owesNothing() in
+      payables.ts replaced 11 copies of "voided_at != null"; status 'memo'.
+      Receiving wizard "Received on memo" + return-by; inventory list Memo
+      badge + ?memo=1 filter.
+    1182. COMMISSIONS (7eda7706, patches/0329, rule 88; Eddy's answers: the
+      clerk who rang it, % per person + % by category (category wins), after
+      discounts before tax, retail + layaways + repairs + online/channel):
+      commission_entries ledger written by commission_sync_sale / _repair
+      from triggers, writing the DIFFERENCE (void / return / reopen negative,
+      return undone restored), earner + rate frozen at the first entry,
+      imported sales never earn. Settings > Commissions, Reports >
+      Commissions + CSV / PDF; catalog 30. Dry run on S-000173: $20 at 5% =
+      $1.00, return takes it back.
+    1183. TIME CLOCK (8c5aabaf, patches/0330, rule 89; Eddy: PIN screen +
+      header button, break = out/in, overtime over 40 shown, forgotten
+      clock-out flagged for a manager (his pick's label said "close
+      themselves"; built per its description, told him), week start per
+      store): time_shifts + time_shift_changes, timeclock_punch / _fix /
+      _void; /timeclock, /timeclock/hours, /api/timeclock/export (hours +
+      commissions); catalog 31.
+    1184. [BUG, own, caught in dry run] timeclock_punch read FOUND after a
+      PERFORM (reset it) so the first punch was a clock-out; and in/out on
+      the same transaction instant broke the CHECK. Fixed: FOUND kept in a
+      variable, clock_timestamp(), 15 s double-tap guard.
+    1185. CONSOLIDATION: loadActiveStaff + namesById in
+      src/lib/team/staff-server.ts (commissions + time clock);
+      GRAMS_PER_TROY_OZ one constant (session 127). Retell phase 3 to-do
+      closed (done in 0322).
 
   SESSION 127 (2026-12-19), items 1174-1180:
     1174. CALLER POP: OPEN PAWNS + LAYAWAYS (7c404940): matchCaller(tenant,
@@ -3073,12 +3107,13 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    node scripts/todos.mjs. Eddy's answer on b2e56d4c: bill SAM DIAMOND on
-    the gold value of the sale day? If yes, ask his formula (full 24k value,
-    a %, or minus a discount) and build per-vendor memo pricing (the bill
-    written by memo_write_bill from the 24k spot at the sale). Then Phase 1
-    step 2: commissions (9e1aa97a), step 3: time clock (dc1fcc6d).
-    Eddy's tests: memo (416f64fa), calendar + reminder click-through.
+    node scripts/todos.mjs. Eddy: bill SAM DIAMOND on the gold value of the
+    sale day (b2e56d4c)? If yes, his formula, then per-vendor memo pricing.
+    Then gold buying without pawn (784236e8; verify Fla. Stat. ch. 538
+    first), then 05e81d19 (per-person permission switch-off), then the
+    Messaging items (missed-call text back 6c11667a, review requests
+    fa817998, owner summary b1a9d94f, AI call message to store e0b9b578).
+    Eddy's tests: memo, calendar, commission percents, time clock.
 
   PREVIOUS IMMEDIATE (session 126, still open where not done):
     node scripts/todos.mjs → Eddy picks. First: his live test of AI phone

@@ -16,7 +16,6 @@ import type { ReportRange } from '@/lib/reports/types'
 import { commissionTotals, type CommissionTotal } from './commissions'
 import { loadActiveStaff, namesById, type StaffPerson } from './staff-server'
 
-export type { StaffPerson }
 
 export type CommissionRules = {
   staff: StaffPerson[]
