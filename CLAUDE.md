@@ -165,6 +165,14 @@ Never kill node processes by image name — always by PID.
     Luna Azul's side). The deleted TEST shop (1abc8070) had it too — cleared
     from its settings + Vault 2026-12-17 (audit `twilio_creds_cleared`); no
     store in Sol holds a Luna Azul Twilio login now.
+    **TEMPORARY EXCEPTION (2026-12-18, double-confirmed: "copy the
+    credentials in luna azul in rms for ringcentral"): Eddy's Jewelers
+    (9ada0b10) holds RMS's RingCentral login** (client id + Vault secret /
+    JWT, copied read-only from Luna Azul's RMS store, identity "Eddy Rodriguez
+    (ext. 101)") to TEST rule 85. Call logging is OFF — turning it on would
+    log every RMS / Luna Azul call in Eddy's Jewelers; and that app lacks the
+    Call Control permission telephony events need. Remove it (Settings →
+    Phone system → Remove) when the store has its own RingCentral account.
     **STANDING EXCEPTION (2026-12-17, Eddy: "luna azul is really rms"):
     Twilio is RMS's company account** — Luna Azul uses it too. Sol is an ISV
     inside it: EVERY Sol store that texts gets its OWN SUBACCOUNT with its own
