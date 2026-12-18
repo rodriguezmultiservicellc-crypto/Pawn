@@ -65,3 +65,21 @@ export function cleanPhoneNumberId(raw: string | null): string | null {
   const v = (raw ?? '').trim()
   return /^\d{5,30}$/.test(v) ? v : null
 }
+
+/**
+ * The number a setup just connected, when Kapso's redirect did not say which:
+ * the store's Kapso customer may also hold the number it used BEFORE (a
+ * store that moved to another number). One number = that one; otherwise the
+ * one that is not the previous number, only when exactly one is left — never
+ * a guess between several.
+ */
+export function pickConnectedNumber<T extends { phone_number_id: string }>(
+  numbers: ReadonlyArray<T>,
+  previousId: string | null,
+): { number: T } | { error: 'no_number' | 'several_numbers' } {
+  if (numbers.length === 0) return { error: 'no_number' }
+  if (numbers.length === 1) return { number: numbers[0] }
+  const fresh = numbers.filter((n) => n.phone_number_id !== previousId)
+  if (fresh.length === 1) return { number: fresh[0] }
+  return { error: 'several_numbers' }
+}

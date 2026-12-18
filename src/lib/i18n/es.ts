@@ -8967,6 +8967,7 @@ export const es: Dictionary = {
       no_number: 'La configuración no devolvió ningún número de WhatsApp. Termine la configuración y vuelva a intentarlo.',
       other_account: 'Ese número de WhatsApp pertenece a otra cuenta.',
       number_in_use: 'Ese número de WhatsApp ya está conectado a otra tienda.',
+      several_numbers: 'La configuración no dijo qué número de WhatsApp se conectó, y la cuenta de la tienda tiene más de uno. Pídale a Sol Jewelry Suite que termine la conexión.',
       app_url: 'WhatsApp no está disponible en este servidor.',
       billing_required: 'Conectar suma los mensajes de ida y vuelta a su factura de Sol, y su suscripción de Sol no está activa. Arréglelo en la página de Facturación y conecte otra vez.',
       addon_not_ready: 'Los mensajes de ida y vuelta todavía no se pueden cobrar. Pregunte a Sol Jewelry Suite.',

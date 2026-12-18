@@ -8969,6 +8969,7 @@ export const en = {
       setup: 'The WhatsApp setup was not finished. Try again.',
       not_started: 'Start the connection from this page first.',
       no_number: 'No WhatsApp number came back from the setup. Finish the setup, then try again.',
+      several_numbers: 'The setup did not say which WhatsApp number was connected, and the store’s account has more than one. Ask Sol Jewelry Suite to finish the connection.',
       other_account: 'That WhatsApp number belongs to another account.',
       number_in_use: 'That WhatsApp number is already connected to another store.',
       app_url: 'WhatsApp is not available on this server.',

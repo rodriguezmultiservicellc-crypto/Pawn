@@ -104,6 +104,7 @@ The store sends its reminders and notices on WhatsApp from its OWN WhatsApp numb
 - When WhatsApp cannot reach a customer (no WhatsApp on that phone, or the message failed), the same message goes as a text instead — or by email when the store has no texting set up.
 - WhatsApp is part of two-way texting on the store's Sol bill (the price shows in the box). Meta charges the store for WhatsApp messages on its own Meta account.
 - **Disconnect** stops Sol sending and reading WhatsApp for the store; customers get texts again.
+- To change the store's WhatsApp number, press **Disconnect**, then **Connect WhatsApp** and add the new number. The store's texting number can be its WhatsApp number too: during the setup Meta sends a code to the number, and with two-way texting on that code arrives in the Text inbox. Meta reviews the messages again for the new number.
 
 ## Rules to know
 - No text or WhatsApp without a recorded Yes. Email still goes when on file. A customer who writes STOP on WhatsApp is marked "no texts", like a text STOP.

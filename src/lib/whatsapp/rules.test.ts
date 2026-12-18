@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { cleanPhoneNumberId, goesOnWhatsapp, sessionOpen, validKapsoSignature, whatsappAddress } from './rules'
+import { cleanPhoneNumberId, goesOnWhatsapp, pickConnectedNumber, sessionOpen, validKapsoSignature, whatsappAddress } from './rules'
 import { replyChannel } from '@/lib/inbox/text-inbox'
 import { ADDON_TWO_WAY, twoWayOn, wantedAddonItems } from '@/lib/saas/addons'
 
@@ -87,5 +87,23 @@ describe('the two-way texting add-on', () => {
     expect(wantedAddonItems({ sites: [], prices, interval: 'month', comp: false, twoWay: false })).toEqual([])
     expect(wantedAddonItems({ sites: [], prices, interval: 'month', comp: true, twoWay: true })).toEqual([])
     expect(wantedAddonItems({ sites: [], prices: [], interval: 'month', comp: false, twoWay: true })).toEqual([])
+  })
+})
+
+describe('pickConnectedNumber', () => {
+  const a = { phone_number_id: '111' }
+  const b = { phone_number_id: '222' }
+  const c = { phone_number_id: '333' }
+  it('takes the only number', () => {
+    expect(pickConnectedNumber([a], null)).toEqual({ number: a })
+    expect(pickConnectedNumber([a], '111')).toEqual({ number: a })
+  })
+  it('takes the new one when the old number is still on the account', () => {
+    expect(pickConnectedNumber([a, b], '111')).toEqual({ number: b })
+  })
+  it('never guesses between several', () => {
+    expect(pickConnectedNumber([a, b], null)).toEqual({ error: 'several_numbers' })
+    expect(pickConnectedNumber([a, b, c], '111')).toEqual({ error: 'several_numbers' })
+    expect(pickConnectedNumber([], null)).toEqual({ error: 'no_number' })
   })
 })

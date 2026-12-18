@@ -23,6 +23,7 @@ import { randomBytes } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { setTenantSecret } from '@/lib/secrets/vault'
 import type { Json } from '@/types/database'
+import { pickConnectedNumber } from './rules'
 import {
   KapsoError,
   createCustomer,
@@ -174,7 +175,7 @@ export async function startConnection(tenantId: string, storeName: string, lang:
   return link.url
 }
 
-export type FinishError = 'not_started' | 'no_number' | 'other_account' | 'number_in_use' | 'app_url'
+export type FinishError = 'not_started' | 'no_number' | 'several_numbers' | 'other_account' | 'number_in_use' | 'app_url'
 
 export class FinishConnectionError extends Error {
   constructor(readonly code: FinishError) {
@@ -199,7 +200,10 @@ export async function finishConnection(tenantId: string, phoneNumberId: string |
     number = await getPhoneNumber(phoneNumberId)
     if (number.customer_id !== conn.kapsoCustomerId) throw new FinishConnectionError('other_account')
   } else {
-    number = (await listCustomerPhoneNumbers(conn.kapsoCustomerId))[0] ?? null
+    // No id in the redirect: the new number, never the one used before (pickConnectedNumber).
+    const picked = pickConnectedNumber(await listCustomerPhoneNumbers(conn.kapsoCustomerId), conn.phoneNumberId)
+    if ('error' in picked) throw new FinishConnectionError(picked.error)
+    number = picked.number
   }
   if (!number?.phone_number_id || !number.business_account_id) throw new FinishConnectionError('no_number')
 
