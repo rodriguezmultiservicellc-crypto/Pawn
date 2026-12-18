@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allocateOldestFirst, dueDateFor, invoiceBalance, invoiceStatus, summarizeOwed } from './payables'
+import { allocateOldestFirst, dueDateFor, invoiceBalance, invoiceStatus, summarizeOwed, owesNothing } from './payables'
 
 describe('dueDateFor', () => {
   it('net N days from the day received; due on receipt = that day', () => {
@@ -74,5 +74,17 @@ describe('a voided invoice (patches/0220)', () => {
       '2026-12-10',
     )
     expect(s.all).toEqual({ owed: 30, overdue: 30, openCount: 1, overdueCount: 1 })
+  })
+})
+
+describe('owesNothing / memo receipts (patches/0328)', () => {
+  it('a voided or memo receipt owes nothing', () => {
+    expect(owesNothing({ voided_at: null, on_memo: false })).toBe(false)
+    expect(owesNothing({ voided_at: '2026-12-19', on_memo: false })).toBe(true)
+    expect(owesNothing({ voided_at: null, on_memo: true })).toBe(true)
+  })
+  it('a memo receipt shows as memo, not owed', () => {
+    expect(invoiceStatus({ total: 500, paid: 0, dueOn: '2026-12-01', memo: true }, '2026-12-19')).toBe('memo')
+    expect(summarizeOwed([{ vendorId: 'v', total: 500, paid: 0, dueOn: '2026-12-01', voided: true }], '2026-12-19').all.owed).toBe(0)
   })
 })

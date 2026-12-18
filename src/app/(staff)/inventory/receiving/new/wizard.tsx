@@ -91,7 +91,16 @@ const LBL = `block ${LABEL}`
  * piece its own inventory item (patches/0140). Costs are figured here for
  * the screen with costGroup(); the server figures them again.
  */
-export default function ReceiveWizard({ vendors: initialVendors, today }: { vendors: Vendor[]; today: string }) {
+export default function ReceiveWizard({
+  vendors: initialVendors,
+  today,
+  canMemo = false,
+}: {
+  vendors: Vendor[]
+  today: string
+  /** 'inventory.memo': "Received on memo" is offered (patches/0328). */
+  canMemo?: boolean
+}) {
   const { t } = useI18n()
   const tr = t.inventory.receiving
   const router = useRouter()
@@ -107,6 +116,9 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
   const [payReference, setPayReference] = useState('')
   const [payFromDrawer, setPayFromDrawer] = useState(false)
   const [groups, setGroups] = useState<Group[]>([])
+  // Received on memo (patches/0328): owes nothing now, every piece goes on memo.
+  const [onMemo, setOnMemo] = useState(false)
+  const [memoReturnBy, setMemoReturnBy] = useState('')
   const [vendorDialog, setVendorDialog] = useState(false)
   const [showErrors, setShowErrors] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -123,7 +135,7 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
   const metals = inventoryMetalOptions(t.inventory)
   const tp = tr.pay
   const terms = termsOf(termsValue)
-  const paidNow = termsValue.choice === 'paid'
+  const paidNow = !onMemo && termsValue.choice === 'paid'
   const termsText = useTermsText()
 
   function addGroup(pricing: ReceiptPricing) {
@@ -195,6 +207,8 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
         payNow: paidNow
           ? { method: payMethod, reference: payReference, fromDrawer: payMethod === 'cash' && payFromDrawer }
           : null,
+        onMemo,
+        memoReturnBy: onMemo ? memoReturnBy : '',
         groups: groups.map((g) => ({
           pricing: g.pricing,
           rate: g.rate,
@@ -293,7 +307,25 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
             />
           </label>
 
-          <div className="space-y-3 border-t border-border pt-4">
+          {canMemo ? (
+            <div className="space-y-2 border-t border-border pt-4">
+              <label className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <input type="checkbox" checked={onMemo} onChange={(e) => setOnMemo(e.target.checked)} className="h-4 w-4" />
+                {t.memo.receiveOnMemo}
+              </label>
+              {onMemo ? (
+                <>
+                  <p className="text-sm text-text-secondary">{t.memo.receiveOnMemoHelp}</p>
+                  <label className="block max-w-xs">
+                    <span className={LABEL}>{t.memo.returnByLabel}</span>
+                    <input type="date" value={memoReturnBy} onChange={(e) => setMemoReturnBy(e.target.value)} className={`${INPUT} mt-1`} />
+                  </label>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className={`space-y-3 border-t border-border pt-4 ${onMemo ? 'hidden' : ''}`}>
             <TermsPicker value={termsValue} onChange={setTermsValue} allowPaidNow />
             {paidNow ? (
               <>
@@ -651,7 +683,9 @@ export default function ReceiveWizard({ vendors: initialVendors, today }: { vend
             <div>
               <dt className={LABEL}>{tp.terms}</dt>
               <dd className="text-foreground">
-                {paidNow
+                {onMemo
+                  ? t.memo.receiveOnMemo
+                  : paidNow
                   ? `${tp.termOptions.paidNow} · ${tp.methods[payMethod]}${payMethod === 'cash' && payFromDrawer ? ` · ${tp.drawerTag}` : ''}`
                   : terms
                     ? `${termsText(terms.terms, terms.netDays)} · ${tp.dueOn.replace('{date}', dueDateFor(receivedOn, terms.terms, terms.netDays))}`

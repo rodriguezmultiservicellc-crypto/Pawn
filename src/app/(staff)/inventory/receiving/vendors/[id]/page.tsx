@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { loadInvoices, loadPayments, loadVendors, receivingContext, shopToday } from '@/lib/inventory/receiving-server'
-import { summarizeOwed } from '@/lib/inventory/payables'
+import { summarizeOwed, owesNothing } from '@/lib/inventory/payables'
 import VendorAccount from './account'
 
 const UUID = /^[0-9a-f-]{36}$/i
@@ -20,7 +20,7 @@ export default async function VendorAccountPage(props: { params: Promise<{ id: s
   const vendor = vendors.find((v) => v.id === id)
   if (!vendor) notFound()
   const owed = summarizeOwed(
-    invoices.map((i) => ({ vendorId: i.vendor_id, total: i.total, paid: i.paid, dueOn: i.due_on, voided: i.voided_at != null })),
+    invoices.map((i) => ({ vendorId: i.vendor_id, total: i.total, paid: i.paid, dueOn: i.due_on, voided: owesNothing(i) })),
     today,
   ).all
   return <VendorAccount vendor={vendor} invoices={invoices} payments={payments} owed={owed} today={today} />

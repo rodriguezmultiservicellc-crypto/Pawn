@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-memo-receiving',
+    date: '2026-12-19',
+    en: {
+      title: 'Receive a delivery on memo',
+      body: 'On Receiving, tick “Received on memo”: the delivery owes nothing now and every piece goes on memo at its cost, billed only when it sells. Memo pieces carry a Memo tag on the inventory list, and the Memo filter shows only them.',
+    },
+    es: {
+      title: 'Reciba una entrega a memo',
+      body: 'En Recepción, marque “Recibida a memo”: la entrega no debe nada ahora y cada pieza queda a memo a su costo, facturada solo cuando se vende. Las piezas a memo llevan la etiqueta Memo en la lista de inventario, y el filtro Memo muestra solo esas.',
+    },
+  },
+  {
     id: '2026-12-19-sales-crm-calendar',
     date: '2026-12-19',
     en: {

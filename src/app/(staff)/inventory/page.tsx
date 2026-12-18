@@ -30,10 +30,11 @@ import { allRows, chunks } from '@/lib/reports/all-rows'
 import { isRfidEnabled } from '@/lib/rfid/server'
 
 const LIST_COLUMNS =
-  'id, sku, sku_number, description, category, brand, model, serial_number, source, status, list_price, sale_price, created_at, coating, condition, legacy_code, shelf_location, tag_printed_at, karat, weight_grams, same_item_key, rfid_tagged'
+  'id, sku, sku_number, description, category, brand, model, serial_number, source, status, list_price, sale_price, created_at, coating, condition, legacy_code, shelf_location, tag_printed_at, karat, weight_grams, same_item_key, rfid_tagged, memo_id'
 
 type SearchParams = Promise<{
   q?: string
+  memo?: string
   status?: string
   source?: string
   category?: string
@@ -69,6 +70,9 @@ export default async function InventoryPage(props: {
   // 'needed' = sellable stock that has never had a tag printed (patches/0074).
   const needsTag = params.tag === 'needed'
   const onlineOnly = params.online === '1'
+  // Memo stock (patches/0325): only pieces on memo from a vendor; a filter of pieces, never grouped.
+  const canMemo = ctx.can('inventory.memo')
+  const memoOnly = canMemo && params.memo === '1'
   // RFID (patches/0261): the filter and the mark only while the store has it on.
   const rfidOn = await isRfidEnabled(tenantId)
   const needsRfid = rfidOn && params.rfid === 'needed'
@@ -78,7 +82,7 @@ export default async function InventoryPage(props: {
   // asks for every piece, or opens one item's pieces.
   const itemKey = (params.item ?? '').slice(0, 600)
   // A tag goes on a piece: "Needs RFID tag" always lists pieces.
-  const everyPiece = params.pieces === '1' || itemKey !== '' || needsRfid
+  const everyPiece = params.pieces === '1' || itemKey !== '' || needsRfid || memoOnly
 
   // One page at a time, with the total for the pager.
   let query = ctx.supabase
@@ -107,6 +111,7 @@ export default async function InventoryPage(props: {
   }
   // on_online_store = the piece is in public_catalog_items (patches/0240).
   if (onlineOnly) query = query.eq('on_online_store', true)
+  if (memoOnly) query = query.not('memo_id', 'is', null)
 
   // Every word must match somewhere (src/lib/inventory/search.ts).
   for (const filter of inventorySearchFilters(q)) query = query.or(filter)
@@ -258,6 +263,7 @@ export default async function InventoryPage(props: {
     pieces: listed.pieces?.get(r.id) ?? null,
     online: onlineIds.has(r.id) || (!everyPiece && onlineKeys.has(r.same_item_key ?? '')),
     rfid_tagged: rfidOn && r.rfid_tagged === true,
+    on_memo: r.memo_id != null,
   }))
 
   // Memo pieces past their return-by date (patches/0325): a reminder, never an action.
@@ -284,6 +290,8 @@ export default async function InventoryPage(props: {
       rfidOn={rfidOn}
       canTagRfid={ctx.can('inventory.rfid_tags')}
       onlineOnly={onlineOnly}
+      memoOnly={memoOnly}
+      canMemo={canMemo}
       showOnlineFilter={onlineOnly || (anyOnline ?? []).length > 0}
       tagChoices={templateChoices(tagTemplates, 'inventory')}
       canSeeDeleted={ctx.can('inventory.delete')}

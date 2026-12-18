@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Broadcast, MagnifyingGlass, Plus, Image as ImageIcon, Storefront, Tag, Trash, Warning } from '@phosphor-icons/react'
+import { Broadcast, Handshake, MagnifyingGlass, Plus, Image as ImageIcon, Storefront, Tag, Trash, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { ChannelBulkMenu } from '@/components/channels/ChannelBulkMenu'
 import type { ChannelSummary } from '@/lib/channels/types'
@@ -63,6 +63,8 @@ export type InventoryListRow = {
   online: boolean
   /** The piece has an active RFID tag (rfid_tagged, patches/0261). */
   rfid_tagged: boolean
+  /** On memo from a vendor (patches/0325): the vendor's until it sells. */
+  on_memo: boolean
 }
 
 const STATUS_BADGE: Record<InventoryStatus, { bg: string; text: string }> = {
@@ -95,6 +97,8 @@ export default function InventoryContent({
   canTagRfid = false,
   onlineOnly,
   showOnlineFilter,
+  memoOnly = false,
+  canMemo = false,
   tagChoices,
   canSeeDeleted = false,
   grouped,
@@ -129,6 +133,10 @@ export default function InventoryContent({
   onlineOnly: boolean
   /** The store has something online, or the filter is on. */
   showOnlineFilter: boolean
+  /** Only pieces on memo (?memo=1, patches/0325). */
+  memoOnly?: boolean
+  /** 'inventory.memo': the Memo filter is offered. */
+  canMemo?: boolean
   tagChoices: TemplateChoice[]
   /** 'inventory.delete' (patches/0159, 0191). */
   canSeeDeleted?: boolean
@@ -200,7 +208,8 @@ export default function InventoryContent({
     !!coatingFilter ||
     needsTag ||
     needsRfid ||
-    onlineOnly
+    onlineOnly ||
+    memoOnly
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const firstRow = (page - 1) * pageSize + 1
@@ -433,6 +442,23 @@ export default function InventoryContent({
           </button>
         ) : null}
 
+        {canMemo || memoOnly ? (
+          <button
+            type="button"
+            aria-pressed={memoOnly}
+            title={t.memo.filterHelp}
+            onClick={() => pushParams({ memo: memoOnly ? null : '1' })}
+            className={`sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-sm ${
+              memoOnly
+                ? 'border-gold bg-gold/10 font-semibold text-foreground'
+                : 'border-border bg-card text-foreground hover:bg-background'
+            }`}
+          >
+            <Handshake size={14} weight={memoOnly ? 'fill' : 'regular'} />
+            {t.memo.billTag}
+          </button>
+        ) : null}
+
         {hasFilter ? (
           <button
             type="button"
@@ -447,6 +473,7 @@ export default function InventoryContent({
                 coating: null,
                 tag: null,
                 online: null,
+                memo: null,
               })
             }}
             className="sm:col-span-1 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-background hover:text-foreground"
@@ -655,6 +682,15 @@ export default function InventoryContent({
                           >
                             <Storefront size={12} weight="bold" />
                             {t.inventory.onlineBadge}
+                          </span>
+                        ) : null}
+                        {it.on_memo ? (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-xs font-medium text-foreground"
+                            title={t.memo.badgeHelp}
+                          >
+                            <Handshake size={12} weight="bold" />
+                            {t.memo.billTag}
                           </span>
                         ) : null}
                       </div>

@@ -16,6 +16,7 @@ import { voidReasonOrDefault } from '@/lib/voids/reason'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { logAudit } from '@/lib/audit'
+import { hasPermission } from '@/lib/supabase/guards'
 import { Constants } from '@/types/database'
 import { cleanNumber, costGroup, RECEIPT_MAX_ITEMS, RECEIPT_PRICINGS, type Vendor } from '@/lib/inventory/receiving'
 import { receivingContext } from '@/lib/inventory/receiving-server'
@@ -134,6 +135,9 @@ const receiptSchema = z.object({
       fromDrawer: z.boolean(),
     })
     .nullable(),
+  /** Received ON MEMO (patches/0328): owes nothing now, every piece on memo. Needs 'inventory.memo'. */
+  onMemo: z.boolean().optional(),
+  memoReturnBy: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).optional(),
 })
 export type ReceiveInput = z.input<typeof receiptSchema>
 
@@ -142,6 +146,7 @@ export type ReceiveError =
   | 'purity'
   | 'tooMany'
   | 'vendor'
+  | 'memoNoCost'
   | 'failed'
   | `group:${number}:${string}`
 
@@ -151,6 +156,8 @@ export type ReceiveResult = { ok: true; receiptId: string } | { ok: false; error
 const DB_ERRORS: Record<string, ReceiveError> = {
   receipt_vendor_not_found: 'vendor',
   receipt_vendor_inactive: 'vendor',
+  memo_receipt_piece: 'memoNoCost',
+  memo_vendor_not_found: 'vendor',
 }
 
 export async function receiveInventoryAction(input: ReceiveInput): Promise<ReceiveResult> {
@@ -159,6 +166,9 @@ export async function receiveInventoryAction(input: ReceiveInput): Promise<Recei
   if (!parsed.success) return { ok: false, error: 'invalid' }
   const r = parsed.data
   if (r.terms === 'net' && r.netDays == null) return { ok: false, error: 'invalid' }
+  // On memo: the memo permission too, and never paid at the counter.
+  const onMemo = r.onMemo === true
+  if (onMemo && (r.payNow || !(await hasPermission(tenantId, 'inventory.memo')))) return { ok: false, error: 'invalid' }
 
   const lines = []
   let count = 0
@@ -193,28 +203,32 @@ export async function receiveInventoryAction(input: ReceiveInput): Promise<Recei
     })
   }
 
-  const { data, error } = await admin.rpc('inventory_receipt_create', {
-    p_tenant_id: tenantId,
-    p_actor: userId,
-    p_receipt: {
-      vendor_id: r.vendorId,
-      invoice_number: r.invoiceNumber,
-      received_on: r.receivedOn,
-      notes: r.notes,
-      terms: r.terms,
-      net_days: r.terms === 'net' ? r.netDays : null,
-      payment: r.payNow
-        ? {
-            method: r.payNow.method,
-            reference: r.payNow.reference,
-            // Only cash can come out of the register drawer.
-            from_drawer: r.payNow.method === 'cash' && r.payNow.fromDrawer,
-            paid_on: r.receivedOn,
-          }
-        : null,
-      lines,
-    },
-  })
+  const payload = {
+    vendor_id: r.vendorId,
+    invoice_number: r.invoiceNumber,
+    received_on: r.receivedOn,
+    notes: r.notes,
+    terms: r.terms,
+    net_days: r.terms === 'net' ? r.netDays : null,
+    payment: r.payNow
+      ? {
+          method: r.payNow.method,
+          reference: r.payNow.reference,
+          // Only cash can come out of the register drawer.
+          from_drawer: r.payNow.method === 'cash' && r.payNow.fromDrawer,
+          paid_on: r.receivedOn,
+        }
+      : null,
+    lines,
+  }
+  const { data, error } = onMemo
+    ? await admin.rpc('inventory_receipt_create_memo', {
+        p_tenant_id: tenantId,
+        p_actor: userId,
+        p_receipt: payload,
+        p_return_by: (r.memoReturnBy || null) as string, // NULL = no return-by date
+      })
+    : await admin.rpc('inventory_receipt_create', { p_tenant_id: tenantId, p_actor: userId, p_receipt: payload })
   if (error || !data) {
     const code = Object.keys(DB_ERRORS).find((k) => error?.message.includes(k))
     if (!code) console.error('[receiving] receipt_create failed', error?.message)
@@ -234,6 +248,8 @@ export async function receiveInventoryAction(input: ReceiveInput): Promise<Recei
       terms: r.terms,
       net_days: r.netDays,
       paid_now: r.payNow ? r.payNow.method : null,
+      on_memo: onMemo,
+      memo_return_by: onMemo ? r.memoReturnBy || null : null,
     },
   })
   // Supplier pictures → the pieces of their group (receipt lines keep the
@@ -260,6 +276,7 @@ export async function receiveInventoryAction(input: ReceiveInput): Promise<Recei
 
   revalidatePath('/inventory')
   revalidatePath('/inventory/receiving')
+  if (onMemo) revalidatePath('/inventory/memo')
   return { ok: true, receiptId: data }
 }
 

@@ -26,7 +26,7 @@ export async function shopToday(ctx: { supabase: Parameters<typeof loadTenantRul
 }
 
 const INVOICE_COLS =
-  'id, receipt_number, invoice_number, vendor_id, received_on, due_on, terms, net_days, total_cost, paid_total, item_count, voided_at, void_reason, kind, vendor:vendors(name)'
+  'id, receipt_number, invoice_number, vendor_id, received_on, due_on, terms, net_days, total_cost, paid_total, item_count, voided_at, void_reason, kind, on_memo, vendor:vendors(name)'
 
 type InvoiceRaw = {
   id: string
@@ -43,6 +43,7 @@ type InvoiceRaw = {
   voided_at: string | null
   void_reason: string | null
   kind: string
+  on_memo: boolean
   vendor: { name: string } | null
 }
 
@@ -62,6 +63,7 @@ const toInvoice = (r: InvoiceRaw): InvoiceView => ({
   voided_at: r.voided_at,
   void_reason: r.void_reason,
   kind: r.kind === 'memo_bill' ? 'memo_bill' : 'stock',
+  on_memo: r.on_memo === true,
 })
 
 /** Every receipt of the shop (or of one vendor), newest received first.

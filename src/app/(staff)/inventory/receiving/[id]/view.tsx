@@ -17,7 +17,7 @@ import {
   VendorPaymentDialog,
   useTermsText,
 } from '@/components/inventory/Payables'
-import { invoiceBalance, type InvoiceView, type PaymentView } from '@/lib/inventory/payables'
+import { invoiceBalance, type InvoiceView, type PaymentView, owesNothing } from '@/lib/inventory/payables'
 import { formatMoney } from '@/lib/format/money'
 import PrintTagsMenu from '@/components/labels/PrintTagsMenu'
 import { inventoryCategoryOptions, inventoryMetalOptions, inventoryStatusLabel } from '@/components/inventory/options'
@@ -87,7 +87,7 @@ export default function ReceiptView({
   const termsText = useTermsText()
   const [dialog, setDialog] = useState<'pay' | 'terms' | null>(null)
   const voided = invoice.voided_at != null
-  const balance = invoiceBalance(invoice.total, invoice.paid, voided)
+  const balance = invoiceBalance(invoice.total, invoice.paid, owesNothing(invoice))
   const categories = inventoryCategoryOptions(t.inventory)
   const metals = inventoryMetalOptions(t.inventory)
   const ids = groups.flatMap((g) => g.items.map((i) => i.id))
@@ -155,6 +155,15 @@ export default function ReceiptView({
         </div>
       ) : null}
 
+      {invoice.on_memo && !voided ? (
+        <div className="rounded-xl border border-warning/30 bg-warning/5 px-4 py-3 text-sm text-foreground">
+          <span className="font-semibold">{t.memo.receiptBanner}</span>{' '}
+          <Link href={`/inventory/memo?vendor=${invoice.vendor_id}`} className="font-semibold text-blue hover:underline">
+            {t.memo.pastDueLink}
+          </Link>
+        </div>
+      ) : null}
+
       {memo ? (
         <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm">
           <div className={LABEL}>{t.memo.billPiece}</div>
@@ -206,7 +215,7 @@ export default function ReceiptView({
             <InvoiceStatusBadge invoice={invoice} today={today} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {!voided ? (
+            {!voided && !invoice.on_memo ? (
               <button type="button" onClick={() => setDialog('terms')} className={`${OUTLINE_BTN} h-9 px-3`}>
                 {tp.changeTerms}
               </button>

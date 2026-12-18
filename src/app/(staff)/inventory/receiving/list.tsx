@@ -7,7 +7,7 @@ import { useI18n } from '@/lib/i18n/context'
 import { FOCUS, INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { formatMoney } from '@/lib/format/money'
 import { InvoiceStatusBadge } from '@/components/inventory/Payables'
-import { invoiceBalance, type InvoiceView, type OwedSummary } from '@/lib/inventory/payables'
+import { invoiceBalance, type InvoiceView, type OwedSummary, owesNothing } from '@/lib/inventory/payables'
 
 export type ReceivingFilter = 'all' | 'unpaid' | 'overdue' | 'paid'
 
@@ -136,14 +136,14 @@ export default function ReceivingList({
             </thead>
             <tbody>
               {rows.map((r) => {
-                const balance = invoiceBalance(r.total, r.paid, r.voided_at != null)
+                const balance = invoiceBalance(r.total, r.paid, owesNothing(r))
                 return (
                   <tr key={r.id} className="border-t border-border hover:bg-background">
                     <td className="px-4 py-2">
                       <Link href={`/inventory/receiving/${r.id}`} className="font-mono font-bold text-blue hover:underline">
                         {r.receipt_number}
                       </Link>
-                      {r.kind === 'memo_bill' ? (
+                      {r.kind === 'memo_bill' || r.on_memo ? (
                         <span className="ml-2 rounded-md bg-info/10 px-1.5 py-0.5 text-xs font-semibold text-info">{t.memo.billTag}</span>
                       ) : null}
                     </td>

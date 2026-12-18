@@ -4030,8 +4030,15 @@ Never kill node processes by image name — always by PID.
       `memo_edit` (`memo_piece_*` refusals → `memoErrorCode`). Return-by is a
       REMINDER only (red on Memo stock, banner on the inventory list) — Sol
       never pulls a piece.
-    - Not built: a memo checkbox in the Receiving wizard (pieces arrive owned
-      today, then go on memo), the inventory list's own Memo badge / filter.
+    - **A delivery received ON MEMO** (patches/0328): Receiving's "Received on
+      memo" → `inventory_receipt_create_memo()` = `inventory_receipt_create`
+      + `on_memo` (guard, flag app.memo_write) + `memo_start` on every piece in
+      ONE transaction (a piece skipped = the whole receipt refused). It owes
+      nothing and takes no payment (trigger `payment_invoice_memo`); every
+      owed sum uses `owesNothing()` (payables.ts: voided OR on memo), status
+      'memo'. Voiding one ends its pieces' memos ('cancelled') first.
+    - Inventory list: **Memo** badge (`memo_id`) and `?memo=1` filter (per
+      piece, `inventory.memo`).
       Guide `docs/user-guides/memo-stock.md`. No assistant lookup (no policy).
 
 87. **The Sales CRM calendar: appointments are their own table, and a reminder

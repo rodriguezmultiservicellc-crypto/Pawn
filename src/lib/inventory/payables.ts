@@ -19,7 +19,7 @@ export type ReceiptTerms = (typeof RECEIPT_TERMS)[number]
 /** The net-days choices offered first; any 1-365 may be typed. */
 export const NET_DAY_CHOICES = [15, 30, 60, 90] as const
 
-export type InvoiceStatus = 'paid' | 'open' | 'partial' | 'overdue' | 'voided'
+export type InvoiceStatus = 'paid' | 'open' | 'partial' | 'overdue' | 'voided' | 'memo'
 
 /** A receipt as an invoice to pay (what the pages show). */
 export type InvoiceView = {
@@ -40,6 +40,13 @@ export type InvoiceView = {
   void_reason: string | null
   /** 'memo_bill' = what a sold / bought memo piece costs (patches/0325). */
   kind: 'stock' | 'memo_bill'
+  /** A delivery received ON MEMO (patches/0328): owes nothing itself; its pieces' memo bills carry the money. */
+  on_memo: boolean
+}
+
+/** A receipt that owes nothing and takes no payment: voided (0220) or received on memo (0328). Every owed sum uses this. */
+export function owesNothing(inv: { voided_at: string | null; on_memo: boolean }): boolean {
+  return inv.voided_at != null || inv.on_memo
 }
 
 export type PaymentView = {
@@ -74,10 +81,11 @@ export function invoiceBalance(total: number, paid: number, voided = false): num
 /** paid · overdue (something left, due date passed in the shop's day) ·
  *  partial (something paid, something left) · open. */
 export function invoiceStatus(
-  inv: { total: number; paid: number; dueOn: string; voided?: boolean },
+  inv: { total: number; paid: number; dueOn: string; voided?: boolean; memo?: boolean },
   today: string,
 ): InvoiceStatus {
   if (inv.voided) return 'voided'
+  if (inv.memo) return 'memo'
   if (cents(inv.total) - cents(inv.paid) <= 0) return 'paid'
   if (inv.dueOn < today) return 'overdue'
   return cents(inv.paid) > 0 ? 'partial' : 'open'

@@ -15,9 +15,10 @@ Open it from the side menu: **Inventory** → **Memo stock** (`/inventory/memo`)
 This is different from consignment from a customer (**Consignors**), which pays a person a share of the sale.
 
 ## Put pieces on memo
-Two ways:
-1. Many pieces of one vendor at once: on **Memo stock**, in **Put pieces on memo**: pick the vendor, then the supplier name typed on the pieces (the list shows how many in stock have each name), optionally a return-by date and a note, and press **Put on memo**. Every piece in stock with exactly that supplier name goes on memo at its own cost. Sol lists any piece it skipped and why (no cost, already on memo, consigned, held for an order, not in stock).
-2. One piece: open the piece. On its **Memo** card press **Put this piece on memo**, pick the vendor, check the memo cost (what the vendor is owed if it sells), add a return-by date if there is one, and press **Put on memo**.
+Three ways:
+1. A new delivery that comes on memo: on **Receiving** → new receipt, tick **Received on memo** (and a return-by date if there is one). The receipt records the delivery and each piece's cost but owes nothing; it shows **On memo** in the list. Every piece goes on memo at its cost — a piece with no cost stops the whole receipt. It cannot be paid at the counter, and takes no payment: each piece is billed when it sells. A memo receipt entered by mistake is voided like any receipt.
+2. Many pieces of one vendor at once: on **Memo stock**, in **Put pieces on memo**: pick the vendor, then the supplier name typed on the pieces (the list shows how many in stock have each name), optionally a return-by date and a note, and press **Put on memo**. Every piece in stock with exactly that supplier name goes on memo at its own cost. Sol lists any piece it skipped and why (no cost, already on memo, consigned, held for an order, not in stock).
+3. One piece: open the piece. On its **Memo** card press **Put this piece on memo**, pick the vendor, check the memo cost (what the vendor is owed if it sells), add a return-by date if there is one, and press **Put on memo**.
 
 The vendor must exist first: add it on **Inventory** → **Receiving** → **Vendors**.
 
@@ -25,6 +26,8 @@ A piece can go on memo only while it is in stock, not consigned, not held for an
 
 ## The list and the reminder
 **Memo stock** lists every piece on memo with its vendor, memo cost and return-by date. The top shows how many pieces are on memo and what they cost (not the store's until sold), how many are past their return-by date and how many are due back within 7 days. Past-due dates are red, dates in the next 7 days are amber. Pick a vendor to see only theirs.
+
+On the inventory list, memo pieces carry a **Memo** tag, and the **Memo** filter shows only them (one row per piece).
 
 When any memo piece is past its return-by date, the inventory list shows a red reminder at the top with a link to **Memo stock**.
 

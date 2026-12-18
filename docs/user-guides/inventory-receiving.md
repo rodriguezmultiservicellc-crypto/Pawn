@@ -72,6 +72,7 @@ Click a receipt number on the list. It shows the invoice number, date received, 
 - The filters **All**, **Unpaid**, **Overdue** and **Paid**, and the **Vendor** picker, narrow the list.
 - Each receipt has a status: **Open**, **Partly paid**, **Paid**, **Overdue** (past its due date with a balance) or **Voided**.
 - To change a receipt's terms, open it and press **Change terms**, pick the new terms and press **Save terms**. The due date follows.
+- A receipt with the status **On memo** was received on memo: it owes nothing and takes no payment (see the Memo stock guide).
 - Bills numbered MB- with the tag **Memo** are memo bills: Sol writes one by itself when a piece on memo from a vendor sells (or the store buys it). Its page shows the piece and the sale. You pay it like any receipt; it has no **Void receipt** button — when its sale is undone before anything is paid, Sol voids it and the piece goes back on memo. See the Memo stock guide.
 
 ## Record a vendor payment

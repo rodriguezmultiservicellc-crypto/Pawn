@@ -6756,6 +6756,7 @@ export type Database = {
           memo_id: string | null
           net_days: number | null
           notes: string | null
+          on_memo: boolean
           paid_total: number
           receipt_number: string
           received_on: string
@@ -6780,6 +6781,7 @@ export type Database = {
           memo_id?: string | null
           net_days?: number | null
           notes?: string | null
+          on_memo?: boolean
           paid_total?: number
           receipt_number: string
           received_on: string
@@ -6803,6 +6805,7 @@ export type Database = {
           memo_id?: string | null
           net_days?: number | null
           notes?: string | null
+          on_memo?: boolean
           paid_total?: number
           receipt_number?: string
           received_on?: string
@@ -17769,6 +17772,15 @@ export type Database = {
       }
       inventory_receipt_create: {
         Args: { p_actor: string; p_receipt: Json; p_tenant_id: string }
+        Returns: string
+      }
+      inventory_receipt_create_memo: {
+        Args: {
+          p_actor: string
+          p_receipt: Json
+          p_return_by: string
+          p_tenant_id: string
+        }
         Returns: string
       }
       inventory_receipt_void: {

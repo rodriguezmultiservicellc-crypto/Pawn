@@ -7,7 +7,7 @@ import { useI18n } from '@/lib/i18n/context'
 import { LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { formatMoney } from '@/lib/format/money'
 import { InvoiceStatusBadge, PaymentsTable, VendorPaymentDialog } from '@/components/inventory/Payables'
-import { invoiceBalance, type InvoiceView, type OwedSummary, type PaymentView } from '@/lib/inventory/payables'
+import { invoiceBalance, type InvoiceView, type OwedSummary, type PaymentView, owesNothing } from '@/lib/inventory/payables'
 import type { Vendor } from '@/lib/inventory/receiving'
 
 export default function VendorAccount({
@@ -93,7 +93,7 @@ export default function VendorAccount({
               </thead>
               <tbody>
                 {invoices.map((i) => {
-                  const balance = invoiceBalance(i.total, i.paid, i.voided_at != null)
+                  const balance = invoiceBalance(i.total, i.paid, owesNothing(i))
                   return (
                     <tr key={i.id} className="border-t border-border">
                       <td className="px-4 py-2">

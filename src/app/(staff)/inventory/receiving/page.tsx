@@ -1,5 +1,5 @@
 import { loadInvoices, loadVendors, receivingContext, shopToday } from '@/lib/inventory/receiving-server'
-import { invoiceStatus, summarizeOwed } from '@/lib/inventory/payables'
+import { invoiceStatus, summarizeOwed, owesNothing } from '@/lib/inventory/payables'
 import ReceivingList, { type ReceivingFilter } from './list'
 
 const UUID = /^[0-9a-f-]{36}$/i
@@ -19,13 +19,13 @@ export default async function ReceivingPage(props: { searchParams: Promise<{ ven
     shopToday(ctx, tenantId),
   ])
   const owed = summarizeOwed(
-    invoices.map((i) => ({ vendorId: i.vendor_id, total: i.total, paid: i.paid, dueOn: i.due_on, voided: i.voided_at != null })),
+    invoices.map((i) => ({ vendorId: i.vendor_id, total: i.total, paid: i.paid, dueOn: i.due_on, voided: owesNothing(i) })),
     today,
   ).all
   const rows = invoices.filter((i) => {
     if (statusFilter === 'all') return true
-    const s = invoiceStatus({ total: i.total, paid: i.paid, dueOn: i.due_on, voided: i.voided_at != null }, today)
-    return statusFilter === 'paid' ? s === 'paid' : statusFilter === 'overdue' ? s === 'overdue' : s !== 'paid' && s !== 'voided'
+    const s = invoiceStatus({ total: i.total, paid: i.paid, dueOn: i.due_on, voided: i.voided_at != null, memo: i.on_memo }, today)
+    return statusFilter === 'paid' ? s === 'paid' : statusFilter === 'overdue' ? s === 'overdue' : s !== 'paid' && s !== 'voided' && s !== 'memo'
   })
 
   return (
