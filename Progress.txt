@@ -73,31 +73,72 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
   (CLAUDE.md rule 82). Eddy's items come first. Mark items in_progress /
   done as you work; add follow-ups there with `add`.
 
-  RESUME POINT (saved 2026-12-19, session 128):
+  RESUME POINT (saved 2026-12-19 ~17:30, session 129, context ~85% full):
     SESSION CLOSED CLEANLY - nothing half-built, everything pushed to main.
-    Phase 1 of the brainstorm plan is DONE but gold buying without pawn:
-    memo part 2 (17d10a29, patches/0328: receive a delivery on memo, Memo
-    tag + filter on inventory), COMMISSIONS (7eda7706, patches/0329, rule
-    88), TIME CLOCK (8c5aabaf, patches/0330, rule 89). Session 127 (same
-    day) shipped the caller pop pawns/layaways, memo stock + report + gold
-    on the sale day, and the Sales CRM calendar.
-    ACTIVE FILES: src/lib/team/{commissions,timeclock,staff}*.ts,
-    patches/0328-0330, src/app/(staff)/timeclock/*.
-    IMMEDIATE: node scripts/todos.mjs. Eddy's answer on b2e56d4c (bill Sam
-    on the gold value of the sale day? his formula). Then the last Phase 1
-    item: gold buying without pawn (784236e8) - VERIFY Fla. Stat. ch. 538
-    (secondhand dealer hold) before building (rule 18). Then 05e81d19
-    (per-person permission switch-off).
-    WAITING ON EDDY (tests): memo (416f64fa), calendar + reminder, set the
-    commission percents (Settings > Commissions; nobody earns until then),
-    time clock with a counter PIN; session 126's list.
-    LIVE STATE: Eddy's Jewelers: 41 SAM DIAMOND memos; reminders on; no
-    commission rates set; no time shifts.
-    KNOWN: .env.local unreadable here (scripts load it). Bash eats
-    backticks and ${} in double quotes AND in node -e: write edit scripts
-    to the scratchpad (quoted heredoc or the Write tool). JS String.replace
-    halves $$ in a replacement string: pass a function. PL/pgSQL PERFORM
-    resets FOUND.
+    Shipped: repair send-outs to an outside workshop R1 (ee7a0400,
+    patches/0331, rule 90) + bags R2 (63654ba1, patches/0333), Accounting ->
+    Payables (1ea130de), Memo stock search + Undo (681986c3, aa745e55,
+    patches/0332) + condensed vendor terms, phone QR card on the dashboard
+    (7021f1c4). Eddy answered R3: D3 Sol writes both bills (paid outside
+    Sol), D4 superadmin connects stores in Admin, D5 sending store approves
+    the workshop's quote first, D7 free for now (plan file, end).
+    ACTIVE FILES: patches/0331-0333, src/lib/repair/sendout*.ts,
+    src/components/repair/WorkshopPanel.tsx, src/app/(staff)/repair/
+    {sendout-actions.ts,workshops/*}, src/app/(staff)/accounting/payables/*,
+    docs/superpowers/plans/2026-12-19-repair-handoff.md.
+    IMMEDIATE: node scripts/todos.mjs. Then R3 Sol store to Sol store
+    (e06d6acb) per the plan's R3 section + Eddy's answers: repair_partnerships
+    (superadmin, both directions one helper), workshop store sees partner jobs
+    on Repair > Incoming jobs, send-out with workshop_tenant_id, quote
+    approval by the sender, bills on both sides -> this is where Accounting
+    gets Invoicing + Receivables (Luna Azul agency_ledger shape, read-only
+    reference). R2b (outside workshop's link, 5b550b46) after.
+    WAITING ON EDDY (tests): repair send-out end to end (79ffa65d), memo
+    undo, Payables; earlier: memo (416f64fa), calendar, commission percents,
+    time clock. WhatsApp: 5 of 16 template language versions approved by
+    email (pawn_past_due ES, order_ready EN, pawn_final_notice EN,
+    repair_pickup_reminder EN+ES); the rest go as texts until approved -
+    Sol checks Meta itself every 15 min, nothing to change.
+    LIVE STATE: no workshops / send-outs / bags exist yet (dry runs rolled
+    back). Eddy's Jewelers: 41 SAM DIAMOND memos.
+    KNOWN: .env.local unreadable here (scripts load it). Edit files with the
+    scratchpad edit.mjs (JSON of exact pairs, EOL-aware) - Bash eats
+    backticks / ${} and many files are CRLF. PL/pgSQL PERFORM resets FOUND.
+
+  SESSION 129 (2026-12-19), items 1186-1194:
+    1186. REPAIR SEND-OUTS R1 (patches/0331, rule 90, ee7a0400): a send-out
+      (SO-) is NOT a ticket status; DB guard refuses QA / ready / pickup /
+      abandon / void / delete / timer while anything is out
+      (repair_at_workshop). Writers repair_sendout_create / _update /
+      _receive / _close; accepted with a price -> inventory_receipts kind
+      repair_bill (RB-), P/L workshopCost. Workshop card on the ticket, Repair
+      > Workshops (workshops, what is out, bench mode in_house/send_out/both
+      hiding BENCH_LINKS), At-workshop tag on the list, slip EN+ES with no
+      customer. repair.send_out = catalog 32.
+    1187. REPAIR BAGS R2 (patches/0333, 63654ba1): repair_sendout_bags (BG-),
+      repair_sendout_bag_create calls repair_sendout_create per ticket (all or
+      nothing); Send several (BagForm), bag page (SendoutRow shared), printed
+      list /api/print/repair-bag/<id>; loadSendouts shared by ticket + bag,
+      loadSlipShop shared by both prints.
+    1188. ACCOUNTING -> PAYABLES (1ea130de): new menu group 'accounting'
+      (MenuGroupId + Sidebar GroupId + MENU_GROUP_KEY), /accounting/payables
+      from loadInvoices + summarizeOwed + new dueSoon(); inventory.receiving.
+      Modeled on Luna Azul (read only; its Payables/Invoicing/Receivables =
+      agency_ledger + invoices).
+    1189. MEMO UNDO (patches/0332, aa745e55, rule 86 addendum):
+      memo_end_undo (new memo started_how 'undo', MB- voided while unpaid) +
+      memo_edit_undo from inventory_memo_edits; Undo bar, Recently closed,
+      Undo last change, piece card Undo.
+    1190. MEMO SEARCH (681986c3, memoMatches) + vendor terms on one line.
+    1191. PHONE QR CARD (PhoneQrCard): first on the Repair list, moved to the
+      dashboard right column per Eddy's screenshot (7021f1c4).
+    1192. PLAN docs/superpowers/plans/2026-12-19-repair-handoff.md (615ae4b4):
+      R1 outside, R2 bags + link, R3 Sol-to-Sol on Luna Azul's agency model;
+      Eddy's answers appended.
+    1193. [LINT] PhoneQrCard set state inside effects -> useSyncExternalStore
+      for the hidden flag, one setQr in the promise callback.
+    1194. QUALITY GATE: removed unused ticketAtWorkshop (the DB guard does
+      it); one loader for ticket + bag send-outs; one slip shop header.
 
   SESSION 128 (2026-12-19), items 1181-1185:
     1181. MEMO PART 2 (17d10a29, patches/0328): inventory_receipts.on_memo
@@ -3106,7 +3147,13 @@ sessions are there.)
 PENDING — NEXT UP
 ================================================================================
 
-  IMMEDIATE (do this first next session):
+  IMMEDIATE (do this first next session, session 129):
+    node scripts/todos.mjs. Repairs R3 Sol store to Sol store (e06d6acb) on
+    Eddy's answers (plan file end) - it brings Accounting > Invoicing +
+    Receivables. Then R2b, the outside workshop's link (5b550b46). Eddy's
+    tests: repair send-out end to end (79ffa65d), memo undo, Payables.
+
+  PREVIOUS IMMEDIATE (session 128):
     node scripts/todos.mjs. Eddy: bill SAM DIAMOND on the gold value of the
     sale day (b2e56d4c)? If yes, his formula, then per-vendor memo pricing.
     Then gold buying without pawn (784236e8; verify Fla. Stat. ch. 538

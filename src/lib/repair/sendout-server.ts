@@ -285,19 +285,6 @@ export async function loadAtWorkshopByTicket(
   }
 }
 
-/** Something of this ticket is at a workshop now (the actions check it before
- *  a step the database would refuse, to answer in words). */
-export async function ticketAtWorkshop(tenantId: string, ticketId: string): Promise<boolean> {
-  const { count, error } = await createAdminClient()
-    .from('repair_sendouts')
-    .select('id', { count: 'exact', head: true })
-    .eq('tenant_id', tenantId)
-    .eq('ticket_id', ticketId)
-    .eq('status', 'out')
-  if (error) throw new Error(`ticketAtWorkshop: ${error.message}`)
-  return (count ?? 0) > 0
-}
-
 // ── Bags (patches/0333) ──────────────────────────────────────────────────────
 
 /** Ticket statuses that can still send something out (repair_sendout_create). */
