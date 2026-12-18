@@ -162,8 +162,9 @@ Never kill node processes by image name — always by PID.
     approved and Eddy pressed "Switch sending" — Eddy's Jewelers sends from
     +16562320020 in its own subaccount (…4c2d); his test text arrived. That
     Luna Azul token stays on the "change the secrets" list (rotated from
-    Luna Azul's side). The deleted TEST shop (1abc8070) still holds it in
-    settings + Vault until cleared.
+    Luna Azul's side). The deleted TEST shop (1abc8070) had it too — cleared
+    from its settings + Vault 2026-12-17 (audit `twilio_creds_cleared`); no
+    store in Sol holds a Luna Azul Twilio login now.
     **STANDING EXCEPTION (2026-12-17, Eddy: "luna azul is really rms"):
     Twilio is RMS's company account** — Luna Azul uses it too. Sol is an ISV
     inside it: EVERY Sol store that texts gets its OWN SUBACCOUNT with its own
