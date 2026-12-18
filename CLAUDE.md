@@ -3602,8 +3602,18 @@ Never kill node processes by image name — always by PID.
       to `/api/whatsapp/connected`: the store is the session's ACTIVE store,
       and `finishConnection` refuses a number that is not THIS store's Kapso
       customer's or is connected at another store; the per-number webhook is
-      made BEFORE the row says connected. RMS's Kapso Free plan = 1 number
-      (RMS uses it): upgrade before a store connects.
+      made BEFORE the row says connected. RMS's Kapso plan was upgraded
+      2026-12-17 (room for more than one number).
+      A store that moves to ANOTHER number: without an id in the redirect Sol
+      takes the new one, never the previous (`pickConnectedNumber`, tested;
+      several new ones = `several_numbers`), and deletes the old number's
+      webhook (`deleteWebhook`, Kapso `DELETE /whatsapp/webhooks/{id}`; the new
+      secret already refuses it). Moving a number to another Kapso customer is
+      NOT in Kapso's API docs — do it in Kapso's dashboard.
+      Numbers (Eddy, 2026-12-17): Eddy's Jewelers' WhatsApp = +1 656-232-0020
+      (its texting number too); +1 813-598-6964 is SOL's own ("Sol Jewelry
+      Suite", answered in Kapso's inbox; Admin > Contact WhatsApp) — never
+      connect it to a store.
     - `whatsapp_connections` (one per store) and `whatsapp_sends` (one per
       message Sol sent, by wamid): RLS on, NO policy. The webhook secret is in
       Vault (`kapso_webhook_secret`), never a column.

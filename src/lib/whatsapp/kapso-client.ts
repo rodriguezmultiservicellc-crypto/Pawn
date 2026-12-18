@@ -158,6 +158,20 @@ export async function createPhoneWebhook(phoneNumberId: string, url: string, sec
 
 export type KapsoTemplate = { id: string; name: string; language: string; status: string; rejected_reason?: string }
 
+/**
+ * Remove a webhook (project-level path, https://docs.kapso.ai — openapi-platform
+ * deleteWhatsappProjectWebhook: DELETE /whatsapp/webhooks/{webhook_id}, 204).
+ * A webhook already gone (404) counts as removed.
+ */
+export async function deleteWebhook(webhookId: string): Promise<void> {
+  try {
+    await call<unknown>(PLATFORM_URL, `/whatsapp/webhooks/${encodeURIComponent(webhookId)}`, { method: 'DELETE' })
+  } catch (e) {
+    if (e instanceof KapsoError && e.status === 404) return
+    throw e
+  }
+}
+
 export async function listTemplates(businessAccountId: string): Promise<KapsoTemplate[]> {
   const r = await call<{ data: KapsoTemplate[] }>(META_URL, `/${encodeURIComponent(businessAccountId)}/message_templates`, {
     query: { limit: '100' },

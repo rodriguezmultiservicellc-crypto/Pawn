@@ -30,6 +30,7 @@ import {
   createPhoneWebhook,
   createSetupLink,
   createTemplate,
+  deleteWebhook,
   getPhoneNumber,
   listCustomerPhoneNumbers,
   listTemplates,
@@ -249,6 +250,17 @@ export async function finishConnection(tenantId: string, phoneNumberId: string |
   if (error) {
     if (error.code === '23505') throw new FinishConnectionError('number_in_use')
     throw new Error(error.message)
+  }
+
+  // The store moved to another number: the old number's webhook to this store
+  // is removed (its messages are no longer the store's). Best effort — the new
+  // secret already makes Sol refuse anything it still sends.
+  if (!same && conn.webhookId && conn.webhookId !== webhookId) {
+    try {
+      await deleteWebhook(conn.webhookId)
+    } catch (e) {
+      console.error('[whatsapp] old webhook not removed', tenantId, e instanceof Error ? e.message : e)
+    }
   }
 
   const fresh = (await loadWhatsappConnection(tenantId, admin))!
