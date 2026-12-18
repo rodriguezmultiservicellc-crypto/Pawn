@@ -3840,7 +3840,8 @@ Never kill node processes by image name — always by PID.
       `marketing_campaign_sid` / replace a submitted review, only while it is
       FAILED (guard flag `app.texting_marketing_resubmit`) — keeps it in the
       append-only `marketing_failed_campaigns`; the steps rerun from
-      mkt_campaign, which never adopts a rejected or FAILED campaign. Service and
+      mkt_campaign, which never adopts a FAILED campaign — judged by STATUS, never
+      SID (Twilio reuses the deleted campaign's QE SID on the same service). Service and
       number are kept. `notMarketingWord` (marketing.ts) refuses hours /
       reminders / pickups / account / payment words in the description and samples.
     - **Templates** (patches/0316; Eddy, 2026-12-18): `text_campaign_templates`

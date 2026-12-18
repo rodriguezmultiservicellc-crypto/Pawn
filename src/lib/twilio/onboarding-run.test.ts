@@ -367,6 +367,19 @@ describe('executeMarketingStep — the marketing registration against a fake Twi
     expect(fake.calls.some((c) => c.method === 'POST' && c.url.endsWith('/Compliance/Usa2p'))).toBe(true)
   })
 
+  it('adopts a live campaign even with the rejected one’s SID (Twilio reuses it on the same service)', async () => {
+    const fake = fakeTwilio()
+    const h = harness(fake)
+    const main = reviewOf()
+    const same = sid('QE', '9')
+    fake.state.campaigns = [{ sid: same, campaign_status: 'IN_PROGRESS' }]
+    let row: TextingSetupRow = { ...h.row, subaccount_sid: SUB, api_key_sid: sid('SK', '1'), brand_registration_sid: sid('BN', '1'), marketing_service_sid: sid('MG', '1'), marketing_failed_campaigns: [{ sid: same }] }
+    const deps = { ...h.deps, inboundUrl: 'https://app.example.com/i', save: async (p: TextingSetupPatch) => void (row = { ...row, ...p } as TextingSetupRow) }
+    expect(await executeMarketingStep('mkt_campaign', row, main, defaultMarketingReview(main.storeName, '813'), deps)).toEqual({ kind: 'done' })
+    expect(row.marketing_campaign_sid).toBe(same)
+    expect(fake.calls.some((c) => c.method === 'POST')).toBe(false)
+  })
+
   it('waits (never stops) while Twilio is still removing the rejected campaign', async () => {
     const main = reviewOf()
     const m = defaultMarketingReview(main.storeName, '813')

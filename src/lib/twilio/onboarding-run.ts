@@ -508,9 +508,10 @@ async function runMarketing(step: MarketingStep, s: TextingSetupRow, main: Texti
       const brand = need(s.brand_registration_sid, 'brand')
       // A campaign costs money: adopt one an interrupted try already made —
       // never one the carriers rejected (a resubmit deleted it; patches/0321).
-      const rejected = new Set(s.marketing_failed_campaigns.map((f) => obj(f).sid))
+      // Judged by its STATUS, never its SID: Twilio gives the new campaign on
+      // the same service the SAME QE… SID as the deleted one (live, 2026-12-18).
       const listed = list((await call(deps, listCampaignsCall(service))).body, 'compliance')
-      const existing = listed.find((c) => typeof c.sid === 'string' && !rejected.has(c.sid) && campaignVerdict(c.campaign_status) !== 'failed')
+      const existing = listed.find((c) => typeof c.sid === 'string' && campaignVerdict(c.campaign_status) !== 'failed')
       // Twilio removes a deleted campaign a little later: until it is gone the
       // service refuses a new one (20409). Wait — the hourly job (or Continue) tries again.
       const stillRemoving = 'Twilio is still removing the rejected campaign. Sol tries again within the hour, or press Continue in a minute.'
