@@ -32,6 +32,8 @@ export const CRON_JOBS: Record<string, { maxGapHours: number; weekdays?: true }>
   'return-card-refunds': { maxGapHours: 2 },
   'health-check': { maxGapHours: 26 },
   'clienteling-followups': { maxGapHours: 26 },
+  // Hourly: the day-before reminder of Sales CRM appointments (patches/0327).
+  'appointment-reminders': { maxGapHours: 3 },
   // Every minute: the pings to shops' websites (patches/0254).
   'storefront-deliver': { maxGapHours: 1 },
   // Every minute: text campaigns go out (patches/0310); quiet hours leave nothing to do at night.

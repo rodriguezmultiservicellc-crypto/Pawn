@@ -5,6 +5,7 @@ import { clientelingOn } from '@/lib/clienteling/server'
 import { loadSnippets } from '@/lib/clienteling/contact-server'
 import { loadRulesView } from '@/lib/clienteling/auto-followups-server'
 import ClientelingSettingsContent from './content'
+import { loadAppointmentReminders } from '@/lib/clienteling/appointments-server'
 
 /**
  * /settings/clienteling — Settings → Sales CRM: the store's ready-made
@@ -19,7 +20,11 @@ export default async function ClientelingSettingsPage() {
   if (!ctx.can('clienteling.use') || !ctx.can('clienteling.manage')) redirect('/dashboard')
   if (!(await clientelingOn(ctx.tenantId))) redirect('/dashboard')
 
-  const [snippets, rules] = await Promise.all([loadSnippets(ctx.tenantId, { activeOnly: false }), loadRulesView(ctx.tenantId)])
+  const [snippets, rules, reminders] = await Promise.all([
+    loadSnippets(ctx.tenantId, { activeOnly: false }),
+    loadRulesView(ctx.tenantId),
+    loadAppointmentReminders(ctx.tenantId),
+  ])
   // Someone with the Sales CRM keys and no settings key came from the Sales team page.
-  return <ClientelingSettingsContent snippets={snippets} rules={rules} backTo={canOpenSettings(ctx.can) ? 'settings' : 'team'} />
+  return <ClientelingSettingsContent snippets={snippets} rules={rules} appointmentReminders={reminders} backTo={canOpenSettings(ctx.can) ? 'settings' : 'team'} />
 }

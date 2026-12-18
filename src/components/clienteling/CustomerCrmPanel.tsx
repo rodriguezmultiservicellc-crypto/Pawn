@@ -54,6 +54,7 @@ export function CustomerCrmPanel({
   contact,
   opportunities,
   followups,
+  appointments = null,
   wishlist,
   timeline,
   notes,
@@ -72,6 +73,8 @@ export function CustomerCrmPanel({
   opportunities: React.ReactNode
   /** The follow-ups card, rendered by the page's server wrapper (CustomerCrmTab). */
   followups: React.ReactNode
+  /** The appointments card (patches/0327), rendered by the page's server wrapper. */
+  appointments?: React.ReactNode
   /** The wish list card, rendered by the tab's server wrapper. */
   wishlist: React.ReactNode
   /** The timeline card, rendered by the page's server wrapper (CustomerCrmTab). */
@@ -257,6 +260,7 @@ export function CustomerCrmPanel({
       {opportunities}
 
       {followups}
+      {appointments}
 
       {/* Important dates */}
       <section className={card}>

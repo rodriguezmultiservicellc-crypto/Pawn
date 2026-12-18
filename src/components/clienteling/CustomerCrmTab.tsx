@@ -12,6 +12,8 @@ import { CustomerFollowupsCard } from './CustomerFollowupsCard'
 import { CustomerOpportunitiesCard } from './CustomerOpportunitiesCard'
 import { CustomerTimelineCard } from './CustomerTimelineCard'
 import { CustomerWishlistCard, CustomerWishlistUnavailable } from './CustomerWishlistCard'
+import { CustomerAppointmentsCard } from './CustomerAppointmentsCard'
+import { loadCustomerAppointments, type CustomerAppointments } from '@/lib/clienteling/appointments-server'
 
 /**
  * The customer's Sales CRM (patches/0241), drawn on its own page,
@@ -48,6 +50,11 @@ export async function CustomerCrmTab({
     console.error('[clienteling] wish list not loaded', e instanceof Error ? e.message : e)
     return null
   })
+  // Appointments (patches/0327) fail on their own too: the card is left out, never the page.
+  const appointmentsRead: Promise<CustomerAppointments | null> = loadCustomerAppointments(tenantId, customerId).catch((e: unknown) => {
+    console.error('[clienteling] appointments not loaded', e instanceof Error ? e.message : e)
+    return null
+  })
   // A failed read shows a line on the page; it never throws.
   let loaded: {
     crm: CustomerCrm
@@ -71,6 +78,7 @@ export async function CustomerCrmTab({
   if (!loaded) return <CustomerCrmUnavailable />
   const { crm, staff, followups, contact, opportunities } = loaded
   const wishlist = await wishlistRead
+  const appointmentData = await appointmentsRead
   const canManage = can('clienteling.manage')
   // The open follow-ups of THIS customer that this person may mark done.
   const activeStaff = new Set(followups.staff.map((s) => s.id))
@@ -113,6 +121,16 @@ export async function CustomerCrmTab({
           data={followups}
           opportunities={opportunities.open.map((o) => ({ id: o.id, title: o.title }))}
         />
+      }
+      appointments={
+        appointmentData ? (
+          <CustomerAppointmentsCard
+            customer={{ id: customerId, name: contact.firstName }}
+            data={appointmentData}
+            userId={userId}
+            canManage={canManage}
+          />
+        ) : null
       }
       wishlist={wishlist ? <CustomerWishlistCard customerId={customerId} data={wishlist} /> : <CustomerWishlistUnavailable />}
       timeline={<CustomerTimelineCard customerId={customerId} />}

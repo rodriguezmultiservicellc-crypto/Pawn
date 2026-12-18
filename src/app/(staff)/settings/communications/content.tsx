@@ -67,6 +67,7 @@ const KIND_ORDER: MessageKind[] = [
   'layaway_payment_due',
   'layaway_overdue',
   'layaway_completed',
+  'appointment_reminder',
   'birthday_greeting',
   'dormant_winback',
   'forfeiture_winback',

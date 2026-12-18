@@ -4034,6 +4034,35 @@ Never kill node processes by image name — always by PID.
       today, then go on memo), the inventory list's own Memo badge / filter.
       Guide `docs/user-guides/memo-stock.md`. No assistant lookup (no policy).
 
+87. **The Sales CRM calendar: appointments are their own table, and a reminder
+    goes out once** (patches/0326-0327; Eddy, 2026-12-19: "each user sees their
+    own calendar and manager or owner see calendar with everyone"; reminders the
+    day before; follow-ups shown; "everyone" = `clienteling.manage`).
+    `customer_appointments` (customer, `assigned_to` = who it is WITH, start /
+    end ≤ 12 h, kind, title, notes, status scheduled | done | no_show |
+    cancelled — `APPOINTMENT_KINDS` / `APPOINTMENT_STATUSES` in
+    `src/lib/clienteling/appointments.ts` AND the CHECKs, change both). RLS on,
+    NO policy: `appointments-server.ts` after `clienteling.use` + the switch.
+    Guard: no delete, closed = frozen, `assigned_to` must pass
+    `clienteling_is_staff`, a customer of the store. A merge moves them; a
+    customer delete cancels the scheduled ones.
+    - **Whose rows a page reads is `calendarWho`** (without manage = always your
+      own); acting = `mayActOnAppointment`, booking for someone =
+      `mayBookFor`. Change / close take `expectedAssignedTo` and write
+      conditionally (still scheduled, still that person's), like follow-ups.
+    - Times are typed on the SHOP's clock (`cleanAppointment` →
+      `wallClockToUtc`, rule 18) and drawn with `shopClock`.
+    - **The reminder** (kind `appointment_reminder`, templates EN + ES, Settings
+      → Communications): the hourly cron `appointment-reminders` →
+      `appointment_reminder_claim()` (tomorrow in the store's day, the switch
+      `settings.appointment_reminders` on, the CRM on) claims each ONCE, then
+      `dispatchMessage` automatic (rule 39), then `appointment_reminder_done`.
+      Never sent twice, never retried; a new time before it went out clears the
+      claim (trigger). Switch on Settings → Sales CRM (both CRM keys).
+    - Page `/clienteling/calendar` (menu `crmCalendar`, MENU_LINKS + Sidebar);
+      card on the customer's Sales CRM page. Not in the timeline yet. No
+      assistant lookup (no policy). Guide: sales-crm.md.
+
 
 ---
 

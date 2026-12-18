@@ -9,6 +9,7 @@ import { SNIPPET_TITLE_MAX, SNIPPET_VARIABLES, TEXT_MAX } from '@/lib/clientelin
 import type { Snippet } from '@/lib/clienteling/contact-server'
 import type { RulesView } from '@/lib/clienteling/auto-followups'
 import { AutoFollowupRules } from './rules-section'
+import { AppointmentRemindersCard } from './appointment-reminders-card'
 import { addExampleSnippetsAction, removeSnippetAction, saveSnippetAction } from './actions'
 
 const input =
@@ -28,11 +29,14 @@ type Busy = 'save' | 'remove' | 'examples'
 export default function ClientelingSettingsContent({
   snippets,
   rules,
+  appointmentReminders,
   backTo,
 }: {
   snippets: Snippet[]
   /** The automatic follow-ups; null = they could not be read. */
   rules: RulesView | null
+  /** The day-before appointment reminder (patches/0327); null = not read. */
+  appointmentReminders: boolean | null
   /** Where the person came from: the Settings page, or (no settings key) the Sales team page. */
   backTo: 'settings' | 'team'
 }) {
@@ -93,6 +97,8 @@ export default function ClientelingSettingsContent({
       {error?.at === 'list' ? alert(error.text) : null}
 
       <AutoFollowupRules view={rules} />
+
+      <AppointmentRemindersCard on={appointmentReminders} />
 
       <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-navy">

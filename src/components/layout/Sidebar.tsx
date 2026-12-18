@@ -58,6 +58,7 @@ import {
   Handshake,
   SunHorizon,
   Kanban,
+  CalendarBlank,
   Heart,
   WhatsappLogo,
   PhoneCall,
@@ -362,6 +363,7 @@ export function Sidebar({
     // group is gone.
     { href: '#clienteling', label: t.nav.salesCrm, icon: Handshake, visible: modules.has_clienteling === true && can('clienteling.use'), heading: true },
     { href: '/clienteling', label: t.nav.myDay, icon: SunHorizon, visible: modules.has_clienteling === true && can('clienteling.use') },
+    { href: '/clienteling/calendar', label: t.nav.crmCalendar, icon: CalendarBlank, visible: modules.has_clienteling === true && can('clienteling.use') },
     { href: '/clienteling/pipeline', label: t.nav.crmPipeline, icon: Kanban, visible: modules.has_clienteling === true && can('clienteling.use') },
     { href: '/clienteling/website-wishes', label: t.nav.crmWebsiteWishes, icon: Heart, visible: modules.has_clienteling === true && can('clienteling.use') },
     { href: '/clienteling/team', label: t.nav.crmTeam, icon: UsersThree, visible: modules.has_clienteling === true && can('clienteling.use') && can('clienteling.manage') },

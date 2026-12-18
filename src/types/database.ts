@@ -3543,6 +3543,101 @@ export type Database = {
           },
         ]
       }
+      customer_appointments: {
+        Row: {
+          assigned_to: string
+          closed_at: string | null
+          closed_by: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          ends_at: string
+          id: string
+          kind: string
+          notes: string | null
+          outcome: string | null
+          reminder_claimed_at: string | null
+          reminder_message_log_id: string | null
+          reminder_result: string | null
+          reminder_sent_at: string | null
+          starts_at: string
+          status: string
+          tenant_id: string
+          title: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to: string
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          ends_at: string
+          id?: string
+          kind?: string
+          notes?: string | null
+          outcome?: string | null
+          reminder_claimed_at?: string | null
+          reminder_message_log_id?: string | null
+          reminder_result?: string | null
+          reminder_sent_at?: string | null
+          starts_at: string
+          status?: string
+          tenant_id: string
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          assigned_to?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          ends_at?: string
+          id?: string
+          kind?: string
+          notes?: string | null
+          outcome?: string | null
+          reminder_claimed_at?: string | null
+          reminder_message_log_id?: string | null
+          reminder_result?: string | null
+          reminder_sent_at?: string | null
+          starts_at?: string
+          status?: string
+          tenant_id?: string
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_appointments_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_appointments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_appointments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_dates: {
         Row: {
           created_at: string
@@ -12227,6 +12322,7 @@ export type Database = {
       settings: {
         Row: {
           abandoned_repair_days: number
+          appointment_reminders: boolean
           buy_hold_period_days: number
           card_details_min_amount: number | null
           card_id_min_amount: number | null
@@ -12327,6 +12423,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           abandoned_repair_days?: number
+          appointment_reminders?: boolean
           buy_hold_period_days?: number
           card_details_min_amount?: number | null
           card_id_min_amount?: number | null
@@ -12426,6 +12523,7 @@ export type Database = {
         }
         Update: {
           abandoned_repair_days?: number
+          appointment_reminders?: boolean
           buy_hold_period_days?: number
           card_details_min_amount?: number | null
           card_id_min_amount?: number | null
@@ -17032,6 +17130,22 @@ export type Database = {
       }
     }
     Functions: {
+      appointment_reminder_claim: {
+        Args: { p_limit?: number }
+        Returns: {
+          o_assigned_to: string
+          o_customer_id: string
+          o_id: string
+          o_kind: string
+          o_starts_at: string
+          o_tenant_id: string
+          o_timezone: string
+        }[]
+      }
+      appointment_reminder_done: {
+        Args: { p_id: string; p_log: string; p_result: string; p_sent: boolean }
+        Returns: undefined
+      }
       assistant_usage: {
         Args: { p_since: string }
         Returns: {
@@ -18699,6 +18813,10 @@ export type Database = {
           o_tax: number
         }[]
       }
+      seed_appointment_reminder_templates: {
+        Args: { p_tenant_id: string }
+        Returns: undefined
+      }
       seed_custom_quote_templates: {
         Args: { p_tenant_id: string }
         Returns: undefined
@@ -19827,6 +19945,7 @@ export type Database = {
         | "ffl_buyer_link"
         | "campaign_text"
         | "saas_text_credit_low"
+        | "appointment_reminder"
       message_status: "queued" | "sent" | "delivered" | "failed" | "opted_out"
       metal_purity:
         | "pure_24k"
@@ -20277,6 +20396,7 @@ export const Constants = {
         "ffl_buyer_link",
         "campaign_text",
         "saas_text_credit_low",
+        "appointment_reminder",
       ],
       message_status: ["queued", "sent", "delivered", "failed", "opted_out"],
       metal_purity: [

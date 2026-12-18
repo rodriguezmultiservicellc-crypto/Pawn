@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-sales-crm-calendar',
+    date: '2026-12-19',
+    en: {
+      title: 'Sales CRM calendar: appointments with customers',
+      body: 'Sales CRM → Calendar shows your appointments and follow-ups by day, week or month. Book one from the calendar or from the customer’s Sales CRM page; mark it done, no-show or cancelled. Managers can see everyone’s calendar. The day before, Sol reminds the customer by text (only if they said yes to texts) or email, in their language.',
+    },
+    es: {
+      title: 'Calendario del CRM de ventas: citas con clientes',
+      body: 'CRM de ventas → Calendario muestra sus citas y seguimientos por día, semana o mes. Agende una desde el calendario o desde la página del CRM de ventas del cliente; márquela hecha, no vino o cancelada. Los gerentes pueden ver el calendario de todos. El día antes, Sol le recuerda al cliente por texto (solo si dijo que sí a los textos) o por correo, en su idioma.',
+    },
+  },
+  {
     id: '2026-12-19-memo-report',
     date: '2026-12-19',
     en: {

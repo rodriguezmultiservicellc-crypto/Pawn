@@ -204,3 +204,31 @@ export async function saveFollowupRulesAction(
   refresh()
   return { ok: true }
 }
+
+/**
+ * The day-before reminder of Sales CRM appointments (patches/0327): on / off
+ * for the store. `settings` is written with the service role after both
+ * Sales CRM keys (managers cannot write settings through RLS, rule 53).
+ */
+export async function setAppointmentRemindersAction(input: { on: boolean }): Promise<Result> {
+  const s = await manageScope()
+  if (!s.ok) return s
+  const on = input.on === true
+  const { data, error } = await s.admin
+    .from('settings')
+    .update({ appointment_reminders: on })
+    .eq('tenant_id', s.tenantId)
+    .select('tenant_id')
+  if (error || !data || data.length === 0) return { ok: false, error: 'failed' }
+  await logAudit({
+    tenantId: s.tenantId,
+    userId: s.userId,
+    action: 'update',
+    tableName: 'settings',
+    recordId: s.tenantId,
+    changes: { appointment_reminders: on },
+  })
+  refresh()
+  revalidatePath('/clienteling/calendar')
+  return { ok: true }
+}
