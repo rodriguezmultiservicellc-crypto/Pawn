@@ -11,7 +11,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { logAudit } from '@/lib/audit'
 import { memoContext } from '@/lib/inventory/memo-server'
-import { MEMO_STAFF_END_KINDS, memoErrorCode, memoSkipReason, type MemoError, type MemoSkipReason } from '@/lib/inventory/memo'
+import { MEMO_STAFF_END_KINDS, memoErrorCode, memoSkipReason, type MemoError, type MemoSkipReason, type MemoUndo } from '@/lib/inventory/memo'
 import { RECEIPT_TERMS } from '@/lib/inventory/payables'
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -124,7 +124,7 @@ const editSchema = z.object({
   notes: notesOrNull,
 })
 
-export type MemoActionResult = { ok: true } | { ok: false; error: MemoError | 'invalid' }
+export type MemoActionResult = { ok: true; undo?: MemoUndo } | { ok: false; error: MemoError | 'invalid' }
 
 export async function editMemoAction(input: z.input<typeof editSchema>): Promise<MemoActionResult> {
   const { tenantId, userId, admin } = await memoContext()
@@ -142,7 +142,8 @@ export async function editMemoAction(input: z.input<typeof editSchema>): Promise
   if (error) return { ok: false, error: memoErrorCode(error.message) }
   await logAudit({ tenantId, userId, action: 'memo_edit', tableName: 'inventory_memos', recordId: v.memoId, changes: data as Record<string, unknown> })
   refresh([v.itemId])
-  return { ok: true }
+  const editId = (data as { edit_id?: string } | null)?.edit_id
+  return editId ? { ok: true, undo: { kind: 'edit', editId } } : { ok: true }
 }
 
 // ── End an open memo: returned / bought / cancelled ──────────────────────────
@@ -154,7 +155,7 @@ const endSchema = z.object({
   note: notesOrNull,
 })
 
-export type EndMemoResult = { ok: true; billId: string | null } | { ok: false; error: MemoError | 'invalid' }
+export type EndMemoResult = { ok: true; billId: string | null; undo: MemoUndo } | { ok: false; error: MemoError | 'invalid' }
 
 export async function endMemoAction(input: z.input<typeof endSchema>): Promise<EndMemoResult> {
   const { tenantId, userId, admin } = await memoContext()
@@ -172,7 +173,39 @@ export async function endMemoAction(input: z.input<typeof endSchema>): Promise<E
   const res = data as unknown as { item_id: string; sku: string | null; kind: string; bill_id: string | null; cost: number }
   await logAudit({ tenantId, userId, action: 'memo_end', tableName: 'inventory_memos', recordId: v.memoId, changes: { ...res, note: v.note } })
   refresh([v.itemId])
-  return { ok: true, billId: res.bill_id }
+  return { ok: true, billId: res.bill_id, undo: { kind: 'end', memoId: v.memoId } }
+}
+
+// ── Undo (patches/0332): an end or a change, if nothing happened since ──────
+
+const undoSchema = z.object({
+  undo: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('end'), memoId: UUID }),
+    z.object({ kind: z.literal('edit'), editId: UUID }),
+  ]),
+  itemId: UUID,
+})
+
+export async function undoMemoAction(input: z.input<typeof undoSchema>): Promise<MemoActionResult> {
+  const { tenantId, userId, admin } = await memoContext()
+  const parsed = undoSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: 'invalid' }
+  const { undo, itemId } = parsed.data
+  const { data, error } =
+    undo.kind === 'end'
+      ? await admin.rpc('memo_end_undo', { p_tenant: tenantId, p_actor: userId, p_memo: undo.memoId })
+      : await admin.rpc('memo_edit_undo', { p_tenant: tenantId, p_actor: userId, p_edit: undo.editId })
+  if (error) return { ok: false, error: memoErrorCode(error.message) }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'memo_undo',
+    tableName: undo.kind === 'end' ? 'inventory_memos' : 'inventory_memo_edits',
+    recordId: undo.kind === 'end' ? undo.memoId : undo.editId,
+    changes: data as Record<string, unknown>,
+  })
+  refresh([itemId])
+  return { ok: true }
 }
 
 // ── A vendor's terms for memo bills ──────────────────────────────────────────

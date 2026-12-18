@@ -7,14 +7,17 @@ import { Handshake } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { FOCUS, INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { formatMoney } from '@/lib/format/money'
+import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import { inventoryStatusLabel } from '@/lib/inventory/labels'
 import { memoDueState, memoMatches } from '@/lib/inventory/memo'
-import type { MemoVendor, OpenMemo } from '@/lib/inventory/memo-server'
+import type { MemoVendor, OpenMemo, RecentlyEndedMemo } from '@/lib/inventory/memo-server'
+import type { MemoUndo } from '@/lib/inventory/memo'
 import { markMemoAction, saveVendorMemoTermsAction } from './actions'
-import { MemoActionDialog, MemoDueBadge, useMemoText, type MemoDialogKind } from '@/components/inventory/MemoParts'
+import { MemoActionDialog, MemoDueBadge, UndoBar, UndoButton, undoLabel, useMemoText, type MemoDialogKind } from '@/components/inventory/MemoParts'
 
 export default function MemoStock({
   memos,
+  recent,
   vendors,
   suppliers,
   today,
@@ -22,6 +25,8 @@ export default function MemoStock({
   canReceive,
 }: {
   memos: OpenMemo[]
+  /** Ended lately by staff, not undone (patches/0332). */
+  recent: RecentlyEndedMemo[]
   vendors: MemoVendor[]
   suppliers: Array<{ name: string; count: number }>
   today: string
@@ -32,6 +37,7 @@ export default function MemoStock({
   const x = t.memo
   const router = useRouter()
   const [dialog, setDialog] = useState<{ kind: MemoDialogKind; memo: OpenMemo } | null>(null)
+  const [done, setDone] = useState<{ undo: MemoUndo; itemId: string; label: string } | null>(null)
   const [query, setQuery] = useState('')
   const shown = useMemo(() => memos.filter((m) => memoMatches(m, query)), [memos, query])
 
@@ -115,6 +121,8 @@ export default function MemoStock({
       ) : null}
       </div>
 
+      {done ? <UndoBar undo={done.undo} itemId={done.itemId} label={done.label} onDismiss={() => setDone(null)} /> : null}
+
       <section className="overflow-x-auto rounded-xl border border-border bg-card">
         {memos.length === 0 ? (
           <p className="px-4 py-6 text-sm text-text-secondary">{x.none}</p>
@@ -164,6 +172,11 @@ export default function MemoStock({
                           {x.editBtn}
                         </button>
                       </div>
+                      {m.lastEditId ? (
+                        <div className="mt-1">
+                          <UndoButton undo={{ kind: 'edit', editId: m.lastEditId }} itemId={m.itemId} label={x.undo.lastChange} />
+                        </div>
+                      ) : null}
                     </td>
                   </tr>
                 )
@@ -178,12 +191,15 @@ export default function MemoStock({
           kind={dialog.kind}
           memo={{ id: dialog.memo.id, itemId: dialog.memo.itemId, sku: dialog.memo.sku, vendor: dialog.memo.vendor, cost: dialog.memo.cost, returnBy: dialog.memo.returnBy, notes: dialog.memo.notes }}
           onClose={() => setDialog(null)}
-          onDone={() => {
+          onDone={(undo) => {
+            if (undo) setDone({ undo, itemId: dialog.memo.itemId, label: undoLabel(x, dialog.kind, dialog.memo.sku, dialog.memo.vendor) })
             setDialog(null)
             router.refresh()
           }}
         />
       ) : null}
+
+      {recent.length > 0 ? <RecentlyClosed recent={recent} /> : null}
 
       <MarkSupplierCard vendors={activeVendors} suppliers={suppliers} canReceive={canReceive} />
       <VendorTermsCard vendors={vendors} />
@@ -301,6 +317,37 @@ function MarkSupplierCard({
           </ul>
         </div>
       ) : null}
+    </section>
+  )
+}
+
+/** Returned / bought / taken off memo in the last 30 days, each with Undo (patches/0332). */
+function RecentlyClosed({ recent }: { recent: RecentlyEndedMemo[] }) {
+  const { t, lang } = useI18n()
+  const x = t.memo
+  const timeZone = useShopTimeZone()
+  const day = new Intl.DateTimeFormat(lang === 'es' ? 'es-US' : 'en-US', { timeZone, dateStyle: 'medium' })
+  return (
+    <section className="rounded-xl border border-border bg-card p-4">
+      <h2 className="font-semibold text-foreground">{x.undo.recentTitle}</h2>
+      <p className="mt-1 max-w-3xl text-sm text-text-secondary">{x.undo.recentHelp}</p>
+      <div className="mt-3 divide-y divide-border">
+        {recent.map((r) => (
+          <div key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5 text-sm">
+            <Link href={`/inventory/${r.itemId}`} className="w-32 font-mono font-bold text-blue hover:underline">
+              {r.sku ?? '—'}
+            </Link>
+            <span className="min-w-0 flex-1 truncate text-text-secondary">{r.description ?? ''}</span>
+            <span className="w-48 truncate font-semibold text-foreground">{r.vendor}</span>
+            <span className="w-44">
+              {x.undo.kinds[r.endKind]}
+              {r.billNumber ? <span className="font-mono text-text-secondary"> · {r.billNumber}</span> : null}
+            </span>
+            <span className="w-28 text-text-secondary">{day.format(new Date(r.endedAt))}</span>
+            <UndoButton undo={{ kind: 'end', memoId: r.id }} itemId={r.itemId} />
+          </div>
+        ))}
+      </div>
     </section>
   )
 }

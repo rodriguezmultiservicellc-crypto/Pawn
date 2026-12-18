@@ -38,6 +38,13 @@ On the list, or on the piece's **Memo** card:
 - **Change** — the memo cost, the return-by date or the note.
 - **Not memo** (on the piece's card) — for a piece marked memo by mistake. It stays in stock as the store's and nothing is owed.
 
+### Undo a mistake
+Right after **Return to vendor**, **We bought it**, **Change** or **Not memo**, a bar says what was done with an **Undo** button. Later:
+- **Recently closed** on **Memo stock** lists the pieces returned, bought or taken off memo in the last 30 days, each with **Undo**. On the piece's **Memo** card, the latest ended memo has **Undo** too.
+- A piece whose memo was changed shows **Undo last change** on the list: the cost, return-by date and note go back to what they were. Press it again to undo the change before that.
+
+Undo puts the piece back on memo with the same vendor, cost and return-by date. It works only if nothing happened to the piece since: a returned piece must still be marked returned, and an undone purchase voids its memo bill — so not once anything is paid on that bill. A memo ended by a sale is undone by undoing the sale.
+
 While a piece is on memo it cannot be deleted, scrapped, transferred to another store, used as a repair part or consigned, and its cost is changed only on the **Memo** card. The piece's page says so if someone tries.
 
 ## When a memo piece sells

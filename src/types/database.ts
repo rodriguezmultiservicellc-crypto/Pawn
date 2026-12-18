@@ -6738,6 +6738,65 @@ export type Database = {
           },
         ]
       }
+      inventory_memo_edits: {
+        Row: {
+          edited_at: string
+          edited_by: string | null
+          id: string
+          memo_id: string
+          new: NonNullable<Json>
+          old: NonNullable<Json>
+          tenant_id: string
+          undone_at: string | null
+          undone_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          edited_at?: string
+          edited_by?: string | null
+          id?: string
+          memo_id: string
+          new: NonNullable<Json>
+          old: NonNullable<Json>
+          tenant_id: string
+          undone_at?: string | null
+          undone_by?: string | null
+        }
+        Update: {
+          edited_at?: string
+          edited_by?: string | null
+          id?: string
+          memo_id?: string
+          new?: NonNullable<Json>
+          old?: NonNullable<Json>
+          tenant_id?: string
+          undone_at?: string | null
+          undone_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_memo_edits_memo_id_fkey"
+            columns: ["memo_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_memos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_memo_edits_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_memo_edits_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_memos: {
         Row: {
           bill_id: string | null
@@ -6755,6 +6814,9 @@ export type Database = {
           started_by: string | null
           started_how: string
           tenant_id: string
+          undone_at: string | null
+          undone_by: string | null
+          undone_to: string | null
           vendor_id: string
         }
         ComputedFields: never
@@ -6774,6 +6836,9 @@ export type Database = {
           started_by?: string | null
           started_how?: string
           tenant_id: string
+          undone_at?: string | null
+          undone_by?: string | null
+          undone_to?: string | null
           vendor_id: string
         }
         Update: {
@@ -6792,6 +6857,9 @@ export type Database = {
           started_by?: string | null
           started_how?: string
           tenant_id?: string
+          undone_at?: string | null
+          undone_by?: string | null
+          undone_to?: string | null
           vendor_id?: string
         }
         Relationships: [
@@ -6835,6 +6903,13 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_memos_undone_to_fkey"
+            columns: ["undone_to"]
+            isOneToOne: false
+            referencedRelation: "inventory_memos"
             referencedColumns: ["id"]
           },
           {
@@ -18713,6 +18788,10 @@ export type Database = {
         }
         Returns: Json
       }
+      memo_edit_undo: {
+        Args: { p_actor: string; p_edit: string; p_tenant: string }
+        Returns: Json
+      }
       memo_end: {
         Args: {
           p_actor: string
@@ -18721,6 +18800,10 @@ export type Database = {
           p_note: string
           p_tenant: string
         }
+        Returns: Json
+      }
+      memo_end_undo: {
+        Args: { p_actor: string; p_memo: string; p_tenant: string }
         Returns: Json
       }
       memo_shop_day: {

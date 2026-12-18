@@ -4040,6 +4040,18 @@ Never kill node processes by image name — always by PID.
     - Inventory list: **Memo** badge (`memo_id`) and `?memo=1` filter (per
       piece, `inventory.memo`).
       Guide `docs/user-guides/memo-stock.md`. No assistant lookup (no policy).
+    - **Undo** (patches/0332; Eddy, 2026-12-19: "in case I made a mistake").
+      Nothing is erased: an ended memo (returned / bought / cancelled) is
+      undone ONLY by `memo_end_undo()` — stamps `undone_at / _by / _to` once
+      (guard flag `app.memo_undo`) and starts a NEW memo (`started_how
+      'undo'`), voiding the MB- bill of a purchase while unpaid; refused when
+      anything happened since (`memo_undo_*`, `memoErrorCode`). A change is
+      undone ONLY by `memo_edit_undo()` from `inventory_memo_edits` (every
+      memo_edit writes one; RLS on, NO policy): the latest not-undone change
+      of an open memo. A sale's memo is undone by undoing the sale. Screens:
+      the Undo bar after an action (`UndoBar`), Recently closed
+      (`loadRecentlyEnded`, 30 days), Undo last change (`lastEditId`), the
+      piece card's latest ended memo.
 
 87. **The Sales CRM calendar: appointments are their own table, and a reminder
     goes out once** (patches/0326-0327; Eddy, 2026-12-19: "each user sees their

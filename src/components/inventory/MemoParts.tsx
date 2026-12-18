@@ -14,9 +14,9 @@ import { useI18n } from '@/lib/i18n/context'
 import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { formatMoney } from '@/lib/format/money'
 import { formatCalendarDate } from '@/lib/format/date'
-import { memoDueState, type MemoError, type MemoSkipReason } from '@/lib/inventory/memo'
+import { memoDueState, undoableEnd, type MemoError, type MemoSkipReason, type MemoUndo } from '@/lib/inventory/memo'
 import type { ItemMemo, MemoVendor } from '@/lib/inventory/memo-server'
-import { editMemoAction, endMemoAction, markMemoAction } from '@/app/(staff)/inventory/memo/actions'
+import { editMemoAction, endMemoAction, markMemoAction, undoMemoAction } from '@/app/(staff)/inventory/memo/actions'
 
 /** The words for a memo refusal / a skipped piece. */
 export function useMemoText() {
@@ -61,7 +61,8 @@ export function MemoActionDialog({
   kind: MemoDialogKind
   memo: DialogMemo
   onClose: () => void
-  onDone: () => void
+  /** What was done, with what takes it back (patches/0332). */
+  onDone: (undo?: MemoUndo) => void
 }) {
   const { t } = useI18n()
   const x = t.memo
@@ -85,7 +86,7 @@ export function MemoActionDialog({
           ? await editMemoAction({ memoId: memo.id, itemId: memo.itemId, cost: Number(cost), returnBy, notes })
           : await endMemoAction({ memoId: memo.id, itemId: memo.itemId, kind, note })
       if (!r.ok) setError(text.error(r.error))
-      else onDone()
+      else onDone(r.undo)
     })
   }
 
@@ -163,6 +164,7 @@ export function ItemMemoCard({
   const open = memos.find((m) => !m.endedAt) ?? null
   const past = memos.filter((m) => m.endedAt)
   const [dialog, setDialog] = useState<MemoDialogKind | null>(null)
+  const [done, setDone] = useState<{ undo: MemoUndo; label: string } | null>(null)
   const [marking, setMarking] = useState(false)
   const [vendorId, setVendorId] = useState('')
   const [cost, setCost] = useState(costBasis > 0 ? costBasis.toFixed(2) : '')
@@ -202,6 +204,11 @@ export function ItemMemoCard({
         <Handshake size={18} weight="bold" className="text-text-secondary" />
         {c.title}
       </h2>
+      {done ? (
+        <div className="mt-2">
+          <UndoBar undo={done.undo} itemId={itemId} label={done.label} onDismiss={() => setDone(null)} />
+        </div>
+      ) : null}
       {open ? (
         <div className="mt-2 space-y-2 text-sm">
           <p className="font-semibold text-foreground">{c.onMemo.replace('{vendor}', open.vendor)}</p>
@@ -217,6 +224,7 @@ export function ItemMemoCard({
           </dl>
           {open.notes ? <p className="text-text-secondary">{open.notes}</p> : null}
           {open.startedHow === 'sale_undone' ? <p className="text-text-secondary">{c.backOnMemo}</p> : null}
+          {open.startedHow === 'undo' ? <p className="text-text-secondary">{x.undo.backByUndo}</p> : null}
           <div className="flex flex-wrap gap-1 pt-1">
             <button type="button" onClick={() => setDialog('returned')} className={`${OUTLINE_BTN} h-9 px-3`}>
               {x.returnBtn}
@@ -285,9 +293,16 @@ export function ItemMemoCard({
         <div className="mt-3 border-t border-border pt-2 text-sm">
           <div className={LABEL}>{c.history}</div>
           <ul className="mt-1 space-y-1">
-            {past.map((m) => (
+            {past.map((m, i) => (
               <li key={m.id} className="text-text-secondary">
                 {formatCalendarDate((m.endedAt ?? m.startedAt).slice(0, 10), lang)} · {m.vendor} · <span className="font-mono">{formatMoney(m.cost)}</span> · {ended(m)}
+                {m.undoneAt ? <span> · {x.undo.undoneTag}</span> : null}
+                {/* Only the latest memo, while the piece is on no other memo. */}
+                {i === 0 && !open && undoableEnd(m) ? (
+                  <span className="ml-2">
+                    <UndoButton undo={{ kind: 'end', memoId: m.id }} itemId={itemId} />
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -298,13 +313,68 @@ export function ItemMemoCard({
           kind={dialog}
           memo={{ id: open.id, itemId, sku, vendor: open.vendor, cost: open.cost, returnBy: open.returnBy, notes: open.notes }}
           onClose={() => setDialog(null)}
-          onDone={() => {
+          onDone={(undo) => {
+            if (undo) setDone({ undo, label: undoLabel(x, dialog, sku, open.vendor) })
             setDialog(null)
             router.refresh()
           }}
         />
       ) : null}
     </section>
+  )
+}
+
+type MemoText = ReturnType<typeof useI18n>['t']['memo']
+
+/** "INV-00412 returned to SAM DIAMOND." — what the Undo bar says was done. */
+export function undoLabel(x: MemoText, kind: MemoDialogKind, sku: string | null, vendor: string): string {
+  const s = x.undo.done[kind]
+  return s.replace('{sku}', sku ?? '—').replace('{vendor}', vendor)
+}
+
+/** Undo one memo end or change (patches/0332); the database says if it still can. */
+export function UndoButton({ undo, itemId, label, onUndone }: { undo: MemoUndo; itemId: string; label?: string; onUndone?: () => void }) {
+  const { t } = useI18n()
+  const x = t.memo
+  const text = useMemoText()
+  const router = useRouter()
+  const [pending, start] = useTransition()
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  if (msg?.ok) return <span className="text-sm font-semibold text-success">{msg.text}</span>
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const r = await undoMemoAction({ undo, itemId })
+            if (!r.ok) return setMsg({ ok: false, text: text.error(r.error) })
+            setMsg({ ok: true, text: x.undo.undone })
+            onUndone?.()
+            router.refresh()
+          })
+        }
+        className="rounded-md border border-border bg-card px-2 py-0.5 text-sm font-semibold text-blue hover:bg-background disabled:opacity-50"
+      >
+        {pending ? x.saving : label ?? x.undo.button}
+      </button>
+      {msg && !msg.ok ? <span className="text-sm text-danger">{msg.text}</span> : null}
+    </span>
+  )
+}
+
+/** "Returned to the vendor. [Undo]" — shown right after an action. */
+export function UndoBar({ undo, itemId, label, onDismiss }: { undo: MemoUndo; itemId: string; label: string; onDismiss: () => void }) {
+  const { t } = useI18n()
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-info/30 bg-info/5 px-4 py-2 text-sm">
+      <span className="text-foreground">{label}</span>
+      <UndoButton undo={undo} itemId={itemId} />
+      <button type="button" onClick={onDismiss} className="ml-auto text-text-secondary hover:text-foreground">
+        {t.memo.close}
+      </button>
+    </div>
   )
 }
 

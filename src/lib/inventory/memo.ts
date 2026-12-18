@@ -42,6 +42,12 @@ export const MEMO_ERRORS = [
   'memo_piece_cost',
   'memo_piece_consigned',
   'receipt_void_memo_bill',
+  // Undo (patches/0332).
+  'memo_undo_not_found',
+  'memo_undo_done',
+  'memo_undo_later',
+  'memo_undo_piece',
+  'memo_undo_bill_paid',
 ] as const
 export type MemoError = (typeof MEMO_ERRORS)[number] | 'failed'
 
@@ -49,6 +55,15 @@ export type MemoError = (typeof MEMO_ERRORS)[number] | 'failed'
 export function memoErrorCode(message: string | null | undefined): MemoError {
   const head = (message ?? '').split(':')[0].trim()
   return (MEMO_ERRORS as ReadonlyArray<string>).includes(head) ? (head as MemoError) : 'failed'
+}
+
+/** What an Undo takes back (patches/0332): an ended memo (returned / bought /
+ *  cancelled → memo_end_undo) or one change of an open memo (memo_edit_undo). */
+export type MemoUndo = { kind: 'end'; memoId: string } | { kind: 'edit'; editId: string }
+
+/** The end kinds staff can undo (a sale is undone by undoing the sale). */
+export function undoableEnd(m: { endKind: string | null; undoneAt: string | null }): boolean {
+  return m.undoneAt == null && (m.endKind === 'returned' || m.endKind === 'bought' || m.endKind === 'cancelled')
 }
 
 /** Why memo_start skipped a piece (its answer's `why`). */

@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-memo-undo',
+    date: '2026-12-19',
+    en: {
+      title: 'Undo on Memo stock',
+      body: 'Pressed Return to vendor, We bought it or Change by mistake? Press Undo on the bar that appears. Later, Recently closed on Memo stock lists what was returned, bought or taken off memo in the last 30 days, each with Undo, and a changed piece has Undo last change.',
+    },
+    es: {
+      title: 'Deshacer en Mercancía a memo',
+      body: '¿Pulsó Devolver al proveedor, La compramos o Cambiar por error? Pulse Deshacer en la barra que aparece. Después, Cerradas hace poco en Mercancía a memo muestra lo devuelto, comprado o sacado de memo en los últimos 30 días, cada una con Deshacer, y una pieza cambiada tiene Deshacer el último cambio.',
+    },
+  },
+  {
     id: '2026-12-19-repair-send-out',
     date: '2026-12-19',
     en: {

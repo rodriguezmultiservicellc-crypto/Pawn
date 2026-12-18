@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { memoDueState, memoErrorCode, memoMatches, memoSkipReason } from './memo'
+import { memoDueState, memoErrorCode, memoMatches, memoSkipReason, undoableEnd } from './memo'
 
 describe('memoDueState', () => {
   it('no date = none', () => expect(memoDueState(null, '2026-12-19')).toBe('none'))
@@ -38,5 +38,18 @@ describe('memoMatches', () => {
     expect(memoMatches(m, 'inv-00412')).toBe(true)
     expect(memoMatches(m, 'consignacion')).toBe(true)
     expect(memoMatches(m, 'tennis ring')).toBe(false)
+  })
+})
+
+describe('undoableEnd', () => {
+  it('returned / bought / cancelled, not undone yet', () => {
+    expect(undoableEnd({ endKind: 'returned', undoneAt: null })).toBe(true)
+    expect(undoableEnd({ endKind: 'bought', undoneAt: null })).toBe(true)
+    expect(undoableEnd({ endKind: 'cancelled', undoneAt: null })).toBe(true)
+  })
+  it('a sale is undone by undoing the sale; once undone, never again', () => {
+    expect(undoableEnd({ endKind: 'sold', undoneAt: null })).toBe(false)
+    expect(undoableEnd({ endKind: 'returned', undoneAt: '2026-12-19T10:00:00Z' })).toBe(false)
+    expect(undoableEnd({ endKind: null, undoneAt: null })).toBe(false)
   })
 })

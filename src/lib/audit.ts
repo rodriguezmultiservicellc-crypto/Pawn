@@ -200,6 +200,8 @@ export type AuditAction =
   | 'memo_start'
   | 'memo_edit'
   | 'memo_end'
+  // Undo of a memo end or change (patches/0332).
+  | 'memo_undo'
   | 'vendor_memo_terms'
   // Repair send-outs to an outside workshop (patches/0331).
   | 'repair_sendout_create'
