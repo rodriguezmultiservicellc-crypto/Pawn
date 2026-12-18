@@ -73,40 +73,87 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
   (CLAUDE.md rule 82). Eddy's items come first. Mark items in_progress /
   done as you work; add follow-ups there with `add`.
 
-  RESUME POINT (saved 2026-12-18 ~08:40 UTC, session 125):
-    AI PHONE (Retell) PHASE 2 SHIPPED AND PARTLY PROVEN at Eddy's Jewelers.
-    Live-proven: calls land on Messaging > Calls (first call 07:01 UTC);
-    repair_status answered correctly on a real call (07:42: "111111" not
-    found, "11111" = RT-000001 in progress). NOT yet tried on a real call:
-    transfer by day/time ({{transfer_number}} via the inbound webhook),
-    layaway_status, my_open_items, and Settings > Phone agent (store's own
-    save pushes the script). Eddy's transfer number is still HIS OWN CELL
-    (+18136475237) — a transfer to the phone he calls from can't connect;
-    he was told to put 0929. MARKETING campaign: first one FAILED
-    (USE_CASE_DESCRIPTION, "holiday hours"), resubmitted through the new
-    Fix and send again (0321) — IN_PROGRESS at Twilio since 07:57 UTC
-    (Twilio reused the SAME QE sid). Tocoloro told: S-24 (what works now),
-    S-25 (repair status proven), S-26 (layaways, own phone, Phone agent).
-    ACTIVE FILES: src/lib/voice/*, src/app/api/webhooks/retell/[tenantId]/*,
-    src/app/(staff)/settings/phone-agent/*, src/components/admin/
-    VoiceAnsweringPanel.tsx, src/lib/twilio/{marketing,onboarding-run,
-    onboarding-server}.ts, src/components/admin/TextingSetupPanel.tsx.
-    IMMEDIATE: node scripts/todos.mjs; ask Eddy to (1) set the transfer
-    number to 0929 + Save and send to Retell, (2) open Settings > Phone
-    agent, save once, and call to test a layaway + "my repair" from a phone
-    on a customer record. Check phone_calls + Vercel logs ([retell.*]).
-    Tests 3376 pass; typecheck, lint, build clean.
-    LIVE STATE (Eddy's Jewelers 9ada0b10): voice on, agent
-    agent_e8da2b9763a6ce166c402cab8d (pushed v4 07:41 UTC — BEFORE 0322/0323:
-    no layaway / caller tools on the agent until the next push), AI number
-    +12707477479, store phone 813-876-3119 (forwards to the AI). Texts from
-    +16562320020; marketing number +16562599743 (campaign in review). No
-    text credit; draft campaign "Christmas Sale".
-    KNOWN: RETELL_API_KEY / KAPSO_API_KEY are Sensitive on Vercel. Many files
-    CRLF on disk — normalize \r\n before matching in node patch scripts.
-    Prettier has NO project config: never run it bare (it reformats to
-    semicolons + double quotes); use --no-semi --single-quote
-    --print-width 160 if needed.
+  RESUME POINT (saved 2026-12-18 ~18:00 UTC, session 126):
+    SESSION CLOSED CLEANLY - nothing half-built. RingCentral (rule 85) is
+    live and ON at Eddy's Jewelers with RMS's RingCentral login copied in
+    as a TEMPORARY test (double-confirmed; rule 17 note; to-do c6315e35).
+    Call logging is OFF and that RMS app lacks Call Control. Text campaigns
+    WORK: RMS's Twilio account was suspended (negative balance after ~$91
+    of registration fees) until Eddy refilled it; marketing campaign
+    VERIFIED, "Christmas Sale" sent 1 text 16:45 UTC. The Dec 18 brainstorm
+    became docs/superpowers/plans/2026-12-18-brainstorm-roadmap.md + to-dos
+    (090d6552 memo, 9e1aa97a commissions, dc1fcc6d time clock, 784236e8
+    gold buying w/o pawn, 05e81d19 permission switch-off, 6c11667a
+    line-type + missed-call text, fa817998 review requests, b1a9d94f owner
+    summary, 934426cc phases 2-4).
+    ACTIVE FILES: docs/superpowers/plans/2026-12-18-brainstorm-roadmap.md,
+    src/components/phone/PhoneSoftphone.tsx, src/lib/ringcentral/*,
+    scripts/dymo-fix/sol-dymo-fix.ps1.
+    IMMEDIATE: node scripts/todos.mjs; get Eddy's answers to the plan's 6
+    decisions (missed-call consent, commission basis, time clock PIN,
+    secondhand dealer registration, who pays line-type lookups, add-on
+    prices) and start Phase 1 step 1 (memo inventory, to-do 090d6552).
+    WAITING ON EDDY: (1) RingCentral asks him to sign in again - every
+    page, after closing Chrome, or weekly? which Chrome profile? (2) run
+    the new "Set up this computer" on the COUNTER computer with the DYMO and
+    send "Sol DYMO check.txt" if tags still fail; (3) a balance check before
+    Twilio fee steps - yes/no; (4) phone system as a paid add-on?
+    LIVE STATE (Eddy's Jewelers 9ada0b10): has_phone_system on, RC identity
+    "Eddy Rodriguez (ext. 101)", no subscription. Twilio reserve on Admin >
+    Text credit = $10. Voice agent as in session 125.
+    KNOWN: RETELL_API_KEY / KAPSO_API_KEY are Sensitive on Vercel. Reading
+    .env.local is blocked for this session (deny rule) - scripts that load
+    it themselves (apply-migration, todos) work. Many files CRLF on disk.
+    Prettier has NO project config: never run it bare.
+
+  SESSION 126 (2026-12-18), items 1165-1173:
+    1165. RINGCENTRAL PHONE SYSTEM (fa4b91b0, patches/0324, CLAUDE.md rule
+      85): store's own RC account (client id + Vault secret/JWT), call
+      logging subscription, webhook /api/webhooks/ringcentral/<tenant>
+      (Validation-Token echo, Verification-Token), phone_call_rc_event(),
+      Embeddable softphone in the header (customers.softphone, catalog 28),
+      caller pop, CallButton, Calls lists both sources. Guide
+      phone-system.md. Live webhook checked (echo 200, no token 401).
+    1166. PHONE SYSTEM ON AT EDDY'S + RMS RINGCENTRAL LOGIN (578faa02): switch
+      on (audited); RMS's client id / secret / JWT read-only from Luna
+      Azul's tenant_secrets (double-confirmed by Eddy), checked with
+      RingCentral first (identity ext. 101; scopes ReadMessages ReadAccounts
+      SMS ReadCallLog SubscriptionWebhook - NO CallControl), saved like
+      savePhoneSystemCredentials. Script deleted. Nothing changed in Luna
+      Azul.
+    1167. [BUG] DYMO HELPER'S CHECK COULD NEVER PASS (cb69576d, b2b85355):
+      a PowerShell script-block certificate callback fails on .NET threads
+      ("no Runspace"), so it always said "DYMO does not answer". Now a
+      compiled callback; it also starts DYMO.WebApi.Win.Host (a program run
+      by HKLM Run "DYMOWebApi", not a service) and restores that Run value,
+      sets Edge policy too, checks the DYMO root cert + a VID_0922 USB
+      device, finds 32/64-bit folders, saves "Sol DYMO check.txt" on the
+      Desktop. Zip rebuilt. not_running message EN+ES now says print from
+      the computer the DYMO is on; guide Q in inventory-items.md. This
+      computer (DESKTOP-LDN8R94) never had a DYMO plugged in; headless
+      Chrome from app.soljewelrysuite.com reached DYMO fine.
+    1168. QUICK INTAKE HEADER (cb69576d): sign-out button squeezed the
+      subtitle into a narrow column on the phone (IMG_4182); subtitle now
+      full width. Also fixed a double-encoded dash in nfcSteps (en.ts).
+    1169. TWILIO 70051 = RMS ACCOUNT SUSPENDED: texting-review failed hourly
+      from 10:20 UTC; cause was the account suspended for a negative balance
+      (~$91 campaign registration fees; auto-recharge off). Eddy refilled;
+      marketing campaign VERIFIED, text_campaign_registration_ok = true.
+    1170. [BUG] COST CHECK SHOWED MARGIN $0.00 WITH NOTHING READ BACK
+      (c7a76706): campaignCost counted the cost as 0 when no text was
+      checked; now null (unknown) until one is. Test added.
+    1171. RINGCENTRAL KEEPS ASKING TO SIGN IN: Embeddable keeps tokens in
+      the iframe's localStorage (7 days idle). Chrome here does not block
+      third-party data or clear on exit; Default profile holds RC storage,
+      "Eddys" profile none. Waiting for Eddy's answers. JWT login rejected
+      (everyone signs in as one user, secret in the browser).
+    1172. BRAINSTORM PLAN (ae2e37a6): Eddy's "Sol - list for Armando (Dec 18
+      brainstorm)" email -> docs/superpowers/plans/2026-12-18-brainstorm-
+      roadmap.md: what Sol already has, 4 phases, 6 decisions; Phase 1 on
+      Admin > To-do.
+    1173. Text campaign "Christmas Sale" went out with the Twilio reserve at
+      $10 (Eddy lowered it); no send-past-balance override built (going
+      below $0 suspends every store + Luna Azul).
 
   SESSION 125 (2026-12-18), items 1155-1164:
     1155. RETELL LIVE: first real call recorded (to-dos 5bb0a015 + 323d4545
