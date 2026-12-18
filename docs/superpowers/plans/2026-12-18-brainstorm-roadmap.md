@@ -68,8 +68,8 @@ Written 2026-12-18 after checking what Sol already has.
    - at most one per number per day;
    - the store writes its own message;
    - the reply lands in the Text inbox.
-   - Consent: this is a reply to someone who just called. **Eddy must confirm it may go without a
-     recorded yes** (rule 39).
+   - Consent (Eddy, 2026-12-18): text only a customer with a recorded yes (rule 39). Every missed call
+     is still tracked on Messaging → Calls with a call-back follow-up.
 8. **Review request (#4).** After a repair pickup or a layaway payoff, the store's Google review
    link goes out through `dispatchMessage`, which follows the consent rules.
    - One per customer per 90 days.
@@ -139,16 +139,22 @@ Written 2026-12-18 after checking what Sol already has.
     bench-materials ledger (rule 37).
 22. **Jewelers Mutual insurance (#24).** Research their jeweler program first.
 
-## Decisions Eddy must make
+## Eddy's decisions (2026-12-18)
 
-1. Missed-call text back: may it go to someone who called but never gave a recorded yes to texts?
-2. Commissions: on the sale total before or after tax and discount? Are layaways paid at payoff?
-   Is a commission taken back when the piece is returned?
-3. Time clock: is the counter PIN enough, or is a photo or the store's network required?
-4. Gold buying without pawn: is the store registered as a Florida secondhand dealer? (The rules and
-   the police reporting follow from that.)
-5. Is line-type lookup paid by RMS, or passed on to the store?
-6. Prices for the new add-ons (TV display, financing, bookkeeping service).
+1. **Missed-call text back: no text without a recorded yes.** Only a caller whose customer record has
+   `text_consent = 'yes'` gets the automatic text. Every missed call is still **tracked**: it stays on
+   Messaging → Calls as missed, with a follow-up for staff to call back.
+2. **Commissions:**
+   - Layaways earn commission when they are paid off.
+   - A return takes the commission back.
+   - Not decided by Eddy, so this is my assumption: commission is figured on the sale after discounts,
+     before tax.
+3. **Time clock:** the counter PIN is enough.
+4. **Gold buying without pawn:** Eddy's Jewelers does not need it (it is already a pawnbroker). It ships
+   with the **jewelry suite** plans for stores that have no pawnbroker license. Those stores buy as
+   secondhand dealers, so the Florida chapter 538 hold must be verified before it is built.
+5. **Line-type lookups:** RMS pays (on RMS's Twilio). My reading of Eddy's yes.
+6. **Add-on prices:** Eddy enters them later on Admin → Add-ons billing.
 
 ## For Eddy (outside Sol)
 
