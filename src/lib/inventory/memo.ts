@@ -60,3 +60,16 @@ export function memoSkipReason(why: string): MemoSkipReason {
   if (why.startsWith('status_')) return 'status'
   return (MEMO_SKIP_REASONS as ReadonlyArray<string>).includes(why) ? (why as MemoSkipReason) : 'not_found'
 }
+
+/** Memo stock's search box (Eddy, 2026-12-19): every typed word must appear in
+ *  the piece's SKU, description, vendor or memo notes (case and accents ignored). */
+export function memoMatches(
+  m: { sku: string | null; description: string | null; vendor: string; notes: string | null },
+  query: string,
+): boolean {
+  const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const words = fold(query).split(/\s+/).filter(Boolean)
+  if (words.length === 0) return true
+  const hay = fold([m.sku, m.description, m.vendor, m.notes].filter(Boolean).join(' '))
+  return words.every((w) => hay.includes(w))
+}

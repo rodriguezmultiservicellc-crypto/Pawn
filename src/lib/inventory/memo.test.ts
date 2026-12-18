@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { memoDueState, memoErrorCode, memoSkipReason } from './memo'
+import { memoDueState, memoErrorCode, memoMatches, memoSkipReason } from './memo'
 
 describe('memoDueState', () => {
   it('no date = none', () => expect(memoDueState(null, '2026-12-19')).toBe('none'))
@@ -27,5 +27,16 @@ describe('memoSkipReason', () => {
     expect(memoSkipReason('status_sold')).toBe('status')
     expect(memoSkipReason('no_cost')).toBe('no_cost')
     expect(memoSkipReason('weird')).toBe('not_found')
+  })
+})
+
+describe('memoMatches', () => {
+  const m = { sku: 'INV-00412', description: '14K Yellow Gold Tennis Bracelet', vendor: 'SAM DIAMOND CORP', notes: 'Consignación' }
+  it('matches every word anywhere, ignoring case and accents', () => {
+    expect(memoMatches(m, '')).toBe(true)
+    expect(memoMatches(m, 'tennis sam')).toBe(true)
+    expect(memoMatches(m, 'inv-00412')).toBe(true)
+    expect(memoMatches(m, 'consignacion')).toBe(true)
+    expect(memoMatches(m, 'tennis ring')).toBe(false)
   })
 })

@@ -25,7 +25,7 @@ The vendor must exist first: add it on **Inventory** → **Receiving** → **Ven
 A piece can go on memo only while it is in stock, not consigned, not held for an online or live order, and not a firearm. Its memo cost must be more than $0.
 
 ## The list and the reminder
-**Memo stock** lists every piece on memo with its vendor, memo cost and return-by date. The top shows how many pieces are on memo and what they cost (not the store's until sold), how many are past their return-by date and how many are due back within 7 days. Past-due dates are red, dates in the next 7 days are amber. Pick a vendor to see only theirs.
+**Memo stock** lists every piece on memo with its vendor, memo cost and return-by date. The top shows how many pieces are on memo and what they cost (not the store's until sold), how many are past their return-by date and how many are due back within 7 days. Past-due dates are red, dates in the next 7 days are amber. Pick a vendor to see only theirs. The **Search** box finds pieces by SKU, description, vendor or note — every word typed must match, and it works together with the vendor picked.
 
 On the inventory list, memo pieces carry a **Memo** tag, and the **Memo** filter shows only them (one row per piece).
 

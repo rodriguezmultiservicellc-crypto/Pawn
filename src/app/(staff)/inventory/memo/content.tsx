@@ -8,7 +8,7 @@ import { useI18n } from '@/lib/i18n/context'
 import { FOCUS, INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { formatMoney } from '@/lib/format/money'
 import { inventoryStatusLabel } from '@/lib/inventory/labels'
-import { memoDueState } from '@/lib/inventory/memo'
+import { memoDueState, memoMatches } from '@/lib/inventory/memo'
 import type { MemoVendor, OpenMemo } from '@/lib/inventory/memo-server'
 import { markMemoAction, saveVendorMemoTermsAction } from './actions'
 import { MemoActionDialog, MemoDueBadge, useMemoText, type MemoDialogKind } from '@/components/inventory/MemoParts'
@@ -32,6 +32,8 @@ export default function MemoStock({
   const x = t.memo
   const router = useRouter()
   const [dialog, setDialog] = useState<{ kind: MemoDialogKind; memo: OpenMemo } | null>(null)
+  const [query, setQuery] = useState('')
+  const shown = useMemo(() => memos.filter((m) => memoMatches(m, query)), [memos, query])
 
   const stats = useMemo(() => {
     let cents = 0
@@ -78,6 +80,17 @@ export default function MemoStock({
         </div>
       </div>
 
+      <div className="flex flex-wrap items-end gap-3">
+      <label className="block w-full max-w-md">
+        <span className={`block ${LABEL}`}>{x.searchLabel}</span>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={x.searchPlaceholder}
+          className={`${INPUT} mt-1`}
+        />
+      </label>
       {vendors.length > 0 ? (
         <label className="block w-64">
           <span className={`block ${LABEL}`}>{x.colVendor}</span>
@@ -95,10 +108,18 @@ export default function MemoStock({
           </select>
         </label>
       ) : null}
+      {query.trim() && memos.length > 0 ? (
+        <span className="pb-3 text-sm text-text-secondary">
+          {x.searchShowing.replace('{n}', String(shown.length)).replace('{total}', String(memos.length))}
+        </span>
+      ) : null}
+      </div>
 
       <section className="overflow-x-auto rounded-xl border border-border bg-card">
         {memos.length === 0 ? (
           <p className="px-4 py-6 text-sm text-text-secondary">{x.none}</p>
+        ) : shown.length === 0 ? (
+          <p className="px-4 py-6 text-sm text-text-secondary">{x.searchNone}</p>
         ) : (
           <table className="w-full min-w-[960px] text-sm">
             <thead className="bg-background">
@@ -112,7 +133,7 @@ export default function MemoStock({
               </tr>
             </thead>
             <tbody>
-              {memos.map((m) => {
+              {shown.map((m) => {
                 const onShelf = m.status === 'available' && !m.reserved
                 return (
                   <tr key={m.id} className="border-t border-border align-top hover:bg-background">

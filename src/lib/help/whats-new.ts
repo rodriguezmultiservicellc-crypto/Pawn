@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-memo-search',
+    date: '2026-12-19',
+    en: {
+      title: 'Search on Memo stock',
+      body: 'Inventory → Memo stock now has a Search box: type a SKU, part of the description, the vendor or a note to find a memo piece fast. It works together with the vendor filter.',
+    },
+    es: {
+      title: 'Búsqueda en Mercancía a memo',
+      body: 'Inventario → Mercancía a memo ahora tiene una caja de Buscar: escriba un SKU, parte de la descripción, el proveedor o una nota para encontrar rápido una pieza a memo. Funciona junto con el filtro de proveedor.',
+    },
+  },
+  {
     id: '2026-12-19-time-clock',
     date: '2026-12-19',
     en: {
