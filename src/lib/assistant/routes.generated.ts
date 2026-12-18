@@ -3,6 +3,7 @@
 
 export const APP_ROUTES: ReadonlyArray<string> = [
   "/",
+  "/accounting/payables",
   "/admin",
   "/admin/announcements",
   "/admin/assistant",

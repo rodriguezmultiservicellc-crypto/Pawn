@@ -19,7 +19,7 @@ import type { Dictionary } from '@/lib/i18n/en'
  * reads the Sidebar's source and fails when the two lists differ.
  */
 
-export type MenuGroupId = 'messaging' | 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'clienteling' | 'tools'
+export type MenuGroupId = 'messaging' | 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'clienteling' | 'accounting' | 'tools'
 
 /** The module a link belongs to; with that module off the store never sees it anyway. */
 export type MenuModule = 'pawn' | 'repair' | 'retail' | 'firearms' | 'clienteling' | 'voice' | 'pawn_or_retail'
@@ -45,6 +45,7 @@ export const MENU_GROUP_KEY: Record<MenuGroupId, string> = {
   repair: '#repair',
   ffl: '#ffl',
   clienteling: '#clienteling',
+  accounting: '#accounting',
   tools: '#system-tools',
 }
 
@@ -111,6 +112,10 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '/ffl', label: 'gunLog', group: 'ffl', module: 'firearms' },
   { key: '/ffl/transfers/in', label: 'transferIn', group: 'ffl', module: 'firearms' },
   { key: '/ffl/transfers/out', label: 'transferOut', group: 'ffl', module: 'firearms' },
+
+  // Accounting (Eddy, 2026-12-19, like Luna Azul): what the store owes; invoicing / receivables later.
+  { key: '#accounting', label: 'accounting', group: 'accounting', isGroup: true },
+  { key: '/accounting/payables', label: 'payables', group: 'accounting' },
 
   { key: '#system-tools', label: 'systemTools', group: 'tools', isGroup: true },
   { key: '/buy/sell', label: 'sellMetal', group: 'tools', module: 'pawn_or_retail' },

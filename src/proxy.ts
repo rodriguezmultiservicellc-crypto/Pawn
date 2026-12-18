@@ -57,6 +57,7 @@ const STAFF_PATH_PREFIXES = [
   '/campaigns',
   '/clienteling',
   '/inventory',
+  '/accounting',
   '/consignors',
   '/pawn',
   '/repair',

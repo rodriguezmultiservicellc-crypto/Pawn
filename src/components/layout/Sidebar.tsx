@@ -144,7 +144,7 @@ function serverFalse(): boolean {
 }
 
 // Same ids as MenuGroupId (lib/nav/menu-links): a store's hidden links are keyed by them.
-type GroupId = 'messaging' | 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'clienteling' | 'tools'
+type GroupId = 'messaging' | 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'clienteling' | 'accounting' | 'tools'
 
 const GROUPS_KEY = 'pawn.sidebar.groups.closed'
 const GROUPS_EVENT = 'pawn:sidebar-groups'
@@ -425,6 +425,9 @@ export function Sidebar({
     { href: '/ffl', label: t.nav.gunLog, icon: BookOpen, visible: modules.has_firearms && can('pawn.firearms') },
     { href: '/ffl/transfers/in', label: t.nav.transferIn, icon: ArrowSquareIn, visible: modules.has_firearms && can('pawn.firearms') },
     { href: '/ffl/transfers/out', label: t.nav.transferOut, icon: ArrowSquareOut, visible: modules.has_firearms && can('pawn.firearms') },
+    // Accounting — what the store owes (deliveries, memo bills, workshops).
+    { href: '#accounting', label: t.nav.accounting, icon: Bank, heading: true },
+    { href: '/accounting/payables', label: t.nav.payables, icon: Wallet, visible: canSeeReceiving },
     // System tools — a heading. Each link follows its own permission; with
     // none left the heading goes too.
     { href: '#system-tools', label: t.nav.systemTools, icon: Toolbox, heading: true },

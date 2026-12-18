@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-payables',
+    date: '2026-12-19',
+    en: {
+      title: 'Accounting → Payables',
+      body: 'A new Accounting menu with Payables: every bill the store owes in one place — vendor deliveries, memo pieces that sold and outside workshops — with what is overdue and due in the next 7 days, by vendor. Press Pay to pay a vendor.',
+    },
+    es: {
+      title: 'Contabilidad → Por pagar',
+      body: 'Un nuevo menú de Contabilidad con Por pagar: todas las facturas que debe la tienda en un solo lugar — entregas de proveedores, piezas a memo que se vendieron y talleres externos — con lo vencido y lo que vence en los próximos 7 días, por proveedor. Pulse Pagar para pagarle a un proveedor.',
+    },
+  },
+  {
     id: '2026-12-19-memo-undo',
     date: '2026-12-19',
     en: {

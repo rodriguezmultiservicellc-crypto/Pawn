@@ -149,3 +149,25 @@ export function allocateOldestFirst(
   }
   return { allocations, left: rest / 100 }
 }
+
+/** What is owed on bills due from today through `days` days ahead (not yet
+ *  overdue), in whole cents → dollars, and how many (Accounting → Payables). */
+export function dueSoon(
+  invoices: ReadonlyArray<{ total: number; paid: number; dueOn: string; voided?: boolean }>,
+  today: string,
+  days = 7,
+): { amount: number; count: number } {
+  const end = new Date(`${today}T00:00:00Z`)
+  end.setUTCDate(end.getUTCDate() + days)
+  const last = end.toISOString().slice(0, 10)
+  let left = 0
+  let count = 0
+  for (const inv of invoices) {
+    if (inv.voided) continue
+    const c = cents(inv.total) - cents(inv.paid)
+    if (c <= 0 || inv.dueOn < today || inv.dueOn > last) continue
+    left += c
+    count += 1
+  }
+  return { amount: left / 100, count }
+}

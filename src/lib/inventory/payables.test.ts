@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allocateOldestFirst, dueDateFor, invoiceBalance, invoiceStatus, summarizeOwed, owesNothing } from './payables'
+import { allocateOldestFirst, dueDateFor, dueSoon, invoiceBalance, invoiceStatus, summarizeOwed, owesNothing } from './payables'
 
 describe('dueDateFor', () => {
   it('net N days from the day received; due on receipt = that day', () => {
@@ -86,5 +86,19 @@ describe('owesNothing / memo receipts (patches/0328)', () => {
   it('a memo receipt shows as memo, not owed', () => {
     expect(invoiceStatus({ total: 500, paid: 0, dueOn: '2026-12-01', memo: true }, '2026-12-19')).toBe('memo')
     expect(summarizeOwed([{ vendorId: 'v', total: 500, paid: 0, dueOn: '2026-12-01', voided: true }], '2026-12-19').all.owed).toBe(0)
+  })
+})
+
+describe('dueSoon', () => {
+  const bills = [
+    { total: 100, paid: 0, dueOn: '2026-12-19' }, // today
+    { total: 50.5, paid: 0.5, dueOn: '2026-12-26' }, // day 7
+    { total: 70, paid: 0, dueOn: '2026-12-27' }, // day 8: later
+    { total: 30, paid: 0, dueOn: '2026-12-18' }, // overdue, not "soon"
+    { total: 40, paid: 40, dueOn: '2026-12-20' }, // paid
+    { total: 60, paid: 0, dueOn: '2026-12-20', voided: true },
+  ]
+  it('counts only what is left, due today through 7 days', () => {
+    expect(dueSoon(bills, '2026-12-19')).toEqual({ amount: 150, count: 2 })
   })
 })
