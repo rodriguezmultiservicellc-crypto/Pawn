@@ -68,61 +68,98 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  RESUME POINT (saved 2026-12-17 ~23:00, session 119; context very full):
+  RESUME POINT (saved 2026-12-17 ~23:45, session 120; context very full):
     Everything committed AND pushed to feature/sol-pawn-brief AND main.
-    Patches 0302 (WhatsApp / two-way add-on) and 0303 (search indexes)
-    applied to the live DB. Tests 3222 pass, typecheck + lint clean. Nothing
-    half-built in code.
-    ACTIVE FILES: src/lib/whatsapp/*, src/app/api/webhooks/kapso/[tenantId]/
-    route.ts, src/app/api/whatsapp/connected/route.ts,
-    src/components/settings/WhatsappCard.tsx, src/lib/saas/two-way-server.ts,
-    src/app/(staff)/pawn/page.tsx, src/components/pawn/{RecordPayment,
-    PayTogether}Dialog.tsx.
-    IMMEDIATE: Eddy's answer — Eddy said "connected" but Sol has NO
-    whatsapp_connections row, no audit row, and no request to
-    /settings/communications or /api/whatsapp in 3 h of Vercel logs: he
-    connected the number in KAPSO's own dashboard (project "Sol Jewelry
-    Suite", app.kapso.ai, plan 0/1 numbers). Sol only knows numbers made
-    through its own setup link (finishConnection checks the Kapso customer).
-    Asked Eddy to pick: (1, recommended) build a SUPERADMIN "use a WhatsApp
-    number already in Kapso" on Admin > Tenants > store (look up the number
-    in Kapso by phone_number_id, refuse one connected at another store,
-    whatsapp_connections row + Kapso webhook + templates through the same
-    connection-server.ts code, billing through changeTwoWayWithBilling) —
-    needs a screenshot of Kapso's Phone numbers page for the ID; or (2) he
-    removes the number in Kapso and presses Connect WhatsApp in Sol.
-    After it connects: check the row, the webhook and the 16 template
-    statuses (8 messages x EN/ES).
-    TEXTING (Eddy's Jewelers): brand APPROVED (checked with the subaccount
-    key; the 70051 / "primary profile 401" errors were one-off Twilio
-    refusals); campaign created, +16562320020 moved to the subaccount; now
-    waiting on CAMPAIGN REVIEW — the hourly job finishes it and emails Sol's
-    contact. Then build plan steps 4-6 (send from the new number, the inbox
-    on it, $99 setup / $29 a month), then remove the rule-17 Luna Azul token
-    exception for Eddy's Jewelers.
+    Patches 0304-0308 applied to the live DB. Tests 3250 pass, typecheck +
+    lint + build clean. Nothing half-built in code.
+    ACTIVE FILES: docs/superpowers/plans/2026-12-17-text-campaigns.md (NEW
+    plan, draft), src/app/(staff)/messages/*, src/lib/inbox/*,
+    src/lib/whatsapp/*, src/components/settings/WhatsappBusinessProfile.tsx,
+    src/app/(staff)/inventory/floor-plan/*.
+    IMMEDIATE: Eddy answers the TEXT CAMPAIGNS plan decisions D1-D8 (or "go
+    with the recommendations"), then build C1 (credit ledger) and C5
+    (marketing A2P campaign registration — carrier review takes days, start
+    early). Nothing sends before C3 + C5.
+    LIVE STATE (Eddy's Jewelers 9ada0b10):
+      - Texting sends from +16562320020 (its own subaccount …4c2d, Messaging
+        Service MG0ce8…); switched by Eddy 2026-12-17, test text arrived.
+        Two-way texting ON (Twilio service inbound URL → Sol). Luna Azul's
+        Twilio login is gone from every store (TEST store cleared too).
+      - WhatsApp: +16562320020, under RMS's Meta business portfolio (Eddy:
+        "I own everything"), connected 03:11 UTC; inbound WhatsApp reached the
+        inbox. 16 templates + display name PENDING at Meta — check tomorrow
+        (Settings > Communications > WhatsApp > Check again).
+      - +1 813-598-6964 = SOL's own WhatsApp ("Sol Jewelry Suite"), in Admin >
+        Contact; answered in Kapso's inbox. Still listed under Eddy's Jewelers'
+        Kapso customer (moving customers is not in Kapso's API — dashboard).
+      - Kapso plan upgraded (room for more than 1 number).
     WAITING ON EDDY:
-      - WhatsApp choice above (+ Kapso screenshot for option 1).
-      - Admin > Add-ons billing: save "Two-way texting" 29 (blank = not
-        billed); Website 49, Sales channel 39, Extra location 69 still NOT
-        saved (Save is per row). Extra user $10 IS saved.
-      - A second store's WhatsApp needs a bigger Kapso plan (1 number).
-      - Business email for Sol: create a Titan mailbox in Hostinger
-        (hello@ / support@soljewelrysuite.com), then Admin > Contact. Mail
-        DNS stays with the Tocoloro session.
-      - ACIMA: Eddy's Jewelers already has an Acima merchant account; Eddy
-        to email integration.support@acima.com (text given in chat) for the
-        API docs + sandbox, ASKING how IN-STORE sales work. Docs are private.
-        Then plan the integration (start lease on New sale, approval amount,
-        booked when funded, returns).
-      - Send the Twilio support message (ISV primary profile).
-      - SOL_REVIEWS_API_KEY is NOT on Sol's Vercel project "pawn".
-      - Tocoloro waits on Eddy about the App Store / Google Play badges (S-22).
-      - ATF / counsel on the firearm buyer check-in before a store uses it.
-      - Session 115's tests (Import products on Constellation, card ID limit,
-        Redeem on the reader, WooCommerce order, "Set up this computer").
-      - "Sol Jewelry Suite" account in Twilio's switcher: Eddy to say whose.
-    KNOWN: lint warning planFreeTime unused in pawn/[id]/actions.ts (not
-    this session's; check before deleting).
+      - Text campaigns D1-D8 (plan file).
+      - Floor plan decisions 1, 5, 6, 7 (plan 2026-12-17-store-floor-plan.md;
+        defaults used). F1-F3 built; NOT clicked through in a browser.
+      - WhatsApp business profile: Eddy fills it (Settings > Communications >
+        WhatsApp > Business profile); picture in Kapso / WhatsApp Manager.
+      - Rotate the Luna Azul Twilio token (Luna Azul side).
+      - Admin > Add-ons billing: Two-way texting 29, Website 49, Sales channel
+        39, Extra location 69 still NOT saved (Save is per row).
+      - Titan mailbox for Sol; ACIMA email; Twilio ISV support message;
+        SOL_REVIEWS_API_KEY on Vercel "pawn"; ATF/counsel on firearm check-in;
+        Session 115's tests; "Sol Jewelry Suite" in Twilio's switcher.
+    KNOWN: KAPSO_API_KEY is a SENSITIVE Vercel var — it cannot be pulled
+    (value comes back empty); Kapso work from here must run inside the app.
+    Lint warning planFreeTime unused in pawn/[id]/actions.ts (not ours).
+
+  SESSION 120 (2026-12-17), items 1117-1130:
+    1117. FLOOR PLAN F1 (patches/0304, 6b16b662) + F2 (0305, ea156484): rule
+      81. Draw cases / trays; a tray IS a named shelf (location + shelf text,
+      same match as count_start); floor_plan_save one transaction, version
+      checked; item form Shelf / tray pick list; Count this tray, Last count
+      colors + marks, Not on the floor plan + Move to tray.
+    1118. FLOOR PLAN F3 (patches/0306, a11fba45): Fill this tray (each read —
+      RFID tag / barcode / SKU via resolveScan — moves that piece in through
+      floor_place_piece, on hand only, audited per piece; reads in order, a
+      code once per fill) and Find a piece (its tray lights up).
+    1119. TEXTING SWITCH (patches/0307, b509ce56): Admin > Tenants > Texting
+      "Switch sending to <number>" → switchSending: DB check → Twilio says the
+      number is in the subaccount AND its Messaging Service → texting_switch_
+      sending() ONE transaction (subaccount token → twilio_auth_token, settings
+      SID / MG / number, sending_previous kept, write-once). Eddy pressed it;
+      test text arrived. Rule 17 exception CLOSED (8376f52f).
+    1120. TEST STORE (1abc8070) Luna Azul Twilio login cleared from settings +
+      Vault, audited twilio_creds_cleared (0eaad087).
+    1121. INBOX ROUTING: Eddy's "Hello" / WhatsApp code missed the inbox
+      because two-way texting was OFF (switched off 03:02 UTC by the owner's
+      switch, cleared Twilio's inbound URL). Eddy turned it on; verified.
+    1122. WHATSAPP NUMBER MOVE: 813-598-6964 ("Sol Jewelry Suite") was
+      connected at Eddy's Jewelers → disconnected (DB + audit), Sol's
+      Admin > Contact WhatsApp = 813-598-6964; Eddy connected +16562320020
+      (code read from Twilio's log for him).
+    1123. [BUG] RECONNECT COULD RE-PICK THE OLD NUMBER: finishConnection took
+      listCustomerPhoneNumbers()[0] when Kapso's redirect had no id.
+      pickConnectedNumber (tested): the new one, never the previous;
+      several_numbers refused (56570869).
+    1124. OLD WEBHOOK REMOVED on a number change: deleteWebhook (Kapso DELETE
+      /whatsapp/webhooks/{id}, documented) in finishConnection; prod log shows
+      the 656 connect with no error (864cd16a).
+    1125. MESSAGES TABS (patches/0308, 14683396): All / Texts / WhatsApp
+      (?c=), text_inbox_thread_channels; WhatsApp tab answers ONLY on WhatsApp
+      (whatsapp_closed outside 24 h, never a text); Texts tab always a text.
+    1126. WHATSAPP BUSINESS PROFILE (14683396): Settings > Communications >
+      WhatsApp (owner): about / description / address / email / websites /
+      vertical, GET/POST /{phone}/whatsapp_business_profile via Kapso; blanks
+      left out; empty boxes pre-filled from the store. Picture NOT possible
+      from Sol (Meta resumable upload needs a Facebook user token).
+    1127. GOOGLE BUSINESS DESCRIPTION for Sol Jewelry Suite written (660 chars,
+      chat only).
+    1128. LUNA AZUL SMS CAMPAIGNS read (READ ONLY, its lane) → plan
+      docs/superpowers/plans/2026-12-17-text-campaigns.md (08222994): prepaid
+      text credit ledger (DB-owned), messageBlock() audience, charge per part
+      when Twilio accepts, quiet hours, cron queue, Stripe top-up, marketing
+      A2P registration. Decisions D1-D8 for Eddy.
+    1129. "SOL AND EDDY'S USE THE SAME NUMBER": checked — no Sol platform
+      sender; only Eddy's Jewelers used the old Luna Azul number.
+    1130. PRE-SAVE GATE: every new EN/ES key used (floorPlan.fill/find,
+      sendingSwitch, whatsapp.profile, textInbox tabs); no dead code.
 
   SESSION 119 (2026-12-17), items 1108-1116:
     1108. WHATSAPP THROUGH KAPSO + TWO-WAY ADD-ON (patches/0302, rule 80,
