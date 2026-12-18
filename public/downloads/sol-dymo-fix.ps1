@@ -144,8 +144,9 @@ foreach ($app in @(Get-ItemProperty $uninst -ErrorAction SilentlyContinue | Wher
   $dir = ([string]$app.InstallLocation).Trim('"', ' ', '\')
   if ($dir -and (Test-Path (Join-Path $dir 'DYMO.WebApi.Win.Host.exe'))) { $installDir = $dir; break }
 }
-if (-not $installDir -and (Test-Path 'C:\Program Files (x86)\DYMO\DYMO Connect\DYMO.WebApi.Win.Host.exe')) {
-  $installDir = 'C:\Program Files (x86)\DYMO\DYMO Connect'
+# 32-bit or 64-bit DYMO Connect: the browser reaches either the same way.
+foreach ($dir in @("${env:ProgramFiles(x86)}\DYMO\DYMO Connect", "$env:ProgramFiles\DYMO\DYMO Connect")) {
+  if (-not $installDir -and $dir -and (Test-Path (Join-Path $dir 'DYMO.WebApi.Win.Host.exe'))) { $installDir = $dir }
 }
 $webHost = if ($installDir) { Join-Path $installDir 'DYMO.WebApi.Win.Host.exe' } else { $null }
 if ($webHost) { Note "   DYMO Connect installed: $installDir" } else { Note '   DYMO Connect is NOT installed on this computer (install "DYMO Connect for Desktop" from dymo.com).' }
