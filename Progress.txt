@@ -73,28 +73,72 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
   (CLAUDE.md rule 82). Eddy's items come first. Mark items in_progress /
   done as you work; add follow-ups there with `add`.
 
-  RESUME POINT (saved 2026-12-18, session 122):
-    TEXT CAMPAIGNS BUILT (C1-C5, rule 83), committed + pushed. Patches
-    0309-0310 + 0313 live. Tests 3281 pass, typecheck + lint + build clean.
-    NOTHING was clicked through in a browser; no real campaign or top-up
-    has run (to-do 2c7c9f0c).
-    To send a first campaign at Eddy's Jewelers: (1) Admin > Tenants >
-    Eddy's > Texting > Marketing texts → submit (buys a 2nd number, MARKETING
-    campaign; carriers take days; hourly texting-review job carries it);
-    (2) credit (Admin > Text credit adjust, or buy by card); (3) Messaging >
-    Campaigns. Stripe SaaS webhook must carry checkout.session.completed.
-    ACTIVE FILES: src/lib/campaigns/*, src/app/(staff)/campaigns/*,
-    src/app/(staff)/settings/text-credit/*, src/app/(admin)/admin/text-credit/*,
-    src/lib/twilio/marketing.ts, src/components/admin/TextingSetupPanel.tsx.
-    IMMEDIATE: show the to-do list (node scripts/todos.mjs); Eddy picks.
-    UNVERIFIED: Twilio "one campaign per Messaging Service / one service per
-    number" (docs pages unreadable) — the design holds either way.
+  RESUME POINT (saved 2026-12-18, session 123):
+    RETELL AI PHONE ANSWERING BUILT (rule 84, patches/0317), pushed 8d769260.
+    NOT live yet: waits on Eddy (to-do 323d4545) — RETELL_API_KEY (RMS's
+    Retell key with the webhook badge) on Vercel, then Eddy's Jewelers' agent
+    + number on Admin > Tenants > Modules, webhook URL pasted in Retell, a
+    test call → Messaging > Calls. To-do 5bb0a015 stays in_progress until
+    that test call lands. Also this session: text campaign cost check +
+    $0.025/part (0314), Leave out + templates (0315-0316), Twilio balance
+    guard, Messaging permission group, WhatsApp permission + menu link.
+    Tests 3334 pass, typecheck + lint + build clean. NONE of today's screens
+    were opened in a browser.
+    ACTIVE FILES: src/lib/voice/*, src/app/api/webhooks/retell/[tenantId]/,
+    src/app/(staff)/calls/*, src/components/admin/VoiceAnsweringPanel.tsx,
+    src/lib/campaigns/{costs,cost-server,twilio-guard*,templates*}.ts.
+    IMMEDIATE: show the to-do list; Eddy picks. OPEN from Eddy: he said
+    Campaigns had "no role or menu" on Settings > Roles — code shows the
+    Messaging group (Inbox / WhatsApp / Calls / Campaigns) there; asked him
+    for a screenshot after the Messaging section shipped; no answer yet.
+    UNVERIFIED LIVE: the Twilio balance read with Sol's main key in
+    production (Admin > Text credit shows it; unreadable = campaigns hold);
+    Retell's webhook against a real call.
     LIVE STATE (Eddy's Jewelers 9ada0b10): texts from +16562320020, two-way
-    on, WhatsApp on 656 (templates pending at Meta). No marketing registration
-    yet, no text credit.
+    on, WhatsApp on 656. Marketing registration SUBMITTED 2026-12-18 05:07
+    UTC, waiting_review. No text credit. Draft campaign "Christmas Sale"
+    (2 people: Eddy + Gleybis Borrero). Twilio auto-recharge OFF by Eddy's
+    choice (the guard holds campaigns instead).
     KNOWN: KAPSO_API_KEY is a SENSITIVE Vercel var (cannot be pulled).
     Node one-liners patching files: many files are CRLF on disk (Git Bash
     grep -c \r shows 0) — normalize \r\n before matching.
+
+  SESSION 123 (2026-12-18), items 1141-1149:
+    1141. CAMPAIGN PRICING CHECKED vs Luna Azul (read only): Sol's $0.02 was
+      an estimate, not Luna Azul's; Luna Azul's July blast billed per person
+      while carriers bill per part (5 parts → ~5x) and drained RMS's Twilio.
+      Sol already charges per part on the text as sent. Eddy: $0.025/part.
+    1142. COST CHECK (patches/0314, 448749d3): hourly cron text-campaign-costs
+      reads each campaign text's num_segments + price from Twilio (store's
+      own login) and each UTC day's Usage Records (sms-outbound — live answer:
+      count in MESSAGES, usage in SEGMENTS — + sms-messages-carrierfees, not
+      in a message's price). Admin > Text credit > Cost check: paid / Twilio
+      cost / margin (red) / parts Twilio counted more. Sol's cost kept out of
+      the store's data export (SOL_COST_COLUMNS).
+    1143. LEAVE OUT + TEMPLATES (0315-0316, 696321ac): a draft lists who gets
+      it ("Leave out" one person); campaign templates (store's own + 7 Sol
+      starters ≤ 2 parts, tested) on /campaigns/templates, picker + Save as
+      template in the editor. Formatter mishap restyled a file — restored.
+    1144. TWILIO BALANCE GUARD (f3964ef1): Eddy keeps auto-recharge OFF. The
+      sender reads RMS's balance with Sol's MAIN key (a subaccount gets 404 on
+      Balance.json, read live) and claims only what fits above the reserve
+      ($20, Admin > Text credit) at $0.015/part worst case; else holds,
+      "waiting on Sol" on the campaign, one operator email per hold.
+    1145. ROLES: Messaging permission group (091764da) — inbox, campaigns,
+      text credit were under Customers.
+    1146. WHATSAPP PERMISSION + LINK (553c6b30): customers.whatsapp (catalog
+      26), Messaging → WhatsApp (/messages/whatsapp → ?c=whatsapp);
+      inboxTabsFor/allowedTab/replyViaOf decide tabs for page AND reply.
+    1147. RETELL (8d769260, rule 84): Eddy's choices — RMS's Retell account
+      (standing exception like Twilio), screen + messages, paid add-on price
+      later. phone_calls + phone_call_record/handled, webhook (signature
+      v=<ms>,d=<hmac(body+ms)>, agent must be the store's), Messaging → Calls
+      (customers.phone_calls catalog 27, module 'voice'), Admin card, add-on
+      voice_answering through changeVoiceWithBilling, System health 'retell'.
+    1148. FIX: Stripe product name for two_way_texting fell through to "Sol
+      website style: …" in addonProductName — named now (+ voice).
+    1149. TO-DO: auto-recharge item dropped (Eddy); guard + Retell setup +
+      Retell phase 2 added.
 
   SESSION 122 (2026-12-18), items 1135-1140:
     1135. TEXT CAMPAIGNS RESUMED + FINISHED. Screens: Messaging > Campaigns
@@ -2883,11 +2927,10 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    Eddy's WhatsApp choice (RESUME block): build the superadmin "use a
-    WhatsApp number already in Kapso" (recommended) or have him reconnect
-    through Sol; then verify the row, webhook and 16 template statuses. Then
-    watch the texting campaign review and build plan steps 4-6.
-    Also read the Tocoloro channel for answers (S-15..S-23).
+    node scripts/todos.mjs → Eddy picks. Likely: Retell live test once
+    RETELL_API_KEY is on Vercel (to-do 323d4545); RingCentral like Luna Azul
+    (to-do 909eb35c); the browser click-through of campaigns (2c7c9f0c).
+    (Older note: WhatsApp Kapso number choice / Tocoloro channel S-15..S-23.)
     Not built yet (rule 76): setup fee, gating
     modules by plan. Product gaps vs getpawned (S-14): AI pricing from
     marketplace prices, a native customer app, QuickBooks / Xero — Eddy has
