@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-memo-report',
+    date: '2026-12-19',
+    en: {
+      title: 'Memo report',
+      body: 'Reports → Memo Stock shows each vendor’s pieces on memo now, what was put on memo, sold, bought or returned in the dates you pick (with what each sold for and your margin), and what is still owed on memo bills. Export it as PDF or CSV.',
+    },
+    es: {
+      title: 'Reporte de memo',
+      body: 'Reportes → Mercancía a Memo muestra las piezas de cada proveedor a memo ahora, lo que se puso a memo, se vendió, se compró o se devolvió en las fechas que escoja (con lo que se vendió cada una y su margen), y lo que aún se debe en facturas de memo. Expórtelo en PDF o CSV.',
+    },
+  },
+  {
     id: '2026-12-19-memo-stock',
     date: '2026-12-19',
     en: {

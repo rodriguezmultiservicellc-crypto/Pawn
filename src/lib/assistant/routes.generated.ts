@@ -159,6 +159,7 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/reports/daily-register",
   "/reports/inventory-turn",
   "/reports/loan-activity",
+  "/reports/memo",
   "/reports/pawn-aging",
   "/reports/pawn-audit",
   "/reports/police-report",

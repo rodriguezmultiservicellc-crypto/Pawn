@@ -15,6 +15,7 @@ import {
   HandCoins,
   Percent,
   CreditCard,
+  Handshake,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { Dictionary } from '@/lib/i18n/en'
@@ -36,11 +37,14 @@ export default function ReportsLanding({
   modules,
   multiStore,
   canStripe,
+  canMemo,
 }: {
   modules: Modules
   multiStore: boolean
   /** Permission reports.stripe. */
   canStripe: boolean
+  /** Permission inventory.memo (patches/0325). */
+  canMemo: boolean
 }) {
   const { t } = useI18n()
 
@@ -74,6 +78,12 @@ export default function ReportsLanding({
       icon: <Package size={20} weight="regular" />,
       title: 'inventoryTurn',
       visible: true,
+    },
+    {
+      href: '/reports/memo',
+      icon: <Handshake size={20} weight="regular" />,
+      title: 'memo',
+      visible: canMemo,
     },
     {
       href: '/reports/sales-summary',

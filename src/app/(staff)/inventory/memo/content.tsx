@@ -50,9 +50,14 @@ export default function MemoStock({
 
   return (
     <div className="space-y-5">
-      <header>
-        <h1 className="font-display text-2xl font-bold text-foreground">{x.title}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-text-secondary">{x.subtitle}</p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-foreground">{x.title}</h1>
+          <p className="mt-1 max-w-3xl text-sm text-text-secondary">{x.subtitle}</p>
+        </div>
+        <Link href="/reports/memo" className={OUTLINE_BTN}>
+          {x.reportLink}
+        </Link>
       </header>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

@@ -36,6 +36,9 @@ Dates are the store's own days (its time zone), not the computer's. If the table
 ## Inventory Turn
 (`/reports/inventory-turn`) Pieces sold in the dates picked: cost, sale price, margin and how many days each was held, with where it came from (bought, forfeited, new stock and so on). Totals: units sold, revenue, margin and average days held. PDF and CSV.
 
+## Memo Stock
+Vendors' pieces on memo now, what was put on memo, sold, bought or returned in the dates picked (with what each sold for and the margin), and what is owed on memo bills. Only for people with the memo stock permission; the Memo stock guide explains it.
+
 ## Sales Summary
 (`/reports/sales-summary`) Every completed sale in the dates picked, by the day it was completed, with subtotal, tax, discount, total, what was returned and the net. PDF and CSV.
 

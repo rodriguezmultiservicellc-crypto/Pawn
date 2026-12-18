@@ -1,6 +1,6 @@
 <!-- summary: Memo stock from vendors: putting pieces on memo, return-by dates and the reminder, returning or buying a piece, and the memo bill when a memo piece sells. -->
-<!-- keywords: memo, on memo, memo stock, memo goods, vendor memo, consignment from a vendor, return to vendor, return-by date, due back, memo bill, MB-, sold memo piece, buy a memo piece, vendor terms, net 30, a memo, mercancía a memo, memo de proveedor, devolver al proveedor, fecha de devolución, factura de memo, términos del proveedor -->
-<!-- pages: /inventory/memo -->
+<!-- keywords: memo report, reporte de memo, memo, on memo, memo stock, memo goods, vendor memo, consignment from a vendor, return to vendor, return-by date, due back, memo bill, MB-, sold memo piece, buy a memo piece, vendor terms, net 30, a memo, mercancía a memo, memo de proveedor, devolver al proveedor, fecha de devolución, factura de memo, términos del proveedor -->
+<!-- pages: /inventory/memo, /reports/memo -->
 <!-- permission: inventory.memo -->
 # Memo stock from vendors
 
@@ -48,6 +48,15 @@ A memo bill is never voided by hand.
 
 ## The vendor's memo terms
 At the bottom of **Memo stock**, **Vendor terms for memo bills** sets, per vendor, when a memo bill is due: **Due on the sale day**, or **Net days** with the number of days. Change it any time; it applies to the next bill.
+
+## The memo report
+**Reports** → **Memo Stock** (`/reports/memo`), or **Memo report** at the top of **Memo stock**. It has four parts:
+- **On memo now** — per vendor: pieces, what they cost, how many are past their return-by date and how many are due back in 7 days.
+- **By vendor (dates picked)** — for the dates you pick: pieces put on memo, sold, bought and returned, what the vendor is owed for them (the memo cost), what they sold for and your margin.
+- **Activity** — each event in those dates, newest first, with links to the piece, the sale and the bill. A sale that was undone later is marked **Sale undone** and is not counted.
+- **Owed on memo bills** — every memo bill with a balance left, as of today; overdue ones in red.
+
+**Export PDF** and **Export CSV** download it.
 
 ## Common questions
 **Who can use memo stock?** Anyone whose role has "Memo stock from vendors (mark, return, buy)" (Settings → Roles, Inventory section). Managers have it by default; owners always do.
