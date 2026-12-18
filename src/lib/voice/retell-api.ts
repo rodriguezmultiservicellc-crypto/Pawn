@@ -1,0 +1,122 @@
+import 'server-only'
+
+/**
+ * Write a store's AI phone agent in RMS's Retell account (patches/0318), with
+ * the server's RETELL_API_KEY. Endpoints read on docs.retellai.com 2026-12-18
+ * (spec revision 2026-12-17):
+ *   GET   /get-agent/{agent_id}                   → version, is_published, response_engine { type, llm_id, version }
+ *   POST  /create-agent-version/{agent_id}        { base_version } → a new draft agent + LLM with the same version
+ *   PATCH /update-retell-llm/{llm_id}?version=v   { general_prompt, begin_message, general_tools } (the list REPLACES the stored one)
+ *   PATCH /update-agent/{agent_id}?version=v      { agent_name, webhook_url, post_call_analysis_data }
+ *   POST  /publish-agent-version/{agent_id}       { version, version_title } (publishes the draft LLM with it)
+ *   PATCH /update-phone-number/{number}           { inbound_agents: [{ agent_id, agent_version: 'latest_published', weight: 1 }] }
+ * A published version cannot be edited: a new draft is made from it first.
+ * Every step says which one failed; nothing is retried blind.
+ */
+
+import { retellApiKey } from './calls-server'
+
+const API = 'https://api.retellai.com'
+const TIMEOUT_MS = 20_000
+
+type Got = { ok: true; json: Record<string, unknown> } | { ok: false; error: string }
+
+async function rq(key: string, method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<Got> {
+  try {
+    const res = await fetch(`${API}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${key}`, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      cache: 'no-store',
+    })
+    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>
+    if (!res.ok) {
+      const msg = typeof json.message === 'string' ? json.message : typeof json.error_message === 'string' ? json.error_message : ''
+      return { ok: false, error: `HTTP ${res.status}${msg ? `: ${msg.slice(0, 200)}` : ''}` }
+    }
+    return { ok: true, json }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message.slice(0, 200) : 'network error' }
+  }
+}
+
+export type PushStep = 'key' | 'read_agent' | 'not_retell_llm' | 'new_version' | 'update_llm' | 'update_agent' | 'publish' | 'phone_number'
+export type PushResult = { ok: true; version: number; numberLinked: boolean } | { ok: false; step: PushStep; error: string }
+
+/** The post-call fields Sol reads (parseRetellEvent). */
+export const POST_CALL_FIELDS = [
+  { type: 'string', name: 'caller_name', description: 'The caller’s full name, as they said it. Empty if they did not give it.' },
+  { type: 'string', name: 'message', description: 'A short message for the store: what the caller needs and anything the store must do (call back about…). Empty if the call was spam or had no message.' },
+  { type: 'boolean', name: 'escalated', description: 'True when the caller was transferred to the store or asked to speak with a person right away.' },
+] as const
+
+export async function pushStoreAgent(a: {
+  agentId: string
+  agentName: string
+  prompt: string
+  beginMessage: string
+  /** E.164 of the store's own line for transfer_to_store; null = no transfer tool. */
+  transferTo: string | null
+  webhookUrl: string
+  /** The store's AI number: pointed at this agent's latest published version. */
+  number: string | null
+}): Promise<PushResult> {
+  const key = retellApiKey()
+  if (!key) return { ok: false, step: 'key', error: 'RETELL_API_KEY is not set' }
+  const id = encodeURIComponent(a.agentId)
+
+  const got = await rq(key, 'GET', `/get-agent/${id}`)
+  if (!got.ok) return { ok: false, step: 'read_agent', error: got.error }
+  const engine = (got.json.response_engine ?? {}) as Record<string, unknown>
+  const llmId = typeof engine.llm_id === 'string' ? engine.llm_id : null
+  if (engine.type !== 'retell-llm' || !llmId) return { ok: false, step: 'not_retell_llm', error: `response engine is ${String(engine.type ?? 'unknown')}` }
+  let version = typeof got.json.version === 'number' ? got.json.version : 0
+  let llmVersion: number | null = typeof engine.version === 'number' ? engine.version : null
+
+  if (got.json.is_published === true) {
+    const made = await rq(key, 'POST', `/create-agent-version/${id}`, { base_version: version })
+    if (!made.ok) return { ok: false, step: 'new_version', error: made.error }
+    if (typeof made.json.version !== 'number') return { ok: false, step: 'new_version', error: 'no version in the answer' }
+    version = made.json.version
+    // The new draft LLM has the same version number (create-agent-version).
+    llmVersion = version
+  }
+
+  const tools: unknown[] = [{ type: 'end_call', name: 'end_call', description: 'End the call: spam, or the caller has nothing else.' }]
+  if (a.transferTo) {
+    tools.push({
+      type: 'transfer_call',
+      name: 'transfer_to_store',
+      description: 'Transfer the caller to the store’s own line, after taking their name and callback number.',
+      transfer_destination: { type: 'predefined', number: a.transferTo },
+      transfer_option: { type: 'cold_transfer' },
+    })
+  }
+  const llm = await rq(key, 'PATCH', `/update-retell-llm/${encodeURIComponent(llmId)}${llmVersion != null ? `?version=${llmVersion}` : ''}`, {
+    general_prompt: a.prompt,
+    begin_message: a.beginMessage,
+    general_tools: tools,
+  })
+  if (!llm.ok) return { ok: false, step: 'update_llm', error: llm.error }
+
+  const agent = await rq(key, 'PATCH', `/update-agent/${id}?version=${version}`, {
+    agent_name: a.agentName,
+    webhook_url: a.webhookUrl,
+    post_call_analysis_data: POST_CALL_FIELDS,
+  })
+  if (!agent.ok) return { ok: false, step: 'update_agent', error: agent.error }
+
+  const pub = await rq(key, 'POST', `/publish-agent-version/${id}`, { version, version_title: 'Sol: store prompt' })
+  if (!pub.ok) return { ok: false, step: 'publish', error: pub.error }
+
+  let numberLinked = false
+  if (a.number) {
+    const num = await rq(key, 'PATCH', `/update-phone-number/${encodeURIComponent(a.number)}`, {
+      inbound_agents: [{ agent_id: a.agentId, agent_version: 'latest_published', weight: 1 }],
+    })
+    if (!num.ok) return { ok: false, step: 'phone_number', error: num.error }
+    numberLinked = true
+  }
+  return { ok: true, version, numberLinked }
+}

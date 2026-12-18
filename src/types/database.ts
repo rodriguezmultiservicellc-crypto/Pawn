@@ -14919,6 +14919,8 @@ export type Database = {
           public_slug: string | null
           retell_agent_id: string | null
           retell_number: string | null
+          retell_prompt: string | null
+          retell_pushed_at: string | null
           settings_hidden_cards: string[]
           share_market_data: boolean
           state: string | null
@@ -14993,6 +14995,8 @@ export type Database = {
           public_slug?: string | null
           retell_agent_id?: string | null
           retell_number?: string | null
+          retell_prompt?: string | null
+          retell_pushed_at?: string | null
           settings_hidden_cards?: string[]
           share_market_data?: boolean
           state?: string | null
@@ -15066,6 +15070,8 @@ export type Database = {
           public_slug?: string | null
           retell_agent_id?: string | null
           retell_number?: string | null
+          retell_prompt?: string | null
+          retell_pushed_at?: string | null
           settings_hidden_cards?: string[]
           share_market_data?: boolean
           state?: string | null

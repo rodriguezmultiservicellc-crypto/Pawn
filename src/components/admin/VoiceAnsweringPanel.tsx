@@ -4,8 +4,8 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/context'
 import type { VoiceAdminView } from '@/lib/voice/calls-server'
-import { INPUT, LABEL, PRIMARY_BTN } from '@/lib/ui/ledger'
-import { saveVoiceAnsweringAction } from '@/app/(admin)/admin/tenants/[id]/actions'
+import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
+import { pushVoiceAgentAction, saveVoiceAnsweringAction } from '@/app/(admin)/admin/tenants/[id]/actions'
 
 /** Admin > Tenants > the store > Modules: AI phone answering through Retell (patches/0317). */
 export function VoiceAnsweringPanel({ tenantId, view }: { tenantId: string; view: VoiceAdminView }) {
@@ -17,6 +17,17 @@ export function VoiceAnsweringPanel({ tenantId, view }: { tenantId: string; view
   const [agentId, setAgentId] = useState(view.agentId ?? '')
   const [number, setNumber] = useState(view.number ?? '')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [prompt, setPrompt] = useState(view.prompt ?? view.defaultPrompt)
+  const [pushMsg, setPushMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const push = () =>
+    start(async () => {
+      setPushMsg(null)
+      const r = await pushVoiceAgentAction(tenantId, prompt)
+      if (r.ok) setPushMsg({ ok: true, text: r.numberLinked ? v.pushed : v.pushedNoNumber })
+      else if (r.error === 'retell') setPushMsg({ ok: false, text: v.pushFailed.replace('{step}', (v.steps2 as Record<string, string>)[r.step] ?? r.step).replace('{detail}', r.detail) })
+      else setPushMsg({ ok: false, text: (v.pushErrors as Record<string, string>)[r.error] ?? v.errors.failed })
+      if (r.ok) router.refresh()
+    })
   const save = () =>
     start(async () => {
       const r = await saveVoiceAnsweringAction(tenantId, { enabled, agentId, number })
@@ -57,6 +68,23 @@ export function VoiceAnsweringPanel({ tenantId, view }: { tenantId: string; view
       <button type="button" onClick={save} disabled={pending} className={`${PRIMARY_BTN} h-11`}>
         {v.save}
       </button>
+
+      <div className="space-y-2 border-t border-border pt-4">
+        <h3 className="font-semibold text-foreground">{v.promptTitle}</h3>
+        <p className="text-xs text-muted">{v.promptHelp}</p>
+        <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={16} maxLength={30000} className={`${INPUT} h-auto py-2 font-mono text-xs`} />
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={push} disabled={pending || !view.agentId || !view.keySet} className={`${PRIMARY_BTN} h-11`}>
+            {v.push}
+          </button>
+          <button type="button" onClick={() => setPrompt(view.defaultPrompt)} disabled={pending} className={`${OUTLINE_BTN} h-11`}>
+            {v.refill}
+          </button>
+          {view.pushedAt ? <span className="text-xs text-muted">{v.lastPushed.replace('{when}', new Date(view.pushedAt).toLocaleString())}</span> : null}
+        </div>
+        {!view.agentId ? <p className="text-xs text-muted">{v.needAgent}</p> : null}
+        {pushMsg ? <p role="status" className={`text-sm ${pushMsg.ok ? 'text-success' : 'text-danger'}`}>{pushMsg.text}</p> : null}
+      </div>
     </section>
   )
 }

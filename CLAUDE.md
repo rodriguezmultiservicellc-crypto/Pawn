@@ -3873,6 +3873,18 @@ Never kill node processes by image name — always by PID.
       `countOpenCalls`). System health `retell`: critical when a store has it
       on and the key is missing. Guide `docs/user-guides/phone-calls.md`. No
       assistant lookup (no policy).
+    - **The agent's prompt lives in Sol and is SENT to Retell** (patches/0318;
+      Eddy, 2026-12-18: the agent copied from RMS still answered with RMS's
+      details). `tenants.retell_prompt` pre-filled by `defaultVoicePrompt`
+      (src/lib/voice/prompt.ts, tested — only facts Sol holds; no prices) and
+      "Save and send to Retell" (`pushVoiceAgentAction` → `pushStoreAgent`,
+      retell-api.ts): get-agent → a new draft when published
+      (create-agent-version) → update-retell-llm (prompt, greeting, end_call +
+      transfer_to_store = the store's own phone; the tool list REPLACES
+      Retell's) → update-agent (webhook, POST_CALL_FIELDS) → publish-agent-version
+      → update-phone-number (the store's AI number on 'latest_published'). The
+      key is Sensitive on Vercel: only the server can use it, never this
+      session. Audited per push (step + error, never the prompt text).
     - Not built: answering from Sol's data (pawn payoff, repair status — needs
       caller-scoped rules), creating agents / buying numbers through Retell's
       API, warm transfer.

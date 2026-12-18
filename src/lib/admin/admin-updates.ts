@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-18-retell-send-prompt',
+    date: '2026-12-18',
+    href: '/admin/tenants',
+    en: {
+      title: 'Send a store’s AI phone prompt to Retell from Sol',
+      body: 'The AI phone answering card (Admin > Tenants > a store > Modules) now holds what the AI says, filled in from the store’s own details. “Save and send to Retell” writes it onto the store’s agent with the greeting, end call, transfer to the store’s phone, Sol’s webhook and the post-call fields, publishes it, and points the store’s AI number at it — no editing in Retell’s dashboard.',
+    },
+    es: {
+      title: 'Enviar desde Sol las instrucciones del contestador con IA a Retell',
+      body: 'La tarjeta del contestador con IA (Admin > Tenants > una tienda > Módulos) ahora guarda lo que dice la IA, llenado con los datos de la tienda. “Guardar y enviar a Retell” lo escribe en el agente de la tienda con el saludo, terminar la llamada, pasar al teléfono de la tienda, el webhook de Sol y los campos posteriores a la llamada, lo publica y apunta el número de IA de la tienda a él — sin editar en el panel de Retell.',
+    },
+  },
+  {
     id: '2026-12-18-retell-voice-answering',
     date: '2026-12-18',
     href: '/admin/tenants',

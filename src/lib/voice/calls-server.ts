@@ -9,6 +9,7 @@ import 'server-only'
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { RetellCallRecord } from './retell'
+import { defaultVoicePrompt, type VoiceStoreFacts } from './prompt'
 
 /** The Retell key that signs webhooks (RMS's account; Vercel, server only). */
 export function retellApiKey(): string | null {
@@ -146,12 +147,20 @@ export type VoiceAdminView = {
   webhookUrl: string
   /** RETELL_API_KEY is set on the server (else every webhook is refused). */
   keySet: boolean
+  /** The prompt saved in Sol (patches/0318), or null = never saved. */
+  prompt: string | null
+  /** The prompt built from the store's own details (defaultVoicePrompt). */
+  defaultPrompt: string
+  /** When the prompt was last sent to Retell. */
+  pushedAt: string | null
 }
 
 export async function loadVoiceAdminView(tenantId: string, appUrl: string): Promise<VoiceAdminView | null> {
   const { data, error } = await createAdminClient()
     .from('tenants')
-    .select('has_voice_answering, retell_agent_id, retell_number')
+    .select(
+      'has_voice_answering, retell_agent_id, retell_number, retell_prompt, retell_pushed_at, name, dba, address, city, state, zip, phone, email, public_hours, has_pawn, has_repair, has_retail',
+    )
     .eq('id', tenantId)
     .maybeSingle()
   if (error || !data) return null
@@ -161,5 +170,42 @@ export async function loadVoiceAdminView(tenantId: string, appUrl: string): Prom
     number: data.retell_number,
     webhookUrl: `${appUrl.replace(/\/$/, '')}/api/webhooks/retell/${tenantId}`,
     keySet: !!retellApiKey(),
+    prompt: data.retell_prompt,
+    defaultPrompt: defaultVoicePrompt(voiceFactsOf(data)),
+    pushedAt: data.retell_pushed_at,
+  }
+}
+
+/** The tenants columns defaultVoicePrompt reads. */
+export const VOICE_FACT_COLUMNS = 'name, dba, address, city, state, zip, phone, email, public_hours, has_pawn, has_repair, has_retail'
+
+type VoiceFactRow = {
+  name: string
+  dba: string | null
+  address: string | null
+  city: string | null
+  state: string | null
+  zip: string | null
+  phone: string | null
+  email: string | null
+  public_hours: unknown
+  has_pawn: boolean
+  has_repair: boolean
+  has_retail: boolean
+}
+
+export function voiceFactsOf(r: VoiceFactRow): VoiceStoreFacts {
+  return {
+    name: r.dba?.trim() || r.name,
+    address: r.address,
+    city: r.city,
+    state: r.state,
+    zip: r.zip,
+    phone: r.phone,
+    email: r.email,
+    hours: r.public_hours,
+    hasPawn: r.has_pawn,
+    hasRepair: r.has_repair,
+    hasRetail: r.has_retail,
   }
 }
