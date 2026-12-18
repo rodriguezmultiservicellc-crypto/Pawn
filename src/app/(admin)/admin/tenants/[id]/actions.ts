@@ -7,7 +7,8 @@ import type { BillingRefusal } from '@/lib/saas/addons-server'
 import { cleanVoiceInput } from '@/lib/voice/retell'
 import { VOICE_FACT_COLUMNS, voiceFactsOf } from '@/lib/voice/calls-server'
 import { pushStoreAgent, type PushStep } from '@/lib/voice/retell-api'
-import { beginMessage, usE164 } from '@/lib/voice/prompt'
+import { beginMessage } from '@/lib/voice/prompt'
+import { cleanTransferSchedule, defaultTransfer, readTransferSchedule, type ScheduleError } from '@/lib/voice/transfer-schedule'
 import { requireSuperAdmin } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { tenantContactShape } from '@/lib/validations/tenant-profile'
@@ -142,6 +143,7 @@ export async function saveTenantModulesAction(
 export type VoiceSaveResult =
   | { ok: true }
   | { ok: false; error: 'not_found' | 'bad_agent' | 'bad_number' | 'bad_transfer' | 'transfer_is_ai' | 'agent_needed' | 'agent_taken' | 'failed' | BillingRefusal }
+  | { ok: false; error: ScheduleError; row: number }
 
 /**
  * AI phone answering for one store (patches/0317): the switch, its Retell
@@ -151,20 +153,22 @@ export type VoiceSaveResult =
  */
 export async function saveVoiceAnsweringAction(
   tenantId: string,
-  input: { enabled: boolean; agentId: string; number: string; transferNumber: string },
+  input: { enabled: boolean; agentId: string; number: string; transferNumber: string; schedule: unknown },
 ): Promise<VoiceSaveResult> {
   const { admin, userId } = await requireSuperAdmin()
   if (!z.uuid().safeParse(tenantId).success) return { ok: false, error: 'not_found' }
   const clean = cleanVoiceInput(input)
   if (!clean.ok) return { ok: false, error: clean.error }
+  const sched = cleanTransferSchedule(input.schedule, clean.number)
+  if (!sched.ok) return { ok: false, error: sched.error, row: sched.row }
   const enabled = input.enabled === true
   if (enabled && !clean.agentId) return { ok: false, error: 'agent_needed' }
-  const { data: before } = await admin.from('tenants').select('has_voice_answering, retell_agent_id, retell_number, retell_transfer_number').eq('id', tenantId).maybeSingle()
+  const { data: before } = await admin.from('tenants').select('has_voice_answering, retell_agent_id, retell_number, retell_transfer_number, retell_transfer_schedule').eq('id', tenantId).maybeSingle()
   if (!before) return { ok: false, error: 'not_found' }
   const write = async (): Promise<VoiceSaveResult> => {
     const { error } = await admin
       .from('tenants')
-      .update({ has_voice_answering: enabled, retell_agent_id: clean.agentId, retell_number: clean.number, retell_transfer_number: clean.transferNumber, updated_at: new Date().toISOString() })
+      .update({ has_voice_answering: enabled, retell_agent_id: clean.agentId, retell_number: clean.number, retell_transfer_number: clean.transferNumber, retell_transfer_schedule: sched.rules, updated_at: new Date().toISOString() })
       .eq('id', tenantId)
     if (error) {
       if (/uq_tenants_retell_agent/.test(error.message)) return { ok: false, error: 'agent_taken' }
@@ -184,7 +188,7 @@ export async function saveVoiceAnsweringAction(
     action: 'update',
     tableName: 'tenants',
     recordId: tenantId,
-    changes: { via: 'admin', voice_before: before, voice_after: { has_voice_answering: enabled, retell_agent_id: clean.agentId, retell_number: clean.number, retell_transfer_number: clean.transferNumber } },
+    changes: { via: 'admin', voice_before: before, voice_after: { has_voice_answering: enabled, retell_agent_id: clean.agentId, retell_number: clean.number, retell_transfer_number: clean.transferNumber, retell_transfer_schedule: sched.rules } },
   })
   revalidatePath(`/admin/tenants/${tenantId}`)
   return { ok: true }
@@ -207,10 +211,10 @@ export async function pushVoiceAgentAction(tenantId: string, promptIn: string): 
   if (!z.uuid().safeParse(tenantId).success) return { ok: false, error: 'not_found' }
   const prompt = String(promptIn ?? '').trim()
   if (prompt.length < 50 || prompt.length > 30000) return { ok: false, error: 'prompt' }
-  const { data: t, error } = await admin.from('tenants').select('retell_agent_id, retell_number, retell_transfer_number, ' + VOICE_FACT_COLUMNS).eq('id', tenantId).maybeSingle()
+  const { data: t, error } = await admin.from('tenants').select('retell_agent_id, retell_number, retell_transfer_number, retell_transfer_schedule, ' + VOICE_FACT_COLUMNS).eq('id', tenantId).maybeSingle()
   if (error) return { ok: false, error: 'failed' }
   if (!t) return { ok: false, error: 'not_found' }
-  const row = t as unknown as { retell_agent_id: string | null; retell_number: string | null; retell_transfer_number: string | null } & Parameters<typeof voiceFactsOf>[0]
+  const row = t as unknown as { retell_agent_id: string | null; retell_number: string | null; retell_transfer_number: string | null; retell_transfer_schedule: unknown } & Parameters<typeof voiceFactsOf>[0]
   if (!row.retell_agent_id) return { ok: false, error: 'no_agent' }
   const { error: saveErr } = await admin.from('tenants').update({ retell_prompt: prompt, updated_at: new Date().toISOString() }).eq('id', tenantId)
   if (saveErr) return { ok: false, error: 'failed' }
@@ -221,8 +225,11 @@ export async function pushVoiceAgentAction(tenantId: string, promptIn: string): 
     agentName: `${facts.name} (Sol)`,
     prompt,
     beginMessage: beginMessage(facts.name),
-    transferTo: row.retell_transfer_number ?? usE164(facts.phone),
+    transferTo: defaultTransfer({ retell_transfer_number: row.retell_transfer_number, phone: facts.phone }),
+    hasSchedule: readTransferSchedule(row.retell_transfer_schedule).length > 0,
     webhookUrl: `${appUrl}/api/webhooks/retell/${tenantId}`,
+    inboundUrl: `${appUrl}/api/webhooks/retell/${tenantId}/inbound`,
+    repairStatusUrl: facts.hasRepair ? `${appUrl}/api/webhooks/retell/${tenantId}/repair-status` : null,
     number: row.retell_number,
   })
   await logAudit({

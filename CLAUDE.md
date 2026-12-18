@@ -3890,7 +3890,21 @@ Never kill node processes by image name — always by PID.
       forwards to the AI needs another number, or the transfer loops. Never the AI
       number (CHECK + `cleanVoiceInput` → `transfer_is_ai` — change both). Reaches
       Retell only with "Save and send to Retell".
-    - Not built: answering from Sol's data (pawn payoff, repair status — needs
+    - **Phase 2** (patches/0320; Eddy, 2026-12-18). Transfer by time:
+      `tenants.retell_transfer_schedule` rules [{days, from, to, number}], first
+      match on the STORE's clock (`transferNumberAt`, transfer-schedule.ts,
+      tested; `cleanTransferSchedule` AND the CHECK's 14 — change both). Retell's
+      inbound webhook `/api/webhooks/retell/<tenant>/inbound` (set on the AI number
+      by the push, `inbound_webhook_url`) returns `transfer_number`; the transfer
+      tool dials `{{transfer_number}}`; `default_dynamic_variables` = the default
+      transfer, so a Sol failure still transfers. Repair status: the custom
+      function `repair_status` → `/api/webhooks/retell/<tenant>/repair-status`
+      (signature by either RMS key, `verifyRetellRequest`; the call's agent must
+      be the store's). Eddy's choice: ANYONE with the ticket / envelope number
+      hears only ready / being worked on / picked up; the caller's phone on the
+      repair's customer (merges followed) also hears the item + `balance_due`.
+      Never the name. All wording is `repairAnswer` (repair-answer.ts, tested).
+    - Not built: pawn payoff / layaway by phone (needs
       caller-scoped rules), creating agents / buying numbers through Retell's
       API, warm transfer.
 

@@ -10,6 +10,7 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { RetellCallRecord } from './retell'
 import { defaultVoicePrompt, type VoiceStoreFacts } from './prompt'
+import { readTransferSchedule, type TransferRule } from './transfer-schedule'
 
 /** The Retell key Sol WRITES with (agents, prompts, numbers): RMS's account, Vercel RETELL_API_KEY, server only. */
 export function retellApiKey(): string | null {
@@ -157,6 +158,12 @@ export type VoiceAdminView = {
   transferNumber: string | null
   /** The store's own phone (the transfer when no transfer number is set). */
   storePhone: string | null
+  /** Transfer rules by day and time (patches/0320). */
+  schedule: TransferRule[]
+  /** The store's timezone (the rules are its clock). */
+  timezone: string
+  /** The store has repairs: the agent gets the repair_status lookup. */
+  hasRepair: boolean
   /** What to paste as the agent's webhook in Retell. */
   webhookUrl: string
   /** RETELL_API_KEY is set on the server (sending the prompt needs it). */
@@ -175,7 +182,7 @@ export async function loadVoiceAdminView(tenantId: string, appUrl: string): Prom
   const { data, error } = await createAdminClient()
     .from('tenants')
     .select(
-      'has_voice_answering, retell_agent_id, retell_number, retell_transfer_number, retell_prompt, retell_pushed_at, name, dba, address, city, state, zip, phone, email, public_hours, has_pawn, has_repair, has_retail',
+      'has_voice_answering, retell_agent_id, retell_number, retell_transfer_number, retell_transfer_schedule, timezone, retell_prompt, retell_pushed_at, name, dba, address, city, state, zip, phone, email, public_hours, has_pawn, has_repair, has_retail',
     )
     .eq('id', tenantId)
     .maybeSingle()
@@ -186,6 +193,9 @@ export async function loadVoiceAdminView(tenantId: string, appUrl: string): Prom
     number: data.retell_number,
     transferNumber: data.retell_transfer_number,
     storePhone: data.phone,
+    schedule: readTransferSchedule(data.retell_transfer_schedule),
+    timezone: data.timezone,
+    hasRepair: data.has_repair,
     webhookUrl: `${appUrl.replace(/\/$/, '')}/api/webhooks/retell/${tenantId}`,
     keySet: !!retellApiKey(),
     webhookKeySet: !!process.env.RETELL_WEBHOOK_KEY?.trim(),

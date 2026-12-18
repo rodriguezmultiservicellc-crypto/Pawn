@@ -69,6 +69,10 @@ describe('defaultVoicePrompt', () => {
     expect(q).not.toContain('transfer_to_store')
     expect(q).toContain('you do not have the store hours')
   })
+  it('a repair store uses the repair_status tool; a store without repairs never mentions it', () => {
+    expect(p).toContain('repair_status')
+    expect(defaultVoicePrompt({ ...EDDYS, hasRepair: false })).not.toContain('repair_status')
+  })
   it('a repair-only store does not talk about pawns', () => {
     expect(defaultVoicePrompt({ ...EDDYS, hasPawn: false, hasRetail: false })).not.toMatch(/pawn loans|to pawn an item/)
   })

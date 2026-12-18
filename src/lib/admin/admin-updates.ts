@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-19-retell-transfer-schedule',
+    date: '2026-12-19',
+    href: '/admin/tenants',
+    en: {
+      title: 'AI phone: transfer to different numbers by day and time',
+      body: 'The AI phone answering card takes rows of days, a time window and a number. At the start of each call Retell asks Sol which number applies on the store’s clock; outside every row the transfer number (else the store’s phone) is used, and if Sol does not answer the agent falls back to it too. Press “Save and send to Retell” after a change — it also sets Sol’s inbound webhook on the AI number and adds the live repair lookup for stores with repairs.',
+    },
+    es: {
+      title: 'IA del teléfono: transferir a otros números según el día y la hora',
+      body: 'La tarjeta del contestador con IA acepta filas de días, un horario y un número. Al empezar cada llamada Retell le pregunta a Sol qué número corresponde con el reloj de la tienda; fuera de todas las filas se usa el número de transferencia (o el teléfono de la tienda), y si Sol no responde el agente también usa ese. Pulse “Guardar y enviar a Retell” después de un cambio — también pone el webhook de entrada de Sol en el número de IA y agrega la consulta de reparaciones en vivo para las tiendas con reparaciones.',
+    },
+  },
+  {
     id: '2026-12-18-retell-transfer-number',
     date: '2026-12-18',
     href: '/admin/tenants',

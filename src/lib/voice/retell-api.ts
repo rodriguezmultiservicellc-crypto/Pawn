@@ -6,10 +6,13 @@ import 'server-only'
  * (spec revision 2026-12-17):
  *   GET   /get-agent/{agent_id}                   → version, is_published, response_engine { type, llm_id, version }
  *   POST  /create-agent-version/{agent_id}        { base_version } → a new draft agent + LLM with the same version
- *   PATCH /update-retell-llm/{llm_id}?version=v   { general_prompt, begin_message, general_tools } (the list REPLACES the stored one)
+ *   PATCH /update-retell-llm/{llm_id}?version=v   { general_prompt, begin_message, general_tools, default_dynamic_variables } (the list REPLACES the stored one)
  *   PATCH /update-agent/{agent_id}?version=v      { agent_name, webhook_url, post_call_analysis_data }
  *   POST  /publish-agent-version/{agent_id}       { version, version_title } (publishes the draft LLM with it)
- *   PATCH /update-phone-number/{number}           { inbound_agents: [{ agent_id, agent_version: 'latest_published', weight: 1 }] }
+ *   PATCH /update-phone-number/{number}           { inbound_agents: [{ agent_id, agent_version: 'latest_published', weight: 1 }], inbound_webhook_url }
+ * Phase 2 (patches/0320): the transfer dials {{transfer_number}} — set per call
+ * by Sol's inbound webhook (the transfer schedule), defaulting to the store's
+ * default transfer — and the custom function repair_status asks Sol live.
  * A published version cannot be edited: a new draft is made from it first.
  * Every step says which one failed; nothing is retried blind.
  */
@@ -51,14 +54,44 @@ export const POST_CALL_FIELDS = [
   { type: 'boolean', name: 'escalated', description: 'True when the caller was transferred to the store or asked to speak with a person right away.' },
 ] as const
 
+/** The agent's live repair lookup (custom function). {{user_number}} is the caller's number, filled by Retell, never by the model. */
+export function repairStatusTool(url: string) {
+  return {
+    type: 'custom',
+    name: 'repair_status',
+    description:
+      'Look up whether a repair is ready. Use it when the caller asks about a repair and gives its repair ticket number or envelope number. Then tell the caller what the answer’s "say" field says, in the caller’s language, and nothing more about that repair.',
+    url,
+    method: 'POST',
+    parameters: {
+      type: 'object',
+      properties: {
+        number: { type: 'string', description: 'The repair ticket number or envelope number the caller gave, digits and letters only (e.g. 41025).' },
+        caller: { type: 'string', const: '{{user_number}}' },
+      },
+      required: ['number'],
+    },
+    speak_during_execution: true,
+    execution_message_description: 'Say briefly that you are checking (one short sentence).',
+    speak_after_execution: true,
+    timeout_ms: 10000,
+  }
+}
+
 export async function pushStoreAgent(a: {
   agentId: string
   agentName: string
   prompt: string
   beginMessage: string
-  /** E.164 of the store's own line for transfer_to_store; null = no transfer tool. */
+  /** The default transfer (E.164): transfer number, else the store's phone. Null with no schedule = no transfer tool. */
   transferTo: string | null
+  /** The store has transfer rules by time (the inbound webhook picks the number). */
+  hasSchedule: boolean
   webhookUrl: string
+  /** Sol's inbound call webhook for this store (the transfer number per call). */
+  inboundUrl: string
+  /** Sol's repair_status function for this store; null = the store has no repairs (no tool). */
+  repairStatusUrl: string | null
   /** The store's AI number: pointed at this agent's latest published version. */
   number: string | null
 }): Promise<PushResult> {
@@ -84,19 +117,22 @@ export async function pushStoreAgent(a: {
   }
 
   const tools: unknown[] = [{ type: 'end_call', name: 'end_call', description: 'End the call: spam, or the caller has nothing else.' }]
-  if (a.transferTo) {
+  if (a.transferTo || a.hasSchedule) {
     tools.push({
       type: 'transfer_call',
       name: 'transfer_to_store',
       description: 'Transfer the caller to the store’s own line, after taking their name and callback number.',
-      transfer_destination: { type: 'predefined', number: a.transferTo },
+      transfer_destination: { type: 'predefined', number: '{{transfer_number}}' },
       transfer_option: { type: 'cold_transfer' },
     })
   }
+  if (a.repairStatusUrl) tools.push(repairStatusTool(a.repairStatusUrl))
   const llm = await rq(key, 'PATCH', `/update-retell-llm/${encodeURIComponent(llmId)}${llmVersion != null ? `?version=${llmVersion}` : ''}`, {
     general_prompt: a.prompt,
     begin_message: a.beginMessage,
     general_tools: tools,
+    // Used when Sol's inbound webhook did not answer: the call still transfers to the default.
+    default_dynamic_variables: { transfer_number: a.transferTo ?? '' },
   })
   if (!llm.ok) return { ok: false, step: 'update_llm', error: llm.error }
 
@@ -114,6 +150,7 @@ export async function pushStoreAgent(a: {
   if (a.number) {
     const num = await rq(key, 'PATCH', `/update-phone-number/${encodeURIComponent(a.number)}`, {
       inbound_agents: [{ agent_id: a.agentId, agent_version: 'latest_published', weight: 1 }],
+      inbound_webhook_url: a.inboundUrl,
     })
     if (!num.ok) return { ok: false, step: 'phone_number', error: num.error }
     numberLinked = true

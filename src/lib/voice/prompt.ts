@@ -115,8 +115,15 @@ export function defaultVoicePrompt(f: VoiceStoreFacts): string {
     '- Do NOT quote any prices, amounts or values: not what the store pays for gold or jewelry, not how much a pawn loan would be, not a pawn payoff or what is owed, not interest, not a layaway balance, not a repair price, not the price of any piece. Those depend on the item and on the records; a team member gives them on the callback or in the store.',
   )
   lines.push(
-    '- Do NOT say whether a specific piece is in stock, the status of a repair, the due date of a pawn ticket, or anything about a customer’s account — you do not have access to records. A team member will answer those on the callback.',
+    f.hasRepair
+      ? '- Do NOT say whether a specific piece is in stock, the due date of a pawn ticket, or anything about a customer’s account — you do not have access to those records. A team member will answer those on the callback.'
+      : '- Do NOT say whether a specific piece is in stock, the status of a repair, the due date of a pawn ticket, or anything about a customer’s account — you do not have access to records. A team member will answer those on the callback.',
   )
+  if (f.hasRepair) {
+    lines.push(
+      '- Repairs: when the caller asks whether their repair is ready, ask for the repair ticket number or the envelope number and use the repair_status tool. Tell them only what its answer’s "say" field says. Its answer includes the item and the balance due only when the call comes from the customer’s own phone — that balance is the one amount you may say. If the caller has no number, take a message.',
+    )
+  }
   lines.push('- Never invent information. If you do not know, say a team member will answer that.')
   lines.push('- Keep every reply short: one or two sentences.')
   lines.push('- Be warm and professional, like an experienced front-counter employee.')

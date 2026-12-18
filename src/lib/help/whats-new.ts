@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-ai-phone-repair-status',
+    date: '2026-12-19',
+    en: {
+      title: 'The AI phone answers “is my repair ready?”',
+      body: 'A caller who gives a repair ticket number or envelope number now hears right away whether it is ready, still being worked on, or already picked up — checked live in Sol, so a job you finish shows as ready on the next call. When the call comes from the phone number on the customer’s record, the AI also tells them what the item is and the balance due. Anyone else hears only the status.',
+    },
+    es: {
+      title: 'La IA del teléfono responde “¿está lista mi reparación?”',
+      body: 'Quien da un número de ticket de reparación o de sobre oye al momento si está lista, si todavía se está trabajando o si ya la recogieron — consultado en vivo en Sol, así que un trabajo que terminan sale como listo en la próxima llamada. Si la llamada viene del teléfono que está en la ficha del cliente, la IA también le dice cuál es la pieza y el saldo pendiente. Cualquier otra persona solo oye el estado.',
+    },
+  },
+  {
     id: '2026-12-19-ai-phone-answering',
     date: '2026-12-19',
     en: {

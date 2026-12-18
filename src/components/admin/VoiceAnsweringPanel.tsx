@@ -4,10 +4,13 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/context'
 import type { VoiceAdminView } from '@/lib/voice/calls-server'
+import { DAY_KEYS, TRANSFER_RULES_MAX, type DayKey } from '@/lib/voice/transfer-schedule'
 import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { pushVoiceAgentAction, saveVoiceAnsweringAction } from '@/app/(admin)/admin/tenants/[id]/actions'
 
-/** Admin > Tenants > the store > Modules: AI phone answering through Retell (patches/0317). */
+type RuleRow = { days: DayKey[]; from: string; to: string; number: string }
+
+/** Admin > Tenants > the store > Modules: AI phone answering through Retell (patches/0317, 0319, 0320). */
 export function VoiceAnsweringPanel({ tenantId, view }: { tenantId: string; view: VoiceAdminView }) {
   const { t } = useI18n()
   const v = t.adminVoice
@@ -17,6 +20,8 @@ export function VoiceAnsweringPanel({ tenantId, view }: { tenantId: string; view
   const [agentId, setAgentId] = useState(view.agentId ?? '')
   const [number, setNumber] = useState(view.number ?? '')
   const [transferNumber, setTransferNumber] = useState(view.transferNumber ?? '')
+  const [rules, setRules] = useState<RuleRow[]>(view.schedule.map((r) => ({ ...r, days: [...r.days] })))
+  const setRule = (i: number, patch: Partial<RuleRow>) => setRules((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)))
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [prompt, setPrompt] = useState(view.prompt ?? view.defaultPrompt)
   const [pushMsg, setPushMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -31,8 +36,15 @@ export function VoiceAnsweringPanel({ tenantId, view }: { tenantId: string; view
     })
   const save = () =>
     start(async () => {
-      const r = await saveVoiceAnsweringAction(tenantId, { enabled, agentId, number, transferNumber })
-      setMsg(r.ok ? { ok: true, text: v.saved } : { ok: false, text: (v.errors as Record<string, string>)[r.error] ?? v.errors.failed })
+      const r = await saveVoiceAnsweringAction(tenantId, { enabled, agentId, number, transferNumber, schedule: rules })
+      setMsg(
+        r.ok
+          ? { ok: true, text: v.saved }
+          : {
+              ok: false,
+              text: ((v.errors as Record<string, string>)[r.error] ?? v.errors.failed).replace('{row}', 'row' in r ? String(r.row) : ''),
+            },
+      )
       if (r.ok) router.refresh()
     })
   return (
@@ -64,6 +76,54 @@ export function VoiceAnsweringPanel({ tenantId, view }: { tenantId: string; view
           </span>
         </label>
       </div>
+      <div className="space-y-2">
+        <p className={LABEL}>{v.scheduleTitle}</p>
+        <p className="text-xs text-muted">{v.scheduleHelp.replace('{tz}', view.timezone)}</p>
+        {rules.map((r, i) => (
+          <div key={i} className="space-y-2 rounded-md border border-border bg-background p-3">
+            <div className="flex flex-wrap gap-3">
+              {DAY_KEYS.map((d) => (
+                <label key={d} className="flex items-center gap-1 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={r.days.includes(d)}
+                    onChange={(e) => setRule(i, { days: e.target.checked ? DAY_KEYS.filter((k) => k === d || r.days.includes(k)) : r.days.filter((k) => k !== d) })}
+                    className="h-4 w-4 accent-gold"
+                  />
+                  {v.days[d]}
+                </label>
+              ))}
+            </div>
+            <div className="grid gap-2 sm:grid-cols-[auto_auto_1fr_auto] sm:items-end">
+              <label className="block">
+                <span className={`mb-1 block ${LABEL}`}>{v.from}</span>
+                <input type="time" value={r.from} onChange={(e) => setRule(i, { from: e.target.value })} className={INPUT} />
+              </label>
+              <label className="block">
+                <span className={`mb-1 block ${LABEL}`}>{v.to}</span>
+                <input type="time" value={r.to} onChange={(e) => setRule(i, { to: e.target.value })} className={INPUT} />
+              </label>
+              <label className="block">
+                <span className={`mb-1 block ${LABEL}`}>{v.ruleNumber}</span>
+                <input value={r.number} onChange={(e) => setRule(i, { number: e.target.value })} maxLength={20} className={`${INPUT} font-mono`} placeholder="+1 813 555 0100" />
+              </label>
+              <button type="button" onClick={() => setRules((rs) => rs.filter((_, j) => j !== i))} className={`${OUTLINE_BTN} h-11`}>
+                {v.removeRule}
+              </button>
+            </div>
+          </div>
+        ))}
+        {rules.length < TRANSFER_RULES_MAX ? (
+          <button
+            type="button"
+            onClick={() => setRules((rs) => [...rs, { days: ['mon', 'tue', 'wed', 'thu', 'fri'], from: '09:00', to: '18:00', number: '' }])}
+            className={`${OUTLINE_BTN} h-11`}
+          >
+            {v.addRule}
+          </button>
+        ) : null}
+      </div>
+      {view.hasRepair ? <p className="rounded-md border border-border bg-background p-3 text-xs text-muted">{v.repairLookup}</p> : null}
       <div className="space-y-1 text-sm">
         <p className={LABEL}>{v.webhook}</p>
         <p className="break-all rounded-md border border-border bg-background p-2 font-mono text-xs text-foreground">{view.webhookUrl}</p>
