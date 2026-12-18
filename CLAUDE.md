@@ -4452,7 +4452,8 @@ SOL_REVIEWS_API_KEY=              # rvk_…, made in Tocoloro's admin; unset = t
 SOL_REVIEWS_API_URL=              # optional; default https://soljewelrysuite.com
 
 # AI phone answering through RMS's Retell account (rule 84) — server only
-RETELL_API_KEY=                   # the account key with Retell's webhook badge; unset = every Retell webhook refused
+RETELL_API_KEY=                   # RMS's Retell key Sol WRITES with (Send to Retell)
+RETELL_WEBHOOK_KEY=               # the account key with Retell's WEBHOOK badge — the only one Retell signs calls with; unset = RETELL_API_KEY is tried
 
 # WhatsApp through Kapso (rule 80) — RMS's Kapso account, server only
 KAPSO_API_KEY=                    # unset = WhatsApp "not available yet" on Settings; stores text instead

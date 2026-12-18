@@ -11,9 +11,19 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import type { RetellCallRecord } from './retell'
 import { defaultVoicePrompt, type VoiceStoreFacts } from './prompt'
 
-/** The Retell key that signs webhooks (RMS's account; Vercel, server only). */
+/** The Retell key Sol WRITES with (agents, prompts, numbers): RMS's account, Vercel RETELL_API_KEY, server only. */
 export function retellApiKey(): string | null {
   return process.env.RETELL_API_KEY?.trim() || null
+}
+
+/**
+ * The key Retell SIGNS webhooks with: only the account key carrying Retell's
+ * "webhook" badge (Eddy, 2026-12-18: an editing key on RETELL_API_KEY made
+ * every call 401). Vercel RETELL_WEBHOOK_KEY; while it is not set, the
+ * editing key is tried (right only when it is also the webhook key).
+ */
+export function retellWebhookKey(): string | null {
+  return process.env.RETELL_WEBHOOK_KEY?.trim() || retellApiKey()
 }
 
 export type CallRecordOutcome = 'recorded' | 'not_this_store' | 'failed'
@@ -145,8 +155,10 @@ export type VoiceAdminView = {
   number: string | null
   /** What to paste as the agent's webhook in Retell. */
   webhookUrl: string
-  /** RETELL_API_KEY is set on the server (else every webhook is refused). */
+  /** RETELL_API_KEY is set on the server (sending the prompt needs it). */
   keySet: boolean
+  /** RETELL_WEBHOOK_KEY is set (the webhook-badge key that signs calls). */
+  webhookKeySet: boolean
   /** The prompt saved in Sol (patches/0318), or null = never saved. */
   prompt: string | null
   /** The prompt built from the store's own details (defaultVoicePrompt). */
@@ -170,6 +182,7 @@ export async function loadVoiceAdminView(tenantId: string, appUrl: string): Prom
     number: data.retell_number,
     webhookUrl: `${appUrl.replace(/\/$/, '')}/api/webhooks/retell/${tenantId}`,
     keySet: !!retellApiKey(),
+    webhookKeySet: !!process.env.RETELL_WEBHOOK_KEY?.trim(),
     prompt: data.retell_prompt,
     defaultPrompt: defaultVoicePrompt(voiceFactsOf(data)),
     pushedAt: data.retell_pushed_at,

@@ -11906,7 +11906,8 @@ export const es: Dictionary = {
   adminVoice: {
     title: 'Contestador telefónico con IA (Retell)',
     help: 'Las llamadas de la tienda las contesta un agente de IA en inglés y español: filtra el spam, toma el nombre y el mensaje de quien llama, o pasa la llamada a la tienda. Cada llamada llega a Mensajes → Llamadas de la tienda con la transcripción. Es un complemento de pago (Admin > Cobro de complementos).',
-    noKey: 'RETELL_API_KEY no está en Vercel: cada llamada que envía Retell se rechaza hasta que esté.',
+    noKey: 'RETELL_API_KEY no está en Vercel: no se pueden enviar las instrucciones a Retell.',
+    noWebhookKey: 'RETELL_WEBHOOK_KEY no está en Vercel: Sol revisa las llamadas de Retell con RETELL_API_KEY, que solo sirve si esa clave tiene la insignia de webhook de Retell. Ponga ahí la clave con la insignia de webhook.',
     enabled: 'El contestador con IA está encendido para esta tienda',
     agentId: 'ID del agente de Retell',
     number: 'Número de IA (Retell)',

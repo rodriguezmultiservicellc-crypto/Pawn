@@ -11915,7 +11915,8 @@ export const en = {
   adminVoice: {
     title: 'AI phone answering (Retell)',
     help: 'The store’s calls answered by an AI agent in English and Spanish: it screens spam, takes the caller’s name and message, or hands the call to the store. Every call lands on the store’s Messaging → Calls with the transcript. A paid add-on (Admin > Add-ons billing).',
-    noKey: 'RETELL_API_KEY is not set on Vercel: every call Retell sends is refused until it is.',
+    noKey: 'RETELL_API_KEY is not set on Vercel: the prompt cannot be sent to Retell.',
+    noWebhookKey: 'RETELL_WEBHOOK_KEY is not set on Vercel: Sol checks Retell’s calls with RETELL_API_KEY, which only works when that key has Retell’s webhook badge. Put the webhook-badge key there.',
     enabled: 'AI phone answering is on for this store',
     agentId: 'Retell agent ID',
     number: 'AI phone number (Retell)',

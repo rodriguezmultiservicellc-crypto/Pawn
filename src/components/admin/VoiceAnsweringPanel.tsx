@@ -41,6 +41,7 @@ export function VoiceAnsweringPanel({ tenantId, view }: { tenantId: string; view
         <p className="mt-1 text-sm text-muted">{v.help}</p>
       </div>
       {!view.keySet ? <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-foreground">{v.noKey}</p> : null}
+      {!view.webhookKeySet ? <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-foreground">{v.noWebhookKey}</p> : null}
       <label className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="h-4 w-4 accent-gold" />
         {v.enabled}

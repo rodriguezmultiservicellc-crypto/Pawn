@@ -8,7 +8,7 @@ import { styleCatalogHealth } from '@/lib/storefront/style-catalog-server'
 import { CRON_JOBS, jobState, type JobState } from './jobs'
 import { checkPlatformTwilio, TWILIO_LOW_BALANCE } from '@/lib/twilio/platform'
 import { kapsoConfigured } from '@/lib/whatsapp/kapso-client'
-import { retellApiKey } from '@/lib/voice/calls-server'
+import { retellWebhookKey } from '@/lib/voice/calls-server'
 
 /**
  * Admin > System health (patches/0234): the checks, run live by the page and
@@ -211,7 +211,7 @@ function whatsappCheck(): HealthCheck {
  * on, "critical" once one does (every call it answers would be refused).
  */
 async function retellCheck(): Promise<HealthCheck> {
-  if (retellApiKey()) return { key: 'retell', status: 'ok', detail: 'ok' }
+  if (retellWebhookKey()) return { key: 'retell', status: 'ok', detail: 'ok' }
   const { count, error } = await createAdminClient().from('tenants').select('id', { count: 'exact', head: true }).eq('has_voice_answering', true)
   if (error) return { key: 'retell', status: 'unknown', detail: 'not_set_up' }
   return { key: 'retell', status: (count ?? 0) > 0 ? 'critical' : 'unknown', detail: 'not_set_up' }
