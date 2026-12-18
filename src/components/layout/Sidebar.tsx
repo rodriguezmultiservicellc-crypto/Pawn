@@ -428,6 +428,8 @@ export function Sidebar({
     // Accounting — what the store owes (deliveries, memo bills, workshops).
     { href: '#accounting', label: t.nav.accounting, icon: Bank, heading: true },
     { href: '/accounting/payables', label: t.nav.payables, icon: Wallet, visible: canSeeReceiving },
+    // What partner stores owe for repair work done for them (patches/0334).
+    { href: '/accounting/receivables', label: t.nav.receivables, icon: HandCoins, visible: modules.has_repair && can('repair.partner_charges') },
     // System tools — a heading. Each link follows its own permission; with
     // none left the heading goes too.
     { href: '#system-tools', label: t.nav.systemTools, icon: Toolbox, heading: true },

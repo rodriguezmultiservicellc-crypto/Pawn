@@ -4,7 +4,8 @@ Eddy, 2026-12-19: "not all stores have a repair department; some send their
 repairs to other stores to fix and get them back. We want a way to pass them
 to stores in our system and to others that are not."
 
-Status: R1 BUILT 2026-12-19 (patches/0331, CLAUDE.md rule 90) — two changes from this plan: a send-out is NOT a ticket status (the ticket keeps its status; the database refuses QA / ready / pickup / close while anything is out, so a quote can still be approved while the workshop has the piece), and New repair ticket has no "Send to" yet (send from the ticket page). R2 / R3 not built. Decisions at the end (D1–D8) need Eddy's answer
+Status: R3 BUILT 2026-12-19 (patches/0334, rule 90's R3 bullet) on Eddy's answers — differences from the text below: A's vendor row for B and B's trade customer are made by the partnership itself; the price list per partner (D6) is NOT built yet (B quotes per job in its own Sol); B is charged when A receives the piece back and accepts it (the plan's default). R2 bags BUILT (0333); R2b (outside workshop link) not built.
+Earlier: R1 BUILT 2026-12-19 (patches/0331, CLAUDE.md rule 90) — two changes from this plan: a send-out is NOT a ticket status (the ticket keeps its status; the database refuses QA / ready / pickup / close while anything is out, so a quote can still be approved while the workshop has the piece), and New repair ticket has no "Send to" yet (send from the ticket page). R2 / R3 not built. Decisions at the end (D1–D8) need Eddy's answer
 before R3; R1 can start on the recommended answers.
 
 ## Words

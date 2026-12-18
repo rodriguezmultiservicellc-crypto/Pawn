@@ -116,6 +116,8 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   // Accounting (Eddy, 2026-12-19, like Luna Azul): what the store owes; invoicing / receivables later.
   { key: '#accounting', label: 'accounting', group: 'accounting', isGroup: true },
   { key: '/accounting/payables', label: 'payables', group: 'accounting' },
+  // What partner stores owe for repair work done for them (patches/0334).
+  { key: '/accounting/receivables', label: 'receivables', group: 'accounting', module: 'repair' },
 
   { key: '#system-tools', label: 'systemTools', group: 'tools', isGroup: true },
   { key: '/buy/sell', label: 'sellMetal', group: 'tools', module: 'pawn_or_retail' },

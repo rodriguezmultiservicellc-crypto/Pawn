@@ -4176,8 +4176,52 @@ Never kill node processes by image name — always by PID.
       `repair_sendout_create` per ticket (all or nothing). Everything after
       stays per send-out. Pages: Workshops → Send several (`BagForm`),
       `/repair/workshops/bags/<id>`, list `/api/print/repair-bag/<id>`
-      (`bagListHtml`). Not built: the outside workshop's link (R2b), R3 (Sol
-      store to Sol store — Eddy answered D3 / D4 / D5 / D7, see the plan).
+      (`bagListHtml`). Not built: the outside workshop's link (R2b).
+    - **Sol store to Sol store (R3, patches/0334)**. The STORE (A) sends to a
+      WORKSHOP (B) that is another Sol store. `repair_partnerships` (A, B, A's
+      vendor for B = `vendors.partner_tenant_id`, B's trade customer for A =
+      `customers.partner_tenant_id`; RLS on, NO policy) made / ended ONLY by
+      `repair_partnership_create` / `_end` (superadmin, Admin > Tenants > a
+      store > Modules → Repair partners, `RepairPartnersPanel`; D4), paused by
+      B (`repair_partnership_pause`, `repair.manage`). Those link columns are
+      written only under flag `app.repair_partner_write` (guard trigger); a
+      live partnership's trade customer is never deleted or merged.
+      `repair_sendout_create` (same signature) sees a partner vendor and, in the
+      SAME transaction, `repair_partner_open_job` opens B's trade ticket
+      (`repair_tickets.partner_sendout_id`, set once; envelope = A's ticket #;
+      items copied, NEVER A's customer — D1; automatic messages held; no
+      created_by, so nobody at B earns commission). Photos are COPIED both ways
+      after the write (`copyPhotosToWorkshop` / `copyPhotosToStore`,
+      partners-server.ts, best effort, `pairLines` by item order) — never a
+      link into the other store's folder. B's status / quote reach A's
+      send-out ONLY through the trigger `repair_partner_sync`
+      (`partner_status` = `repair_partner_status_of`, mirrored by
+      `PARTNER_STATUSES` in `src/lib/repair/partners.ts` AND a CHECK — change
+      all three). A Sol workshop's quote is never typed at A
+      (`repair_sendout_update` keeps it). D5: ONLY A approves B's quote —
+      `approvePartnerQuoteAction` runs `approveRepairQuote` on B's ticket (rule
+      35's one approver); B's Approve, pickup, deposit and abandon refuse a
+      partner job (`partner_approves` / `partner_ship_back`) and B's Request
+      approval texts nobody. B sends it back ONLY by
+      `repair_partner_ship_back` (Ready → picked_up, `partner_price` = B's
+      quote). A can receive it only once shipped back or cancelled
+      (`repair_partner_not_shipped`); accepting writes A's RB- bill AND B's
+      `repair_partner_charges` row (RC-######, same amount, due on A's vendor
+      terms) in ONE transaction (D3); rejected / damaged = no money. A's
+      Cancel voids B's ticket only while B has weighed nothing in
+      (`repair_partner_started`); Lost leaves B's ticket. B's Receivables:
+      Accounting → Receivables (`/accounting/receivables`, permission
+      `repair.partner_charges`, catalog 33, managers), payments ONLY by
+      `repair_partner_charge_pay` / `_payment_void` (a negative reversal row,
+      `paid_total` kept by them; paid outside Sol). B's jobs:
+      `/repair/incoming` (`repair.tickets`; linked from the Repair list only
+      when B is a workshop for someone). Reads go through
+      `partners-server.ts` with the admin client after the check, always
+      naming the caller's store. `repair_sendouts` now has TWO links to
+      `repair_tickets`: embed with `repair_tickets!repair_sendouts_ticket_id_fkey`.
+      Free (D7). Guides repair-send-out.md, repair-partner-jobs.md,
+      receivables.md. Not built: a workshop price list per partner (D6 for Sol
+      workshops), A paying B by card (v2), a directory of workshops (R4).
 
 
 ---

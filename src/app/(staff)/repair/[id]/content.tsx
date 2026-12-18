@@ -311,9 +311,13 @@ export default function RepairTicketDetail({
   tagChoices,
   paymentTypes,
   notes,
+  fromPartnerStore = false,
 }: {
   /** Staff notes (RecordNotes, patches/0206-0207), rendered by the page. */
   notes?: React.ReactNode
+  /** A job from a partner store (patches/0334): that store approves the quote,
+   *  and it goes back by Ship back — never Approve, pickup, deposit or abandon here. */
+  fromPartnerStore?: boolean
   /** The shop's active payment types, for pickup (patches/0196). */
   paymentTypes: PaymentType[]
   ticket: RepairTicketView
@@ -407,8 +411,9 @@ export default function RepairTicketDetail({
     status === 'needs_parts' ||
     status === 'tech_qa'
   const canRequestApproval = status === 'quoted'
-  const canApproveQuote = status === 'awaiting_approval'
+  const canApproveQuote = status === 'awaiting_approval' && !fromPartnerStore
   const canCollectDeposit =
+    !fromPartnerStore &&
     !isTerminal &&
     (status === 'awaiting_approval' ||
       status === 'assigned' ||
@@ -432,13 +437,14 @@ export default function RepairTicketDetail({
   // Legacy "mark complete" — bypasses tech_qa. Stays available for
   // operators who want to skip the QA stage entirely.
   const canMarkComplete = status === 'in_progress' || status === 'needs_parts'
-  const canRecordPickup = status === 'ready'
+  const canRecordPickup = status === 'ready' && !fromPartnerStore
   const canAbandon =
-    status === 'assigned' ||
+    !fromPartnerStore &&
+    (status === 'assigned' ||
     status === 'in_progress' ||
     status === 'needs_parts' ||
     status === 'tech_qa' ||
-    status === 'ready'
+    status === 'ready')
   const canVoid =
     status === 'intake' ||
     status === 'quoted' ||
@@ -1467,6 +1473,7 @@ function quoteNoticeText(
       text: quote.sent === 'sms' ? s.quoteSentText : quote.sent === 'email' ? s.quoteSentEmail : s.quoteSentWhatsapp,
     }
   }
+  if (quote.notSent === 'partner_store') return { ok: true, text: s.quoteToPartnerStore }
   const reason =
     quote.notSent === 'held'
       ? s.quoteNotSentHeld
@@ -1479,6 +1486,10 @@ function readableError(
   t: ReturnType<typeof useI18n>['t'],
 ): string {
   switch (err) {
+    case 'partner_approves':
+      return t.repair.errors.partnerApproves
+    case 'partner_ship_back':
+      return t.repair.errors.partnerShipBack
     case 'illegalTransition':
       return t.repair.errors.illegalTransition
     case 'customer_locked':

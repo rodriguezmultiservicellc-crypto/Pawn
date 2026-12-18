@@ -61,7 +61,7 @@ export default async function ReceiptPage(props: {
   const { data: sendout } = receipt.sendout_id
     ? await admin
         .from('repair_sendouts')
-        .select('sendout_number, ticket_id, ticket:repair_tickets(ticket_number)')
+        .select('sendout_number, ticket_id, ticket:repair_tickets!repair_sendouts_ticket_id_fkey(ticket_number)')
         .eq('tenant_id', tenantId)
         .eq('id', receipt.sendout_id)
         .maybeSingle()

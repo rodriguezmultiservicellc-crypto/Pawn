@@ -5,6 +5,8 @@ import { loadAdminTenantDetail } from '@/lib/admin/tenants-server'
 import { listExports } from '@/lib/data-export/server'
 import { loadTextingView } from '@/lib/twilio/onboarding-server'
 import { loadVoiceAdminView } from '@/lib/voice/calls-server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { loadPartnerStoreChoices, loadStorePartnerships } from '@/lib/repair/partners-server'
 import TenantDetailContent, { type TenantPageTab } from './content'
 
 type Params = Promise<{ id: string }>
@@ -35,5 +37,11 @@ export default async function AdminTenantPage(props: { params: Params; searchPar
   // AI phone answering (patches/0317): its card sits on the Modules tab.
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? ''
   const voice = tab === 'modules' ? await loadVoiceAdminView(id, appUrl) : null
-  return <TenantDetailContent detail={detail} tab={tab} appUrl={appUrl} exports={exports} texting={texting} voice={voice} />
+  // Repair partners (patches/0334): on the Modules tab too.
+  const admin = createAdminClient()
+  const repairPartners =
+    tab === 'modules'
+      ? { partnerships: await loadStorePartnerships(admin, id), choices: await loadPartnerStoreChoices(admin, id) }
+      : null
+  return <TenantDetailContent detail={detail} tab={tab} appUrl={appUrl} exports={exports} texting={texting} voice={voice} repairPartners={repairPartners} />
 }

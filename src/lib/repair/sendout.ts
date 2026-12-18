@@ -57,6 +57,12 @@ export const SENDOUT_ERRORS = [
   'repair_sendout_note_required',
   'repair_sendout_cost_only_returned',
   'repair_sendout_photos_invalid',
+  // A Sol workshop (patches/0334).
+  'repair_partner_not_connected',
+  'repair_partner_paused',
+  'repair_partner_workshop_off',
+  'repair_partner_not_shipped',
+  'repair_partner_started',
 ] as const
 export type SendoutError = (typeof SENDOUT_ERRORS)[number] | 'photos_not_found' | 'not_allowed' | 'failed'
 

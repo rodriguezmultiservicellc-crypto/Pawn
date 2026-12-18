@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-repair-partner-stores',
+    date: '2026-12-19',
+    en: {
+      title: 'Send repairs to another Sol store',
+      body: 'Sol can connect your store with another Sol store that does repairs. Send a piece to it like to any workshop: the job opens in their Sol by itself (never with your customer\'s name), you see how far along it is, you approve their quote, and when it comes back both bills are written for the same price. The store doing the work sees the jobs under Repair → Partner jobs, ships them back with one button, and keeps what it is owed under Accounting → Receivables.',
+    },
+    es: {
+      title: 'Envíe reparaciones a otra tienda Sol',
+      body: 'Sol puede conectar su tienda con otra tienda Sol que hace reparaciones. Envíele una pieza como a cualquier taller: el trabajo se abre solo en su Sol (nunca con el nombre de su cliente), usted ve cómo va, aprueba su presupuesto y, cuando vuelve, se escriben las dos facturas por el mismo precio. La tienda que hace el trabajo ve los trabajos en Reparación → Trabajos de socios, los devuelve con un botón y lleva lo que le deben en Contabilidad → Por cobrar.',
+    },
+  },
+  {
     id: '2026-12-19-repair-bags',
     date: '2026-12-19',
     en: {

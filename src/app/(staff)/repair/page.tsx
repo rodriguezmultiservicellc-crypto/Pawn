@@ -4,6 +4,7 @@ import { addDaysIso } from '@/lib/pawn/math'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import RepairContent, { type RepairListRow } from './content'
 import { loadAtWorkshopByTicket } from '@/lib/repair/sendout-server'
+import { countIncomingJobs, isPartnerWorkshop } from '@/lib/repair/partners-server'
 import { customerSearchFilters } from '@/lib/customers/search'
 import { containsPattern, mergeNewest } from '@/lib/search/merge'
 import type {
@@ -276,6 +277,8 @@ export default async function RepairListPage(props: {
     const w = atWorkshop?.get(r.id)
     if (w) r.at_workshop = { vendor: w.vendor, expectedBack: w.expectedBack }
   }
+  // A workshop for partner stores (patches/0334): a link to their jobs.
+  const incomingJobs = (await isPartnerWorkshop(ctx.tenantId)) ? await countIncomingJobs(ctx.tenantId) : null
 
   return (
     <RepairContent
@@ -297,6 +300,7 @@ export default async function RepairListPage(props: {
       }}
       today={today}
       isManager={isManager}
+      incomingJobs={incomingJobs}
     />
   )
 }

@@ -4899,6 +4899,7 @@ export type Database = {
           merged_into_id: string | null
           middle_name: string | null
           notes: string | null
+          partner_tenant_id: string | null
           phone: string | null
           phone_alt: string | null
           photo_url: string | null
@@ -4965,6 +4966,7 @@ export type Database = {
           merged_into_id?: string | null
           middle_name?: string | null
           notes?: string | null
+          partner_tenant_id?: string | null
           phone?: string | null
           phone_alt?: string | null
           photo_url?: string | null
@@ -5030,6 +5032,7 @@ export type Database = {
           merged_into_id?: string | null
           middle_name?: string | null
           notes?: string | null
+          partner_tenant_id?: string | null
           phone?: string | null
           phone_alt?: string | null
           photo_url?: string | null
@@ -5060,6 +5063,20 @@ export type Database = {
             columns: ["merged_into_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_partner_tenant_id_fkey"
+            columns: ["partner_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_partner_tenant_id_fkey"
+            columns: ["partner_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
           {
@@ -11039,6 +11056,276 @@ export type Database = {
           },
         ]
       }
+      repair_partner_charge_payments: {
+        Row: {
+          amount: number
+          charge_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          method: string
+          paid_on: string
+          reference: string | null
+          tenant_id: string
+          void_reason: string | null
+          voids_payment_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          charge_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          method: string
+          paid_on: string
+          reference?: string | null
+          tenant_id: string
+          void_reason?: string | null
+          voids_payment_id?: string | null
+        }
+        Update: {
+          amount?: number
+          charge_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          method?: string
+          paid_on?: string
+          reference?: string | null
+          tenant_id?: string
+          void_reason?: string | null
+          voids_payment_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_partner_charge_payments_charge_id_fkey"
+            columns: ["charge_id"]
+            isOneToOne: false
+            referencedRelation: "repair_partner_charges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partner_charge_payments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partner_charge_payments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partner_charge_payments_voids_payment_id_fkey"
+            columns: ["voids_payment_id"]
+            isOneToOne: false
+            referencedRelation: "repair_partner_charge_payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repair_partner_charges: {
+        Row: {
+          amount: number
+          charge_number: string
+          charged_on: string
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          due_on: string
+          id: string
+          paid_total: number
+          partnership_id: string | null
+          sendout_id: string
+          store_tenant_id: string
+          tenant_id: string
+          ticket_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          charge_number: string
+          charged_on: string
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          due_on: string
+          id?: string
+          paid_total?: number
+          partnership_id?: string | null
+          sendout_id: string
+          store_tenant_id: string
+          tenant_id: string
+          ticket_id: string
+        }
+        Update: {
+          amount?: number
+          charge_number?: string
+          charged_on?: string
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          due_on?: string
+          id?: string
+          paid_total?: number
+          partnership_id?: string | null
+          sendout_id?: string
+          store_tenant_id?: string
+          tenant_id?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_partner_charges_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partner_charges_partnership_id_fkey"
+            columns: ["partnership_id"]
+            isOneToOne: false
+            referencedRelation: "repair_partnerships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partner_charges_sendout_id_fkey"
+            columns: ["sendout_id"]
+            isOneToOne: false
+            referencedRelation: "repair_sendouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partner_charges_store_tenant_id_fkey"
+            columns: ["store_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partner_charges_store_tenant_id_fkey"
+            columns: ["store_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partner_charges_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partner_charges_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partner_charges_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "repair_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repair_partnerships: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          end_reason: string | null
+          ended_at: string | null
+          ended_by: string | null
+          id: string
+          paused_at: string | null
+          paused_by: string | null
+          store_tenant_id: string
+          store_vendor_id: string
+          workshop_customer_id: string
+          workshop_tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          end_reason?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          id?: string
+          paused_at?: string | null
+          paused_by?: string | null
+          store_tenant_id: string
+          store_vendor_id: string
+          workshop_customer_id: string
+          workshop_tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          end_reason?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          id?: string
+          paused_at?: string | null
+          paused_by?: string | null
+          store_tenant_id?: string
+          store_vendor_id?: string
+          workshop_customer_id?: string
+          workshop_tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_partnerships_store_tenant_id_fkey"
+            columns: ["store_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partnerships_store_tenant_id_fkey"
+            columns: ["store_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partnerships_store_vendor_id_fkey"
+            columns: ["store_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partnerships_workshop_customer_id_fkey"
+            columns: ["workshop_customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partnerships_workshop_tenant_id_fkey"
+            columns: ["workshop_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_partnerships_workshop_tenant_id_fkey"
+            columns: ["workshop_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       repair_sendout_bags: {
         Row: {
           bag_number: string
@@ -11160,6 +11447,11 @@ export type Database = {
           expected_back: string | null
           final_cost: number | null
           id: string
+          partner_price: number | null
+          partner_quote: number | null
+          partner_status: string | null
+          partner_ticket_id: string | null
+          partner_updated_at: string | null
           previous_id: string | null
           quote: number | null
           sendout_number: string
@@ -11182,6 +11474,11 @@ export type Database = {
           expected_back?: string | null
           final_cost?: number | null
           id?: string
+          partner_price?: number | null
+          partner_quote?: number | null
+          partner_status?: string | null
+          partner_ticket_id?: string | null
+          partner_updated_at?: string | null
           previous_id?: string | null
           quote?: number | null
           sendout_number: string
@@ -11203,6 +11500,11 @@ export type Database = {
           expected_back?: string | null
           final_cost?: number | null
           id?: string
+          partner_price?: number | null
+          partner_quote?: number | null
+          partner_status?: string | null
+          partner_ticket_id?: string | null
+          partner_updated_at?: string | null
           previous_id?: string | null
           quote?: number | null
           sendout_number?: string
@@ -11227,6 +11529,13 @@ export type Database = {
             columns: ["bill_id"]
             isOneToOne: false
             referencedRelation: "inventory_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_sendouts_partner_ticket_id_fkey"
+            columns: ["partner_ticket_id"]
+            isOneToOne: false
+            referencedRelation: "repair_tickets"
             referencedColumns: ["id"]
           },
           {
@@ -11777,6 +12086,7 @@ export type Database = {
           item_description: string
           notes_internal: string | null
           paid_amount: number
+          partner_sendout_id: string | null
           picked_up_at: string | null
           pickup_by_name: string | null
           pickup_id_check: string | null
@@ -11818,6 +12128,7 @@ export type Database = {
           item_description: string
           notes_internal?: string | null
           paid_amount?: number
+          partner_sendout_id?: string | null
           picked_up_at?: string | null
           pickup_by_name?: string | null
           pickup_id_check?: string | null
@@ -11858,6 +12169,7 @@ export type Database = {
           item_description?: string
           notes_internal?: string | null
           paid_amount?: number
+          partner_sendout_id?: string | null
           picked_up_at?: string | null
           pickup_by_name?: string | null
           pickup_id_check?: string | null
@@ -11886,6 +12198,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_tickets_partner_sendout_id_fkey"
+            columns: ["partner_sendout_id"]
+            isOneToOne: false
+            referencedRelation: "repair_sendouts"
             referencedColumns: ["id"]
           },
           {
@@ -16953,6 +17272,7 @@ export type Database = {
           memo_terms: string
           name: string
           notes: string | null
+          partner_tenant_id: string | null
           phone: string | null
           tenant_id: string
           updated_at: string
@@ -16973,6 +17293,7 @@ export type Database = {
           memo_terms?: string
           name: string
           notes?: string | null
+          partner_tenant_id?: string | null
           phone?: string | null
           tenant_id: string
           updated_at?: string
@@ -16992,6 +17313,7 @@ export type Database = {
           memo_terms?: string
           name?: string
           notes?: string | null
+          partner_tenant_id?: string | null
           phone?: string | null
           tenant_id?: string
           updated_at?: string
@@ -16999,6 +17321,20 @@ export type Database = {
           workshop_turnaround_days?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "vendors_partner_tenant_id_fkey"
+            columns: ["partner_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendors_partner_tenant_id_fkey"
+            columns: ["partner_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "vendors_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -19288,6 +19624,72 @@ export type Database = {
           o_total_cost: number
           o_used_grams: number
         }[]
+      }
+      repair_partner_charge_pay: {
+        Args: {
+          p_actor: string
+          p_amount: number
+          p_charge: string
+          p_method: string
+          p_paid_on: string
+          p_reference: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      repair_partner_charge_payment_void: {
+        Args: {
+          p_actor: string
+          p_payment: string
+          p_reason: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      repair_partner_open_job: {
+        Args: {
+          p_actor: string
+          s: Omit<
+            Database["public"]["Tables"]["repair_sendouts"]["Row"],
+            Database["public"]["Tables"]["repair_sendouts"]["ComputedFields"]
+          >
+          t: Omit<
+            Database["public"]["Tables"]["repair_tickets"]["Row"],
+            Database["public"]["Tables"]["repair_tickets"]["ComputedFields"]
+          >
+          v: Omit<
+            Database["public"]["Tables"]["vendors"]["Row"],
+            Database["public"]["Tables"]["vendors"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      repair_partner_ship_back: {
+        Args: {
+          p_actor: string
+          p_note: string
+          p_tenant: string
+          p_ticket: string
+        }
+        Returns: Json
+      }
+      repair_partner_status_of: { Args: { p_status: string }; Returns: string }
+      repair_partnership_create: {
+        Args: { p_actor: string; p_store: string; p_workshop: string }
+        Returns: Json
+      }
+      repair_partnership_end: {
+        Args: { p_actor: string; p_id: string; p_reason: string }
+        Returns: Json
+      }
+      repair_partnership_pause: {
+        Args: {
+          p_actor: string
+          p_id: string
+          p_paused: boolean
+          p_tenant: string
+        }
+        Returns: Json
       }
       repair_public_ticket: { Args: { p_token: string }; Returns: Json }
       repair_public_token: { Args: Record<PropertyKey, never>; Returns: string }

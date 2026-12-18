@@ -16,6 +16,8 @@ import type { ExportJob } from '@/lib/data-export/server'
 import type { TextingView } from '@/lib/twilio/onboarding-server'
 import { TextingSetupPanel } from '@/components/admin/TextingSetupPanel'
 import { VoiceAnsweringPanel } from '@/components/admin/VoiceAnsweringPanel'
+import { RepairPartnersPanel } from '@/components/admin/RepairPartnersPanel'
+import type { PartnershipView, StoreChoice } from '@/lib/repair/partners-server'
 import type { VoiceAdminView } from '@/lib/voice/calls-server'
 import { adminExportDownloadAction, adminRequestExportAction, deleteTenantAction, restoreTenantAction, saveTenantModulesAction, saveTenantProfileAction, setTenantActiveAction } from './actions'
 import { followPlanStoreTypeAction, setTenantStoreTypeAction } from './menu/actions'
@@ -35,7 +37,10 @@ export default function TenantDetailContent({
   exports,
   texting,
   voice,
+  repairPartners,
 }: {
+  /** Repair partners (patches/0334), on the Modules tab. */
+  repairPartners: { partnerships: PartnershipView[]; choices: StoreChoice[] } | null
   detail: AdminTenantDetail
   tab: TenantPageTab
   appUrl: string
@@ -258,6 +263,9 @@ export default function TenantDetailContent({
           {tab === 'store' ? <RulesCard detail={d} /> : null}
           {tab === 'modules' ? <ModulesCard detail={d} /> : null}
           {tab === 'modules' && voice ? <VoiceAnsweringPanel tenantId={d.tenant.id} view={voice} /> : null}
+          {tab === 'modules' && repairPartners ? (
+            <RepairPartnersPanel tenantId={d.tenant.id} partnerships={repairPartners.partnerships} choices={repairPartners.choices} />
+          ) : null}
           {tab === 'chain' ? <ChainCard detail={d} /> : null}
           {tab === 'billing' ? <BillingCard detail={d} /> : null}
           {tab === 'texting' ? (

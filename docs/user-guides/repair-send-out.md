@@ -1,5 +1,5 @@
 <!-- summary: Sending a repair to an outside workshop and getting it back: workshops, the send-out slip, weights out and back, the workshop's price and bill, late send-outs, and a store with no bench of its own. -->
-<!-- keywords: send out, outside workshop, workshop, send to jeweler, trade shop, repair shop, sent out, at workshop, back from workshop, send-out slip, SO-, workshop bill, RB-, weight out, weight back, lost, damaged, send again, no bench, taller, taller externo, enviar a taller, enviar fuera, mandar a arreglar, hoja de envío, factura del taller, peso al salir, peso al regresar, perdida, dañada -->
+<!-- keywords: sol workshop, partner store, sol store, approve workshop quote, tienda socia, taller sol, send out, outside workshop, workshop, send to jeweler, trade shop, repair shop, sent out, at workshop, back from workshop, send-out slip, SO-, workshop bill, RB-, weight out, weight back, lost, damaged, send again, no bench, taller, taller externo, enviar a taller, enviar fuera, mandar a arreglar, hoja de envío, factura del taller, peso al salir, peso al regresar, perdida, dañada -->
 <!-- pages: /repair/workshops, /repair -->
 <!-- module: repair -->
 <!-- permission: repair.send_out -->
@@ -45,6 +45,15 @@ When the workshop's driver picks up a bag with pieces of several tickets:
 
 When the bag comes back, open it from **Bags** on **Workshops**. Scan or type a send-out, ticket or envelope number in **Find a ticket** to jump to it, then press **Back from the workshop** on each one, as on the ticket.
 
+## When the workshop is another Sol store
+Sol can connect your store to another Sol store that does repairs (Sol sets it up — ask Sol). That store shows in the workshop list marked "Sol store".
+1. Send it out as above. You do not type a quote: the workshop quotes in its own Sol, and the job appears there as a ticket of theirs — they never see your customer.
+2. The send-out shows how far the workshop is (on its way, quoted, being worked on, done, shipped back).
+3. When the workshop sends its quote, the send-out says it is waiting for your OK. Get your customer's yes first, then press **Approve workshop quote**. The workshop cannot start before you approve.
+4. When the workshop ships it back, press **Back from the workshop** and weigh it in as usual. The price is the one the workshop charged — you do not type it. Accepting it writes your bill to them (RB-…) and their charge to you, for the same amount. You pay them outside Sol and record it under Receiving like any vendor bill.
+
+Cancelling a send-out to a Sol store also cancels their ticket — only while they have not weighed the piece in.
+
 ## Closing one that never came back
 Press **Close** on the send-out and write a note:
 - **Cancelled** — it was entered by mistake and the piece never left the store.
@@ -59,3 +68,5 @@ On **Workshops**, a manager answers "Does this store fix repairs itself?". When 
 **Where do I pay the workshop?** Under Receiving: the bill is tagged **Workshop** and links back to the repair ticket.
 **Why can't I mark the ticket ready?** A piece of it is still at a workshop. Receive it back first.
 **What does the customer see?** "At our workshop" — never the workshop's name.
+**Why can't I receive a Sol store's job back?** The workshop has not shipped it back yet. They press Ship back on their side when it is done.
+**Can I change a Sol workshop's price?** No. It comes from their ticket; if it is wrong, call them so they change their quote before you approve it.

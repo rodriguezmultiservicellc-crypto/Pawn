@@ -21,6 +21,8 @@ import { RecordNotes } from '@/components/notes/RecordNotes'
 import { loadPaymentTypes } from '@/lib/pos/payment-types-server'
 import { loadTicketSendouts, loadWorkshops } from '@/lib/repair/sendout-server'
 import { WorkshopPanel } from '@/components/repair/WorkshopPanel'
+import { loadPartnerJob } from '@/lib/repair/partners-server'
+import { PartnerJobCard } from '@/components/repair/PartnerJobCard'
 import RepairTicketDetail, {
   type InventoryPartChoice,
   type LaborView,
@@ -373,9 +375,12 @@ export default async function RepairTicketDetailPage(props: {
   // policy on the send-out tables — admin client after the check).
   const canSendOut = ctx.can('repair.send_out')
   // The P/L counts the workshops' charges, so 'repair.profit' reads them too.
-  const [sendouts, workshops] = await Promise.all([
+  // A job from a partner store (patches/0334): the ticket was read through
+  // RLS above, so this store's staff may see whose job it is.
+  const [sendouts, workshops, partnerJob] = await Promise.all([
     canSendOut || canSeeProfit ? loadTicketSendouts(admin, ticket.tenant_id, id) : Promise.resolve([]),
     canSendOut ? loadWorkshops(admin, ticket.tenant_id) : Promise.resolve([]),
+    loadPartnerJob(admin, ticket.tenant_id, id),
   ])
 
   const techTime: TechTimeView[] = timeByTechnician(allTimeLogs ?? []).map((r) => ({
@@ -387,7 +392,9 @@ export default async function RepairTicketDetailPage(props: {
 
   return (
     <div className="space-y-6">
+    {partnerJob ? <PartnerJobCard ticketId={ticket.id} status={ticket.status} job={partnerJob} /> : null}
     <RepairTicketDetail
+      fromPartnerStore={partnerJob != null}
       ticket={view}
       lineItems={lineItemViews}
       stones={stoneViews}

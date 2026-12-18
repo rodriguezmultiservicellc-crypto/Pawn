@@ -8,6 +8,7 @@ import {
   Kanban,
   MagnifyingGlass,
   Plus,
+  Storefront,
   Wrench,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
@@ -62,7 +63,11 @@ export default function RepairContent({
   counts,
   today,
   isManager,
+  incomingJobs = null,
 }: {
+  /** This store is a workshop for partner stores (patches/0334): how many of
+   *  their jobs are open. null = not a workshop for anyone (no link). */
+  incomingJobs?: number | null
   rows: RepairListRow[]
   query: string
   statusFilter: string
@@ -112,6 +117,15 @@ export default function RepairContent({
           <p className="text-sm text-muted">{t.repair.subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
+          {incomingJobs != null ? (
+            <Link
+              href="/repair/incoming"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-3 py-2 text-sm font-medium text-foreground hover:bg-background hover:text-foreground"
+            >
+              <Storefront size={16} weight="bold" />
+              <span>{t.repairPartners.incoming.listLink.replace('{n}', String(incomingJobs))}</span>
+            </Link>
+          ) : null}
           {isManager ? (
             <Link
               href="/repair/board"

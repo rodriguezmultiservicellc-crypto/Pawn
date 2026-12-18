@@ -208,6 +208,14 @@ export type AuditAction =
   | 'repair_sendout_update'
   | 'repair_sendout_receive'
   | 'repair_sendout_close'
+  // Repair handoff R3, Sol store to Sol store (patches/0334).
+  | 'repair_partnership_create'
+  | 'repair_partnership_end'
+  | 'repair_partner_quote_approve'
+  | 'repair_partner_ship_back'
+  | 'repair_partner_pause'
+  | 'repair_partner_charge_pay'
+  | 'repair_partner_charge_payment_void'
   | 'repair_workshop_save'
   | 'repair_workshop_mode'
   // Repair tracking link + customer-facing stages (patches/0061)

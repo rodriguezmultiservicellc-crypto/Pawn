@@ -15,6 +15,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { REPAIR_PHOTOS_BUCKET, getSignedUrls } from '@/lib/supabase/storage'
 import { allRows } from '@/lib/reports/all-rows'
 import { workshopModeOf, type SendoutStatus, type WorkshopMode } from './sendout'
+import { partnerStatusOf, type PartnerStatus } from './partners'
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -39,13 +40,15 @@ export type WorkshopView = {
   turnaroundDays: number | null
   netDays: number | null
   isActive: boolean
+  /** Another Sol store (patches/0334): it quotes in its own Sol. */
+  isSol: boolean
 }
 
 /** The store's workshops (vendors marked as one), active first, by name. */
 export async function loadWorkshops(admin: Admin, tenantId: string): Promise<WorkshopView[]> {
   const { data, error } = await admin
     .from('vendors')
-    .select('id, name, contact_name, phone, email, is_active, workshop_turnaround_days, workshop_net_days')
+    .select('id, name, contact_name, phone, email, is_active, workshop_turnaround_days, workshop_net_days, partner_tenant_id')
     .eq('tenant_id', tenantId)
     .eq('is_repair_workshop', true)
     .is('deleted_at', null)
@@ -61,6 +64,7 @@ export async function loadWorkshops(admin: Admin, tenantId: string): Promise<Wor
       turnaroundDays: v.workshop_turnaround_days,
       netDays: v.workshop_net_days,
       isActive: v.is_active,
+      isSol: v.partner_tenant_id != null,
     }))
     .sort((a, b) => Number(b.isActive) - Number(a.isActive))
 }
@@ -122,6 +126,8 @@ export type SendoutView = {
   endNote: string | null
   items: SendoutItemView[]
   photos: SendoutPhotoView[]
+  /** A Sol workshop's progress (patches/0334); null = an outside workshop. */
+  partner: { status: PartnerStatus | null; quote: number | null; price: number | null; updatedAt: string | null } | null
 }
 
 const num = (v: number | string | null) => (v == null ? null : Number(v))
@@ -140,7 +146,7 @@ async function loadSendouts(admin: Admin, tenantId: string, by: { ticketId: stri
   let q = admin
     .from('repair_sendouts')
     .select(
-      'id, ticket_id, bag_id, sendout_number, status, vendor_id, work_requested, expected_back, declared_value, quote, final_cost, bill_id, previous_id, sent_at, sent_by, ended_at, ended_by, end_note, vendor:vendors(name, phone), bill:inventory_receipts!repair_sendouts_bill_id_fkey(receipt_number), ticket:repair_tickets(ticket_number, tracking_number), bag:repair_sendout_bags(bag_number)',
+      'id, ticket_id, bag_id, sendout_number, status, vendor_id, work_requested, expected_back, declared_value, quote, final_cost, bill_id, previous_id, sent_at, sent_by, ended_at, ended_by, end_note, partner_ticket_id, partner_status, partner_quote, partner_price, partner_updated_at, vendor:vendors(name, phone), bill:inventory_receipts!repair_sendouts_bill_id_fkey(receipt_number), ticket:repair_tickets!repair_sendouts_ticket_id_fkey(ticket_number, tracking_number), bag:repair_sendout_bags(bag_number)',
     )
     .eq('tenant_id', tenantId)
   q = 'ticketId' in by ? q.eq('ticket_id', by.ticketId) : q.eq('bag_id', by.bagId)
@@ -198,6 +204,9 @@ async function loadSendouts(admin: Admin, tenantId: string, by: { ticketId: stri
     endedAt: r.ended_at,
     endedBy: r.ended_by,
     endNote: r.end_note,
+    partner: r.partner_ticket_id
+      ? { status: partnerStatusOf(r.partner_status), quote: num(r.partner_quote), price: num(r.partner_price), updatedAt: r.partner_updated_at }
+      : null,
     items: (items ?? [])
       .filter((i) => i.sendout_id === r.id)
       .map((i) => {
@@ -229,6 +238,8 @@ export type OpenSendoutRow = {
   quote: number | null
   sentAt: string
   itemCount: number
+  /** A Sol workshop's progress (patches/0334); null = an outside workshop. */
+  partnerStatus: PartnerStatus | null
 }
 
 /** Everything at a workshop now, expected back soonest first (no date last). Paged. */
@@ -241,6 +252,7 @@ export async function loadOpenSendouts(admin: Admin, tenantId: string): Promise<
     expected_back: string | null
     quote: number | string | null
     sent_at: string
+    partner_status: string | null
     ticket: { ticket_number: string | null; tracking_number: string | null } | null
     vendor: { name: string } | null
     items: Array<{ count: number }>
@@ -249,7 +261,7 @@ export async function loadOpenSendouts(admin: Admin, tenantId: string): Promise<
     admin
       .from('repair_sendouts')
       .select(
-        'id, sendout_number, ticket_id, vendor_id, expected_back, quote, sent_at, ticket:repair_tickets(ticket_number, tracking_number), vendor:vendors(name), items:repair_sendout_items(count)',
+        'id, sendout_number, ticket_id, vendor_id, expected_back, quote, sent_at, partner_status, ticket:repair_tickets!repair_sendouts_ticket_id_fkey(ticket_number, tracking_number), vendor:vendors(name), items:repair_sendout_items(count)',
       )
       .eq('tenant_id', tenantId)
       .eq('status', 'out')
@@ -269,6 +281,7 @@ export async function loadOpenSendouts(admin: Admin, tenantId: string): Promise<
     quote: num(r.quote),
     sentAt: r.sent_at,
     itemCount: r.items?.[0]?.count ?? 0,
+    partnerStatus: partnerStatusOf(r.partner_status),
   }))
 }
 

@@ -98,7 +98,7 @@ async function resolveTicketScope(
     .select(
       // assigned_to / assigned_at / claimed_at added in 0023; needed for
       // claim authorization + auto-timer flow.
-      'id, tenant_id, customer_id, service_type, status, is_locked, quote_amount, deposit_amount, paid_amount, item_description, ticket_number, assigned_to, assigned_at, claimed_at',
+      'id, tenant_id, customer_id, service_type, status, is_locked, quote_amount, deposit_amount, paid_amount, item_description, ticket_number, assigned_to, assigned_at, claimed_at, partner_sendout_id',
     )
     .eq('id', ticketId)
     .is('deleted_at', null)
@@ -236,8 +236,12 @@ export async function requestApprovalAction(
   })
 
   // Tell the customer the quote (patches/0237). The clerk is told whether it
-  // reached them, so they call when it did not.
-  const quote = await sendRepairQuote({ tenantId, ticketId: ticket.id })
+  // reached them, so they call when it did not. A job from a partner store
+  // (patches/0334) is not messaged: the store sees the quote on its send-out
+  // and approves it there.
+  const quote: RepairQuoteNotice = ticket.partner_sendout_id
+    ? { notSent: 'partner_store' }
+    : await sendRepairQuote({ tenantId, ticketId: ticket.id })
 
   revalidatePath(`/repair/${ticket.id}`)
   revalidatePath('/repair')
@@ -259,6 +263,8 @@ export async function approveQuoteAction(
   const { ticket, supabase, userId, tenantId } = await resolveTicketScope(
     v.ticket_id,
   )
+  // A partner store's job is approved by that store (patches/0334, D5).
+  if (ticket.partner_sendout_id) return { error: 'partner_approves' }
   const res = await approveRepairQuote({
     supabase,
     tenantId,
@@ -578,6 +584,8 @@ export async function recordPickupAction(
     v.ticket_id,
   )
   if (ticket.status !== 'ready') return { error: 'illegalTransition' }
+  // A partner store's job goes back to that store (Ship back), never handed over here.
+  if (ticket.partner_sendout_id) return { error: 'partner_ship_back' }
 
   // The tenders (patches/0196): one or several — cash, card, check, the
   // shop's payment types (Zelle…). They must cover exactly the amount paid
@@ -742,6 +750,8 @@ export async function markAbandonedAction(
   const fromStatus = ticket.status as RepairStatus
   if (!canTransition(fromStatus, 'abandoned'))
     return { error: 'illegalTransition' }
+  // Another store's piece is never abandoned here (patches/0334).
+  if (ticket.partner_sendout_id) return { error: 'partner_ship_back' }
 
   // Abandonment period: GREATEST(settings.abandoned_repair_days, statute),
   // counted from the promised pickup date (falling back to completion,

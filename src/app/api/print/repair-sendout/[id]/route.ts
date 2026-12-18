@@ -32,7 +32,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const admin = createAdminClient()
   const { data: so } = await admin
     .from('repair_sendouts')
-    .select('ticket_id, vendor_id, sent_at, ticket:repair_tickets(ticket_number, tracking_number), vendor:vendors(name, phone, contact_name)')
+    .select('ticket_id, vendor_id, sent_at, ticket:repair_tickets!repair_sendouts_ticket_id_fkey(ticket_number, tracking_number), vendor:vendors(name, phone, contact_name)')
     .eq('tenant_id', tenantId)
     .eq('id', id)
     .maybeSingle()

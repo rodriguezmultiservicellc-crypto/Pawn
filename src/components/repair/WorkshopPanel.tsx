@@ -11,6 +11,8 @@ import { PhotoStrip, type StripPhoto } from '@/components/uploads/PhotoStrip'
 import { fmtGramsChange, gramsChange, parseGrams } from '@/lib/repair/item-weights'
 import { parseMoney, sendoutDue, startWeight, type SendoutBackOutcome, type SendoutCloseKind, type SendoutStatus } from '@/lib/repair/sendout'
 import type { SendoutView, WorkshopView } from '@/lib/repair/sendout-server'
+import { partnerCanReceive } from '@/lib/repair/partners'
+import { approvePartnerQuoteAction } from '@/app/(staff)/repair/partner-actions'
 import {
   closeSendoutAction,
   receiveSendoutAction,
@@ -202,7 +204,7 @@ function SendForm({
         work,
         expectedBack,
         declaredValue: dv,
-        quote: q,
+        quote: workshop?.isSol ? null : q,
         previousId,
         photos: photos.map((p) => ({ path: p.path })),
       })
@@ -238,7 +240,7 @@ function SendForm({
           <option value="">{x.pickWorkshop}</option>
           {workshops.map((w) => (
             <option key={w.id} value={w.id}>
-              {w.name}
+              {w.isSol ? x.solWorkshopOption.replace('{name}', w.name) : w.name}
             </option>
           ))}
         </select>
@@ -302,10 +304,14 @@ function SendForm({
           <span className={`block ${LABEL}`}>{x.declaredValue}</span>
           <input inputMode="decimal" value={declared} onChange={(e) => setDeclared(e.target.value)} className={`${INPUT} mt-1`} />
         </label>
-        <label className="block">
-          <span className={`block ${LABEL}`}>{x.quote}</span>
-          <input inputMode="decimal" value={quote} onChange={(e) => setQuote(e.target.value)} className={`${INPUT} mt-1`} />
-        </label>
+        {workshop?.isSol ? (
+          <p className="self-end text-sm text-text-secondary">{x.solQuoteHelp}</p>
+        ) : (
+          <label className="block">
+            <span className={`block ${LABEL}`}>{x.quote}</span>
+            <input inputMode="decimal" value={quote} onChange={(e) => setQuote(e.target.value)} className={`${INPUT} mt-1`} />
+          </label>
+        )}
       </div>
 
       <PhotoStrip tenantId={tenantId} bucket="repair-photos" photos={photos} onChange={setPhotos} label={x.photosOut} />
@@ -418,6 +424,7 @@ export function SendoutRow({
         ) : null}
       </div>
       {s.endNote ? <p className="mt-1 text-sm text-foreground">{s.endNote}</p> : null}
+      {s.partner && out ? <PartnerLine sendout={s} ticketId={ticketId} /> : null}
       {s.photos.length > 0 ? (
         <div className="mt-2 flex flex-wrap gap-2">
           {s.photos.map((p) =>
@@ -433,7 +440,13 @@ export function SendoutRow({
 
       {out && mode === 'none' ? (
         <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" onClick={() => setMode('receive')} className={`${PRIMARY_BTN} h-9 px-3`}>
+          <button
+            type="button"
+            disabled={!partnerCanReceive(s.partner?.status ?? null)}
+            title={partnerCanReceive(s.partner?.status ?? null) ? undefined : x.partnerNotShipped}
+            onClick={() => setMode('receive')}
+            className={`${PRIMARY_BTN} h-9 px-3`}
+          >
             {x.receiveBtn}
           </button>
           <button type="button" onClick={() => setMode('edit')} className={`${OUTLINE_BTN} h-9 px-3`}>
@@ -465,7 +478,8 @@ function ReceiveForm({ sendout: s, ticketId, tenantId, onDone }: { sendout: Send
   const [pending, start] = useTransition()
   const [outcome, setOutcome] = useState<SendoutBackOutcome>('returned')
   const [weights, setWeights] = useState<Record<string, string>>({})
-  const [cost, setCost] = useState(s.quote != null ? s.quote.toFixed(2) : '')
+  const partnerPrice = s.partner ? (s.partner.status === 'shipped_back' ? (s.partner.price ?? 0) : 0) : null
+  const [cost, setCost] = useState(partnerPrice != null ? partnerPrice.toFixed(2) : s.quote != null ? s.quote.toFixed(2) : '')
   const [note, setNote] = useState('')
   const [photos, setPhotos] = useState<StripPhoto[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -475,7 +489,7 @@ function ReceiveForm({ sendout: s, ticketId, tenantId, onDone }: { sendout: Send
     setError(null)
     const items = s.items.map((i) => ({ lineItemId: i.lineItemId, weightBack: parseGrams(weights[i.lineItemId]) }))
     if (items.some((i) => i.weightBack == null)) return setError(x.errors.repair_sendout_weight_back_required)
-    const c = outcome === 'returned' ? parseMoney(cost) : null
+    const c = partnerPrice != null ? null : outcome === 'returned' ? parseMoney(cost) : null
     if (c === undefined) return setError(x.errors.repair_sendout_amount_invalid)
     if (outcome === 'damaged' && note.trim().length < 3) return setError(x.errors.repair_sendout_note_required)
     start(async () => {
@@ -537,7 +551,10 @@ function ReceiveForm({ sendout: s, ticketId, tenantId, onDone }: { sendout: Send
           )
         })}
       </div>
-      {outcome === 'returned' ? (
+      {outcome === 'returned' && partnerPrice != null ? (
+        <p className="text-sm text-foreground">{x.partnerPriceFixed.replace('{v}', formatMoney(partnerPrice))}</p>
+      ) : null}
+      {outcome === 'returned' && partnerPrice == null ? (
         <label className="block max-w-xs">
           <span className={`block ${LABEL}`}>{x.finalCost}</span>
           <input inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} className={`${INPUT} mt-1`} />
@@ -574,11 +591,12 @@ function EditForm({ sendout: s, ticketId, onDone }: { sendout: SendoutView; tick
   const [pending, start] = useTransition()
   const [quote, setQuote] = useState(s.quote != null ? s.quote.toFixed(2) : '')
   const [back, setBack] = useState(s.expectedBack ?? '')
+  const isSol = s.partner != null
   const [error, setError] = useState<string | null>(null)
 
   function submit() {
     setError(null)
-    const q = parseMoney(quote)
+    const q = isSol ? s.quote : parseMoney(quote)
     if (q === undefined) return setError(x.errors.repair_sendout_amount_invalid)
     start(async () => {
       const r = await updateSendoutAction({ sendoutId: s.id, ticketId, quote: q, expectedBack: back })
@@ -590,10 +608,12 @@ function EditForm({ sendout: s, ticketId, onDone }: { sendout: SendoutView; tick
 
   return (
     <div className="mt-3 flex flex-wrap items-end gap-3 rounded-md border border-border bg-background p-3">
-      <label className="block w-40">
-        <span className={`block ${LABEL}`}>{x.quote}</span>
-        <input inputMode="decimal" value={quote} onChange={(e) => setQuote(e.target.value)} className={`${INPUT} mt-1`} />
-      </label>
+      {isSol ? null : (
+        <label className="block w-40">
+          <span className={`block ${LABEL}`}>{x.quote}</span>
+          <input inputMode="decimal" value={quote} onChange={(e) => setQuote(e.target.value)} className={`${INPUT} mt-1`} />
+        </label>
+      )}
       <label className="block w-44">
         <span className={`block ${LABEL}`}>{x.expectedBack}</span>
         <input type="date" value={back} onChange={(e) => setBack(e.target.value)} className={`${INPUT} mt-1`} />
@@ -665,6 +685,53 @@ function CloseForm({ sendout: s, ticketId, canManage, onDone }: { sendout: Sendo
           {x.cancel}
         </button>
       </div>
+    </div>
+  )
+}
+
+/** A Sol workshop's progress on its own ticket, and the store's approval of
+ *  its quote (patches/0334, D5) — the one thing the store does on it. */
+function PartnerLine({ sendout: s, ticketId }: { sendout: SendoutView; ticketId: string }) {
+  const { t } = useI18n()
+  const x = t.sendout
+  const router = useRouter()
+  const [pending, start] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  const p = s.partner
+  if (!p) return null
+  const waiting = p.status === 'awaiting_approval'
+
+  function approve() {
+    setError(null)
+    start(async () => {
+      const r = await approvePartnerQuoteAction(s.id, ticketId)
+      if (!r.ok) return setError((t.repairPartners.errors as Record<string, string>)[r.error] ?? t.repairPartners.errors.failed)
+      router.refresh()
+    })
+  }
+
+  return (
+    <div className={`mt-2 rounded-md border px-3 py-2 text-sm ${waiting ? 'border-warning/40 bg-warning/5' : 'border-border bg-background'}`}>
+      <span className="font-semibold text-foreground">{x.partnerStatusLabel}</span>{' '}
+      {p.status ? t.repairPartners.statuses[p.status] : '—'}
+      {p.quote != null ? <span className="ml-2 text-text-secondary">{x.quoteShort.replace('{v}', formatMoney(p.quote))}</span> : null}
+      {p.status === 'shipped_back' && p.price != null ? (
+        <span className="ml-2 text-text-secondary">{x.partnerPrice.replace('{v}', formatMoney(p.price))}</span>
+      ) : null}
+      {waiting ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="text-text-secondary">{x.partnerApproveHelp}</span>
+          <button type="button" disabled={pending} onClick={approve} className={`${PRIMARY_BTN} h-9 px-3`}>
+            {pending ? x.saving : x.partnerApproveBtn}
+          </button>
+        </div>
+      ) : null}
+      {!partnerCanReceive(p.status) ? <p className="mt-1 text-xs text-text-secondary">{x.partnerNotShipped}</p> : null}
+      {error ? (
+        <p role="alert" className="mt-1 text-danger">
+          {error}
+        </p>
+      ) : null}
     </div>
   )
 }

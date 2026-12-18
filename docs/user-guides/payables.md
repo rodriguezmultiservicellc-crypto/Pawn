@@ -8,7 +8,7 @@
 **Accounting** → **Payables** (`/accounting/payables`) shows every bill the store still owes, in one place:
 - **Delivery** — stock received from a vendor under Receiving.
 - **Memo** — a vendor's memo piece that sold or that the store bought (MB-…).
-- **Workshop** — what an outside workshop charged for a repair (RB-…).
+- **Workshop** — what a workshop charged for a repair (RB-…): an outside shop, or another Sol store that does your repairs.
 
 The top shows what is **Owed** in all, what is **Overdue** (red), and what is **Due in the next 7 days**. Dates are the store's days.
 

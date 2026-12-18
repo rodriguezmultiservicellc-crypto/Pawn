@@ -10,7 +10,10 @@
  */
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { z } from 'zod'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { copyPhotosToWorkshop } from '@/lib/repair/partners-server'
 import { logAudit } from '@/lib/audit'
 import { hasPermission } from '@/lib/supabase/guards'
 import { confirmIntakePhotos } from '@/lib/uploads/intake-photos-server'
@@ -105,7 +108,9 @@ export async function sendOutAction(input: z.input<typeof sendSchema>): Promise<
     p_photos: photos,
   })
   if (error || !data) return fail(error?.message)
-  const r = data as { id: string; number: string; expected_back: string | null }
+  const r = data as { id: string; number: string; expected_back: string | null; partner: { ticket_id: string } | null }
+  // A Sol workshop (patches/0334) gets copies of the item photos on its ticket.
+  if (r.partner) after(() => copyPhotosToWorkshop(createAdminClient(), r.id).then(() => undefined))
 
   await logAudit({
     tenantId,
@@ -123,6 +128,7 @@ export async function sendOutAction(input: z.input<typeof sendSchema>): Promise<
       quote: v.quote,
       photos: photos.length,
       previous_id: v.previousId,
+      workshop_ticket: r.partner?.ticket_id ?? null,
     },
   })
   refresh(v.ticketId)
@@ -352,6 +358,11 @@ export async function createBagAction(input: z.input<typeof bagSchema>): Promise
     tableName: 'repair_sendout_bags',
     recordId: r.id,
     changes: { bag: r.number, vendor_id: v.vendorId, sendouts: r.sendouts.map((s) => s.number), tickets: v.tickets.length },
+  })
+  // Sol workshops get their photo copies (a no-op for an outside workshop).
+  after(async () => {
+    const a = createAdminClient()
+    for (const s of r.sendouts) await copyPhotosToWorkshop(a, s.id)
   })
   for (const t of v.tickets.slice(0, 20)) revalidatePath(`/repair/${t.ticketId}`)
   refresh()
