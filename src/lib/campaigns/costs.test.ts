@@ -164,4 +164,10 @@ describe('campaignCost', () => {
     expect(r.carrierUnits).toBe(0)
     expect(r.complete).toBe(false)
   })
+  it('no text read back yet: cost and margin unknown, never $0 (Christmas Sale, 2026-12-18)', () => {
+    const r = campaignCost([row({ checked: 0, chargedCheckedUnits: 0, twilioUnits: 0, checkedParts: 0 })], days)
+    expect(r.waiting).toBe(1)
+    expect(r.costUnits).toBeNull()
+    expect(r.marginUnits).toBeNull()
+  })
 })

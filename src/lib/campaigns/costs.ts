@@ -216,7 +216,9 @@ export function campaignCost(rows: ReadonlyArray<CampaignDayRow>, days: Readonly
     const s = carrierShare(days.get(r.day), { texts: r.checked, parts: r.checkedParts })
     carrier = s == null ? null : carrier + s
   }
-  const cost = carrier == null ? null : out.twilio + carrier
+  // Nothing read back from Twilio yet = the cost is UNKNOWN, never $0 (a
+  // margin of $0.00 showed for a campaign no text of which was checked yet).
+  const cost = carrier == null || out.checked === 0 ? null : out.twilio + carrier
   return {
     texts: out.texts,
     checked: out.checked,
