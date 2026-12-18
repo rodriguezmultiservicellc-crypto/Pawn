@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 31
+export const CATALOG_VERSION = 32
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -191,6 +191,9 @@ export const PERMISSIONS = {
   // A ticket's Profit / loss - what the job cost the shop (Eddy, 2026-12-11:
   // it showed to everyone who could open the ticket).
   'repair.profit': { group: 'repair', defaults: M, grant: 'any', since: 16 },
+  // Send a repair to an outside workshop and receive it back (patches/0331;
+  // Eddy, 2026-12-19). Workshop bills are paid under Receiving (inventory.receiving).
+  'repair.send_out': { group: 'repair', defaults: ['manager', 'pawn_clerk'], grant: 'any', since: 32 },
   // ── Appraisals ──
   'appraisals.use': any('appraisals', ALL), // STAFF_APPRAISAL_ROLES
   // ── Reports ──

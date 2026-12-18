@@ -267,8 +267,10 @@ export type RepairEventType =
   | 'qa_started'
   | 'qa_completed'
   | 'qa_returned'
+  | 'sent_out'
+  | 'workshop_returned'
 
-export type RepairPhotoKind = 'intake' | 'in_progress' | 'final' | 'reference'
+export type RepairPhotoKind = 'intake' | 'in_progress' | 'final' | 'reference' | 'sendout_out' | 'sendout_back'
 
 // ── Phase 3 — Row / Insert / Update shortcuts.
 //

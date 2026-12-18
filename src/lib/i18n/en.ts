@@ -4178,6 +4178,8 @@ export const en = {
       photoTabInProgress: 'In progress',
       photoTabFinal: 'Final',
       photoTabReference: 'Reference',
+      photoTabSendoutOut: 'Sent to workshop',
+      photoTabSendoutBack: 'Back from workshop',
       // Ticket page layout (header + two columns).
       sectionItemAndWork: 'Item and work',
       sectionNotesActivity: 'Activity',
@@ -4374,6 +4376,8 @@ export const en = {
       qa_started: 'Sent to QA',
       qa_completed: 'QA approved — ready for pickup',
       qa_returned: 'QA returned for more work',
+      sent_out: 'Sent to a workshop',
+      workshop_returned: 'Back from the workshop',
     },
     timeline: {
       relativeJustNow: 'just now',
@@ -5403,6 +5407,8 @@ export const en = {
         qa_started: 'In final check',
         qa_completed: 'Final check passed',
         qa_returned: 'More work needed',
+        sent_out: 'At our workshop',
+        workshop_returned: 'Back from our workshop',
       },
       statusBadges: {
         intake: 'Intake',
@@ -9885,6 +9891,14 @@ export const en = {
     },
   },
   // ── Store floor plan (patches/0304) ───────────────────────────────────
+  phoneQr: {
+    title: 'Scan with your phone: {page}',
+    help: 'Point the phone camera at the code to open this page on the phone. The phone signs in as staff first.',
+    pick: 'Which page the code opens',
+    hide: 'Hide',
+    show: 'Phone QR code',
+    linkRepairQuick: 'Repair quick intake',
+  },
   memo: {
     title: 'Memo stock',
     subtitle:
@@ -14965,6 +14979,7 @@ export const en = {
       'repair.manage': 'Repair board, assign work, bench stock',
       'repair.closed_parts': 'Change parts on a closed ticket',
       'repair.profit': 'See a repair ticket\'s profit / loss',
+      'repair.send_out': 'Send repairs to an outside workshop and receive them back',
       'appraisals.use': 'Appraisals',
       'reports.police': 'Police report and LeadsOnline',
       'reports.tips': 'Tips report',

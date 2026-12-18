@@ -4167,6 +4167,8 @@ export const es: Dictionary = {
       photoTabInProgress: 'En proceso',
       photoTabFinal: 'Final',
       photoTabReference: 'Referencia',
+      photoTabSendoutOut: 'Enviada al taller',
+      photoTabSendoutBack: 'De vuelta del taller',
       // Ticket page layout (header + two columns).
       sectionItemAndWork: 'Artículo y trabajo',
       sectionNotesActivity: 'Actividad',
@@ -4367,6 +4369,8 @@ export const es: Dictionary = {
       qa_started: 'Enviada a QA',
       qa_completed: 'QA aprobado — lista para entregar',
       qa_returned: 'QA devolvió para más trabajo',
+      sent_out: 'Enviada a un taller',
+      workshop_returned: 'De vuelta del taller',
     },
     timeline: {
       relativeJustNow: 'ahora mismo',
@@ -5398,6 +5402,8 @@ export const es: Dictionary = {
         qa_started: 'En revisión final',
         qa_completed: 'Revisión final aprobada',
         qa_returned: 'Falta más trabajo',
+        sent_out: 'En nuestro taller',
+        workshop_returned: 'De vuelta de nuestro taller',
       },
       statusBadges: {
         intake: 'Recibido',
@@ -9879,6 +9885,14 @@ export const es: Dictionary = {
     },
   },
   // ── Plano del local (patches/0304) ────────────────────────────────────
+  phoneQr: {
+    title: 'Escanee con su teléfono: {page}',
+    help: 'Apunte la cámara del teléfono al código para abrir esta página en el teléfono. El teléfono primero inicia sesión como personal.',
+    pick: 'Qué página abre el código',
+    hide: 'Ocultar',
+    show: 'Código QR para el teléfono',
+    linkRepairQuick: 'Recepción rápida de reparación',
+  },
   memo: {
     title: 'Mercancía a memo',
     subtitle:
@@ -14950,6 +14964,7 @@ export const es: Dictionary = {
       'repair.manage': 'Tablero de reparaciones, asignar trabajo, material de banco',
       'repair.closed_parts': 'Cambiar piezas de un boleto cerrado',
       'repair.profit': 'Ver la ganancia / pérdida de una orden de reparación',
+      'repair.send_out': 'Enviar reparaciones a un taller externo y recibirlas de vuelta',
       'appraisals.use': 'Avalúos',
       'reports.police': 'Reporte policial y LeadsOnline',
       'reports.tips': 'Reporte de propinas',

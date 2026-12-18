@@ -124,6 +124,8 @@ export function nextSuggestedStatus(
       return canTransition(currentStatus, 'ready') ? 'ready' : null
     case 'qa_returned':
       return canTransition(currentStatus, 'in_progress') ? 'in_progress' : null
+    case 'sent_out':
+    case 'workshop_returned':
     case 'paused':
     case 'resumed':
     case 'note':

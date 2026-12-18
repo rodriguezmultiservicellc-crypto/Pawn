@@ -40,6 +40,9 @@ const TONE: Record<RepairEventType, string> = {
   qa_started: 'border-success/30 bg-success/5 text-success',
   qa_completed: 'border-success/30 bg-success/5 text-success',
   qa_returned: 'border-warning/30 bg-warning/5 text-warning',
+  // Repair send-outs (patches/0331).
+  sent_out: 'border-info/30 bg-info/5 text-info',
+  workshop_returned: 'border-info/30 bg-info/5 text-info',
 }
 
 /** The ticket's events, newest first. No card of its own: it sits under

@@ -6928,6 +6928,7 @@ export type Database = {
           paid_total: number
           receipt_number: string
           received_on: string
+          sendout_id: string | null
           tenant_id: string
           terms: string
           total_cost: number
@@ -6953,6 +6954,7 @@ export type Database = {
           paid_total?: number
           receipt_number: string
           received_on: string
+          sendout_id?: string | null
           tenant_id: string
           terms?: string
           total_cost: number
@@ -6977,6 +6979,7 @@ export type Database = {
           paid_total?: number
           receipt_number?: string
           received_on?: string
+          sendout_id?: string | null
           tenant_id?: string
           terms?: string
           total_cost?: number
@@ -6991,6 +6994,13 @@ export type Database = {
             columns: ["memo_id"]
             isOneToOne: false
             referencedRelation: "inventory_memos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_receipts_sendout_id_fkey"
+            columns: ["sendout_id"]
+            isOneToOne: false
+            referencedRelation: "repair_sendouts"
             referencedColumns: ["id"]
           },
           {
@@ -10954,6 +10964,170 @@ export type Database = {
           },
         ]
       }
+      repair_sendout_items: {
+        Row: {
+          id: string
+          line_item_id: string
+          sendout_id: string
+          tenant_id: string
+          weight_back: number | null
+          weight_out: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          line_item_id: string
+          sendout_id: string
+          tenant_id: string
+          weight_back?: number | null
+          weight_out: number
+        }
+        Update: {
+          id?: string
+          line_item_id?: string
+          sendout_id?: string
+          tenant_id?: string
+          weight_back?: number | null
+          weight_out?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_sendout_items_line_item_id_fkey"
+            columns: ["line_item_id"]
+            isOneToOne: false
+            referencedRelation: "repair_ticket_line_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_sendout_items_sendout_id_fkey"
+            columns: ["sendout_id"]
+            isOneToOne: false
+            referencedRelation: "repair_sendouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_sendout_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_sendout_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repair_sendouts: {
+        Row: {
+          bill_id: string | null
+          declared_value: number | null
+          end_note: string | null
+          ended_at: string | null
+          ended_by: string | null
+          expected_back: string | null
+          final_cost: number | null
+          id: string
+          previous_id: string | null
+          quote: number | null
+          sendout_number: string
+          sent_at: string
+          sent_by: string | null
+          status: string
+          tenant_id: string
+          ticket_id: string
+          vendor_id: string
+          work_requested: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bill_id?: string | null
+          declared_value?: number | null
+          end_note?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          expected_back?: string | null
+          final_cost?: number | null
+          id?: string
+          previous_id?: string | null
+          quote?: number | null
+          sendout_number: string
+          sent_at?: string
+          sent_by?: string | null
+          status?: string
+          tenant_id: string
+          ticket_id: string
+          vendor_id: string
+          work_requested?: string | null
+        }
+        Update: {
+          bill_id?: string | null
+          declared_value?: number | null
+          end_note?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          expected_back?: string | null
+          final_cost?: number | null
+          id?: string
+          previous_id?: string | null
+          quote?: number | null
+          sendout_number?: string
+          sent_at?: string
+          sent_by?: string | null
+          status?: string
+          tenant_id?: string
+          ticket_id?: string
+          vendor_id?: string
+          work_requested?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_sendouts_bill_id_fkey"
+            columns: ["bill_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_sendouts_previous_id_fkey"
+            columns: ["previous_id"]
+            isOneToOne: false
+            referencedRelation: "repair_sendouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_sendouts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_sendouts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_sendouts_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "repair_tickets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_sendouts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       repair_stages: {
         Row: {
           created_at: string
@@ -11276,6 +11450,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["repair_photo_kind"]
           line_item_id: string | null
           position: number
+          sendout_id: string | null
           storage_path: string
           tenant_id: string
           ticket_id: string
@@ -11290,6 +11465,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["repair_photo_kind"]
           line_item_id?: string | null
           position?: number
+          sendout_id?: string | null
           storage_path: string
           tenant_id: string
           ticket_id: string
@@ -11303,6 +11479,7 @@ export type Database = {
           kind?: Database["public"]["Enums"]["repair_photo_kind"]
           line_item_id?: string | null
           position?: number
+          sendout_id?: string | null
           storage_path?: string
           tenant_id?: string
           ticket_id?: string
@@ -11314,6 +11491,13 @@ export type Database = {
             columns: ["line_item_id"]
             isOneToOne: false
             referencedRelation: "repair_ticket_line_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_ticket_photos_sendout_id_fkey"
+            columns: ["sendout_id"]
+            isOneToOne: false
+            referencedRelation: "repair_sendouts"
             referencedColumns: ["id"]
           },
           {
@@ -12551,6 +12735,7 @@ export type Database = {
           reader_tips_enabled: boolean
           repair_labor_rate: number | null
           repair_ready_auto_notify: boolean
+          repair_workshop_mode: string
           resend_from_email: string | null
           resend_from_name: string | null
           rfid_enabled: boolean
@@ -12653,6 +12838,7 @@ export type Database = {
           reader_tips_enabled?: boolean
           repair_labor_rate?: number | null
           repair_ready_auto_notify?: boolean
+          repair_workshop_mode?: string
           resend_from_email?: string | null
           resend_from_name?: string | null
           rfid_enabled?: boolean
@@ -12754,6 +12940,7 @@ export type Database = {
           reader_tips_enabled?: boolean
           repair_labor_rate?: number | null
           repair_ready_auto_notify?: boolean
+          repair_workshop_mode?: string
           resend_from_email?: string | null
           resend_from_name?: string | null
           rfid_enabled?: boolean
@@ -16623,6 +16810,7 @@ export type Database = {
           email: string | null
           id: string
           is_active: boolean
+          is_repair_workshop: boolean
           memo_net_days: number | null
           memo_terms: string
           name: string
@@ -16630,6 +16818,8 @@ export type Database = {
           phone: string | null
           tenant_id: string
           updated_at: string
+          workshop_net_days: number | null
+          workshop_turnaround_days: number | null
         }
         ComputedFields: never
         Insert: {
@@ -16640,6 +16830,7 @@ export type Database = {
           email?: string | null
           id?: string
           is_active?: boolean
+          is_repair_workshop?: boolean
           memo_net_days?: number | null
           memo_terms?: string
           name: string
@@ -16647,6 +16838,8 @@ export type Database = {
           phone?: string | null
           tenant_id: string
           updated_at?: string
+          workshop_net_days?: number | null
+          workshop_turnaround_days?: number | null
         }
         Update: {
           contact_name?: string | null
@@ -16656,6 +16849,7 @@ export type Database = {
           email?: string | null
           id?: string
           is_active?: boolean
+          is_repair_workshop?: boolean
           memo_net_days?: number | null
           memo_terms?: string
           name?: string
@@ -16663,6 +16857,8 @@ export type Database = {
           phone?: string | null
           tenant_id?: string
           updated_at?: string
+          workshop_net_days?: number | null
+          workshop_turnaround_days?: number | null
         }
         Relationships: [
           {
@@ -18949,6 +19145,71 @@ export type Database = {
       }
       repair_public_ticket: { Args: { p_token: string }; Returns: Json }
       repair_public_token: { Args: Record<PropertyKey, never>; Returns: string }
+      repair_sendout_add_photos: {
+        Args: {
+          p_actor: string
+          p_kind: string
+          p_photos: Json
+          s: Omit<
+            Database["public"]["Tables"]["repair_sendouts"]["Row"],
+            Database["public"]["Tables"]["repair_sendouts"]["ComputedFields"]
+          >
+        }
+        Returns: number
+      }
+      repair_sendout_close: {
+        Args: {
+          p_actor: string
+          p_kind: string
+          p_note: string
+          p_sendout: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      repair_sendout_create: {
+        Args: {
+          p_actor: string
+          p_declared_value: number
+          p_expected_back: string
+          p_items: Json
+          p_photos: Json
+          p_previous: string
+          p_quote: number
+          p_tenant: string
+          p_ticket: string
+          p_vendor: string
+          p_work: string
+        }
+        Returns: Json
+      }
+      repair_sendout_receive: {
+        Args: {
+          p_actor: string
+          p_final_cost: number
+          p_items: Json
+          p_note: string
+          p_outcome: string
+          p_photos: Json
+          p_sendout: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      repair_sendout_update: {
+        Args: {
+          p_actor: string
+          p_expected_back: string
+          p_quote: number
+          p_sendout: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      repair_ticket_at_workshop: {
+        Args: { p_ticket: string }
+        Returns: boolean
+      }
       return_undo: {
         Args: {
           p_reason: string
@@ -20372,7 +20633,15 @@ export type Database = {
         | "qa_started"
         | "qa_completed"
         | "qa_returned"
-      repair_photo_kind: "intake" | "in_progress" | "final" | "reference"
+        | "sent_out"
+        | "workshop_returned"
+      repair_photo_kind:
+        | "intake"
+        | "in_progress"
+        | "final"
+        | "reference"
+        | "sendout_out"
+        | "sendout_back"
       repair_status:
         | "intake"
         | "quoted"
@@ -20827,8 +21096,17 @@ export const Constants = {
         "qa_started",
         "qa_completed",
         "qa_returned",
+        "sent_out",
+        "workshop_returned",
       ],
-      repair_photo_kind: ["intake", "in_progress", "final", "reference"],
+      repair_photo_kind: [
+        "intake",
+        "in_progress",
+        "final",
+        "reference",
+        "sendout_out",
+        "sendout_back",
+      ],
       repair_status: [
         "intake",
         "quoted",

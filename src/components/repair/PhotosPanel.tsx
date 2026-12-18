@@ -308,5 +308,9 @@ function kindLabel(
       return t.repair.detail.photoTabFinal
     case 'reference':
       return t.repair.detail.photoTabReference
+    case 'sendout_out':
+      return t.repair.detail.photoTabSendoutOut
+    case 'sendout_back':
+      return t.repair.detail.photoTabSendoutBack
   }
 }
