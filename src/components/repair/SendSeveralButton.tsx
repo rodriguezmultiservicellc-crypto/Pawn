@@ -52,7 +52,7 @@ export function SendSeveralButton({ className }: { className?: string }) {
         onCancel={(e) => {
           if (e.target !== dialog.current) e.preventDefault()
         }}
-        className="w-full max-w-4xl rounded-xl border border-border bg-card p-0 shadow-lg backdrop:bg-navy/40"
+        className="m-auto w-[calc(100%-2rem)] max-w-4xl rounded-xl border border-border bg-card p-0 shadow-lg backdrop:bg-navy/40"
       >
         <div className="relative max-h-[90vh] overflow-y-auto p-5">
           <button type="button" onClick={close} aria-label={t.sendout.cancel} className="absolute right-3 top-3 rounded-md p-1 text-text-secondary hover:bg-background">

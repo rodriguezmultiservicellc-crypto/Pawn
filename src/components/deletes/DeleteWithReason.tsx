@@ -45,7 +45,7 @@ export function DeleteWithReason({
       </button>
       <dialog
         ref={dialog}
-        className="w-full max-w-md rounded-xl border border-border bg-card p-0 shadow-lg backdrop:bg-navy/40"
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-border bg-card p-0 shadow-lg backdrop:bg-navy/40"
       >
         <form action={formAction} className="space-y-3 p-5">
           <input type="hidden" name="id" value={id} />
