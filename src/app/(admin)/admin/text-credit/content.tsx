@@ -4,14 +4,24 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/context'
 import type { CreditSettings } from '@/lib/campaigns/credit-server'
-import { moneyText } from '@/lib/campaigns/model'
+import { moneyText, rateText } from '@/lib/campaigns/model'
+import type { CampaignCostRow } from '@/lib/campaigns/cost-server'
+import { unitsText } from '@/lib/campaigns/costs'
 import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { adjustTextCreditAction, saveTextCreditSettingsAction } from './actions'
 
 export type StoreBalance = { id: string; name: string; balanceCents: number; lastAt: string | null }
 
 /** Admin > Text credit (patches/0310). */
-export default function AdminTextCreditContent({ settings, stores }: { settings: CreditSettings | null; stores: StoreBalance[] | null }) {
+export default function AdminTextCreditContent({
+  settings,
+  stores,
+  costs,
+}: {
+  settings: CreditSettings | null
+  stores: StoreBalance[] | null
+  costs: CampaignCostRow[] | null
+}) {
   const { t, lang } = useI18n()
   const a = t.adminTextCredit
   const router = useRouter()
@@ -121,6 +131,90 @@ export default function AdminTextCreditContent({ settings, stores }: { settings:
           </div>
         )}
       </section>
+
+      <CostCheck costs={costs} when={when} />
     </div>
+  )
+}
+
+/** What Twilio really charged for each campaign, next to what the store paid (patches/0314). */
+function CostCheck({ costs, when }: { costs: CampaignCostRow[] | null; when: (iso: string | null) => string }) {
+  const { t } = useI18n()
+  const c = t.adminTextCredit.costs
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold text-foreground">{c.title}</h2>
+      <p className="text-xs text-muted">{c.help}</p>
+      {costs === null ? (
+        <p className="rounded-xl border border-border bg-card p-6 text-sm text-danger">{t.adminTextCredit.loadFailed}</p>
+      ) : costs.length === 0 ? (
+        <p className="rounded-xl border border-border bg-card p-6 text-sm text-muted">{c.none}</p>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border text-left">
+                <th className={`px-4 py-2 ${LABEL}`}>{c.cols.campaign}</th>
+                <th className={`px-4 py-2 ${LABEL}`}>{c.cols.store}</th>
+                <th className={`px-4 py-2 ${LABEL}`}>{c.cols.started}</th>
+                <th className={`px-4 py-2 text-right ${LABEL}`}>{c.cols.texts}</th>
+                <th className={`px-4 py-2 text-right ${LABEL}`}>{c.cols.paid}</th>
+                <th className={`px-4 py-2 text-right ${LABEL}`}>{c.cols.cost}</th>
+                <th className={`px-4 py-2 text-right ${LABEL}`}>{c.cols.margin}</th>
+                <th className={`px-4 py-2 ${LABEL}`}>{c.cols.parts}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {costs.map((r) => {
+                const losing = r.marginUnits != null && r.marginUnits < 0
+                return (
+                  <tr key={r.campaignId} className="border-b border-border align-top last:border-0">
+                    <td className="px-4 py-2">
+                      <span className="font-semibold text-foreground">{r.campaignName}</span>
+                      <span className="block text-xs text-muted">{c.rate.replace('{rate}', rateText(r.ratePerPart))}</span>
+                    </td>
+                    <td className="px-4 py-2">{r.storeName}</td>
+                    <td className="px-4 py-2 text-muted">{when(r.startedAt)}</td>
+                    <td className="px-4 py-2 text-right font-mono">
+                      {r.texts}
+                      {r.waiting > 0 ? <span className="block text-xs text-muted">{c.waiting.replace('{n}', String(r.waiting))}</span> : null}
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono">{unitsText(r.chargedUnits)}</td>
+                    <td className="px-4 py-2 text-right font-mono">
+                      {r.checked === 0 ? (
+                        <span className="text-muted">{c.notChecked}</span>
+                      ) : r.costUnits == null ? (
+                        <>
+                          {unitsText(r.twilioUnits)}
+                          <span className="block text-xs text-warning">{c.carrierUnknown}</span>
+                        </>
+                      ) : (
+                        unitsText(r.costUnits)
+                      )}
+                    </td>
+                    <td className={`px-4 py-2 text-right font-mono ${losing ? 'font-semibold text-danger' : ''}`}>
+                      {r.marginUnits == null ? '—' : unitsText(r.marginUnits)}
+                      {losing ? <span className="block font-sans text-xs">{c.losing}</span> : null}
+                    </td>
+                    <td className="px-4 py-2 text-xs">
+                      {r.checked === 0 ? (
+                        <span className="text-muted">—</span>
+                      ) : r.undercounted === 0 && r.overcounted === 0 ? (
+                        <span className="text-success">{c.partsOk}</span>
+                      ) : (
+                        <>
+                          {r.undercounted > 0 ? <span className="block font-semibold text-danger">{c.under.replace('{n}', String(r.undercounted))}</span> : null}
+                          {r.overcounted > 0 ? <span className="block text-muted">{c.over.replace('{n}', String(r.overcounted))}</span> : null}
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   )
 }

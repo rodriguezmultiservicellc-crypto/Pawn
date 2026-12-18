@@ -34,7 +34,13 @@ export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   'storefront_events', // the website ping outbox (phase B)
   'tenant_addon_items', // Sol's add-on items on the shop's Stripe subscription — patches/0257
   'channel_outbox', // the sales channels' send queue (the job, not the store's data) — patches/0275
+  'text_cost_days', // what Twilio charged SOL per day (Sol's cost, not the store's) — patches/0314
 ])
+
+/** Sol's own cost of a text campaign's texts (patches/0314): never in the store's export. */
+const SOL_COST_COLUMNS: Readonly<Record<string, ReadonlySet<string>>> = {
+  text_campaign_recipients: new Set(['twilio_parts', 'twilio_price', 'twilio_status', 'cost_checked_at']),
+}
 
 /** A column whose NAME says it holds a secret is left out of every table. */
 const SECRET_COLUMN = /(secret|token|password|pin_hash|_hash$|api_key|access_key|refresh_key|webhook|license_key|signing)/i
@@ -44,6 +50,7 @@ const SETTINGS_LOGIN_COLUMN = /^(twilio_|stripe_|leadsonline_api_|resend_|ebay_|
 export function keepColumn(table: string, column: string): boolean {
   if (SECRET_COLUMN.test(column)) return false
   if (table === 'settings' && SETTINGS_LOGIN_COLUMN.test(column)) return false
+  if (SOL_COST_COLUMNS[table]?.has(column)) return false
   return true
 }
 

@@ -15009,6 +15009,7 @@ export type Database = {
           attempts: number
           campaign_id: string
           charged: number | null
+          cost_checked_at: string | null
           created_at: string
           customer_id: string
           error: string | null
@@ -15023,6 +15024,9 @@ export type Database = {
           skip_reason: string | null
           status: string
           tenant_id: string
+          twilio_parts: number | null
+          twilio_price: number | null
+          twilio_status: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -15030,6 +15034,7 @@ export type Database = {
           attempts?: number
           campaign_id: string
           charged?: number | null
+          cost_checked_at?: string | null
           created_at?: string
           customer_id: string
           error?: string | null
@@ -15044,12 +15049,16 @@ export type Database = {
           skip_reason?: string | null
           status?: string
           tenant_id: string
+          twilio_parts?: number | null
+          twilio_price?: number | null
+          twilio_status?: string | null
           updated_at?: string
         }
         Update: {
           attempts?: number
           campaign_id?: string
           charged?: number | null
+          cost_checked_at?: string | null
           created_at?: string
           customer_id?: string
           error?: string | null
@@ -15064,6 +15073,9 @@ export type Database = {
           skip_reason?: string | null
           status?: string
           tenant_id?: string
+          twilio_parts?: number | null
+          twilio_price?: number | null
+          twilio_status?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -15185,6 +15197,52 @@ export type Database = {
           },
           {
             foreignKeyName: "text_campaigns_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      text_cost_days: {
+        Row: {
+          carrier_fees: number | null
+          checked_at: string
+          day: string
+          outbound_count: number | null
+          outbound_count_unit: string | null
+          outbound_price: number | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          carrier_fees?: number | null
+          checked_at?: string
+          day: string
+          outbound_count?: number | null
+          outbound_count_unit?: string | null
+          outbound_price?: number | null
+          tenant_id: string
+        }
+        Update: {
+          carrier_fees?: number | null
+          checked_at?: string
+          day?: string
+          outbound_count?: number | null
+          outbound_count_unit?: string | null
+          outbound_price?: number | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "text_cost_days_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "text_cost_days_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -18817,6 +18875,40 @@ export type Database = {
         }
         Returns: string
       }
+      text_campaign_cost_due: {
+        Args: { p_before: string; p_limit: number }
+        Returns: {
+          recipient_id: string
+          sent_at: string
+          tenant_id: string
+          twilio_sid: string
+        }[]
+      }
+      text_campaign_cost_record: {
+        Args: {
+          p_parts: number
+          p_price: number
+          p_recipient_id: string
+          p_status: string
+        }
+        Returns: boolean
+      }
+      text_campaign_cost_rows: {
+        Args: { p_since: string }
+        Returns: {
+          campaign_id: string
+          charged: number
+          charged_checked: number
+          checked: number
+          checked_parts: number
+          day: string
+          overcounted: number
+          tenant_id: string
+          texts: number
+          twilio_price: number
+          undercounted: number
+        }[]
+      }
       text_campaign_counts: {
         Args: { p_campaigns: string[]; p_tenant: string }
         Returns: {
@@ -18882,6 +18974,14 @@ export type Database = {
           p_tenant: string
         }
         Returns: Json
+      }
+      text_cost_days_due: {
+        Args: { p_since: string }
+        Returns: {
+          checked_at: string
+          day: string
+          tenant_id: string
+        }[]
       }
       text_credit_adjust: {
         Args: {

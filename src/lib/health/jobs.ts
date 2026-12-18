@@ -36,6 +36,8 @@ export const CRON_JOBS: Record<string, { maxGapHours: number; weekdays?: true }>
   'storefront-deliver': { maxGapHours: 1 },
   // Every minute: text campaigns go out (patches/0310); quiet hours leave nothing to do at night.
   'text-campaigns': { maxGapHours: 1 },
+  // Hourly: what Twilio really charged for campaign texts (patches/0314).
+  'text-campaign-costs': { maxGapHours: 3 },
   // Every minute: the sales channels' outbox — Shopify / WooCommerce (patches/0275).
   'channel-outbox': { maxGapHours: 1 },
   // Daily: Tocoloro's website style catalog (patches/0257); a missed day changes nothing.

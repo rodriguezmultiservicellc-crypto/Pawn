@@ -102,6 +102,10 @@
       "schedule": "* * * * *"
     },
     {
+      "path": "/api/cron/text-campaign-costs",
+      "schedule": "20 * * * *"
+    },
+    {
       "path": "/api/cron/channel-outbox",
       "schedule": "* * * * *"
     },

@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { EXCLUDED_TABLES, exportReadme, keepColumn, tableCsv } from './spec'
 
+describe('Sol cost of text campaigns (patches/0314)', () => {
+  it('never exports what Twilio charged Sol', () => {
+    expect(EXCLUDED_TABLES.has('text_cost_days')).toBe(true)
+    for (const c of ['twilio_parts', 'twilio_price', 'twilio_status', 'cost_checked_at']) {
+      expect(keepColumn('text_campaign_recipients', c)).toBe(false)
+    }
+    expect(keepColumn('text_campaign_recipients', 'charged')).toBe(true)
+    expect(keepColumn('text_campaign_recipients', 'parts')).toBe(true)
+  })
+})
+
 describe('keepColumn', () => {
   it('leaves secrets out of every table', () => {
     expect(keepColumn('customers', 'portal_token')).toBe(false)

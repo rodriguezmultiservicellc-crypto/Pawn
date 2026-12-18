@@ -3745,7 +3745,7 @@ Never kill node processes by image name — always by PID.
 83. **Text campaigns are marketing texts paid from a prepaid text credit, and
     the database owns both the money and the queue** (patches/0309-0310,
     0313; Eddy, 2026-12-17, plan `docs/superpowers/plans/2026-12-17-text-campaigns.md`,
-    D1-D8 = its recommendations: $0.02 per part, no leads, marketing only,
+    D1-D8 = its recommendations: $0.02 per part ($0.025 since 2026-12-18, patches/0314), no leads, marketing only,
     prepaid, card top-up, refunds by hand, no starter credit, comp ≠ free texts).
     Everything is in `src/lib/campaigns/`.
     - **Who may get one is ONLY `messageBlock('sms', …)`** (rule 68) through
@@ -3800,6 +3800,22 @@ Never kill node processes by image name — always by PID.
       the next top-up (`tenants.text_credit_low_notified_at`). Guide
       `docs/user-guides/text-campaigns.md`. No assistant lookup (no policy).
       Lists (statuses, skip reasons) are `model.ts` AND CHECKs in 0310.
+    - **The cost check** (patches/0314; Eddy, 2026-12-18: Luna Azul's first
+      campaign was priced by guess and cost him money — billed per person
+      while carriers bill per part). The hourly job
+      `/api/cron/text-campaign-costs` (`runCostCheck`, cost-server.ts) reads
+      back each campaign text from Twilio with the store's OWN login
+      (num_segments, price, status → `text_campaign_cost_record`, once) and
+      each UTC day's Usage Records `sms-outbound` + `sms-messages-carrierfees`
+      (→ `text_cost_days`): carrier fees are NOT in a message's price. Admin >
+      Text credit shows per campaign: store paid / Twilio cost / margin (red
+      when negative) / texts where Twilio counted MORE parts. All math is
+      `costs.ts` (tested, units of $0.0001); a day's carrier share is by parts
+      when Twilio counts segments, by texts when messages, else UNKNOWN — never
+      guessed, never 0. Sol's cost NEVER reaches a store: `text_cost_days` is
+      in EXCLUDED_TABLES and the twilio_* columns are left out of the export
+      (`SOL_COST_COLUMNS`). RMS's Twilio balance pays every store's subaccount
+      AND Luna Azul: auto-recharge must be on before a big campaign.
 
 ---
 
