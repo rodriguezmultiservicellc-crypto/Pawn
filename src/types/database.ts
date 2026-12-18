@@ -14,6 +14,55 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_todos: {
+        Row: {
+          added_by_kind: string
+          area: string | null
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          done_at: string | null
+          id: string
+          notes: string | null
+          priority: string
+          status: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          added_by_kind?: string
+          area?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          done_at?: string | null
+          id?: string
+          notes?: string | null
+          priority?: string
+          status?: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          added_by_kind?: string
+          area?: string | null
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          done_at?: string | null
+          id?: string
+          notes?: string | null
+          priority?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       announcement_reads: {
         Row: {
           announcement_id: string
@@ -8615,6 +8664,7 @@ export type Database = {
           id: string
           kind: Database["public"]["Enums"]["message_kind"]
           provider_id: string | null
+          related_campaign_id: string | null
           related_layaway_id: string | null
           related_loan_id: string | null
           related_online_order_id: string | null
@@ -8635,6 +8685,7 @@ export type Database = {
           id?: string
           kind: Database["public"]["Enums"]["message_kind"]
           provider_id?: string | null
+          related_campaign_id?: string | null
           related_layaway_id?: string | null
           related_loan_id?: string | null
           related_online_order_id?: string | null
@@ -8654,6 +8705,7 @@ export type Database = {
           id?: string
           kind?: Database["public"]["Enums"]["message_kind"]
           provider_id?: string | null
+          related_campaign_id?: string | null
           related_layaway_id?: string | null
           related_loan_id?: string | null
           related_online_order_id?: string | null
@@ -8669,6 +8721,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_log_related_campaign_id_fkey"
+            columns: ["related_campaign_id"]
+            isOneToOne: false
+            referencedRelation: "text_campaigns"
             referencedColumns: ["id"]
           },
           {
@@ -14763,6 +14822,8 @@ export type Database = {
           store_type_id: string | null
           storefront_sandbox: boolean
           tenant_type: Database["public"]["Enums"]["tenant_type"]
+          text_credit_low_notified_at: string | null
+          text_credit_low_threshold: number | null
           timezone: string
           updated_at: string
           website_billing_comp: boolean
@@ -14832,6 +14893,8 @@ export type Database = {
           store_type_id?: string | null
           storefront_sandbox?: boolean
           tenant_type?: Database["public"]["Enums"]["tenant_type"]
+          text_credit_low_notified_at?: string | null
+          text_credit_low_threshold?: number | null
           timezone?: string
           updated_at?: string
           website_billing_comp?: boolean
@@ -14900,6 +14963,8 @@ export type Database = {
           store_type_id?: string | null
           storefront_sandbox?: boolean
           tenant_type?: Database["public"]["Enums"]["tenant_type"]
+          text_credit_low_notified_at?: string | null
+          text_credit_low_threshold?: number | null
           timezone?: string
           updated_at?: string
           website_billing_comp?: boolean
@@ -14935,6 +15000,272 @@ export type Database = {
             columns: ["store_type_id"]
             isOneToOne: false
             referencedRelation: "store_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      text_campaign_recipients: {
+        Row: {
+          attempts: number
+          campaign_id: string
+          charged: number | null
+          created_at: string
+          customer_id: string
+          error: string | null
+          id: string
+          language: string
+          lease_until: string | null
+          message_log_id: string | null
+          parts: number | null
+          phone: string
+          phone_key: string
+          sent_at: string | null
+          skip_reason: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          campaign_id: string
+          charged?: number | null
+          created_at?: string
+          customer_id: string
+          error?: string | null
+          id?: string
+          language: string
+          lease_until?: string | null
+          message_log_id?: string | null
+          parts?: number | null
+          phone: string
+          phone_key: string
+          sent_at?: string | null
+          skip_reason?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          campaign_id?: string
+          charged?: number | null
+          created_at?: string
+          customer_id?: string
+          error?: string | null
+          id?: string
+          language?: string
+          lease_until?: string | null
+          message_log_id?: string | null
+          parts?: number | null
+          phone?: string
+          phone_key?: string
+          sent_at?: string | null
+          skip_reason?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "text_campaign_recipients_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "text_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "text_campaign_recipients_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "text_campaign_recipients_message_log_id_fkey"
+            columns: ["message_log_id"]
+            isOneToOne: false
+            referencedRelation: "message_log"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "text_campaign_recipients_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "text_campaign_recipients_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      text_campaigns: {
+        Row: {
+          audience: Json | null
+          audience_built_at: string | null
+          body_en: string
+          body_es: string | null
+          created_at: string
+          created_by: string | null
+          finished_at: string | null
+          id: string
+          name: string
+          parts_en: number
+          parts_es: number | null
+          paused_reason: string | null
+          rate_per_part: number | null
+          started_at: string | null
+          started_by: string | null
+          status: string
+          stopped_at: string | null
+          stopped_by: string | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          audience?: Json | null
+          audience_built_at?: string | null
+          body_en: string
+          body_es?: string | null
+          created_at?: string
+          created_by?: string | null
+          finished_at?: string | null
+          id?: string
+          name: string
+          parts_en: number
+          parts_es?: number | null
+          paused_reason?: string | null
+          rate_per_part?: number | null
+          started_at?: string | null
+          started_by?: string | null
+          status?: string
+          stopped_at?: string | null
+          stopped_by?: string | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          audience?: Json | null
+          audience_built_at?: string | null
+          body_en?: string
+          body_es?: string | null
+          created_at?: string
+          created_by?: string | null
+          finished_at?: string | null
+          id?: string
+          name?: string
+          parts_en?: number
+          parts_es?: number | null
+          paused_reason?: string | null
+          rate_per_part?: number | null
+          started_at?: string | null
+          started_by?: string | null
+          status?: string
+          stopped_at?: string | null
+          stopped_by?: string | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "text_campaigns_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "text_campaigns_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      text_credit_entries: {
+        Row: {
+          amount: number
+          campaign_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          note: string | null
+          parts: number | null
+          rate: number | null
+          recipient_id: string | null
+          stripe_payment_intent: string | null
+          stripe_session_id: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          campaign_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          note?: string | null
+          parts?: number | null
+          rate?: number | null
+          recipient_id?: string | null
+          stripe_payment_intent?: string | null
+          stripe_session_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          amount?: number
+          campaign_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          note?: string | null
+          parts?: number | null
+          rate?: number | null
+          recipient_id?: string | null
+          stripe_payment_intent?: string | null
+          stripe_session_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "text_credit_entries_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "text_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "text_credit_entries_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "text_campaign_recipients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "text_credit_entries_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "text_credit_entries_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -15034,6 +15365,20 @@ export type Database = {
           last_error: string | null
           last_error_at: string | null
           lease_until: string | null
+          marketing_campaign_sid: string | null
+          marketing_campaign_status: string | null
+          marketing_last_error: string | null
+          marketing_last_error_at: string | null
+          marketing_lease_until: string | null
+          marketing_number: string | null
+          marketing_number_sid: string | null
+          marketing_review: Json | null
+          marketing_reviewed_at: string | null
+          marketing_service_sid: string | null
+          marketing_status: string
+          marketing_steps_done: string[]
+          marketing_submitted_at: string | null
+          marketing_submitted_by: string | null
           messaging_profile_sid: string | null
           messaging_service_sid: string | null
           number_mode: string | null
@@ -15075,6 +15420,20 @@ export type Database = {
           last_error?: string | null
           last_error_at?: string | null
           lease_until?: string | null
+          marketing_campaign_sid?: string | null
+          marketing_campaign_status?: string | null
+          marketing_last_error?: string | null
+          marketing_last_error_at?: string | null
+          marketing_lease_until?: string | null
+          marketing_number?: string | null
+          marketing_number_sid?: string | null
+          marketing_review?: Json | null
+          marketing_reviewed_at?: string | null
+          marketing_service_sid?: string | null
+          marketing_status?: string
+          marketing_steps_done?: string[]
+          marketing_submitted_at?: string | null
+          marketing_submitted_by?: string | null
           messaging_profile_sid?: string | null
           messaging_service_sid?: string | null
           number_mode?: string | null
@@ -15115,6 +15474,20 @@ export type Database = {
           last_error?: string | null
           last_error_at?: string | null
           lease_until?: string | null
+          marketing_campaign_sid?: string | null
+          marketing_campaign_status?: string | null
+          marketing_last_error?: string | null
+          marketing_last_error_at?: string | null
+          marketing_lease_until?: string | null
+          marketing_number?: string | null
+          marketing_number_sid?: string | null
+          marketing_review?: Json | null
+          marketing_reviewed_at?: string | null
+          marketing_service_sid?: string | null
+          marketing_status?: string
+          marketing_steps_done?: string[]
+          marketing_submitted_at?: string | null
+          marketing_submitted_by?: string | null
           messaging_profile_sid?: string | null
           messaging_service_sid?: string | null
           number_mode?: string | null
@@ -18421,6 +18794,127 @@ export type Database = {
         Returns: Database["public"]["Enums"]["payment_method"]
       }
       tender_set: { Args: { p_line: Json }; Returns: undefined }
+      text_campaign_claim: {
+        Args: { p_limit?: number; p_per_tenant?: number }
+        Returns: {
+          body: string
+          campaign_id: string
+          customer_id: string
+          language: string
+          parts: number
+          phone: string
+          recipient_id: string
+          tenant_id: string
+        }[]
+      }
+      text_campaign_control: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_campaign: string
+          p_expect: string
+          p_tenant: string
+        }
+        Returns: string
+      }
+      text_campaign_counts: {
+        Args: { p_campaigns: string[]; p_tenant: string }
+        Returns: {
+          campaign_id: string
+          charged: number
+          failed: number
+          queued: number
+          sending: number
+          sent: number
+          skipped: number
+          unknown: number
+        }[]
+      }
+      text_campaign_delete_draft: {
+        Args: { p_campaign: string; p_tenant: string }
+        Returns: undefined
+      }
+      text_campaign_maybe_finish: {
+        Args: { p_campaign: string }
+        Returns: undefined
+      }
+      text_campaign_quote: {
+        Args: { p_campaign: string; p_tenant: string }
+        Returns: {
+          balance: number
+          cost: number
+          parts: number
+          rate: number
+          recipients: number
+          registration_ok: boolean
+        }[]
+      }
+      text_campaign_recipient_done: {
+        Args: {
+          p_error: string
+          p_message_log_id: string
+          p_parts: number
+          p_recipient: string
+          p_skip_reason: string
+          p_status: string
+        }
+        Returns: number
+      }
+      text_campaign_registration_ok: {
+        Args: { p_tenant: string }
+        Returns: boolean
+      }
+      text_campaign_set_audience: {
+        Args: {
+          p_actor: string
+          p_campaign: string
+          p_filter: Json
+          p_rows: Json
+          p_tenant: string
+        }
+        Returns: number
+      }
+      text_campaign_start: {
+        Args: {
+          p_actor: string
+          p_campaign: string
+          p_expect_cost: number
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      text_credit_adjust: {
+        Args: {
+          p_actor: string
+          p_amount: number
+          p_note: string
+          p_tenant: string
+        }
+        Returns: string
+      }
+      text_credit_balance: { Args: { p_tenant: string }; Returns: number }
+      text_credit_balances: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          balance: number
+          last_entry_at: string
+          tenant_id: string
+        }[]
+      }
+      text_credit_rate: { Args: Record<PropertyKey, never>; Returns: number }
+      text_credit_topup: {
+        Args: {
+          p_actor: string
+          p_amount: number
+          p_payment_intent: string
+          p_session: string
+          p_tenant: string
+        }
+        Returns: {
+          created: boolean
+          entry_id: string
+        }[]
+      }
       text_inbox_customers: {
         Args: { p_keys: string[]; p_tenant: string }
         Returns: {
@@ -18751,6 +19245,8 @@ export type Database = {
         | "saas_promo_ending"
         | "inbox_reply"
         | "ffl_buyer_link"
+        | "campaign_text"
+        | "saas_text_credit_low"
       message_status: "queued" | "sent" | "delivered" | "failed" | "opted_out"
       metal_purity:
         | "pure_24k"
@@ -19199,6 +19695,8 @@ export const Constants = {
         "saas_promo_ending",
         "inbox_reply",
         "ffl_buyer_link",
+        "campaign_text",
+        "saas_text_credit_low",
       ],
       message_status: ["queued", "sent", "delivered", "failed", "opted_out"],
       metal_purity: [

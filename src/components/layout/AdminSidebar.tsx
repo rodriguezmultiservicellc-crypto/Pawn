@@ -13,6 +13,7 @@ import {
   Globe,
   Megaphone,
   Newspaper,
+  ListChecks,
   MapTrifold,
   Phone,
   Scales,
@@ -48,6 +49,8 @@ export function AdminSidebar() {
         { href: '/admin', label: n.dashboard, icon: SquaresFour },
         // What changed in the admin console and Sol's own rules (ADMIN_UPDATES).
         { href: '/admin/updates', label: n.updates, icon: Newspaper },
+        // Sol's list of things to build — Eddy's and Claude's (patches/0311-0312).
+        { href: '/admin/todo', label: n.todo, icon: ListChecks },
       ],
     },
     {

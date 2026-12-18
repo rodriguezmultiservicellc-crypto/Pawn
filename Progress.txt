@@ -68,46 +68,65 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
 │  RESUME HERE — START EVERY NEW SESSION BY READING THIS BLOCK               │
 ────────────────────────────────────────────────────────────────────────────────
 
-  RESUME POINT (saved 2026-12-17 ~23:45, session 120; context very full):
-    Everything committed AND pushed to feature/sol-pawn-brief AND main.
-    Patches 0304-0308 applied to the live DB. Tests 3250 pass, typecheck +
-    lint + build clean. Nothing half-built in code.
-    ACTIVE FILES: docs/superpowers/plans/2026-12-17-text-campaigns.md (NEW
-    plan, draft), src/app/(staff)/messages/*, src/lib/inbox/*,
-    src/lib/whatsapp/*, src/components/settings/WhatsappBusinessProfile.tsx,
-    src/app/(staff)/inventory/floor-plan/*.
-    IMMEDIATE: Eddy answers the TEXT CAMPAIGNS plan decisions D1-D8 (or "go
-    with the recommendations"), then build C1 (credit ledger) and C5
-    (marketing A2P campaign registration — carrier review takes days, start
-    early). Nothing sends before C3 + C5.
-    LIVE STATE (Eddy's Jewelers 9ada0b10):
-      - Texting sends from +16562320020 (its own subaccount …4c2d, Messaging
-        Service MG0ce8…); switched by Eddy 2026-12-17, test text arrived.
-        Two-way texting ON (Twilio service inbound URL → Sol). Luna Azul's
-        Twilio login is gone from every store (TEST store cleared too).
-      - WhatsApp: +16562320020, under RMS's Meta business portfolio (Eddy:
-        "I own everything"), connected 03:11 UTC; inbound WhatsApp reached the
-        inbox. 16 templates + display name PENDING at Meta — check tomorrow
-        (Settings > Communications > WhatsApp > Check again).
-      - +1 813-598-6964 = SOL's own WhatsApp ("Sol Jewelry Suite"), in Admin >
-        Contact; answered in Kapso's inbox. Still listed under Eddy's Jewelers'
-        Kapso customer (moving customers is not in Kapso's API — dashboard).
-      - Kapso plan upgraded (room for more than 1 number).
-    WAITING ON EDDY:
-      - Text campaigns D1-D8 (plan file).
-      - Floor plan decisions 1, 5, 6, 7 (plan 2026-12-17-store-floor-plan.md;
-        defaults used). F1-F3 built; NOT clicked through in a browser.
-      - WhatsApp business profile: Eddy fills it (Settings > Communications >
-        WhatsApp > Business profile); picture in Kapso / WhatsApp Manager.
-      - Rotate the Luna Azul Twilio token (Luna Azul side).
-      - Admin > Add-ons billing: Two-way texting 29, Website 49, Sales channel
-        39, Extra location 69 still NOT saved (Save is per row).
-      - Titan mailbox for Sol; ACIMA email; Twilio ISV support message;
-        SOL_REVIEWS_API_KEY on Vercel "pawn"; ATF/counsel on firearm check-in;
-        Session 115's tests; "Sol Jewelry Suite" in Twilio's switcher.
-    KNOWN: KAPSO_API_KEY is a SENSITIVE Vercel var — it cannot be pulled
-    (value comes back empty); Kapso work from here must run inside the app.
-    Lint warning planFreeTime unused in pawn/[id]/actions.ts (not ours).
+  FIRST ON EVERY RESUME: run `node scripts/todos.mjs` and show the list —
+  Admin > To-do (/admin/todo) is the shared list of what to build next
+  (CLAUDE.md rule 82). Eddy's items come first. Mark items in_progress /
+  done as you work; add follow-ups there with `add`.
+
+  RESUME POINT (saved 2026-12-17 ~23:59, session 121):
+    Admin > To-do shipped (patches/0311-0312, /admin/todo, scripts/todos.mjs),
+    committed + pushed. Seeded with 8 items (5 mine, 3 "For Eddy").
+    TEXT CAMPAIGNS PAUSED by Eddy mid-build (to-do item 49bd63a0):
+      - LIVE in the DB: patches/0309 (message kinds campaign_text,
+        saas_text_credit_low) + 0310 (text_credit_entries ledger,
+        text_campaigns, text_campaign_recipients, texting_setups.marketing_*,
+        tenants.text_credit_low_*, every function; dry run passed, rolled back).
+        Patch files committed; database.ts regenerated (committed).
+      - NOT COMMITTED, on disk: src/lib/campaigns/{sms-parts,model}(+tests,
+        21 pass), credit-server.ts, audience-server.ts, server.ts,
+        send-server.ts; edits in src/lib/audit.ts (actions), saas/dunning.ts
+        (saas_text_credit_low email), twilio/sms.ts (messagingServiceSid +
+        relatedCampaignId), comms/dispatch.ts (dispatchCampaignText).
+        Typecheck passes with them.
+      - To build: screens (Messaging group = Inbox + Campaigns — Eddy asked
+        the menu be "Messaging"), Settings > Text credit, Admin > Text credit,
+        cron /api/cron/text-campaigns (withCronLog + CRON_JOBS + vercel.json),
+        bookTopupSession in the SaaS webhook (checkout.session.completed with
+        metadata.sol_kind=text_credit) + success page, C5 marketing
+        registration on the Texting tab (second Messaging Service + MARKETING
+        campaign + a new number, inbound URL → Sol so STOP is recorded: the
+        inbound route must accept the marketing number even with the inbox
+        off), permissions customers.text_campaigns / text_credit (catalog 25),
+        guide + kb + What's new + CLAUDE.md rule 83.
+      - Twilio facts NOT verified from docs (pages unreadable): one A2P
+        campaign per Messaging Service, one service per number — design
+        assumes both (hence the second number).
+    ACTIVE FILES: src/lib/campaigns/*, patches/0310-text-campaigns.sql,
+    docs/superpowers/plans/2026-12-17-text-campaigns.md.
+    IMMEDIATE: whatever Eddy picks from the to-do list; default = resume
+    text campaigns (item 49bd63a0).
+    LIVE STATE (Eddy's Jewelers 9ada0b10): unchanged from session 120 —
+      texts from +16562320020 (own subaccount), two-way on, WhatsApp on 656
+      with templates pending at Meta.
+    KNOWN: KAPSO_API_KEY is a SENSITIVE Vercel var (cannot be pulled).
+
+  SESSION 121 (2026-12-17), items 1131-1134:
+    1131. INSTAGRAM BIO for Sol Jewelry Suite (chat only, 3 options).
+    1132. TEXT CAMPAIGNS C1 DATABASE (patches/0309-0310, applied + dry run):
+      prepaid ledger (balance = SUM, append-only, topup idempotent per Stripe
+      session, superadmin adjust never below 0), campaigns (words frozen at
+      start, rate frozen, status only by functions), recipients (one per
+      phone), claim (quiet hours 9-20 shop time, registration check, credit
+      room incl. in-flight, per-store cap, dead runs → unknown uncharged),
+      done (charge parts × rate in the same transaction), control, quote,
+      start (cost the page showed must match). Then PAUSED by Eddy.
+    1133. ADMIN > TO-DO (patches/0311-0312): admin_todos + /admin/todo
+      (add / edit / status / done / remove, views To do · Done · Dropped ·
+      All, "Added by Claude" tag) + scripts/todos.mjs (list / add / status /
+      edit) + rule 82 + Admin update. Eddy: "instead of me asking you what's
+      next you'll put things there and read it when progress is resumed".
+    1134. message-kind labels EN + ES for campaign_text / saas_text_credit_low
+      (the regenerated types required them).
 
   SESSION 120 (2026-12-17), items 1117-1130:
     1117. FLOOR PLAN F1 (patches/0304, 6b16b662) + F2 (0305, ea156484): rule

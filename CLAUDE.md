@@ -3724,6 +3724,24 @@ Never kill node processes by image name — always by PID.
       `docs/user-guides/floor-plan.md`. Not built: tags on the trays
       themselves (plan decision 6), "Count this case".
 
+82. **Admin > To-do is the shared list of what to build next — read it at
+    every resume** (patches/0311-0312; Eddy, 2026-12-17: "instead of me
+    asking you what's next, you'll put things to do there and read it when
+    progress is resumed"). `admin_todos` (title, notes, area, priority,
+    status, `added_by_kind` 'admin' | 'claude'; removed with deleted_at, never
+    deleted; done_at stamped by trigger; RLS on, NO policy). Eddy writes on
+    `/admin/todo` (superadmin, `src/app/(admin)/admin/todo/`); the session
+    uses `scripts/todos.mjs`:
+    - **On every resume, run `node scripts/todos.mjs` and show the list** with
+      the RESUME block; Eddy's open items come before Claude's own ideas.
+    - When work starts on an item: `status <id> in_progress`; when it ships:
+      `status <id> done`. A next step found while working (a follow-up, a
+      known gap, something Eddy must decide) goes in with `add "…" --area …
+      --priority …` instead of only in Progress.txt.
+    - Never drop or remove an item Eddy wrote without his say. The lists
+      (priority / status / added by) are `src/lib/admin/todos.ts` AND CHECKs
+      in 0311 / 0312 — change both.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

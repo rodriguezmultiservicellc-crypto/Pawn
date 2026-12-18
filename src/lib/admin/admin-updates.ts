@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-17-admin-todo',
+    date: '2026-12-17',
+    href: '/admin/todo',
+    en: {
+      title: 'A to-do list for what to build next',
+      body: 'Admin > To-do is Sol’s list of things to build. Write an item with notes, an area and a priority; move it to Planned, Being built, Done or Dropped. Claude reads this list at the start of every work session, adds what it finds should be done next (marked "Added by Claude") and updates items as it builds them, so you can see what is next without asking.',
+    },
+    es: {
+      title: 'Una lista de pendientes de lo que hay que construir',
+      body: 'Admin > Pendientes es la lista de Sol de lo que hay que construir. Escriba un punto con notas, un área y una prioridad; páselo a Planeado, En construcción, Hecho o Descartado. Claude lee esta lista al empezar cada sesión de trabajo, agrega lo que ve que hay que hacer después (marcado "Agregado por Claude") y actualiza los puntos a medida que los construye, para que vea lo que sigue sin tener que preguntar.',
+    },
+  },
+  {
     id: '2026-12-17-texting-switch-sending',
     date: '2026-12-17',
     href: '/admin/tenants',
