@@ -156,15 +156,14 @@ Never kill node processes by image name — always by PID.
     day (Vercel + .env.local + Vault); the reader was unlinked, not
     deleted. Rule 17 is back in full force: Pawn gets the pawn company's
     OWN Stripe credentials.
-    **OPEN EXCEPTION (2026-12-02, Eddy double-confirmed): Luna Azul's Twilio
-    is on Eddy's Jewelers Corp. (9ada0b10)** — account …27fb, sending from
-    …5797, token copied Vault → Vault from the TEST shop (audit row on
-    9ada0b10). TEMPORARY until Eddy's Jewelers' own Twilio + A2P 10DLC
-    campaign is approved; then replace it in Settings > Communications and
-    remove this note. That token is also on the "change the secrets" list.
-    Its campaign was APPROVED 2026-12-17 (+16562320020, subaccount …4c2d);
-    the switch is Admin > Tenants > Texting → "Switch sending" (below) —
-    remove this note once it was pressed and a test text went out.
+    **History (2026-12-02 → 2026-12-17): Luna Azul's Twilio (account …27fb,
+    from …5797) was on Eddy's Jewelers Corp. (9ada0b10)** as a temporary,
+    double-confirmed exception. CLOSED 2026-12-17: its own campaign was
+    approved and Eddy pressed "Switch sending" — Eddy's Jewelers sends from
+    +16562320020 in its own subaccount (…4c2d); his test text arrived. That
+    Luna Azul token stays on the "change the secrets" list (rotated from
+    Luna Azul's side). The deleted TEST shop (1abc8070) still holds it in
+    settings + Vault until cleared.
     **STANDING EXCEPTION (2026-12-17, Eddy: "luna azul is really rms"):
     Twilio is RMS's company account** — Luna Azul uses it too. Sol is an ISV
     inside it: EVERY Sol store that texts gets its OWN SUBACCOUNT with its own
