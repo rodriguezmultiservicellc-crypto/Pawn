@@ -21,6 +21,8 @@ import type { Database } from '@/types/database'
 import { allRows, chunks } from './all-rows'
 import { reportBounds, reportToday } from './range'
 import { memoDueState } from '@/lib/inventory/memo'
+import { GRAMS_PER_TROY_OZ, goldFraction } from '@/lib/spot-prices/purity'
+import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import type { ReportRange } from './types'
 
 export type MemoActivityKind = 'marked' | 'back_on_memo' | 'sold' | 'bought' | 'returned' | 'cancelled'
@@ -45,6 +47,15 @@ export type MemoActivityRow = {
   bill_number: string | null
   /** A sale undone later: its bill was voided and the piece went back on memo. Not counted. */
   undone: boolean
+  /** The shop's day it happened (the sale day for a sold piece). */
+  day: string
+  weight_grams: number | null
+  /** '14K', '925'… as the piece has it. */
+  purity: string | null
+  /** Sold / bought only: 24k gold spot (USD per troy oz) at that moment — the newest price no more than 3 days older (like inventory_spot_at). */
+  gold_oz: number | null
+  /** Sold / bought gold pieces: weight × gold content × gold_oz / grams per oz. */
+  gold_value: number | null
 }
 
 export type MemoNowByVendor = {
@@ -67,6 +78,8 @@ export type MemoVendorActivity = {
   margin: number
   bought: number
   returned: number
+  /** Gold value on the sale day of what sold or was bought (gold pieces with a weight and karat only). */
+  gold_value: number
 }
 
 export type MemoOwedBill = {
@@ -124,15 +137,16 @@ export function memoNowByVendor(
 
 /** The range's activity per vendor, by vendor name. Pure. */
 export function memoActivityByVendor(rows: ReadonlyArray<MemoActivityRow>): MemoVendorActivity[] {
-  const by = new Map<string, { v: MemoVendorActivity; owed: number; sales: number; margin: number }>()
+  const by = new Map<string, { v: MemoVendorActivity; owed: number; sales: number; margin: number; gold: number }>()
   for (const r of rows) {
     const e =
       by.get(r.vendor_id) ??
       {
-        v: { vendor_id: r.vendor_id, vendor: r.vendor, marked: 0, sold: 0, owed_cost: 0, sales: 0, margin: 0, bought: 0, returned: 0 },
+        v: { vendor_id: r.vendor_id, vendor: r.vendor, marked: 0, sold: 0, owed_cost: 0, sales: 0, margin: 0, bought: 0, returned: 0, gold_value: 0 },
         owed: 0,
         sales: 0,
         margin: 0,
+        gold: 0,
       }
     if (r.undone) {
       by.set(r.vendor_id, e)
@@ -143,22 +157,42 @@ export function memoActivityByVendor(rows: ReadonlyArray<MemoActivityRow>): Memo
     else if (r.kind === 'bought') {
       e.v.bought += 1
       e.owed += cents(r.cost)
+      e.gold += cents(r.gold_value ?? 0)
     } else if (r.kind === 'sold') {
       e.v.sold += 1
       e.owed += cents(r.cost)
       e.sales += cents(r.sale_price ?? 0)
       e.margin += cents(r.margin ?? 0)
+      e.gold += cents(r.gold_value ?? 0)
     }
     by.set(r.vendor_id, e)
   }
   return [...by.values()]
-    .map((e) => ({ ...e.v, owed_cost: dollars(e.owed), sales: dollars(e.sales), margin: dollars(e.margin) }))
+    .map((e) => ({ ...e.v, owed_cost: dollars(e.owed), sales: dollars(e.sales), margin: dollars(e.margin), gold_value: dollars(e.gold) }))
     .sort((a, b) => a.vendor.localeCompare(b.vendor))
 }
 
 /** What a sale line brought in: unit price × quantity − line discount, in cents. Pure. */
 export function saleLineCents(line: { unit_price: number; quantity: number; line_discount: number }): number {
   return cents(line.unit_price) * line.quantity - cents(line.line_discount)
+}
+
+/** The newest spot at or before `at`, no more than 3 days older (mirrors inventory_spot_at). `rows` sorted by time, oldest first. Pure. */
+export function spotAt(rows: ReadonlyArray<{ at: string; oz: number }>, at: string): number | null {
+  const t = Date.parse(at)
+  let found: number | null = null
+  for (const r of rows) {
+    const rt = Date.parse(r.at)
+    if (rt > t) break
+    if (rt > t - 3 * 24 * 3600 * 1000 && r.oz > 0) found = r.oz
+  }
+  return found
+}
+
+/** A piece's pure gold value at a spot: weight × gold content × spot per gram, in whole cents. Pure. */
+export function goldValueAt(weightGrams: number | null, fraction: number | null, oz: number | null): number | null {
+  if (weightGrams == null || !(weightGrams > 0) || fraction == null || oz == null) return null
+  return Math.round(weightGrams * fraction * (oz / GRAMS_PER_TROY_OZ) * 100) / 100
 }
 
 type Admin = SupabaseClient<Database>
@@ -175,13 +209,13 @@ type MemoRaw = {
   end_kind: string | null
   sale_id: string | null
   bill_id: string | null
-  item: { sku: string | null; description: string | null } | null
+  item: { sku: string | null; description: string | null; metal: string | null; karat: string | null; weight_grams: number | string | null; coating: string | null } | null
   vendor: { name: string } | null
   bill: { receipt_number: string; voided_at: string | null } | null
 }
 
 const MEMO_COLS =
-  'id, item_id, vendor_id, cost, return_by, started_at, started_how, ended_at, end_kind, sale_id, bill_id, item:inventory_items!inventory_memos_item_id_fkey(sku, description), vendor:vendors(name), bill:inventory_receipts!inventory_memos_bill_id_fkey(receipt_number, voided_at)'
+  'id, item_id, vendor_id, cost, return_by, started_at, started_how, ended_at, end_kind, sale_id, bill_id, item:inventory_items!inventory_memos_item_id_fkey(sku, description, metal, karat, weight_grams, coating), vendor:vendors(name), bill:inventory_receipts!inventory_memos_bill_id_fkey(receipt_number, voided_at)'
 
 export async function getMemoReport(args: {
   admin: Admin
@@ -262,18 +296,49 @@ export async function getMemoReport(args: {
     }
   }
 
-  const base = (m: MemoRaw) => ({
-    memo_id: m.id,
-    item_id: m.item_id,
-    sku: m.item?.sku ?? null,
-    description: m.item?.description ?? null,
-    vendor_id: m.vendor_id,
-    vendor: m.vendor?.name ?? '—',
-    cost: Number(m.cost),
-  })
+  // 24k gold spot around every sale / purchase in the range (paged), for the gold value that day.
+  const buys = ended.filter((m) => (m.end_kind === 'sold' || m.end_kind === 'bought') && m.ended_at)
+  let spots: Array<{ at: string; oz: number }> = []
+  if (buys.length > 0) {
+    const times = buys.map((m) => m.ended_at as string).sort()
+    const lo = new Date(Date.parse(times[0]) - 3 * 24 * 3600 * 1000).toISOString()
+    const rows = await allRows<{ fetched_at: string; price_per_troy_oz: number | string }>('memo_report_spot', (from, to) =>
+      admin
+        .from('spot_prices')
+        .select('fetched_at, price_per_troy_oz')
+        .eq('metal_type', 'gold')
+        .eq('purity', 'pure_24k')
+        .gte('fetched_at', lo)
+        .lte('fetched_at', times[times.length - 1])
+        .order('fetched_at')
+        .order('id')
+        .range(from, to),
+    )
+    spots = rows.map((r) => ({ at: r.fetched_at, oz: Number(r.price_per_troy_oz) }))
+  }
+
+  const base = (m: MemoRaw, at: string) => {
+    const weight = m.item?.weight_grams == null ? null : Number(m.item.weight_grams)
+    const sale = m.end_kind === 'sold' || m.end_kind === 'bought'
+    const oz = sale && at === m.ended_at ? spotAt(spots, at) : null
+    return {
+      memo_id: m.id,
+      item_id: m.item_id,
+      sku: m.item?.sku ?? null,
+      description: m.item?.description ?? null,
+      vendor_id: m.vendor_id,
+      vendor: m.vendor?.name ?? '—',
+      cost: Number(m.cost),
+      day: todayInTimezone(range.timezone, new Date(at)),
+      weight_grams: weight,
+      purity: m.item?.karat ?? null,
+      gold_oz: oz,
+      gold_value: oz == null ? null : goldValueAt(weight, goldFraction(m.item?.metal, m.item?.karat, m.item?.coating), oz),
+    }
+  }
   const activity: MemoActivityRow[] = [
     ...started.map((m) => ({
-      ...base(m),
+      ...base(m, m.started_at),
       at: m.started_at,
       kind: (m.started_how === 'sale_undone' ? 'back_on_memo' : 'marked') as MemoActivityKind,
       sale_price: null,
@@ -287,7 +352,7 @@ export async function getMemoReport(args: {
       const kind = (m.end_kind ?? 'cancelled') as MemoActivityKind
       const priceC = kind === 'sold' && m.sale_id ? linePrice.get(`${m.sale_id}:${m.item_id}`) : undefined
       return {
-        ...base(m),
+        ...base(m, m.ended_at as string),
         at: m.ended_at as string,
         kind,
         sale_price: priceC == null ? null : dollars(priceC),

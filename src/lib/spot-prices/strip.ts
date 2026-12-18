@@ -7,13 +7,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getLatestSpotPrices, getSpotFreshness, getSpotPriceHistory } from './lookup'
-import { spotKey } from './purity'
+import { GRAMS_PER_TROY_OZ, spotKey } from './purity'
 import { PURITY_MAP } from './refresh'
 import { isCalcMetal } from './calculator'
 import type { Database } from '@/types/database'
 import type { MetalPurity, MetalType } from '@/types/database-aliases'
 
-const GRAMS_PER_TROY_OZ = 31.1034768
 
 /** The four headline feeds on the strip. */
 const STRIP_COMBOS: ReadonlyArray<{ metalType: MetalType; purity: MetalPurity }> = [

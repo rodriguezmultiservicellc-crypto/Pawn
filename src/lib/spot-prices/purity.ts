@@ -319,3 +319,26 @@ export function isValidPurityForMetal(metal: string, purity: string): boolean {
 export function spotKey(metal: MetalType, purity: MetalPurity): string {
   return `${metal}::${purity}`
 }
+
+/** Grams in a troy ounce (the unit spot prices are quoted in). The ONE copy. */
+export const GRAMS_PER_TROY_OZ = 31.1034768
+
+/**
+ * How much of a piece is PURE gold (0-1): karat / 24 through the same buckets
+ * and content ratio every price uses (14K = 14/24, 12K = 12/24). null when the
+ * piece is not gold, not solid (plated, filled, vermeil, PVD), or its karat is
+ * unknown. Memo report: what a piece's gold was worth on its sale day (Eddy,
+ * 2026-12-19: a memo vendor paid on the price of gold the day it sold).
+ */
+export function goldFraction(
+  metal: string | null | undefined,
+  karat: string | number | null | undefined,
+  coating?: string | null,
+): number | null {
+  if (meltMetalFromItem(metal) !== 'gold' || !isSolidMetal(coating)) return null
+  const bucket = purityFromItem({ metal, karat })
+  if (!bucket) return null
+  const k = Number(karatForPurity(bucket))
+  if (!(k > 0)) return null
+  return (k / 24) * purityContentRatio(metal, karat, bucket)
+}

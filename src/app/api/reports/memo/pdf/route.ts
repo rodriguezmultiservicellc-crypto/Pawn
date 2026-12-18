@@ -23,15 +23,18 @@ const KIND: Record<MemoActivityKind, string> = {
 }
 
 const COLUMNS: ReadonlyArray<ReportPdfColumn<MemoActivityRow>> = [
-  { header: 'DATE', width: '10%', mono: true, cell: (r) => r.at.slice(0, 10) },
-  { header: 'WHAT', width: '13%', cell: (r) => KIND[r.kind] + (r.undone ? ' (undone)' : '') },
-  { header: 'SKU', width: '10%', mono: true, cell: (r) => r.sku ?? '—' },
-  { header: 'DESCRIPTION', width: '22%', cell: (r) => r.description ?? '' },
-  { header: 'VENDOR', width: '13%', cell: (r) => r.vendor },
-  { header: 'COST', width: '9%', align: 'right', mono: true, cell: (r) => money(r.cost) },
-  { header: 'SOLD FOR', width: '9%', align: 'right', mono: true, cell: (r) => (r.sale_price == null ? '—' : money(r.sale_price)) },
-  { header: 'MARGIN', width: '8%', align: 'right', mono: true, cell: (r) => (r.margin == null ? '—' : money(r.margin)) },
-  { header: 'BILL', width: '6%', mono: true, cell: (r) => r.bill_number ?? '' },
+  { header: 'DAY', width: '9%', mono: true, cell: (r) => r.day },
+  { header: 'WHAT', width: '10%', cell: (r) => KIND[r.kind] + (r.undone ? ' (undone)' : '') },
+  { header: 'SKU', width: '9%', mono: true, cell: (r) => r.sku ?? '—' },
+  { header: 'DESCRIPTION', width: '15%', cell: (r) => r.description ?? '' },
+  { header: 'VENDOR', width: '10%', cell: (r) => r.vendor },
+  { header: 'WT / KT', width: '8%', mono: true, cell: (r) => (r.weight_grams == null ? '—' : `${r.weight_grams}g ${r.purity ?? ''}`) },
+  { header: '24K/OZ', width: '8%', align: 'right', mono: true, cell: (r) => (r.gold_oz == null ? '—' : money(r.gold_oz)) },
+  { header: 'GOLD VAL', width: '8%', align: 'right', mono: true, cell: (r) => (r.gold_value == null ? '—' : money(r.gold_value)) },
+  { header: 'COST', width: '7%', align: 'right', mono: true, cell: (r) => money(r.cost) },
+  { header: 'SOLD FOR', width: '7%', align: 'right', mono: true, cell: (r) => (r.sale_price == null ? '—' : money(r.sale_price)) },
+  { header: 'MARGIN', width: '5%', align: 'right', mono: true, cell: (r) => (r.margin == null ? '—' : money(r.margin)) },
+  { header: 'BILL', width: '4%', mono: true, cell: (r) => r.bill_number ?? '' },
 ]
 
 export async function GET(req: Request) {
@@ -75,7 +78,7 @@ export async function GET(req: Request) {
         heading: 'By vendor, dates shown',
         lines: report.byVendor.map((v) => ({
           label: v.vendor,
-          value: `${v.sold} sold · ${v.bought} bought · ${v.returned} returned · owed ${money(v.owed_cost)} · sales ${money(v.sales)} · margin ${money(v.margin)}`,
+          value: `${v.sold} sold · ${v.bought} bought · ${v.returned} returned · owed ${money(v.owed_cost)} · gold value that day ${money(v.gold_value)} · sales ${money(v.sales)} · margin ${money(v.margin)}`,
         })),
       },
       {

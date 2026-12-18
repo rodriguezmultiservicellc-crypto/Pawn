@@ -54,6 +54,7 @@ At the bottom of **Memo stock**, **Vendor terms for memo bills** sets, per vendo
 - **On memo now** — per vendor: pieces, what they cost, how many are past their return-by date and how many are due back in 7 days.
 - **By vendor (dates picked)** — for the dates you pick: pieces put on memo, sold, bought and returned, what the vendor is owed for them (the memo cost), what they sold for and your margin.
 - **Activity** — each event in those dates, newest first, with links to the piece, the sale and the bill. A sale that was undone later is marked **Sale undone** and is not counted.
+- For each piece that sold (or that the store bought): the sale day, its weight and karat, the 24k gold price at the moment of the sale, and what the piece's gold was worth at that price (weight × karat ÷ 24 × the gold price per gram). By vendor adds those up as the gold value — for a vendor who is paid on the price of gold the day the piece sold. Plated, filled or vermeil pieces, and pieces with no weight or karat, show no gold value. The gold price is the latest one Sol fetched before the sale (none if Sol had no price in the 3 days before).
 - **Owed on memo bills** — every memo bill with a balance left, as of today; overdue ones in red.
 
 **Export PDF** and **Export CSV** download it.

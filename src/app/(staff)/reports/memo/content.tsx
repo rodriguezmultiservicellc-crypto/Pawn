@@ -39,6 +39,7 @@ export default function MemoReportContent({ from, to, report }: { from: string; 
     { key: 'owed', header: c.owedCost, align: 'right', mono: true, render: (v) => formatMoney(v.owed_cost) },
     { key: 'sales', header: c.sale, align: 'right', mono: true, render: (v) => formatMoney(v.sales) },
     { key: 'margin', header: c.margin, align: 'right', mono: true, render: (v) => formatMoney(v.margin) },
+    { key: 'gold', header: c.goldValue, align: 'right', mono: true, render: (v) => (v.gold_value > 0 ? formatMoney(v.gold_value) : '—') },
   ]
 
   const activityColumns: ReportColumn<MemoActivityRow>[] = [
@@ -66,6 +67,21 @@ export default function MemoReportContent({ from, to, report }: { from: string; 
       ),
     },
     { key: 'vendor', header: c.vendor, render: (x) => x.vendor },
+    {
+      key: 'saleDay',
+      header: c.saleDayCol,
+      mono: true,
+      render: (x) => (x.kind === 'sold' || x.kind === 'bought' ? formatCalendarDate(x.day, lang) : '—'),
+    },
+    {
+      key: 'weight',
+      header: c.weight,
+      align: 'right',
+      mono: true,
+      render: (x) => (x.weight_grams == null ? '—' : `${x.weight_grams} g${x.purity ? ` · ${x.purity}` : ''}`),
+    },
+    { key: 'goldOz', header: c.goldOz, align: 'right', mono: true, render: (x) => (x.gold_oz == null ? '—' : formatMoney(x.gold_oz)) },
+    { key: 'goldValue', header: c.goldValue, align: 'right', mono: true, render: (x) => (x.gold_value == null ? '—' : formatMoney(x.gold_value)) },
     { key: 'cost', header: c.cost, align: 'right', mono: true, render: (x) => formatMoney(x.cost) },
     {
       key: 'sale',

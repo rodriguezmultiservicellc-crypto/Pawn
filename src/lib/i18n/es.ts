@@ -6240,7 +6240,7 @@ export const es: Dictionary = {
     },
     memo: {
       subtitle:
-        'A memo ahora y lo que se debe son a la fecha de hoy. La actividad es de las fechas escogidas: piezas puestas a memo, vendidas, compradas, devueltas al proveedor, o de vuelta a memo cuando se deshizo una venta.',
+        'A memo ahora y lo que se debe son a la fecha de hoy. La actividad es de las fechas escogidas: piezas puestas a memo, vendidas, compradas, devueltas al proveedor, o de vuelta a memo cuando se deshizo una venta. Para una pieza de oro vendida, el precio del oro 24k en el momento de la venta y lo que valía el oro de la pieza a ese precio (peso × kilates).',
       nowTitle: 'A memo ahora',
       activityTitle: 'Actividad',
       byVendorTitle: 'Por proveedor (fechas escogidas)',
@@ -6275,6 +6275,10 @@ export const es: Dictionary = {
         bought: 'Compradas',
         returned: 'Devueltas',
         saleDay: 'Día de la venta',
+        saleDayCol: 'Día de la venta',
+        weight: 'Peso',
+        goldOz: 'Oro 24k / oz ese día',
+        goldValue: 'Valor del oro ese día',
         due: 'Vence',
         total: 'Total',
         paid: 'Pagado',

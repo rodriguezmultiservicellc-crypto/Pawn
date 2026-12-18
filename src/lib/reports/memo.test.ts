@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { memoActivityByVendor, memoNowByVendor, saleLineCents, type MemoActivityRow } from './memo'
+import { goldValueAt, memoActivityByVendor, memoNowByVendor, saleLineCents, spotAt, type MemoActivityRow } from './memo'
+import { goldFraction } from '@/lib/spot-prices/purity'
 
 const row = (o: Partial<MemoActivityRow>): MemoActivityRow => ({
   memo_id: 'm',
@@ -17,6 +18,11 @@ const row = (o: Partial<MemoActivityRow>): MemoActivityRow => ({
   bill_id: 'b',
   bill_number: 'MB-000001',
   undone: false,
+  day: '2026-12-19',
+  weight_grams: 5,
+  purity: '14K',
+  gold_oz: 2600,
+  gold_value: 243.8,
   ...o,
 })
 
@@ -43,7 +49,7 @@ describe('memoActivityByVendor', () => {
       row({ kind: 'returned', sale_price: null, margin: null }),
       row({ kind: 'marked', sale_price: null, margin: null }),
     ])
-    expect(r[0]).toMatchObject({ sold: 1, bought: 1, returned: 1, marked: 1, owed_cost: 140, sales: 250, margin: 150 })
+    expect(r[0]).toMatchObject({ sold: 1, bought: 1, returned: 1, marked: 1, owed_cost: 140, sales: 250, margin: 150, gold_value: 487.6 })
   })
   it('leaves an undone sale out of the totals', () => {
     const r = memoActivityByVendor([row({ undone: true }), row({ kind: 'back_on_memo', sale_price: null, margin: null })])
@@ -54,5 +60,30 @@ describe('memoActivityByVendor', () => {
 describe('saleLineCents', () => {
   it('is unit price times quantity less the line discount', () => {
     expect(saleLineCents({ unit_price: 199.99, quantity: 2, line_discount: 10.5 })).toBe(38948)
+  })
+})
+
+describe('gold on the sale day', () => {
+  const spots = [
+    { at: '2026-12-15T15:00:00Z', oz: 2500 },
+    { at: '2026-12-18T15:00:00Z', oz: 2600 },
+    { at: '2026-12-19T15:00:00Z', oz: 2650 },
+  ]
+  it('takes the newest spot at or before the sale', () => {
+    expect(spotAt(spots, '2026-12-19T14:00:00Z')).toBe(2600)
+    expect(spotAt(spots, '2026-12-19T16:00:00Z')).toBe(2650)
+  })
+  it('no spot within 3 days = none', () => {
+    expect(spotAt(spots, '2026-12-14T00:00:00Z')).toBeNull()
+    expect(spotAt([{ at: '2026-12-01T00:00:00Z', oz: 2400 }], '2026-12-19T00:00:00Z')).toBeNull()
+  })
+  it('values the pure gold of the piece', () => {
+    expect(goldFraction('gold', '14K')).toBeCloseTo(14 / 24)
+    expect(goldFraction('white_gold', 12)).toBeCloseTo(12 / 24)
+    expect(goldFraction('gold', '14K', 'gold_plated')).toBeNull()
+    expect(goldFraction('silver', '925')).toBeNull()
+    // 5 g of 14K at $2,600 / oz: 5 × 14/24 × 2600 / 31.1034768
+    expect(goldValueAt(5, 14 / 24, 2600)).toBe(243.81)
+    expect(goldValueAt(null, 14 / 24, 2600)).toBeNull()
   })
 })

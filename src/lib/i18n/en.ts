@@ -6243,7 +6243,7 @@ export const en = {
     },
     memo: {
       subtitle:
-        'On memo now and what is owed are as of today. Activity is for the dates picked: pieces put on memo, sold, bought, returned to the vendor, or back on memo when a sale was undone.',
+        'On memo now and what is owed are as of today. Activity is for the dates picked: pieces put on memo, sold, bought, returned to the vendor, or back on memo when a sale was undone. For a gold piece that sold, the 24k gold price at the moment of the sale and what the piece\'s gold was worth at that price (weight × karat).',
       nowTitle: 'On memo now',
       activityTitle: 'Activity',
       byVendorTitle: 'By vendor (dates picked)',
@@ -6278,6 +6278,10 @@ export const en = {
         bought: 'Bought',
         returned: 'Returned',
         saleDay: 'Sale day',
+        saleDayCol: 'Sale day',
+        weight: 'Weight',
+        goldOz: '24k gold / oz that day',
+        goldValue: 'Gold value that day',
         due: 'Due',
         total: 'Total',
         paid: 'Paid',
