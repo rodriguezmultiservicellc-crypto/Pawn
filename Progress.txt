@@ -73,38 +73,72 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
   (CLAUDE.md rule 82). Eddy's items come first. Mark items in_progress /
   done as you work; add follow-ups there with `add`.
 
-  RESUME POINT (saved 2026-12-18 ~18:00 UTC, session 126):
-    SESSION CLOSED CLEANLY - nothing half-built. RingCentral (rule 85) is
-    live and ON at Eddy's Jewelers with RMS's RingCentral login copied in
-    as a TEMPORARY test (double-confirmed; rule 17 note; to-do c6315e35).
-    Call logging is OFF and that RMS app lacks Call Control. Text campaigns
-    WORK: RMS's Twilio account was suspended (negative balance after ~$91
-    of registration fees) until Eddy refilled it; marketing campaign
-    VERIFIED, "Christmas Sale" sent 1 text 16:45 UTC. The Dec 18 brainstorm
-    became docs/superpowers/plans/2026-12-18-brainstorm-roadmap.md + to-dos
-    (090d6552 memo, 9e1aa97a commissions, dc1fcc6d time clock, 784236e8
-    gold buying w/o pawn, 05e81d19 permission switch-off, 6c11667a
-    line-type + missed-call text, fa817998 review requests, b1a9d94f owner
-    summary, 934426cc phases 2-4).
-    ACTIVE FILES: docs/superpowers/plans/2026-12-18-brainstorm-roadmap.md,
-    src/components/phone/PhoneSoftphone.tsx, src/lib/ringcentral/*,
-    scripts/dymo-fix/sol-dymo-fix.ps1.
-    IMMEDIATE: node scripts/todos.mjs; get Eddy's answers to the plan's 6
-    decisions (missed-call consent, commission basis, time clock PIN,
-    secondhand dealer registration, who pays line-type lookups, add-on
-    prices) and start Phase 1 step 1 (memo inventory, to-do 090d6552).
-    WAITING ON EDDY: (1) RingCentral asks him to sign in again - every
-    page, after closing Chrome, or weekly? which Chrome profile? (2) run
-    the new "Set up this computer" on the COUNTER computer with the DYMO and
-    send "Sol DYMO check.txt" if tags still fail; (3) a balance check before
-    Twilio fee steps - yes/no; (4) phone system as a paid add-on?
-    LIVE STATE (Eddy's Jewelers 9ada0b10): has_phone_system on, RC identity
-    "Eddy Rodriguez (ext. 101)", no subscription. Twilio reserve on Admin >
-    Text credit = $10. Voice agent as in session 125.
-    KNOWN: RETELL_API_KEY / KAPSO_API_KEY are Sensitive on Vercel. Reading
-    .env.local is blocked for this session (deny rule) - scripts that load
-    it themselves (apply-migration, todos) work. Many files CRLF on disk.
-    Prettier has NO project config: never run it bare.
+  RESUME POINT (saved 2026-12-19, session 127):
+    SESSION CLOSED CLEANLY - nothing half-built, everything pushed to main.
+    Built: RingCentral caller pop shows the caller's open pawns + active
+    layaways (7c404940); MEMO STOCK from vendors (52a105a2, patches/0325,
+    rule 86) - SAM DIAMOND CORP's 41 costed pieces put on memo at Eddy's
+    Jewelers for testing ($21,070.45); MEMO REPORT (1e1dfa65) + sale day,
+    24k gold at the sale and the piece's gold value (999495c2) for Sam;
+    SALES CRM CALENDAR (99538609, patches/0326-0327, rule 87) with the
+    day-before reminder (hourly cron appointment-reminders, ON at Eddy's).
+    ACTIVE FILES: src/lib/reports/memo.ts, src/lib/inventory/memo*.ts,
+    src/lib/clienteling/appointments*.ts, patches/0325-0327.
+    IMMEDIATE: node scripts/todos.mjs; get Eddy's answer on b2e56d4c (bill
+    Sam on the gold value of the sale day? his formula: full 24k value, a %,
+    or minus a discount) - if yes: per-vendor memo pricing + the bill written
+    from the 24k spot at the sale (trigger side, patches/0325's
+    memo_write_bill). Then Phase 1 step 2 (commissions, 9e1aa97a).
+    WAITING ON EDDY: memo test (416f64fa: sell a SAM piece, MB- bill, undo);
+    the 20 SAM pieces with no cost; calendar click-through (book, reminder);
+    session 126's list (RingCentral sign-in, DYMO check, Twilio balance check,
+    phone system add-on).
+    LIVE STATE: Eddy's Jewelers has 41 open memos (vendor SAM DIAMOND CORP,
+    terms due on sale day, no return-by); settings.appointment_reminders = on.
+    KNOWN: Reading .env.local is blocked for this session; scripts that load
+    it themselves work. Bash eats backticks / ${} inside double-quoted node -e:
+    write edit scripts to the scratchpad with a quoted heredoc instead.
+
+  SESSION 127 (2026-12-19), items 1174-1180:
+    1174. CALLER POP: OPEN PAWNS + LAYAWAYS (7c404940): matchCaller(tenant,
+      raw, { pawns, layaways, today }) adds each matched customer's open
+      loans (ticket, principal, due, past due by the shop's day) and active
+      layaways (number, balance); pawns need has_pawn + pawn.tickets,
+      layaways has_retail + pos.sell; a failed read says so. Rule 85 note.
+    1175. MEMO STOCK (52a105a2, patches/0325, rule 86): inventory_memos +
+      inventory_items.memo_id; the piece's status trigger writes an MB- memo
+      bill (inventory_receipts kind memo_bill) on any sale, due on
+      vendors.memo_terms from the shop's sale day; sale undone + unpaid bill =
+      bill voided + back on memo; paid = the shop's. memo_start / _edit /
+      _end. Memo pieces can't be deleted / scrapped / transferred / repair
+      parts / consigned / re-costed. /inventory/memo (inventory.memo, catalog
+      29), Memo card on the piece page, past-due banner on the inventory list,
+      MB- bills tagged on Receiving. Dry-run 15 checks before applying.
+    1176. SAM DIAMOND TEST DATA: vendor SAM DIAMOND CORP created; 41 pieces
+      (source_vendor 'SAM DIAMOND CORP', cost > 0) put on memo by memo_start
+      (audit row 'claude session (Eddy asked)'); 20 with no cost left out.
+    1177. MEMO REPORT (1e1dfa65): /reports/memo + CSV / PDF: on memo now by
+      vendor, activity in the shop's dates (sold rows priced from their sale
+      line, undone sales marked and not counted), by vendor, open memo bills.
+      Service role after inventory.memo; csvSafeText.
+    1178. GOLD ON THE SALE DAY (999495c2; Eddy: "Sam wants to get paid based
+      on the price of gold on the sale date"): sale day, weight / karat, 24k
+      spot at the sale (spotAt mirrors inventory_spot_at, 3 days), gold value
+      (goldFraction in purity.ts, rule 31; plated = none); By vendor totals
+      it. GRAMS_PER_TROY_OZ now ONE constant in purity.ts (strip.ts had a
+      copy). The BILL is still the memo cost - decision b2e56d4c.
+    1179. SALES CRM CALENDAR (99538609, patches/0326-0327, rule 87):
+      customer_appointments (guarded; follows merge; cancelled on customer
+      delete), /clienteling/calendar day / week / month + follow-ups, each
+      person's own, everyone for clienteling.manage; book / change / done /
+      no-show / cancel (expectedAssignedTo); Appointments card on the
+      customer's Sales CRM page; hourly cron appointment-reminders through
+      dispatchMessage (once, rule 39); appointment_reminder templates EN + ES
+      for every store; switch on Settings > Sales CRM. Eddy chose: reminders
+      yes, follow-ups shown, manage = see all.
+    1180. [BUG, own] SHELL ATE BACKTICKS writing CLAUDE.md through node -e:
+      bash ran them as commands (errors only, nothing written but mangled
+      text); reverted with git checkout and redone from a heredoc file.
 
   SESSION 126 (2026-12-18), items 1165-1173:
     1165. RINGCENTRAL PHONE SYSTEM (fa4b91b0, patches/0324, CLAUDE.md rule
@@ -3039,6 +3073,14 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
+    node scripts/todos.mjs. Eddy's answer on b2e56d4c: bill SAM DIAMOND on
+    the gold value of the sale day? If yes, ask his formula (full 24k value,
+    a %, or minus a discount) and build per-vendor memo pricing (the bill
+    written by memo_write_bill from the 24k spot at the sale). Then Phase 1
+    step 2: commissions (9e1aa97a), step 3: time clock (dc1fcc6d).
+    Eddy's tests: memo (416f64fa), calendar + reminder click-through.
+
+  PREVIOUS IMMEDIATE (session 126, still open where not done):
     node scripts/todos.mjs → Eddy picks. First: his live test of AI phone
     phase 2 (transfer number → 0929, Settings > Phone agent save, a layaway
     + "my repair" call) and the marketing campaign's review (hourly job
