@@ -7,10 +7,11 @@ import { PhoneIncoming, PhoneOutgoing, PhoneX } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { PhoneCallRow } from '@/lib/voice/calls-server'
 import { OUTLINE_BTN } from '@/lib/ui/ledger'
+import { CallButton } from '@/components/phone/CallButton'
 import { setCallHandledAction } from './actions'
 
-/** Messaging > Calls (patches/0317). */
-export default function CallsContent({ calls, view, aiNumber }: { calls: PhoneCallRow[] | null; view: 'open' | 'all'; aiNumber: string | null }) {
+/** Messaging > Calls (patches/0317; RingCentral calls too, patches/0324). */
+export default function CallsContent({ calls, view, ai, aiNumber }: { calls: PhoneCallRow[] | null; view: 'open' | 'all'; ai: boolean; aiNumber: string | null }) {
   const { t } = useI18n()
   const x = t.phoneCalls
   return (
@@ -18,8 +19,9 @@ export default function CallsContent({ calls, view, aiNumber }: { calls: PhoneCa
       <header>
         <h1 className="font-display text-2xl font-bold text-navy">{x.title}</h1>
         <p className="mt-1 text-sm text-text-secondary">{x.subtitle}</p>
-        <p className="mt-2 text-sm text-foreground">{aiNumber ? x.aiNumber.replace('{number}', aiNumber) : x.noNumber}</p>
+        {ai ? <p className="mt-2 text-sm text-foreground">{aiNumber ? x.aiNumber.replace('{number}', aiNumber) : x.noNumber}</p> : null}
       </header>
+      {ai ? (
       <nav className="flex flex-wrap gap-2">
         {(['open', 'all'] as const).map((k) => (
           <Link
@@ -32,6 +34,7 @@ export default function CallsContent({ calls, view, aiNumber }: { calls: PhoneCa
           </Link>
         ))}
       </nav>
+      ) : null}
       {calls === null ? (
         <p role="alert" className="rounded-xl border border-danger/30 bg-danger/5 p-4 text-sm text-danger">{x.loadFailed}</p>
       ) : calls.length === 0 ? (
@@ -83,11 +86,15 @@ function CallCard({ call }: { call: PhoneCallRow }) {
             </p>
             <p className="text-xs text-muted">
               {[when, number && who !== number ? number : null, dur].filter(Boolean).join(' · ')}
+              <span className="ml-2 rounded-md border border-border px-1.5 text-[11px] font-semibold text-text-secondary">{x.sources[call.source]}</span>
               {call.status === 'missed' ? <span className="ml-2 font-semibold text-danger">{x.missed}</span> : null}
+              {call.status === 'ringing' ? <span className="ml-2 font-semibold text-info">{x.ringing}</span> : null}
+              {call.status === 'answered' ? <span className="ml-2 font-semibold text-success">{x.onCall}</span> : null}
               {call.escalated ? <span className="ml-2 font-semibold text-info">{x.transferred}</span> : null}
             </p>
           </div>
         </div>
+        <CallButton phone={number} />
         {call.message ? (
           <button type="button" disabled={pending} onClick={toggle} className={OUTLINE_BTN}>
             {call.handledAt ? x.reopen : x.markHandled}
@@ -109,7 +116,7 @@ function CallCard({ call }: { call: PhoneCallRow }) {
           <span className="font-semibold">{x.summary}:</span> {call.summary}
         </p>
       ) : null}
-      {!call.analyzed && call.status !== 'missed' ? <p className="text-xs text-muted">{x.analyzing}</p> : null}
+      {call.source === 'retell' && !call.analyzed && call.status !== 'missed' ? <p className="text-xs text-muted">{x.analyzing}</p> : null}
       {call.transcript ? (
         <div>
           <button type="button" onClick={() => setOpen(!open)} className="text-sm font-semibold text-blue hover:underline">

@@ -110,6 +110,8 @@ type Modules = {
   has_clienteling?: boolean
   /** AI phone answering (tenants.has_voice_answering, patches/0317): the Calls link. Not given = off. */
   has_voice_answering?: boolean
+  /** RingCentral phone system (tenants.has_phone_system, patches/0324): the Calls link too. Not given = off. */
+  has_phone_system?: boolean
 }
 
 type Tenant = {
@@ -347,12 +349,12 @@ export function Sidebar({
     { href: '/customers', label: t.nav.customers, icon: Users },
     // Messaging (Eddy, 2026-12-17): the text inbox (two-way texting, patches/0296) and
     // text campaigns (patches/0310). The heading shows while either is there.
-    { href: '#messaging', label: t.nav.messaging, icon: ChatsCircle, visible: can('customers.text_inbox') || can('customers.whatsapp') || can('customers.text_campaigns') || (modules.has_voice_answering === true && can('customers.phone_calls')), heading: true },
+    { href: '#messaging', label: t.nav.messaging, icon: ChatsCircle, visible: can('customers.text_inbox') || can('customers.whatsapp') || can('customers.text_campaigns') || ((modules.has_voice_answering === true || modules.has_phone_system === true) && can('customers.phone_calls')), heading: true },
     { href: '/messages', label: t.nav.textInbox, icon: Tray, visible: can('customers.text_inbox') },
     // Opens the inbox on its WhatsApp tab (Eddy, 2026-12-18).
     { href: '/messages/whatsapp', label: t.nav.whatsapp, icon: WhatsappLogo, visible: can('customers.whatsapp') },
     // Calls the AI answered (patches/0317): the store's switch AND the permission.
-    { href: '/calls', label: t.nav.phoneCalls, icon: PhoneCall, visible: modules.has_voice_answering === true && can('customers.phone_calls') },
+    { href: '/calls', label: t.nav.phoneCalls, icon: PhoneCall, visible: (modules.has_voice_answering === true || modules.has_phone_system === true) && can('customers.phone_calls') },
     { href: '/campaigns', label: t.nav.textCampaigns, icon: Megaphone, visible: can('customers.text_campaigns') },
     // Sales CRM (patches/0241, 0243, 0247): the heading, My day and the Pipeline for everyone who
     // uses it ('clienteling.use'); the team page needs 'clienteling.manage' ON

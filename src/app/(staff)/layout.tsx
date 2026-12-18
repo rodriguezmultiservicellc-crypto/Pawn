@@ -43,6 +43,7 @@ import { countWaitingWishes, loadNewHearts } from '@/lib/clienteling/website-wis
 import { NewHeartsBanner } from '@/components/clienteling/NewHeartsBanner'
 import { ReportProblemButton } from '@/components/help/ReportProblemButton'
 import { AssistantChat } from '@/components/assistant/AssistantChat'
+import { PhoneSoftphone } from '@/components/phone/PhoneSoftphone'
 
 
 /** One getCtx per request, shared by the tab title and the layout. */
@@ -78,7 +79,7 @@ export default async function StaffLayout({
   const { data: accessibleTenants } = await ctx.supabase
     .from('tenants')
     .select(
-      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, has_assistant, has_clienteling, has_voice_answering, menu_hidden_links, menu_layout, menu_style, store_type_id, timezone',
+      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, has_assistant, has_clienteling, has_voice_answering, has_phone_system, menu_hidden_links, menu_layout, menu_style, store_type_id, timezone',
     )
     // A deleted store (patches/0200) never shows in the switcher.
     .is('deleted_at', null)
@@ -98,6 +99,7 @@ export default async function StaffLayout({
     has_firearms: activeTenant?.has_firearms ?? false,
     has_clienteling: activeTenant?.has_clienteling ?? false,
     has_voice_answering: activeTenant?.has_voice_answering ?? false,
+    has_phone_system: activeTenant?.has_phone_system ?? false,
   }
 
   const sidebarTenant = activeTenant
@@ -220,6 +222,8 @@ export default async function StaffLayout({
                     <span className="hidden sm:inline">Console</span>
                   </Link>
                 ) : null}
+                {/* The RingCentral softphone (patches/0324): the store's switch + the permission. */}
+                {ctx.tenantId && activeTenant?.has_phone_system && ctx.can('customers.softphone') ? <PhoneSoftphone /> : null}
                 {/* The help assistant (rule 67): the store's switch + the permission. */}
                 {ctx.tenantId && activeTenant?.has_assistant && ctx.can('help.assistant') ? (
                   <AssistantChat tenantId={ctx.tenantId} modules={modules} />

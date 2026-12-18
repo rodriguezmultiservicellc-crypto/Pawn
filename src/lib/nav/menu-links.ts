@@ -157,7 +157,7 @@ export function isMenuLinkHidden(
 /** Does the store have the module this link needs (a link with none always does). */
 export function menuLinkModuleOn(
   link: MenuLink,
-  modules: { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean; has_clienteling?: boolean; has_voice_answering?: boolean },
+  modules: { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean; has_clienteling?: boolean; has_voice_answering?: boolean; has_phone_system?: boolean },
 ): boolean {
   switch (link.module) {
     case 'pawn':
@@ -171,7 +171,8 @@ export function menuLinkModuleOn(
     case 'clienteling':
       return modules.has_clienteling === true
     case 'voice':
-      return modules.has_voice_answering === true
+      // The Calls list: AI-answered calls (0317) or the store's RingCentral calls (0324).
+      return modules.has_voice_answering === true || modules.has_phone_system === true
     case 'pawn_or_retail':
       return modules.has_pawn || modules.has_retail
     default:

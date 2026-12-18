@@ -88,6 +88,7 @@ import LoyaltyPanel, {
   type LoyaltyEventView,
 } from '@/components/loyalty/LoyaltyPanel'
 import { shortDate, shortDateTime } from '@/lib/format/money'
+import { CallButton } from '@/components/phone/CallButton'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 
 /**
@@ -681,12 +682,14 @@ export default function CustomerDetail({
                 <div className="flex items-center gap-2 text-text-secondary">
                   <Phone size={14} className="shrink-0 text-muted" />
                   <span>{customer.phone}</span>
+                  <CallButton phone={customer.phone} />
                 </div>
               ) : null}
               {customer.phone_alt ? (
                 <div className="flex items-center gap-2 text-text-secondary">
                   <Phone size={14} className="shrink-0 text-muted" />
                   <span>{customer.phone_alt}</span>
+                  <CallButton phone={customer.phone_alt} />
                 </div>
               ) : null}
               {customer.email ? (

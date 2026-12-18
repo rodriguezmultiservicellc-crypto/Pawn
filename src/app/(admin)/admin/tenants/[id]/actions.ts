@@ -13,6 +13,7 @@ import { tenantContactShape } from '@/lib/validations/tenant-profile'
 import { moduleOffBlockers, type ModuleKey } from '@/lib/admin/tenants-server'
 import { after } from 'next/server'
 import { exportDownloadUrl, queueExport, runExport } from '@/lib/data-export/server'
+import { disableCallLogging } from '@/lib/ringcentral/server'
 import { changeLocationsWithBilling } from '@/lib/saas/plan-locations-server'
 import { planLocationErrorCode } from '@/lib/saas/plan-locations'
 
@@ -85,7 +86,7 @@ export type TenantModulesResult =
  */
 export async function saveTenantModulesAction(
   tenantId: string,
-  input: Record<ModuleKey | 'share_market_data' | 'has_clienteling', boolean>,
+  input: Record<ModuleKey | 'share_market_data' | 'has_clienteling' | 'has_phone_system', boolean>,
 ): Promise<TenantModulesResult> {
   const { admin, userId } = await requireSuperAdmin()
   if (!z.uuid().safeParse(tenantId).success) return { ok: false, error: 'not_found' }
@@ -97,13 +98,14 @@ export async function saveTenantModulesAction(
       has_firearms: z.boolean(),
       share_market_data: z.boolean(),
       has_clienteling: z.boolean(),
+      has_phone_system: z.boolean(),
     })
     .safeParse(input)
   if (!parsed.success) return { ok: false, error: 'failed' }
   const v = parsed.data
   const { data: before } = await admin
     .from('tenants')
-    .select('has_pawn, has_repair, has_retail, has_firearms, share_market_data, has_clienteling')
+    .select('has_pawn, has_repair, has_retail, has_firearms, share_market_data, has_clienteling, has_phone_system, ringcentral_subscription_id')
     .eq('id', tenantId)
     .maybeSingle()
   if (!before) return { ok: false, error: 'not_found' }
@@ -133,6 +135,12 @@ export async function saveTenantModulesAction(
     recordId: tenantId,
     changes: { via: 'admin', modules_before: before, modules_after: v },
   })
+  // The RingCentral phone system switched off (patches/0324): its call-logging
+  // subscription is taken off RingCentral too (the webhook already ignores it).
+  if (before.has_phone_system && !v.has_phone_system && before.ringcentral_subscription_id) {
+    const off = await disableCallLogging(tenantId, userId)
+    if (!off.ok) console.warn('[admin.tenant] ringcentral logging off', off.error)
+  }
   revalidatePath(`/admin/tenants/${tenantId}`)
   revalidatePath('/admin/tenants')
   return { ok: true }

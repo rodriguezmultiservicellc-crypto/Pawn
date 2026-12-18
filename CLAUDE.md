@@ -3943,6 +3943,52 @@ Never kill node processes by image name — always by PID.
       caller-scoped rules), creating agents / buying numbers through Retell's
       API, warm transfer.
 
+85. **The RingCentral phone system is the store's OWN account, and its calls
+    are written ONLY by phone_call_rc_event()** (patches/0324; Eddy,
+    2026-12-18: "add the ring central like luna azul" — modeled on Luna Azul's
+    RC1-RC4, read only, built again here). Everything is in
+    `src/lib/ringcentral/`.
+    - Switch `tenants.has_phone_system` (Admin > Tenants > Modules, off by
+      default, NOT billed — the store pays RingCentral). Switching it off also
+      takes call logging off RingCentral (`disableCallLogging`).
+    - Settings → Phone system (`/settings/phone-system`, owner / chain_admin,
+      not a key): client id on `tenants.ringcentral_client_id` (CHECK AND
+      `cleanRcClientId` — change both); client secret + JWT ONLY in Vault
+      (`ringcentral_client_secret` / `ringcentral_jwt`), never sent back to
+      the browser (blank = keep). Save checks them at once (`rcIdentity` →
+      `ringcentral_identity`). Credentials change only with call logging OFF.
+      Every RingCentral call is `api-server.ts` (JWT-bearer token each use,
+      15 s timeout); the service's own words go to the server log only.
+    - Call logging = ONE account-wide telephony subscription
+      (`ringcentral_subscription_id` / `_expires_at`; a multi-year expiry is
+      asked, the owner presses Renew). Our verification token (≤ 32) goes to
+      Vault `ringcentral_webhook_token` BEFORE the subscription is made; off
+      deletes it (a leftover subscription then gets 401s).
+    - Webhook `/api/webhooks/ringcentral/<tenant>`: Validation-Token echoed;
+      else Verification-Token compared timing-safe (Vault not read = 503,
+      never an unchecked event); after that always 200. `parseRcNotification`
+      (events.ts, tested: the store's direction from the legs — the caller's
+      leg arrives as 'Outbound') → `phone_call_rc_event` (the SAME
+      `phone_calls` table as Retell, source 'ringcentral', one row per
+      session, UNIQUE tenant + rc_session_id; forward-only ringing → answered
+      → completed / missed, outbound → inbound once; customer = the ONE live
+      customer with that phone or alternate phone; nothing while the switch
+      is off). Its steps are `rcStepOf` AND the function — change both.
+    - The softphone is RingCentral's Embeddable widget (each person signs in
+      with their own RingCentral login), mounted by the staff layout ONLY with
+      the switch AND `customers.softphone` (catalog 28, managers + clerks +
+      techs): header button `PhoneSoftphone`, kept off-screen by globals.css
+      until shown. The caller pop trusts only messages from the widget's own
+      frame and asks `matchCallerAction` (same key). Click-to-call is
+      `CallButton` (draws nothing without the widget) — add it next to a
+      phone number anywhere. It uses RingCentral's built-in client id ("FOR
+      DEMO PURPOSES ONLY" banner) until the store's own auth-code app is
+      wired (to-do).
+    - Messaging → Calls shows both sources (menu module 'voice' = either
+      switch; `customers.phone_calls`). Not built: texting through
+      RingCentral (Sol texts through Twilio, rules 39 / 83), a pop for people
+      without the widget open (needs Realtime = an RLS policy, rule 1).
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic'
 
 /**
  * Messaging > Calls (patches/0317): the calls the store's AI phone answering
- * took. The store's switch (tenants.has_voice_answering) AND the permission
+ * took, and its RingCentral calls (patches/0324). Either switch
+ * (tenants.has_voice_answering / has_phone_system) AND the permission
  * 'customers.phone_calls'. phone_calls has no policy: service role after the
  * check, filtered to the store (calls-server.ts).
  */
@@ -19,12 +20,13 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   if (!ctx.can('customers.phone_calls')) redirect('/dashboard')
   const { data: tenant } = await createAdminClient()
     .from('tenants')
-    .select('has_voice_answering, retell_number')
+    .select('has_voice_answering, has_phone_system, retell_number')
     .eq('id', ctx.tenantId)
     .maybeSingle()
-  if (!tenant?.has_voice_answering) redirect('/dashboard')
+  if (!tenant || (!tenant.has_voice_answering && !tenant.has_phone_system)) redirect('/dashboard')
   const { v } = await searchParams
-  const view = v === 'all' ? 'all' : 'open'
+  // Only the AI takes messages: a store with RingCentral alone opens on All calls.
+  const view = !tenant.has_voice_answering || v === 'all' ? 'all' : 'open'
   const calls = await loadCalls(ctx.tenantId, view)
-  return <CallsContent calls={calls} view={view} aiNumber={tenant.retell_number} />
+  return <CallsContent calls={calls} view={view} ai={tenant.has_voice_answering} aiNumber={tenant.retell_number} />
 }

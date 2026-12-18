@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-ringcentral-phone',
+    date: '2026-12-19',
+    en: {
+      title: 'RingCentral in Sol: answer calls, see who is calling, call with one click',
+      body: 'Stores that use RingCentral can connect it on Settings → Phone system. Then the phone button at the top of Sol opens your RingCentral phone, the customer’s name comes up while a call rings, the phone icon next to a customer’s number calls them, and every call is listed under Messaging → Calls. Ask Sol to turn it on for your store.',
+    },
+    es: {
+      title: 'RingCentral en Sol: conteste llamadas, vea quién llama, llame con un clic',
+      body: 'Las tiendas que usan RingCentral pueden conectarlo en Configuración → Sistema telefónico. Entonces el botón del teléfono arriba en Sol abre su teléfono de RingCentral, el nombre del cliente aparece mientras suena una llamada, el icono del teléfono junto al número de un cliente lo llama, y cada llamada aparece en Mensajería → Llamadas. Pídale a Sol que lo encienda para su tienda.',
+    },
+  },
+  {
     id: '2026-12-19-phone-agent-settings',
     date: '2026-12-19',
     en: {

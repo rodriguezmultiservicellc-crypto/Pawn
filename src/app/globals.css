@@ -90,3 +90,33 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/*
+ * RingCentral softphone (patches/0324). RingCentral's adapter mounts a
+ * floating widget (a container AND an iframe, every id starting "rc-widget").
+ * It stays OFF-SCREEN, still running so calls ring, until the phone button
+ * in the header (PhoneSoftphone) puts `rc-softphone-shown` on <body>. Only stores with the
+ * phone system ever mount those ids.
+ */
+#rc-widget-adapter-frame,
+[id^="rc-widget"] {
+  position: fixed !important;
+  left: -99999px !important;
+  right: auto !important;
+  bottom: auto !important;
+  top: auto !important;
+  pointer-events: none !important;
+}
+body.rc-softphone-shown #rc-widget-adapter-frame,
+body.rc-softphone-shown [id^="rc-widget"] {
+  left: auto !important;
+  right: 16px !important;
+  bottom: 16px !important;
+  top: auto !important;
+  pointer-events: auto !important;
+}
+@media print {
+  [id^="rc-widget"] {
+    display: none !important;
+  }
+}

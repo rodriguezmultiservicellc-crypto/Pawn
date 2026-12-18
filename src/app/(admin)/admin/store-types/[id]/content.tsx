@@ -17,7 +17,7 @@ export type TypePlan = { id: string; name: string; mine: boolean; taken: boolean
 
 // A type is not one store: preview it with every module on (a store of the
 // type still only sees the modules it has).
-const ALL_MODULES = { has_pawn: true, has_repair: true, has_retail: true, has_firearms: true, has_clienteling: true, has_voice_answering: true }
+const ALL_MODULES = { has_pawn: true, has_repair: true, has_retail: true, has_firearms: true, has_clienteling: true, has_voice_answering: true, has_phone_system: true }
 const PREVIEW_BRANCH = { tenant_type: 'shop' as const, parent_tenant_id: 'preview' }
 
 /** Admin > Store types > Menu (patches/0180). */

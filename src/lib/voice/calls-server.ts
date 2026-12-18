@@ -69,12 +69,14 @@ export async function recordRetellCall(tenantId: string, call: RetellCallRecord)
 
 export type PhoneCallRow = {
   id: string
+  /** retell = the AI answered; ringcentral = the store's RingCentral line (patches/0324). */
+  source: 'retell' | 'ringcentral'
   direction: 'inbound' | 'outbound'
   fromNumber: string | null
   toNumber: string | null
   customerId: string | null
   customerName: string | null
-  status: 'completed' | 'missed'
+  status: 'ringing' | 'answered' | 'completed' | 'missed'
   startedAt: string
   durationS: number | null
   transcript: string | null
@@ -88,12 +90,12 @@ export type PhoneCallRow = {
 
 export const CALLS_PAGE = 200
 
-/** The store's calls, newest first (at most CALLS_PAGE). `open` = messages nobody handled yet. null = could not be read. */
+/** The store's calls (AI and RingCentral), newest first (at most CALLS_PAGE). `open` = messages nobody handled yet. null = could not be read. */
 export async function loadCalls(tenantId: string, filter: 'all' | 'open'): Promise<PhoneCallRow[] | null> {
   let q = createAdminClient()
     .from('phone_calls')
     .select(
-      'id, direction, from_number, to_number, customer_id, status, started_at, duration_s, transcript, summary, caller_name, message_taken, escalated, analyzed, handled_at, customers(first_name, last_name)',
+      'id, source, direction, from_number, to_number, customer_id, status, started_at, duration_s, transcript, summary, caller_name, message_taken, escalated, analyzed, handled_at, customers(first_name, last_name)',
     )
     .eq('tenant_id', tenantId)
     .order('started_at', { ascending: false })
@@ -108,12 +110,13 @@ export async function loadCalls(tenantId: string, filter: 'all' | 'open'): Promi
     const c = r.customers as unknown as { first_name: string; last_name: string } | null
     return {
       id: r.id,
+      source: r.source === 'ringcentral' ? 'ringcentral' : 'retell',
       direction: r.direction === 'outbound' ? 'outbound' : 'inbound',
       fromNumber: r.from_number,
       toNumber: r.to_number,
       customerId: r.customer_id,
       customerName: c ? `${c.first_name} ${c.last_name}`.trim() : null,
-      status: r.status === 'missed' ? 'missed' : 'completed',
+      status: r.status === 'missed' || r.status === 'ringing' || r.status === 'answered' ? r.status : 'completed',
       startedAt: r.started_at,
       durationS: r.duration_s,
       transcript: r.transcript,

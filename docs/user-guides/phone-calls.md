@@ -25,6 +25,8 @@ When the store has AI phone answering, an AI agent answers the store's calls in 
 - A call that just ended may say the AI is still writing it up; the message and summary arrive a few seconds later.
 
 ## Common questions
+**Why are there calls marked RingCentral?** The store also has its RingCentral phone system connected: its calls are listed here too (see the Phone system guide). Only the AI takes messages, so they never show under **Messages to handle**.
+
 **Why does a call show only a number?** The caller's phone is not on a customer's record, or it is on more than one. Open the customer and add or fix the phone.
 
 **Can the AI tell a customer whether their repair is ready?** Yes. When a caller gives a repair ticket number or envelope number, the AI checks Sol right then and says whether it is ready, still being worked on, or already picked up. If the call comes from the phone number on the customer's record, it also says what the item is and the balance due; anyone else hears only the status. When two open repairs share the same envelope number, it takes a message instead. Keep the customer's phone up to date on their record so the AI recognizes them.
@@ -35,7 +37,7 @@ When the store has AI phone answering, an AI agent answers the store's calls in 
 
 **Does the AI talk about pawn tickets?** Never. Pawn tickets are private: the AI says pawn information is given only in the store with a photo ID and takes a message.
 
-**Who can see the calls?** Anyone whose role has "See calls the AI answered and the messages it took" (Settings → Roles, Messaging section). Managers and pawn clerks have it by default. Each role can also hide the **Calls** link from its side menu there.
+**Who can see the calls?** Anyone whose role has "See the store's calls (the AI's and RingCentral's) and the messages the AI took" (Settings → Roles, Messaging section). Managers and pawn clerks have it by default. Each role can also hide the **Calls** link from its side menu there.
 
 **Where does the AI send a caller who asks for a person?** To the number Sol set for that day and time (Sol can set different numbers by day and hours), else the store's transfer number, else the store's own phone. If the store's line forwards to the AI, ask Sol to set a different number (a cell or a direct line) — a transfer to the forwarded line would ring the AI again.
 

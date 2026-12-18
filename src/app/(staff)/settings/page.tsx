@@ -34,7 +34,7 @@ export default async function SettingsPage() {
     admin
       .from('tenants')
       .select(
-        'id, name, dba, address, city, state, zip, phone, email, has_pawn, has_repair, has_retail, has_clienteling, has_voice_answering, retell_profile_updated_at, tenant_type, parent_tenant_id, store_type_id, menu_hidden_links, menu_layout, settings_hidden_cards',
+        'id, name, dba, address, city, state, zip, phone, email, has_pawn, has_repair, has_retail, has_clienteling, has_voice_answering, has_phone_system, ringcentral_identity, ringcentral_subscription_id, retell_profile_updated_at, tenant_type, parent_tenant_id, store_type_id, menu_hidden_links, menu_layout, settings_hidden_cards',
       )
       .eq('id', ctx.tenantId)
       .maybeSingle(),
@@ -181,6 +181,7 @@ export default async function SettingsPage() {
     textCreditCents,
     portal: { link: portalAccess?.link === true, ownLive: !!(portalAccess?.ownDomain && portalOwnHost) },
     phoneAgent: tenant.has_voice_answering ? { answered: !!tenant.retell_profile_updated_at } : null,
+    phoneSystem: tenant.has_phone_system ? { connected: !!tenant.ringcentral_identity, logging: !!tenant.ringcentral_subscription_id } : null,
   }
 
   return <SettingsContent view={view} />

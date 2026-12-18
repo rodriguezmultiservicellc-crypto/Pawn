@@ -63,6 +63,8 @@ export type SettingsHubView = {
   portal: { link: boolean; ownLive: boolean }
   /** AI phone answering is on: the Phone agent card (owner). `answered` = the store saved its answers. */
   phoneAgent: { answered: boolean } | null
+  /** RingCentral phone system (patches/0324): null = the store does not have it. */
+  phoneSystem: { connected: boolean; logging: boolean } | null
 }
 
 /** The store's unticked cards (patches/0230): a card in it is not drawn. */
@@ -484,6 +486,17 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
             description={t.phoneAgent.hubDescription}
             status={view.phoneAgent.answered ? 'configured' : 'needs_setup'}
             statusDetail={view.phoneAgent.answered ? t.phoneAgent.hubAnswered : t.phoneAgent.hubNotYet}
+          />
+        ) : null}
+
+        {isOwner && view.phoneSystem ? (
+          <Card
+            href="/settings/phone-system"
+            card="/settings/phone-system"
+            title={t.phoneSystem.title}
+            description={t.phoneSystem.hubDescription}
+            status={view.phoneSystem.connected ? 'configured' : 'needs_setup'}
+            statusDetail={!view.phoneSystem.connected ? t.phoneSystem.hubNotConnected : view.phoneSystem.logging ? t.phoneSystem.hubLogging : t.phoneSystem.hubConnected}
           />
         ) : null}
 

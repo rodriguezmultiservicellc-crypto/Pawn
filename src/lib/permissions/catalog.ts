@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 27
+export const CATALOG_VERSION = 28
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -149,6 +149,10 @@ export const PERMISSIONS = {
   // AI phone answering (patches/0317; Eddy, 2026-12-18): see the calls the AI
   // answered, their transcripts and messages, and mark them handled.
   'customers.phone_calls': { group: 'messaging', defaults: MC, grant: 'any', since: 27 },
+  // RingCentral phone system (patches/0324; Eddy, 2026-12-18): the softphone,
+  // click-to-call and the caller pop. The store's calls list stays
+  // customers.phone_calls; the setup is the owner's.
+  'customers.softphone': { group: 'messaging', defaults: MCT, grant: 'any', since: 28 },
   'customers.text_campaigns': { group: 'messaging', defaults: M, grant: 'any', since: 25 },
   'customers.text_credit': { group: 'messaging', defaults: M, grant: 'any', since: 25 },
   // Chain warnings (patches/0224): warn the other stores of the chain about a

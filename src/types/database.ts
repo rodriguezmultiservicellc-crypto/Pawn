@@ -9419,6 +9419,7 @@ export type Database = {
       phone_calls: {
         Row: {
           analyzed: boolean
+          answered_at: string | null
           caller_name: string | null
           created_at: string
           customer_id: string | null
@@ -9432,7 +9433,8 @@ export type Database = {
           id: string
           message_taken: string | null
           phone_key: string | null
-          retell_call_id: string
+          rc_session_id: string | null
+          retell_call_id: string | null
           source: string
           started_at: string
           status: string
@@ -9445,6 +9447,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           analyzed?: boolean
+          answered_at?: string | null
           caller_name?: string | null
           created_at?: string
           customer_id?: string | null
@@ -9458,7 +9461,8 @@ export type Database = {
           id?: string
           message_taken?: string | null
           phone_key?: string | null
-          retell_call_id: string
+          rc_session_id?: string | null
+          retell_call_id?: string | null
           source?: string
           started_at: string
           status: string
@@ -9470,6 +9474,7 @@ export type Database = {
         }
         Update: {
           analyzed?: boolean
+          answered_at?: string | null
           caller_name?: string | null
           created_at?: string
           customer_id?: string | null
@@ -9483,7 +9488,8 @@ export type Database = {
           id?: string
           message_taken?: string | null
           phone_key?: string | null
-          retell_call_id?: string
+          rc_session_id?: string | null
+          retell_call_id?: string | null
           source?: string
           started_at?: string
           status?: string
@@ -14886,6 +14892,7 @@ export type Database = {
           has_clienteling: boolean
           has_firearms: boolean
           has_pawn: boolean
+          has_phone_system: boolean
           has_repair: boolean
           has_retail: boolean
           has_voice_answering: boolean
@@ -14926,6 +14933,10 @@ export type Database = {
           retell_pushed_at: string | null
           retell_transfer_number: string | null
           retell_transfer_schedule: NonNullable<Json>
+          ringcentral_client_id: string | null
+          ringcentral_identity: string | null
+          ringcentral_subscription_expires_at: string | null
+          ringcentral_subscription_id: string | null
           settings_hidden_cards: string[]
           share_market_data: boolean
           state: string | null
@@ -14967,6 +14978,7 @@ export type Database = {
           has_clienteling?: boolean
           has_firearms?: boolean
           has_pawn?: boolean
+          has_phone_system?: boolean
           has_repair?: boolean
           has_retail?: boolean
           has_voice_answering?: boolean
@@ -15007,6 +15019,10 @@ export type Database = {
           retell_pushed_at?: string | null
           retell_transfer_number?: string | null
           retell_transfer_schedule?: NonNullable<Json>
+          ringcentral_client_id?: string | null
+          ringcentral_identity?: string | null
+          ringcentral_subscription_expires_at?: string | null
+          ringcentral_subscription_id?: string | null
           settings_hidden_cards?: string[]
           share_market_data?: boolean
           state?: string | null
@@ -15047,6 +15063,7 @@ export type Database = {
           has_clienteling?: boolean
           has_firearms?: boolean
           has_pawn?: boolean
+          has_phone_system?: boolean
           has_repair?: boolean
           has_retail?: boolean
           has_voice_answering?: boolean
@@ -15087,6 +15104,10 @@ export type Database = {
           retell_pushed_at?: string | null
           retell_transfer_number?: string | null
           retell_transfer_schedule?: NonNullable<Json>
+          ringcentral_client_id?: string | null
+          ringcentral_identity?: string | null
+          ringcentral_subscription_expires_at?: string | null
+          ringcentral_subscription_id?: string | null
           settings_hidden_cards?: string[]
           share_market_data?: boolean
           state?: string | null
@@ -18098,6 +18119,10 @@ export type Database = {
       }
       payment_types_seed: { Args: { p_tenant: string }; Returns: undefined }
       permission_keys_valid: { Args: { p_keys: string[] }; Returns: boolean }
+      phone_call_customer_of: {
+        Args: { p_key: string; p_tenant: string }
+        Returns: string
+      }
       phone_call_handled: {
         Args: {
           p_actor: string
@@ -18106,6 +18131,17 @@ export type Database = {
           p_tenant: string
         }
         Returns: boolean
+      }
+      phone_call_rc_event: {
+        Args: {
+          p_direction: string
+          p_from: string
+          p_session: string
+          p_step: string
+          p_tenant: string
+          p_to: string
+        }
+        Returns: string
       }
       phone_call_record: {
         Args: {

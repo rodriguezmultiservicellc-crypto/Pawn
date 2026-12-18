@@ -59,6 +59,12 @@ export type SecretKind =
   // WhatsApp through Kapso (patches/0302): the secret Kapso signs the store's
   // number webhook with (made by Sol when the store connects).
   | 'kapso_webhook_secret'
+  // RingCentral phone system (patches/0324): the store's OWN RingCentral app's
+  // client secret and JWT credential (pasted by the owner), and the random
+  // token Sol gives RingCentral, which it sends back on every notification.
+  | 'ringcentral_client_secret'
+  | 'ringcentral_jwt'
+  | 'ringcentral_webhook_token'
   // tenant_ebay_credentials
   | 'ebay_access_token'
   | 'ebay_refresh_token'

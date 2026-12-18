@@ -100,10 +100,13 @@ function mergeScanIntoCustomer(
 export default function NewCustomerForm({
   hasPawn = false,
   hasSisterStores = false,
+  initialPhone = '',
 }: {
   hasPawn?: boolean
   /** Another branch of the same chain shares customers with this one (rule 51). */
   hasSisterStores?: boolean
+  /** The caller's number from the phone system's pop (patches/0324). */
+  initialPhone?: string
 }) {
   const { t } = useI18n()
   const [state, formAction, pending] = useActionState<
@@ -118,7 +121,7 @@ export default function NewCustomerForm({
   // submission, which would otherwise wipe the user's typed values on a
   // validation error.)
   const [initial, setInitial] = useState<CustomerFieldValues>(() =>
-    emptyCustomer(),
+    initialPhone ? { ...emptyCustomer(), phone: initialPhone } : emptyCustomer(),
   )
   const [formGen, setFormGen] = useState(0)
   const [autoFilledFlash, setAutoFilledFlash] = useState(false)
