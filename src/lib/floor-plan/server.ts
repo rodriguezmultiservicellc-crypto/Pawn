@@ -226,6 +226,53 @@ export async function loadUnplaced(tenantId: string): Promise<UnplacedGroup[]> {
   return (data ?? []).map((g) => ({ location: g.location, shelfKey: g.shelf_key, shelf: g.shelf, pieces: g.pieces }))
 }
 
+/** What putting ONE piece in a tray did (patches/0306). */
+export type PlaceResult =
+  | {
+      ok: true
+      result: 'placed' | 'already'
+      fromLocation: InventoryLocation
+      fromShelf: string | null
+      toLocation: InventoryLocation
+      trayCode: string
+    }
+  | { ok: false; error: 'not_found' | 'not_on_hand' | 'tray_not_found' | 'failed'; status?: string }
+
+/** Fill a tray: one piece in. The caller checked 'inventory.floor_plan'. */
+export async function placePieceInTray(input: {
+  tenantId: string
+  userId: string
+  trayId: string
+  itemId: string
+}): Promise<PlaceResult> {
+  const admin = createAdminClient()
+  const { data, error } = await admin.rpc('floor_place_piece', {
+    p_tenant: input.tenantId,
+    p_user: input.userId,
+    p_tray: input.trayId,
+    p_item: input.itemId,
+  })
+  if (error) {
+    const m = error.message
+    if (m.includes('floor_piece_not_found')) return { ok: false, error: 'not_found' }
+    const onHand = /floor_piece_not_on_hand:(\w+)/.exec(m)
+    if (onHand) return { ok: false, error: 'not_on_hand', status: onHand[1] }
+    if (m.includes('floor_tray_not_found')) return { ok: false, error: 'tray_not_found' }
+    console.error('[floor-plan] place failed', m)
+    return { ok: false, error: 'failed' }
+  }
+  const row = (data ?? [])[0]
+  if (!row) return { ok: false, error: 'failed' }
+  return {
+    ok: true,
+    result: row.result === 'already' ? 'already' : 'placed',
+    fromLocation: row.from_location,
+    fromShelf: row.from_shelf,
+    toLocation: row.to_location,
+    trayCode: row.tray_code,
+  }
+}
+
 /** Move one group of pieces into a tray. Returns how many moved, or null. */
 export async function movePiecesToTray(input: {
   tenantId: string

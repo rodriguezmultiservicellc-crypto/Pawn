@@ -3670,9 +3670,18 @@ Never kill node processes by image name — always by PID.
       location); "Move to tray" = `floor_move_pieces` only
       (`inventory.floor_plan`, audited `floor_plan_move_pieces`). No "count
       this case" (several counts at once) — plan decision 3.
+    - **F3 (patches/0306)**: "Fill this tray" = one read at a time (RFID tag,
+      barcode, SKU — `resolveScan`, rule 71) → `fillTrayAction`
+      (`inventory.floor_plan`) → `floor_place_piece` ONLY (service role; a
+      piece on hand only, `floor_piece_not_on_hand:<status>`; already there =
+      'already', nothing written), one audit row per piece moved
+      (`floor_plan_place_piece`). A pledged item's tag is refused (collateral
+      has no tray). The browser sends reads in order, one at a time, and never
+      the same code twice in one fill. "Find a piece" (`findPieceAction`, any
+      staff) reads the piece's location + shelf and lights its tray.
     - Not copied by `tenant_copy_setup` (a drawing is one building). Guide
-      `docs/user-guides/floor-plan.md`. F3 (fill a tray by RFID reads, find a
-      piece on the drawing) is not built.
+      `docs/user-guides/floor-plan.md`. Not built: tags on the trays
+      themselves (plan decision 6), "Count this case".
 
 ---
 

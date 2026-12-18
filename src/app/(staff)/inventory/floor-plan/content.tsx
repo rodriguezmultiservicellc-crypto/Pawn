@@ -6,16 +6,20 @@
  * 'inventory.floor_plan'): add / move / resize / turn / duplicate / remove
  * cases, their trays, the room — saved as ONE drawing by floor_plan_save,
  * refused when someone else saved since the page was opened.
+ * F3 (patches/0306): Find a piece (its tray lights up) and Fill this tray —
+ * each read (RFID tag, barcode, SKU) moves that piece into the tray.
  */
 
-import { useEffect, useMemo, useState, useTransition } from 'react'
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   ArrowDown,
+  ArrowSquareIn,
   ArrowUp,
   ArrowsClockwise,
   Copy,
+  MagnifyingGlass,
   MapTrifold,
   PencilSimple,
   Plus,
@@ -24,7 +28,7 @@ import {
 import { useI18n } from '@/lib/i18n/context'
 import type { Dictionary } from '@/lib/i18n/en'
 import { formatMoney } from '@/lib/format/money'
-import { locationLabel } from '@/lib/inventory/labels'
+import { inventoryStatusLabel, locationLabel } from '@/lib/inventory/labels'
 import {
   DEFAULT_LOCATION,
   DEFAULT_SIZE,
@@ -51,9 +55,12 @@ import { shopDate } from '@/lib/format/datetime'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import { startCountAction } from '../counts/actions'
 import {
+  fillTrayAction,
+  findPieceAction,
   movePiecesToTrayAction,
   saveFloorPlanAction,
   trayPiecesAction,
+  type FillTrayResult,
   type SaveFloorPlanResult,
 } from './actions'
 
@@ -449,6 +456,16 @@ export default function FloorPlanContent({
         </div>
       ) : null}
 
+      {!editing && hasTrays ? (
+        <FindPiece
+          fixtures={initial.fixtures}
+          onFound={(fk, tk) => {
+            setSelectedKey(fk)
+            setSelectedTrayKey(tk)
+          }}
+        />
+      ) : null}
+
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section className="rounded-xl border border-border bg-card p-3">
           <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-sm">
@@ -532,6 +549,7 @@ export default function FloorPlanContent({
               countOf={countOf}
               staleDays={initial.count_stale_days}
               canCount={canCount}
+              canEdit={canEdit}
             />
           ) : (
             <p className="rounded-xl border border-border bg-card p-4 text-sm text-text-secondary">{fp.fixture.pickOne}</p>
@@ -576,6 +594,7 @@ function FixtureView({
   countOf,
   staleDays,
   canCount,
+  canEdit,
 }: {
   f: DraftFixture
   selectedTrayKey: string | null
@@ -584,10 +603,16 @@ function FixtureView({
   countOf: (tr: DraftTray) => TrayCountState
   staleDays: number
   canCount: boolean
+  /** 'inventory.floor_plan': Fill this tray. */
+  canEdit: boolean
 }) {
   const { t } = useI18n()
   const fp = t.floorPlan
+  const router = useRouter()
   const tray = f.trays.find((x) => x.key === selectedTrayKey) ?? null
+  // Which tray is being filled; a fill that moved pieces reloads the list.
+  const [filling, setFilling] = useState<string | null>(null)
+  const [reload, setReload] = useState(0)
   const total = f.trays.reduce((n, x) => n + (x.pieces ?? 0), 0)
 
   return (
@@ -639,7 +664,33 @@ function FixtureView({
       {tray && f.location ? (
         <>
           <TrayCount tray={tray} location={f.location} canCount={canCount} />
-          <TrayPieces key={tray.key} trayId={tray.id} code={tray.code} location={f.location} />
+          {canEdit && tray.id ? (
+            filling === tray.key ? (
+              <FillTray
+                trayId={tray.id}
+                code={tray.code}
+                location={f.location}
+                onClose={(moved) => {
+                  setFilling(null)
+                  if (moved) {
+                    setReload((n) => n + 1)
+                    router.refresh()
+                  }
+                }}
+              />
+            ) : (
+              <div className="border-t border-border px-4 py-3">
+                <button
+                  type="button"
+                  onClick={() => setFilling(tray.key)}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-background"
+                >
+                  <ArrowSquareIn size={16} /> {fp.fill.button}
+                </button>
+              </div>
+            )
+          ) : null}
+          <TrayPieces key={`${tray.key}-${reload}`} trayId={tray.id} code={tray.code} location={f.location} />
         </>
       ) : null}
     </section>
@@ -691,6 +742,216 @@ function TrayPieces({ trayId, code, location }: { trayId: string | null; code: s
           {state.length >= 500 ? <p className="mt-1 text-xs text-muted">{fill(fp.tray.showing, { n: 500 })}</p> : null}
         </>
       )}
+    </div>
+  )
+}
+
+// ── Find a piece / Fill a tray (patches/0306) ────────────────────────────
+
+type StatusKey = Parameters<typeof inventoryStatusLabel>[0]
+
+function FindPiece({
+  fixtures,
+  onFound,
+}: {
+  fixtures: DraftFixture[]
+  onFound: (fixtureKey: string, trayKey: string) => void
+}) {
+  const { t } = useI18n()
+  const fd = t.floorPlan.find
+  const [value, setValue] = useState('')
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; href?: string } | null>(null)
+  const [pending, start] = useTransition()
+
+  function find(e: React.FormEvent) {
+    e.preventDefault()
+    const code = value.trim()
+    if (!code) return
+    setMsg(null)
+    start(async () => {
+      const r = await findPieceAction(code)
+      if (!r.ok) {
+        setMsg({ ok: false, text: fd.errors[r.error] })
+        return
+      }
+      setValue('')
+      const href = `/inventory/${r.id}`
+      if (r.status !== 'available' && r.status !== 'held') {
+        setMsg({ ok: false, text: fill(fd.notOnHand, { sku: r.sku, status: inventoryStatusLabel(r.status as StatusKey, t) }), href })
+        return
+      }
+      for (const f of fixtures) {
+        if (f.location !== r.location || !r.shelf) continue
+        const tr = f.trays.find((x) => codeKey(x.code) === codeKey(r.shelf as string))
+        if (tr) {
+          onFound(f.key, tr.key)
+          setMsg({ ok: true, text: fill(fd.inTray, { sku: r.sku, code: tr.code }), href })
+          return
+        }
+      }
+      setMsg({
+        ok: false,
+        text: fill(fd.notInTray, { sku: r.sku, location: locationLabel(r.location, t), shelf: r.shelf || fd.noShelf }),
+        href,
+      })
+    })
+  }
+
+  return (
+    <div className="rounded-xl border border-border bg-card px-4 py-3">
+      <form onSubmit={find} className="flex flex-wrap items-center gap-2">
+        <label htmlFor="fp-find" className="text-sm font-semibold text-foreground">
+          {fd.label}
+        </label>
+        <input
+          id="fp-find"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder={fd.placeholder}
+          autoComplete="off"
+          className="min-h-10 min-w-0 flex-1 rounded-md border border-border bg-card px-3 font-mono text-sm focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/10"
+        />
+        <button
+          type="submit"
+          disabled={pending || !value.trim()}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:bg-background disabled:opacity-50"
+        >
+          <MagnifyingGlass size={16} /> {fd.button}
+        </button>
+      </form>
+      {msg ? (
+        <p role="status" className={`mt-2 text-sm ${msg.ok ? 'text-success' : 'text-text-secondary'}`}>
+          {msg.text}{' '}
+          {msg.href ? (
+            <Link href={msg.href} className="text-blue hover:underline">
+              {fd.open}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+type FillLine =
+  | { key: number; code: string; state: 'working' | 'repeat' }
+  | { key: number; code: string; state: 'done'; r: FillTrayResult }
+
+/**
+ * Fill this tray: a reader (or scanner) TYPES each code and Enter. Reads go
+ * to the server one at a time, in order; a code read again in the same fill
+ * is not sent twice (a failed one may be read again).
+ */
+function FillTray({
+  trayId,
+  code,
+  location,
+  onClose,
+}: {
+  trayId: string
+  code: string
+  location: InventoryLocation
+  onClose: (moved: boolean) => void
+}) {
+  const { t } = useI18n()
+  const fl = t.floorPlan.fill
+  const [value, setValue] = useState('')
+  const [lines, setLines] = useState<FillLine[]>([])
+  const queue = useRef<{ key: number; code: string }[]>([])
+  const running = useRef(false)
+  const seen = useRef(new Set<string>())
+  const seq = useRef(0)
+
+  async function pump() {
+    if (running.current) return
+    running.current = true
+    while (queue.current.length > 0) {
+      const job = queue.current.shift() as { key: number; code: string }
+      let r: FillTrayResult
+      try {
+        r = await fillTrayAction(trayId, job.code)
+      } catch {
+        r = { ok: false, error: 'failed' }
+      }
+      if (!r.ok) seen.current.delete(job.code.toUpperCase())
+      setLines((ls) => ls.map((l) => (l.key === job.key ? { key: l.key, code: l.code, state: 'done', r } : l)))
+    }
+    running.current = false
+  }
+
+  function read(e: React.FormEvent) {
+    e.preventDefault()
+    const c = value.trim().slice(0, 200)
+    setValue('')
+    if (!c) return
+    const key = ++seq.current
+    if (seen.current.has(c.toUpperCase())) {
+      setLines((ls) => [{ key, code: c, state: 'repeat' as const }, ...ls].slice(0, 300))
+      return
+    }
+    seen.current.add(c.toUpperCase())
+    setLines((ls) => [{ key, code: c, state: 'working' as const }, ...ls].slice(0, 300))
+    queue.current.push({ key, code: c })
+    void pump()
+  }
+
+  const placed = lines.filter((l) => l.state === 'done' && l.r.ok && l.r.result === 'placed').length
+  const busy = lines.some((l) => l.state === 'working')
+
+  const lineText = (l: FillLine): { tone: string; text: string } => {
+    if (l.state === 'working') return { tone: 'text-muted', text: fl.working }
+    if (l.state !== 'done') return { tone: 'text-muted', text: fl.readTwice }
+    const r = l.r
+    if (!r.ok) {
+      const status = r.status ? inventoryStatusLabel(r.status as StatusKey, t) : ''
+      return { tone: 'text-danger', text: fill(fl.errors[r.error], { status }) }
+    }
+    if (r.result === 'already') return { tone: 'text-text-secondary', text: `${r.sku} · ${fl.already}` }
+    const where = r.fromShelf ? `${r.fromShelf} (${locationLabel(r.fromLocation, t)})` : `${locationLabel(r.fromLocation, t)}, ${fl.nowhere}`
+    return { tone: 'text-success', text: `${r.sku} · ${fl.placed} — ${fill(fl.from, { where })}` }
+  }
+
+  return (
+    <div className="space-y-2 border-t border-border bg-gold/5 px-4 py-3">
+      <h3 className="text-sm font-semibold text-foreground">{fill(fl.title, { code })}</h3>
+      <p className="text-xs text-muted">{fill(fl.help, { code, location: locationLabel(location, t) })}</p>
+      <form onSubmit={read}>
+        <label className="block space-y-1">
+          <span className="block text-xs font-semibold text-text-secondary">{fl.input}</span>
+          <input
+            autoFocus
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder={fl.placeholder}
+            autoComplete="off"
+            className="block min-h-10 w-full rounded-md border border-border bg-card px-3 font-mono text-sm focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/10"
+          />
+        </label>
+      </form>
+      <p role="status" className="text-sm font-semibold text-foreground">
+        {placed === 1 ? fl.placedOne : fill(fl.placedCount, { n: placed })}
+      </p>
+      {lines.length > 0 ? (
+        <ul className="max-h-64 divide-y divide-border overflow-y-auto text-sm">
+          {lines.map((l) => {
+            const x = lineText(l)
+            return (
+              <li key={l.key} className="flex items-baseline gap-2 py-1">
+                <span className="max-w-[40%] shrink-0 truncate font-mono text-xs text-muted">{l.code}</span>
+                <span className={`min-w-0 flex-1 ${x.tone}`}>{x.text}</span>
+              </li>
+            )
+          })}
+        </ul>
+      ) : null}
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => onClose(placed > 0)}
+        className="inline-flex min-h-10 items-center rounded-xl bg-gold px-4 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg disabled:translate-y-0 disabled:opacity-60 disabled:shadow-none"
+      >
+        {busy ? fl.working : fl.done}
+      </button>
     </div>
   )
 }

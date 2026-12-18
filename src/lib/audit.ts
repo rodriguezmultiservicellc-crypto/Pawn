@@ -373,6 +373,7 @@ export type AuditAction =
   | 'floor_plan_save'
   // Pieces whose shelf name was not on the plan moved into a tray (patches/0305).
   | 'floor_plan_move_pieces'
+  | 'floor_plan_place_piece'
   // The customer portal on the shop's own address (patches/0273): added to
   // Sol's Vercel project, its state changed (pending ↔ live), removed. The
   // host and the Vercel status line — never a token.

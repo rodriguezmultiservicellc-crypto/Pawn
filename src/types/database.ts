@@ -16691,6 +16691,21 @@ export type Database = {
         }
         Returns: boolean
       }
+      floor_place_piece: {
+        Args: {
+          p_item: string
+          p_tenant: string
+          p_tray: string
+          p_user: string
+        }
+        Returns: {
+          from_location: Database["public"]["Enums"]["inventory_location"]
+          from_shelf: string
+          result: string
+          to_location: Database["public"]["Enums"]["inventory_location"]
+          tray_code: string
+        }[]
+      }
       floor_plan_save: {
         Args: {
           p_expect_version: number

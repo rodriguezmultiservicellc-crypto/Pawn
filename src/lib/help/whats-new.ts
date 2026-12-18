@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-floor-plan-fill-tray',
+    date: '2026-12-19',
+    en: {
+      title: 'Fill a tray by reading its pieces, and find any piece on the floor plan',
+      body: 'On Floor plan, click a tray and press Fill this tray, then read the RFID tags (or scan the barcodes) of the pieces you put in it — each one moves into that tray at once, no item pages to open. And Find a piece, above the drawing, lights up the tray a piece belongs in.',
+    },
+    es: {
+      title: 'Llene una bandeja leyendo sus piezas, y encuentre cualquier pieza en el plano',
+      body: 'En Plano del local, haga clic en una bandeja y pulse Llenar esta bandeja, luego lea las etiquetas RFID (o escanee los códigos de barras) de las piezas que pone en ella — cada una pasa a esa bandeja al instante, sin abrir la página de cada artículo. Y Buscar una pieza, encima del dibujo, ilumina la bandeja donde va una pieza.',
+    },
+  },
+  {
     id: '2026-12-19-floor-plan-count-tray',
     date: '2026-12-19',
     en: {

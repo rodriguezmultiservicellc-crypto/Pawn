@@ -1,5 +1,5 @@
-<!-- summary: The store's floor plan: drawing cases and trays, pieces per tray, putting a piece in a tray, counting a tray, each tray's last count, and pieces not on the plan. -->
-<!-- keywords: floor plan, store map, layout, showcase, case, wall case, vault, safe, counter, door, tray, shelf, where is the piece, where does it go, draw, plano, plano del local, mapa de la tienda, vitrina, vitrina de pared, bóveda, caja fuerte, mostrador, bandeja, estante, dónde está la pieza, dónde va, dibujar, count a tray, last count, not on the floor plan, contar bandeja, último conteo, no están en el plano -->
+<!-- summary: The store's floor plan: drawing cases and trays, pieces per tray, filling a tray by RFID or scan, finding a piece, counting a tray, last counts, pieces not on the plan. -->
+<!-- keywords: floor plan, store map, layout, showcase, case, wall case, vault, safe, counter, door, tray, shelf, where is the piece, where does it go, draw, plano, plano del local, mapa de la tienda, vitrina, vitrina de pared, bóveda, caja fuerte, mostrador, bandeja, estante, dónde está la pieza, dónde va, dibujar, count a tray, last count, not on the floor plan, contar bandeja, último conteo, no están en el plano, fill a tray, rfid, read tags, find a piece, llenar bandeja, leer etiquetas, buscar pieza -->
 <!-- pages: /inventory/floor-plan -->
 # Floor plan
 
@@ -34,6 +34,18 @@ A counter or a door holds no pieces, so it has no trays.
 3. For a place that is not on the drawing (a drawer under the register), pick **Other…** and type it.
 4. Save the piece. It now counts in that tray on the drawing.
 
+## Fill a tray by reading the pieces (RFID or scan)
+The fast way to put many pieces in a tray at once.
+1. Open **Floor plan** and click the tray.
+2. Press **Fill this tray**. A box opens with the cursor in it.
+3. Read the RFID tags of the pieces (or scan their barcodes, or type a SKU or number and press Enter). Each piece read moves into the tray right away: its **Location** becomes the case's Location and its **Shelf / tray** the tray's code. The list shows each read: moved in (and where it was), already in this tray, or why it was not moved.
+4. Press **Done**. The tray's number and its list update.
+
+Only pieces that are in the store (available or held) can go in a tray; a sold piece is refused. A tag not linked to a piece is refused too — link it on the item page first. Filling a tray needs the permission to draw the floor plan (managers by default). Every piece moved is written in the store's audit log.
+
+## Find a piece on the floor plan
+Above the drawing, type, scan or read the piece in **Find a piece** and press **Find**. Its tray lights up on the drawing and opens on the right. If the piece is not in a tray of the plan, it says the Location and shelf the piece has.
+
 ## Count a tray
 1. Open **Floor plan** and click the tray.
 2. Under the tray, the panel shows its last count (number, date, how many were expected, missing and not expected — click it to open that count), or **Never counted**.
@@ -56,7 +68,11 @@ Below the drawing, **Not on the floor plan** lists the pieces whose **Shelf / tr
 ## Common questions
 **I renamed a tray. Did its pieces get lost?** No. When you save a tray with a new code, every piece in it moves to the new code. The same when a case gets another Location: its pieces follow.
 
-**Why can I not remove a tray?** A tray with pieces cannot be removed. Move its pieces to another tray first (open the tray, open each piece, pick the new tray), then remove it.
+**Why can I not remove a tray?** A tray with pieces cannot be removed. Move its pieces to another tray first (**Fill this tray** on the new tray and read them, or open each piece and pick the new tray), then remove it.
+
+**Do I need an RFID reader to fill a tray?** No. Any barcode scanner works, or type the SKU and press Enter. A UHF RFID reader that reads many tags at once is the fastest; the NFC reader reads one tag at a time.
+
+**I read the same piece twice. Did it move twice?** No. A read repeated in the same fill is shown as already handled and is not sent again.
 
 **Why does it say someone else saved the floor plan?** Two people edited at the same time. Press **Reload**, then make your changes again.
 

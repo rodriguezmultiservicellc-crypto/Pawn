@@ -49,6 +49,7 @@ On the inventory list press **Needs RFID tag**. It lists every Available or Held
 - New sale: read the tag in the scan box. The piece is added like a barcode scan. Reading the same piece again does nothing. A piece that is sold, on hold or pledged is not added, and the screen says why.
 - Counts and vault audits: read tags into the count's scan box. A piece read by barcode and by tag counts once. A tag that is no longer on a piece (sold, redeemed or removed) is listed as not expected.
 - Inventory search box and transfers: reading a tag opens or ticks its piece.
+- Floor plan: **Fill this tray** puts every piece you read into that tray, and **Find a piece** lights up the tray a read piece belongs in (see the Floor plan guide).
 
 ## What happens to a tag on its own
 - The piece is sold, scrapped or deleted: its tag stops naming it. If the piece comes back into stock (a return, a restore), the same tag works again.
