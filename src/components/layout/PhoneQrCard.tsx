@@ -68,7 +68,7 @@ export function PhoneQrCard({ links, storageKey }: { links: PhoneQrLink[]; stora
           <div className="h-full w-full [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
         ) : null}
       </div>
-      <div className="min-w-0 flex-1 space-y-2">
+      <div className="min-w-[12rem] flex-1 space-y-2">
         <h2 className="flex items-center gap-2 font-semibold text-foreground">
           <DeviceMobile size={18} weight="bold" className="text-text-secondary" />
           {x.title.replace('{page}', link.label)}

@@ -341,19 +341,28 @@ function VendorTermsRow({ vendor }: { vendor: MemoVendor }) {
   }
 
   return (
-    <div className="flex flex-wrap items-end gap-3 py-2">
-      <div className="w-56 font-semibold text-foreground">{vendor.name}</div>
-      <select value={terms} onChange={(e) => setTerms(e.target.value === 'net' ? 'net' : 'due_on_receipt')} className={`${INPUT} w-56`}>
-        <option value="due_on_receipt">{x.termsDue}</option>
-        <option value="net">{x.termsNet}</option>
-      </select>
+    <div className="flex flex-wrap items-center gap-3 py-1.5">
+      <div className="w-56 truncate font-semibold text-foreground">{vendor.name}</div>
+      <div className="w-56">
+        <select
+          aria-label={x.termsTitle}
+          value={terms}
+          onChange={(e) => setTerms(e.target.value === 'net' ? 'net' : 'due_on_receipt')}
+          className={`${INPUT} h-9 py-1`}
+        >
+          <option value="due_on_receipt">{x.termsDue}</option>
+          <option value="net">{x.termsNet}</option>
+        </select>
+      </div>
       {terms === 'net' ? (
-        <label className="block w-24">
-          <span className={`block ${LABEL}`}>{x.netDaysLabel}</span>
-          <input type="number" min={1} max={365} value={days} onChange={(e) => setDays(e.target.value)} className={`${INPUT} mt-1`} />
+        <label className="flex items-center gap-2">
+          <span className={LABEL}>{x.netDaysLabel}</span>
+          <span className="w-20">
+            <input type="number" min={1} max={365} value={days} onChange={(e) => setDays(e.target.value)} className={`${INPUT} h-9 py-1`} />
+          </span>
         </label>
       ) : null}
-      <button type="button" disabled={pending || !changed} onClick={save} className={`${OUTLINE_BTN} ${FOCUS}`}>
+      <button type="button" disabled={pending || !changed} onClick={save} className={`${OUTLINE_BTN} ${FOCUS} h-9 px-3`}>
         {pending ? x.saving : x.save}
       </button>
       {msg ? <span className={`text-sm ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</span> : null}

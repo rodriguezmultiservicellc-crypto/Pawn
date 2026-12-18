@@ -71,7 +71,7 @@ The code works once and only for a few minutes (the screen says how long). If it
 
 ## Quick intake from a phone
 For taking in pieces fast at the counter: only the envelope number and photos on the phone; everything else on the computer.
-1. On the phone open **Quick intake (phone)** (`/repair/quick`). Fastest way: on the computer, the Repair list (`/repair`) shows a QR code at the top — point the phone camera at it. The buttons under the code pick which page it opens (**Repair quick intake** for now); **Hide** puts it away and **Phone QR code** brings it back.
+1. On the phone open **Quick intake (phone)** (`/repair/quick`). Fastest way: on the computer, the dashboard (`/dashboard`) shows a QR code in its right column — point the phone camera at it. The buttons under the code pick which page it opens (**Repair quick intake** for now); **Hide** puts it away and **Phone QR code** brings it back.
 2. **Step 1 · Envelope number**: type the number with the number pad, or press **Give me the next number** and write it on the envelope. Press **Next: photos**.
 3. **Step 2 · Photos**: take photos of the first item. For more pieces in the same envelope press **Another item in this envelope** and take their photos. At least one photo is required.
 4. Press **Save for the computer**. The phone says the envelope was saved. Press **Next envelope** for the next one.

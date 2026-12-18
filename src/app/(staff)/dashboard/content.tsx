@@ -35,6 +35,7 @@ import { PledgeAlertBanner } from '@/components/counts/PledgeAlertBanner'
 import type { MetalType } from '@/types/database-aliases'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
 import { flyerHref } from '@/lib/store/flyer'
+import { PhoneQrCard } from '@/components/layout/PhoneQrCard'
 
 
 export type TodayCard = {
@@ -176,6 +177,15 @@ export default function DashboardContent({
         <aside className="xl:sticky xl:top-4 xl:order-2 xl:pt-4">
           {/* Live metals (brief Phase 4.4) */}
           <MetalsStrip initial={metalsStrip} payRates={payRates} />
+          {/* A phone opens a page of Sol by scanning (Eddy, 2026-12-19). */}
+          {hasRepair ? (
+            <div className="mt-3">
+              <PhoneQrCard
+                storageKey="dashboard"
+                links={[{ key: 'repair-quick', label: t.phoneQr.linkRepairQuick, path: '/repair/quick' }]}
+              />
+            </div>
+          ) : null}
         </aside>
         <div className="min-w-0 space-y-2 xl:order-1">
 

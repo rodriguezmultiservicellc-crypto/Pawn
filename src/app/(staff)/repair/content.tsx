@@ -14,7 +14,6 @@ import { useI18n } from '@/lib/i18n/context'
 import { daysBetween } from '@/lib/pawn/math'
 import { ServiceTypeBadge } from '@/components/repair/ServiceTypeBadge'
 import { StatusBadge } from '@/components/repair/StatusBadge'
-import { PhoneQrCard } from '@/components/layout/PhoneQrCard'
 import type {
   RepairStatus,
   ServiceType,
@@ -136,11 +135,6 @@ export default function RepairContent({
           </Link>
         </div>
       </div>
-
-      <PhoneQrCard
-        storageKey="repair"
-        links={[{ key: 'repair-quick', label: t.phoneQr.linkRepairQuick, path: '/repair/quick' }]}
-      />
 
       {/* Status chips */}
       <div className="flex flex-wrap gap-2">

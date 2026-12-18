@@ -37,11 +37,11 @@ export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
     date: '2026-12-19',
     en: {
       title: 'QR code for repair quick intake',
-      body: 'The Repair list now shows a QR code: scan it with the phone to open Repair quick intake right away. Buttons under the code will pick other pages as we add them; Hide puts it away.',
+      body: 'The dashboard now shows a QR code: scan it with the phone to open Repair quick intake right away. Buttons under the code will pick other pages as we add them; Hide puts it away.',
     },
     es: {
       title: 'Código QR para la recepción rápida de reparación',
-      body: 'La lista de Reparación ahora muestra un código QR: escanéelo con el teléfono para abrir la recepción rápida de reparación al instante. Los botones debajo del código escogerán otras páginas cuando las agreguemos; Ocultar lo guarda.',
+      body: 'El tablero ahora muestra un código QR: escanéelo con el teléfono para abrir la recepción rápida de reparación al instante. Los botones debajo del código escogerán otras páginas cuando las agreguemos; Ocultar lo guarda.',
     },
   },
   {
