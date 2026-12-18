@@ -3842,6 +3842,41 @@ Never kill node processes by image name — always by PID.
       "Leave out" removes one row (`text_campaign_leave_out`, patches/0315,
       draft + queued only; building the list again brings them back).
 
+84. **AI phone answering goes through RMS's Retell account, and a call is
+    written ONLY by its store's own agent** (patches/0317; Eddy, 2026-12-18:
+    "install retell ai like luna azul" — modeled on Luna Azul's Phase 1, read
+    only, built again here). Decisions: RMS's Retell account (a STANDING
+    EXCEPTION to rule 17, like Twilio — Sol verifies webhooks with that
+    account's webhook-badge key, Vercel `RETELL_API_KEY`, server only); v1 =
+    screen + take messages (no data answers yet); a paid add-on
+    `voice_answering`, price set later.
+    - Each store: its OWN Retell agent + number, made in Retell and recorded
+      on Admin > Tenants > the store > Modules (`VoiceAnsweringPanel`,
+      `saveVoiceAnsweringAction`, superadmin): `tenants.has_voice_answering`,
+      `retell_agent_id` (unique — one agent, one store), `retell_number`. The
+      switch goes through `changeVoiceWithBilling` (rule 70's one writer,
+      Stripe first when it starts the item). Rules for the typed values:
+      `cleanVoiceInput` (retell.ts) AND the CHECKs — change both.
+    - Webhook `/api/webhooks/retell/<tenant id>`: `verifyRetellSignature`
+      (`v=<ms>,d=<hex HMAC-SHA256(body + ms, key)>`, 5-minute window — NOT a
+      plain body HMAC) → `parseRetellEvent` (call_ended / call_analyzed only)
+      → `recordRetellCall`: dropped unless the agent is THIS store's and the
+      switch is on. 401 only for the signature; anything else answers 200.
+    - `phone_calls` (RLS on, NO policy; guard trigger, flag
+      `app.phone_call_write`; no delete) written ONLY by `phone_call_record()`
+      (idempotent per retell_call_id; a later event fills in, never blanks; the
+      customer = the ONE live customer with the caller's last 10 digits, else
+      none) and `phone_call_handled()`. Read with the service role after
+      `customers.phone_calls` (catalog 27, managers + clerks, Messaging group).
+    - Messaging → **Calls** (`/calls`, MENU_LINKS module `voice` =
+      `has_voice_answering`; proxy prefix; a dot for messages not handled,
+      `countOpenCalls`). System health `retell`: critical when a store has it
+      on and the key is missing. Guide `docs/user-guides/phone-calls.md`. No
+      assistant lookup (no policy).
+    - Not built: answering from Sol's data (pawn payoff, repair status — needs
+      caller-scoped rules), creating agents / buying numbers through Retell's
+      API, warm transfer.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN
@@ -4403,6 +4438,9 @@ TOCOLORO_API_URL=                 # "Create my website" calls <this>/api/sol/v1/
 # Tocoloro's reviews API (the promotion's "review on our website", rule 76) — server only
 SOL_REVIEWS_API_KEY=              # rvk_…, made in Tocoloro's admin; unset = the manual tick on Admin > Billing
 SOL_REVIEWS_API_URL=              # optional; default https://soljewelrysuite.com
+
+# AI phone answering through RMS's Retell account (rule 84) — server only
+RETELL_API_KEY=                   # the account key with Retell's webhook badge; unset = every Retell webhook refused
 
 # WhatsApp through Kapso (rule 80) — RMS's Kapso account, server only
 KAPSO_API_KEY=                    # unset = WhatsApp "not available yet" on Settings; stores text instead

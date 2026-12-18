@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-18-retell-voice-answering',
+    date: '2026-12-18',
+    href: '/admin/tenants',
+    en: {
+      title: 'AI phone answering through RMS’s Retell account',
+      body: 'Admin > Tenants > a store > Modules has a new “AI phone answering (Retell)” card: turn it on, type the store’s Retell agent ID and AI number, and paste the webhook URL it shows into the agent in Retell (with the post-call fields caller_name, message, escalated). Put RMS’s Retell API key — the one with the webhook badge — on Vercel as RETELL_API_KEY first. It is a paid add-on: set its price on Admin > Add-ons billing (blank = not billed). System health shows whether the key is set.',
+    },
+    es: {
+      title: 'Contestador con IA con la cuenta de Retell de RMS',
+      body: 'Admin > Tenants > una tienda > Módulos tiene una nueva tarjeta “Contestador telefónico con IA (Retell)”: enciéndalo, escriba el ID del agente de Retell de la tienda y su número de IA, y pegue la URL del webhook que muestra en el agente en Retell (con los campos caller_name, message, escalated). Primero ponga en Vercel la clave de la API de Retell de RMS — la que tiene la insignia de webhook — como RETELL_API_KEY. Es un complemento de pago: ponga su precio en Admin > Cobro de complementos (en blanco = no se cobra). Salud del sistema muestra si la clave está puesta.',
+    },
+  },
+  {
     id: '2026-12-18-twilio-balance-guard',
     date: '2026-12-18',
     href: '/admin/text-credit',

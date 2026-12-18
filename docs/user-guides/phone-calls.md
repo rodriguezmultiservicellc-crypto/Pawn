@@ -1,0 +1,34 @@
+<!-- summary: AI phone answering: the calls the store's AI agent answered, the messages it took, the transcripts, marking a message handled, and how the store's phone line reaches the AI. -->
+<!-- keywords: AI phone answering, phone calls, calls, voice answering, answering service, missed call, voicemail, message from a call, call transcript, call summary, Retell, AI receptionist, forward calls, after hours calls, llamadas, contestador, contestador con IA, recepcionista, llamada perdida, buzón de voz, mensaje de una llamada, transcripción, desviar llamadas, fuera de horario -->
+<!-- pages: /calls -->
+<!-- permission: customers.phone_calls -->
+# AI phone answering (Calls)
+
+## What it is
+When the store has AI phone answering, an AI agent answers the store's calls in English or Spanish. It screens out spam, takes the caller's name and message, or hands the call to the store. Every call it answers lands on **Calls**, with what the caller wanted, the message, and the whole conversation written out. Sol sets it up for the store; it is a paid add-on.
+
+## How to get there
+- Side menu: **Messaging** → **Calls** (`/calls`). A dot on the link means there are messages nobody has handled yet.
+- The top of the page shows the AI's phone number. Forward the store's line to it: when the line is busy, after hours, or always. Your phone company or phone system does the forwarding.
+
+## Handle the messages
+1. Open **Messaging** → **Calls**. It opens on **Messages to handle**: calls where the AI took a message that nobody has handled yet, newest first.
+2. Each call shows who called (the customer's name when the phone number is on exactly one customer's record, else the name the caller gave, else the number), when, and how long.
+3. Read the message, call the customer back or do what they asked.
+4. Press **Mark handled**. The message leaves the list for everyone. **Open again** puts it back.
+- **All calls** shows every call, handled or not, including calls without a message.
+- **Show the conversation** opens the whole call written out.
+
+## What the marks mean
+- **Missed**: the call never reached the AI (the line dropped or could not connect).
+- **Handed to staff**: the AI passed the call to the store.
+- A call that just ended may say the AI is still writing it up; the message and summary arrive a few seconds later.
+
+## Common questions
+**Why does a call show only a number?** The caller's phone is not on a customer's record, or it is on more than one. Open the customer and add or fix the phone.
+
+**Can the AI answer questions about a pawn ticket or a repair?** Not yet. It takes the message and the store calls back.
+
+**Who can see the calls?** Anyone whose role has "See calls the AI answered and the messages it took" (Settings → Roles, Messaging section). Managers and pawn clerks have it by default. Each role can also hide the **Calls** link from its side menu there.
+
+**How do we turn it on?** Contact Sol. Sol creates the store's AI agent and phone number and turns it on.

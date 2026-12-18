@@ -35,6 +35,7 @@ import { UpdateWatcher } from '@/components/layout/UpdateWatcher'
 import { hasUnseenWhatsNew } from '@/lib/help/whats-new'
 import { loadStoreWhatsNew } from '@/lib/help/whats-new-server'
 import { countUnreadTexts } from '@/lib/inbox/server'
+import { countOpenCalls } from '@/lib/voice/calls-server'
 import { unreadAnswers } from '@/lib/help/tickets-server'
 import { TicketAnswerBanner } from '@/components/help/TicketAnswerBanner'
 import { WebsiteWishesBanner } from '@/components/clienteling/WebsiteWishesBanner'
@@ -77,7 +78,7 @@ export default async function StaffLayout({
   const { data: accessibleTenants } = await ctx.supabase
     .from('tenants')
     .select(
-      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, has_assistant, has_clienteling, menu_hidden_links, menu_layout, menu_style, store_type_id, timezone',
+      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, has_assistant, has_clienteling, has_voice_answering, menu_hidden_links, menu_layout, menu_style, store_type_id, timezone',
     )
     // A deleted store (patches/0200) never shows in the switcher.
     .is('deleted_at', null)
@@ -96,6 +97,7 @@ export default async function StaffLayout({
     has_retail: activeTenant?.has_retail ?? false,
     has_firearms: activeTenant?.has_firearms ?? false,
     has_clienteling: activeTenant?.has_clienteling ?? false,
+    has_voice_answering: activeTenant?.has_voice_answering ?? false,
   }
 
   const sidebarTenant = activeTenant
@@ -134,7 +136,7 @@ export default async function StaffLayout({
   // The code's entries plus any admin update pushed to stores.
   const helpDot = hasUnseenWhatsNew(profile?.whats_new_seen, await loadStoreWhatsNew()) || answers.length > 0
 
-  const [announcements, portfolio, storeMenu, pinState, roleHidden, waitingWishes, newHearts, unreadTexts] = await Promise.all([
+  const [announcements, portfolio, storeMenu, pinState, roleHidden, waitingWishes, newHearts, unreadTexts, openCalls] = await Promise.all([
     ctx.tenantId
       ? loadStaffAnnouncements(ctx.tenantId, ctx.userId)
       : Promise.resolve({ list: [], readIds: [] }),
@@ -163,12 +165,15 @@ export default async function StaffLayout({
     // Unread texts from customers (two-way texting, patches/0296): a dot on
     // the Text inbox link. Never throws (0).
     ctx.tenantId && (ctx.can('customers.text_inbox') || ctx.can('customers.whatsapp')) ? countUnreadTexts(ctx.tenantId) : Promise.resolve(0),
+    // Messages the AI took on the phone that nobody handled (patches/0317). Never throws (0).
+    ctx.tenantId && activeTenant?.has_voice_answering && ctx.can('customers.phone_calls') ? countOpenCalls(ctx.tenantId) : Promise.resolve(0),
   ])
   const wishCount = waitingWishes ?? 0
   const menuDots = [
     ...(helpDot ? ['/help'] : []),
     ...(wishCount > 0 ? ['/clienteling/website-wishes'] : []),
     ...(unreadTexts > 0 ? ['/messages'] : []),
+    ...(openCalls > 0 ? ['/calls'] : []),
   ]
 
   return (

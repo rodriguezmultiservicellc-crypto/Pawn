@@ -22,7 +22,7 @@ import type { Dictionary } from '@/lib/i18n/en'
 export type MenuGroupId = 'messaging' | 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'clienteling' | 'tools'
 
 /** The module a link belongs to; with that module off the store never sees it anyway. */
-export type MenuModule = 'pawn' | 'repair' | 'retail' | 'firearms' | 'clienteling' | 'pawn_or_retail'
+export type MenuModule = 'pawn' | 'repair' | 'retail' | 'firearms' | 'clienteling' | 'voice' | 'pawn_or_retail'
 
 export type MenuLink = {
   /** The Sidebar item's href. */
@@ -60,6 +60,7 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '#messaging', label: 'messaging', group: 'messaging', isGroup: true },
   { key: '/messages', label: 'textInbox', group: 'messaging' },
   { key: '/messages/whatsapp', label: 'whatsapp', group: 'messaging' },
+  { key: '/calls', label: 'phoneCalls', group: 'messaging', module: 'voice' },
   { key: '/campaigns', label: 'textCampaigns', group: 'messaging' },
 
   // Sales CRM (patches/0241, 0243, 0247): only where the store has it switched on.
@@ -156,7 +157,7 @@ export function isMenuLinkHidden(
 /** Does the store have the module this link needs (a link with none always does). */
 export function menuLinkModuleOn(
   link: MenuLink,
-  modules: { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean; has_clienteling?: boolean },
+  modules: { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean; has_clienteling?: boolean; has_voice_answering?: boolean },
 ): boolean {
   switch (link.module) {
     case 'pawn':
@@ -169,6 +170,8 @@ export function menuLinkModuleOn(
       return modules.has_firearms
     case 'clienteling':
       return modules.has_clienteling === true
+    case 'voice':
+      return modules.has_voice_answering === true
     case 'pawn_or_retail':
       return modules.has_pawn || modules.has_retail
     default:

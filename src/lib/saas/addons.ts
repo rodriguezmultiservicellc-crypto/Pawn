@@ -57,6 +57,14 @@ export const ADDON_EXTRA_LOCATION = 'extra_location'
  */
 export const ADDON_TWO_WAY = 'two_way_texting'
 
+/**
+ * AI phone answering through Retell (patches/0317; Eddy, 2026-12-18: a paid
+ * add-on, price set later): ONE item while the store's switch
+ * `tenants.has_voice_answering` is on. Same writer, same rules. Not priced =
+ * not billed (the switch still works).
+ */
+export const ADDON_VOICE = 'voice_answering'
+
 /** Is two-way texting on? The Text inbox switch, or a CONNECTED WhatsApp number (a setup link still open is not). */
 export function twoWayOn(textInboxEnabled: boolean, whatsappStatus: string | null): boolean {
   return textInboxEnabled || whatsappStatus === 'connected'
@@ -142,12 +150,15 @@ export function wantedAddonItems(args: {
   extraLocations?: number
   /** Two-way texting is on (Text inbox on or WhatsApp connected); omitted = off. */
   twoWay?: boolean
+  /** AI phone answering is on (tenants.has_voice_answering); omitted = off. */
+  voice?: boolean
 }): WantedItem[] {
   const channels = args.channelsIncluded ? 0 : Math.max(0, Math.trunc(args.channels ?? 0))
   const extraUsers = Math.max(0, Math.trunc(args.extraUsers ?? 0))
   const extraLocations = Math.max(0, Math.trunc(args.extraLocations ?? 0))
   const twoWay = args.twoWay === true ? 1 : 0
-  if (args.comp || (args.sites.length === 0 && channels === 0 && extraUsers === 0 && extraLocations === 0 && twoWay === 0)) {
+  const voice = args.voice === true ? 1 : 0
+  if (args.comp || (args.sites.length === 0 && channels === 0 && extraUsers === 0 && extraLocations === 0 && twoWay === 0 && voice === 0)) {
     return []
   }
   const count = new Map<string, number>()
@@ -156,6 +167,7 @@ export function wantedAddonItems(args: {
   count.set(ADDON_EXTRA_USER, extraUsers)
   count.set(ADDON_EXTRA_LOCATION, extraLocations)
   count.set(ADDON_TWO_WAY, twoWay)
+  count.set(ADDON_VOICE, voice)
   for (const s of args.sites) count.set(styleCode(s.style), (count.get(styleCode(s.style)) ?? 0) + 1)
 
   const out: WantedItem[] = []

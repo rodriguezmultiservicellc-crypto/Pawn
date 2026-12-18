@@ -2,6 +2,9 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
+import { changeVoiceWithBilling } from '@/lib/saas/voice-server'
+import type { BillingRefusal } from '@/lib/saas/addons-server'
+import { cleanVoiceInput } from '@/lib/voice/retell'
 import { requireSuperAdmin } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { tenantContactShape } from '@/lib/validations/tenant-profile'
@@ -130,6 +133,57 @@ export async function saveTenantModulesAction(
   })
   revalidatePath(`/admin/tenants/${tenantId}`)
   revalidatePath('/admin/tenants')
+  return { ok: true }
+}
+
+export type VoiceSaveResult =
+  | { ok: true }
+  | { ok: false; error: 'not_found' | 'bad_agent' | 'bad_number' | 'agent_needed' | 'agent_taken' | 'failed' | BillingRefusal }
+
+/**
+ * AI phone answering for one store (patches/0317): the switch, its Retell
+ * agent and number. Turning it on needs the agent (the webhook only takes
+ * that agent's calls). The switch goes through changeVoiceWithBilling (Stripe
+ * first when it starts the add-on). Superadmin only; audited.
+ */
+export async function saveVoiceAnsweringAction(
+  tenantId: string,
+  input: { enabled: boolean; agentId: string; number: string },
+): Promise<VoiceSaveResult> {
+  const { admin, userId } = await requireSuperAdmin()
+  if (!z.uuid().safeParse(tenantId).success) return { ok: false, error: 'not_found' }
+  const clean = cleanVoiceInput(input)
+  if (!clean.ok) return { ok: false, error: clean.error }
+  const enabled = input.enabled === true
+  if (enabled && !clean.agentId) return { ok: false, error: 'agent_needed' }
+  const { data: before } = await admin.from('tenants').select('has_voice_answering, retell_agent_id, retell_number').eq('id', tenantId).maybeSingle()
+  if (!before) return { ok: false, error: 'not_found' }
+  const write = async (): Promise<VoiceSaveResult> => {
+    const { error } = await admin
+      .from('tenants')
+      .update({ has_voice_answering: enabled, retell_agent_id: clean.agentId, retell_number: clean.number, updated_at: new Date().toISOString() })
+      .eq('id', tenantId)
+    if (error) {
+      if (/uq_tenants_retell_agent/.test(error.message)) return { ok: false, error: 'agent_taken' }
+      console.error('[admin.tenant] voice', error.message)
+      return { ok: false, error: 'failed' }
+    }
+    return { ok: true }
+  }
+  const r =
+    enabled === before.has_voice_answering
+      ? await write()
+      : await changeVoiceWithBilling({ tenantId, actorId: userId, reason: enabled ? 'voice_on' : 'voice_off', on: enabled, write })
+  if (!r.ok) return r
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'update',
+    tableName: 'tenants',
+    recordId: tenantId,
+    changes: { via: 'admin', voice_before: before, voice_after: { has_voice_answering: enabled, retell_agent_id: clean.agentId, retell_number: clean.number } },
+  })
+  revalidatePath(`/admin/tenants/${tenantId}`)
   return { ok: true }
 }
 

@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 26
+export const CATALOG_VERSION = 27
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -146,6 +146,9 @@ export const PERMISSIONS = {
   // WhatsApp (Eddy, 2026-12-18): read and answer customers on WhatsApp in the
   // inbox (its tab and its menu link). Connecting the number stays the owner's.
   'customers.whatsapp': { group: 'messaging', defaults: MC, grant: 'any', since: 26 },
+  // AI phone answering (patches/0317; Eddy, 2026-12-18): see the calls the AI
+  // answered, their transcripts and messages, and mark them handled.
+  'customers.phone_calls': { group: 'messaging', defaults: MC, grant: 'any', since: 27 },
   'customers.text_campaigns': { group: 'messaging', defaults: M, grant: 'any', since: 25 },
   'customers.text_credit': { group: 'messaging', defaults: M, grant: 'any', since: 25 },
   // Chain warnings (patches/0224): warn the other stores of the chain about a

@@ -54,6 +54,7 @@ import {
   ADDON_EXTRA_LOCATION,
   ADDON_EXTRA_USER,
   ADDON_TWO_WAY,
+  ADDON_VOICE,
   ADDON_WEBSITE,
   addonEligibility,
   addonItemsOf,
@@ -107,12 +108,14 @@ export type AddonBillingState = {
   extraLocations: number
   /** Two-way texting is on: the Text inbox, or WhatsApp connected (rule 80). */
   twoWay: boolean
+  /** AI phone answering is on (tenants.has_voice_answering, patches/0317). */
+  voice: boolean
 }
 
 /** Everything billing needs about a shop. A failed read throws (rule 53). */
 export async function loadAddonState(tenantId: string, admin: Admin = createAdminClient()): Promise<AddonBillingState> {
   const [tenant, sub, prices, sites, channels, inbox, whatsapp] = await Promise.all([
-    admin.from('tenants').select('website_billing_comp, parent_tenant_id').eq('id', tenantId).maybeSingle(),
+    admin.from('tenants').select('website_billing_comp, parent_tenant_id, has_voice_answering').eq('id', tenantId).maybeSingle(),
     admin
       .from('tenant_subscriptions')
       .select('status, stripe_subscription_id, billing_cycle, plan:subscription_plans(features)')
@@ -155,6 +158,7 @@ export async function loadAddonState(tenantId: string, admin: Admin = createAdmi
     extraUsers,
     extraLocations,
     twoWay: twoWayOn(inbox.data?.text_inbox_enabled === true, whatsapp.data?.status ?? null),
+    voice: tenant.data.has_voice_answering === true,
   }
 }
 
@@ -211,6 +215,8 @@ export async function syncShopAddons(
     extraLocations?: number
     /** Two-way texting as it WILL be (a switch about to be turned on / off); omitted = the database's. */
     twoWay?: boolean
+    /** AI phone answering as it WILL be (the switch about to be turned on / off); omitted = the database's. */
+    voice?: boolean
     actorId?: string | null
     reason: string
     /** Items on an older Price of their code move to the current one (Admin > Websites billing only). */
@@ -263,6 +269,7 @@ export async function syncShopAddons(
       extraUsers: opts.extraUsers ?? state.extraUsers,
       extraLocations: opts.extraLocations ?? state.extraLocations,
       twoWay: opts.twoWay ?? state.twoWay,
+      voice: opts.voice ?? state.voice,
       prices: state.prices,
       interval,
       comp: state.comp,
@@ -377,6 +384,8 @@ export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
   nextExtraLocations?: (current: number) => number
   /** Two-way texting turned on / off (rule 80, `changeTwoWayWithBilling`): on after the change. */
   nextTwoWay?: (current: boolean) => boolean
+  /** AI phone answering turned on / off (`changeVoiceWithBilling`): on after the change. */
+  nextVoice?: (current: boolean) => boolean
   write: () => Promise<R>
   /**
    * The change can only take sites away (a delete): it never bills more, so
@@ -402,6 +411,7 @@ export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
   const nextExtra = args.nextExtraUsers ? Math.max(0, args.nextExtraUsers(state.extraUsers)) : state.extraUsers
   const nextLocations = args.nextExtraLocations ? Math.max(0, args.nextExtraLocations(state.extraLocations)) : state.extraLocations
   const nextTwoWay = args.nextTwoWay ? args.nextTwoWay(state.twoWay) : state.twoWay
+  const nextVoice = args.nextVoice ? args.nextVoice(state.voice) : state.voice
   let decision: ReturnType<typeof decideChange>
   try {
     const common = { channelsIncluded: state.channelsIncluded, prices: state.prices, interval: state.interval, comp: state.comp }
@@ -412,6 +422,7 @@ export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
       extraUsers: state.extraUsers,
       extraLocations: state.extraLocations,
       twoWay: state.twoWay,
+      voice: state.voice,
     })
     const after = wantedAddonItems({
       ...common,
@@ -420,6 +431,7 @@ export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
       extraUsers: nextExtra,
       extraLocations: nextLocations,
       twoWay: nextTwoWay,
+      voice: nextVoice,
     })
     decision = decideChange({ before, after, eligibility: state.eligibility })
   } catch (e) {
@@ -436,6 +448,7 @@ export async function changeSitesWithBilling<R extends { ok: boolean }>(args: {
       extraUsers: nextExtra,
       extraLocations: nextLocations,
       twoWay: nextTwoWay,
+      voice: nextVoice,
       actorId: args.actorId,
       reason: `${args.reason}:before`,
     })
@@ -520,6 +533,8 @@ export function addonProductName(code: string, styleNames: ReadonlyMap<string, s
   if (code === ADDON_CHANNEL) return 'Sol sales channel'
   if (code === ADDON_EXTRA_USER) return 'Sol extra user'
   if (code === ADDON_EXTRA_LOCATION) return 'Sol extra location'
+  if (code === ADDON_TWO_WAY) return 'Sol two-way texting'
+  if (code === ADDON_VOICE) return 'Sol AI phone answering'
   const slug = code.replace(/^style:/, '')
   return `Sol website style: ${styleNames.get(slug) ?? slug}`
 }
@@ -685,7 +700,8 @@ export function platformStripeReady(): boolean {
 }
 
 /** The add-on codes that are not a style (the CHECK in patches/0302 lists the same). */
-const FIXED_ADDON_CODES: ReadonlySet<string> = new Set([ADDON_WEBSITE, ADDON_CHANNEL, ADDON_EXTRA_USER, ADDON_EXTRA_LOCATION, ADDON_TWO_WAY])
+// Change with the CHECK billing_addon_prices_code_check (patches/0317).
+const FIXED_ADDON_CODES: ReadonlySet<string> = new Set([ADDON_WEBSITE, ADDON_CHANNEL, ADDON_EXTRA_USER, ADDON_EXTRA_LOCATION, ADDON_TWO_WAY, ADDON_VOICE])
 
 /** `website`, `channel`, `extra_user`, `extra_location` or `style:<slug>` of a style the catalog holds (removed ones included: their sites are still billed). */
 export function isAddonCode(code: string): boolean {

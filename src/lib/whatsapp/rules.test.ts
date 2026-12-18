@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { businessProfileBody, cleanBusinessProfile, profileWithStoreDefaults, cleanPhoneNumberId, goesOnWhatsapp, pickConnectedNumber, sessionOpen, validKapsoSignature, whatsappAddress } from './rules'
 import { replyChannel } from '@/lib/inbox/text-inbox'
-import { ADDON_TWO_WAY, twoWayOn, wantedAddonItems } from '@/lib/saas/addons'
+import { ADDON_TWO_WAY, ADDON_VOICE, twoWayOn, wantedAddonItems } from '@/lib/saas/addons'
 
 describe('whatsappAddress', () => {
   it('is E.164 digits without the +', () => {
@@ -138,5 +138,17 @@ describe('profileWithStoreDefaults', () => {
     expect(r.profile.websites).toEqual(['https://eddysjewelers.com'])
     expect(r.profile.vertical).toBe('RETAIL')
     expect(r.filled.sort()).toEqual(['address', 'vertical', 'websites'])
+  })
+})
+
+describe('the AI phone answering add-on (patches/0317)', () => {
+  const prices = [{ code: ADDON_VOICE, amount_monthly: '19.0000', stripe_price_monthly_id: 'price_vm', stripe_price_yearly_id: 'price_vy' }]
+  it('one item while the switch is on; none when off, comp or not priced', () => {
+    expect(wantedAddonItems({ sites: [], prices, interval: 'month', comp: false, voice: true })).toEqual([
+      { code: ADDON_VOICE, quantity: 1, priceId: 'price_vm', unitCents: 1900 },
+    ])
+    expect(wantedAddonItems({ sites: [], prices, interval: 'month', comp: false, voice: false })).toEqual([])
+    expect(wantedAddonItems({ sites: [], prices, interval: 'month', comp: true, voice: true })).toEqual([])
+    expect(wantedAddonItems({ sites: [], prices: [], interval: 'month', comp: false, voice: true })).toEqual([])
   })
 })

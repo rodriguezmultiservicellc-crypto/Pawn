@@ -4,6 +4,7 @@ import { requireSuperAdmin } from '@/lib/supabase/guards'
 import { loadAdminTenantDetail } from '@/lib/admin/tenants-server'
 import { listExports } from '@/lib/data-export/server'
 import { loadTextingView } from '@/lib/twilio/onboarding-server'
+import { loadVoiceAdminView } from '@/lib/voice/calls-server'
 import TenantDetailContent, { type TenantPageTab } from './content'
 
 type Params = Promise<{ id: string }>
@@ -31,5 +32,8 @@ export default async function AdminTenantPage(props: { params: Params; searchPar
   const exports = tab === 'data' ? await listExports(id) : []
   // "Set up texting" (patches/0301): read only on its own tab (it asks Twilio for Sol's primary profile).
   const texting = tab === 'texting' ? await loadTextingView(id) : null
-  return <TenantDetailContent detail={detail} tab={tab} appUrl={process.env.NEXT_PUBLIC_APP_URL ?? ''} exports={exports} texting={texting} />
+  // AI phone answering (patches/0317): its card sits on the Modules tab.
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? ''
+  const voice = tab === 'modules' ? await loadVoiceAdminView(id, appUrl) : null
+  return <TenantDetailContent detail={detail} tab={tab} appUrl={appUrl} exports={exports} texting={texting} voice={voice} />
 }

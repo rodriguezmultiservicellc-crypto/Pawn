@@ -15,6 +15,8 @@ import { ExportJobsPanel } from '@/components/data-export/ExportJobsPanel'
 import type { ExportJob } from '@/lib/data-export/server'
 import type { TextingView } from '@/lib/twilio/onboarding-server'
 import { TextingSetupPanel } from '@/components/admin/TextingSetupPanel'
+import { VoiceAnsweringPanel } from '@/components/admin/VoiceAnsweringPanel'
+import type { VoiceAdminView } from '@/lib/voice/calls-server'
 import { adminExportDownloadAction, adminRequestExportAction, deleteTenantAction, restoreTenantAction, saveTenantModulesAction, saveTenantProfileAction, setTenantActiveAction } from './actions'
 import { followPlanStoreTypeAction, setTenantStoreTypeAction } from './menu/actions'
 import { convertToChainAction, copySetupAction } from '../convert-actions'
@@ -32,6 +34,7 @@ export default function TenantDetailContent({
   appUrl,
   exports,
   texting,
+  voice,
 }: {
   detail: AdminTenantDetail
   tab: TenantPageTab
@@ -40,6 +43,8 @@ export default function TenantDetailContent({
   exports: ExportJob[]
   /** "Set up texting" (patches/0301), loaded on the Texting tab. */
   texting: TextingView | null
+  /** AI phone answering (patches/0317), on the Modules tab. */
+  voice: VoiceAdminView | null
 }) {
   const { t } = useI18n()
   const tt = t.admin.tenants
@@ -252,6 +257,7 @@ export default function TenantDetailContent({
           {tab === 'store' ? <ProfileCard detail={d} /> : null}
           {tab === 'store' ? <RulesCard detail={d} /> : null}
           {tab === 'modules' ? <ModulesCard detail={d} /> : null}
+          {tab === 'modules' && voice ? <VoiceAnsweringPanel tenantId={d.tenant.id} view={voice} /> : null}
           {tab === 'chain' ? <ChainCard detail={d} /> : null}
           {tab === 'billing' ? <BillingCard detail={d} /> : null}
           {tab === 'texting' ? (

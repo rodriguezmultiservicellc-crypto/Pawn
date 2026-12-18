@@ -10,6 +10,7 @@ import {
   ADDON_EXTRA_LOCATION,
   ADDON_EXTRA_USER,
   ADDON_TWO_WAY,
+  ADDON_VOICE,
   ADDON_WEBSITE,
   addonEligibility,
   addonTotalCents,
@@ -93,6 +94,8 @@ export type AdminShop = {
   extraLocations: number
   /** Two-way texting is on (Text inbox or WhatsApp, rule 80). */
   twoWay: boolean
+  /** AI phone answering is on (patches/0317). */
+  voice: boolean
   suspended: number
   styles: Array<{ slug: string; count: number }>
   comp: boolean
@@ -119,6 +122,8 @@ export type WebsitesAdminView = {
   extraLocation: AdminPrice & { locations: number }
   /** The two-way texting price (rule 80, patches/0302); `stores` = stores with it on. */
   twoWay: AdminPrice & { stores: number }
+  /** The AI phone answering price (patches/0317); `stores` = stores with it on. */
+  voice: AdminPrice & { stores: number }
   styles: AdminStyle[]
   shops: AdminShop[]
   /** Items, across shops, on an older Price. */
@@ -156,8 +161,11 @@ export function buildWebsitesAdmin(input: {
   planLocations?: ReadonlyMap<string, { locations: number; extra: number }>
   /** Stores with two-way texting on (omitted = none). */
   twoWay?: ReadonlySet<string>
+  /** Stores with AI phone answering on (omitted = none). */
+  voice?: ReadonlySet<string>
 }): WebsitesAdminView {
   const twoWayOn = input.twoWay ?? new Set<string>()
+  const voiceOn = input.voice ?? new Set<string>()
   const planUsers = input.planUsers ?? new Map<string, { users: number; extra: number }>()
   const planLocations = input.planLocations ?? new Map<string, { locations: number; extra: number }>()
   // Billing starts at approval (patches/0265): every count below is of APPROVED sites.
@@ -183,6 +191,10 @@ export function buildWebsitesAdmin(input: {
   const twoWay = {
     ...adminPrice(ADDON_TWO_WAY, priceOf(input.prices, ADDON_TWO_WAY), input.items),
     stores: input.tenants.filter((t) => twoWayOn.has(t.id)).length,
+  }
+  const voice = {
+    ...adminPrice(ADDON_VOICE, priceOf(input.prices, ADDON_VOICE), input.items),
+    stores: input.tenants.filter((t) => voiceOn.has(t.id)).length,
   }
 
   const styles: AdminStyle[] = [...input.styles]
@@ -218,6 +230,7 @@ export function buildWebsitesAdmin(input: {
         (planUsers.get(t.id)?.extra ?? 0) > 0 ||
         (planLocations.get(t.id)?.extra ?? 0) > 0 ||
         twoWayOn.has(t.id) ||
+        voiceOn.has(t.id) ||
         t.website_billing_comp,
     )
     .map((t) => {
@@ -240,6 +253,7 @@ export function buildWebsitesAdmin(input: {
           extraUsers: planUsers.get(t.id)?.extra ?? 0,
           extraLocations: planLocations.get(t.id)?.extra ?? 0,
           twoWay: twoWayOn.has(t.id),
+          voice: voiceOn.has(t.id),
           prices: input.prices,
           interval,
           comp: t.website_billing_comp,
@@ -268,6 +282,7 @@ export function buildWebsitesAdmin(input: {
         locations: planLocations.get(t.id)?.locations ?? 0,
         extraLocations: planLocations.get(t.id)?.extra ?? 0,
         twoWay: twoWayOn.has(t.id),
+        voice: voiceOn.has(t.id),
         suspended: sites.filter((s) => s.billing_suspended_at).length,
         styles: [...counts].map(([slug, count]) => ({ slug, count })).sort((a, b) => a.slug.localeCompare(b.slug)),
         comp: t.website_billing_comp,
@@ -290,6 +305,7 @@ export function buildWebsitesAdmin(input: {
     extraUser,
     extraLocation,
     twoWay,
+    voice,
     styles,
     shops,
     olderPriceItems: input.items.filter((i) => i.quantity > 0 && i.stripe_price_id && !allCurrent.has(i.stripe_price_id)).length,

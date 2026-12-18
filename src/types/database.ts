@@ -9416,6 +9416,107 @@ export type Database = {
           },
         ]
       }
+      phone_calls: {
+        Row: {
+          analyzed: boolean
+          caller_name: string | null
+          created_at: string
+          customer_id: string | null
+          direction: string
+          duration_s: number | null
+          ended_at: string | null
+          escalated: boolean
+          from_number: string | null
+          handled_at: string | null
+          handled_by: string | null
+          id: string
+          message_taken: string | null
+          phone_key: string | null
+          retell_call_id: string
+          source: string
+          started_at: string
+          status: string
+          summary: string | null
+          tenant_id: string
+          to_number: string | null
+          transcript: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          analyzed?: boolean
+          caller_name?: string | null
+          created_at?: string
+          customer_id?: string | null
+          direction: string
+          duration_s?: number | null
+          ended_at?: string | null
+          escalated?: boolean
+          from_number?: string | null
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          message_taken?: string | null
+          phone_key?: string | null
+          retell_call_id: string
+          source?: string
+          started_at: string
+          status: string
+          summary?: string | null
+          tenant_id: string
+          to_number?: string | null
+          transcript?: string | null
+          updated_at?: string
+        }
+        Update: {
+          analyzed?: boolean
+          caller_name?: string | null
+          created_at?: string
+          customer_id?: string | null
+          direction?: string
+          duration_s?: number | null
+          ended_at?: string | null
+          escalated?: boolean
+          from_number?: string | null
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          message_taken?: string | null
+          phone_key?: string | null
+          retell_call_id?: string
+          source?: string
+          started_at?: string
+          status?: string
+          summary?: string | null
+          tenant_id?: string
+          to_number?: string | null
+          transcript?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_calls_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "phone_calls_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "phone_calls_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       platform_settings: {
         Row: {
           key: string
@@ -14787,6 +14888,7 @@ export type Database = {
           has_pawn: boolean
           has_repair: boolean
           has_retail: boolean
+          has_voice_answering: boolean
           id: string
           is_active: boolean
           jurisdiction_code: string | null
@@ -14815,6 +14917,8 @@ export type Database = {
           public_hours: Json | null
           public_landing_enabled: boolean
           public_slug: string | null
+          retell_agent_id: string | null
+          retell_number: string | null
           settings_hidden_cards: string[]
           share_market_data: boolean
           state: string | null
@@ -14858,6 +14962,7 @@ export type Database = {
           has_pawn?: boolean
           has_repair?: boolean
           has_retail?: boolean
+          has_voice_answering?: boolean
           id?: string
           is_active?: boolean
           jurisdiction_code?: string | null
@@ -14886,6 +14991,8 @@ export type Database = {
           public_hours?: Json | null
           public_landing_enabled?: boolean
           public_slug?: string | null
+          retell_agent_id?: string | null
+          retell_number?: string | null
           settings_hidden_cards?: string[]
           share_market_data?: boolean
           state?: string | null
@@ -14928,6 +15035,7 @@ export type Database = {
           has_pawn?: boolean
           has_repair?: boolean
           has_retail?: boolean
+          has_voice_answering?: boolean
           id?: string
           is_active?: boolean
           jurisdiction_code?: string | null
@@ -14956,6 +15064,8 @@ export type Database = {
           public_hours?: Json | null
           public_landing_enabled?: boolean
           public_slug?: string | null
+          retell_agent_id?: string | null
+          retell_number?: string | null
           settings_hidden_cards?: string[]
           share_market_data?: boolean
           state?: string | null
@@ -17964,6 +18074,35 @@ export type Database = {
       }
       payment_types_seed: { Args: { p_tenant: string }; Returns: undefined }
       permission_keys_valid: { Args: { p_keys: string[] }; Returns: boolean }
+      phone_call_handled: {
+        Args: {
+          p_actor: string
+          p_call: string
+          p_handled: boolean
+          p_tenant: string
+        }
+        Returns: boolean
+      }
+      phone_call_record: {
+        Args: {
+          p_analyzed: boolean
+          p_call_id: string
+          p_caller_name: string
+          p_direction: string
+          p_duration_s: number
+          p_ended_at: string
+          p_escalated: boolean
+          p_from: string
+          p_message: string
+          p_started_at: string
+          p_status: string
+          p_summary: string
+          p_tenant: string
+          p_to: string
+          p_transcript: string
+        }
+        Returns: string
+      }
       police_hold_place: {
         Args: {
           p_agency: string

@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-ai-phone-answering',
+    date: '2026-12-19',
+    en: {
+      title: 'AI phone answering: Messaging → Calls',
+      body: 'Stores with AI phone answering have an AI agent that answers calls in English or Spanish, screens spam and takes messages. Every call shows on Messaging → Calls with who called, the message and the whole conversation; mark a message handled once you call back. Ask Sol to set it up for your store.',
+    },
+    es: {
+      title: 'Contestador telefónico con IA: Mensajes → Llamadas',
+      body: 'Las tiendas con contestador con IA tienen un agente que contesta las llamadas en inglés o español, filtra el spam y toma mensajes. Cada llamada aparece en Mensajes → Llamadas con quién llamó, el mensaje y toda la conversación; marque un mensaje como atendido cuando devuelva la llamada. Pídale a Sol que lo prepare para su tienda.',
+    },
+  },
+  {
     id: '2026-12-19-whatsapp-permission',
     date: '2026-12-19',
     en: {

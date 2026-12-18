@@ -117,6 +117,7 @@ function PricesCard({ view }: { view: WebsitesAdminView }) {
             <PriceRow label={w.extraUserPrice} sub={w.extraUserPriceHelp} price={view.extraUser} sites={view.extraUser.users} />
             <PriceRow label={w.extraLocationPrice} sub={w.extraLocationPriceHelp} price={view.extraLocation} sites={view.extraLocation.locations} />
             <PriceRow label={w.twoWayPrice} sub={w.twoWayPriceHelp} price={view.twoWay} sites={view.twoWay.stores} />
+            <PriceRow label={w.voicePrice} sub={w.voicePriceHelp} price={view.voice} sites={view.voice.stores} />
             {view.styles.map((s) => (
               <PriceRow
                 key={s.slug}
@@ -436,6 +437,7 @@ function ShopRow({ shop }: { shop: AdminShop }) {
           <div className="font-sans text-xs text-muted">{w.shopChannels.replace('{n}', String(shop.channels))}</div>
         ) : null}
         {shop.twoWay ? <div className="font-sans text-xs text-muted">{w.shopTwoWay}</div> : null}
+        {shop.voice ? <div className="font-sans text-xs text-muted">{w.shopVoice}</div> : null}
       </td>
       <td className="px-3 py-3 text-xs">
         {shop.styles.length ? shop.styles.map((s) => `${s.slug} × ${s.count}`).join(', ') : '—'}

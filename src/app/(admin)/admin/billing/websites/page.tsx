@@ -37,7 +37,7 @@ export default async function AdminWebsitesBillingPage() {
   const configured = styleCatalogUrl() !== null
   let loaded: { view: WebsitesAdminView; catalog: CatalogRow | null; stores: StoreOption[] } | null = null
   try {
-    const [prices, styles, catalog, sites, subs, items, tenants, channels, memberships, superadmins, parents, lowest, inboxOn, waOn] = await Promise.all([
+    const [prices, styles, catalog, sites, subs, items, tenants, channels, memberships, superadmins, parents, lowest, inboxOn, waOn, voiceOn] = await Promise.all([
       admin
         .from('billing_addon_prices')
         .select('code, amount_monthly, stripe_product_id, stripe_price_monthly_id, stripe_price_yearly_id, updated_at'),
@@ -105,6 +105,10 @@ export default async function AdminWebsitesBillingPage() {
       allRows<{ tenant_id: string }>('websites_whatsapp', (from, to) =>
         admin.from('whatsapp_connections').select('tenant_id').eq('status', 'connected').order('tenant_id').range(from, to),
       ),
+      // AI phone answering (patches/0317): the store's switch.
+      allRows<{ id: string }>('websites_voice', (from, to) =>
+        admin.from('tenants').select('id').eq('has_voice_answering', true).is('deleted_at', null).order('id').range(from, to),
+      ),
     ])
     const failed = prices.error ?? styles.error ?? catalog.error ?? superadmins.error ?? lowest.error
     if (failed) throw new Error(failed.message)
@@ -134,6 +138,7 @@ export default async function AdminWebsitesBillingPage() {
       planUsers,
       planLocations,
       twoWay: new Set([...inboxOn, ...waOn].map((r) => r.tenant_id)),
+      voice: new Set(voiceOn.map((r) => r.id)),
     })
     const stores = tenants
       .map((t) => ({ id: t.id, name: t.dba?.trim() || t.name, comp: t.website_billing_comp }))
