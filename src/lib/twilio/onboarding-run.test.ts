@@ -346,13 +346,13 @@ describe('executeMarketingStep — the marketing registration against a fake Twi
     expect(row.marketing_campaign_status).toBe('VERIFIED')
   })
 
-  it('after a resubmit, never adopts the rejected campaign: a new one is made', async () => {
+  it('after a resubmit, once Twilio has removed the rejected campaign, a new one is made', async () => {
     const fake = fakeTwilio()
     const h = harness(fake)
     const main = reviewOf()
     const m = defaultMarketingReview(main.storeName, '813')
     const old = sid('QE', '9')
-    fake.state.campaigns = [{ sid: old, campaign_status: 'FAILED' }]
+    fake.state.campaigns = []
     let row: TextingSetupRow = {
       ...h.row,
       subaccount_sid: SUB,
@@ -365,6 +365,27 @@ describe('executeMarketingStep — the marketing registration against a fake Twi
     expect(await executeMarketingStep('mkt_campaign', row, main, m, deps)).toEqual({ kind: 'done' })
     expect(row.marketing_campaign_sid).not.toBe(old)
     expect(fake.calls.some((c) => c.method === 'POST' && c.url.endsWith('/Compliance/Usa2p'))).toBe(true)
+  })
+
+  it('waits (never stops) while Twilio is still removing the rejected campaign', async () => {
+    const main = reviewOf()
+    const m = defaultMarketingReview(main.storeName, '813')
+    const old = sid('QE', '9')
+    const base = (fake: ReturnType<typeof fakeTwilio>) => {
+      const h = harness(fake)
+      const row: TextingSetupRow = { ...h.row, subaccount_sid: SUB, api_key_sid: sid('SK', '1'), brand_registration_sid: sid('BN', '1'), marketing_service_sid: sid('MG', '1'), marketing_failed_campaigns: [{ sid: old }] }
+      return { row, deps: { ...h.deps, inboundUrl: 'https://app.example.com/i', save: async () => {} } }
+    }
+    // Still listed: no create at all.
+    const f1 = fakeTwilio()
+    f1.state.campaigns = [{ sid: old, campaign_status: 'FAILED' }]
+    const a1 = base(f1)
+    expect((await executeMarketingStep('mkt_campaign', a1.row, main, m, a1.deps)).kind).toBe('unreadable')
+    expect(f1.calls.some((c) => c.method === 'POST')).toBe(false)
+    // Gone from the list but the service still refuses: 20409 = wait.
+    const f2 = fakeTwilio([(c) => (c.method === 'POST' && c.url.endsWith('/Compliance/Usa2p') ? { status: 409, body: { code: 20409, message: 'There is already a Campaign' } } : undefined)])
+    const a2 = base(f2)
+    expect((await executeMarketingStep('mkt_campaign', a2.row, main, m, a2.deps)).kind).toBe('unreadable')
   })
 
   it('refuses words carriers read as non-marketing (the "holiday hours" rejection)', () => {

@@ -509,10 +509,19 @@ async function runMarketing(step: MarketingStep, s: TextingSetupRow, main: Texti
       // A campaign costs money: adopt one an interrupted try already made —
       // never one the carriers rejected (a resubmit deleted it; patches/0321).
       const rejected = new Set(s.marketing_failed_campaigns.map((f) => obj(f).sid))
-      const existing = list((await call(deps, listCampaignsCall(service))).body, 'compliance').find(
-        (c) => typeof c.sid === 'string' && !rejected.has(c.sid) && campaignVerdict(c.campaign_status) !== 'failed',
-      )
-      const campaign = existing ?? obj((await call(deps, createMarketingCampaignCall(service, brand, main, m))).body)
+      const listed = list((await call(deps, listCampaignsCall(service))).body, 'compliance')
+      const existing = listed.find((c) => typeof c.sid === 'string' && !rejected.has(c.sid) && campaignVerdict(c.campaign_status) !== 'failed')
+      // Twilio removes a deleted campaign a little later: until it is gone the
+      // service refuses a new one (20409). Wait — the hourly job (or Continue) tries again.
+      const stillRemoving = 'Twilio is still removing the rejected campaign. Sol tries again within the hour, or press Continue in a minute.'
+      if (!existing && listed.some((c) => typeof c.sid === 'string')) return { kind: 'unreadable', error: stillRemoving }
+      let campaign = existing
+      if (!campaign) {
+        const made = await deps.http(createMarketingCampaignCall(service, brand, main, m))
+        if (made.status === 409 || obj(made.body).code === 20409) return { kind: 'unreadable', error: stillRemoving }
+        if (made.status < 200 || made.status >= 300) throw new StepFail(twilioErrorText(made.status, made.body))
+        campaign = obj(made.body)
+      }
       await deps.save({
         marketing_campaign_sid: sidOf(campaign, 'QE'),
         marketing_campaign_status: typeof campaign.campaign_status === 'string' ? campaign.campaign_status.slice(0, 40) : null,
