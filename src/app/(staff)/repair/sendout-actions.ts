@@ -300,3 +300,60 @@ export async function setWorkshopModeAction(mode: string): Promise<{ ok: boolean
   revalidatePath('/', 'layout')
   return { ok: true }
 }
+
+// ── A bag: several tickets to one workshop in one trip (patches/0333) ────────
+
+const bagSchema = z.object({
+  vendorId: UUID,
+  expectedBack: dateOrNull,
+  notes: textOrNull(500),
+  tickets: z
+    .array(
+      z.object({
+        ticketId: UUID,
+        items: z.array(z.object({ lineItemId: UUID, weightOut: grams })).min(1).max(50),
+        work: textOrNull(1000),
+        declaredValue: money,
+      }),
+    )
+    .min(1)
+    .max(100),
+})
+
+export type BagResult = { ok: true; id: string; number: string } | { ok: false; error: SendoutError | 'invalid'; item?: number | null }
+
+export async function createBagAction(input: z.input<typeof bagSchema>): Promise<BagResult> {
+  const { tenantId, userId, admin } = await sendoutContext()
+  const parsed = bagSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: 'invalid' }
+  const v = parsed.data
+  const { data, error } = await admin.rpc('repair_sendout_bag_create', {
+    p_tenant: tenantId,
+    p_actor: userId,
+    p_vendor: v.vendorId,
+    p_tickets: v.tickets.map((t) => ({
+      ticket_id: t.ticketId,
+      items: t.items.map((i) => ({ line_item_id: i.lineItemId, weight_out: i.weightOut })),
+      work: t.work,
+      declared_value: t.declaredValue,
+    })),
+    p_expected_back: v.expectedBack as string,
+    p_notes: v.notes ?? '',
+  })
+  if (error || !data) {
+    const r = fail(error?.message)
+    return r.ok ? { ok: false, error: 'failed' } : r
+  }
+  const r = data as { id: string; number: string; sendouts: Array<{ id: string; number: string }> }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'repair_sendout_create',
+    tableName: 'repair_sendout_bags',
+    recordId: r.id,
+    changes: { bag: r.number, vendor_id: v.vendorId, sendouts: r.sendouts.map((s) => s.number), tickets: v.tickets.length },
+  })
+  for (const t of v.tickets.slice(0, 20)) revalidatePath(`/repair/${t.ticketId}`)
+  refresh()
+  return { ok: true, id: r.id, number: r.number }
+}

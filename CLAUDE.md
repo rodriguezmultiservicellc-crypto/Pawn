@@ -4169,8 +4169,15 @@ Never kill node processes by image name — always by PID.
       staff layout (display only, rule 52); set on Repair → Workshops
       (`repair.manage`). Photos go through `confirmIntakePhotos` (rule 28) as
       `repair_ticket_photos` kinds sendout_out / sendout_back. Guide
-      repair-send-out.md. Not built: R2 (bags, the workshop's link), R3 (Sol
-      store to Sol store, the Luna Azul agency model).
+      repair-send-out.md.
+    - **Bags** (patches/0333, R2): `repair_sendout_bags` (BG-######) groups
+      several tickets' send-outs of ONE trip; `repair_sendouts.bag_id` set
+      once, ONLY by `repair_sendout_bag_create()`, which calls
+      `repair_sendout_create` per ticket (all or nothing). Everything after
+      stays per send-out. Pages: Workshops → Send several (`BagForm`),
+      `/repair/workshops/bags/<id>`, list `/api/print/repair-bag/<id>`
+      (`bagListHtml`). Not built: the outside workshop's link (R2b), R3 (Sol
+      store to Sol store — Eddy answered D3 / D4 / D5 / D7, see the plan).
 
 
 ---

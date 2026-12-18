@@ -98,6 +98,11 @@ export type SendoutPhotoView = { id: string; kind: 'sendout_out' | 'sendout_back
 export type SendoutView = {
   id: string
   number: string
+  ticketId: string
+  ticketNumber: string
+  envelope: string | null
+  bagId: string | null
+  bagNumber: string | null
   status: SendoutStatus
   vendorId: string
   vendor: string
@@ -122,16 +127,25 @@ export type SendoutView = {
 const num = (v: number | string | null) => (v == null ? null : Number(v))
 
 /** Every send-out of one ticket, newest first, with its items, bill and photos. */
-export async function loadTicketSendouts(admin: Admin, tenantId: string, ticketId: string): Promise<SendoutView[]> {
-  const { data: rows, error } = await admin
+export function loadTicketSendouts(admin: Admin, tenantId: string, ticketId: string): Promise<SendoutView[]> {
+  return loadSendouts(admin, tenantId, { ticketId })
+}
+
+/** Every send-out of one bag (patches/0333). */
+export function loadBagSendouts(admin: Admin, tenantId: string, bagId: string): Promise<SendoutView[]> {
+  return loadSendouts(admin, tenantId, { bagId })
+}
+
+async function loadSendouts(admin: Admin, tenantId: string, by: { ticketId: string } | { bagId: string }): Promise<SendoutView[]> {
+  let q = admin
     .from('repair_sendouts')
     .select(
-      'id, sendout_number, status, vendor_id, work_requested, expected_back, declared_value, quote, final_cost, bill_id, previous_id, sent_at, sent_by, ended_at, ended_by, end_note, vendor:vendors(name, phone), bill:inventory_receipts!repair_sendouts_bill_id_fkey(receipt_number)',
+      'id, ticket_id, bag_id, sendout_number, status, vendor_id, work_requested, expected_back, declared_value, quote, final_cost, bill_id, previous_id, sent_at, sent_by, ended_at, ended_by, end_note, vendor:vendors(name, phone), bill:inventory_receipts!repair_sendouts_bill_id_fkey(receipt_number), ticket:repair_tickets(ticket_number, tracking_number), bag:repair_sendout_bags(bag_number)',
     )
     .eq('tenant_id', tenantId)
-    .eq('ticket_id', ticketId)
-    .order('sent_at', { ascending: false })
-  if (error) throw new Error(`loadTicketSendouts: ${error.message}`)
+  q = 'ticketId' in by ? q.eq('ticket_id', by.ticketId) : q.eq('bag_id', by.bagId)
+  const { data: rows, error } = await q.order('sent_at', { ascending: false }).order('sendout_number')
+  if (error) throw new Error(`loadSendouts: ${error.message}`)
   if (!rows || rows.length === 0) return []
   const ids = rows.map((r) => r.id)
 
@@ -153,10 +167,20 @@ export async function loadTicketSendouts(admin: Admin, tenantId: string, ticketI
   if (photoErr) throw new Error(`loadTicketSendouts photos: ${photoErr.message}`)
   const urls = await getSignedUrls({ bucket: REPAIR_PHOTOS_BUCKET, paths: (photos ?? []).map((p) => p.storage_path) })
 
-  type Raw = (typeof rows)[number] & { vendor: { name: string; phone: string | null } | null; bill: { receipt_number: string } | null }
-  return (rows as Raw[]).map((r) => ({
+  type Raw = (typeof rows)[number] & {
+    vendor: { name: string; phone: string | null } | null
+    bill: { receipt_number: string } | null
+    ticket: { ticket_number: string | null; tracking_number: string | null } | null
+    bag: { bag_number: string } | null
+  }
+  return (rows as unknown as Raw[]).map((r) => ({
     id: r.id,
     number: r.sendout_number,
+    ticketId: r.ticket_id,
+    ticketNumber: r.ticket?.ticket_number ?? '—',
+    envelope: r.ticket?.tracking_number ?? null,
+    bagId: r.bag_id,
+    bagNumber: r.bag?.bag_number ?? null,
     status: r.status as SendoutStatus,
     vendorId: r.vendor_id,
     vendor: r.vendor?.name ?? '—',
@@ -272,4 +296,130 @@ export async function ticketAtWorkshop(tenantId: string, ticketId: string): Prom
     .eq('status', 'out')
   if (error) throw new Error(`ticketAtWorkshop: ${error.message}`)
   return (count ?? 0) > 0
+}
+
+// ── Bags (patches/0333) ──────────────────────────────────────────────────────
+
+/** Ticket statuses that can still send something out (repair_sendout_create). */
+const SENDABLE_STATUSES = ['intake', 'quoted', 'awaiting_approval', 'assigned', 'in_progress', 'needs_parts'] as const
+
+export type BagCandidate = {
+  ticketId: string
+  ticketNumber: string
+  envelope: string | null
+  customer: string
+  items: Array<{ id: string; lineIndex: number; title: string; workNeeded: string | null; startWeight: number | null }>
+}
+
+/** Open tickets with at least one item not at a workshop now, newest first
+ *  (at most 300): what "Send several" can put in a bag. */
+export async function loadBagCandidates(admin: Admin, tenantId: string): Promise<BagCandidate[]> {
+  const { data: tickets, error } = await admin
+    .from('repair_tickets')
+    .select('id, ticket_number, tracking_number, customer:customers(first_name, last_name)')
+    .eq('tenant_id', tenantId)
+    .is('deleted_at', null)
+    .in('status', [...SENDABLE_STATUSES])
+    .order('created_at', { ascending: false })
+    .limit(300)
+  if (error) throw new Error(`loadBagCandidates: ${error.message}`)
+  if (!tickets || tickets.length === 0) return []
+  const ids = tickets.map((t) => t.id)
+  const [{ data: lines, error: lineErr }, out] = await Promise.all([
+    admin
+      .from('repair_ticket_line_items')
+      .select('id, ticket_id, line_index, title, work_needed, weight_grams, received_weight_grams')
+      .eq('tenant_id', tenantId)
+      .in('ticket_id', ids)
+      .is('deleted_at', null)
+      .order('line_index'),
+    admin
+      .from('repair_sendout_items')
+      .select('line_item_id, sendout:repair_sendouts!inner(status)')
+      .eq('tenant_id', tenantId)
+      .eq('sendout.status', 'out'),
+  ])
+  if (lineErr) throw new Error(`loadBagCandidates lines: ${lineErr.message}`)
+  if (out.error) throw new Error(`loadBagCandidates out: ${out.error.message}`)
+  const outIds = new Set((out.data ?? []).map((o) => o.line_item_id))
+  return tickets
+    .map((t) => {
+      const c = t.customer as unknown as { first_name: string; last_name: string } | null
+      return {
+        ticketId: t.id,
+        ticketNumber: t.ticket_number ?? '—',
+        envelope: t.tracking_number,
+        customer: c ? `${c.last_name}, ${c.first_name}` : '—',
+        items: (lines ?? [])
+          .filter((l) => l.ticket_id === t.id && !outIds.has(l.id))
+          .map((l) => ({
+            id: l.id,
+            lineIndex: l.line_index,
+            title: l.title,
+            workNeeded: l.work_needed,
+            startWeight: l.received_weight_grams != null ? Number(l.received_weight_grams) : l.weight_grams != null ? Number(l.weight_grams) : null,
+          })),
+      }
+    })
+    .filter((t) => t.items.length > 0)
+}
+
+export type BagView = { id: string; number: string; vendorId: string; vendor: string; notes: string | null; createdAt: string }
+
+export async function loadBag(admin: Admin, tenantId: string, bagId: string): Promise<BagView | null> {
+  const { data, error } = await admin
+    .from('repair_sendout_bags')
+    .select('id, bag_number, vendor_id, notes, created_at, vendor:vendors(name)')
+    .eq('tenant_id', tenantId)
+    .eq('id', bagId)
+    .maybeSingle()
+  if (error) throw new Error(`loadBag: ${error.message}`)
+  if (!data) return null
+  return {
+    id: data.id,
+    number: data.bag_number,
+    vendorId: data.vendor_id,
+    vendor: (data.vendor as unknown as { name: string } | null)?.name ?? '—',
+    notes: data.notes,
+    createdAt: data.created_at,
+  }
+}
+
+export type RecentBag = BagView & { total: number; out: number }
+
+/** The latest bags (at most 30) with how many of their send-outs are still out. */
+export async function loadRecentBags(admin: Admin, tenantId: string): Promise<RecentBag[]> {
+  const { data, error } = await admin
+    .from('repair_sendout_bags')
+    .select('id, bag_number, vendor_id, notes, created_at, vendor:vendors(name), sendouts:repair_sendouts(status)')
+    .eq('tenant_id', tenantId)
+    .order('created_at', { ascending: false })
+    .limit(30)
+  if (error) throw new Error(`loadRecentBags: ${error.message}`)
+  return (data ?? []).map((b) => {
+    const so = (b.sendouts as unknown as Array<{ status: string }> | null) ?? []
+    return {
+      id: b.id,
+      number: b.bag_number,
+      vendorId: b.vendor_id,
+      vendor: (b.vendor as unknown as { name: string } | null)?.name ?? '—',
+      notes: b.notes,
+      createdAt: b.created_at,
+      total: so.length,
+      out: so.filter((s) => s.status === 'out').length,
+    }
+  })
+}
+
+/** The store's name / address / phone + timezone for a printed slip or bag list. */
+export async function loadSlipShop(admin: Admin, tenantId: string) {
+  const { data: tenant } = await admin.from('tenants').select('name, dba, address, city, state, zip, phone, timezone').eq('id', tenantId).maybeSingle()
+  if (!tenant) return null
+  const cityLine = [tenant.city, [tenant.state, tenant.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+  return {
+    shop: { name: tenant.dba || tenant.name, address: [tenant.address, cityLine].filter(Boolean).join(', ') || null, phone: tenant.phone as string | null },
+    /** "YYYY-MM-DD" of a moment on the store's calendar. */
+    day: (iso: string) =>
+      new Intl.DateTimeFormat('en-CA', { timeZone: tenant.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso)),
+  }
 }

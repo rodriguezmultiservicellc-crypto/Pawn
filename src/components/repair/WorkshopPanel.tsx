@@ -347,7 +347,7 @@ function StatusTag({ status, due }: { status: SendoutStatus; due: ReturnType<typ
   )
 }
 
-function SendoutRow({
+export function SendoutRow({
   sendout: s,
   ticketId,
   tenantId,

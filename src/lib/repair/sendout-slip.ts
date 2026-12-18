@@ -83,3 +83,63 @@ ${d.work ? `<p><strong>${L('work')}</strong></p><p class="work">${esc(d.work)}</
 <div class="sign"><div>${L('takenBy')}</div><div>${L('receivedBack')}</div></div>
 </body></html>`
 }
+
+export type BagListData = {
+  shop: SlipData['shop']
+  logo: string | null
+  workshop: SlipData['workshop']
+  number: string
+  sentOn: string
+  expectedBack: string | null
+  notes: string | null
+  rows: Array<{ sendout: string; ticket: string; envelope: string | null; index: number | null; title: string; weightOut: number; work: string | null }>
+  i18n: { en: SlipText; es: SlipText }
+}
+
+/** The printed list of a bag (patches/0333): one line per piece, the total
+ *  weight, two signature lines. EN + ES; never the customer (plan D1). */
+export function bagListHtml(d: BagListData): string {
+  const L = (k: keyof SlipText) => `${esc(d.i18n.en[k])} <span class="es">/ ${esc(d.i18n.es[k])}</span>`
+  const total = d.rows.reduce((g, r) => g + Math.round(r.weightOut * 10000), 0) / 10000
+  const rows = d.rows
+    .map(
+      (r) =>
+        `<tr><td class="mono">${esc(r.sendout)}</td><td class="mono">${esc(r.ticket)}</td><td class="mono">${esc(r.envelope ?? '')}</td><td>${r.index ?? ''}. ${esc(r.title)}${r.work ? `<div class="work">${esc(r.work)}</div>` : ''}</td><td class="r mono">${r.weightOut.toFixed(2)} g</td><td class="chk"></td></tr>`,
+    )
+    .join('')
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(d.number)}</title>
+<style>
+  body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:24px;font-size:12px}
+  .logo{max-height:56px;max-width:220px}
+  h1{font-size:20px;margin:8px 0 2px}
+  .es{color:#555;font-weight:normal}
+  .num{font-family:monospace;font-size:22px;font-weight:bold}
+  .grid{display:flex;gap:32px;margin:12px 0}
+  .grid div{flex:1}
+  table{border-collapse:collapse;width:100%;margin:8px 0}
+  th,td{border:1px solid #999;padding:5px;text-align:left;vertical-align:top}
+  th{background:#f2f2f2}
+  .r{text-align:right}.mono{font-family:monospace}.chk{width:40px}
+  .work{color:#444;white-space:pre-line;margin-top:2px}
+  .sign{display:flex;gap:32px;margin-top:36px}
+  .sign div{flex:1;border-top:1px solid #111;padding-top:4px}
+  @media print{body{margin:10mm}}
+</style></head><body onload="window.print()">
+${logoImgHtml(d.logo)}
+<h1>${L('bagTitle')}</h1>
+<div class="num">${esc(d.number)}</div>
+<div class="grid">
+  <div><strong>${L('from')}</strong><br>${esc(d.shop.name)}${d.shop.address ? `<br>${esc(d.shop.address)}` : ''}${d.shop.phone ? `<br>${esc(d.shop.phone)}` : ''}</div>
+  <div><strong>${L('to')}</strong><br>${esc(d.workshop.name)}${d.workshop.contact ? `<br>${esc(d.workshop.contact)}` : ''}${d.workshop.phone ? `<br>${esc(d.workshop.phone)}` : ''}</div>
+  <div><strong>${L('sent')}</strong><br>${esc(d.sentOn)}${d.expectedBack ? `<br><strong>${L('expectedBack')}</strong><br>${esc(d.expectedBack)}` : ''}</div>
+</div>
+${d.notes ? `<p>${esc(d.notes)}</p>` : ''}
+<table>
+  <tr><th>${L('sendout')}</th><th>${L('ticket')}</th><th>${L('envelope')}</th><th>${L('item')}</th><th class="r">${L('weightOut')}</th><th class="chk">✓</th></tr>
+  ${rows}
+  <tr><th colspan="4" class="r">${L('totalPieces').replace('{n}', String(d.rows.length))}</th><th class="r mono">${total.toFixed(2)} g</th><th></th></tr>
+</table>
+<p>${L('note')}</p>
+<div class="sign"><div>${L('takenBy')}</div><div>${L('receivedBack')}</div></div>
+</body></html>`
+}

@@ -7,7 +7,8 @@ import { useI18n } from '@/lib/i18n/context'
 import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { formatMoney } from '@/lib/format/money'
 import { WORKSHOP_MODES, sendoutDue, type WorkshopMode } from '@/lib/repair/sendout'
-import type { OpenSendoutRow, WorkshopView } from '@/lib/repair/sendout-server'
+import type { BagCandidate, OpenSendoutRow, RecentBag, WorkshopView } from '@/lib/repair/sendout-server'
+import { BagForm } from './bag-form'
 import { saveWorkshopAction, setVendorWorkshopAction, setWorkshopModeAction } from '../sendout-actions'
 
 export default function WorkshopsContent({
@@ -17,7 +18,11 @@ export default function WorkshopsContent({
   mode,
   today,
   canManage,
+  candidates,
+  bags,
 }: {
+  candidates: BagCandidate[]
+  bags: RecentBag[]
   open: OpenSendoutRow[]
   workshops: WorkshopView[]
   otherVendors: Array<{ id: string; name: string }>
@@ -27,12 +32,22 @@ export default function WorkshopsContent({
 }) {
   const { t } = useI18n()
   const x = t.sendout.page
+  const [bagging, setBagging] = useState(false)
   return (
     <div className="space-y-5">
-      <header>
-        <h1 className="font-display text-2xl font-bold text-foreground">{x.title}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-text-secondary">{x.subtitle}</p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-foreground">{x.title}</h1>
+          <p className="mt-1 max-w-3xl text-sm text-text-secondary">{x.subtitle}</p>
+        </div>
+        {!bagging && workshops.some((w) => w.isActive) ? (
+          <button type="button" onClick={() => setBagging(true)} className={PRIMARY_BTN}>
+            {t.sendout.bag.open}
+          </button>
+        ) : null}
       </header>
+
+      {bagging ? <BagForm workshops={workshops} candidates={candidates} onClose={() => setBagging(false)} /> : null}
 
       <section className="overflow-x-auto rounded-xl border border-border bg-card">
         <h2 className="px-4 pt-3 font-semibold text-foreground">{x.outTitle}</h2>
@@ -77,6 +92,26 @@ export default function WorkshopsContent({
           </table>
         )}
       </section>
+
+      {bags.length > 0 ? (
+        <section className="rounded-xl border border-border bg-card p-4">
+          <h2 className="font-semibold text-foreground">{t.sendout.bag.recent}</h2>
+          <div className="mt-2 divide-y divide-border">
+            {bags.map((b) => (
+              <div key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5 text-sm">
+                <Link href={`/repair/workshops/bags/${b.id}`} className="w-28 font-mono font-bold text-blue hover:underline">
+                  {b.number}
+                </Link>
+                <span className="w-56 truncate font-semibold text-foreground">{b.vendor}</span>
+                <span className="text-text-secondary">{b.createdAt.slice(0, 10)}</span>
+                <span className={b.out > 0 ? 'font-semibold text-info' : 'text-text-secondary'}>
+                  {t.sendout.bag.counts.replace('{out}', String(b.out)).replace('{n}', String(b.total))}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <WorkshopsCard workshops={workshops} otherVendors={otherVendors} />
       <ModeCard mode={mode} canManage={canManage} />

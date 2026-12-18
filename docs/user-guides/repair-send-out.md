@@ -36,6 +36,15 @@ An accepted job with a price writes the workshop's bill (RB-…) under Receiving
 
 When it came back not right, press **Send again** on that send-out: a new send-out starts with the same items.
 
+## Several tickets in one bag
+When the workshop's driver picks up a bag with pieces of several tickets:
+1. On **Workshops** press **Send several**.
+2. Pick the workshop (and the expected-back date). Find tickets by ticket, envelope or customer and tick the pieces going — weigh each one as it goes in the bag.
+3. Press the send button. Each ticket becomes its own send-out (SO-…), all in one bag (BG-…).
+4. On the bag's page press **Print list** and put the list in the bag: every piece, its send-out, ticket and envelope, the weights and the total weight.
+
+When the bag comes back, open it from **Bags** on **Workshops**. Scan or type a send-out, ticket or envelope number in **Find a ticket** to jump to it, then press **Back from the workshop** on each one, as on the ticket.
+
 ## Closing one that never came back
 Press **Close** on the send-out and write a note:
 - **Cancelled** — it was entered by mistake and the piece never left the store.

@@ -11039,6 +11039,59 @@ export type Database = {
           },
         ]
       }
+      repair_sendout_bags: {
+        Row: {
+          bag_number: string
+          created_at: string
+          created_by: string | null
+          id: string
+          notes: string | null
+          tenant_id: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bag_number: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          tenant_id: string
+          vendor_id: string
+        }
+        Update: {
+          bag_number?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          tenant_id?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_sendout_bags_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_sendout_bags_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_sendout_bags_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       repair_sendout_items: {
         Row: {
           id: string
@@ -11098,6 +11151,7 @@ export type Database = {
       }
       repair_sendouts: {
         Row: {
+          bag_id: string | null
           bill_id: string | null
           declared_value: number | null
           end_note: string | null
@@ -11119,6 +11173,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bag_id?: string | null
           bill_id?: string | null
           declared_value?: number | null
           end_note?: string | null
@@ -11139,6 +11194,7 @@ export type Database = {
           work_requested?: string | null
         }
         Update: {
+          bag_id?: string | null
           bill_id?: string | null
           declared_value?: number | null
           end_note?: string | null
@@ -11159,6 +11215,13 @@ export type Database = {
           work_requested?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "repair_sendouts_bag_id_fkey"
+            columns: ["bag_id"]
+            isOneToOne: false
+            referencedRelation: "repair_sendout_bags"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "repair_sendouts_bill_id_fkey"
             columns: ["bill_id"]
@@ -19239,6 +19302,17 @@ export type Database = {
           >
         }
         Returns: number
+      }
+      repair_sendout_bag_create: {
+        Args: {
+          p_actor: string
+          p_expected_back: string
+          p_notes: string
+          p_tenant: string
+          p_tickets: Json
+          p_vendor: string
+        }
+        Returns: Json
       }
       repair_sendout_close: {
         Args: {

@@ -13,7 +13,7 @@ import { loadShopLogo } from '@/lib/branding/logo-server'
 import { en } from '@/lib/i18n/en'
 import { es } from '@/lib/i18n/es'
 import { sendoutSlipHtml } from '@/lib/repair/sendout-slip'
-import { loadTicketSendouts } from '@/lib/repair/sendout-server'
+import { loadSlipShop, loadTicketSendouts } from '@/lib/repair/sendout-server'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -38,26 +38,24 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     .maybeSingle()
   if (!so) return new Response('not_found', { status: 404 })
 
-  const [sendouts, { data: tenant }, logo] = await Promise.all([
+  const [sendouts, shop, logo] = await Promise.all([
     loadTicketSendouts(admin, tenantId, so.ticket_id),
-    admin.from('tenants').select('name, dba, address, city, state, zip, phone, timezone').eq('id', tenantId).maybeSingle(),
+    loadSlipShop(admin, tenantId),
     loadShopLogo(tenantId),
   ])
   const s = sendouts.find((x) => x.id === id)
-  if (!s || !tenant) return new Response('not_found', { status: 404 })
+  if (!s || !shop) return new Response('not_found', { status: 404 })
   const ticket = so.ticket as unknown as { ticket_number: string | null; tracking_number: string | null } | null
   const vendor = so.vendor as unknown as { name: string; phone: string | null; contact_name: string | null } | null
-  const cityLine = [tenant.city, [tenant.state, tenant.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')
-  const sentOn = new Intl.DateTimeFormat('en-CA', { timeZone: tenant.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(s.sentAt))
 
   const html = sendoutSlipHtml({
-    shop: { name: tenant.dba || tenant.name, address: [tenant.address, cityLine].filter(Boolean).join(', ') || null, phone: tenant.phone },
+    shop: shop.shop,
     logo,
     workshop: { name: vendor?.name ?? s.vendor, phone: vendor?.phone ?? null, contact: vendor?.contact_name ?? null },
     number: s.number,
     ticketNumber: ticket?.ticket_number ?? '',
     envelope: ticket?.tracking_number ?? null,
-    sentOn,
+    sentOn: shop.day(s.sentAt),
     expectedBack: s.expectedBack,
     items: s.items.map((i) => ({ index: i.lineIndex, title: i.title, weightOut: i.weightOut })),
     work: s.workRequested,

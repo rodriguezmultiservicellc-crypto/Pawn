@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-repair-bags',
+    date: '2026-12-19',
+    en: {
+      title: 'Send several repairs in one bag',
+      body: 'Repair → Workshops → Send several: pick the workshop, tick the pieces of several tickets, weigh each one, and print one list for the bag. When the bag comes back, open it, scan a ticket or envelope number and receive each piece.',
+    },
+    es: {
+      title: 'Envíe varias reparaciones en una bolsa',
+      body: 'Reparación → Talleres → Enviar varias: escoja el taller, marque las piezas de varias órdenes, pese cada una e imprima una sola lista para la bolsa. Cuando la bolsa regrese, ábrala, escanee un número de orden o de sobre y reciba cada pieza.',
+    },
+  },
+  {
     id: '2026-12-19-payables',
     date: '2026-12-19',
     en: {

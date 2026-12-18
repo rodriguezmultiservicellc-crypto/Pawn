@@ -155,6 +155,7 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/repair/quotes/[id]/edit",
   "/repair/quotes/new",
   "/repair/workshops",
+  "/repair/workshops/bags/[id]",
   "/reports",
   "/reports/1099",
   "/reports/commissions",

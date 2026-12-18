@@ -229,3 +229,13 @@ copies the SHAPE (built again here, rule 17):
 2. R2 (bags + workshop link).
 3. R3 after D3–D5, D7 are answered.
 4. R4 when there are workshops to list.
+
+## Eddy's answers (2026-12-19)
+
+- D3 money: Sol writes both bills (the workshop store's Receivables, the
+  sending store's Payables); paid outside Sol, recorded on both sides.
+- D4 connect: the superadmin attaches a store to a workshop store in Admin
+  (as Luna Azul's agencies).
+- D5 quote: the sending store approves the workshop's quote before work starts.
+- D7 price: free for now.
+- D1 / D2 / D6 / D8: the recommended answers (built in R1).
