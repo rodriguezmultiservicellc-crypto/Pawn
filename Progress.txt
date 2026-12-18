@@ -73,13 +73,19 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
   (CLAUDE.md rule 82). Eddy's items come first. Mark items in_progress /
   done as you work; add follow-ups there with `add`.
 
-  RESUME POINT (saved 2026-12-18, session 123):
-    RETELL AI PHONE ANSWERING BUILT (rule 84, patches/0317), pushed 8d769260.
-    NOT live yet: waits on Eddy (to-do 323d4545) — RETELL_API_KEY (RMS's
-    Retell key with the webhook badge) on Vercel, then Eddy's Jewelers' agent
-    + number on Admin > Tenants > Modules, webhook URL pasted in Retell, a
-    test call → Messaging > Calls. To-do 5bb0a015 stays in_progress until
-    that test call lands. Also this session: text campaign cost check +
+  RESUME POINT (saved 2026-12-18, session 124):
+    RETELL AT EDDY'S JEWELERS — ONE TEST CALL AWAY. Store record: voice on,
+    agent agent_e8da2b9763a6ce166c402cab8d, AI number +12707477479 (set via
+    SQL + audit rows at Eddy's request). "Save and send to Retell" (0318) ran
+    OK 06:43 UTC (published v1, number linked). The first test calls hit
+    /api/webhooks/retell/9ada0b10… and got 401: RETELL_API_KEY holds the
+    EDITING key; Retell signs with the webhook-badge key → RETELL_WEBHOOK_KEY
+    added (c4a48430) and Eddy added it on Vercel + redeployed. FIRST THING:
+    ask whether he called again; check phone_calls and `npx vercel logs
+    --project pawn --environment production --branch main --since 30m`
+    (grep retell — a refusal now logs no_key / no_signature /
+    signature_mismatch). If it lands: mark to-do 5bb0a015 + 323d4545 done.
+    Earlier this session (pushed 8d769260): Retell phase 1 (0317). Also this session: text campaign cost check +
     $0.025/part (0314), Leave out + templates (0315-0316), Twilio balance
     guard, Messaging permission group, WhatsApp permission + menu link.
     Tests 3334 pass, typecheck + lint + build clean. NONE of today's screens
@@ -102,6 +108,28 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
     KNOWN: KAPSO_API_KEY is a SENSITIVE Vercel var (cannot be pulled).
     Node one-liners patching files: many files are CRLF on disk (Git Bash
     grep -c \r shows 0) — normalize \r\n before matching.
+
+  SESSION 124 (2026-12-18), items 1150-1154:
+    1150. EDDY'S JEWELERS AGENT PROMPT written (Retell, from Sol's store
+      facts); email corrected to eddysjewelers@gmail.com (one y) in the
+      global CLAUDE.md.
+    1151. KEY IS SENSITIVE ON VERCEL: `vercel env pull` gives RETELL_API_KEY
+      empty — this session can never use it; only the live server can.
+    1152. SEND TO RETELL (patches/0318, 42077a5f): tenants.retell_prompt +
+      retell_pushed_at; defaultVoicePrompt (prompt.ts, tested, store facts
+      only, no prices); pushStoreAgent (retell-api.ts): get-agent →
+      create-agent-version if published → update-retell-llm (prompt,
+      greeting, end_call + transfer_to_store) → update-agent (webhook,
+      POST_CALL_FIELDS) → publish-agent-version → update-phone-number
+      (latest_published). Endpoints read on docs.retellai.com (rev
+      2026-12-17); /publish-agent is deprecated.
+    1153. [BUG] TEST CALLS 401: Retell signs webhooks only with the
+      webhook-badge key; RETELL_API_KEY had the editing key. Fix
+      RETELL_WEBHOOK_KEY (falls back to RETELL_API_KEY), refusal reason
+      logged, Admin card warns (c4a48430). Moving the badge would break Luna
+      Azul — two keys instead.
+    1154. Eddy's Jewelers: voice on + agent id + number written by SQL with
+      audit_log rows (via claude_session) — the store is comp, no billing.
 
   SESSION 123 (2026-12-18), items 1141-1149:
     1141. CAMPAIGN PRICING CHECKED vs Luna Azul (read only): Sol's $0.02 was
