@@ -40,6 +40,10 @@ export const PERMISSION_GROUPS = [
   'buys',
   'pos',
   'customers',
+  // The side menu's Messaging group (Inbox + Campaigns; Eddy, 2026-12-18:
+  // campaigns were hard to find under Customers). Display only: the keys keep
+  // their names, so nothing saved changes.
+  'messaging',
   'clienteling',
   'inventory',
   'repair',
@@ -136,11 +140,11 @@ export const PERMISSIONS = {
   'customers.alert_override': { group: 'customers', defaults: M, grant: 'any', since: 11 },
   // The text inbox (two-way texting, patches/0296; Eddy, 2026-12-17): read
   // customers' texts to the store's number and answer them.
-  'customers.text_inbox': { group: 'customers', defaults: MC, grant: 'any', since: 23 },
+  'customers.text_inbox': { group: 'messaging', defaults: MC, grant: 'any', since: 23 },
   // Text campaigns (patches/0310; Eddy, 2026-12-17): write, send, pause and
   // stop a text to many customers; and buy the store's text credit with a card.
-  'customers.text_campaigns': { group: 'customers', defaults: M, grant: 'any', since: 25 },
-  'customers.text_credit': { group: 'customers', defaults: M, grant: 'any', since: 25 },
+  'customers.text_campaigns': { group: 'messaging', defaults: M, grant: 'any', since: 25 },
+  'customers.text_credit': { group: 'messaging', defaults: M, grant: 'any', since: 25 },
   // Chain warnings (patches/0224): warn the other stores of the chain about a
   // customer, and ask for one to be looked at again. Approval is the chain's
   // chain_admin (or the superadmin), not a key.

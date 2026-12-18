@@ -14142,6 +14142,7 @@ export const es: Dictionary = {
       buys: 'Compras',
       pos: 'Punto de venta',
       customers: 'Clientes',
+      messaging: 'Mensajes (bandeja, campañas)',
       clienteling: 'CRM de ventas',
       inventory: 'Inventario',
       repair: 'Reparaciones',

@@ -14157,6 +14157,7 @@ export const en = {
       buys: 'Buys',
       pos: 'Point of sale',
       customers: 'Customers',
+      messaging: 'Messaging (inbox, campaigns)',
       clienteling: 'Sales CRM',
       inventory: 'Inventory',
       repair: 'Repairs',
