@@ -42,5 +42,5 @@ export default async function ReportsLandingPage() {
       }
 
   const stores = await loadPortfolioScope(ctx.userId)
-  return <ReportsLanding modules={modules} multiStore={stores.length >= PORTFOLIO_MIN_STORES} canStripe={!scope.isChainHq && ctx.can('reports.stripe')} canMemo={ctx.can('inventory.memo')} />
+  return <ReportsLanding modules={modules} multiStore={stores.length >= PORTFOLIO_MIN_STORES} canStripe={!scope.isChainHq && ctx.can('reports.stripe')} canMemo={ctx.can('inventory.memo')} canCommissions={ctx.can('team.commissions_view') || ctx.can('team.commissions_all')} />
 }

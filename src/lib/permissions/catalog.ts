@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 29
+export const CATALOG_VERSION = 30
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -230,6 +230,11 @@ export const PERMISSIONS = {
   'settings.void_without_reason': { group: 'settings', defaults: [], grant: 'manager', since: 7 },
   // ── Team ──
   'team.view': any('team', M), // TEAM_VIEW_ROLES
+  // Commissions (since 30; patches/0329, Eddy 2026-12-19): see your OWN
+  // commissions; see EVERYONE's; set the rates.
+  'team.commissions_view': { group: 'team', defaults: MCT, grant: 'any', since: 30 },
+  'team.commissions_all': { group: 'team', defaults: M, grant: 'any', since: 30 },
+  'team.commissions_rules': { group: 'team', defaults: M, grant: 'any', since: 30 },
   // ── Sales CRM (since 18; patches/0241, Eddy 2026-12-14). Only where the
   // store has it switched on (tenants.has_clienteling).
   'clienteling.use': { group: 'clienteling', defaults: MC, grant: 'any', since: 18 }, // the customer's Sales CRM page; take / hand over your own customers

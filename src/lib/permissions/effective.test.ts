@@ -52,8 +52,9 @@ describe('effectivePermissions', () => {
     // + record notes (catalog 6): techs wrote repair notes before; + customer alerts (catalog 11);
     // + quick intake (catalog 13), which repair.tickets already covered;
     // + Report a problem (catalog 14) and the assistant (catalog 15): every staff role;
-    // + the RingCentral softphone (catalog 28): techs answer the store's phone too.
-    expect([...tech].sort()).toEqual(['appraisals.use', 'customers.alerts', 'customers.record_notes', 'customers.softphone', 'customers.text_consent', 'help.assistant', 'help.report_problem', 'repair.bench', 'repair.quick_intake', 'repair.tickets', ...TOOLS])
+    // + the RingCentral softphone (catalog 28): techs answer the store's phone too;
+    // + their own commissions (catalog 30): a tech who takes in a repair earns.
+    expect([...tech].sort()).toEqual(['appraisals.use', 'customers.alerts', 'customers.record_notes', 'customers.softphone', 'customers.text_consent', 'help.assistant', 'help.report_problem', 'repair.bench', 'repair.quick_intake', 'repair.tickets', 'team.commissions_view', ...TOOLS])
     const appraiser = effectivePermissions({ role: 'appraiser', stored: null, extras: [] })
     expect([...appraiser].sort()).toEqual(['appraisals.use', 'help.assistant', 'help.report_problem', 'pawn.suggest_loan', ...TOOLS])
     const manager = effectivePermissions({ role: 'manager', stored: null, extras: [] })

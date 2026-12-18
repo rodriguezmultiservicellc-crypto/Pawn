@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-commissions',
+    date: '2026-12-19',
+    en: {
+      title: 'Commissions',
+      body: 'Set a percent per person and, if you want, by category in Settings → Commissions. Sol figures each person’s commission on what they ring (after discounts, before tax), on layaways when paid off and on repairs when picked up, and takes it back when a sale is voided or returned. Reports → Commissions shows it by person.',
+    },
+    es: {
+      title: 'Comisiones',
+      body: 'Fije un porcentaje por persona y, si quiere, por categoría en Configuración → Comisiones. Sol calcula la comisión de cada persona en lo que cobra (después de descuentos, antes de impuesto), en los apartados al terminar de pagarse y en las reparaciones al recogerse, y la quita cuando una venta se anula o se devuelve. Reportes → Comisiones la muestra por persona.',
+    },
+  },
+  {
     id: '2026-12-19-memo-receiving',
     date: '2026-12-19',
     en: {

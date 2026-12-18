@@ -4070,6 +4070,37 @@ Never kill node processes by image name — always by PID.
       card on the customer's Sales CRM page. Not in the timeline yet. No
       assistant lookup (no policy). Guide: sales-crm.md.
 
+88. **Commissions are a ledger the DATABASE writes** (patches/0329; Eddy,
+    2026-12-19: the clerk who rang it; % per person + optional % by category
+    for everyone (category wins); after discounts, before tax and shipping;
+    retail, layaways at payoff, repairs at pickup, online / channel sales).
+    `commission_entries` is append-only (guard, flag app.commission_write),
+    written ONLY by `commission_sync_sale` / `commission_sync_repair`, run by
+    triggers on sales (status / voided_at), sale_items (returned_qty /
+    deleted_at) and repair_tickets (status / deleted_at). The sync works out
+    what each line SHOULD have earned now and writes the DIFFERENCE (a void,
+    return, reopened layaway = a negative row on its own day; a return undone
+    = 'restored'). A line's earner, rate and category are FROZEN at its first
+    entry; the first entry only comes when the sale goes open → completed (or
+    a repair → picked_up), so a rate set later never reaches back. Imported
+    sales (legacy_ref) never earn. The triggers catch errors (WARNING):
+    commissions never block a sale. Shipping = the line with no piece and
+    description 'Shipping' (online_order_settle's).
+    - Earner: `commission_earner_of_sale` = sales.created_by, else the live
+      order's holder, else `commission_settings.online_user_id`, else nobody.
+      Repair: repair_tickets.created_by, basis quote_amount, category 'repair'.
+    - Rates: `commission_rates` (user_id XOR category; pct a FRACTION
+      numeric(6,4)), typed as percents through `percentToRate`
+      (src/lib/team/commissions.ts); categories = inventory categories +
+      'repair' + 'other' (`commissionCategories`). Settings → Commissions
+      (`/settings/commissions`, 'team.commissions_rules') replaces the
+      store's rates on Save (settings, not money).
+    - Report `/reports/commissions` + CSV / PDF ('team.commissions_view' =
+      own; 'team.commissions_all' = everyone, `commissionsWho`); catalog 30,
+      managers by default (view: managers + clerks + techs). All three tables
+      RLS on, NO policy. Guide commissions.md. Hours export comes with the
+      time clock (to-do dc1fcc6d).
+
 
 ---
 

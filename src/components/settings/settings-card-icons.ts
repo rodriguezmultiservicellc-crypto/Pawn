@@ -66,5 +66,6 @@ export const SETTINGS_CARD_ICON: Record<string, Icon> = {
   '/settings/phone-system': Headset,
   '/settings/consignment': HandCoins,
   '/settings/clienteling': Handshake,
+  '/settings/commissions': Trophy,
   '#modules': Wrench,
 }

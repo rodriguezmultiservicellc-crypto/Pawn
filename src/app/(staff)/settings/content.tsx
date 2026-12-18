@@ -57,6 +57,8 @@ export type SettingsHubView = {
   hiddenCards: string[]
   /** How many ready-made messages the store offers its salespeople (Settings → Sales CRM). */
   clientelingSnippets: number
+  /** Settings → Commissions (patches/0329): rates set; null = no key or not read. */
+  commissionRates: number | null
   /** Settings → Text credit card (patches/0310): the balance in cents; null = not read. */
   textCreditCents: number | null
   /** Settings → Customer portal card (owner): the plan gives the website its "My account" link. */
@@ -540,6 +542,17 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
             description={t.clienteling.snippets.hubDescription}
             status={view.clientelingSnippets > 0 ? 'configured' : 'needs_setup'}
             statusDetail={t.clienteling.snippets.hubDetail.replace('{n}', String(view.clientelingSnippets))}
+          />
+        ) : null}
+
+        {can('team.commissions_rules') ? (
+          <Card
+            href="/settings/commissions"
+            card="/settings/commissions"
+            title={t.commissions.settings.title}
+            description={t.commissions.settings.hubDescription}
+            status={(view.commissionRates ?? 0) > 0 ? 'configured' : 'needs_setup'}
+            statusDetail={t.commissions.settings.hubDetail.replace('{n}', String(view.commissionRates ?? 0))}
           />
         ) : null}
 

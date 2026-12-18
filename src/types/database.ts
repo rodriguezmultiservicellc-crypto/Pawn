@@ -1968,6 +1968,174 @@ export type Database = {
           },
         ]
       }
+      commission_entries: {
+        Row: {
+          amount: number
+          basis: number
+          category: string | null
+          created_at: string
+          id: string
+          rate: number
+          reason: string
+          repair_ticket_id: string | null
+          sale_id: string | null
+          sale_item_id: string | null
+          source: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          basis: number
+          category?: string | null
+          created_at?: string
+          id?: string
+          rate: number
+          reason: string
+          repair_ticket_id?: string | null
+          sale_id?: string | null
+          sale_item_id?: string | null
+          source: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          basis?: number
+          category?: string | null
+          created_at?: string
+          id?: string
+          rate?: number
+          reason?: string
+          repair_ticket_id?: string | null
+          sale_id?: string | null
+          sale_item_id?: string | null
+          source?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_entries_repair_ticket_id_fkey"
+            columns: ["repair_ticket_id"]
+            isOneToOne: false
+            referencedRelation: "repair_tickets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_entries_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_entries_sale_item_id_fkey"
+            columns: ["sale_item_id"]
+            isOneToOne: false
+            referencedRelation: "sale_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_entries_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_entries_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commission_rates: {
+        Row: {
+          category: string | null
+          id: string
+          pct: number
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          id?: string
+          pct: number
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          category?: string | null
+          id?: string
+          pct?: number
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_rates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_rates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commission_settings: {
+        Row: {
+          online_user_id: string | null
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          online_user_id?: string | null
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          online_user_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       compliance_export_batches: {
         Row: {
           created_at: string
@@ -12078,8 +12246,9 @@ export type Database = {
           void_reason: string | null
           voided_at: string | null
           voided_by: string | null
+          commission_earner_of_sale: string | null
         }
-        ComputedFields: never
+        ComputedFields: "commission_earner_of_sale"
         Insert: {
           channel?: string
           completed_at?: string | null
@@ -17323,6 +17492,27 @@ export type Database = {
       clienteling_is_staff: {
         Args: { p_tenant: string; p_user: string }
         Returns: boolean
+      }
+      commission_earner_of_sale: {
+        Args: {
+          p_sale: Omit<
+            Database["public"]["Tables"]["sales"]["Row"],
+            Database["public"]["Tables"]["sales"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      commission_rate_for: {
+        Args: { p_category: string; p_tenant: string; p_user: string }
+        Returns: number
+      }
+      commission_sync_repair: {
+        Args: { p_first_ok: boolean; p_ticket_id: string }
+        Returns: undefined
+      }
+      commission_sync_sale: {
+        Args: { p_first_ok: boolean; p_sale_id: string }
+        Returns: undefined
       }
       consignment_pay_out: {
         Args: {

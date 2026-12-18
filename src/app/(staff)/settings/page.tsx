@@ -103,6 +103,13 @@ export default async function SettingsPage() {
     clientelingSnippets = count ?? 0
   }
 
+  // Settings → Commissions card (patches/0329): how many rates are set (no policy: service role).
+  let commissionRates: number | null = null
+  if (ctx.can('team.commissions_rules')) {
+    const { count, error } = await admin.from('commission_rates').select('id', { count: 'exact', head: true }).eq('tenant_id', tenant.id)
+    commissionRates = error ? null : count ?? 0
+  }
+
   // Settings → Text credit card (patches/0310): the balance. null = not read
   // (the card then says so — never $0).
   let textCreditCents: number | null = null
@@ -178,6 +185,7 @@ export default async function SettingsPage() {
       : null,
     hiddenCards,
     clientelingSnippets,
+    commissionRates,
     textCreditCents,
     portal: { link: portalAccess?.link === true, ownLive: !!(portalAccess?.ownDomain && portalOwnHost) },
     phoneAgent: tenant.has_voice_answering ? { answered: !!tenant.retell_profile_updated_at } : null,

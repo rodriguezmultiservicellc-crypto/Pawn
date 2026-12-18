@@ -16,6 +16,7 @@ import {
   Percent,
   CreditCard,
   Handshake,
+  Trophy,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import type { Dictionary } from '@/lib/i18n/en'
@@ -38,6 +39,7 @@ export default function ReportsLanding({
   multiStore,
   canStripe,
   canMemo,
+  canCommissions,
 }: {
   modules: Modules
   multiStore: boolean
@@ -45,6 +47,8 @@ export default function ReportsLanding({
   canStripe: boolean
   /** Permission inventory.memo (patches/0325). */
   canMemo: boolean
+  /** team.commissions_view or _all (patches/0329). */
+  canCommissions: boolean
 }) {
   const { t } = useI18n()
 
@@ -96,6 +100,12 @@ export default function ReportsLanding({
       icon: <HandCoins size={20} weight="regular" />,
       title: 'tips',
       visible: modules.has_retail,
+    },
+    {
+      href: '/reports/commissions',
+      icon: <Trophy size={20} weight="regular" />,
+      title: 'commissions',
+      visible: canCommissions,
     },
     {
       href: '/reports/stripe',
