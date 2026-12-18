@@ -166,6 +166,29 @@ export function inboxTabOf(raw: string | null | undefined): InboxTab {
   return raw === 'sms' || raw === 'whatsapp' ? raw : 'all'
 }
 
+/**
+ * Which tabs a person may open (Eddy, 2026-12-18: WhatsApp is its own
+ * permission). Texts = 'customers.text_inbox', WhatsApp = 'customers.whatsapp'.
+ * Both: All / Texts / WhatsApp. Texts only: Texts (no WhatsApp line anywhere).
+ * WhatsApp only: WhatsApp. Neither: none (the page is closed).
+ */
+export function inboxTabsFor(canTexts: boolean, canWhatsapp: boolean): InboxTab[] {
+  if (canTexts && canWhatsapp) return ['all', 'sms', 'whatsapp']
+  if (canTexts) return ['sms']
+  if (canWhatsapp) return ['whatsapp']
+  return []
+}
+
+/** The tab asked for when the person may open it, else their first. */
+export function allowedTab(requested: InboxTab, tabs: readonly InboxTab[]): InboxTab {
+  return tabs.includes(requested) ? requested : (tabs[0] ?? 'sms')
+}
+
+/** How a reply from a tab goes: All picks by the rule (rule 80), a channel tab only on it. */
+export function replyViaOf(tab: InboxTab): 'auto' | 'sms' | 'whatsapp' {
+  return tab === 'all' ? 'auto' : tab
+}
+
 /** A conversation is in a tab when the person wrote on that channel. */
 export function inTab(channels: ReadonlySet<string> | undefined, tab: InboxTab): boolean {
   if (tab === 'all') return true

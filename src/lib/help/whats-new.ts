@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-whatsapp-permission',
+    date: '2026-12-19',
+    en: {
+      title: 'WhatsApp has its own menu link and permission',
+      body: 'Messaging → WhatsApp opens the inbox on its WhatsApp tab. Under Settings → Roles, a new Messaging section holds who may answer texts, who may answer on WhatsApp, who sends campaigns and who buys text credit — and each role can show or hide the WhatsApp link. Someone without WhatsApp sees only texts.',
+    },
+    es: {
+      title: 'WhatsApp tiene su propio enlace y permiso',
+      body: 'Mensajes → WhatsApp abre la bandeja en la pestaña de WhatsApp. En Configuración → Roles, una nueva sección de Mensajes reúne quién puede responder textos, quién puede responder por WhatsApp, quién envía campañas y quién compra crédito de textos — y cada rol puede mostrar u ocultar el enlace de WhatsApp. Quien no tenga WhatsApp ve solo los textos.',
+    },
+  },
+  {
     id: '2026-12-19-campaign-templates',
     date: '2026-12-19',
     en: {

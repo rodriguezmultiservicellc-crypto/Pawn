@@ -9,7 +9,7 @@ import {
   type InboxConversation,
   type InboxThread,
 } from '@/lib/inbox/server'
-import { inTab, inboxTabOf, tabLines, type InboxTab } from '@/lib/inbox/text-inbox'
+import { allowedTab, inTab, inboxTabOf, inboxTabsFor, tabLines, type InboxTab } from '@/lib/inbox/text-inbox'
 import TextInboxContent from './content'
 import { whatsappConnected } from '@/lib/whatsapp/connection-server'
 
@@ -18,7 +18,8 @@ export const dynamic = 'force-dynamic'
 /**
  * /messages — the Text inbox (two-way texting, patches/0296): customers'
  * texts to the store's number and the store's replies, one conversation per
- * phone number. Permission 'customers.text_inbox'. The table has no policy:
+ * phone number. Texts need 'customers.text_inbox', WhatsApp 'customers.whatsapp'
+ * (inboxTabsFor: a person sees only the tabs and lines of what they hold). The table has no policy:
  * service role after the check, every read filtered to the active store.
  * Opening a conversation marks it read.
  */
@@ -26,9 +27,10 @@ export default async function TextInboxPage({ searchParams }: { searchParams: Pr
   const ctx = await getCtx()
   if (!ctx) redirect('/login')
   if (!ctx.tenantId) redirect('/no-tenant')
-  if (!ctx.can('customers.text_inbox')) redirect('/dashboard')
+  const tabs = inboxTabsFor(ctx.can('customers.text_inbox'), ctx.can('customers.whatsapp'))
+  if (tabs.length === 0) redirect('/dashboard')
   const { n, c } = await searchParams
-  const tab: InboxTab = inboxTabOf(c)
+  const tab: InboxTab = allowedTab(inboxTabOf(c), tabs)
   const key = typeof n === 'string' && /^\d{10}$/.test(n) ? n : null
 
   // settings is readable only by an owner through RLS (rule 53): service role after the check.
@@ -68,7 +70,7 @@ export default async function TextInboxPage({ searchParams }: { searchParams: Pr
       openKey={key}
       tab={tab}
       counts={counts}
-      showTabs={!!whatsapp || counts.whatsapp > 0}
+      showTabs={tabs.length > 1 && (!!whatsapp || counts.whatsapp > 0)}
     />
   )
 }

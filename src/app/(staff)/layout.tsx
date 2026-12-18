@@ -162,7 +162,7 @@ export default async function StaffLayout({
       : Promise.resolve(null),
     // Unread texts from customers (two-way texting, patches/0296): a dot on
     // the Text inbox link. Never throws (0).
-    ctx.tenantId && ctx.can('customers.text_inbox') ? countUnreadTexts(ctx.tenantId) : Promise.resolve(0),
+    ctx.tenantId && (ctx.can('customers.text_inbox') || ctx.can('customers.whatsapp')) ? countUnreadTexts(ctx.tenantId) : Promise.resolve(0),
   ])
   const wishCount = waitingWishes ?? 0
   const menuDots = [

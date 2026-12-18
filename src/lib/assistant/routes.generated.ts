@@ -105,6 +105,7 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/login",
   "/magic-link",
   "/messages",
+  "/messages/whatsapp",
   "/no-tenant",
   "/onboard",
   "/p/[token]",

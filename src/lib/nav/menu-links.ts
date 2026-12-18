@@ -59,6 +59,7 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   // (two-way texting, patches/0296) and text campaigns (patches/0310).
   { key: '#messaging', label: 'messaging', group: 'messaging', isGroup: true },
   { key: '/messages', label: 'textInbox', group: 'messaging' },
+  { key: '/messages/whatsapp', label: 'whatsapp', group: 'messaging' },
   { key: '/campaigns', label: 'textCampaigns', group: 'messaging' },
 
   // Sales CRM (patches/0241, 0243, 0247): only where the store has it switched on.

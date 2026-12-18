@@ -3653,6 +3653,15 @@ Never kill node processes by image name — always by PID.
       (`sendInboxReply({ via })`): 'sms' = always a text; 'whatsapp' = ONLY on
       WhatsApp — outside the 24-hour window it is refused `whatsapp_closed`,
       never sent as a text; All = the rule above.
+    - **WhatsApp is its own permission** (catalog 26, `customers.whatsapp`,
+      managers + clerks; Eddy, 2026-12-18). Which tabs a person opens is ONLY
+      `inboxTabsFor(texts, whatsapp)` (text-inbox.ts, tested): both = All /
+      Texts / WhatsApp; texts only = Texts (no WhatsApp line, replies as
+      texts); WhatsApp only = WhatsApp. The page and `sendInboxReplyAction`
+      both go through it (`allowedTab`, `replyViaOf`). Menu link
+      `/messages/whatsapp` (redirects to `?c=whatsapp`) in MENU_LINKS + the
+      Sidebar, so each role can hide it. Permissions for the inbox, WhatsApp,
+      campaigns and text credit sit in the Roles page's `messaging` group.
     - **Business profile** (Settings → Communications → WhatsApp, owner): about /
       description / address / email / websites / vertical, read from and saved
       to Meta through Kapso (`/{phone_number_id}/whatsapp_business_profile`);

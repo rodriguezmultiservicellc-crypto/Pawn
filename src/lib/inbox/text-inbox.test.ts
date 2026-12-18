@@ -14,6 +14,9 @@ import {
   twilioSignature,
   validTwilioSignature,
   type InboxLine,
+  allowedTab,
+  inboxTabsFor,
+  replyViaOf,
 } from './text-inbox'
 
 describe('twilioSignature', () => {
@@ -134,5 +137,25 @@ describe('inbox tabs', () => {
     expect(inboxHref('whatsapp', '8136475237')).toBe('/messages?c=whatsapp&n=8136475237')
     expect(inboxHref('all', '8136475237')).toBe('/messages?n=8136475237')
     expect(inboxHref('sms')).toBe('/messages?c=sms')
+  })
+})
+
+describe('inbox access by permission (2026-12-18)', () => {
+  it('tabs follow the two permissions', () => {
+    expect(inboxTabsFor(true, true)).toEqual(['all', 'sms', 'whatsapp'])
+    expect(inboxTabsFor(true, false)).toEqual(['sms'])
+    expect(inboxTabsFor(false, true)).toEqual(['whatsapp'])
+    expect(inboxTabsFor(false, false)).toEqual([])
+  })
+  it('a tab the person may not open falls back to theirs — never All without WhatsApp', () => {
+    expect(allowedTab('all', inboxTabsFor(true, false))).toBe('sms')
+    expect(allowedTab('whatsapp', inboxTabsFor(true, false))).toBe('sms')
+    expect(allowedTab('sms', inboxTabsFor(false, true))).toBe('whatsapp')
+    expect(allowedTab('all', inboxTabsFor(true, true))).toBe('all')
+  })
+  it('a reply goes the way its tab says', () => {
+    expect(replyViaOf('all')).toBe('auto')
+    expect(replyViaOf('sms')).toBe('sms')
+    expect(replyViaOf('whatsapp')).toBe('whatsapp')
   })
 })

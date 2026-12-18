@@ -1,7 +1,7 @@
 <!-- summary: The Text inbox: reading the texts customers send to the store's number and answering them, who can be answered, STOP, and how the owner turns two-way texting on. -->
 <!-- keywords: text inbox, texts, two-way texting, WhatsApp, WhatsApp message, reply on WhatsApp, reply to a text, answer a text, customer texted, incoming text, SMS, inbox, unread texts, STOP, opt out, shared inbox, Twilio, turn on two-way texting, bandeja de mensajes, mensajes de texto, responder un mensaje, mensaje entrante, el cliente escribió, sin leer, cancelar mensajes, mensajes en ambos sentidos, activar mensajes, mensaje de WhatsApp, responder por WhatsApp -->
-<!-- pages: /messages, /settings/communications -->
-<!-- permission: customers.text_inbox -->
+<!-- pages: /messages, /messages/whatsapp, /settings/communications -->
+<!-- permission: customers.text_inbox, customers.whatsapp -->
 # Text inbox
 
 ## What it is
@@ -9,6 +9,7 @@ When a customer answers one of the store's texts, or texts the store's number on
 
 ## How to get there
 - Side menu: **Messaging** → **Inbox** (`/messages`). A dot on the link means there are texts nobody has read. Text campaigns are under **Messaging** too.
+- **Messaging** → **WhatsApp** (`/messages/whatsapp`) opens the inbox on its WhatsApp tab.
 - The owner turns it on once under **Settings** → Communications (`/settings/communications`), in the **Two-way texting** box.
 
 ## Read and answer a text
@@ -53,6 +54,6 @@ A customer who texts STOP (or UNSUBSCRIBE, CANCEL, END, QUIT) is marked "no text
 
 **A customer says they answered. Why is nothing in the inbox?** Two-way texting may be off (the inbox page says so), or they answered a number that is not the store's texting number.
 
-**Who can see the inbox?** Anyone whose role has "Read and answer customers' texts (Text inbox)". Managers and pawn clerks have it by default; the owner can change it under Roles.
+**Who can see the inbox?** Texts: anyone whose role has "Read and answer customers' texts (Text inbox)". WhatsApp: anyone whose role has "Read and answer customers on WhatsApp". Managers and pawn clerks have both by default; the owner changes them under Roles, in the Messaging section. A person with only the texts permission sees only texts (no WhatsApp tab, no WhatsApp lines, answers go as texts); a person with only WhatsApp sees only the WhatsApp tab. Each role can also hide the **WhatsApp** link from its side menu there.
 
 **Does the customer see who answered?** No. They see a text from the store's number.
