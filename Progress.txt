@@ -73,41 +73,78 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
   (CLAUDE.md rule 82). Eddy's items come first. Mark items in_progress /
   done as you work; add follow-ups there with `add`.
 
-  RESUME POINT (saved 2026-12-18, session 124):
-    RETELL AT EDDY'S JEWELERS — ONE TEST CALL AWAY. Store record: voice on,
-    agent agent_e8da2b9763a6ce166c402cab8d, AI number +12707477479 (set via
-    SQL + audit rows at Eddy's request). "Save and send to Retell" (0318) ran
-    OK 06:43 UTC (published v1, number linked). The first test calls hit
-    /api/webhooks/retell/9ada0b10… and got 401: RETELL_API_KEY holds the
-    EDITING key; Retell signs with the webhook-badge key → RETELL_WEBHOOK_KEY
-    added (c4a48430) and Eddy added it on Vercel + redeployed. FIRST THING:
-    ask whether he called again; check phone_calls and `npx vercel logs
-    --project pawn --environment production --branch main --since 30m`
-    (grep retell — a refusal now logs no_key / no_signature /
-    signature_mismatch). If it lands: mark to-do 5bb0a015 + 323d4545 done.
-    Earlier this session (pushed 8d769260): Retell phase 1 (0317). Also this session: text campaign cost check +
-    $0.025/part (0314), Leave out + templates (0315-0316), Twilio balance
-    guard, Messaging permission group, WhatsApp permission + menu link.
-    Tests 3334 pass, typecheck + lint + build clean. NONE of today's screens
-    were opened in a browser.
-    ACTIVE FILES: src/lib/voice/*, src/app/api/webhooks/retell/[tenantId]/,
-    src/app/(staff)/calls/*, src/components/admin/VoiceAnsweringPanel.tsx,
-    src/lib/campaigns/{costs,cost-server,twilio-guard*,templates*}.ts.
-    IMMEDIATE: show the to-do list; Eddy picks. OPEN from Eddy: he said
-    Campaigns had "no role or menu" on Settings > Roles — code shows the
-    Messaging group (Inbox / WhatsApp / Calls / Campaigns) there; asked him
-    for a screenshot after the Messaging section shipped; no answer yet.
-    UNVERIFIED LIVE: the Twilio balance read with Sol's main key in
-    production (Admin > Text credit shows it; unreadable = campaigns hold);
-    Retell's webhook against a real call.
-    LIVE STATE (Eddy's Jewelers 9ada0b10): texts from +16562320020, two-way
-    on, WhatsApp on 656. Marketing registration SUBMITTED 2026-12-18 05:07
-    UTC, waiting_review. No text credit. Draft campaign "Christmas Sale"
-    (2 people: Eddy + Gleybis Borrero). Twilio auto-recharge OFF by Eddy's
-    choice (the guard holds campaigns instead).
-    KNOWN: KAPSO_API_KEY is a SENSITIVE Vercel var (cannot be pulled).
-    Node one-liners patching files: many files are CRLF on disk (Git Bash
-    grep -c \r shows 0) — normalize \r\n before matching.
+  RESUME POINT (saved 2026-12-18 ~08:40 UTC, session 125):
+    AI PHONE (Retell) PHASE 2 SHIPPED AND PARTLY PROVEN at Eddy's Jewelers.
+    Live-proven: calls land on Messaging > Calls (first call 07:01 UTC);
+    repair_status answered correctly on a real call (07:42: "111111" not
+    found, "11111" = RT-000001 in progress). NOT yet tried on a real call:
+    transfer by day/time ({{transfer_number}} via the inbound webhook),
+    layaway_status, my_open_items, and Settings > Phone agent (store's own
+    save pushes the script). Eddy's transfer number is still HIS OWN CELL
+    (+18136475237) — a transfer to the phone he calls from can't connect;
+    he was told to put 0929. MARKETING campaign: first one FAILED
+    (USE_CASE_DESCRIPTION, "holiday hours"), resubmitted through the new
+    Fix and send again (0321) — IN_PROGRESS at Twilio since 07:57 UTC
+    (Twilio reused the SAME QE sid). Tocoloro told: S-24 (what works now),
+    S-25 (repair status proven), S-26 (layaways, own phone, Phone agent).
+    ACTIVE FILES: src/lib/voice/*, src/app/api/webhooks/retell/[tenantId]/*,
+    src/app/(staff)/settings/phone-agent/*, src/components/admin/
+    VoiceAnsweringPanel.tsx, src/lib/twilio/{marketing,onboarding-run,
+    onboarding-server}.ts, src/components/admin/TextingSetupPanel.tsx.
+    IMMEDIATE: node scripts/todos.mjs; ask Eddy to (1) set the transfer
+    number to 0929 + Save and send to Retell, (2) open Settings > Phone
+    agent, save once, and call to test a layaway + "my repair" from a phone
+    on a customer record. Check phone_calls + Vercel logs ([retell.*]).
+    Tests 3376 pass; typecheck, lint, build clean.
+    LIVE STATE (Eddy's Jewelers 9ada0b10): voice on, agent
+    agent_e8da2b9763a6ce166c402cab8d (pushed v4 07:41 UTC — BEFORE 0322/0323:
+    no layaway / caller tools on the agent until the next push), AI number
+    +12707477479, store phone 813-876-3119 (forwards to the AI). Texts from
+    +16562320020; marketing number +16562599743 (campaign in review). No
+    text credit; draft campaign "Christmas Sale".
+    KNOWN: RETELL_API_KEY / KAPSO_API_KEY are Sensitive on Vercel. Many files
+    CRLF on disk — normalize \r\n before matching in node patch scripts.
+    Prettier has NO project config: never run it bare (it reformats to
+    semicolons + double quotes); use --no-semi --single-quote
+    --print-width 160 if needed.
+
+  SESSION 125 (2026-12-18), items 1155-1164:
+    1155. RETELL LIVE: first real call recorded (to-dos 5bb0a015 + 323d4545
+      done). The webhook-key split of session 124 was the fix.
+    1156. TRANSFER NUMBER (0319, 3046eec4): tenants.retell_transfer_number
+      (NULL = store phone; never the AI number — CHECK + cleanVoiceInput
+      transfer_is_ai). Reason: the store line forwards to the AI, so a
+      transfer to it loops.
+    1157. PHASE 2 (0320, df214c53): transfer by day/time
+      (retell_transfer_schedule, transferNumberAt in the store's tz,
+      inbound webhook → {{transfer_number}}, default_dynamic_variables
+      fallback) + repair_status custom function (repairAnswer: anyone =
+      status only; customer's own phone = item + balance — Eddy's choice).
+    1158. [BUG] MARKETING CAMPAIGN REJECTED (USE_CASE_DESCRIPTION): Sol's
+      default description said "holiday hours" (informational). Twilio has
+      no campaign update → Fix and send again (0321, 47d8e1e1): DELETE at
+      Twilio, texting_marketing_resubmit() keeps it in
+      marketing_failed_campaigns; notMarketingWord refuses such words.
+    1159. [BUG] 20409 right after the delete: Twilio removes a deleted
+      campaign a little later → the step now WAITS (a94f7c8e).
+    1160. [BUG] Twilio gave the new campaign the SAME QE sid → judge
+      rejected campaigns by STATUS, never sid (283102d9).
+    1161. LOOKUPS (0322, 55d59fc1): layaway_status (balance ONLY while
+      active, by number or full name; a non-open number is never
+      described), my_open_items (by the call's own number). Eddy: PAWN
+      TICKETS ARE PRIVATE — never on the phone, no lookup reads a loan.
+      voice_customers_by_phone / _by_name / voice_name_key (mirrors
+      voiceName). retellFunctionRoute = one wrapper for every function route.
+    1162. SETTINGS > PHONE AGENT (0323, 8125452a), from Eddy's questionnaire
+      (Downloads\Call agent setup questionnaire.md): owner page, live
+      script preview, tenants.retell_profile; Save rebuilds the script and
+      pushes through saveAndPushAgent (the ONE push, Admin's button too);
+      lookup switches obeyed live (LOOKUP_OFF). Left out: emailing each
+      call's message → to-do added.
+    1163. TOCOLORO: S-24 (AI phone, two-way texting + WhatsApp now
+      advertisable, campaigns + buyer check-in not), S-25, S-26.
+    1164. CLAUDE.md rule 84 (phase 2, lookups, Phone agent) and rule 83
+      (marketing resubmit) updated.
 
   SESSION 124 (2026-12-18), items 1150-1154:
     1150. EDDY'S JEWELERS AGENT PROMPT written (Retell, from Sol's store
@@ -2955,9 +2992,12 @@ PENDING — NEXT UP
 ================================================================================
 
   IMMEDIATE (do this first next session):
-    node scripts/todos.mjs → Eddy picks. Likely: Retell live test once
-    RETELL_API_KEY is on Vercel (to-do 323d4545); RingCentral like Luna Azul
-    (to-do 909eb35c); the browser click-through of campaigns (2c7c9f0c).
+    node scripts/todos.mjs → Eddy picks. First: his live test of AI phone
+    phase 2 (transfer number → 0929, Settings > Phone agent save, a layaway
+    + "my repair" call) and the marketing campaign's review (hourly job
+    emails when approved). Then RingCentral like Luna Azul (909eb35c), the
+    browser click-through of campaigns (2c7c9f0c), emailing each AI call's
+    message to the store (new to-do).
     (Older note: WhatsApp Kapso number choice / Tocoloro channel S-15..S-23.)
     Not built yet (rule 76): setup fee, gating
     modules by plan. Product gaps vs getpawned (S-14): AI pricing from
