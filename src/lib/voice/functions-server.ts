@@ -13,7 +13,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { verifyRetellSignature } from './retell'
 import { retellApiKey, retellWebhookKey } from './calls-server'
 import { defaultTransfer, readTransferSchedule, transferNumberAt } from './transfer-schedule'
-import { phoneDigits10, pickRepair, repairAnswer, repairNumberKeys, type RepairAnswer, type RepairForAnswer } from './repair-answer'
+import { readVoiceProfile } from './agent-profile'
+import { lookupsOf } from './prompt'
+import { LOOKUP_OFF, phoneDigits10, pickRepair, repairAnswer, repairNumberKeys, type RepairAnswer, type RepairForAnswer } from './repair-answer'
 import {
   callerSummary,
   layawayByNameAnswer,
@@ -46,12 +48,17 @@ type StoreVoice = {
   retell_transfer_schedule: unknown
   phone: string | null
   timezone: string
+  has_repair: boolean
+  has_retail: boolean
+  retell_profile: unknown
 }
 
 async function storeVoice(tenantId: string): Promise<StoreVoice | null> {
   const { data, error } = await createAdminClient()
     .from('tenants')
-    .select('has_voice_answering, retell_agent_id, retell_number, retell_transfer_number, retell_transfer_schedule, phone, timezone')
+    .select(
+      'has_voice_answering, retell_agent_id, retell_number, retell_transfer_number, retell_transfer_schedule, phone, timezone, has_repair, has_retail, retell_profile',
+    )
     .eq('id', tenantId)
     .maybeSingle()
   if (error) throw new Error(`tenant read: ${error.message}`)
@@ -76,9 +83,12 @@ export async function repairStatusForCall(
   agentId: string | null,
   spoken: unknown,
   callerNumber: string | null,
-): Promise<RepairAnswer | 'not_this_store'> {
+): Promise<RepairAnswer | typeof LOOKUP_OFF | 'not_this_store'> {
   const t = await storeVoice(tenantId)
   if (!t || !t.has_voice_answering || !t.retell_agent_id || t.retell_agent_id !== agentId) return 'not_this_store'
+  const profile = readVoiceProfile(t.retell_profile)
+  if (!lookupsOf({ hasRepair: t.has_repair, hasRetail: t.has_retail }, profile).repairs)
+    return LOOKUP_OFF
   const keys = repairNumberKeys(spoken)
   if (!keys) return repairAnswer('none', false)
   const admin = createAdminClient()
@@ -95,7 +105,7 @@ export async function repairStatusForCall(
   const rows = byEnvelope.data?.length ? byEnvelope.data : (byTicket.data ?? [])
   const picked = pickRepair(rows as RepairForAnswer[])
   if (typeof picked === 'string') return repairAnswer(picked, false)
-  return repairAnswer(picked, await callerIsCustomer(tenantId, picked.customer_id, callerNumber))
+  return repairAnswer(picked, await callerIsCustomer(tenantId, picked.customer_id, callerNumber), profile.lookups.repairBalance)
 }
 
 /** The caller's phone is on the repair's customer (or the customer it was merged into). A failed read = not the customer. */
@@ -105,12 +115,14 @@ async function callerIsCustomer(tenantId: string, customerId: string, callerNumb
   const admin = createAdminClient()
   let id: string | null = customerId
   for (let hop = 0; id && hop < 3; hop++) {
-    const res: { data: { phone: string | null; phone_alt: string | null; merged_into_id: string | null } | null; error: unknown } = await admin
-      .from('customers')
-      .select('phone, phone_alt, merged_into_id')
-      .eq('tenant_id', tenantId)
-      .eq('id', id)
-      .maybeSingle()
+    const res: {
+      data: {
+        phone: string | null
+        phone_alt: string | null
+        merged_into_id: string | null
+      } | null
+      error: unknown
+    } = await admin.from('customers').select('phone, phone_alt, merged_into_id').eq('tenant_id', tenantId).eq('id', id).maybeSingle()
     const { data, error } = res
     if (error || !data) return false
     if (phoneDigits10(data.phone) === caller || phoneDigits10(data.phone_alt) === caller) return true
@@ -124,14 +136,27 @@ async function callerIsCustomer(tenantId: string, customerId: string, callerNumb
 
 const LAYAWAY_COLS = 'id, status, balance_remaining, first_payment_due, layaway_number, tracking_number'
 
-async function agentIsStore(tenantId: string, agentId: string | null): Promise<boolean> {
+/** The store when the agent is its own (voice on), with its answers and live lookups; else null. */
+async function storeForAgent(tenantId: string, agentId: string | null) {
   const t = await storeVoice(tenantId)
-  return !!t && t.has_voice_answering && !!t.retell_agent_id && t.retell_agent_id === agentId
+  if (!t || !t.has_voice_answering || !t.retell_agent_id || t.retell_agent_id !== agentId) return null
+  const profile = readVoiceProfile(t.retell_profile)
+  return {
+    profile,
+    look: lookupsOf({ hasRepair: t.has_repair, hasRetail: t.has_retail }, profile),
+  }
 }
 
 /** A layaway's balance, only while it is open — by its number, else by the full name on it. */
-export async function layawayStatusForCall(tenantId: string, agentId: string | null, spokenNumber: unknown, spokenName: unknown): Promise<LayawayAnswer | 'not_this_store'> {
-  if (!(await agentIsStore(tenantId, agentId))) return 'not_this_store'
+export async function layawayStatusForCall(
+  tenantId: string,
+  agentId: string | null,
+  spokenNumber: unknown,
+  spokenName: unknown,
+): Promise<LayawayAnswer | typeof LOOKUP_OFF | 'not_this_store'> {
+  const store = await storeForAgent(tenantId, agentId)
+  if (!store) return 'not_this_store'
+  if (!store.look.layaways) return LOOKUP_OFF
   const admin = createAdminClient()
   const keys = layawayNumberKeys(spokenNumber)
   if (keys) {
@@ -150,38 +175,70 @@ export async function layawayStatusForCall(tenantId: string, agentId: string | n
   }
   const name = searchableName(spokenName)
   if (!name) return layawayByNumberAnswer([])
-  const ids = await admin.rpc('voice_customers_by_name', { p_tenant: tenantId, p_name: name })
+  const ids = await admin.rpc('voice_customers_by_name', {
+    p_tenant: tenantId,
+    p_name: name,
+  })
   if (ids.error) throw new Error(`name read: ${ids.error.message}`)
   const customerIds = (ids.data ?? []) as unknown as string[]
   if (!customerIds.length) return layawayByNameAnswer([])
-  const { data, error } = await admin.from('layaways').select(LAYAWAY_COLS).eq('tenant_id', tenantId).is('deleted_at', null).in('customer_id', customerIds).limit(50)
+  const { data, error } = await admin
+    .from('layaways')
+    .select(LAYAWAY_COLS)
+    .eq('tenant_id', tenantId)
+    .is('deleted_at', null)
+    .in('customer_id', customerIds)
+    .limit(50)
   if (error) throw new Error(`layaway read: ${error.message}`)
   return layawayByNameAnswer((data ?? []) as CallerLayaway[])
 }
 
 /** The caller's own open repairs and open layaways, by the phone the call comes from. */
-export async function callerLookupForCall(tenantId: string, agentId: string | null, callerNumber: string | null): Promise<CallerSummary | 'not_this_store'> {
-  if (!(await agentIsStore(tenantId, agentId))) return 'not_this_store'
+export async function callerLookupForCall(
+  tenantId: string,
+  agentId: string | null,
+  callerNumber: string | null,
+): Promise<CallerSummary | typeof LOOKUP_OFF | 'not_this_store'> {
+  const store = await storeForAgent(tenantId, agentId)
+  if (!store) return 'not_this_store'
+  if (!store.look.callerItems) return LOOKUP_OFF
   const key = phoneDigits10(callerNumber)
   if (!key) return callerSummary(0, [], [])
   const admin = createAdminClient()
-  const ids = await admin.rpc('voice_customers_by_phone', { p_tenant: tenantId, p_phone_key: key })
+  const ids = await admin.rpc('voice_customers_by_phone', {
+    p_tenant: tenantId,
+    p_phone_key: key,
+  })
   if (ids.error) throw new Error(`phone read: ${ids.error.message}`)
   const customerIds = (ids.data ?? []) as unknown as string[]
   if (!customerIds.length) return callerSummary(0, [], [])
+  const noRows = Promise.resolve({ data: [] as never[], error: null })
   const [repairs, layaways] = await Promise.all([
-    admin
-      .from('repair_tickets')
-      .select('ticket_number, tracking_number, status, item_description, title, balance_due')
-      .eq('tenant_id', tenantId)
-      .is('deleted_at', null)
-      .in('customer_id', customerIds)
-      .not('status', 'in', '(picked_up,abandoned,voided)')
-      .order('created_at', { ascending: false })
-      .limit(20),
-    admin.from('layaways').select(LAYAWAY_COLS).eq('tenant_id', tenantId).is('deleted_at', null).in('customer_id', customerIds).eq('status', 'active').limit(20),
+    !store.look.repairs
+      ? noRows
+      : admin
+          .from('repair_tickets')
+          .select('ticket_number, tracking_number, status, item_description, title, balance_due')
+          .eq('tenant_id', tenantId)
+          .is('deleted_at', null)
+          .in('customer_id', customerIds)
+          .not('status', 'in', '(picked_up,abandoned,voided)')
+          .order('created_at', { ascending: false })
+          .limit(20),
+    !store.look.layaways
+      ? noRows
+      : admin
+          .from('layaways')
+          .select(LAYAWAY_COLS)
+          .eq('tenant_id', tenantId)
+          .is('deleted_at', null)
+          .in('customer_id', customerIds)
+          .eq('status', 'active')
+          .limit(20),
   ])
   if (repairs.error) throw new Error(`repair read: ${repairs.error.message}`)
   if (layaways.error) throw new Error(`layaway read: ${layaways.error.message}`)
-  return callerSummary(customerIds.length, (repairs.data ?? []) as CallerRepair[], (layaways.data ?? []) as CallerLayaway[])
+  return callerSummary(customerIds.length, (repairs.data ?? []) as CallerRepair[], (layaways.data ?? []) as CallerLayaway[], {
+    repairBalance: store.profile.lookups.repairBalance,
+  })
 }

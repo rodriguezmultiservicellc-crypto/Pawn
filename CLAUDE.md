@@ -3925,6 +3925,20 @@ Never kill node processes by image name — always by PID.
       `my_open_items`: by the call's own number (`voice_customers_by_phone`), the
       caller's open repairs + open layaways. Answers in caller-lookup.ts
       (tested); every function route is `retellFunctionRoute` (function-route.ts).
+    - **Settings → Phone agent** (patches/0323; Eddy, 2026-12-18, his
+      questionnaire): owner / chain_admin (not a key), only with
+      `has_voice_answering`. `tenants.retell_profile` = only what Sol does not
+      hold (greeting, languages, callback time, price policy + text, IDs,
+      repairs walk-in / appointment, payments, visit notes, website, other
+      services, holiday hours, extra facts, never-say lines, lookup switches);
+      rules `readVoiceProfile` / `cleanVoiceProfile` (agent-profile.ts,
+      tested); defaults = the script before it. `defaultVoicePrompt(facts,
+      profile)` builds the script (live preview in the browser). Save REBUILDS
+      the script and sends it through `saveAndPushAgent`
+      (agent-push-server.ts) — the ONE push, also Admin's button. A store's
+      save overwrites a script edited on Admin. The live lookups obey the
+      switches (`lookupsOf`; off = `LOOKUP_OFF` "not given on the phone").
+      Pawn is never a switch. Transfer numbers stay Sol's (Admin).
     - Not built: (was: pawn payoff / layaway by phone — Eddy ruled pawn out; needs
       caller-scoped rules), creating agents / buying numbers through Retell's
       API, warm transfer.

@@ -69,7 +69,15 @@ function money(v: number | string | null): string | null {
   return `$${(Math.round(n * 100) / 100).toFixed(2)}`
 }
 
-export function repairAnswer(t: RepairForAnswer | 'none' | 'several', callerIsCustomer: boolean): RepairAnswer {
+/** A lookup the store switched off (Settings → Phone agent, patches/0323). */
+export const LOOKUP_OFF = {
+  found: false,
+  status: 'off',
+  say: 'This store does not give that information on the phone. Take the caller’s name, callback number and message; a team member will call back.',
+} as const
+
+/** `allowBalance` = the store lets the customer's own phone hear the balance (default on). */
+export function repairAnswer(t: RepairForAnswer | 'none' | 'several', callerIsCustomer: boolean, allowBalance = true): RepairAnswer {
   if (t === 'none')
     return {
       found: false,
@@ -96,7 +104,7 @@ export function repairAnswer(t: RepairForAnswer | 'none' | 'several', callerIsCu
           : 'The repair is not ready yet; it is still being worked on. Do not promise a date.'
   if (!callerIsCustomer) return { found: true, status, caller_is_customer: false, say: `${base} Do not give any other details about it.` }
   const item = (t.item_description || t.title || '').trim().slice(0, 200) || undefined
-  const due = status === 'picked_up' ? null : money(t.balance_due)
+  const due = status === 'picked_up' || !allowBalance ? null : money(t.balance_due)
   const waiting = t.status === 'awaiting_approval' || t.status === 'quoted'
   const extra = [
     item ? `The item is: ${item}.` : '',
@@ -112,7 +120,7 @@ export function repairAnswer(t: RepairForAnswer | 'none' | 'several', callerIsCu
     ...(item ? { item } : {}),
     ...(due ? { balance_due: due } : {}),
     ...(waiting ? { waiting_for_approval: true } : {}),
-    say: `The caller is calling from the phone number on this repair, so you may tell them the item and the balance due. ${base}${extra ? ` ${extra}` : ''}`,
+    say: `The caller is calling from the phone number on this repair, so you may tell them the item${due ? ' and the balance due' : ''}. ${base}${extra ? ` ${extra}` : ''}`,
   }
 }
 

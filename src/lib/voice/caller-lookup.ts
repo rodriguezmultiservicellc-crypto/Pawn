@@ -102,7 +102,12 @@ export type CallerSummary = { found: boolean; repairs: string[]; layaways: strin
  * (never pawns, never closed ones). `customers` = how many customer records
  * have this phone (0 = not a customer we know).
  */
-export function callerSummary(customers: number, repairs: ReadonlyArray<CallerRepair>, layaways: ReadonlyArray<CallerLayaway>): CallerSummary {
+export function callerSummary(
+  customers: number,
+  repairs: ReadonlyArray<CallerRepair>,
+  layaways: ReadonlyArray<CallerLayaway>,
+  opts: { repairBalance: boolean } = { repairBalance: true },
+): CallerSummary {
   if (customers === 0)
     return {
       found: false,
@@ -115,7 +120,7 @@ export function callerSummary(customers: number, repairs: ReadonlyArray<CallerRe
   const repairLines = r.slice(0, 10).map((x) => {
     const num = x.tracking_number || x.ticket_number || 'no number'
     const item = (x.item_description || x.title || '').trim().slice(0, 120)
-    const due = money(x.balance_due)
+    const due = opts.repairBalance ? money(x.balance_due) : null
     return `Repair ${num}${item ? ` (${item})` : ''}: ${repairWords(x.status)}${due ? `; balance due ${due}` : ''}.`
   })
   const layawayLines = l.slice(0, 10).map((x) => {

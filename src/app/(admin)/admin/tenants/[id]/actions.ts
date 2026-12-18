@@ -5,10 +5,8 @@ import { z } from 'zod'
 import { changeVoiceWithBilling } from '@/lib/saas/voice-server'
 import type { BillingRefusal } from '@/lib/saas/addons-server'
 import { cleanVoiceInput } from '@/lib/voice/retell'
-import { VOICE_FACT_COLUMNS, voiceFactsOf } from '@/lib/voice/calls-server'
-import { pushStoreAgent, type PushStep } from '@/lib/voice/retell-api'
-import { beginMessage } from '@/lib/voice/prompt'
-import { cleanTransferSchedule, defaultTransfer, readTransferSchedule, type ScheduleError } from '@/lib/voice/transfer-schedule'
+import { saveAndPushAgent, type AgentPushResult } from '@/lib/voice/agent-push-server'
+import { cleanTransferSchedule, type ScheduleError } from '@/lib/voice/transfer-schedule'
 import { requireSuperAdmin } from '@/lib/supabase/guards'
 import { logAudit } from '@/lib/audit'
 import { tenantContactShape } from '@/lib/validations/tenant-profile'
@@ -194,58 +192,15 @@ export async function saveVoiceAnsweringAction(
   return { ok: true }
 }
 
-export type VoicePushResult =
-  | { ok: true; numberLinked: boolean }
-  | { ok: false; error: 'not_found' | 'no_agent' | 'prompt' | 'failed' }
-  | { ok: false; error: 'retell'; step: PushStep; detail: string }
+export type VoicePushResult = AgentPushResult
 
-/**
- * Save the store's AI agent prompt and send it to Retell (patches/0318): a new
- * draft of the store's agent with this prompt, the store's greeting, end call
- * + transfer (to the transfer number, else the store's own line), Sol's webhook and the post-call fields,
- * published; then the store's AI number is pointed at it. Superadmin only;
- * audited (never the prompt's text in full).
- */
+/** Admin's "Save and send to Retell" (patches/0318): superadmin, then the one shared push. */
 export async function pushVoiceAgentAction(tenantId: string, promptIn: string): Promise<VoicePushResult> {
-  const { admin, userId } = await requireSuperAdmin()
+  const { userId } = await requireSuperAdmin()
   if (!z.uuid().safeParse(tenantId).success) return { ok: false, error: 'not_found' }
-  const prompt = String(promptIn ?? '').trim()
-  if (prompt.length < 50 || prompt.length > 30000) return { ok: false, error: 'prompt' }
-  const { data: t, error } = await admin.from('tenants').select('retell_agent_id, retell_number, retell_transfer_number, retell_transfer_schedule, ' + VOICE_FACT_COLUMNS).eq('id', tenantId).maybeSingle()
-  if (error) return { ok: false, error: 'failed' }
-  if (!t) return { ok: false, error: 'not_found' }
-  const row = t as unknown as { retell_agent_id: string | null; retell_number: string | null; retell_transfer_number: string | null; retell_transfer_schedule: unknown } & Parameters<typeof voiceFactsOf>[0]
-  if (!row.retell_agent_id) return { ok: false, error: 'no_agent' }
-  const { error: saveErr } = await admin.from('tenants').update({ retell_prompt: prompt, updated_at: new Date().toISOString() }).eq('id', tenantId)
-  if (saveErr) return { ok: false, error: 'failed' }
-  const facts = voiceFactsOf(row)
-  const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '')
-  const r = await pushStoreAgent({
-    agentId: row.retell_agent_id,
-    agentName: `${facts.name} (Sol)`,
-    prompt,
-    beginMessage: beginMessage(facts.name),
-    transferTo: defaultTransfer({ retell_transfer_number: row.retell_transfer_number, phone: facts.phone }),
-    hasSchedule: readTransferSchedule(row.retell_transfer_schedule).length > 0,
-    webhookUrl: `${appUrl}/api/webhooks/retell/${tenantId}`,
-    inboundUrl: `${appUrl}/api/webhooks/retell/${tenantId}/inbound`,
-    repairStatusUrl: facts.hasRepair ? `${appUrl}/api/webhooks/retell/${tenantId}/repair-status` : null,
-    layawayStatusUrl: facts.hasRetail ? `${appUrl}/api/webhooks/retell/${tenantId}/layaway-status` : null,
-    callerLookupUrl: facts.hasRepair || facts.hasRetail ? `${appUrl}/api/webhooks/retell/${tenantId}/caller-lookup` : null,
-    number: row.retell_number,
-  })
-  await logAudit({
-    tenantId,
-    userId,
-    action: 'update',
-    tableName: 'tenants',
-    recordId: tenantId,
-    changes: { via: 'admin', retell_push: r.ok ? { ok: true, version: r.version, number_linked: r.numberLinked } : { ok: false, step: r.step, error: r.error }, prompt_chars: prompt.length },
-  })
+  const r = await saveAndPushAgent(tenantId, userId, promptIn, 'admin')
   revalidatePath(`/admin/tenants/${tenantId}`)
-  if (!r.ok) return { ok: false, error: 'retell', step: r.step, detail: r.error }
-  await admin.from('tenants').update({ retell_pushed_at: new Date().toISOString() }).eq('id', tenantId)
-  return { ok: true, numberLinked: r.numberLinked }
+  return r
 }
 
 export type TenantDeleteResult = { ok: true } | { ok: false; error: 'not_found' | 'still_active' | 'reason_required' | 'has_live_branches' | 'failed' }

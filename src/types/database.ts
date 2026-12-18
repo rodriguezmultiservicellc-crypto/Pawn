@@ -14919,6 +14919,9 @@ export type Database = {
           public_slug: string | null
           retell_agent_id: string | null
           retell_number: string | null
+          retell_profile: Json | null
+          retell_profile_updated_at: string | null
+          retell_profile_updated_by: string | null
           retell_prompt: string | null
           retell_pushed_at: string | null
           retell_transfer_number: string | null
@@ -14997,6 +15000,9 @@ export type Database = {
           public_slug?: string | null
           retell_agent_id?: string | null
           retell_number?: string | null
+          retell_profile?: Json | null
+          retell_profile_updated_at?: string | null
+          retell_profile_updated_by?: string | null
           retell_prompt?: string | null
           retell_pushed_at?: string | null
           retell_transfer_number?: string | null
@@ -15074,6 +15080,9 @@ export type Database = {
           public_slug?: string | null
           retell_agent_id?: string | null
           retell_number?: string | null
+          retell_profile?: Json | null
+          retell_profile_updated_at?: string | null
+          retell_profile_updated_by?: string | null
           retell_prompt?: string | null
           retell_pushed_at?: string | null
           retell_transfer_number?: string | null

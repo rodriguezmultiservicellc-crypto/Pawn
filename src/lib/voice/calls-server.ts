@@ -11,6 +11,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import type { RetellCallRecord } from './retell'
 import { defaultVoicePrompt, type VoiceStoreFacts } from './prompt'
 import { readTransferSchedule, type TransferRule } from './transfer-schedule'
+import { readVoiceProfile } from './agent-profile'
 
 /** The Retell key Sol WRITES with (agents, prompts, numbers): RMS's account, Vercel RETELL_API_KEY, server only. */
 export function retellApiKey(): string | null {
@@ -176,13 +177,15 @@ export type VoiceAdminView = {
   defaultPrompt: string
   /** When the prompt was last sent to Retell. */
   pushedAt: string | null
+  /** When the store last saved its answers on Settings → Phone agent (patches/0323). */
+  profileUpdatedAt: string | null
 }
 
 export async function loadVoiceAdminView(tenantId: string, appUrl: string): Promise<VoiceAdminView | null> {
   const { data, error } = await createAdminClient()
     .from('tenants')
     .select(
-      'has_voice_answering, retell_agent_id, retell_number, retell_transfer_number, retell_transfer_schedule, timezone, retell_prompt, retell_pushed_at, name, dba, address, city, state, zip, phone, email, public_hours, has_pawn, has_repair, has_retail',
+      'has_voice_answering, retell_agent_id, retell_number, retell_transfer_number, retell_transfer_schedule, timezone, retell_prompt, retell_profile, retell_profile_updated_at, retell_pushed_at, name, dba, address, city, state, zip, phone, email, public_hours, has_pawn, has_repair, has_retail',
     )
     .eq('id', tenantId)
     .maybeSingle()
@@ -200,8 +203,9 @@ export async function loadVoiceAdminView(tenantId: string, appUrl: string): Prom
     keySet: !!retellApiKey(),
     webhookKeySet: !!process.env.RETELL_WEBHOOK_KEY?.trim(),
     prompt: data.retell_prompt,
-    defaultPrompt: defaultVoicePrompt(voiceFactsOf(data)),
+    defaultPrompt: defaultVoicePrompt(voiceFactsOf(data), readVoiceProfile(data.retell_profile)),
     pushedAt: data.retell_pushed_at,
+    profileUpdatedAt: data.retell_profile_updated_at,
   }
 }
 

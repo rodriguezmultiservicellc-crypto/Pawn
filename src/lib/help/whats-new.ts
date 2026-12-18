@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-phone-agent-settings',
+    date: '2026-12-19',
+    en: {
+      title: 'Settings → Phone agent: decide what your AI phone says',
+      body: 'Owners of stores with AI phone answering can now set the greeting, the languages, when the team calls back, what it may say about prices, which lookups it uses, what callers should bring, and anything it must never say. The script shows as you type, and Save puts it on the phone for the next call.',
+    },
+    es: {
+      title: 'Configuración → Agente telefónico: decida lo que dice su teléfono con IA',
+      body: 'Los dueños de tiendas con contestador con IA ahora pueden fijar el saludo, los idiomas, cuándo devuelven la llamada, lo que puede decir sobre precios, qué consultas usa, qué deben traer los clientes y lo que nunca debe decir. El guion aparece mientras escribe, y Guardar lo pone en el teléfono para la próxima llamada.',
+    },
+  },
+  {
     id: '2026-12-19-ai-phone-layaways',
     date: '2026-12-19',
     en: {

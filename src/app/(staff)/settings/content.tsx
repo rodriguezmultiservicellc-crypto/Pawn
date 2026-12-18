@@ -61,6 +61,8 @@ export type SettingsHubView = {
   textCreditCents: number | null
   /** Settings → Customer portal card (owner): the plan gives the website its "My account" link. */
   portal: { link: boolean; ownLive: boolean }
+  /** AI phone answering is on: the Phone agent card (owner). `answered` = the store saved its answers. */
+  phoneAgent: { answered: boolean } | null
 }
 
 /** The store's unticked cards (patches/0230): a card in it is not drawn. */
@@ -471,6 +473,17 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
             description={t.dataExport.hubDescription}
             status="configured"
             statusDetail={t.dataExport.hubDetail}
+          />
+        ) : null}
+
+        {isOwner && view.phoneAgent ? (
+          <Card
+            href="/settings/phone-agent"
+            card="/settings/phone-agent"
+            title={t.phoneAgent.title}
+            description={t.phoneAgent.hubDescription}
+            status={view.phoneAgent.answered ? 'configured' : 'needs_setup'}
+            statusDetail={view.phoneAgent.answered ? t.phoneAgent.hubAnswered : t.phoneAgent.hubNotYet}
           />
         ) : null}
 

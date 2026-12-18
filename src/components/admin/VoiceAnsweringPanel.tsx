@@ -141,6 +141,11 @@ export function VoiceAnsweringPanel({ tenantId, view }: { tenantId: string; view
       <div className="space-y-2 border-t border-border pt-4">
         <h3 className="font-semibold text-foreground">{v.promptTitle}</h3>
         <p className="text-xs text-muted">{v.promptHelp}</p>
+        {view.profileUpdatedAt ? (
+          <p className="rounded-md border border-border bg-background p-2 text-xs text-foreground">
+            {v.profileUpdated.replace('{when}', new Date(view.profileUpdatedAt).toLocaleString())}
+          </p>
+        ) : null}
         <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={16} maxLength={30000} className={`${INPUT} h-auto py-2 font-mono text-xs`} />
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={push} disabled={pending || !view.agentId || !view.keySet} className={`${PRIMARY_BTN} h-11`}>
