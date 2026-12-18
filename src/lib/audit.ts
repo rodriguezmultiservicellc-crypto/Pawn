@@ -413,6 +413,7 @@ export type AuditAction =
   | 'text_campaign_template_remove'
   // The store's MARKETING texting registration (second Messaging Service + campaign + number).
   | 'texting_marketing_submit'
+  | 'texting_marketing_resubmit'
   | 'texting_marketing_step'
 
 export async function logAudit(args: {

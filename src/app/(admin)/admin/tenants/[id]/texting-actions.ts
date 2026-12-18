@@ -16,6 +16,7 @@ import {
   type NumberLookupResult,
   type RunResult,
   type SetupError,
+  resubmitMarketing,
   runNextMarketingStep,
   submitMarketing,
   type MarketingError,
@@ -108,6 +109,19 @@ export async function submitMarketingAction(
   if (!uuid.safeParse(tenantId).success) return { ok: false, error: 'failed' }
   const res = await submitMarketing(tenantId, userId, input)
   if (res.ok) refresh(tenantId)
+  return res
+}
+
+/** Fix and send again a marketing campaign the carriers rejected (patches/0321). */
+export async function resubmitMarketingAction(
+  tenantId: string,
+  expectSid: string,
+  input: unknown,
+): Promise<Awaited<ReturnType<typeof resubmitMarketing>>> {
+  const { userId } = await requireSuperAdmin()
+  if (!uuid.safeParse(tenantId).success || typeof expectSid !== 'string') return { ok: false, error: 'failed' }
+  const res = await resubmitMarketing(tenantId, userId, expectSid, input)
+  refresh(tenantId)
   return res
 }
 

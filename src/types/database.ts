@@ -15605,6 +15605,7 @@ export type Database = {
           lease_until: string | null
           marketing_campaign_sid: string | null
           marketing_campaign_status: string | null
+          marketing_failed_campaigns: NonNullable<Json>
           marketing_last_error: string | null
           marketing_last_error_at: string | null
           marketing_lease_until: string | null
@@ -15660,6 +15661,7 @@ export type Database = {
           lease_until?: string | null
           marketing_campaign_sid?: string | null
           marketing_campaign_status?: string | null
+          marketing_failed_campaigns?: NonNullable<Json>
           marketing_last_error?: string | null
           marketing_last_error_at?: string | null
           marketing_lease_until?: string | null
@@ -15714,6 +15716,7 @@ export type Database = {
           lease_until?: string | null
           marketing_campaign_sid?: string | null
           marketing_campaign_status?: string | null
+          marketing_failed_campaigns?: NonNullable<Json>
           marketing_last_error?: string | null
           marketing_last_error_at?: string | null
           marketing_lease_until?: string | null
@@ -19287,6 +19290,15 @@ export type Database = {
         }[]
       }
       text_phone_key: { Args: { p: string }; Returns: string }
+      texting_marketing_resubmit: {
+        Args: {
+          p_actor: string
+          p_failed_sid: string
+          p_review: Json
+          p_setup: string
+        }
+        Returns: boolean
+      }
       texting_switch_sending: {
         Args: { p_check_only?: boolean; p_tenant: string; p_user: string }
         Returns: Json

@@ -61,6 +61,8 @@ export type TextingSetupRow = {
   marketing_reviewed_at: string | null
   marketing_last_error: string | null
   marketing_last_error_at: string | null
+  /** Rejected marketing campaigns replaced by a resubmit (patches/0321), oldest first; append-only. */
+  marketing_failed_campaigns: unknown[]
   created_at: string
   created_by: string | null
   updated_at: string

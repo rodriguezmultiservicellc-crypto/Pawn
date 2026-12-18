@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { TextingSetupPatch, TextingSetupRow } from '@/types/texting-setups'
 import { STEPS, attachmentKey, nextStep, parseReview, type StepKey, type TextingReview, type TwilioCall } from './onboarding'
 import { executeMarketingStep, executeStep, lookupMainNumber, type HttpResult, type StepDeps } from './onboarding-run'
-import { MARKETING_STEPS, defaultMarketingReview, nextMarketingStep, parseMarketingReview } from './marketing'
+import { MARKETING_STEPS, defaultMarketingReview, nextMarketingStep, notMarketingWord, parseMarketingReview } from './marketing'
 
 // Every Twilio call here is FAKE: a router over method + URL. Nothing reaches Twilio.
 
@@ -49,7 +49,7 @@ function emptyRow(): TextingSetupRow {
     campaign_status: null, reviewed_at: null, last_error: null, last_error_at: null, sending_switched_at: null, sending_switched_by: null, sending_previous: null,
     marketing_review: null, marketing_submitted_at: null, marketing_submitted_by: null, marketing_status: 'none', marketing_steps_done: [],
     marketing_lease_until: null, marketing_service_sid: null, marketing_campaign_sid: null, marketing_number_sid: null, marketing_number: null,
-    marketing_campaign_status: null, marketing_reviewed_at: null, marketing_last_error: null, marketing_last_error_at: null,
+    marketing_campaign_status: null, marketing_reviewed_at: null, marketing_last_error: null, marketing_last_error_at: null, marketing_failed_campaigns: [],
     created_at: 'x', created_by: null,
     updated_at: 'x', updated_by: null,
   }
@@ -344,6 +344,37 @@ describe('executeMarketingStep — the marketing registration against a fake Twi
     fake.state.campaignStatus = 'VERIFIED'
     expect(await executeMarketingStep('mkt_campaign_review', row, main, m, deps)).toEqual({ kind: 'done' })
     expect(row.marketing_campaign_status).toBe('VERIFIED')
+  })
+
+  it('after a resubmit, never adopts the rejected campaign: a new one is made', async () => {
+    const fake = fakeTwilio()
+    const h = harness(fake)
+    const main = reviewOf()
+    const m = defaultMarketingReview(main.storeName, '813')
+    const old = sid('QE', '9')
+    fake.state.campaigns = [{ sid: old, campaign_status: 'FAILED' }]
+    let row: TextingSetupRow = {
+      ...h.row,
+      subaccount_sid: SUB,
+      api_key_sid: sid('SK', '1'),
+      brand_registration_sid: sid('BN', '1'),
+      marketing_service_sid: sid('MG', '1'),
+      marketing_failed_campaigns: [{ sid: old, status: 'FAILED' }],
+    }
+    const deps = { ...h.deps, inboundUrl: 'https://app.example.com/api/twilio/inbound/t', save: async (p: TextingSetupPatch) => void (row = { ...row, ...p } as TextingSetupRow) }
+    expect(await executeMarketingStep('mkt_campaign', row, main, m, deps)).toEqual({ kind: 'done' })
+    expect(row.marketing_campaign_sid).not.toBe(old)
+    expect(fake.calls.some((c) => c.method === 'POST' && c.url.endsWith('/Compliance/Usa2p'))).toBe(true)
+  })
+
+  it('refuses words carriers read as non-marketing (the "holiday hours" rejection)', () => {
+    const m = defaultMarketingReview("Eddy's Jewelers", '813')
+    expect(notMarketingWord(m.description)).toBeNull()
+    expect(m.samples.every((x) => notMarketingWord(x) === null)).toBe(true)
+    const bad = parseMarketingReview({ ...m, description: `${m.description} Also holiday hours.` }, "Eddy's Jewelers")
+    expect(bad).toEqual({ ok: false, errors: { description: 'not_marketing' } })
+    const badSample = parseMarketingReview({ ...m, samples: [m.samples[0], "Eddy's Jewelers: your repair is ready for pickup. Reply STOP to unsubscribe."] }, "Eddy's Jewelers")
+    expect(badSample).toMatchObject({ ok: false, errors: { 'samples.1': 'not_marketing' } })
   })
 
   it('checks the marketing form like the main one', () => {

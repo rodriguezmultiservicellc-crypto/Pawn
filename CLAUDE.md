@@ -3832,6 +3832,17 @@ Never kill node processes by image name — always by PID.
       text. No room or unreadable = NOTHING is claimed (texts wait, uncharged),
       the hold is kept in 'text_campaign_hold' and Sol's contact is emailed once
       per hold; never send blind.
+    - **A rejected MARKETING campaign is fixed and sent again ONLY by
+      `resubmitMarketing`** (patches/0321; Eddy's Jewelers' first one FAILED,
+      USE_CASE_DESCRIPTION, for "holiday hours"). Twilio has no campaign update:
+      DELETE the failed one at Twilio (404 = gone), then
+      `texting_marketing_resubmit()` — the one writer that may clear
+      `marketing_campaign_sid` / replace a submitted review, only while it is
+      FAILED (guard flag `app.texting_marketing_resubmit`) — keeps it in the
+      append-only `marketing_failed_campaigns`; the steps rerun from
+      mkt_campaign, which never adopts a rejected or FAILED campaign. Service and
+      number are kept. `notMarketingWord` (marketing.ts) refuses hours /
+      reminders / pickups / account / payment words in the description and samples.
     - **Templates** (patches/0316; Eddy, 2026-12-18): `text_campaign_templates`
       (name + EN / ES words; removed once, never deleted; RLS on, NO policy;
       `templates-server.ts` after 'customers.text_campaigns'), checked by the

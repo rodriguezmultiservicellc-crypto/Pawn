@@ -42,12 +42,27 @@ export type MarketingReview = {
 
 const OPT_OUT = /\bstop\b|opt[\s-]?out|unsubscribe|\bparar\b/i
 
+/**
+ * Words that make reviewers read a MARKETING campaign as mixed (Eddy's
+ * Jewelers' first one FAILED, USE_CASE_DESCRIPTION, for "holiday hours"):
+ * store hours, reminders, account / order / pickup notices. Refused in the
+ * description and the samples, so the same rejection cannot happen twice.
+ */
+const NOT_MARKETING = /\b(hours|reminders?|appointments?|accounts?|payments?|due dates?|pick ?ups?|ready for pickup|order status|notifications?|alerts?|verification|passcodes?)\b/i
+
+/** The first non-marketing word in a text, or null. */
+export function notMarketingWord(text: string): string | null {
+  const m = NOT_MARKETING.exec(text)
+  return m ? m[0] : null
+}
+
 export function parseMarketingReview(input: unknown, storeName: string): { ok: true; review: MarketingReview } | { ok: false; errors: Record<string, string> } {
   const r = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   const errors: Record<string, string> = {}
   const description = str(r.description)
   if (description.length < 40 || description.length > 4096) errors.description = 'length_40_4096'
+  else if (notMarketingWord(description)) errors.description = 'not_marketing'
   const messageFlow = str(r.messageFlow)
   if (messageFlow.length < 40 || messageFlow.length > 2048) errors.messageFlow = 'length_40_2048'
   const samples = Array.isArray(r.samples) ? r.samples.map(str).filter((s) => s.length > 0) : []
@@ -55,6 +70,7 @@ export function parseMarketingReview(input: unknown, storeName: string): { ok: t
   samples.forEach((s, i) => {
     if (s.length < 20 || s.length > 1024) errors[`samples.${i}`] = 'length_20_1024'
     else if (storeName && !s.toLowerCase().includes(storeName.toLowerCase())) errors[`samples.${i}`] = 'store_name'
+    else if (notMarketingWord(s)) errors[`samples.${i}`] = 'not_marketing'
   })
   if (samples.length >= 2 && !samples.some((s) => OPT_OUT.test(s))) errors.samples = 'opt_out'
   const areaCode = str(r.areaCode)
@@ -66,7 +82,7 @@ export function parseMarketingReview(input: unknown, storeName: string): { ok: t
 /** Starting words (English: they go to Twilio and the carriers' reviewers). */
 export function defaultMarketingReview(storeName: string, areaCode: string): MarketingReview {
   return {
-    description: `${storeName} sends occasional promotional texts to its own customers who opted in to marketing messages: store sales, new arrivals, special events and holiday hours. Messages are sent between 9 AM and 8 PM local time.`,
+    description: `${storeName} sends occasional promotional texts to its own customers who opted in to marketing messages: store sales, discounts, new arrivals and in-store events. Messages are sent between 9 AM and 8 PM local time.`,
     messageFlow: `Customers opt in to marketing texts in person at ${storeName}: the clerk asks whether they want to receive promotional text messages and records the answer, with who recorded it and when, in the store's system. Only customers who agreed to texts AND to marketing are sent promotions. Every message names ${storeName} and ends with "Reply STOP to unsubscribe. Msg&Data Rates may apply."; HELP gets the store's phone.`,
     samples: [
       `${storeName}: Our winter sale starts Friday — 20% off all gold chains through Sunday. Reply STOP to unsubscribe. Msg&Data Rates may apply.`,
@@ -74,6 +90,16 @@ export function defaultMarketingReview(storeName: string, areaCode: string): Mar
     ],
     areaCode,
   }
+}
+
+/**
+ * Delete a FAILED marketing campaign before a new one goes on the same
+ * Messaging Service (patches/0321): Twilio documents no update of a campaign,
+ * only create / fetch / list / delete.
+ * https://www.twilio.com/docs/messaging/api/usapptoperson-resource
+ */
+export function deleteMarketingCampaignCall(serviceSid: string, campaignSid: string): TwilioCall {
+  return { method: 'DELETE', url: `${MESSAGING}/Services/${serviceSid}/Compliance/Usa2p/${campaignSid}`, auth: 'sub_key' }
 }
 
 /** The FriendlyName of what Sol makes for a store's marketing registration (how a retry finds it). */

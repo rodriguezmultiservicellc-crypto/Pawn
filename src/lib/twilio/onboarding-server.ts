@@ -62,7 +62,17 @@ import {
   type TwilioCall,
 } from './onboarding'
 import { StepFail, executeMarketingStep, executeStep, lookupMainNumber, type HttpResult, type TwilioHttp } from './onboarding-run'
-import { MARKETING_GATE, defaultMarketingReview, nextMarketingStep, parseMarketingReview, type MarketingReview, type MarketingStep } from './marketing'
+import {
+  MARKETING_GATE,
+  defaultMarketingReview,
+  deleteMarketingCampaignCall,
+  nextMarketingStep,
+  notMarketingWord,
+  parseMarketingReview,
+  type MarketingReview,
+  type MarketingStep,
+} from './marketing'
+import type { Json } from '@/types/database'
 import { inboundWebhookUrl } from './inbound-config'
 
 const TIMEOUT_MS = 20_000
@@ -831,6 +841,68 @@ export async function submitMarketing(
   return { ok: true }
 }
 
+/** The recorded marketing campaign was rejected by the carriers: it may be fixed and sent again. */
+export function canResubmitMarketing(row: Pick<TextingSetupRow, 'marketing_status' | 'marketing_campaign_sid' | 'marketing_campaign_status' | 'marketing_service_sid'> | null): boolean {
+  return (
+    !!row &&
+    row.marketing_status === 'failed' &&
+    !!row.marketing_campaign_sid &&
+    !!row.marketing_service_sid &&
+    (row.marketing_campaign_status ?? '').toUpperCase() === 'FAILED'
+  )
+}
+
+/**
+ * Fix and send again a MARKETING campaign the carriers rejected (patches/0321).
+ * Twilio has no "edit": the failed campaign is DELETED at Twilio first (a 404
+ * = already gone), then texting_marketing_resubmit() keeps it in the failed
+ * list, takes the new words and clears the campaign; the steps then make a new
+ * one on the same Messaging Service (the number stays). `expectSid` = the
+ * campaign the page showed (a stale page changes nothing).
+ */
+export async function resubmitMarketing(
+  tenantId: string,
+  userId: string,
+  expectSid: string,
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: MarketingError | 'not_failed' | 'changed' | 'twilio'; errors?: Record<string, string>; detail?: string }> {
+  const loaded = await loadSetupRow(tenantId)
+  if (!loaded.ok || !loaded.row) return { ok: false, error: 'failed' }
+  const row = loaded.row
+  if (!canResubmitMarketing(row)) return { ok: false, error: 'not_failed' }
+  if (row.marketing_campaign_sid !== expectSid) return { ok: false, error: 'changed' }
+  const main = reviewFromJson(row.review)
+  if (!main) return { ok: false, error: 'not_ready' }
+  if (!platformTwilio()) return { ok: false, error: 'not_set_up' }
+  const parsed = parseMarketingReview(input, main.storeName)
+  if (!parsed.ok) return { ok: false, error: 'invalid', errors: parsed.errors }
+  const failedSid = row.marketing_campaign_sid as string
+  const del = await httpFor(tenantId, () => row)(deleteMarketingCampaignCall(row.marketing_service_sid as string, failedSid))
+  if (!((del.status >= 200 && del.status < 300) || del.status === 404)) {
+    return { ok: false, error: 'twilio', detail: twilioErrorText(del.status, del.body) }
+  }
+  const { data, error } = await createAdminClient().rpc('texting_marketing_resubmit', {
+    p_setup: row.id,
+    p_failed_sid: failedSid,
+    p_review: parsed.review as unknown as Json,
+    p_actor: userId,
+  })
+  if (error) {
+    console.error('[texting] marketing resubmit', error.message)
+    return { ok: false, error: 'failed' }
+  }
+  if (data !== true) return { ok: false, error: 'changed' }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'texting_marketing_resubmit',
+    tableName: 'texting_setups',
+    recordId: row.id,
+    changes: { failed_campaign: failedSid, error: row.marketing_last_error, area_code: parsed.review.areaCode, samples: parsed.review.samples.length },
+  })
+  return { ok: true }
+}
+
 /** Run the NEXT marketing step and save what happened. Never throws. */
 export async function runNextMarketingStep(tenantId: string, userId: string | null): Promise<RunResult> {
   const fail = (error: string): RunResult => ({ ok: false, step: null, status: null, error, more: false })
@@ -946,7 +1018,27 @@ export type TextingView = {
   /** A business profile made by hand in the console may be used now (`adoptExistingProfile`). */
   canAdopt: boolean
   /** The marketing registration (patches/0310): its next step, and the form's starting words. */
-  marketing: { next: MarketingStep | null; prefill: MarketingReview | null }
+  marketing: {
+    next: MarketingStep | null
+    prefill: MarketingReview | null
+    /** A rejected campaign may be fixed and sent again: the form starts from what was sent, with Sol's current description. */
+    resubmit: MarketingReview | null
+    /** How many campaigns the carriers rejected before (kept, patches/0321). */
+    rejectedBefore: number
+  }
+}
+
+/** The resubmit form's starting words: what was sent, with any line the carriers would read as non-marketing replaced by Sol's. */
+function resubmitStart(sent: unknown, fresh: MarketingReview): MarketingReview {
+  const s = (sent && typeof sent === 'object' ? sent : {}) as Partial<MarketingReview>
+  const description = typeof s.description === 'string' && !notMarketingWord(s.description) ? s.description : fresh.description
+  const samples = Array.isArray(s.samples) && s.samples.length ? s.samples.map((x) => (typeof x === 'string' && !notMarketingWord(x) ? x : '')) : fresh.samples
+  return {
+    description,
+    messageFlow: typeof s.messageFlow === 'string' && s.messageFlow ? s.messageFlow : fresh.messageFlow,
+    samples,
+    areaCode: typeof s.areaCode === 'string' ? s.areaCode : '',
+  }
 }
 
 /** Everything the Texting tab shows. A submitted EIN goes to the page as its last 4 only. */
@@ -974,6 +1066,8 @@ export async function loadTextingView(tenantId: string): Promise<TextingView | n
     marketing: {
       next: row?.marketing_submitted_at ? nextMarketingStep(row.marketing_steps_done) : null,
       prefill: parsed ? defaultMarketingReview(parsed.storeName, (row?.phone_number ?? '').replace(/\D/g, '').slice(-10, -7)) : null,
+      resubmit: row && parsed && canResubmitMarketing(row) ? resubmitStart(row.marketing_review, defaultMarketingReview(parsed.storeName, '')) : null,
+      rejectedBefore: row?.marketing_failed_campaigns.length ?? 0,
     },
   }
 }

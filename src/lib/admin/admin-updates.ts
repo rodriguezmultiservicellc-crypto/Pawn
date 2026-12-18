@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-19-marketing-campaign-resubmit',
+    date: '2026-12-19',
+    href: '/admin/tenants',
+    en: {
+      title: 'Fix and send again a rejected marketing campaign',
+      body: 'When the carriers reject a store’s MARKETING campaign (Admin > Tenants > a store > Texting), the card now shows the form again, filled with what was sent, and “Fix and send again”: Sol deletes the rejected campaign at Twilio and registers a new one on the same Messaging Service and number (Twilio’s campaign fee applies again). The rejected one stays on record. The form now refuses words carriers read as non-marketing — store hours, reminders, pickups, account or payment notices.',
+    },
+    es: {
+      title: 'Corregir y enviar de nuevo una campaña de marketing rechazada',
+      body: 'Cuando los operadores rechazan la campaña de MARKETING de una tienda (Admin > Tenants > una tienda > Texting), la tarjeta vuelve a mostrar el formulario, lleno con lo que se envió, y “Corregir y enviar de nuevo”: Sol borra la campaña rechazada en Twilio y registra una nueva en el mismo Messaging Service y número (Twilio vuelve a cobrar su tarifa de campaña). La rechazada queda en el registro. El formulario ahora rechaza palabras que los operadores leen como no marketing — horario de la tienda, recordatorios, recogidas, avisos de cuenta o de pago.',
+    },
+  },
+  {
     id: '2026-12-19-retell-transfer-schedule',
     date: '2026-12-19',
     href: '/admin/tenants',

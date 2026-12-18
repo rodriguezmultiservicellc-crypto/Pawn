@@ -506,8 +506,12 @@ async function runMarketing(step: MarketingStep, s: TextingSetupRow, main: Texti
     case 'mkt_campaign': {
       const service = need(s.marketing_service_sid, 'marketing messaging service')
       const brand = need(s.brand_registration_sid, 'brand')
-      // A campaign costs money: adopt one an interrupted try already made.
-      const existing = list((await call(deps, listCampaignsCall(service))).body, 'compliance').find((c) => typeof c.sid === 'string')
+      // A campaign costs money: adopt one an interrupted try already made —
+      // never one the carriers rejected (a resubmit deleted it; patches/0321).
+      const rejected = new Set(s.marketing_failed_campaigns.map((f) => obj(f).sid))
+      const existing = list((await call(deps, listCampaignsCall(service))).body, 'compliance').find(
+        (c) => typeof c.sid === 'string' && !rejected.has(c.sid) && campaignVerdict(c.campaign_status) !== 'failed',
+      )
       const campaign = existing ?? obj((await call(deps, createMarketingCampaignCall(service, brand, main, m))).body)
       await deps.save({
         marketing_campaign_sid: sidOf(campaign, 'QE'),

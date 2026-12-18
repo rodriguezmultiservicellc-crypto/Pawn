@@ -24,6 +24,7 @@ import {
   submitTextingAction,
   switchTextingSendingAction,
   runMarketingStepAction,
+  resubmitMarketingAction,
   submitMarketingAction,
 } from '@/app/(admin)/admin/tenants/[id]/texting-actions'
 
@@ -656,7 +657,8 @@ function MarketingRegistration({ tenantId, view }: { tenantId: string; view: Tex
   const router = useRouter()
   const [busy, start] = useTransition()
   const row = view.row
-  const prefill = view.marketing.prefill
+  const resubmit = view.marketing.resubmit
+  const prefill = resubmit ?? view.marketing.prefill
   const [draft, setDraft] = useState({
     areaCode: prefill?.areaCode ?? '',
     description: prefill?.description ?? '',
@@ -676,6 +678,7 @@ function MarketingRegistration({ tenantId, view }: { tenantId: string; view: Tex
   }
 
   const errText = (e: string) => (mk.errors as Record<string, string>)[e] ?? mk.errors.failed
+  const fieldErr = (code: string | undefined) => (code ? ((mk.fieldErrors as Record<string, string>)[code] ?? code) : null)
 
   async function runSteps() {
     for (let i = 0; i < 10; i++) {
@@ -694,14 +697,14 @@ function MarketingRegistration({ tenantId, view }: { tenantId: string; view: Tex
   }
 
   function submit() {
-    if (!window.confirm(mk.confirm)) return
+    if (!window.confirm(resubmit ? mk.resubmitConfirm : mk.confirm)) return
     setErrors({})
     setMsg(null)
     start(async () => {
-      const r = await submitMarketingAction(tenantId, draft)
+      const r = resubmit && row?.marketing_campaign_sid ? await resubmitMarketingAction(tenantId, row.marketing_campaign_sid, draft) : await submitMarketingAction(tenantId, draft)
       if (!r.ok) {
         setErrors(r.errors ?? {})
-        setMsg({ text: errText(r.error), bad: true })
+        setMsg({ text: 'detail' in r && r.detail ? `${errText(r.error)} ${r.detail}` : errText(r.error), bad: true })
         return
       }
       await runSteps()
@@ -717,7 +720,7 @@ function MarketingRegistration({ tenantId, view }: { tenantId: string; view: Tex
       ) : (
         <input value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} maxLength={3} className={`${inputCls} w-24`} />
       )}
-      {errors[k] ? <span className="mt-1 block text-xs text-danger">{errors[k]}</span> : null}
+      {errors[k] ? <span className="mt-1 block text-xs text-danger">{fieldErr(errors[k])}</span> : null}
     </label>
   )
 
@@ -733,7 +736,8 @@ function MarketingRegistration({ tenantId, view }: { tenantId: string; view: Tex
             <Line label={mk.campaign} value={row.marketing_campaign_status ?? '—'} mono />
           </dl>
           {row.marketing_last_error && row.marketing_status === 'failed' ? <Notice bad text={`${mk.lastError}: ${row.marketing_last_error}`} /> : null}
-          {row.marketing_status !== 'approved' ? (
+          {view.marketing.rejectedBefore > 0 ? <p className="text-xs text-muted">{mk.rejectedBefore.replace('{n}', String(view.marketing.rejectedBefore))}</p> : null}
+          {row.marketing_status !== 'approved' && !resubmit ? (
             <button
               type="button"
               disabled={busy}
@@ -744,14 +748,16 @@ function MarketingRegistration({ tenantId, view }: { tenantId: string; view: Tex
             </button>
           ) : null}
         </>
-      ) : (
+      ) : null}
+      {!submitted || resubmit ? (
         <div className="space-y-3">
-          {field('areaCode', mk.areaCode)}
+          {resubmit ? <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-foreground">{mk.resubmitHelp}</p> : null}
+          {resubmit ? null : field('areaCode', mk.areaCode)}
           {field('description', mk.description, true)}
           {field('messageFlow', mk.messageFlow, true)}
           <div className="space-y-2">
             <p className="text-sm font-semibold text-foreground">{mk.samples}</p>
-            {errors.samples ? <p className="text-xs text-danger">{errors.samples}</p> : null}
+            {errors.samples ? <p className="text-xs text-danger">{fieldErr(errors.samples)}</p> : null}
             {draft.samples.map((s, i) => (
               <div key={i}>
                 <textarea
@@ -760,7 +766,7 @@ function MarketingRegistration({ tenantId, view }: { tenantId: string; view: Tex
                   rows={2}
                   className={inputCls}
                 />
-                {errors[`samples.${i}`] ? <span className="text-xs text-danger">{errors[`samples.${i}`]}</span> : null}
+                {errors[`samples.${i}`] ? <span className="text-xs text-danger">{fieldErr(errors[`samples.${i}`])}</span> : null}
               </div>
             ))}
             {draft.samples.length < 5 ? (
@@ -775,10 +781,10 @@ function MarketingRegistration({ tenantId, view }: { tenantId: string; view: Tex
             onClick={submit}
             className="inline-flex min-h-10 items-center rounded-xl bg-gold px-4 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-60"
           >
-            {mk.submit}
+            {resubmit ? mk.resubmit : mk.submit}
           </button>
         </div>
-      )}
+      ) : null}
       {msg ? <p role="status" className={`text-sm ${msg.bad ? 'text-danger' : 'text-foreground'}`}>{msg.text}</p> : null}
     </div>
   )
