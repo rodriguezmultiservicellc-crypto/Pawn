@@ -224,6 +224,8 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/team",
   "/team/[userId]",
   "/terms",
+  "/timeclock",
+  "/timeclock/hours",
   "/tools",
   "/tools/game",
   "/tools/solitaire",

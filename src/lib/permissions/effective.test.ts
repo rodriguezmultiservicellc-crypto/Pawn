@@ -54,9 +54,9 @@ describe('effectivePermissions', () => {
     // + Report a problem (catalog 14) and the assistant (catalog 15): every staff role;
     // + the RingCentral softphone (catalog 28): techs answer the store's phone too;
     // + their own commissions (catalog 30): a tech who takes in a repair earns.
-    expect([...tech].sort()).toEqual(['appraisals.use', 'customers.alerts', 'customers.record_notes', 'customers.softphone', 'customers.text_consent', 'help.assistant', 'help.report_problem', 'repair.bench', 'repair.quick_intake', 'repair.tickets', 'team.commissions_view', ...TOOLS])
+    expect([...tech].sort()).toEqual(['appraisals.use', 'customers.alerts', 'customers.record_notes', 'customers.softphone', 'customers.text_consent', 'help.assistant', 'help.report_problem', 'repair.bench', 'repair.quick_intake', 'repair.tickets', 'team.commissions_view', 'team.timeclock', ...TOOLS])
     const appraiser = effectivePermissions({ role: 'appraiser', stored: null, extras: [] })
-    expect([...appraiser].sort()).toEqual(['appraisals.use', 'help.assistant', 'help.report_problem', 'pawn.suggest_loan', ...TOOLS])
+    expect([...appraiser].sort()).toEqual(['appraisals.use', 'help.assistant', 'help.report_problem', 'pawn.suggest_loan', 'team.timeclock', ...TOOLS])
     const manager = effectivePermissions({ role: 'manager', stored: null, extras: [] })
     // A manager could do everything that existed at 0191 (since 1).
     expect([...manager].filter((k) => PERMISSIONS[k].since === 1).length).toBe(PERMISSION_KEYS.filter((k) => PERMISSIONS[k].since === 1).length)

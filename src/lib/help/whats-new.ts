@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-time-clock',
+    date: '2026-12-19',
+    en: {
+      title: 'Time clock',
+      body: 'Clock in and out with your counter PIN from the clock button at the top of Sol. Hours shows each week by person with overtime past 40 hours; managers fix a missed or wrong punch with a reason. Export the week’s hours together with commissions.',
+    },
+    es: {
+      title: 'Reloj de entrada',
+      body: 'Marque entrada y salida con su PIN de mostrador desde el botón del reloj arriba en Sol. Horas muestra cada semana por persona con horas extra después de 40; los gerentes corrigen una marca olvidada o equivocada con una razón. Exporte las horas de la semana junto con las comisiones.',
+    },
+  },
+  {
     id: '2026-12-19-commissions',
     date: '2026-12-19',
     en: {

@@ -65,6 +65,7 @@ const STAFF_PATH_PREFIXES = [
   '/reports',
   '/compliance',
   '/team',
+  '/timeclock',
   '/settings',
   '/all-stores',
   '/announcements',

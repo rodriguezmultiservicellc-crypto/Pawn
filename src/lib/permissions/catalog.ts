@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 30
+export const CATALOG_VERSION = 31
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -235,6 +235,10 @@ export const PERMISSIONS = {
   'team.commissions_view': { group: 'team', defaults: MCT, grant: 'any', since: 30 },
   'team.commissions_all': { group: 'team', defaults: M, grant: 'any', since: 30 },
   'team.commissions_rules': { group: 'team', defaults: M, grant: 'any', since: 30 },
+  // Time clock (since 31; patches/0330): clock in / out and see your own hours;
+  // fix anyone's punches, see everyone's hours, set the week's first day.
+  'team.timeclock': { group: 'team', defaults: ['manager', 'pawn_clerk', 'repair_tech', 'appraiser'], grant: 'any', since: 31 },
+  'team.timeclock_manage': { group: 'team', defaults: M, grant: 'any', since: 31 },
   // ── Sales CRM (since 18; patches/0241, Eddy 2026-12-14). Only where the
   // store has it switched on (tenants.has_clienteling).
   'clienteling.use': { group: 'clienteling', defaults: MC, grant: 'any', since: 18 }, // the customer's Sales CRM page; take / hand over your own customers

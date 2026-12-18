@@ -14,7 +14,8 @@ import { redirect } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
 import { commissionCategories, percentToRate } from '@/lib/team/commissions'
-import { loadCommissionRules, loadCommissionStaff } from '@/lib/team/commissions-server'
+import { loadCommissionRules } from '@/lib/team/commissions-server'
+import { loadActiveStaff } from '@/lib/team/staff-server'
 
 export type SaveRatesResult = { ok: true } | { ok: false; error: 'bad_percent' | 'not_staff' | 'failed' }
 
@@ -33,7 +34,7 @@ export async function saveCommissionRatesAction(input: {
   let staff: Set<string>
   let before: Awaited<ReturnType<typeof loadCommissionRules>>
   try {
-    ;[staff, before] = await Promise.all([loadCommissionStaff(tenantId).then((s) => new Set(s.map((p) => p.id))), loadCommissionRules(tenantId)])
+    ;[staff, before] = await Promise.all([loadActiveStaff(tenantId).then((s) => new Set(s.map((p) => p.id))), loadCommissionRules(tenantId)])
   } catch {
     return { ok: false, error: 'failed' }
   }

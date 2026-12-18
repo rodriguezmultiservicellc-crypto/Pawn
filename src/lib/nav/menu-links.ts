@@ -126,6 +126,7 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '/inventory/listings/ebay', label: 'ebayListings', module: 'retail' },
   { key: '/reports', label: 'reports' },
   { key: '/government-forms', label: 'governmentForms' },
+  { key: '/timeclock', label: 'timeClock' },
   { key: '/team', label: 'team' },
   { key: '/billing', label: 'billing' },
   { key: '/settings', label: 'settings' },

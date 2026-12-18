@@ -12580,6 +12580,7 @@ export type Database = {
           text_inbox_previous_url: string | null
           text_inbox_target_kind: string | null
           text_inbox_target_sid: string | null
+          timeclock_week_start: number
           twilio_account_sid: string | null
           twilio_messaging_service_sid: string | null
           twilio_phone_number: string | null
@@ -12681,6 +12682,7 @@ export type Database = {
           text_inbox_previous_url?: string | null
           text_inbox_target_kind?: string | null
           text_inbox_target_sid?: string | null
+          timeclock_week_start?: number
           twilio_account_sid?: string | null
           twilio_messaging_service_sid?: string | null
           twilio_phone_number?: string | null
@@ -12781,6 +12783,7 @@ export type Database = {
           text_inbox_previous_url?: string | null
           text_inbox_target_kind?: string | null
           text_inbox_target_sid?: string | null
+          timeclock_week_start?: number
           twilio_account_sid?: string | null
           twilio_messaging_service_sid?: string | null
           twilio_phone_number?: string | null
@@ -16195,6 +16198,129 @@ export type Database = {
             foreignKeyName: "texting_setups_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      time_shift_changes: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          id: string
+          kind: string
+          new_values: Json | null
+          old_values: Json | null
+          reason: string
+          shift_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          new_values?: Json | null
+          old_values?: Json | null
+          reason: string
+          shift_id: string
+          tenant_id: string
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          new_values?: Json | null
+          old_values?: Json | null
+          reason?: string
+          shift_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "time_shift_changes_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "time_shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_shift_changes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_shift_changes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      time_shifts: {
+        Row: {
+          clock_in_at: string
+          clock_out_at: string | null
+          created_at: string
+          id: string
+          in_by: string | null
+          in_method: string
+          out_by: string | null
+          out_method: string | null
+          tenant_id: string
+          user_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          clock_in_at: string
+          clock_out_at?: string | null
+          created_at?: string
+          id?: string
+          in_by?: string | null
+          in_method: string
+          out_by?: string | null
+          out_method?: string | null
+          tenant_id: string
+          user_id: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          clock_in_at?: string
+          clock_out_at?: string | null
+          created_at?: string
+          id?: string
+          in_by?: string | null
+          in_method?: string
+          out_by?: string | null
+          out_method?: string | null
+          tenant_id?: string
+          user_id?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "time_shifts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_shifts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
@@ -19869,6 +19995,50 @@ export type Database = {
         Returns: Json
       }
       ticket_counter_status: { Args: { p_tenant: string }; Returns: Json }
+      timeclock_fix: {
+        Args: {
+          p_actor: string
+          p_in: string
+          p_out: string
+          p_reason: string
+          p_shift: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: string
+      }
+      timeclock_is_staff: {
+        Args: { p_tenant: string; p_user: string }
+        Returns: boolean
+      }
+      timeclock_overlaps: {
+        Args: {
+          p_in: string
+          p_out: string
+          p_skip: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: boolean
+      }
+      timeclock_punch: {
+        Args: {
+          p_actor: string
+          p_method: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      timeclock_void: {
+        Args: {
+          p_actor: string
+          p_reason: string
+          p_shift: string
+          p_tenant: string
+        }
+        Returns: undefined
+      }
       vendor_payment_record: {
         Args: { p_actor: string; p_payment: Json; p_tenant_id: string }
         Returns: string

@@ -4098,8 +4098,32 @@ Never kill node processes by image name — always by PID.
     - Report `/reports/commissions` + CSV / PDF ('team.commissions_view' =
       own; 'team.commissions_all' = everyone, `commissionsWho`); catalog 30,
       managers by default (view: managers + clerks + techs). All three tables
-      RLS on, NO policy. Guide commissions.md. Hours export comes with the
-      time clock (to-do dc1fcc6d).
+      RLS on, NO policy. Guide commissions.md.
+
+89. **The time clock: shifts the DATABASE writes, fixes kept with a reason**
+    (patches/0330; Eddy, 2026-12-19: clock in / out on a Time clock screen +
+    header button with the counter PIN; a break = out then in; overtime past
+    40 h a week shown (no payroll); a forgotten clock-out is FLAGGED for a
+    manager, never closed by itself; the store picks the week's first day).
+    `time_shifts` (one open per person, `timeclock_is_staff`, at most 24 h,
+    no overlap, never deleted — voided with a reason) and the append-only
+    `time_shift_changes`, written ONLY by `timeclock_punch` (clock_timestamp;
+    a second punch within 15 s = `timeclock_too_soon`; an open shift past
+    24 h = `timeclock_open_too_long` until a manager fixes it),
+    `timeclock_fix` (add a missed shift / change times, reason required) and
+    `timeclock_void` (flag app.timeclock_write). PL/pgSQL: keep `FOUND` in a
+    variable before any PERFORM (PERFORM resets it).
+    - A PIN punch: the screen's person holds team.timeclock; `matchPin` names
+      who is clocking, and THAT person must hold the key too (`permissionsAt`
+      with the service role). Keys catalog 31: `team.timeclock` (every staff
+      role), `team.timeclock_manage` (managers).
+    - Hours = `weekHours` / `weekOf` / `isForgotten` (src/lib/team/timeclock.ts,
+      tested) on the SHOP's clock from `settings.timeclock_week_start`. Pages
+      /timeclock + /timeclock/hours (menu `timeClock`, proxy prefix), header
+      `TimeClockButton`; export `/api/timeclock/export` = hours + the week's
+      commissions only as far as the caller may see them. Staff list =
+      `loadActiveStaff` (src/lib/team/staff-server.ts, mirrors
+      timeclock_is_staff — change both). RLS on, NO policy. Guide time-clock.md.
 
 
 ---

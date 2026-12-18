@@ -42,6 +42,7 @@ import { WebsiteWishesBanner } from '@/components/clienteling/WebsiteWishesBanne
 import { countWaitingWishes, loadNewHearts } from '@/lib/clienteling/website-wishes-server'
 import { NewHeartsBanner } from '@/components/clienteling/NewHeartsBanner'
 import { ReportProblemButton } from '@/components/help/ReportProblemButton'
+import { TimeClockButton } from '@/components/team/TimeClockButton'
 import { AssistantChat } from '@/components/assistant/AssistantChat'
 import { PhoneSoftphone } from '@/components/phone/PhoneSoftphone'
 
@@ -228,6 +229,8 @@ export default async function StaffLayout({
                 {ctx.tenantId && activeTenant?.has_assistant && ctx.can('help.assistant') ? (
                   <AssistantChat tenantId={ctx.tenantId} modules={modules} />
                 ) : null}
+                {/* Time clock (patches/0330): clock in / out with the counter PIN. */}
+                {ctx.tenantId && (ctx.can('team.timeclock') || ctx.can('team.timeclock_manage')) ? <TimeClockButton /> : null}
                 {/* Screen picture → Report a problem (Help & updates, 0229). */}
                 {ctx.can('help.report_problem') ? <ReportProblemButton /> : null}
                 <AnnouncementBell />

@@ -59,6 +59,7 @@ import {
   SunHorizon,
   Kanban,
   CalendarBlank,
+  Clock,
   Heart,
   WhatsappLogo,
   PhoneCall,
@@ -444,6 +445,8 @@ export function Sidebar({
     // Agency forms from the business profile (patches/0110): owner only,
     // the profile holds the EIN and bank.
     { href: '/government-forms', label: t.nav.governmentForms, icon: Bank, visible: canSeeBilling },
+    // Clock in / out with the counter PIN; hours (patches/0330).
+    { href: '/timeclock', label: t.nav.timeClock, icon: Clock, visible: can('team.timeclock') || can('team.timeclock_manage') },
     { href: '/team', label: t.nav.team, icon: UsersThree, visible: can('team.view') },
     { href: '/billing', label: t.nav.billing, icon: CreditCard, visible: canSeeBilling },
     { href: '/settings', label: t.nav.settings, icon: Gear, visible: canSeeSettings },

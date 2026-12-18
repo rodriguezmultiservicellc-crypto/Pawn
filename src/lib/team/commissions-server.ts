@@ -14,31 +14,9 @@ import { allRows, chunks } from '@/lib/reports/all-rows'
 import { reportBounds } from '@/lib/reports/range'
 import type { ReportRange } from '@/lib/reports/types'
 import { commissionTotals, type CommissionTotal } from './commissions'
+import { loadActiveStaff, namesById, type StaffPerson } from './staff-server'
 
-export type StaffPerson = { id: string; name: string }
-
-/** The store's active staff (not portal customers, not a phone locked to quick intake), by name. */
-export async function loadCommissionStaff(tenantId: string): Promise<StaffPerson[]> {
-  const admin = createAdminClient()
-  const { data, error } = await admin
-    .from('user_tenants')
-    .select('user_id, role, quick_intake_only')
-    .eq('tenant_id', tenantId)
-    .eq('is_active', true)
-  if (error) throw new Error(`commission staff: not read (${error.message})`)
-  const ids = (data ?? []).filter((m) => m.role !== 'client' && !m.quick_intake_only).map((m) => m.user_id)
-  const names = await namesById(ids)
-  return ids.map((id) => ({ id, name: names.get(id) ?? '—' })).sort((a, b) => a.name.localeCompare(b.name))
-}
-
-async function namesById(ids: ReadonlyArray<string>): Promise<Map<string, string>> {
-  const out = new Map<string, string>()
-  for (const part of chunks([...new Set(ids)], 100)) {
-    const { data } = await createAdminClient().from('profiles').select('id, full_name, username, email').in('id', part)
-    for (const p of data ?? []) out.set(p.id, p.full_name || p.username || p.email || '—')
-  }
-  return out
-}
+export type { StaffPerson }
 
 export type CommissionRules = {
   staff: StaffPerson[]
@@ -50,7 +28,7 @@ export type CommissionRules = {
 export async function loadCommissionRules(tenantId: string): Promise<CommissionRules> {
   const admin = createAdminClient()
   const [staff, rates, settings] = await Promise.all([
-    loadCommissionStaff(tenantId),
+    loadActiveStaff(tenantId),
     admin.from('commission_rates').select('user_id, category, pct').eq('tenant_id', tenantId),
     admin.from('commission_settings').select('online_user_id').eq('tenant_id', tenantId).maybeSingle(),
   ])
@@ -161,6 +139,6 @@ export async function loadCommissionReport(args: {
   }))
   const totals = commissionTotals(lines).map((t) => ({ ...t, name: names.get(t.user_id) ?? '—' }))
   const net = Math.round(totals.reduce((s, t) => s + Math.round(t.net * 100), 0)) / 100
-  const staff = args.tenantIds.length === 1 ? await loadCommissionStaff(args.tenantIds[0]) : []
+  const staff = args.tenantIds.length === 1 ? await loadActiveStaff(args.tenantIds[0]) : []
   return { lines, totals, net, staff }
 }
