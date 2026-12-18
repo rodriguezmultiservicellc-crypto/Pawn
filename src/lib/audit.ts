@@ -397,6 +397,20 @@ export type AuditAction =
   | 'whatsapp_disconnected'
   // The WhatsApp business profile (about, address, email, websites…) sent to Meta.
   | 'whatsapp_profile_saved'
+  // Text campaigns + the text credit (patches/0310, rule 83). Never a customer's number.
+  | 'text_credit_settings'
+  | 'text_credit_low_line'
+  | 'text_credit_adjust'
+  | 'text_credit_checkout'
+  | 'text_credit_topup'
+  | 'text_campaign_save'
+  | 'text_campaign_audience'
+  | 'text_campaign_start'
+  | 'text_campaign_control'
+  | 'text_campaign_delete'
+  // The store's MARKETING texting registration (second Messaging Service + campaign + number).
+  | 'texting_marketing_submit'
+  | 'texting_marketing_step'
 
 export async function logAudit(args: {
   tenantId: string

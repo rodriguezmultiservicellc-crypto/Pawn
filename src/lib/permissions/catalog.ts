@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 24
+export const CATALOG_VERSION = 25
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -137,6 +137,10 @@ export const PERMISSIONS = {
   // The text inbox (two-way texting, patches/0296; Eddy, 2026-12-17): read
   // customers' texts to the store's number and answer them.
   'customers.text_inbox': { group: 'customers', defaults: MC, grant: 'any', since: 23 },
+  // Text campaigns (patches/0310; Eddy, 2026-12-17): write, send, pause and
+  // stop a text to many customers; and buy the store's text credit with a card.
+  'customers.text_campaigns': { group: 'customers', defaults: M, grant: 'any', since: 25 },
+  'customers.text_credit': { group: 'customers', defaults: M, grant: 'any', since: 25 },
   // Chain warnings (patches/0224): warn the other stores of the chain about a
   // customer, and ask for one to be looked at again. Approval is the chain's
   // chain_admin (or the superadmin), not a key.

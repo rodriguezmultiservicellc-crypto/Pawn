@@ -61,7 +61,9 @@ import {
   type TextingReview,
   type TwilioCall,
 } from './onboarding'
-import { StepFail, executeStep, lookupMainNumber, type HttpResult, type TwilioHttp } from './onboarding-run'
+import { StepFail, executeMarketingStep, executeStep, lookupMainNumber, type HttpResult, type TwilioHttp } from './onboarding-run'
+import { MARKETING_GATE, defaultMarketingReview, nextMarketingStep, parseMarketingReview, type MarketingReview, type MarketingStep } from './marketing'
+import { inboundWebhookUrl } from './inbound-config'
 
 const TIMEOUT_MS = 20_000
 const LEASE_MS = 90_000
@@ -622,6 +624,29 @@ export async function refreshWaitingSetups(): Promise<{ checked: number; approve
     .limit(500)
   if (error) throw new Error(`texting_setups read failed: ${error.message}`)
   const out = { checked: 0, approved: 0, failed: 0, errors: 0 }
+
+  // The MARKETING registrations (text campaigns, patches/0310) the same way.
+  const { data: mkt, error: mktErr } = await db()
+    .from('texting_setups')
+    .select('tenant_id')
+    .in('marketing_status', ['waiting_review', 'running'])
+    .not('marketing_submitted_at', 'is', null)
+    .limit(500)
+  if (mktErr) throw new Error(`texting_setups (marketing) read failed: ${mktErr.message}`)
+  for (const r of mkt ?? []) {
+    const res = await advanceMarketing(r.tenant_id)
+    out.checked++
+    if (res.status === 'failed') {
+      out.failed++
+      await tellOperator(r.tenant_id, 'failed', { ...res, error: `marketing registration: ${res.error ?? 'unknown error'}` })
+    } else if (res.status === 'approved') {
+      out.approved++
+      await tellOperator(r.tenant_id, 'approved', res, true)
+    } else if (!res.ok && res.error !== 'busy') {
+      out.errors++
+    }
+  }
+
   for (const r of data ?? []) {
     const res = await advanceSetup(r.tenant_id)
     out.checked++
@@ -639,7 +664,7 @@ export async function refreshWaitingSetups(): Promise<{ checked: number; approve
 }
 
 /** One email to Sol's contact (Admin > Contact) about a store's texting setup. Never throws. */
-async function tellOperator(tenantId: string, what: 'failed' | 'approved', res: RunResult): Promise<void> {
+async function tellOperator(tenantId: string, what: 'failed' | 'approved', res: RunResult, marketing = false): Promise<void> {
   try {
     const [contact, tenant, setup] = await Promise.all([
       getPlatformContact(),
@@ -649,11 +674,15 @@ async function tellOperator(tenantId: string, what: 'failed' | 'approved', res: 
     if (!contact.email) return
     const store = tenant.data?.dba?.trim() || tenant.data?.name || tenantId
     const link = `${appBaseUrl()}/admin/tenants/${tenantId}?tab=texting`
-    const number = setup.ok ? (setup.row?.phone_number ?? '') : ''
-    const subject =
-      what === 'approved' ? `Texting is ready for ${store}${number ? ` (${number})` : ''}` : `Texting setup stopped for ${store} — needs you`
-    const line =
-      what === 'approved'
+    const number = setup.ok ? ((marketing ? setup.row?.marketing_number : setup.row?.phone_number) ?? '') : ''
+    const subject = marketing
+      ? `Marketing texts are ready for ${store}${number ? ` (${number})` : ''}`
+      : what === 'approved'
+        ? `Texting is ready for ${store}${number ? ` (${number})` : ''}`
+        : `Texting setup stopped for ${store} — needs you`
+    const line = marketing
+      ? `Carriers approved ${store}'s MARKETING campaign${number ? ` on ${number}` : ''}. The store can send text campaigns now.`
+      : what === 'approved'
         ? `Carriers approved ${store}'s texting campaign${number ? ` on ${number}` : ''}. The registration is complete.`
         : `${store}'s texting setup stopped at "${res.step ?? '?'}": ${res.error ?? 'unknown error'}. Open the Texting tab to see what Twilio said.`
     await sendOperatorEmail({
@@ -750,6 +779,162 @@ export async function switchSending(
   return { ok: true, number: phone }
 }
 
+// ── The MARKETING registration for text campaigns (patches/0310) ─────────
+
+export type MarketingError = 'failed' | 'invalid' | 'not_ready' | 'locked' | 'not_set_up' | 'no_inbound_url'
+
+/**
+ * Submit the store's marketing registration: only on a setup that is approved
+ * AND whose sending was switched to its own subaccount (the marketing service
+ * lives there). The review is frozen; the steps then run one per call.
+ */
+export async function submitMarketing(
+  tenantId: string,
+  userId: string,
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: MarketingError; errors?: Record<string, string> }> {
+  const loaded = await loadSetupRow(tenantId)
+  if (!loaded.ok || !loaded.row) return { ok: false, error: 'failed' }
+  const row = loaded.row
+  const main = reviewFromJson(row.review)
+  if (row.status !== 'approved' || !row.sending_switched_at || !main) return { ok: false, error: 'not_ready' }
+  if (row.marketing_submitted_at) return { ok: false, error: 'locked' }
+  if (!platformTwilio()) return { ok: false, error: 'not_set_up' }
+  if (!inboundWebhookUrl(tenantId)) return { ok: false, error: 'no_inbound_url' }
+  const parsed = parseMarketingReview(input, main.storeName)
+  if (!parsed.ok) return { ok: false, error: 'invalid', errors: parsed.errors }
+  const { error } = await db()
+    .from('texting_setups')
+    .update({
+      marketing_review: parsed.review as unknown,
+      marketing_submitted_at: new Date().toISOString(),
+      marketing_submitted_by: userId,
+      marketing_status: 'running',
+      marketing_last_error: null,
+      marketing_last_error_at: null,
+      updated_by: userId,
+    })
+    .eq('id', row.id)
+    .is('marketing_submitted_at', null)
+  if (error) {
+    console.error('[texting] marketing submit', error.message)
+    return { ok: false, error: 'failed' }
+  }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'texting_marketing_submit',
+    tableName: 'texting_setups',
+    recordId: row.id,
+    changes: { area_code: parsed.review.areaCode, samples: parsed.review.samples.length },
+  })
+  return { ok: true }
+}
+
+/** Run the NEXT marketing step and save what happened. Never throws. */
+export async function runNextMarketingStep(tenantId: string, userId: string | null): Promise<RunResult> {
+  const fail = (error: string): RunResult => ({ ok: false, step: null, status: null, error, more: false })
+  try {
+    const loaded = await loadSetupRow(tenantId)
+    if (!loaded.ok) return fail('failed')
+    let row = loaded.row
+    if (!row || !row.marketing_submitted_at || !['running', 'failed', 'waiting_review'].includes(row.marketing_status)) return fail('not_running')
+    const main = reviewFromJson(row.review)
+    const parsed = main ? parseMarketingReview(row.marketing_review, main.storeName) : null
+    if (!main || !parsed?.ok) return fail('invalid')
+    const step = nextMarketingStep(row.marketing_steps_done)
+    if (!step) {
+      await db().from('texting_setups').update({ marketing_status: 'approved', marketing_lease_until: null }).eq('id', row.id)
+      return { ok: true, step: null, status: 'approved', error: null, more: false }
+    }
+    const inboundUrl = inboundWebhookUrl(tenantId)
+    const mainKey = platformTwilio()
+    if (!inboundUrl || !mainKey) return fail('not_set_up')
+
+    const now = new Date()
+    const { data: claimed, error: claimErr } = await db()
+      .from('texting_setups')
+      .update({ marketing_lease_until: new Date(now.getTime() + LEASE_MS).toISOString() })
+      .eq('id', row.id)
+      .eq('updated_at', row.updated_at)
+      .or(`marketing_lease_until.is.null,marketing_lease_until.lt."${now.toISOString()}"`)
+      .select('*')
+    if (claimErr) return fail('failed')
+    if (!claimed?.length) return fail('busy')
+    row = claimed[0] as TextingSetupRow
+    const setupId = row.id
+
+    let current = row
+    const outcome = await executeMarketingStep(step, current, main, parsed.review, {
+      http: httpFor(tenantId, () => current),
+      mainSid: mainKey.accountSid,
+      primaryProfileSid: primaryProfileSid(),
+      inboundUrl,
+      save: async (patch: TextingSetupPatch) => {
+        const { data, error } = await db().from('texting_setups').update(patch).eq('id', setupId).select('*')
+        if (error || !data?.length) throw new Error(`could not save ${Object.keys(patch).join(', ')}: ${error?.message ?? 'no row'}`)
+        current = data[0] as TextingSetupRow
+      },
+      saveSecret: async () => {
+        throw new Error('the marketing registration makes no secret')
+      },
+    })
+
+    const stamp = new Date().toISOString()
+    let patch: TextingSetupPatch
+    if (outcome.kind === 'done') {
+      const stepsDone = [...current.marketing_steps_done, step]
+      patch = { marketing_steps_done: stepsDone, marketing_status: nextMarketingStep(stepsDone) ? 'running' : 'approved', marketing_last_error: null, marketing_last_error_at: null, marketing_lease_until: null }
+    } else if (outcome.kind === 'wait') {
+      patch = { marketing_status: 'waiting_review', marketing_lease_until: null, marketing_last_error: null }
+    } else if (outcome.kind === 'unreadable') {
+      patch = { marketing_status: current.marketing_status === 'running' ? 'waiting_review' : current.marketing_status, marketing_last_error: outcome.error.slice(0, 1000), marketing_last_error_at: stamp, marketing_lease_until: null }
+    } else {
+      patch = { marketing_status: 'failed', marketing_last_error: outcome.error.slice(0, 1000), marketing_last_error_at: stamp, marketing_lease_until: null }
+    }
+    if (userId) patch.updated_by = userId
+    const { error: endErr } = await db().from('texting_setups').update(patch).eq('id', setupId)
+    if (endErr) console.error('[texting] marketing step end', step, endErr.message)
+
+    if (!((outcome.kind === 'wait' || outcome.kind === 'unreadable') && current.marketing_status === 'waiting_review')) {
+      await logAudit({
+        tenantId,
+        userId,
+        action: 'texting_marketing_step',
+        tableName: 'texting_setups',
+        recordId: setupId,
+        changes: {
+          step,
+          outcome: outcome.kind,
+          error: outcome.kind === 'failed' || outcome.kind === 'unreadable' ? outcome.error.slice(0, 300) : null,
+          campaign_status: current.marketing_campaign_status,
+        },
+      })
+    }
+    const status = patch.marketing_status ?? current.marketing_status
+    return {
+      ok: outcome.kind !== 'failed' && outcome.kind !== 'unreadable',
+      step: null,
+      status: status === 'none' ? null : status,
+      error: outcome.kind === 'failed' || outcome.kind === 'unreadable' ? outcome.error : null,
+      more: outcome.kind === 'done' && status === 'running' && step !== MARKETING_GATE,
+    }
+  } catch (e) {
+    console.error('[texting] marketing run', e instanceof Error ? e.message : e)
+    return fail('failed')
+  }
+}
+
+/** Carry one store's marketing registration as far as it goes now (the hourly job). */
+async function advanceMarketing(tenantId: string): Promise<RunResult> {
+  let last: RunResult = { ok: false, step: null, status: null, error: 'not_running', more: false }
+  for (let i = 0; i < 10; i++) {
+    last = await runNextMarketingStep(tenantId, null)
+    if (!last.ok || last.status !== 'running') break
+  }
+  return last
+}
+
 export type TextingView = {
   row: (Omit<TextingSetupRow, 'review'> & { review: TextingReview | Record<string, unknown> | null }) | null
   prefill: TextingPrefill | null
@@ -760,6 +945,8 @@ export type TextingView = {
   groups: Array<{ key: string; state: 'done' | 'current' | 'todo' }>
   /** A business profile made by hand in the console may be used now (`adoptExistingProfile`). */
   canAdopt: boolean
+  /** The marketing registration (patches/0310): its next step, and the form's starting words. */
+  marketing: { next: MarketingStep | null; prefill: MarketingReview | null }
 }
 
 /** Everything the Texting tab shows. A submitted EIN goes to the page as its last 4 only. */
@@ -784,5 +971,9 @@ export async function loadTextingView(tenantId: string): Promise<TextingView | n
       !!row.api_key_sid &&
       ['running', 'failed'].includes(row.status) &&
       canAdoptProfile({ steps_done: row.steps_done, review: parsed, customer_profile_sid: row.customer_profile_sid }),
+    marketing: {
+      next: row?.marketing_submitted_at ? nextMarketingStep(row.marketing_steps_done) : null,
+      prefill: parsed ? defaultMarketingReview(parsed.storeName, (row?.phone_number ?? '').replace(/\D/g, '').slice(-10, -7)) : null,
+    },
   }
 }

@@ -49,6 +49,14 @@ export type SendSmsArgs = {
    * customer who already said yes to texts (dispatchInboxReply decides).
    */
   noFooter?: boolean
+  /**
+   * Send through THIS Messaging Service instead of the store's own: ONLY a
+   * campaign text, through the store's MARKETING registration (patches/0310;
+   * dispatchCampaignText checks it is verified and in the store's account).
+   */
+  messagingServiceSid?: string
+  /** The text campaign the message belongs to (patches/0310). */
+  relatedCampaignId?: string | null
 }
 
 export async function sendSms(args: SendSmsArgs): Promise<SendSmsResult> {
@@ -65,6 +73,7 @@ export async function sendSms(args: SendSmsArgs): Promise<SendSmsResult> {
       related_repair_ticket_id: args.relatedRepairTicketId ?? null,
       related_layaway_id: args.relatedLayawayId ?? null,
       related_online_order_id: args.relatedOnlineOrderId ?? null,
+      related_campaign_id: args.relatedCampaignId ?? null,
       kind: args.kind,
       to_address: args.to,
       body_rendered: body,
@@ -89,7 +98,7 @@ export async function sendSms(args: SendSmsArgs): Promise<SendSmsResult> {
         }
       }
       const from = creds.smsFrom
-      const messagingServiceSid = creds.messagingServiceSid
+      const messagingServiceSid = args.messagingServiceSid ?? creds.messagingServiceSid
       if (problem === 'missing_from' || (!from && !messagingServiceSid)) {
         return {
           ok: false,

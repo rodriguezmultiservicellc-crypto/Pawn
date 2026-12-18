@@ -566,6 +566,51 @@ export async function dispatchInboxReply(args: {
   return { ok: false, reason: 'provider_failed', error: res.error }
 }
 
+export type CampaignTextResult =
+  | { ok: true; messageLogId: string }
+  | { ok: false; reason: 'opted_out' | 'not_configured' | 'provider_failed' | 'unknown'; error: string | null; messageLogId: string | null }
+
+/**
+ * One text of a store's campaign (patches/0310, rule 83) — the fourth narrow
+ * way out beside dispatchMessage. The CALLER (src/lib/campaigns/send-server.ts)
+ * has already decided with sendVerdict → messageBlock('sms', …) that this
+ * customer may get a MARKETING text on this number, and passes the store's
+ * MARKETING Messaging Service (text_campaign_registration_ok). SMS only (never
+ * WhatsApp: marketing there needs MARKETING templates), the STOP line ALWAYS,
+ * kind 'campaign_text', message_log.related_campaign_id set. A send whose
+ * answer was never read is `unknown` (it may have gone out).
+ */
+export async function dispatchCampaignText(args: {
+  tenantId: string
+  campaignId: string
+  customerId: string
+  to: string
+  /** The words with the store's name (campaignWords); the STOP line is added here. */
+  words: string
+  language: 'en' | 'es'
+  messagingServiceSid: string
+}): Promise<CampaignTextResult> {
+  const res = await sendSms({
+    tenantId: args.tenantId,
+    to: args.to,
+    body: args.words,
+    kind: 'campaign_text',
+    customerId: args.customerId,
+    language: args.language,
+    alwaysFooter: true,
+    messagingServiceSid: args.messagingServiceSid,
+    relatedCampaignId: args.campaignId,
+  })
+  if (res.ok) return { ok: true, messageLogId: res.messageLogId }
+  if (res.reason === 'opted_out') {
+    await recordStopReply(args.tenantId, args.customerId)
+    return { ok: false, reason: 'opted_out', error: res.error, messageLogId: res.messageLogId }
+  }
+  if (isNotConfigured(res.reason)) return { ok: false, reason: 'not_configured', error: res.error, messageLogId: res.messageLogId }
+  if ('uncertain' in res && res.uncertain === true) return { ok: false, reason: 'unknown', error: res.error, messageLogId: res.messageLogId }
+  return { ok: false, reason: 'provider_failed', error: res.error, messageLogId: res.messageLogId }
+}
+
 /** The number replied STOP (Twilio 21610) → the customer's answer is 'no'. */
 async function recordStopReply(tenantId: string, customerId: string): Promise<void> {
   const admin = createAdminClient()

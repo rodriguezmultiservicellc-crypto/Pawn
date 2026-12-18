@@ -17,6 +17,8 @@ export type DunningKind =
   | 'saas_subscription_cancelled'
   /** A month before the promo's months end without both reviews (patches/0290). */
   | 'saas_promo_ending'
+  /** The store's text credit fell under its low-balance line (patches/0310). */
+  | 'saas_text_credit_low'
 
 type Recipient = {
   authUserId: string
@@ -344,6 +346,35 @@ You can see your plan here:
 ${billingUrl}
 
 Thank you for being part of Sol Jewelry Suite.
+
+— The Sol Jewelry Suite team`
+      return { subject, html: paragraphHtml(text), text }
+    }
+
+    case 'saas_text_credit_low': {
+      const creditUrl = appUrl ? `${appUrl}/settings/text-credit` : '/settings/text-credit'
+      const balance = amountCents != null ? (amountCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' }) : null
+      if (lang === 'es') {
+        const subject = `Le queda poco crédito de textos en ${tenant.tenantName}`
+        const text = `${greeting}
+
+El crédito de textos de ${tenant.tenantName} está bajo${balance ? `: ${balance}` : ''}. Cuando se acaba, las campañas de texto se detienen hasta que agregue crédito. Los recordatorios automáticos no usan este crédito y siguen saliendo.
+
+Agregue crédito en:
+
+${creditUrl}
+
+— El equipo de Sol Jewelry Suite`
+        return { subject, html: paragraphHtml(text), text }
+      }
+      const subject = `${tenant.tenantName} is running low on text credit`
+      const text = `${greeting}
+
+${tenant.tenantName}'s text credit is low${balance ? `: ${balance}` : ''}. When it runs out, text campaigns pause until you add credit. Automatic reminders do not use this credit and keep going out.
+
+Add credit here:
+
+${creditUrl}
 
 — The Sol Jewelry Suite team`
       return { subject, html: paragraphHtml(text), text }

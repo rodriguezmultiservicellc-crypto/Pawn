@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { TextingSetupPatch, TextingSetupRow } from '@/types/texting-setups'
 import { STEPS, attachmentKey, nextStep, parseReview, type StepKey, type TextingReview, type TwilioCall } from './onboarding'
-import { executeStep, lookupMainNumber, type HttpResult, type StepDeps } from './onboarding-run'
+import { executeMarketingStep, executeStep, lookupMainNumber, type HttpResult, type StepDeps } from './onboarding-run'
+import { MARKETING_STEPS, defaultMarketingReview, nextMarketingStep, parseMarketingReview } from './marketing'
 
 // Every Twilio call here is FAKE: a router over method + URL. Nothing reaches Twilio.
 
@@ -45,7 +46,11 @@ function emptyRow(): TextingSetupRow {
     business_info_sid: null, rep1_sid: null, rep2_sid: null, address_document_sid: null, trust_product_sid: null,
     messaging_profile_sid: null, brand_registration_sid: null, messaging_service_sid: null, campaign_sid: null,
     phone_number_sid: null, phone_number: null, number_mode: null, number_previous: null, brand_status: null,
-    campaign_status: null, reviewed_at: null, last_error: null, last_error_at: null, sending_switched_at: null, sending_switched_by: null, sending_previous: null, created_at: 'x', created_by: null,
+    campaign_status: null, reviewed_at: null, last_error: null, last_error_at: null, sending_switched_at: null, sending_switched_by: null, sending_previous: null,
+    marketing_review: null, marketing_submitted_at: null, marketing_submitted_by: null, marketing_status: 'none', marketing_steps_done: [],
+    marketing_lease_until: null, marketing_service_sid: null, marketing_campaign_sid: null, marketing_number_sid: null, marketing_number: null,
+    marketing_campaign_status: null, marketing_reviewed_at: null, marketing_last_error: null, marketing_last_error_at: null,
+    created_at: 'x', created_by: null,
     updated_at: 'x', updated_by: null,
   }
 }
@@ -302,5 +307,51 @@ describe('an existing number of the main account', () => {
     const writes = fake.calls.filter((c) => c.method !== 'GET')
     expect(writes.map((c) => c.method)).toEqual(['DELETE', 'POST'])
     expect(writes[1].form?.get('AccountSid')).toBe(SUB)
+  })
+})
+
+describe('executeMarketingStep — the marketing registration against a fake Twilio', () => {
+  it('makes a second service (inbound to Sol), a MARKETING campaign and a new number, then waits for the carriers', async () => {
+    const fake = fakeTwilio()
+    const h = harness(fake)
+    const main = reviewOf()
+    const m = defaultMarketingReview(main.storeName, '813')
+    let row: TextingSetupRow = { ...h.row, subaccount_sid: SUB, api_key_sid: sid('SK', '1'), brand_registration_sid: sid('BN', '1') }
+    const deps = {
+      ...h.deps,
+      inboundUrl: 'https://app.example.com/api/twilio/inbound/t',
+      save: async (patch: TextingSetupPatch) => {
+        row = { ...row, ...patch } as TextingSetupRow
+      },
+    }
+    for (const step of MARKETING_STEPS) {
+      const out = await executeMarketingStep(step, row, main, m, deps)
+      if (step === 'mkt_campaign_review') expect(out.kind).toBe('wait')
+      else expect(out).toEqual({ kind: 'done' })
+      row = { ...row, marketing_steps_done: [...row.marketing_steps_done, step] }
+    }
+    const service = fake.calls.find((c) => c.method === 'POST' && c.url.endsWith('/v1/Services'))
+    expect(service?.form?.get('InboundRequestUrl')).toBe('https://app.example.com/api/twilio/inbound/t')
+    expect(service?.form?.get('FriendlyName')).toBe(`Sol marketing ${SETUP_ID}`)
+    const campaign = fake.calls.find((c) => c.method === 'POST' && c.url.endsWith('/Compliance/Usa2p'))
+    expect(campaign?.form?.get('UsAppToPersonUsecase')).toBe('MARKETING')
+    expect(row.marketing_service_sid).toBe(sid('MG', '1'))
+    expect(row.marketing_campaign_sid).toBe(sid('QE', '1'))
+    expect(row.marketing_number).toBe('+18135550001')
+    // Every marketing call ran inside the store's subaccount.
+    expect(fake.calls.every((c) => c.auth === 'sub_key')).toBe(true)
+
+    fake.state.campaignStatus = 'VERIFIED'
+    expect(await executeMarketingStep('mkt_campaign_review', row, main, m, deps)).toEqual({ kind: 'done' })
+    expect(row.marketing_campaign_status).toBe('VERIFIED')
+  })
+
+  it('checks the marketing form like the main one', () => {
+    expect(parseMarketingReview(defaultMarketingReview("Eddy's Jewelers", '813'), "Eddy's Jewelers").ok).toBe(true)
+    const bad = parseMarketingReview({ description: 'short', messageFlow: 'short', samples: ['no store name here at all ok', 'still no store name here ok'], areaCode: '1' }, "Eddy's Jewelers")
+    expect(bad.ok).toBe(false)
+    if (!bad.ok) expect(Object.keys(bad.errors).sort()).toEqual(['areaCode', 'description', 'messageFlow', 'samples', 'samples.0', 'samples.1'])
+    expect(nextMarketingStep(['mkt_service'])).toBe('mkt_campaign')
+    expect(nextMarketingStep([...MARKETING_STEPS])).toBeNull()
   })
 })

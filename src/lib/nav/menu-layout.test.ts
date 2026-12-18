@@ -142,9 +142,9 @@ describe('moving rows', () => {
   })
 
   it('moves a top row down past a group', () => {
-    // Default order: Dashboard, Customers, Text inbox, the Sales CRM group, …
-    const next = moveMenuItem(d, { block: 0 }, { block: 4 })
-    expect(next.map((b) => b.key).slice(0, 4)).toEqual(['/customers', '/messages', '#clienteling', '/dashboard'])
+    // Default order: Dashboard, Customers, the Messaging group, the Sales CRM group, …
+    const next = moveMenuItem(d, { block: 0 }, { block: 3 })
+    expect(next.map((b) => b.key).slice(0, 4)).toEqual(['/customers', '#messaging', '/dashboard', '#clienteling'])
   })
 
   it('refuses a group or a divider inside a group', () => {

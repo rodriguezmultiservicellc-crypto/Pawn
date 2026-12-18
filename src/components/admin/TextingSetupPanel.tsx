@@ -23,6 +23,8 @@ import {
   saveTextingDraftAction,
   submitTextingAction,
   switchTextingSendingAction,
+  runMarketingStepAction,
+  submitMarketingAction,
 } from '@/app/(admin)/admin/tenants/[id]/texting-actions'
 
 /**
@@ -311,6 +313,7 @@ export function TextingSetupPanel({ tenantId, view }: { tenantId: string; view: 
       {status === 'running' && view.next === 'messaging_service' && !progress ? <Notice text={tx.brandApproved} /> : null}
       {status === 'approved' && !row?.sending_switched_at ? <Notice text={tx.approved.replace('{number}', row?.phone_number ?? '—')} /> : null}
       {status === 'approved' && row ? <SendingSwitch tenantId={tenantId} row={row} /> : null}
+      {status === 'approved' && row ? <MarketingRegistration tenantId={tenantId} view={view} /> : null}
       {/* The saved error — not when the run just reported the same stop above / below. */}
       {row?.last_error && status === 'failed' && !msg?.bad ? (
         <Notice bad text={`${tx.lastError} (${stepName(row.current_step)}): ${row.last_error}`} />
@@ -638,6 +641,145 @@ function SendingSwitch({ tenantId, row }: { tenantId: string; row: NonNullable<T
         {sw.button.replace('{number}', number)}
       </button>
       {msg ? <p role="status" className={msg.bad ? 'text-danger' : 'text-foreground'}>{msg.text}</p> : null}
+    </div>
+  )
+}
+
+/**
+ * The store's MARKETING registration for text campaigns (patches/0310): a
+ * second Messaging Service + a MARKETING campaign + a new number, run one
+ * step per call like the setup above. Shown once sending is switched.
+ */
+function MarketingRegistration({ tenantId, view }: { tenantId: string; view: TextingView }) {
+  const { t } = useI18n()
+  const mk = t.admin.tenants.page.texting.marketing
+  const router = useRouter()
+  const [busy, start] = useTransition()
+  const row = view.row
+  const prefill = view.marketing.prefill
+  const [draft, setDraft] = useState({
+    areaCode: prefill?.areaCode ?? '',
+    description: prefill?.description ?? '',
+    messageFlow: prefill?.messageFlow ?? '',
+    samples: prefill?.samples ?? ['', ''],
+  })
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null)
+
+  if (!row || row.status !== 'approved' || !row.sending_switched_at) {
+    return (
+      <div className={`${cardCls} mt-4`}>
+        <h3 className="font-semibold text-foreground">{mk.title}</h3>
+        <p className="mt-1 text-sm text-muted">{mk.notYet}</p>
+      </div>
+    )
+  }
+
+  const errText = (e: string) => (mk.errors as Record<string, string>)[e] ?? mk.errors.failed
+
+  async function runSteps() {
+    for (let i = 0; i < 10; i++) {
+      setMsg({ text: mk.working })
+      const r = await runMarketingStepAction(tenantId)
+      if (!r.ok) {
+        setMsg(r.error && r.error !== 'not_running' ? { text: r.error in mk.errors ? errText(r.error) : r.error, bad: true } : null)
+        break
+      }
+      if (!r.more) {
+        setMsg(null)
+        break
+      }
+    }
+    router.refresh()
+  }
+
+  function submit() {
+    if (!window.confirm(mk.confirm)) return
+    setErrors({})
+    setMsg(null)
+    start(async () => {
+      const r = await submitMarketingAction(tenantId, draft)
+      if (!r.ok) {
+        setErrors(r.errors ?? {})
+        setMsg({ text: errText(r.error), bad: true })
+        return
+      }
+      await runSteps()
+    })
+  }
+
+  const submitted = !!row.marketing_submitted_at
+  const field = (k: 'areaCode' | 'description' | 'messageFlow', label: string, area?: boolean) => (
+    <label className="block text-sm">
+      <span className="mb-1 block font-semibold text-foreground">{label}</span>
+      {area ? (
+        <textarea value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} rows={4} className={inputCls} />
+      ) : (
+        <input value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} maxLength={3} className={`${inputCls} w-24`} />
+      )}
+      {errors[k] ? <span className="mt-1 block text-xs text-danger">{errors[k]}</span> : null}
+    </label>
+  )
+
+  return (
+    <div className={`${cardCls} mt-4 space-y-3`}>
+      <h3 className="font-semibold text-foreground">{mk.title}</h3>
+      <p className="text-sm text-text-secondary">{mk.help}</p>
+      {submitted ? (
+        <>
+          <dl className="space-y-1 text-sm">
+            <Line label={t.textCampaigns.cols.status} value={mk.status[row.marketing_status]} />
+            <Line label={mk.number} value={row.marketing_number ?? '—'} mono />
+            <Line label={mk.campaign} value={row.marketing_campaign_status ?? '—'} mono />
+          </dl>
+          {row.marketing_last_error && row.marketing_status === 'failed' ? <Notice bad text={`${mk.lastError}: ${row.marketing_last_error}`} /> : null}
+          {row.marketing_status !== 'approved' ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => start(runSteps)}
+              className="inline-flex min-h-10 items-center rounded-xl bg-gold px-4 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-60"
+            >
+              {mk.continue}
+            </button>
+          ) : null}
+        </>
+      ) : (
+        <div className="space-y-3">
+          {field('areaCode', mk.areaCode)}
+          {field('description', mk.description, true)}
+          {field('messageFlow', mk.messageFlow, true)}
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-foreground">{mk.samples}</p>
+            {errors.samples ? <p className="text-xs text-danger">{errors.samples}</p> : null}
+            {draft.samples.map((s, i) => (
+              <div key={i}>
+                <textarea
+                  value={s}
+                  onChange={(e) => setDraft({ ...draft, samples: draft.samples.map((x, j) => (j === i ? e.target.value : x)) })}
+                  rows={2}
+                  className={inputCls}
+                />
+                {errors[`samples.${i}`] ? <span className="text-xs text-danger">{errors[`samples.${i}`]}</span> : null}
+              </div>
+            ))}
+            {draft.samples.length < 5 ? (
+              <button type="button" onClick={() => setDraft({ ...draft, samples: [...draft.samples, ''] })} className="text-sm font-semibold text-blue hover:underline">
+                {mk.addSample}
+              </button>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={submit}
+            className="inline-flex min-h-10 items-center rounded-xl bg-gold px-4 text-sm font-bold text-navy hover:bg-gold-2 disabled:opacity-60"
+          >
+            {mk.submit}
+          </button>
+        </div>
+      )}
+      {msg ? <p role="status" className={`text-sm ${msg.bad ? 'text-danger' : 'text-foreground'}`}>{msg.text}</p> : null}
     </div>
   )
 }

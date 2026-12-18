@@ -12,6 +12,7 @@ import {
   ArrowRight,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
+import { moneyText } from '@/lib/campaigns/model'
 import { SETTINGS_CARD_ICON } from '@/components/settings/settings-card-icons'
 import { useCan } from '@/lib/permissions/context'
 import { fractionToPercent } from '@/lib/format/money'
@@ -56,6 +57,8 @@ export type SettingsHubView = {
   hiddenCards: string[]
   /** How many ready-made messages the store offers its salespeople (Settings → Sales CRM). */
   clientelingSnippets: number
+  /** Settings → Text credit card (patches/0310): the balance in cents; null = not read. */
+  textCreditCents: number | null
   /** Settings → Customer portal card (owner): the plan gives the website its "My account" link. */
   portal: { link: boolean; ownLive: boolean }
 }
@@ -446,6 +449,19 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
             }
           />
         )}
+
+        {can('customers.text_credit') ? (
+          <Card
+            href="/settings/text-credit"
+            card="/settings/text-credit"
+            title={t.textCredit.title}
+            description={t.textCredit.hubDescription}
+            status={view.textCreditCents != null && view.textCreditCents > 0 ? 'configured' : 'needs_setup'}
+            statusDetail={
+              view.textCreditCents == null ? t.textCredit.balanceUnknown : t.textCredit.hubBalance.replace('{amount}', moneyText(view.textCreditCents))
+            }
+          />
+        ) : null}
 
         {isOwner ? (
           <Card

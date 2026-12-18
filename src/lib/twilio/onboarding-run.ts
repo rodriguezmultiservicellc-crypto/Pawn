@@ -56,6 +56,7 @@ import {
   type TextingReview,
   type TwilioCall,
 } from './onboarding'
+import { createMarketingCampaignCall, createMarketingServiceCall, marketingTag, type MarketingReview, type MarketingStep } from './marketing'
 
 /** status 0 = no answer (timeout / network); body = the parsed JSON or null. */
 export type HttpResult = { status: number; body: unknown }
@@ -454,6 +455,98 @@ export async function lookupMainNumber(phone: string, http: TwilioHttp, mainSid:
   }
   out.servicesChecked = false
   return out
+}
+
+// ── The MARKETING registration (patches/0310; marketing.ts) ──────────────
+
+export type MarketingDeps = StepDeps & {
+  /** Sol's inbound route for this store (/api/twilio/inbound/<tenant>): the marketing service's incoming texts. */
+  inboundUrl: string
+}
+
+/** One marketing step. `setup` = the row read just now; only its SIDs are acted on. */
+export async function executeMarketingStep(
+  step: MarketingStep,
+  setup: TextingSetupRow,
+  main: TextingReview,
+  review: MarketingReview,
+  deps: MarketingDeps,
+): Promise<StepOutcome> {
+  try {
+    return await runMarketing(step, setup, main, review, deps)
+  } catch (e) {
+    if (e instanceof StepFail) return { kind: 'failed', error: e.message }
+    return { kind: 'failed', error: e instanceof Error ? e.message.slice(0, 300) : 'error' }
+  }
+}
+
+async function runMarketing(step: MarketingStep, s: TextingSetupRow, main: TextingReview, m: MarketingReview, deps: MarketingDeps): Promise<StepOutcome> {
+  const done: StepOutcome = { kind: 'done' }
+  const numberTag = setupTag(`marketing ${s.id}`)
+  switch (step) {
+    case 'mkt_service': {
+      // Made before, stopped before saving: adopt it (Sol's tag).
+      const tag = marketingTag(s.id)
+      let page: string | undefined
+      for (let i = 0; i < 10; i++) {
+        const res = await call(deps, listServicesCall('sub_key', page))
+        const hit = list(res.body, 'services').find((x) => x.friendly_name === tag)
+        if (hit) {
+          await deps.save({ marketing_service_sid: sidOf(hit, 'MG') })
+          return done
+        }
+        const next = obj(obj(res.body).meta).next_page_url
+        if (typeof next !== 'string' || !next.startsWith('https://messaging.twilio.com/')) break
+        page = next
+      }
+      const res = await call(deps, createMarketingServiceCall(s.id, deps.inboundUrl))
+      await deps.save({ marketing_service_sid: sidOf(res.body, 'MG') })
+      return done
+    }
+    case 'mkt_campaign': {
+      const service = need(s.marketing_service_sid, 'marketing messaging service')
+      const brand = need(s.brand_registration_sid, 'brand')
+      // A campaign costs money: adopt one an interrupted try already made.
+      const existing = list((await call(deps, listCampaignsCall(service))).body, 'compliance').find((c) => typeof c.sid === 'string')
+      const campaign = existing ?? obj((await call(deps, createMarketingCampaignCall(service, brand, main, m))).body)
+      await deps.save({
+        marketing_campaign_sid: sidOf(campaign, 'QE'),
+        marketing_campaign_status: typeof campaign.campaign_status === 'string' ? campaign.campaign_status.slice(0, 40) : null,
+      })
+      return done
+    }
+    case 'mkt_number': {
+      const sub = need(s.subaccount_sid, 'subaccount')
+      const mine = list((await call(deps, findNumberCall(sub, 'sub_key', { friendlyName: numberTag }))).body, 'incoming_phone_numbers')
+      let bought = mine[0]
+      if (!bought) {
+        const offers = list((await call(deps, searchNumbersCall(sub, m.areaCode))).body, 'available_phone_numbers')
+        const pick = offers.find((o) => typeof o.phone_number === 'string' && obj(o.capabilities).sms !== false)
+        if (!pick) throw new StepFail(`no local number with texting is available in area code ${m.areaCode} — pick another area code`)
+        bought = obj((await call(deps, buyNumberCall(sub, String(pick.phone_number), `marketing ${s.id}`))).body)
+      }
+      await deps.save({ marketing_number_sid: sidOf(bought, 'PN'), marketing_number: String(bought.phone_number ?? '') || null })
+      return done
+    }
+    case 'mkt_number_to_service': {
+      const service = need(s.marketing_service_sid, 'marketing messaging service')
+      const number = need(s.marketing_number_sid, 'marketing number')
+      const there = await call(deps, fetchServiceNumberCall(service, number, 'sub_key'), [404])
+      if (there.status !== 404) return done
+      await call(deps, addNumberToServiceCall(service, number))
+      return done
+    }
+    case 'mkt_campaign_review': {
+      const res = await readGate(deps, fetchCampaignCall(need(s.marketing_service_sid, 'marketing messaging service'), need(s.marketing_campaign_sid, 'marketing campaign')))
+      if ('unreadable' in res) return { kind: 'unreadable', error: res.unreadable }
+      const c = obj(res.body)
+      const status = typeof c.campaign_status === 'string' ? c.campaign_status.slice(0, 40) : null
+      await deps.save({ marketing_campaign_status: status, marketing_reviewed_at: new Date().toISOString() })
+      const v = campaignVerdict(c.campaign_status)
+      if (v === 'failed') throw new StepFail(`Marketing campaign ${status}: ${reviewErrors(c)}`)
+      return v === 'approved' ? done : { kind: 'wait' }
+    }
+  }
 }
 
 export { StepFail }

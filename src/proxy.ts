@@ -53,6 +53,7 @@ const STAFF_PATH_PREFIXES = [
   '/dashboard',
   '/customers',
   '/messages',
+  '/campaigns',
   '/clienteling',
   '/inventory',
   '/consignors',

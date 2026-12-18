@@ -8,11 +8,11 @@
 When a customer answers one of the store's texts, or texts the store's number on their own, the text lands in the **Text inbox**. Everyone with access sees the same inbox, so anyone at the counter can read it and answer. The store's automatic texts to that customer (reminders, ready notices) show in the same conversation, so you can see what the customer is answering.
 
 ## How to get there
-- Side menu: **Text inbox** (`/messages`). A dot on the link means there are texts nobody has read.
+- Side menu: **Messaging** → **Inbox** (`/messages`). A dot on the link means there are texts nobody has read. Text campaigns are under **Messaging** too.
 - The owner turns it on once under **Settings** → Communications (`/settings/communications`), in the **Two-way texting** box.
 
 ## Read and answer a text
-1. Open **Text inbox**. Conversations are on the left, newest first. A gold number is how many texts in it are not read.
+1. Open **Messaging** → **Inbox**. Conversations are on the left, newest first. A gold number is how many texts in it are not read.
 2. Press a conversation. It shows the customer's name when the phone number is on a customer's record, or just the number when it is not.
 3. Type your answer in the box at the bottom and press **Send** (or Ctrl + Enter).
 4. Opening a conversation marks it read for the whole store.

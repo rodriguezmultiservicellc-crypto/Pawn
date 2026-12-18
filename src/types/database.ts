@@ -18902,6 +18902,20 @@ export type Database = {
         }[]
       }
       text_credit_rate: { Args: Record<PropertyKey, never>; Returns: number }
+      text_credit_statement: {
+        Args: { p_limit?: number; p_tenant: string }
+        Returns: {
+          amount: number
+          at: string
+          campaign_id: string
+          campaign_name: string
+          day: string
+          kind: string
+          note: string
+          parts: number
+          texts: number
+        }[]
+      }
       text_credit_topup: {
         Args: {
           p_actor: string

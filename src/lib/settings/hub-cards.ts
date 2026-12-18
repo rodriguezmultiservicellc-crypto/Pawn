@@ -52,6 +52,7 @@ export const SETTINGS_CARDS: ReadonlyArray<SettingsCard> = [
   { key: '/settings/compliance', title: (t) => t.jurisdiction.settings.title },
   { key: '/settings/loyalty', title: (t) => t.settingsHub.loyalty.title },
   { key: '/settings/store-credit', title: (t) => t.storeCredit.settings.title },
+  { key: '/settings/text-credit', title: (t) => t.textCredit.title },
   { key: '/settings/data', title: (t) => t.dataExport.title },
   { key: '/settings/customer-portal', title: (t) => t.portal.settings.title },
   { key: '/settings/consignment', title: (t) => t.consignment.settings.title },

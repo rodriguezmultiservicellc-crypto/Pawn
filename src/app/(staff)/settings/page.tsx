@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { toCents } from '@/lib/campaigns/model'
 import { getCtx } from '@/lib/supabase/ctx'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loadConfiguredSecretKinds } from '@/lib/secrets/vault'
@@ -102,6 +103,14 @@ export default async function SettingsPage() {
     clientelingSnippets = count ?? 0
   }
 
+  // Settings → Text credit card (patches/0310): the balance. null = not read
+  // (the card then says so — never $0).
+  let textCreditCents: number | null = null
+  if (ctx.can('customers.text_credit')) {
+    const { data, error } = await admin.rpc('text_credit_balance', { p_tenant: tenant.id })
+    textCreditCents = error ? null : toCents(data as unknown as string)
+  }
+
   // Settings → Customer portal card (owner / chain_admin): whether the plan
   // gives the website its "My account" link. A failed read shows "not in
   // plan" — the page itself says the real state.
@@ -169,6 +178,7 @@ export default async function SettingsPage() {
       : null,
     hiddenCards,
     clientelingSnippets,
+    textCreditCents,
     portal: { link: portalAccess?.link === true, ownLive: !!(portalAccess?.ownDomain && portalOwnHost) },
   }
 

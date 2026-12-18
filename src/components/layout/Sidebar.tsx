@@ -7,6 +7,8 @@ import {
   House,
   Users,
   ChatsCircle,
+  Tray,
+  Megaphone,
   Package,
   Coins,
   Scales,
@@ -134,7 +136,7 @@ function serverFalse(): boolean {
 }
 
 // Same ids as MenuGroupId (lib/nav/menu-links): a store's hidden links are keyed by them.
-type GroupId = 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'clienteling' | 'tools'
+type GroupId = 'messaging' | 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'clienteling' | 'tools'
 
 const GROUPS_KEY = 'pawn.sidebar.groups.closed'
 const GROUPS_EVENT = 'pawn:sidebar-groups'
@@ -339,8 +341,11 @@ export function Sidebar({
   const defs: ItemDef[] = [
     { href: '/dashboard', label: t.nav.dashboard, icon: House },
     { href: '/customers', label: t.nav.customers, icon: Users },
-    // The text inbox (two-way texting, patches/0296): customers' texts and the store's replies.
-    { href: '/messages', label: t.nav.textInbox, icon: ChatsCircle, visible: can('customers.text_inbox') },
+    // Messaging (Eddy, 2026-12-17): the text inbox (two-way texting, patches/0296) and
+    // text campaigns (patches/0310). The heading shows while either is there.
+    { href: '#messaging', label: t.nav.messaging, icon: ChatsCircle, visible: can('customers.text_inbox') || can('customers.text_campaigns'), heading: true },
+    { href: '/messages', label: t.nav.textInbox, icon: Tray, visible: can('customers.text_inbox') },
+    { href: '/campaigns', label: t.nav.textCampaigns, icon: Megaphone, visible: can('customers.text_campaigns') },
     // Sales CRM (patches/0241, 0243, 0247): the heading, My day and the Pipeline for everyone who
     // uses it ('clienteling.use'); the team page needs 'clienteling.manage' ON
     // TOP of it, as the page itself does. Without 'clienteling.use' the whole

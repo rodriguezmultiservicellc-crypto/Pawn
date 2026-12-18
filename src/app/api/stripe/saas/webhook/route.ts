@@ -10,6 +10,7 @@ import {
   type StripeInvoice,
   type StripeSubscription,
 } from '@/lib/saas/webhook-handlers'
+import { TEXT_CREDIT_KIND, bookTopupSession } from '@/lib/campaigns/credit-server'
 
 /**
  * POST /api/stripe/saas/webhook
@@ -37,8 +38,10 @@ import {
  *   invoice.paid
  *   invoice.payment_failed
  *
- *   checkout.session.completed is intentionally a no-op — the
- *   subscription.created event that follows carries the full state.
+ *   checkout.session.completed / async_payment_succeeded: a text-credit
+ *   purchase (metadata.sol_kind = 'text_credit', patches/0310) is booked;
+ *   a subscription checkout is a no-op — subscription.created carries the
+ *   full state.
  *
  * Runtime: Node — Web Crypto for HMAC verification works in Edge too,
  * but we read the body via req.text() which is fine in Node.
@@ -138,7 +141,20 @@ export async function POST(req: NextRequest) {
         })
       }
       case 'checkout.session.completed':
+      case 'checkout.session.async_payment_succeeded': {
+        // Text credit bought on Settings → Text credit (patches/0310): booked
+        // here AND by the success page; text_credit_topup books a session once.
+        // The session is read again from Stripe — never trusted from the event.
+        const session = event.data.object as { id?: string; metadata?: Record<string, string> | null }
+        if (session.metadata?.sol_kind === TEXT_CREDIT_KIND && session.id) {
+          const r = await bookTopupSession(session.id, null)
+          // Not paid yet (async methods) = wait for async_payment_succeeded; a read failure = 500 so Stripe retries.
+          if (!r.ok && r.error === 'failed') return NextResponse.json({ error: 'text_credit_not_booked' }, { status: 500 })
+          return NextResponse.json({ received: true, handled: r.ok, reason: r.ok ? undefined : r.error })
+        }
+        // A subscription checkout: subscription.created carries the full state.
         return NextResponse.json({ received: true, handled: false, skipped: true })
+      }
       default:
         return NextResponse.json({ received: true, ignored: true })
     }

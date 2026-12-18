@@ -16,6 +16,9 @@ import {
   type NumberLookupResult,
   type RunResult,
   type SetupError,
+  runNextMarketingStep,
+  submitMarketing,
+  type MarketingError,
 } from '@/lib/twilio/onboarding-server'
 
 /**
@@ -93,5 +96,29 @@ export async function cancelTextingAction(tenantId: string): Promise<{ ok: true 
   if (!uuid.safeParse(tenantId).success) return { ok: false, error: 'failed' }
   const res = await cancelSetup(tenantId, userId)
   if (res.ok) refresh(tenantId)
+  return res
+}
+
+/** The store's MARKETING registration for text campaigns (patches/0310): submit the frozen review. */
+export async function submitMarketingAction(
+  tenantId: string,
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: MarketingError; errors?: Record<string, string> }> {
+  const { userId } = await requireSuperAdmin()
+  if (!uuid.safeParse(tenantId).success) return { ok: false, error: 'failed' }
+  const res = await submitMarketing(tenantId, userId, input)
+  if (res.ok) refresh(tenantId)
+  return res
+}
+
+/** One marketing step (the page calls it again while `more`). */
+export async function runMarketingStepAction(tenantId: string): Promise<RunResult> {
+  const { userId } = await requireSuperAdmin()
+  if (!uuid.safeParse(tenantId).success) return { ok: false, step: null, status: null, error: 'failed', more: false }
+  const res = await runNextMarketingStep(tenantId, userId)
+  if (!res.more) {
+    refresh(tenantId)
+    revalidatePath('/campaigns')
+  }
   return res
 }

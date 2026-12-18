@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-text-campaigns',
+    date: '2026-12-19',
+    en: {
+      title: 'Text campaigns: one text to many customers',
+      body: 'Messaging → Campaigns sends one text to many customers at once — a sale, new arrivals, holiday hours — only to customers who said yes to texts and to marketing. Write it in English (and Spanish if you like), pick who gets it, see the cost, and start. Texts are paid from the store’s text credit (Settings → Text credit, buy it by card) and go out only during the day. The Text inbox is now Messaging → Inbox.',
+    },
+    es: {
+      title: 'Campañas de textos: un texto a muchos clientes',
+      body: 'Mensajes → Campañas envía un texto a muchos clientes a la vez — una venta, piezas nuevas, el horario de un feriado — solo a los clientes que aceptaron textos y promociones. Escríbalo en inglés (y en español si quiere), elija quién lo recibe, vea el costo y empiece. Los textos se pagan con el crédito de textos de la tienda (Configuración → Crédito de textos, se compra con tarjeta) y solo salen de día. La Bandeja de mensajes ahora está en Mensajes → Bandeja de entrada.',
+    },
+  },
+  {
     id: '2026-12-19-whatsapp-tab-profile',
     date: '2026-12-19',
     en: {

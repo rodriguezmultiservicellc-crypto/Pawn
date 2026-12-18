@@ -98,6 +98,10 @@
       "schedule": "* * * * *"
     },
     {
+      "path": "/api/cron/text-campaigns",
+      "schedule": "* * * * *"
+    },
+    {
       "path": "/api/cron/channel-outbox",
       "schedule": "* * * * *"
     },

@@ -1,6 +1,6 @@
 # Sol — build plan: text campaigns with a credit balance
 
-Date: 2026-12-17. Status: DRAFT for Eddy's approval. Nothing here is built.
+Date: 2026-12-17. Status: BUILT 2026-12-18 (C1-C5) with the recommendations D1-D8; see CLAUDE.md rule 83. Deviation: no store switch (has_text_campaigns) — the marketing registration being verified is the gate.
 
 Eddy, 2026-12-17: "look at https://la.paracubasolutions.com/sms/campaigns"
 (Luna Azul's SMS campaigns), then "credit balance like luna azul, build a plan".

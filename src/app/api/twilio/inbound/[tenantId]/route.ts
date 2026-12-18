@@ -21,6 +21,11 @@ export const dynamic = 'force-dynamic'
  * the shop with that phone (customer_text_consent_set, source stop_reply —
  * the same writer as a refused send). Sol never answers by itself: the reply
  * is an empty TwiML document, so Twilio sends nothing back.
+ *
+ * The store's MARKETING number (text campaigns, patches/0310) sends its
+ * incoming texts here too: with two-way texting OFF, a text to that number is
+ * not kept, but a STOP is still recorded — the same signature and account
+ * checks first.
  */
 
 const EMPTY_TWIML = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>'
@@ -43,16 +48,19 @@ export async function POST(req: NextRequest, props: { params: Promise<{ tenantId
   const get = (k: string) => params.find(([name]) => name === k)?.[1] ?? ''
 
   const admin = createAdminClient()
-  const [{ data: settings, error }, { data: tenant }, token] = await Promise.all([
+  const [{ data: settings, error }, { data: tenant }, token, { data: setup, error: setupErr }] = await Promise.all([
     admin.from('settings').select('text_inbox_enabled, twilio_account_sid').eq('tenant_id', tenantId).maybeSingle(),
     admin.from('tenants').select('is_active, deleted_at').eq('id', tenantId).maybeSingle(),
     readTenantSecret(tenantId, 'twilio_auth_token'),
+    admin.from('texting_setups').select('marketing_number').eq('tenant_id', tenantId).maybeSingle(),
   ])
   // A read that failed is not "wrong signature": Twilio retries a 5xx.
-  if (error || !token.ok) return refuse(503)
-  if (!settings?.text_inbox_enabled || !tenant?.is_active || tenant.deleted_at || !token.value) return refuse(403)
+  if (error || setupErr || !token.ok) return refuse(503)
+  const inboxOn = settings?.text_inbox_enabled === true
+  const toMarketing = !!setup?.marketing_number && get('To').trim() === setup.marketing_number
+  if ((!inboxOn && !toMarketing) || !tenant?.is_active || tenant.deleted_at || !token.value) return refuse(403)
   if (!validTwilioSignature(token.value, url, params, req.headers.get('x-twilio-signature'))) return refuse(403)
-  if (!settings.twilio_account_sid || get('AccountSid') !== settings.twilio_account_sid) return refuse(403)
+  if (!settings?.twilio_account_sid || get('AccountSid') !== settings.twilio_account_sid) return refuse(403)
 
   const sid = get('MessageSid') || get('SmsSid')
   const from = get('From').trim()
@@ -68,7 +76,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ tenantId
   if (matchErr) console.error('[twilio.inbound] customer match', matchErr.message)
   const customers = matches ?? []
 
-  const { error: insErr } = await admin.from('text_inbox_messages').upsert(
+  // Inbox off (a text to the marketing number): only a STOP matters.
+  const { error: insErr } = !inboxOn ? { error: null } : await admin.from('text_inbox_messages').upsert(
     {
       tenant_id: tenantId,
       phone_key: key,

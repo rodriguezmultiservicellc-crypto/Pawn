@@ -19,7 +19,7 @@ import type { Dictionary } from '@/lib/i18n/en'
  * reads the Sidebar's source and fails when the two lists differ.
  */
 
-export type MenuGroupId = 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'clienteling' | 'tools'
+export type MenuGroupId = 'messaging' | 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'clienteling' | 'tools'
 
 /** The module a link belongs to; with that module off the store never sees it anyway. */
 export type MenuModule = 'pawn' | 'repair' | 'retail' | 'firearms' | 'clienteling' | 'pawn_or_retail'
@@ -38,6 +38,7 @@ export type MenuLink = {
 
 /** The row that stands for each group. Unticking it hides the whole group. */
 export const MENU_GROUP_KEY: Record<MenuGroupId, string> = {
+  messaging: '#messaging',
   inventory: '/inventory',
   pos: '#pos',
   pawns: '#pawns',
@@ -54,8 +55,11 @@ export const MENU_LINKS_NOT_PER_STORE: ReadonlyArray<string> = ['/all-stores']
 export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '/dashboard', label: 'dashboard' },
   { key: '/customers', label: 'customers' },
-  // The text inbox (two-way texting, patches/0296).
-  { key: '/messages', label: 'textInbox' },
+  // Messaging (Eddy, 2026-12-17: "rename to Messaging"): the text inbox
+  // (two-way texting, patches/0296) and text campaigns (patches/0310).
+  { key: '#messaging', label: 'messaging', group: 'messaging', isGroup: true },
+  { key: '/messages', label: 'textInbox', group: 'messaging' },
+  { key: '/campaigns', label: 'textCampaigns', group: 'messaging' },
 
   // Sales CRM (patches/0241, 0243, 0247): only where the store has it switched on.
   { key: '#clienteling', label: 'salesCrm', group: 'clienteling', isGroup: true, module: 'clienteling' },

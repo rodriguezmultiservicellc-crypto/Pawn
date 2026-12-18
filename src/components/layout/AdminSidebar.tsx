@@ -14,6 +14,7 @@ import {
   Megaphone,
   Newspaper,
   ListChecks,
+  ChatText,
   MapTrifold,
   Phone,
   Scales,
@@ -61,6 +62,8 @@ export function AdminSidebar() {
         { href: '/admin/billing', label: n.billing, icon: CreditCard },
         // Websites add-on: prices, the style catalog, comp (patches/0257).
         { href: '/admin/billing/websites', label: n.websites, icon: Browser },
+        // Text campaigns: the rate per SMS part and every store's prepaid balance (patches/0310).
+        { href: '/admin/text-credit', label: n.textCredit, icon: ChatText },
         // Sol approves every website before it goes live (patches/0265).
         { href: '/admin/website-approvals', label: n.websiteApprovals, icon: SealCheck },
       ],

@@ -3742,6 +3742,65 @@ Never kill node processes by image name — always by PID.
       (priority / status / added by) are `src/lib/admin/todos.ts` AND CHECKs
       in 0311 / 0312 — change both.
 
+83. **Text campaigns are marketing texts paid from a prepaid text credit, and
+    the database owns both the money and the queue** (patches/0309-0310,
+    0313; Eddy, 2026-12-17, plan `docs/superpowers/plans/2026-12-17-text-campaigns.md`,
+    D1-D8 = its recommendations: $0.02 per part, no leads, marketing only,
+    prepaid, card top-up, refunds by hand, no starter credit, comp ≠ free texts).
+    Everything is in `src/lib/campaigns/`.
+    - **Who may get one is ONLY `messageBlock('sms', …)`** (rule 68) through
+      `audienceVerdict` / `buildAudience` when the list is built AND
+      `sendVerdict` for each text at send time (said no since, phone changed,
+      gone = skipped, never charged). One row per PHONE (UNIQUE campaign +
+      phone_key), ≤ 5,000. Never a copy of that rule in SQL or anywhere else.
+    - **The words as sent** = `campaignText` (the store's name first when the
+      words lack it — a carrier rule — then the STOP line, always); parts =
+      `smsParts` (GSM-7 160/153, UCS-2 70/67, never split a character; tested).
+      No `{{…}}` in v1.
+    - **Money**: `text_credit_entries` is the ledger (topup | charge |
+      adjustment; append-only, insert only under `app.text_credit_write`); the
+      balance is ALWAYS `text_credit_balance()` = the SUM — never a column.
+      Writers: `text_credit_topup` (a paid Stripe Checkout on SOL's platform
+      account, once per session — `bookTopupSession` reads the session from
+      Stripe; called by the success page AND the SaaS webhook
+      checkout.session.completed / async_payment_succeeded with
+      `metadata.sol_kind = 'text_credit'`), `text_credit_adjust` (superadmin,
+      reason, never below 0) and `text_campaign_recipient_done` (the charge =
+      parts × the campaign's rate, frozen at start). Rate + default low line:
+      `platform_settings` 'text_credit' (Admin > Text credit). Statement:
+      `text_credit_statement` (a campaign's texts = one line per shop day).
+    - **The queue**: `text_campaign_start` (draft → queued; refused without a
+      verified registration, an empty or day-old list, a cost different from
+      what the page showed, or credit short after what running campaigns hold)
+      → the every-minute cron `/api/cron/text-campaigns` → `text_campaign_claim`
+      (quiet hours 9:00-19:59 in the shop's timezone, registration re-checked →
+      paused 'registration', credit room after in-flight texts → paused
+      'credit', ≤ 20 per store per run, lease 3 min; a text left 'sending' by a
+      dead run = 'unknown', never resent, NOT charged) → `sendVerdict` →
+      `dispatchCampaignText` (dispatch.ts: SMS only, the MARKETING Messaging
+      Service, STOP line always, kind `campaign_text`,
+      `message_log.related_campaign_id`) → `text_campaign_recipient_done`
+      (charged: sent, and 'unknown' = answer lost; not charged: skipped,
+      refused, a STOP'd number). Status changes ONLY by these functions
+      (`app.text_campaign_write`); words / list only while draft.
+    - **The MARKETING registration** (`texting_setups.marketing_*`,
+      `src/lib/twilio/marketing.ts` + `executeMarketingStep`): a store's own
+      campaign is ACCOUNT_NOTIFICATION — marketing on it breaks it. So a second
+      Messaging Service (incoming → Sol's inbound route), a MARKETING campaign
+      and a NEW number (Twilio: one campaign per service, one service per number
+      — not verified from Twilio's pages, which could not be read), on Admin >
+      Tenants > Texting after the sending switch; the hourly texting-review job
+      carries it on. `text_campaign_registration_ok` = approved + switched +
+      marketing VERIFIED + settings on the subaccount. The inbound route takes
+      the marketing number even with the inbox off — STOP only.
+    - Permissions `customers.text_campaigns` and `customers.text_credit`
+      (catalog 25, managers). Menu: the **Messaging** group (`#messaging`:
+      Inbox `/messages` + Campaigns `/campaigns`; Eddy, 2026-12-17 "rename to
+      Messaging"). Low balance: ONE owner email (`saas_text_credit_low`) until
+      the next top-up (`tenants.text_credit_low_notified_at`). Guide
+      `docs/user-guides/text-campaigns.md`. No assistant lookup (no policy).
+      Lists (statuses, skip reasons) are `model.ts` AND CHECKs in 0310.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN

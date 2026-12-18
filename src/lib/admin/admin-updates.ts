@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-18-text-campaigns-credit',
+    date: '2026-12-18',
+    href: '/admin/text-credit',
+    en: {
+      title: 'Text campaigns, text credit and the marketing registration',
+      body: 'Stores can send text campaigns, paid from a prepaid text credit they buy by card on Sol’s Stripe account. Admin > Text credit sets the price per SMS part ($0.02 to start) and the default low-balance email, shows every store’s balance, and adjusts it (give credit, or take unused credit back after a refund by hand). A store can only send once its MARKETING registration is verified: Admin > Tenants > the store > Texting > Marketing texts registers a second Messaging Service, a MARKETING campaign and a new number (RMS pays the number and Twilio’s campaign fees). The SaaS webhook books credit on checkout.session.completed — make sure that event is on the Stripe endpoint.',
+    },
+    es: {
+      title: 'Campañas de textos, crédito de textos y el registro de promociones',
+      body: 'Las tiendas pueden enviar campañas de textos, pagadas con un crédito prepagado que compran con tarjeta en la cuenta de Stripe de Sol. Admin > Crédito de textos fija el precio por parte de SMS ($0.02 para empezar) y el correo de saldo bajo predeterminado, muestra el saldo de cada tienda y lo ajusta (dar crédito, o quitar crédito sin usar tras un reembolso a mano). Una tienda solo puede enviar cuando su registro de PROMOCIONES está verificado: Admin > Tenants > la tienda > Textos > Textos de promociones registra un segundo Messaging Service, una campaña MARKETING y un número nuevo (RMS paga el número y los cargos de campaña de Twilio). El webhook de SaaS registra el crédito con checkout.session.completed — asegúrese de que ese evento esté en el endpoint de Stripe.',
+    },
+  },
+  {
     id: '2026-12-17-admin-todo',
     date: '2026-12-17',
     href: '/admin/todo',

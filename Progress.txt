@@ -73,42 +73,54 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
   (CLAUDE.md rule 82). Eddy's items come first. Mark items in_progress /
   done as you work; add follow-ups there with `add`.
 
-  RESUME POINT (saved 2026-12-17 ~23:59, session 121):
-    Admin > To-do shipped (patches/0311-0312, /admin/todo, scripts/todos.mjs),
-    committed + pushed. Seeded with 8 items (5 mine, 3 "For Eddy").
-    TEXT CAMPAIGNS PAUSED by Eddy mid-build (to-do item 49bd63a0):
-      - LIVE in the DB: patches/0309 (message kinds campaign_text,
-        saas_text_credit_low) + 0310 (text_credit_entries ledger,
-        text_campaigns, text_campaign_recipients, texting_setups.marketing_*,
-        tenants.text_credit_low_*, every function; dry run passed, rolled back).
-        Patch files committed; database.ts regenerated (committed).
-      - NOT COMMITTED, on disk: src/lib/campaigns/{sms-parts,model}(+tests,
-        21 pass), credit-server.ts, audience-server.ts, server.ts,
-        send-server.ts; edits in src/lib/audit.ts (actions), saas/dunning.ts
-        (saas_text_credit_low email), twilio/sms.ts (messagingServiceSid +
-        relatedCampaignId), comms/dispatch.ts (dispatchCampaignText).
-        Typecheck passes with them.
-      - To build: screens (Messaging group = Inbox + Campaigns — Eddy asked
-        the menu be "Messaging"), Settings > Text credit, Admin > Text credit,
-        cron /api/cron/text-campaigns (withCronLog + CRON_JOBS + vercel.json),
-        bookTopupSession in the SaaS webhook (checkout.session.completed with
-        metadata.sol_kind=text_credit) + success page, C5 marketing
-        registration on the Texting tab (second Messaging Service + MARKETING
-        campaign + a new number, inbound URL → Sol so STOP is recorded: the
-        inbound route must accept the marketing number even with the inbox
-        off), permissions customers.text_campaigns / text_credit (catalog 25),
-        guide + kb + What's new + CLAUDE.md rule 83.
-      - Twilio facts NOT verified from docs (pages unreadable): one A2P
-        campaign per Messaging Service, one service per number — design
-        assumes both (hence the second number).
-    ACTIVE FILES: src/lib/campaigns/*, patches/0310-text-campaigns.sql,
-    docs/superpowers/plans/2026-12-17-text-campaigns.md.
-    IMMEDIATE: whatever Eddy picks from the to-do list; default = resume
-    text campaigns (item 49bd63a0).
-    LIVE STATE (Eddy's Jewelers 9ada0b10): unchanged from session 120 —
-      texts from +16562320020 (own subaccount), two-way on, WhatsApp on 656
-      with templates pending at Meta.
+  RESUME POINT (saved 2026-12-18, session 122):
+    TEXT CAMPAIGNS BUILT (C1-C5, rule 83), committed + pushed. Patches
+    0309-0310 + 0313 live. Tests 3281 pass, typecheck + lint + build clean.
+    NOTHING was clicked through in a browser; no real campaign or top-up
+    has run (to-do 2c7c9f0c).
+    To send a first campaign at Eddy's Jewelers: (1) Admin > Tenants >
+    Eddy's > Texting > Marketing texts → submit (buys a 2nd number, MARKETING
+    campaign; carriers take days; hourly texting-review job carries it);
+    (2) credit (Admin > Text credit adjust, or buy by card); (3) Messaging >
+    Campaigns. Stripe SaaS webhook must carry checkout.session.completed.
+    ACTIVE FILES: src/lib/campaigns/*, src/app/(staff)/campaigns/*,
+    src/app/(staff)/settings/text-credit/*, src/app/(admin)/admin/text-credit/*,
+    src/lib/twilio/marketing.ts, src/components/admin/TextingSetupPanel.tsx.
+    IMMEDIATE: show the to-do list (node scripts/todos.mjs); Eddy picks.
+    UNVERIFIED: Twilio "one campaign per Messaging Service / one service per
+    number" (docs pages unreadable) — the design holds either way.
+    LIVE STATE (Eddy's Jewelers 9ada0b10): texts from +16562320020, two-way
+    on, WhatsApp on 656 (templates pending at Meta). No marketing registration
+    yet, no text credit.
     KNOWN: KAPSO_API_KEY is a SENSITIVE Vercel var (cannot be pulled).
+    Node one-liners patching files: many files are CRLF on disk (Git Bash
+    grep -c \r shows 0) — normalize \r\n before matching.
+
+  SESSION 122 (2026-12-18), items 1135-1140:
+    1135. TEXT CAMPAIGNS RESUMED + FINISHED. Screens: Messaging > Campaigns
+      (/campaigns list, /campaigns/new, /campaigns/[id]: words with the text
+      as sent + parts + cost, Build list with left-out reasons, quote + Start
+      with confirm, progress auto-refresh, Pause / Resume / Stop, recipients).
+      Settings > Text credit (balance, buy $25/50/100/other via Stripe
+      Checkout on Sol's account, low-balance line, statement with balance
+      after). Admin > Text credit (rate, default line, every store, adjust).
+    1136. STATEMENT (patches/0313 text_credit_statement): a campaign's texts
+      = one line per shop day.
+    1137. CRON /api/cron/text-campaigns every minute (withCronLog, CRON_JOBS,
+      vercel.json) → runCampaignSends. SaaS webhook books text credit
+      (checkout.session.completed / async_payment_succeeded, sol_kind).
+    1138. C5 MARKETING REGISTRATION: marketing.ts + executeMarketingStep
+      (2nd service with inbound → Sol, MARKETING campaign, new number, review
+      gate), submitMarketing / runNextMarketingStep, hourly job, Texting tab
+      card; inbound route accepts the marketing number with the inbox off
+      (STOP only). Tests against the fake Twilio.
+    1139. MESSAGING MENU GROUP (Eddy: "rename to Messaging"): #messaging =
+      Inbox + Campaigns; permissions customers.text_campaigns /
+      customers.text_credit (catalog 25, managers). No store had a saved menu.
+    1140. phoneKey / sendableNumber moved to src/lib/inbox/phone.ts (pure:
+      text-inbox.ts imports node:crypto); guide text-campaigns.md + kb;
+      What's new; Admin update; CLAUDE.md rule 83; plan marked BUILT;
+      to-do: 2 done, 5 added (3 for Eddy).
 
   SESSION 121 (2026-12-17), items 1131-1134:
     1131. INSTAGRAM BIO for Sol Jewelry Suite (chat only, 3 options).

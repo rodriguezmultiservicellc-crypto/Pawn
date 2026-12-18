@@ -46,6 +46,21 @@ export type TextingSetupRow = {
   sending_switched_by: string | null
   /** What sending used before the switch (SIDs and numbers only, never a token). */
   sending_previous: unknown
+  /** The MARKETING registration for text campaigns (patches/0310). */
+  marketing_review: unknown
+  marketing_submitted_at: string | null
+  marketing_submitted_by: string | null
+  marketing_status: 'none' | 'running' | 'waiting_review' | 'approved' | 'failed'
+  marketing_steps_done: string[]
+  marketing_lease_until: string | null
+  marketing_service_sid: string | null
+  marketing_campaign_sid: string | null
+  marketing_number_sid: string | null
+  marketing_number: string | null
+  marketing_campaign_status: string | null
+  marketing_reviewed_at: string | null
+  marketing_last_error: string | null
+  marketing_last_error_at: string | null
   created_at: string
   created_by: string | null
   updated_at: string
