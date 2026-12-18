@@ -58,6 +58,7 @@ export default function ReceiptView({
   vendorInvoices,
   payments,
   today,
+  memo = null,
 }: {
   receipt: {
     receipt_number: string
@@ -77,6 +78,8 @@ export default function ReceiptView({
   vendorInvoices: InvoiceView[]
   payments: PaymentView[]
   today: string
+  /** A memo bill (patches/0325): the memo piece it is for; null = a delivery. */
+  memo?: { endKind: string | null; itemId: string; sku: string | null; description: string | null; saleId: string | null } | null
 }) {
   const { t } = useI18n()
   const tr = t.inventory.receiving
@@ -141,14 +144,34 @@ export default function ReceiptView({
         <div className="flex flex-wrap items-center gap-2">
           {!justReceived && !voided && ids.length > 0 ? printButtons : null}
           {/* Void (patches/0220): only while nothing is paid on it. */}
-          {!voided && invoice.paid === 0 ? <VoidReceiptButton receiptId={invoice.id} receiptNumber={receipt.receipt_number} /> : null}
+          {!voided && invoice.paid === 0 && !memo ? <VoidReceiptButton receiptId={invoice.id} receiptNumber={receipt.receipt_number} /> : null}
         </div>
       </header>
 
       {voided ? (
         <div className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-foreground">
           <span className="font-semibold text-danger">{tr.voidReceipt.banner}</span> {invoice.void_reason}
-          <span className="block text-text-secondary">{tr.voidReceipt.bannerHelp}</span>
+          <span className="block text-text-secondary">{memo ? t.memo.billUndone : tr.voidReceipt.bannerHelp}</span>
+        </div>
+      ) : null}
+
+      {memo ? (
+        <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm">
+          <div className={LABEL}>{t.memo.billPiece}</div>
+          <p className="mt-1 text-foreground">
+            <Link href={`/inventory/${memo.itemId}`} className="font-mono font-bold text-blue hover:underline">
+              {memo.sku ?? '—'}
+            </Link>{' '}
+            {memo.description ?? ''}
+          </p>
+          <p className="mt-1 text-text-secondary">
+            {memo.endKind === 'bought' ? t.memo.billBought : t.memo.billSold}{' '}
+            {memo.saleId ? (
+              <Link href={`/pos/sales/${memo.saleId}`} className="font-semibold text-blue hover:underline">
+                {t.memo.billSaleLink}
+              </Link>
+            ) : null}
+          </p>
         </div>
       ) : null}
 

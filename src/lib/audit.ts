@@ -196,6 +196,11 @@ export type AuditAction =
   | 'consignor_update'
   | 'consignment_payout'
   | 'consignment_item_returned'
+  // Memo stock from vendors (patches/0325).
+  | 'memo_start'
+  | 'memo_edit'
+  | 'memo_end'
+  | 'vendor_memo_terms'
   // Repair tracking link + customer-facing stages (patches/0061)
   | 'repair_tracking_link_send'
   | 'repair_tracking_link_regenerate'

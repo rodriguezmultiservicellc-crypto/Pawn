@@ -6220,6 +6220,7 @@ export type Database = {
           legacy_code: string | null
           list_price: number | null
           location: Database["public"]["Enums"]["inventory_location"]
+          memo_id: string | null
           metal: Database["public"]["Enums"]["metal_type"] | null
           model: string | null
           notes: string | null
@@ -6299,6 +6300,7 @@ export type Database = {
           legacy_code?: string | null
           list_price?: number | null
           location?: Database["public"]["Enums"]["inventory_location"]
+          memo_id?: string | null
           metal?: Database["public"]["Enums"]["metal_type"] | null
           model?: string | null
           notes?: string | null
@@ -6371,6 +6373,7 @@ export type Database = {
           legacy_code?: string | null
           list_price?: number | null
           location?: Database["public"]["Enums"]["inventory_location"]
+          memo_id?: string | null
           metal?: Database["public"]["Enums"]["metal_type"] | null
           model?: string | null
           notes?: string | null
@@ -6422,6 +6425,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "inventory_items_memo_id_fkey"
+            columns: ["memo_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_memos"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "inventory_items_receipt_id_fkey"
             columns: ["receipt_id"]
             isOneToOne: false
@@ -6461,6 +6471,114 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_memos: {
+        Row: {
+          bill_id: string | null
+          cost: number
+          end_kind: string | null
+          end_note: string | null
+          ended_at: string | null
+          ended_by: string | null
+          id: string
+          item_id: string
+          notes: string | null
+          return_by: string | null
+          sale_id: string | null
+          started_at: string
+          started_by: string | null
+          started_how: string
+          tenant_id: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bill_id?: string | null
+          cost: number
+          end_kind?: string | null
+          end_note?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          id?: string
+          item_id: string
+          notes?: string | null
+          return_by?: string | null
+          sale_id?: string | null
+          started_at?: string
+          started_by?: string | null
+          started_how?: string
+          tenant_id: string
+          vendor_id: string
+        }
+        Update: {
+          bill_id?: string | null
+          cost?: number
+          end_kind?: string | null
+          end_note?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          id?: string
+          item_id?: string
+          notes?: string | null
+          return_by?: string | null
+          sale_id?: string | null
+          started_at?: string
+          started_by?: string | null
+          started_how?: string
+          tenant_id?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_memos_bill_id_fkey"
+            columns: ["bill_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_memos_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_memos_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_memos_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_memos_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_memos_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_memos_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
             referencedColumns: ["id"]
           },
         ]
@@ -6539,6 +6657,8 @@ export type Database = {
           id: string
           invoice_number: string | null
           item_count: number
+          kind: string
+          memo_id: string | null
           net_days: number | null
           notes: string | null
           paid_total: number
@@ -6561,6 +6681,8 @@ export type Database = {
           id?: string
           invoice_number?: string | null
           item_count: number
+          kind?: string
+          memo_id?: string | null
           net_days?: number | null
           notes?: string | null
           paid_total?: number
@@ -6582,6 +6704,8 @@ export type Database = {
           id?: string
           invoice_number?: string | null
           item_count?: number
+          kind?: string
+          memo_id?: string | null
           net_days?: number | null
           notes?: string | null
           paid_total?: number
@@ -6596,6 +6720,13 @@ export type Database = {
           voided_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "inventory_receipts_memo_id_fkey"
+            columns: ["memo_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_memos"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "inventory_receipts_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -16096,6 +16227,8 @@ export type Database = {
           email: string | null
           id: string
           is_active: boolean
+          memo_net_days: number | null
+          memo_terms: string
           name: string
           notes: string | null
           phone: string | null
@@ -16111,6 +16244,8 @@ export type Database = {
           email?: string | null
           id?: string
           is_active?: boolean
+          memo_net_days?: number | null
+          memo_terms?: string
           name: string
           notes?: string | null
           phone?: string | null
@@ -16125,6 +16260,8 @@ export type Database = {
           email?: string | null
           id?: string
           is_active?: boolean
+          memo_net_days?: number | null
+          memo_terms?: string
           name?: string
           notes?: string | null
           phone?: string | null
@@ -17446,6 +17583,7 @@ export type Database = {
           legacy_code: string | null
           list_price: number | null
           location: Database["public"]["Enums"]["inventory_location"]
+          memo_id: string | null
           metal: Database["public"]["Enums"]["metal_type"] | null
           model: string | null
           notes: string | null
@@ -17925,6 +18063,55 @@ export type Database = {
       market_data_set_embeddings: {
         Args: { p_ids: string[]; p_vectors: string[] }
         Returns: number
+      }
+      memo_edit: {
+        Args: {
+          p_actor: string
+          p_cost: number
+          p_memo: string
+          p_notes: string
+          p_return_by: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      memo_end: {
+        Args: {
+          p_actor: string
+          p_kind: string
+          p_memo: string
+          p_note: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      memo_shop_day: {
+        Args: { p_at: string; p_tenant: string }
+        Returns: string
+      }
+      memo_start: {
+        Args: {
+          p_actor: string
+          p_items: Json
+          p_notes: string
+          p_return_by: string
+          p_tenant: string
+          p_vendor: string
+        }
+        Returns: Json
+      }
+      memo_write_bill: {
+        Args: {
+          p_actor: string
+          p_end_kind: string
+          p_memo: Omit<
+            Database["public"]["Tables"]["inventory_memos"]["Row"],
+            Database["public"]["Tables"]["inventory_memos"]["ComputedFields"]
+          >
+          p_note: string
+          p_sale: string
+        }
+        Returns: string
       }
       merge_customers: {
         Args: {

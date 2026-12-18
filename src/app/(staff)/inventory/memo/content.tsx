@@ -1,0 +1,336 @@
+'use client'
+
+import { useMemo, useState, useTransition } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { Handshake } from '@phosphor-icons/react'
+import { useI18n } from '@/lib/i18n/context'
+import { FOCUS, INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
+import { formatMoney } from '@/lib/format/money'
+import { inventoryStatusLabel } from '@/lib/inventory/labels'
+import { memoDueState } from '@/lib/inventory/memo'
+import type { MemoVendor, OpenMemo } from '@/lib/inventory/memo-server'
+import { markMemoAction, saveVendorMemoTermsAction } from './actions'
+import { MemoActionDialog, MemoDueBadge, useMemoText, type MemoDialogKind } from '@/components/inventory/MemoParts'
+
+export default function MemoStock({
+  memos,
+  vendors,
+  suppliers,
+  today,
+  vendorFilter,
+  canReceive,
+}: {
+  memos: OpenMemo[]
+  vendors: MemoVendor[]
+  suppliers: Array<{ name: string; count: number }>
+  today: string
+  vendorFilter: string | null
+  canReceive: boolean
+}) {
+  const { t } = useI18n()
+  const x = t.memo
+  const router = useRouter()
+  const [dialog, setDialog] = useState<{ kind: MemoDialogKind; memo: OpenMemo } | null>(null)
+
+  const stats = useMemo(() => {
+    let cents = 0
+    let overdue = 0
+    let soon = 0
+    for (const m of memos) {
+      cents += Math.round(m.cost * 100)
+      const s = memoDueState(m.returnBy, today)
+      if (s === 'overdue') overdue += 1
+      else if (s === 'soon') soon += 1
+    }
+    return { cost: cents / 100, overdue, soon }
+  }, [memos, today])
+
+  const activeVendors = vendors.filter((v) => v.isActive)
+
+  return (
+    <div className="space-y-5">
+      <header>
+        <h1 className="font-display text-2xl font-bold text-foreground">{x.title}</h1>
+        <p className="mt-1 max-w-3xl text-sm text-text-secondary">{x.subtitle}</p>
+      </header>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-border bg-card px-4 py-3">
+          <div className={LABEL}>{x.statPieces}</div>
+          <div className="font-mono text-2xl font-bold text-foreground">{memos.length}</div>
+          <div className="text-sm text-text-secondary">
+            {formatMoney(stats.cost)} · {x.statCost}
+          </div>
+        </div>
+        <div className={`rounded-xl border bg-card px-4 py-3 ${stats.overdue > 0 ? 'border-danger/50' : 'border-border'}`}>
+          <div className={LABEL}>{x.statOverdue}</div>
+          <div className={`font-mono text-2xl font-bold ${stats.overdue > 0 ? 'text-danger' : 'text-foreground'}`}>{stats.overdue}</div>
+        </div>
+        <div className={`rounded-xl border bg-card px-4 py-3 ${stats.soon > 0 ? 'border-warning/50' : 'border-border'}`}>
+          <div className={LABEL}>{x.statSoon}</div>
+          <div className="font-mono text-2xl font-bold text-foreground">{stats.soon}</div>
+        </div>
+      </div>
+
+      {vendors.length > 0 ? (
+        <label className="block w-64">
+          <span className={`block ${LABEL}`}>{x.colVendor}</span>
+          <select
+            value={vendorFilter ?? ''}
+            onChange={(e) => router.push(e.target.value ? `/inventory/memo?vendor=${e.target.value}` : '/inventory/memo')}
+            className={`${INPUT} mt-1`}
+          >
+            <option value="">{x.allVendors}</option>
+            {vendors.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+
+      <section className="overflow-x-auto rounded-xl border border-border bg-card">
+        {memos.length === 0 ? (
+          <p className="px-4 py-6 text-sm text-text-secondary">{x.none}</p>
+        ) : (
+          <table className="w-full min-w-[960px] text-sm">
+            <thead className="bg-background">
+              <tr className="text-left">
+                <th className={`${LABEL} px-4 py-2`}>{x.colPiece}</th>
+                <th className={`${LABEL} px-4 py-2`}>{x.colVendor}</th>
+                <th className={`${LABEL} px-4 py-2 text-right`}>{x.colCost}</th>
+                <th className={`${LABEL} px-4 py-2`}>{x.colReturnBy}</th>
+                <th className={`${LABEL} px-4 py-2`}>{x.colStatus}</th>
+                <th className={`${LABEL} px-4 py-2`}>{x.colActions}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {memos.map((m) => {
+                const onShelf = m.status === 'available' && !m.reserved
+                return (
+                  <tr key={m.id} className="border-t border-border align-top hover:bg-background">
+                    <td className="px-4 py-2">
+                      <Link href={`/inventory/${m.itemId}`} className="font-mono font-bold text-blue hover:underline">
+                        {m.sku ?? '—'}
+                      </Link>
+                      <div className="max-w-xs truncate text-text-secondary">{m.description ?? ''}</div>
+                    </td>
+                    <td className="px-4 py-2 font-semibold text-foreground">{m.vendor}</td>
+                    <td className="px-4 py-2 text-right font-mono">{formatMoney(m.cost)}</td>
+                    <td className="px-4 py-2">
+                      <MemoDueBadge returnBy={m.returnBy} today={today} />
+                    </td>
+                    <td className="px-4 py-2 text-text-secondary">
+                      {inventoryStatusLabel(m.status as Parameters<typeof inventoryStatusLabel>[0], t)}
+                      {m.reserved ? <div className="text-xs">{x.reserved}</div> : null}
+                    </td>
+                    <td className="px-4 py-2">
+                      <div className="flex flex-wrap gap-1">
+                        <button type="button" disabled={!onShelf} onClick={() => setDialog({ kind: 'returned', memo: m })} className={`${OUTLINE_BTN} h-9 px-3`}>
+                          {x.returnBtn}
+                        </button>
+                        <button type="button" onClick={() => setDialog({ kind: 'bought', memo: m })} className={`${OUTLINE_BTN} h-9 px-3`}>
+                          {x.boughtBtn}
+                        </button>
+                        <button type="button" onClick={() => setDialog({ kind: 'edit', memo: m })} className={`${OUTLINE_BTN} h-9 px-3`}>
+                          {x.editBtn}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      {dialog ? (
+        <MemoActionDialog
+          kind={dialog.kind}
+          memo={{ id: dialog.memo.id, itemId: dialog.memo.itemId, sku: dialog.memo.sku, vendor: dialog.memo.vendor, cost: dialog.memo.cost, returnBy: dialog.memo.returnBy, notes: dialog.memo.notes }}
+          onClose={() => setDialog(null)}
+          onDone={() => {
+            setDialog(null)
+            router.refresh()
+          }}
+        />
+      ) : null}
+
+      <MarkSupplierCard vendors={activeVendors} suppliers={suppliers} canReceive={canReceive} />
+      <VendorTermsCard vendors={vendors} />
+    </div>
+  )
+}
+
+function MarkSupplierCard({
+  vendors,
+  suppliers,
+  canReceive,
+}: {
+  vendors: MemoVendor[]
+  suppliers: Array<{ name: string; count: number }>
+  canReceive: boolean
+}) {
+  const { t } = useI18n()
+  const x = t.memo
+  const text = useMemoText()
+  const router = useRouter()
+  const [vendorId, setVendorId] = useState('')
+  const [supplier, setSupplier] = useState('')
+  const [returnBy, setReturnBy] = useState('')
+  const [notes, setNotes] = useState('')
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; skipped?: string[] } | null>(null)
+  const [pending, start] = useTransition()
+
+  function submit() {
+    setMsg(null)
+    start(async () => {
+      const r = await markMemoAction({ vendorId, supplierName: supplier, returnBy, notes })
+      if (!r.ok) {
+        setMsg({ ok: false, text: text.error(r.error) })
+        return
+      }
+      setMsg({
+        ok: true,
+        text: r.marked === 1 ? x.markedOne : x.marked.replace('{n}', String(r.marked)),
+        skipped: r.skipped.map((s) => `${s.sku ?? '—'}: ${text.skip(s.why, s.status)}`),
+      })
+      setSupplier('')
+      router.refresh()
+    })
+  }
+
+  return (
+    <section className="rounded-xl border border-border bg-card p-4">
+      <h2 className="flex items-center gap-2 font-semibold text-foreground">
+        <Handshake size={18} weight="bold" className="text-text-secondary" />
+        {x.markTitle}
+      </h2>
+      <p className="mt-1 max-w-3xl text-sm text-text-secondary">{x.markHelp}</p>
+      {vendors.length === 0 ? (
+        <p className="mt-3 text-sm text-text-secondary">
+          {x.noVendors}{' '}
+          {canReceive ? (
+            <Link href="/inventory/receiving/vendors" className="font-semibold text-blue hover:underline">
+              {x.vendorsLink}
+            </Link>
+          ) : null}
+        </p>
+      ) : (
+        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+          <label className="block">
+            <span className={`block ${LABEL}`}>{x.vendorLabel}</span>
+            <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className={`${INPUT} mt-1`}>
+              <option value="">{x.pickVendor}</option>
+              {vendors.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className={`block ${LABEL}`}>{x.supplierLabel}</span>
+            <select value={supplier} onChange={(e) => setSupplier(e.target.value)} className={`${INPUT} mt-1`}>
+              <option value="">{x.pickSupplier}</option>
+              {suppliers.map((s) => (
+                <option key={s.name} value={s.name}>
+                  {x.supplierCount.replace('{name}', s.name).replace('{n}', String(s.count))}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className={`block ${LABEL}`}>{x.returnByLabel}</span>
+            <input type="date" value={returnBy} onChange={(e) => setReturnBy(e.target.value)} className={`${INPUT} mt-1`} />
+          </label>
+          <label className="block">
+            <span className={`block ${LABEL}`}>{x.notesLabel}</span>
+            <input value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} className={`${INPUT} mt-1`} />
+          </label>
+        </div>
+      )}
+      {vendors.length > 0 ? (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button type="button" disabled={pending || !vendorId || !supplier} onClick={submit} className={`${PRIMARY_BTN} h-11`}>
+            {pending ? x.saving : x.markBtn}
+          </button>
+          {msg ? (
+            <div role="status" className={`text-sm ${msg.ok ? 'text-success' : 'text-danger'}`}>
+              {msg.text}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {msg?.skipped?.length ? (
+        <div className="mt-2 text-sm text-text-secondary">
+          <div className="font-semibold">{x.skippedTitle}</div>
+          <ul className="list-inside list-disc">
+            {msg.skipped.slice(0, 50).map((s, i) => (
+              <li key={i}>{s}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  )
+}
+
+function VendorTermsCard({ vendors }: { vendors: MemoVendor[] }) {
+  const { t } = useI18n()
+  const x = t.memo
+  if (vendors.length === 0) return null
+  return (
+    <section className="rounded-xl border border-border bg-card p-4">
+      <h2 className="font-semibold text-foreground">{x.termsTitle}</h2>
+      <p className="mt-1 max-w-3xl text-sm text-text-secondary">{x.termsHelp}</p>
+      <div className="mt-3 divide-y divide-border">
+        {vendors.map((v) => (
+          <VendorTermsRow key={v.id} vendor={v} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function VendorTermsRow({ vendor }: { vendor: MemoVendor }) {
+  const { t } = useI18n()
+  const x = t.memo
+  const text = useMemoText()
+  const [terms, setTerms] = useState(vendor.terms)
+  const [days, setDays] = useState(vendor.netDays ? String(vendor.netDays) : '30')
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [pending, start] = useTransition()
+  const changed = terms !== vendor.terms || (terms === 'net' && Number(days) !== vendor.netDays)
+
+  function save() {
+    setMsg(null)
+    start(async () => {
+      const r = await saveVendorMemoTermsAction({ vendorId: vendor.id, terms, netDays: terms === 'net' ? Number(days) : null })
+      setMsg(r.ok ? { ok: true, text: x.termsSaved } : { ok: false, text: text.error(r.error) })
+    })
+  }
+
+  return (
+    <div className="flex flex-wrap items-end gap-3 py-2">
+      <div className="w-56 font-semibold text-foreground">{vendor.name}</div>
+      <select value={terms} onChange={(e) => setTerms(e.target.value === 'net' ? 'net' : 'due_on_receipt')} className={`${INPUT} w-56`}>
+        <option value="due_on_receipt">{x.termsDue}</option>
+        <option value="net">{x.termsNet}</option>
+      </select>
+      {terms === 'net' ? (
+        <label className="block w-24">
+          <span className={`block ${LABEL}`}>{x.netDaysLabel}</span>
+          <input type="number" min={1} max={365} value={days} onChange={(e) => setDays(e.target.value)} className={`${INPUT} mt-1`} />
+        </label>
+      ) : null}
+      <button type="button" disabled={pending || !changed} onClick={save} className={`${OUTLINE_BTN} ${FOCUS}`}>
+        {pending ? x.saving : x.save}
+      </button>
+      {msg ? <span className={`text-sm ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</span> : null}
+    </div>
+  )
+}

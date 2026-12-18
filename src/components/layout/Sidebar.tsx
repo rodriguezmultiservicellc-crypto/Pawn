@@ -376,6 +376,8 @@ export function Sidebar({
     { href: '/inventory/counts', label: t.nav.counts, icon: ListChecks, visible: canSeeCounts },
     // The store's drawing: cases and trays (patches/0304). Every staff member looks.
     { href: '/inventory/floor-plan', label: t.nav.floorPlan, icon: MapTrifold },
+    // A vendor's pieces on memo (patches/0325): on the floor, the vendor's until sold.
+    { href: '/inventory/memo', label: t.nav.memoStock, icon: Handshake, visible: can('inventory.memo') },
     // Consigned goods ARE inventory, the shop just doesn't own them.
     { href: '/consignors', label: t.nav.consignors, icon: HandCoins, visible: consignmentEnabled },
     { href: '/inventory/transfers', label: t.nav.transfers, icon: ArrowsLeftRight, visible: canSeeTransfers },

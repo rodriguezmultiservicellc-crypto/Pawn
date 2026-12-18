@@ -1,5 +1,6 @@
 'use server'
 
+import { memoErrorCode } from '@/lib/inventory/memo'
 import { voidReasonOptionalAt } from '@/lib/voids/reason-server'
 
 import { redirect } from 'next/navigation'
@@ -236,7 +237,11 @@ export async function updateInventoryItemAction(
     .eq('id', id)
     .eq('tenant_id', tenantId)
 
-  if (error) return { error: error.message, values: echo }
+  if (error) {
+    // A memo piece (patches/0325): its cost / status change only on the Memo card.
+    const memo = memoErrorCode(error.message)
+    return { error: memo !== 'failed' ? `memo:${memo}` : error.message, values: echo }
+  }
 
   await logAudit({
     tenantId,
@@ -320,7 +325,7 @@ export async function deleteInventoryItemAction(
   const { data: item } = await supabase
     .from('inventory_items')
     .select(
-      'sku, description, status, source, hold_until, reserved_order_id, consignor_id, cost_basis, list_price, is_firearm',
+      'sku, description, status, source, hold_until, reserved_order_id, consignor_id, memo_id, cost_basis, list_price, is_firearm',
     )
     .eq('id', id)
     .eq('tenant_id', tenantId)

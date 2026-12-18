@@ -3996,6 +3996,44 @@ Never kill node processes by image name — always by PID.
       switch; `customers.phone_calls`). Not built: texting through
       RingCentral (Sol texts through Twilio, rules 39 / 83), a pop for people
       without the widget open (needs Realtime = an RLS policy, rule 1).
+    - **The caller pop shows the caller's open pawn tickets and active layaways**
+      (Eddy, 2026-12-19): `matchCaller(tenant, raw, { pawns, layaways, today })`
+      — pawns only with `has_pawn` + `pawn.tickets`, layaways only with
+      `has_retail` + `pos.sell`; past due from the shop's day; a failed read is
+      null ("could not be looked up"), never "none". Pawns here are STAFF-only:
+      the AI phone agent still never reads a loan (rule 84).
+
+86. **Memo stock: a vendor's pieces are the vendor's until they sell, and the
+    database writes the bill** (patches/0325; Eddy, 2026-12-19: "remind, staff
+    returns it"; "vendor's terms from the sale day"). `inventory_memos` (vendor,
+    agreed `cost` > 0, `return_by`, how it ENDED: sold | returned | bought |
+    cancelled — `MEMO_END_KINDS` in `src/lib/inventory/memo.ts` AND the CHECK,
+    change both). RLS on, NO policy: `memo-server.ts` after `inventory.memo`
+    (catalog 29, managers by default; menu Inventory → Memo stock).
+    - Writers: `memo_start` (many pieces, each skipped with a reason, never half
+      a piece; the memo cost becomes `cost_basis`), `memo_edit`, `memo_end`
+      (returned → status 'returned'; bought → a bill now; cancelled = marked by
+      mistake). `inventory_items.memo_id` (the OPEN memo) only under flag
+      `app.memo_write`. One open memo per piece.
+    - **Every way a piece sells ends in status 'sold', so the BILL is written by
+      the piece's own trigger** (`trg_inventory_items_memo`): an
+      `inventory_receipts` row `kind = 'memo_bill'` (MB-######, counter
+      `memo_bill`, one piece, no lines, due = the shop's sale day +
+      `vendors.memo_terms` / `memo_net_days`), paid like any vendor bill
+      (rule 38). Never write a memo bill from a sell path. Sold → available /
+      held (void, return with restock, layaway reopened): bill UNPAID → voided
+      by the trigger + a NEW memo row (`started_how 'sale_undone'`); anything
+      paid → the piece stays the shop's. `inventory_receipt_void` refuses a
+      memo bill.
+    - While on memo: no delete (`memo` delete block), no scrap / transfer /
+      repair part / consignment, and `cost_basis` changes only through
+      `memo_edit` (`memo_piece_*` refusals → `memoErrorCode`). Return-by is a
+      REMINDER only (red on Memo stock, banner on the inventory list) — Sol
+      never pulls a piece.
+    - Not built: a memo checkbox in the Receiving wizard (pieces arrive owned
+      today, then go on memo), the inventory list's own Memo badge / filter.
+      Guide `docs/user-guides/memo-stock.md`. No assistant lookup (no policy).
+
 
 ---
 

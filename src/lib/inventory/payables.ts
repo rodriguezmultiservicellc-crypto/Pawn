@@ -38,6 +38,8 @@ export type InvoiceView = {
   /** Voided (patches/0220): owes nothing, takes no payment. */
   voided_at: string | null
   void_reason: string | null
+  /** 'memo_bill' = what a sold / bought memo piece costs (patches/0325). */
+  kind: 'stock' | 'memo_bill'
 }
 
 export type PaymentView = {

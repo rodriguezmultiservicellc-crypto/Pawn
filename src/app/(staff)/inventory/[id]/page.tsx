@@ -40,6 +40,10 @@ import { ItemChannelListings } from '@/components/channels/ItemChannelListings'
 import { loadChannelSummaries, loadItemListings } from '@/lib/channels/channels-server'
 import { channelUsable } from '@/lib/channels/types'
 import { loadCustomFieldLabels } from '@/lib/inventory/custom-fields-server'
+import { loadItemMemos, loadMemoVendors } from '@/lib/inventory/memo-server'
+import { shopToday } from '@/lib/inventory/receiving-server'
+import { ItemMemoCard } from '@/components/inventory/MemoParts'
+import type { ReactNode } from 'react'
 
 type Params = Promise<{ id: string }>
 type SearchParams = Promise<{ saved?: string }>
@@ -57,7 +61,7 @@ export default async function InventoryItemPage(props: {
   const { data: item } = await ctx.supabase
     .from('inventory_items')
     .select(
-      'id, tenant_id, sku, sku_number, description, category, brand, model, serial_number, metal, karat, weight_grams, weight_dwt, condition, coating, finish, jewelry_size, shelf_location, legacy_code, wholesale_price, cost_basis, list_price, sale_price, sold_at, source, source_vendor, acquired_at, acquired_cost, hold_until, location, status, notes, staff_memo, online_description, tags, tiktok_url, instagram_url, is_hidden_from_catalog, layaway_allowed, consignor_id, consignment_commission_pct, consignment_min_price, consignment_expires_on, import_source, is_firearm, spot_at_add_metal, spot_at_add_oz, spot_at_add_fetched_at, custom_fields, created_at, updated_at',
+      'id, tenant_id, sku, sku_number, description, category, brand, model, serial_number, metal, karat, weight_grams, weight_dwt, condition, coating, finish, jewelry_size, shelf_location, legacy_code, wholesale_price, cost_basis, list_price, sale_price, sold_at, source, source_vendor, acquired_at, acquired_cost, hold_until, location, status, notes, staff_memo, online_description, tags, tiktok_url, instagram_url, is_hidden_from_catalog, layaway_allowed, consignor_id, consignment_commission_pct, consignment_min_price, consignment_expires_on, import_source, is_firearm, spot_at_add_metal, spot_at_add_oz, spot_at_add_fetched_at, custom_fields, reserved_order_id, memo_id, created_at, updated_at',
     )
     .eq('id', id)
     .eq('tenant_id', ctx.tenantId)
@@ -267,8 +271,32 @@ export default async function InventoryItemPage(props: {
       />
     ) : null
 
+  // Memo stock (patches/0325): the card only for 'inventory.memo'; it shows
+  // the open memo and the earlier ones, or offers to put the piece on memo.
+  let memoNode: ReactNode = null
+  if (ctx.can('inventory.memo')) {
+    const admin = createAdminClient()
+    const [memos, memoVendors, memoToday] = await Promise.all([
+      loadItemMemos(admin, item.tenant_id, item.id),
+      loadMemoVendors(admin, item.tenant_id),
+      shopToday(ctx, item.tenant_id),
+    ])
+    memoNode = (
+      <ItemMemoCard
+        itemId={item.id}
+        sku={item.sku}
+        costBasis={Number(item.cost_basis)}
+        canMark={item.status === 'available' && !item.consignor_id && !item.reserved_order_id && !item.is_firearm}
+        memos={memos}
+        vendors={memoVendors}
+        today={memoToday}
+      />
+    )
+  }
+
   return (
     <InventoryDetail
+      memo={memoNode}
       item={item}
       storeUrl={storeUrl}
       usedOnRepair={usedOnRepair}

@@ -62,6 +62,7 @@ export type InventoryDeleteBlock =
   | 'on_layaway'
   | 'consigned'
   | 'buy_hold'
+  | 'memo'
 
 export type InventoryDeleteFacts = {
   status: string
@@ -69,6 +70,8 @@ export type InventoryDeleteFacts = {
   consignor_id: string | null
   source: string
   hold_until: string | null
+  /** On memo from a vendor (patches/0325): the vendor's, returned instead. Optional = not on memo. */
+  memo_id?: string | null
   /** An ACTIVE layaway holds this piece. */
   onLayaway: boolean
 }
@@ -88,6 +91,7 @@ export function inventoryDeleteBlock(
   if (item.reserved_order_id) return 'reserved'
   if (item.onLayaway) return 'on_layaway'
   if (item.consignor_id) return 'consigned'
+  if (item.memo_id) return 'memo'
   if (item.source === 'bought' && item.hold_until && item.hold_until >= today) return 'buy_hold'
   return null
 }
@@ -96,6 +100,7 @@ export function inventoryDeleteBlock(
 export function inventoryDeleteDbError(message: string): InventoryDeleteBlock | 'firearm' | null {
   if (message.includes('inventory_delete_reserved')) return 'reserved'
   if (message.includes('inventory_delete_consigned')) return 'consigned'
+  if (message.includes('memo_piece_delete')) return 'memo'
   if (message.includes('inventory_delete_on_layaway')) return 'on_layaway'
   if (message.includes('inventory_delete_status')) return 'sold'
   if (message.includes('ffl_firearm_status')) return 'firearm'

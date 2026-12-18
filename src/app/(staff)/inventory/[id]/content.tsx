@@ -295,6 +295,7 @@ export default function InventoryDetail({
   justSaved = false,
   usedOnRepair = null,
   firearm = null,
+  memo = null,
   rfid = null,
   channels = null,
   canDelete = false,
@@ -312,6 +313,8 @@ export default function InventoryDetail({
   canDelete?: boolean
   /** A firearm: its gun-log line + the buyer's 4473 before sale (FirearmSaleCard, patches/0153). */
   firearm?: React.ReactNode
+  /** The piece on memo from a vendor (ItemMemoCard, patches/0325); null = not shown. */
+  memo?: React.ReactNode
   /** The piece's RFID tag (RfidTagControl, patches/0261); null = nothing to show. */
   rfid?: React.ReactNode
   /** The piece on Shopify / WooCommerce (ItemChannelListings, patches/0275); null = no channel. */
@@ -557,7 +560,11 @@ export default function InventoryDetail({
 
       {state.error ? (
         <div className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
-          {state.error === 'item_used_in_repair' ? t.inventory.usedInRepairLocked : state.error}
+          {state.error === 'item_used_in_repair'
+            ? t.inventory.usedInRepairLocked
+            : state.error.startsWith('memo:')
+              ? ((t.memo.errors as Record<string, string>)[state.error.slice(5)] ?? t.memo.errors.failed)
+              : state.error}
         </div>
       ) : state.fieldErrors && Object.keys(state.fieldErrors).length > 0 ? (
         <div className="rounded-md border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
@@ -572,6 +579,7 @@ export default function InventoryDetail({
 
       {/* Has forms of its own: outside the edit form. */}
       {firearm}
+      {memo}
 
       {/* Everything inside is the edit form — the photo, stone and eBay
           pieces in it hold no <form> and no named input of their own. */}

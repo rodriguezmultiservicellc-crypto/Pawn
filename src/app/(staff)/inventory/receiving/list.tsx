@@ -143,6 +143,9 @@ export default function ReceivingList({
                       <Link href={`/inventory/receiving/${r.id}`} className="font-mono font-bold text-blue hover:underline">
                         {r.receipt_number}
                       </Link>
+                      {r.kind === 'memo_bill' ? (
+                        <span className="ml-2 rounded-md bg-info/10 px-1.5 py-0.5 text-xs font-semibold text-info">{t.memo.billTag}</span>
+                      ) : null}
                     </td>
                     <td className="px-4 py-2 text-text-secondary">{r.received_on}</td>
                     <td className="px-4 py-2 font-semibold text-foreground">

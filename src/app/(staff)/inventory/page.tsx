@@ -1,4 +1,8 @@
 import { redirect } from 'next/navigation'
+import { countPastDueMemos } from '@/lib/inventory/memo-server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { shopToday } from '@/lib/inventory/receiving-server'
+import { MemoPastDueBanner } from '@/components/inventory/MemoParts'
 import { getCtx } from '@/lib/supabase/ctx'
 import { loadChannelSummaries } from '@/lib/channels/channels-server'
 import {
@@ -256,7 +260,12 @@ export default async function InventoryPage(props: {
     rfid_tagged: rfidOn && r.rfid_tagged === true,
   }))
 
-  return (
+  // Memo pieces past their return-by date (patches/0325): a reminder, never an action.
+  const memoPastDue = ctx.can('inventory.memo')
+    ? await countPastDueMemos(createAdminClient(), tenantId, await shopToday(ctx, tenantId))
+    : null
+
+  const content = (
     <InventoryContent
       items={rows}
       total={count}
@@ -280,5 +289,12 @@ export default async function InventoryPage(props: {
       canSeeDeleted={ctx.can('inventory.delete')}
       channels={ctx.can('integrations.channels') ? await loadChannelSummaries(ctx.tenantId) : null}
     />
+  )
+  if (!memoPastDue) return content
+  return (
+    <div className="space-y-4">
+      <MemoPastDueBanner count={memoPastDue} />
+      {content}
+    </div>
   )
 }

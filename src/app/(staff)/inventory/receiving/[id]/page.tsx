@@ -4,6 +4,7 @@ import { loadTagTemplates } from '@/lib/labels/load'
 import { templateChoices } from '@/lib/labels/templates'
 import type { ReceiptPricing } from '@/lib/inventory/receiving'
 import ReceiptView, { type ReceiptGroupView } from './view'
+import { loadMemoOfBill } from '@/lib/inventory/memo-server'
 
 const UUID = /^[0-9a-f-]{36}$/i
 
@@ -20,7 +21,7 @@ export default async function ReceiptPage(props: {
 
   const { data: receipt } = await admin
     .from('inventory_receipts')
-    .select('id, receipt_number, invoice_number, received_on, notes, total_cost, item_count, created_by, vendor_id, vendor:vendors(name)')
+    .select('id, receipt_number, invoice_number, received_on, notes, total_cost, item_count, created_by, vendor_id, kind, memo_id, vendor:vendors(name)')
     .eq('tenant_id', tenantId)
     .eq('id', id)
     .is('deleted_at', null)
@@ -53,6 +54,8 @@ export default async function ReceiptPage(props: {
     loadPayments(admin, tenantId, { receiptId: id }),
     shopToday(ctx, tenantId),
   ])
+  // A memo bill (patches/0325) is for one memo piece, not a delivery.
+  const memo = receipt.memo_id ? await loadMemoOfBill(admin, tenantId, receipt.memo_id) : null
   if (!invoice) notFound()
 
   const groups: ReceiptGroupView[] = (lines ?? []).map((l) => ({
@@ -98,6 +101,7 @@ export default async function ReceiptPage(props: {
       vendorInvoices={vendorInvoices}
       payments={payments}
       today={today}
+      memo={memo}
     />
   )
 }

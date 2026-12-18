@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-memo-stock',
+    date: '2026-12-19',
+    en: {
+      title: 'Memo stock: a vendor’s pieces on your floor, billed only when they sell',
+      body: 'Inventory → Memo stock keeps the pieces a vendor left on memo apart from the store’s own. Put a vendor’s pieces on memo all at once by the supplier name on them, or one piece from its page, with a return-by date. When a memo piece sells, Sol writes the vendor’s bill under Receiving by itself, due on the vendor’s terms from the sale day. Pieces past their return-by date show in red and on the inventory list; press Return to vendor when one goes back.',
+    },
+    es: {
+      title: 'Mercancía a memo: las piezas de un proveedor en su tienda, facturadas solo cuando se venden',
+      body: 'Inventario → Mercancía a memo separa las piezas que un proveedor dejó a memo de las propias de la tienda. Ponga a memo todas las piezas de un proveedor a la vez por el nombre de proveedor que tienen, o una pieza desde su página, con una fecha de devolución. Cuando una pieza a memo se vende, Sol escribe solo la factura del proveedor en Recepción, con vencimiento según los términos del proveedor desde el día de la venta. Las piezas pasadas de su fecha de devolución salen en rojo y en la lista de inventario; presione Devolver al proveedor cuando una regrese.',
+    },
+  },
+  {
     id: '2026-12-19-caller-pop-open-items',
     date: '2026-12-19',
     en: {
