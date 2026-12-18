@@ -110,15 +110,18 @@ export default function QuickIntakeContent({ tenantId }: { tenantId: string }) {
 
   return (
     <div className="mx-auto w-full max-w-md space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold">{q.title}</h1>
-          <p className="mt-0.5 text-sm text-muted">{q.subtitle}</p>
+      <div>
+        {/* The sign-out button shares the title's row only; the subtitle
+            runs the full width under both (beside the button it was
+            squeezed into a narrow column on a phone — IMG_4182). */}
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="min-w-0 font-display text-2xl font-bold">{q.title}</h1>
+          <button type="button" onClick={onLogOut} className={`shrink-0 ${OUTLINE_BTN}`}>
+            <SignOut size={16} />
+            {t.nav.logOut}
+          </button>
         </div>
-        <button type="button" onClick={onLogOut} className={`shrink-0 ${OUTLINE_BTN}`}>
-          <SignOut size={16} />
-          {t.nav.logOut}
-        </button>
+        <p className="mt-1 text-sm text-muted">{q.subtitle}</p>
       </div>
 
       {step === 'envelope' ? (

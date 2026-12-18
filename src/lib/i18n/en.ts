@@ -9596,7 +9596,7 @@ export const en = {
       sendTo: 'Prints on {printer}',
       sending: 'Sending to the DYMO…',
       errors: {
-        not_running: 'DYMO Connect is not running on this computer. Open it (or install it), then try again.',
+        not_running: 'Sol could not reach DYMO Connect on this computer. Print from the computer the DYMO is plugged into. On that computer, run “Set up this computer” (Settings → Tags → RFID → Download the computer setup): it starts DYMO Connect, lets the browser reach it, and saves a check named “Sol DYMO check” on the Desktop. Then close every browser window and try again.',
         blocked: "Chrome is not letting Sol reach the printer app on this computer. Click the icon left of the address bar → Site settings → Local network access → Allow, then reload and try again. To fix it for good on this computer, run “Set up this computer” (Settings → Tags → RFID → Download the computer setup).",
         no_printer: 'No DYMO chosen for this computer. Pick it in Settings → Tags.',
         print_failed: 'The DYMO did not take the tag. Check it is on, has 30373 tags loaded, and is the one chosen.',
@@ -9734,7 +9734,7 @@ export const en = {
         open: 'Open',
         nfcTitle: 'Using an NFC reader (ACR122U)',
         nfcDownload: 'Download the computer setup (Windows)',
-        nfcSteps: 'Once per computer: unzip it and double-click "Set up this computer". It installs this NFC reader helper (it then starts with Windows, as an icon next to the clock â no window) and lets Chrome reach the DYMO / Zebra label printer. Then click a Sol scan box and place the tag on the reader.',
+        nfcSteps: 'Once per computer: unzip it and double-click "Set up this computer". It installs this NFC reader helper (it then starts with Windows, as an icon next to the clock, no window) and lets Chrome reach the DYMO / Zebra label printer. Then click a Sol scan box and place the tag on the reader.',
         uhfNote: 'An NFC reader reads one tag at a time, touching it. Counting a whole case in one sweep needs a UHF RFID reader.',
       },
     },

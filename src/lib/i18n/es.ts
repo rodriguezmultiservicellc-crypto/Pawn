@@ -9590,7 +9590,7 @@ export const es: Dictionary = {
       sendTo: 'Imprime en {printer}',
       sending: 'Enviando a la DYMO…',
       errors: {
-        not_running: 'DYMO Connect no está abierto en esta computadora. Ábralo (o instálelo) e intente de nuevo.',
+        not_running: 'Sol no pudo llegar a DYMO Connect en esta computadora. Imprima desde la computadora donde está conectada la DYMO. En esa computadora, corra “Set up this computer” (Ajustes → Etiquetas → RFID → Descargar la configuración de la computadora): abre DYMO Connect, deja que el navegador llegue a ella y guarda un informe llamado “Sol DYMO check” en el Escritorio. Luego cierre todas las ventanas del navegador e intente de nuevo.',
         blocked: 'Chrome no deja que Sol se comunique con la aplicación de la impresora en esta computadora. Haga clic en el ícono a la izquierda de la dirección → Configuración del sitio → Acceso a la red local → Permitir, recargue e intente de nuevo. Para arreglarlo para siempre en esta computadora, corra “Set up this computer” (Ajustes → Etiquetas → RFID → Descargar la configuración de la computadora).',
         no_printer: 'No hay una DYMO elegida para esta computadora. Elíjala en Configuración → Etiquetas.',
         print_failed: 'La DYMO no recibió la etiqueta. Revise que esté encendida, con etiquetas 30373, y que sea la elegida.',

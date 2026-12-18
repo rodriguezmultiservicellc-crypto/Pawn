@@ -12,8 +12,14 @@
        names Chrome has used (LocalNetworkAccessAllowedForUrls, then
        LocalNetworkAllowedForUrls + LoopbackNetworkAllowedForUrls); Chrome
        ignores a name it does not know. Entries already there are kept.
+       The same policies go to Edge (HKLM\SOFTWARE\Policies\Microsoft\Edge).
     2. Starts the DYMO Connect service if it is stopped.
-    3. Checks that DYMO answers on https://127.0.0.1:41951-41960.
+    3. Checks that DYMO answers on https://127.0.0.1:41951-41960. If not,
+       starts DYMO's web service (DYMO.WebApi.Win.Host.exe - a program
+       started at sign-in by the HKLM Run value "DYMOWebApi", not a Windows
+       service) and puts that Run value back if it is missing. Checks DYMO's
+       certificate is trusted and that a LabelWriter is plugged in, and saves
+       what it found as "Sol DYMO check.txt" on the Desktop.
 
   Run it as administrator (it asks). Then CLOSE EVERY Chrome window and open
   Chrome again, and check chrome://policy shows the three policies.
@@ -35,7 +41,14 @@ $Policies = @(
   'LocalNetworkAllowedForUrls',
   'LoopbackNetworkAllowedForUrls'
 )
-$ChromeKey = 'HKLM:\SOFTWARE\Policies\Google\Chrome'
+# Chrome AND Edge (Eddy, 2026-12-18: still "not running" after the fix; a
+# counter computer may use Edge, which reads its own policy key).
+$BrowserKeys = @(
+  'HKLM:\SOFTWARE\Policies\Google\Chrome',
+  'HKLM:\SOFTWARE\Policies\Microsoft\Edge'
+)
+$Report = New-Object System.Collections.Generic.List[string]
+function Note($text) { $Report.Add($text); Write-Host $text }
 
 # --- administrator ---------------------------------------------------------
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
@@ -48,11 +61,13 @@ if (-not $isAdmin) {
   exit 0
 }
 
-# --- 1. Chrome policy ------------------------------------------------------
+# --- 1. Browser policy -----------------------------------------------------
 Write-Host ''
-Write-Host '1. Chrome policy' -ForegroundColor Cyan
+Write-Host '1. Chrome / Edge policy' -ForegroundColor Cyan
+$Report.Add("Sol DYMO check - $env:COMPUTERNAME - $(Get-Date -Format 'yyyy-MM-dd HH:mm')")
+foreach ($browserKey in $BrowserKeys) {
 foreach ($policy in $Policies) {
-  $key = Join-Path $ChromeKey $policy
+  $key = Join-Path $browserKey $policy
   if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
   $props = Get-ItemProperty -Path $key
   $existing = @{}
@@ -73,6 +88,8 @@ foreach ($policy in $Policies) {
     }
   }
 }
+}
+Note '   Browser policy: set for Chrome and Edge.'
 
 # --- 2. DYMO service -------------------------------------------------------
 Write-Host ''
@@ -97,34 +114,106 @@ if ($services.Count -eq 0) {
 Write-Host ''
 Write-Host '3. DYMO answers on this computer?' -ForegroundColor Cyan
 # DYMO's local service uses its own certificate: accept it for this check only.
-[System.Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
-[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
-$found = $null
-foreach ($port in 41951..41960) {
-  try {
-    $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 -Uri "https://127.0.0.1:$port/DYMO/DLS/Printing/StatusConnected"
-    if ($r.StatusCode -eq 200) { $found = $port; break }
-  } catch { }
+# A compiled callback: a PowerShell script block here fails on .NET's network
+# threads ("There is no Runspace available"), so every check looked like
+# "DYMO does not answer" even with DYMO running (found 2026-12-18).
+Add-Type -TypeDefinition @'
+using System.Net;
+public static class SolDymoTrust {
+  public static void On() { ServicePointManager.ServerCertificateValidationCallback = delegate { return true; }; }
 }
+'@
+[SolDymoTrust]::On()
+[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
+function Find-DymoPort {
+  foreach ($port in 41951..41960) {
+    try {
+      $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 -Uri "https://127.0.0.1:$port/DYMO/DLS/Printing/StatusConnected"
+      if ($r.StatusCode -eq 200) { return $port }
+    } catch { }
+  }
+  return $null
+}
+
+# Where DYMO Connect is installed (its web service is a PROGRAM started at
+# sign-in by the Run value "DYMOWebApi", not a Windows service).
+$installDir = $null
+$uninst = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+          'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+foreach ($app in @(Get-ItemProperty $uninst -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'DYMO Connect*' })) {
+  $dir = ([string]$app.InstallLocation).Trim('"', ' ', '\')
+  if ($dir -and (Test-Path (Join-Path $dir 'DYMO.WebApi.Win.Host.exe'))) { $installDir = $dir; break }
+}
+if (-not $installDir -and (Test-Path 'C:\Program Files (x86)\DYMO\DYMO Connect\DYMO.WebApi.Win.Host.exe')) {
+  $installDir = 'C:\Program Files (x86)\DYMO\DYMO Connect'
+}
+$webHost = if ($installDir) { Join-Path $installDir 'DYMO.WebApi.Win.Host.exe' } else { $null }
+if ($webHost) { Note "   DYMO Connect installed: $installDir" } else { Note '   DYMO Connect is NOT installed on this computer (install "DYMO Connect for Desktop" from dymo.com).' }
+
+$found = Find-DymoPort
+$hostRunning = @(Get-Process -Name 'DYMO.WebApi.Win.Host' -ErrorAction SilentlyContinue).Count -gt 0
+if (-not $found -and $webHost -and $hostRunning) {
+  Note '   DYMO web service is running but does not answer: restart the computer.'
+} elseif (-not $found -and $webHost) {
+  Note '   DYMO web service was not running: starting it...'
+  try {
+    # Started as the signed-in user would (not elevated), through Explorer.
+    Start-Process -FilePath 'explorer.exe' -ArgumentList "`"$webHost`""
+  } catch { Start-Process -FilePath $webHost -ArgumentList '/auto' }
+  for ($i = 0; $i -lt 10 -and -not $found; $i++) { Start-Sleep -Seconds 2; $found = Find-DymoPort }
+}
+if ($webHost) {
+  # It must start with Windows, or tags fail again after the next restart.
+  $runKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run'
+  $runVal = (Get-ItemProperty $runKey -ErrorAction SilentlyContinue).DYMOWebApi
+  if (-not $runVal) {
+    New-ItemProperty -Path $runKey -Name 'DYMOWebApi' -Value "`"$webHost`" /auto" -PropertyType String -Force | Out-Null
+    Note '   DYMO web service set to start with Windows (it was not).'
+  } else { Note '   DYMO web service starts with Windows.' }
+}
+
 if ($found) {
-  Write-Host "   DYMO answers on port $found." -ForegroundColor Green
+  Note "   OK: DYMO answers on port $found."
+} elseif ($webHost) {
+  Note '   PROBLEM: DYMO still does not answer on ports 41951-41960. Restart the computer; if it still fails, reinstall DYMO Connect.'
+}
+
+# DYMO's address uses its own certificate; the browser refuses it (and the
+# tag looks "not running") unless DYMO's root is trusted on this computer.
+$root = @(Get-ChildItem Cert:\LocalMachine\Root, Cert:\CurrentUser\Root -ErrorAction SilentlyContinue |
+  Where-Object { $_.Subject -like '*DYMO Root CA*' })
+if ($root.Count -gt 0) { Note '   OK: DYMO certificate is trusted.' }
+elseif ($webHost) { Note '   PROBLEM: DYMO certificate is NOT trusted on this computer - reinstall DYMO Connect (as administrator).' }
+
+if ($found) {
   try {
     $printers = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -Uri "https://127.0.0.1:$found/DYMO/DLS/Printing/GetPrinters"
-    if ($printers.Content -match '<Name>([^<]+)</Name>') {
-      Write-Host "   Printer(s) DYMO sees: $(([regex]::Matches($printers.Content, '<Name>([^<]+)</Name>') | ForEach-Object { $_.Groups[1].Value }) -join ', ')"
+    $names = @([regex]::Matches($printers.Content, '<Name>([^<]+)</Name>') | ForEach-Object { $_.Groups[1].Value })
+    if ($names.Count -gt 0) {
+      Note "   OK: printer(s) DYMO sees: $($names -join ', ')"
     } else {
-      Write-Host '   DYMO sees no printer: check the USB cable and that the printer is on.' -ForegroundColor Yellow
+      $usb = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like '*VID_0922*' })
+      if ($usb.Count -gt 0) {
+        Note '   PROBLEM: a DYMO is plugged in but DYMO Connect does not see it - open DYMO Connect once, or reinstall it.'
+      } else {
+        Note '   PROBLEM: no DYMO LabelWriter is plugged into THIS computer. Sol prints to the DYMO on the computer you print from.'
+      }
     }
-  } catch { }
-} else {
-  Write-Host '   DYMO does not answer on ports 41951-41960.' -ForegroundColor Yellow
-  Write-Host '   Open DYMO Connect (or reinstall it from dymo.com) and run this script again.'
+  } catch { Note '   Could not ask DYMO for its printers.' }
 }
+
+$desktop = [Environment]::GetFolderPath('CommonDesktopDirectory')
+$reportPath = Join-Path $desktop 'Sol DYMO check.txt'
+try {
+  $Report | Set-Content -Path $reportPath -Encoding UTF8
+  Write-Host ''
+  Write-Host "   This check was saved on the Desktop: $reportPath" -ForegroundColor Cyan
+} catch { }
 
 # --- done ------------------------------------------------------------------
 Write-Host ''
 Write-Host 'NEXT:' -ForegroundColor Cyan
-Write-Host '  - Close EVERY Chrome window (check the tray too), then open Chrome again.'
+Write-Host '  - Close EVERY Chrome / Edge window (check the tray too), then open it again.'
 Write-Host '  - Open chrome://policy and press "Reload policies": the policies above show with status OK'
 Write-Host '    (one may say "Unknown policy" on this Chrome version - that is fine).'
 Write-Host '  - In Sol: Settings > Tags & labels > pick the DYMO printer again and print a test label.'
