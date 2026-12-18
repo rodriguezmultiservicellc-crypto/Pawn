@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-17-texting-switch-sending',
+    date: '2026-12-17',
+    href: '/admin/tenants',
+    en: {
+      title: 'Switch a store’s texts to its own registered number',
+      body: 'When a store’s texting setup is approved, Admin > Tenants > the store > Texting shows "Switch sending to <number>". Sol checks at Twilio that the number is in the store’s own account and its Messaging Service, then moves sending there in one step and keeps what it used before. It is done once. Turn two-way texting off first if it is on. After switching, send a test text from the store’s Settings > Communications.',
+    },
+    es: {
+      title: 'Cambie los textos de una tienda a su propio número registrado',
+      body: 'Cuando la configuración de textos de una tienda está aprobada, Admin > Inquilinos > la tienda > Textos muestra "Cambiar el envío a <número>". Sol comprueba en Twilio que el número está en la cuenta propia de la tienda y en su Messaging Service, luego pasa el envío allí en un paso y guarda lo que usaba antes. Se hace una vez. Si los textos de ida y vuelta están activos, desactívelos primero. Después del cambio, envíe un texto de prueba desde Configuración > Comunicaciones de la tienda.',
+    },
+  },
+  {
     id: '2026-12-17-two-way-addon-whatsapp',
     date: '2026-12-17',
     href: '/admin/billing/websites',

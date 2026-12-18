@@ -40,6 +40,9 @@ import {
   adoptableProfile,
   canAdoptProfile,
   fetchCustomerProfileCall,
+  fetchServiceNumberCall,
+  findNumberCall,
+  twilioErrorText,
   stepsAfterAdopt,
   type AdoptRefusal,
   groupState,
@@ -662,6 +665,89 @@ async function tellOperator(tenantId: string, what: 'failed' | 'approved', res: 
   } catch (e) {
     console.error('[texting] operator email', e instanceof Error ? e.message : e)
   }
+}
+
+// ── Switch sending to the registered number (patches/0307) ───────────────
+
+export type SwitchError =
+  | 'no_setup'
+  | 'already'
+  | 'not_approved'
+  | 'campaign'
+  | 'incomplete'
+  | 'no_settings'
+  | 'inbox_on'
+  | 'no_token'
+  | 'number_not_in_subaccount'
+  | 'number_not_in_service'
+  | 'twilio_unreachable'
+  | 'failed'
+
+function switchErrorOf(message: string): SwitchError {
+  const m = /texting_switch_([a-z_]+)/.exec(message)
+  const code = m?.[1] ?? ''
+  const known: SwitchError[] = ['no_setup', 'already', 'not_approved', 'campaign', 'incomplete', 'no_settings', 'inbox_on', 'no_token']
+  return (known as string[]).includes(code) ? (code as SwitchError) : 'failed'
+}
+
+/**
+ * The store sends from its OWN subaccount and registered number from now on.
+ * 1. The database says it may (approved, campaign VERIFIED, not switched, two-way
+ *    texting off, the subaccount's token on file) — nothing written.
+ * 2. Twilio says the number is in the subaccount AND in its Messaging Service
+ *    (read with the subaccount's own key) — a number that would not send is
+ *    never switched to.
+ * 3. texting_switch_sending(): token + settings + the setup's record, ONE
+ *    transaction. Audited with what sending used before (never a token).
+ * Caller: requireSuperAdmin().
+ */
+export async function switchSending(
+  tenantId: string,
+  userId: string,
+): Promise<{ ok: true; number: string } | { ok: false; error: SwitchError; detail?: string }> {
+  const admin = createAdminClient()
+  const check = await admin.rpc('texting_switch_sending', { p_tenant: tenantId, p_user: userId, p_check_only: true })
+  if (check.error) {
+    const e = switchErrorOf(check.error.message)
+    if (e === 'failed') console.error('[texting] switch check', check.error.message)
+    return { ok: false, error: e }
+  }
+  const loaded = await loadSetupRow(tenantId)
+  if (!loaded.ok || !loaded.row) return { ok: false, error: 'failed' }
+  const row = loaded.row
+  const sub = row.subaccount_sid as string
+  const service = row.messaging_service_sid as string
+  const phone = row.phone_number as string
+  const http = httpFor(tenantId, () => row)
+
+  const found = await http(findNumberCall(sub, 'sub_key', { phone }))
+  if (found.status === 0 || found.status >= 500) return { ok: false, error: 'twilio_unreachable', detail: twilioErrorText(found.status, found.body) }
+  const numbers = ((found.body as { incoming_phone_numbers?: Array<{ sid?: string; phone_number?: string }> } | null)?.incoming_phone_numbers ?? [])
+  const pn = numbers.find((n) => n.phone_number === phone)?.sid
+  if (found.status !== 200 || !pn) return { ok: false, error: 'number_not_in_subaccount' }
+
+  const inService = await http(fetchServiceNumberCall(service, pn, 'sub_key'))
+  if (inService.status === 0 || inService.status >= 500) return { ok: false, error: 'twilio_unreachable', detail: twilioErrorText(inService.status, inService.body) }
+  if (inService.status !== 200) return { ok: false, error: 'number_not_in_service' }
+
+  const res = await admin.rpc('texting_switch_sending', { p_tenant: tenantId, p_user: userId, p_check_only: false })
+  if (res.error) {
+    const e = switchErrorOf(res.error.message)
+    if (e === 'failed') console.error('[texting] switch', res.error.message)
+    return { ok: false, error: e }
+  }
+  await logAudit({
+    tenantId,
+    userId,
+    action: 'texting_switch_sending',
+    tableName: 'settings',
+    recordId: tenantId,
+    changes: {
+      previous: res.data as Record<string, unknown> | null,
+      now: { account_sid: sub, messaging_service_sid: service, phone_number: phone },
+    },
+  })
+  return { ok: true, number: phone }
 }
 
 export type TextingView = {

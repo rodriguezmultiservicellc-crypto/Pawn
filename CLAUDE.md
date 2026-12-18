@@ -162,6 +162,9 @@ Never kill node processes by image name — always by PID.
     9ada0b10). TEMPORARY until Eddy's Jewelers' own Twilio + A2P 10DLC
     campaign is approved; then replace it in Settings > Communications and
     remove this note. That token is also on the "change the secrets" list.
+    Its campaign was APPROVED 2026-12-17 (+16562320020, subaccount …4c2d);
+    the switch is Admin > Tenants > Texting → "Switch sending" (below) —
+    remove this note once it was pressed and a test text went out.
     **STANDING EXCEPTION (2026-12-17, Eddy: "luna azul is really rms"):
     Twilio is RMS's company account** — Luna Azul uses it too. Sol is an ISV
     inside it: EVERY Sol store that texts gets its OWN SUBACCOUNT with its own
@@ -176,6 +179,18 @@ Never kill node processes by image name — always by PID.
     auth-token request (an API key got none, live 2026-12-17). `callAllowed`
     lets it reach `/2010-04-01/Accounts.json` and nothing else. Never "Promote
     to primary" it in Twilio (that breaks Luna Azul).
+    **Switch sending** (patches/0307; Eddy, 2026-12-17): an approved setup
+    does NOT change sending by itself. "Switch sending to <number>" on the
+    Texting tab (`switchTextingSendingAction`, superadmin) →
+    `switchSending`: the database's check (`texting_switch_sending`
+    p_check_only), then Twilio says the number is in the subaccount AND its
+    Messaging Service (subaccount key), then `texting_switch_sending()` in ONE
+    transaction: the subaccount's auth token becomes the store's
+    `twilio_auth_token`, settings get the subaccount SID + Messaging Service +
+    number, the setup keeps `sending_previous` (SIDs / numbers, never a token)
+    and `sending_switched_at` — written once (guard). Refused while two-way
+    texting is on (its webhook is on the old number). Audited
+    `texting_switch_sending`.
     Prices (Eddy): $99 texting setup (registration + own number), $29 a month
     two-way texting (rule 77's inbox, same number); the system's own messages
     are in the plan; a store without it gets email. Plan:

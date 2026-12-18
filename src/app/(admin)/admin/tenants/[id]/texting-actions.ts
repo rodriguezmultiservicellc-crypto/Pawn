@@ -11,6 +11,8 @@ import {
   runNextStep,
   saveDraft,
   submitSetup,
+  switchSending,
+  type SwitchError,
   type NumberLookupResult,
   type RunResult,
   type SetupError,
@@ -69,6 +71,20 @@ export async function adoptTextingProfileAction(tenantId: string, profileSid: st
   if (!uuid.safeParse(tenantId).success || typeof profileSid !== 'string') return { ok: false, error: 'bad_sid' }
   const res = await adoptExistingProfile(tenantId, userId, profileSid.slice(0, 40))
   if (res.ok) refresh(tenantId)
+  return res
+}
+
+/** Sending moves to the store's own registered number (patches/0307). */
+export async function switchTextingSendingAction(
+  tenantId: string,
+): Promise<{ ok: true; number: string } | { ok: false; error: SwitchError; detail?: string }> {
+  const { userId } = await requireSuperAdmin()
+  if (!uuid.safeParse(tenantId).success) return { ok: false, error: 'failed' }
+  const res = await switchSending(tenantId, userId)
+  if (res.ok) {
+    refresh(tenantId)
+    revalidatePath('/settings/communications')
+  }
   return res
 }
 

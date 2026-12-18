@@ -384,6 +384,8 @@ export type AuditAction =
   // / cancelled / reopened, each Twilio step run, and the review status the
   // daily job read. Never the EIN in full (last 4) and never a secret.
   | 'texting_setup_save'
+  // Sending moved to the store's own registered number (patches/0307).
+  | 'texting_switch_sending'
   | 'texting_setup_submit'
   | 'texting_setup_cancel'
   | 'texting_setup_reopen'

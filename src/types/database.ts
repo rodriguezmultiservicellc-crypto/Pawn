@@ -15044,6 +15044,9 @@ export type Database = {
           rep2_sid: string | null
           review: Json | null
           reviewed_at: string | null
+          sending_previous: Json | null
+          sending_switched_at: string | null
+          sending_switched_by: string | null
           status: string
           steps_done: string[]
           subaccount_sid: string | null
@@ -15082,6 +15085,9 @@ export type Database = {
           rep2_sid?: string | null
           review?: Json | null
           reviewed_at?: string | null
+          sending_previous?: Json | null
+          sending_switched_at?: string | null
+          sending_switched_by?: string | null
           status?: string
           steps_done?: string[]
           subaccount_sid?: string | null
@@ -15119,6 +15125,9 @@ export type Database = {
           rep2_sid?: string | null
           review?: Json | null
           reviewed_at?: string | null
+          sending_previous?: Json | null
+          sending_switched_at?: string | null
+          sending_switched_by?: string | null
           status?: string
           steps_done?: string[]
           subaccount_sid?: string | null
@@ -18450,6 +18459,10 @@ export type Database = {
         }[]
       }
       text_phone_key: { Args: { p: string }; Returns: string }
+      texting_switch_sending: {
+        Args: { p_check_only?: boolean; p_tenant: string; p_user: string }
+        Returns: Json
+      }
       ticket_counter_highest_used: {
         Args: { p_counter: string; p_tenant: string }
         Returns: number

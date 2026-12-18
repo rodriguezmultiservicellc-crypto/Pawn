@@ -45,7 +45,7 @@ function emptyRow(): TextingSetupRow {
     business_info_sid: null, rep1_sid: null, rep2_sid: null, address_document_sid: null, trust_product_sid: null,
     messaging_profile_sid: null, brand_registration_sid: null, messaging_service_sid: null, campaign_sid: null,
     phone_number_sid: null, phone_number: null, number_mode: null, number_previous: null, brand_status: null,
-    campaign_status: null, reviewed_at: null, last_error: null, last_error_at: null, created_at: 'x', created_by: null,
+    campaign_status: null, reviewed_at: null, last_error: null, last_error_at: null, sending_switched_at: null, sending_switched_by: null, sending_previous: null, created_at: 'x', created_by: null,
     updated_at: 'x', updated_by: null,
   }
 }

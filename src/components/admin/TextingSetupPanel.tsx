@@ -22,6 +22,7 @@ import {
   runTextingStepAction,
   saveTextingDraftAction,
   submitTextingAction,
+  switchTextingSendingAction,
 } from '@/app/(admin)/admin/tenants/[id]/texting-actions'
 
 /**
@@ -308,7 +309,8 @@ export function TextingSetupPanel({ tenantId, view }: { tenantId: string; view: 
         <Notice text={view.next === 'profile_review' ? tx.waitingProfile : view.next === 'brand_review' ? tx.waitingBrand : tx.waitingCampaign} />
       ) : null}
       {status === 'running' && view.next === 'messaging_service' && !progress ? <Notice text={tx.brandApproved} /> : null}
-      {status === 'approved' ? <Notice text={tx.approved.replace('{number}', row?.phone_number ?? '—')} /> : null}
+      {status === 'approved' && !row?.sending_switched_at ? <Notice text={tx.approved.replace('{number}', row?.phone_number ?? '—')} /> : null}
+      {status === 'approved' && row ? <SendingSwitch tenantId={tenantId} row={row} /> : null}
       {/* The saved error — not when the run just reported the same stop above / below. */}
       {row?.last_error && status === 'failed' && !msg?.bad ? (
         <Notice bad text={`${tx.lastError} (${stepName(row.current_step)}): ${row.last_error}`} />
@@ -578,6 +580,64 @@ function PreviousNumber({ prev }: { prev: unknown }) {
           </div>
         ))}
       </dl>
+    </div>
+  )
+}
+
+/**
+ * Approved → "Switch sending to <number>" (patches/0307): the store's texts go
+ * out from its own subaccount + registered number. Once; the server checks the
+ * number at Twilio before anything is written.
+ */
+function SendingSwitch({ tenantId, row }: { tenantId: string; row: NonNullable<TextingView['row']> }) {
+  const { t } = useI18n()
+  const sw = t.admin.tenants.page.texting.sendingSwitch
+  const router = useRouter()
+  const [busy, start] = useTransition()
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null)
+  const number = row.phone_number ?? '—'
+  const prev = (row.sending_previous ?? null) as { account_sid?: string | null; sms_from?: string | null; phone_number?: string | null } | null
+
+  if (row.sending_switched_at) {
+    return (
+      <div className="mb-3 rounded-lg border border-success/40 bg-success/5 px-3 py-2 text-sm text-foreground">
+        <p>{sw.switched.replace('{number}', number).replace('{date}', row.sending_switched_at.slice(0, 10))}</p>
+        {prev ? (
+          <p className="mt-1 font-mono text-xs text-muted">
+            {sw.before.replace('{account}', prev.account_sid ?? '—').replace('{from}', prev.sms_from ?? prev.phone_number ?? '—')}
+          </p>
+        ) : null}
+      </div>
+    )
+  }
+
+  function go() {
+    if (!window.confirm(sw.confirm.replace('{number}', number))) return
+    setMsg({ text: sw.working })
+    start(async () => {
+      const r = await switchTextingSendingAction(tenantId)
+      if (r.ok) {
+        setMsg({ text: sw.done.replace('{number}', r.number) })
+        router.refresh()
+      } else {
+        setMsg({ text: (sw.errors as Record<string, string>)[r.error] ?? sw.errors.failed, bad: true })
+      }
+    })
+  }
+
+  return (
+    <div className="mb-3 space-y-2 rounded-lg border border-gold/40 bg-gold/5 px-3 py-3 text-sm">
+      <p className="font-semibold text-foreground">{sw.title.replace('{number}', number)}</p>
+      <p className="text-text-secondary">{sw.help.replace(/\{number\}/g, number).replace('{current}', sw.current)}</p>
+      <button
+        type="button"
+        onClick={go}
+        disabled={busy}
+        className="inline-flex min-h-10 items-center rounded-xl bg-gold px-4 text-sm font-bold text-navy transition-all hover:-translate-y-0.5 hover:bg-gold-2 hover:shadow-lg disabled:translate-y-0 disabled:opacity-60 disabled:shadow-none"
+      >
+        {sw.button.replace('{number}', number)}
+      </button>
+      {msg ? <p role="status" className={msg.bad ? 'text-danger' : 'text-foreground'}>{msg.text}</p> : null}
     </div>
   )
 }

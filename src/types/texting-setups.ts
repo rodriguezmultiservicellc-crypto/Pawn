@@ -41,6 +41,11 @@ export type TextingSetupRow = {
   reviewed_at: string | null
   last_error: string | null
   last_error_at: string | null
+  /** Sending moved to this setup's subaccount + number (patches/0307), once. */
+  sending_switched_at: string | null
+  sending_switched_by: string | null
+  /** What sending used before the switch (SIDs and numbers only, never a token). */
+  sending_previous: unknown
   created_at: string
   created_by: string | null
   updated_at: string
