@@ -218,10 +218,30 @@ export async function recordRcEvent(tenantId: string, ev: RcCallEvent): Promise<
   return data ? 'recorded' : 'ignored'
 }
 
-export type CallerMatch = { id: string; name: string }
+export type CallerPawn = { id: string; ticket: string; principal: number; dueDate: string | null; overdue: boolean }
+export type CallerLayaway = { id: string; number: string; balance: number }
+/**
+ * One customer the ringing number belongs to. `pawns` / `layaways`: that
+ * customer's OPEN pawn tickets and ACTIVE layaways — undefined when the pop
+ * may not show them (module off or no permission), null when the read failed
+ * (never shown as "none").
+ */
+export type CallerMatch = {
+  id: string
+  name: string
+  pawns?: CallerPawn[] | null
+  layaways?: CallerLayaway[] | null
+}
+
+const OPEN_LOAN = ['active', 'extended', 'partial_paid'] as const
+const OPEN_ROWS_MAX = 10
 
 /** The store's live customers with this caller id (up to 3). null = could not be read. */
-export async function matchCaller(tenantId: string, raw: string): Promise<CallerMatch[] | null> {
+export async function matchCaller(
+  tenantId: string,
+  raw: string,
+  show: { pawns: boolean; layaways: boolean; today: string },
+): Promise<CallerMatch[] | null> {
   const key = callerKey(raw)
   if (!key) return []
   const admin = createAdminClient()
@@ -229,7 +249,58 @@ export async function matchCaller(tenantId: string, raw: string): Promise<Caller
   if (error) return null
   const list = ((ids ?? []) as unknown as string[]).slice(0, 3)
   if (!list.length) return []
-  const { data: rows, error: e2 } = await admin.from('customers').select('id, first_name, last_name').eq('tenant_id', tenantId).in('id', list)
-  if (e2) return null
-  return (rows ?? []).map((r) => ({ id: r.id, name: `${r.first_name ?? ''} ${r.last_name ?? ''}`.trim() || raw }))
+  const [cust, loans, lays] = await Promise.all([
+    admin.from('customers').select('id, first_name, last_name').eq('tenant_id', tenantId).in('id', list),
+    show.pawns
+      ? admin
+          .from('loans')
+          .select('id, customer_id, ticket_number, principal, due_date')
+          .eq('tenant_id', tenantId)
+          .in('customer_id', list)
+          .in('status', [...OPEN_LOAN])
+          .is('deleted_at', null)
+          .order('due_date', { ascending: true })
+          .limit(OPEN_ROWS_MAX * list.length)
+      : null,
+    show.layaways
+      ? admin
+          .from('layaways')
+          .select('id, customer_id, layaway_number, tracking_number, balance_remaining')
+          .eq('tenant_id', tenantId)
+          .in('customer_id', list)
+          .eq('status', 'active')
+          .is('deleted_at', null)
+          .order('created_at', { ascending: true })
+          .limit(OPEN_ROWS_MAX * list.length)
+      : null,
+  ])
+  if (cust.error) return null
+  if (loans?.error) console.error('[ringcentral] caller pawns', loans.error.message)
+  if (lays?.error) console.error('[ringcentral] caller layaways', lays.error.message)
+  return (cust.data ?? []).map((r) => {
+    const m: CallerMatch = { id: r.id, name: `${r.first_name ?? ''} ${r.last_name ?? ''}`.trim() || raw }
+    if (loans) {
+      m.pawns = loans.error
+        ? null
+        : (loans.data ?? [])
+            .filter((l) => l.customer_id === r.id)
+            .slice(0, OPEN_ROWS_MAX)
+            .map((l) => ({
+              id: l.id,
+              ticket: l.ticket_number ?? '—',
+              principal: Number(l.principal),
+              dueDate: l.due_date,
+              overdue: !!l.due_date && l.due_date < show.today,
+            }))
+    }
+    if (lays) {
+      m.layaways = lays.error
+        ? null
+        : (lays.data ?? [])
+            .filter((l) => l.customer_id === r.id)
+            .slice(0, OPEN_ROWS_MAX)
+            .map((l) => ({ id: l.id, number: l.layaway_number || l.tracking_number || '—', balance: Number(l.balance_remaining) }))
+    }
+    return m
+  })
 }

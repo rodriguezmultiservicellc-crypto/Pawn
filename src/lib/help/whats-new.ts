@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-caller-pop-open-items',
+    date: '2026-12-19',
+    en: {
+      title: 'Incoming call: the caller’s open pawns and layaways',
+      body: 'When a call rings in the RingCentral phone, the card that names the customer now also lists their open pawn tickets (amount and due date, past due in red) and their open layaways (balance left). Press one to open it before you even say hello.',
+    },
+    es: {
+      title: 'Llamada entrante: los empeños y apartados abiertos de quien llama',
+      body: 'Cuando suena una llamada en el teléfono de RingCentral, la tarjeta que nombra al cliente ahora también muestra sus empeños abiertos (monto y vencimiento, vencidos en rojo) y sus apartados abiertos (saldo pendiente). Toque uno para abrirlo antes de contestar.',
+    },
+  },
+  {
     id: '2026-12-19-ringcentral-phone',
     date: '2026-12-19',
     en: {

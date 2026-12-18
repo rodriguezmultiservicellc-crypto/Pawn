@@ -1,5 +1,5 @@
 <!-- summary: RingCentral in Sol: connecting the store's account (Settings → Phone system), the softphone, who is calling, click-to-call, and the calls under Messaging → Calls. -->
-<!-- keywords: RingCentral, phone system, softphone, phone button, click to call, call a customer, incoming call, who is calling, caller ID, screen pop, call log, call logging, JWT, client ID, client secret, phone calls, teléfono, sistema telefónico, llamar con un clic, llamar a un cliente, llamada entrante, quién llama, identificador de llamadas, registro de llamadas -->
+<!-- keywords: RingCentral, phone system, softphone, phone button, click to call, call a customer, incoming call, who is calling, caller ID, screen pop, caller open pawns, caller layaways, empeños de quien llama, call log, call logging, JWT, client ID, client secret, phone calls, teléfono, sistema telefónico, llamar con un clic, llamar a un cliente, llamada entrante, quién llama, identificador de llamadas, registro de llamadas -->
 <!-- pages: /settings/phone-system, /calls -->
 <!-- permission: customers.softphone, customers.phone_calls -->
 # Phone system (RingCentral)
@@ -25,7 +25,7 @@ The store uses its OWN RingCentral account and pays RingCentral itself; each per
 ## Use the phone
 1. Press the phone button at the top of Sol (**Show the phone**). RingCentral's phone opens at the bottom right.
 2. Sign in to it with your own RingCentral login, once per computer. Press the button again to hide it; calls still ring while it is hidden.
-3. When a call rings, a card **Incoming call** comes up with the customer whose phone it is. Press the name to open the customer. No customer has the number? **New customer** opens a new customer with the number filled in.
+3. When a call rings, a card **Incoming call** comes up with the customer whose phone it is. Press the name to open the customer. Under the name the card lists that customer's open pawn tickets (ticket number, amount, due date — **Past due** in red) and open layaways (layaway number and **Balance**); press one to open it. Pawn tickets show only to people who can work pawn tickets, layaways only to people who can sell. No customer has the number? **New customer** opens a new customer with the number filled in.
 4. To call a customer, press the phone icon next to their number on the customer page (or next to a call on **Calls**). Sol opens the phone and dials.
 
 ## The calls list

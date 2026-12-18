@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
-import { Phone, PhoneIncoming, UserPlus, X } from '@phosphor-icons/react'
+import { Package, Phone, PhoneIncoming, Receipt, UserPlus, X } from '@phosphor-icons/react'
+import { formatMoney } from '@/lib/format/money'
+import { formatCalendarDate } from '@/lib/format/date'
 import { useI18n } from '@/lib/i18n/context'
 import { matchCallerAction } from '@/app/(staff)/phone-system-actions'
 import type { CallerMatch } from '@/lib/ringcentral/server'
@@ -24,6 +26,47 @@ const POP_MS = 45_000
 const RING_DEDUPE_MS = 30_000
 
 type Pop = { key: string; number: string; matches: CallerMatch[] | null | 'error' }
+
+/** The caller's open pawn tickets and active layaways under their name in the pop. */
+function CallerOpenItems({ match, onOpen }: { match: CallerMatch; onOpen: () => void }) {
+  const { t, lang } = useI18n()
+  const x = t.phoneSystem.softphoneUi
+  const showPawns = match.pawns !== undefined
+  const showLays = match.layaways !== undefined
+  if (!showPawns && !showLays) return null
+  const none = (match.pawns?.length ?? 0) === 0 && (match.layaways?.length ?? 0) === 0 && match.pawns !== null && match.layaways !== null
+  const row = 'flex items-center justify-between gap-2 rounded-md px-2 py-1 text-xs hover:bg-gold/10'
+  return (
+    <div className="space-y-0.5 border-t border-border px-1 py-1.5">
+      {match.pawns === null ? <p className="px-2 text-xs text-muted">{x.pawnsFailed}</p> : null}
+      {match.pawns?.map((p) => (
+        <Link key={p.id} href={`/pawn/${p.id}`} onClick={onOpen} className={row}>
+          <span className="flex items-center gap-1.5 text-foreground">
+            <Receipt size={12} className="text-text-secondary" />
+            <span className="font-mono">{p.ticket}</span>
+            <span className="font-mono text-text-secondary">{formatMoney(p.principal)}</span>
+          </span>
+          <span className={p.overdue ? 'font-semibold text-danger' : 'text-text-secondary'}>
+            {p.overdue ? x.overdue : x.due} {p.dueDate ? formatCalendarDate(p.dueDate, lang) : ''}
+          </span>
+        </Link>
+      ))}
+      {match.layaways === null ? <p className="px-2 text-xs text-muted">{x.layawaysFailed}</p> : null}
+      {match.layaways?.map((l) => (
+        <Link key={l.id} href={`/pos/layaways/${l.id}`} onClick={onOpen} className={row}>
+          <span className="flex items-center gap-1.5 text-foreground">
+            <Package size={12} className="text-text-secondary" />
+            <span className="font-mono">{l.number}</span>
+          </span>
+          <span className="text-text-secondary">
+            {x.balance} <span className="font-mono">{formatMoney(l.balance)}</span>
+          </span>
+        </Link>
+      ))}
+      {none ? <p className="px-2 text-xs text-muted">{showPawns && showLays ? x.noneOpen : showPawns ? x.noPawns : x.noLayaways}</p> : null}
+    </div>
+  )
+}
 
 function keyOf(raw: string): string {
   const d = raw.replace(/\D/g, '')
@@ -105,7 +148,7 @@ export function PhoneSoftphone() {
       </button>
 
       {pop ? (
-        <div role="status" className="fixed right-4 top-20 z-[100] w-80 rounded-xl border border-border bg-card p-4 shadow-lg print:hidden">
+        <div role="status" className="fixed right-4 top-20 z-[100] w-96 max-w-[calc(100vw-2rem)]rounded-xl border border-border bg-card p-4 shadow-lg print:hidden">
           <div className="mb-2 flex items-start justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gold/15 text-navy">
@@ -123,16 +166,18 @@ export function PhoneSoftphone() {
           {pop.matches === null ? <p className="text-xs text-muted">{x.searching}</p> : null}
           {pop.matches === 'error' ? <p className="text-xs text-muted">{x.lookupFailed}</p> : null}
           {Array.isArray(pop.matches) && pop.matches.length > 0 ? (
-            <div className="space-y-1">
+            <div className="max-h-[60vh] space-y-2 overflow-y-auto">
               {pop.matches.map((m) => (
-                <Link
-                  key={m.id}
-                  href={`/customers/${m.id}`}
-                  onClick={() => setPop(null)}
-                  className="block rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold text-navy hover:border-gold"
-                >
-                  {m.name} →
-                </Link>
+                <div key={m.id} className="rounded-lg border border-border bg-background">
+                  <Link
+                    href={`/customers/${m.id}`}
+                    onClick={() => setPop(null)}
+                    className="block rounded-lg px-3 py-2 text-sm font-semibold text-navy hover:bg-gold/10"
+                  >
+                    {m.name} →
+                  </Link>
+                  <CallerOpenItems match={m} onOpen={() => setPop(null)} />
+                </div>
               ))}
             </div>
           ) : null}
