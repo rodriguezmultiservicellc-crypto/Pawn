@@ -19330,6 +19330,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      voice_customers_by_name: {
+        Args: { p_name: string; p_tenant: string }
+        Returns: string[]
+      }
+      voice_customers_by_phone: {
+        Args: { p_phone_key: string; p_tenant: string }
+        Returns: string[]
+      }
+      voice_name_key: { Args: { p: string }; Returns: string }
       wish_heart_open_opportunity: { Args: { p_wish: string }; Returns: string }
       write_market_data_point: {
         Args: {

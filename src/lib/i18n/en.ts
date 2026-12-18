@@ -11947,7 +11947,7 @@ export const en = {
     ruleNumber: 'Transfer to',
     addRule: 'Add a time',
     removeRule: 'Remove',
-    repairLookup: 'Repairs: a caller who gives a repair ticket or envelope number hears whether it is ready, still being worked on, or picked up — looked up live in Sol. A caller on the phone number of the repair’s customer also hears the item and the balance due. It reaches the agent with “Save and send to Retell” (press “Fill in from the store’s details” first if the prompt was saved before this).',
+    repairLookup: 'Live lookups in Sol during a call: a repair by ticket or envelope number (anyone hears ready / being worked on / picked up; the customer’s own phone also hears the item and balance); a layaway’s balance, only while it is open, by its number or the full name on it; and, from a customer’s own phone, their open repairs and layaways. Pawn tickets are never discussed on the phone. They reach the agent with “Save and send to Retell” (press “Fill in from the store’s details” first if the prompt was saved before this).',
     transferHelpNoPhone: 'When a caller asks for a person, the AI transfers them here. Blank and no store phone = no transfer: the AI takes a message. After saving, press “Save and send to Retell” below.',
     webhook: 'The agent’s webhook URL (paste it in Retell)',
     steps: [

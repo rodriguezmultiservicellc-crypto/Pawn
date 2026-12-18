@@ -78,6 +78,46 @@ export function repairStatusTool(url: string) {
   }
 }
 
+/** A layaway's balance, only while open (patches/0322). */
+export function layawayStatusTool(url: string) {
+  return {
+    type: 'custom',
+    name: 'layaway_status',
+    description:
+      'Look up a layaway’s balance. Use it when the caller asks about their layaway and gives its layaway number, or — when the number is not an open layaway — the full name (first and last) on the layaway. Then tell the caller what the answer’s "say" field says, in the caller’s language, and nothing more.',
+    url,
+    method: 'POST',
+    parameters: {
+      type: 'object',
+      properties: {
+        number: { type: 'string', description: 'The layaway number or envelope number the caller gave (e.g. L-000042 or 41200). Empty if they gave only a name.' },
+        name: { type: 'string', description: 'The full name on the layaway (first and last name), only if the caller gave it. Empty otherwise.' },
+      },
+    },
+    speak_during_execution: true,
+    execution_message_description: 'Say briefly that you are checking (one short sentence).',
+    speak_after_execution: true,
+    timeout_ms: 10000,
+  }
+}
+
+/** The caller's own open repairs and open layaways, by the phone the call comes from (patches/0322). */
+export function callerLookupTool(url: string) {
+  return {
+    type: 'custom',
+    name: 'my_open_items',
+    description:
+      'List the caller’s own open repairs and open layaways, found by the phone number they are calling from. Use it when the caller asks about "my repair" or "my layaway" without a number, or asks what they have at the store. Then tell them what the answer’s "say" field says, in their language. It never includes pawn tickets.',
+    url,
+    method: 'POST',
+    parameters: { type: 'object', properties: { caller: { type: 'string', const: '{{user_number}}' } } },
+    speak_during_execution: true,
+    execution_message_description: 'Say briefly that you are looking it up (one short sentence).',
+    speak_after_execution: true,
+    timeout_ms: 10000,
+  }
+}
+
 export async function pushStoreAgent(a: {
   agentId: string
   agentName: string
@@ -92,6 +132,10 @@ export async function pushStoreAgent(a: {
   inboundUrl: string
   /** Sol's repair_status function for this store; null = the store has no repairs (no tool). */
   repairStatusUrl: string | null
+  /** Sol's layaway_status function (patches/0322); null = no retail (no tool). */
+  layawayStatusUrl: string | null
+  /** Sol's my_open_items function (the caller's own open repairs + layaways); null = neither module. */
+  callerLookupUrl: string | null
   /** The store's AI number: pointed at this agent's latest published version. */
   number: string | null
 }): Promise<PushResult> {
@@ -127,6 +171,8 @@ export async function pushStoreAgent(a: {
     })
   }
   if (a.repairStatusUrl) tools.push(repairStatusTool(a.repairStatusUrl))
+  if (a.layawayStatusUrl) tools.push(layawayStatusTool(a.layawayStatusUrl))
+  if (a.callerLookupUrl) tools.push(callerLookupTool(a.callerLookupUrl))
   const llm = await rq(key, 'PATCH', `/update-retell-llm/${encodeURIComponent(llmId)}${llmVersion != null ? `?version=${llmVersion}` : ''}`, {
     general_prompt: a.prompt,
     begin_message: a.beginMessage,

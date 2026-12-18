@@ -11938,7 +11938,7 @@ export const es: Dictionary = {
     ruleNumber: 'Transferir a',
     addRule: 'Agregar un horario',
     removeRule: 'Quitar',
-    repairLookup: 'Reparaciones: quien da un número de ticket de reparación o de sobre oye si está lista, si todavía se está trabajando o si ya la recogieron — consultado en vivo en Sol. Quien llama desde el teléfono del cliente de la reparación también oye la pieza y el saldo pendiente. Llega al agente con “Guardar y enviar a Retell” (pulse antes “Llenar con los datos de la tienda” si las instrucciones se guardaron antes de esto).',
+    repairLookup: 'Consultas en vivo en Sol durante la llamada: una reparación por número de ticket o de sobre (cualquiera oye lista / en trabajo / recogida; el teléfono del propio cliente también oye la pieza y el saldo); el saldo de un layaway, solo si está abierto, por su número o por el nombre completo; y, desde el teléfono del propio cliente, sus reparaciones y layaways abiertos. Los tickets de empeño nunca se comentan por teléfono. Llegan al agente con “Guardar y enviar a Retell” (pulse antes “Llenar con los datos de la tienda” si las instrucciones se guardaron antes de esto).',
     transferHelpNoPhone: 'Cuando alguien pide hablar con una persona, la IA lo transfiere aquí. En blanco y sin teléfono de la tienda = no hay transferencia: la IA toma un mensaje. Después de guardar, pulse “Guardar y enviar a Retell” abajo.',
     webhook: 'URL del webhook del agente (péguela en Retell)',
     steps: [

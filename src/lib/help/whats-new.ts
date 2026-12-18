@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-ai-phone-layaways',
+    date: '2026-12-19',
+    en: {
+      title: 'The AI phone gives layaway balances and knows a customer’s own phone',
+      body: 'A caller who gives a layaway number hears the balance — only while the layaway is open; otherwise the AI asks for the right number or the full name on the layaway. A customer calling from the phone on their record can ask about “my repair” or “my layaway” without a number and hear what they have open. Pawn tickets are never discussed on the phone.',
+    },
+    es: {
+      title: 'La IA del teléfono da saldos de layaway y reconoce el teléfono del cliente',
+      body: 'Quien da un número de layaway oye el saldo — solo si el layaway está abierto; si no, la IA pide el número correcto o el nombre completo del layaway. Un cliente que llama desde el teléfono de su ficha puede preguntar por “mi reparación” o “mi layaway” sin número y oír lo que tiene abierto. Los tickets de empeño nunca se comentan por teléfono.',
+    },
+  },
+  {
     id: '2026-12-19-ai-phone-repair-status',
     date: '2026-12-19',
     en: {

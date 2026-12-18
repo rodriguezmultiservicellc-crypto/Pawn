@@ -29,7 +29,11 @@ When the store has AI phone answering, an AI agent answers the store's calls in 
 
 **Can the AI tell a customer whether their repair is ready?** Yes. When a caller gives a repair ticket number or envelope number, the AI checks Sol right then and says whether it is ready, still being worked on, or already picked up. If the call comes from the phone number on the customer's record, it also says what the item is and the balance due; anyone else hears only the status. When two open repairs share the same envelope number, it takes a message instead. Keep the customer's phone up to date on their record so the AI recognizes them.
 
-**Can the AI answer questions about a pawn ticket or a layaway?** Not yet. It takes the message and the store calls back.
+**Can the AI give a layaway balance?** Only while the layaway is open. The caller gives the layaway number; if that number is not an open layaway, the AI does not say anything about it and asks for the right number or the full name on the layaway, then gives the balance of the one open layaway under that name. When the name has more than one open layaway, it asks for the number.
+
+**What does a customer hear when they call from their own phone?** If the phone they call from is on their customer record, the AI can tell them their open repairs (status, item, balance) and open layaways (balance) without a number.
+
+**Does the AI talk about pawn tickets?** Never. Pawn tickets are private: the AI says pawn information is given only in the store with a photo ID and takes a message.
 
 **Who can see the calls?** Anyone whose role has "See calls the AI answered and the messages it took" (Settings → Roles, Messaging section). Managers and pawn clerks have it by default. Each role can also hide the **Calls** link from its side menu there.
 

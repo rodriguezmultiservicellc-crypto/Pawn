@@ -230,6 +230,8 @@ export async function pushVoiceAgentAction(tenantId: string, promptIn: string): 
     webhookUrl: `${appUrl}/api/webhooks/retell/${tenantId}`,
     inboundUrl: `${appUrl}/api/webhooks/retell/${tenantId}/inbound`,
     repairStatusUrl: facts.hasRepair ? `${appUrl}/api/webhooks/retell/${tenantId}/repair-status` : null,
+    layawayStatusUrl: facts.hasRetail ? `${appUrl}/api/webhooks/retell/${tenantId}/layaway-status` : null,
+    callerLookupUrl: facts.hasRepair || facts.hasRetail ? `${appUrl}/api/webhooks/retell/${tenantId}/caller-lookup` : null,
     number: row.retell_number,
   })
   await logAudit({

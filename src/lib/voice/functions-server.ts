@@ -14,6 +14,17 @@ import { verifyRetellSignature } from './retell'
 import { retellApiKey, retellWebhookKey } from './calls-server'
 import { defaultTransfer, readTransferSchedule, transferNumberAt } from './transfer-schedule'
 import { phoneDigits10, pickRepair, repairAnswer, repairNumberKeys, type RepairAnswer, type RepairForAnswer } from './repair-answer'
+import {
+  callerSummary,
+  layawayByNameAnswer,
+  layawayByNumberAnswer,
+  layawayNumberKeys,
+  searchableName,
+  type CallerLayaway,
+  type CallerRepair,
+  type CallerSummary,
+  type LayawayAnswer,
+} from './caller-lookup'
 
 /**
  * Retell's signature, with the webhook-badge key or the editing key (Retell's
@@ -106,4 +117,71 @@ async function callerIsCustomer(tenantId: string, customerId: string, callerNumb
     id = data.merged_into_id
   }
   return false
+}
+
+// ── Layaways and "my open things" (patches/0322) ──────────────────────────
+// Pawn tickets are private (Eddy): nothing here ever reads a loan.
+
+const LAYAWAY_COLS = 'id, status, balance_remaining, first_payment_due, layaway_number, tracking_number'
+
+async function agentIsStore(tenantId: string, agentId: string | null): Promise<boolean> {
+  const t = await storeVoice(tenantId)
+  return !!t && t.has_voice_answering && !!t.retell_agent_id && t.retell_agent_id === agentId
+}
+
+/** A layaway's balance, only while it is open — by its number, else by the full name on it. */
+export async function layawayStatusForCall(tenantId: string, agentId: string | null, spokenNumber: unknown, spokenName: unknown): Promise<LayawayAnswer | 'not_this_store'> {
+  if (!(await agentIsStore(tenantId, agentId))) return 'not_this_store'
+  const admin = createAdminClient()
+  const keys = layawayNumberKeys(spokenNumber)
+  if (keys) {
+    const [byEnvelope, byNumber] = await Promise.all([
+      admin.from('layaways').select(LAYAWAY_COLS).eq('tenant_id', tenantId).is('deleted_at', null).in('tracking_number', keys.envelopes).limit(20),
+      keys.layaway
+        ? admin.from('layaways').select(LAYAWAY_COLS).eq('tenant_id', tenantId).is('deleted_at', null).eq('layaway_number', keys.layaway).limit(1)
+        : Promise.resolve({ data: [] as CallerLayaway[], error: null }),
+    ])
+    if (byEnvelope.error) throw new Error(`layaway read: ${byEnvelope.error.message}`)
+    if (byNumber.error) throw new Error(`layaway read: ${byNumber.error.message}`)
+    const byId = new Map<string, CallerLayaway>()
+    for (const r of [...(byEnvelope.data ?? []), ...(byNumber.data ?? [])] as CallerLayaway[]) byId.set(r.id, r)
+    const answer = layawayByNumberAnswer([...byId.values()])
+    if (answer.status !== 'not_open' || !searchableName(spokenName)) return answer
+  }
+  const name = searchableName(spokenName)
+  if (!name) return layawayByNumberAnswer([])
+  const ids = await admin.rpc('voice_customers_by_name', { p_tenant: tenantId, p_name: name })
+  if (ids.error) throw new Error(`name read: ${ids.error.message}`)
+  const customerIds = (ids.data ?? []) as unknown as string[]
+  if (!customerIds.length) return layawayByNameAnswer([])
+  const { data, error } = await admin.from('layaways').select(LAYAWAY_COLS).eq('tenant_id', tenantId).is('deleted_at', null).in('customer_id', customerIds).limit(50)
+  if (error) throw new Error(`layaway read: ${error.message}`)
+  return layawayByNameAnswer((data ?? []) as CallerLayaway[])
+}
+
+/** The caller's own open repairs and open layaways, by the phone the call comes from. */
+export async function callerLookupForCall(tenantId: string, agentId: string | null, callerNumber: string | null): Promise<CallerSummary | 'not_this_store'> {
+  if (!(await agentIsStore(tenantId, agentId))) return 'not_this_store'
+  const key = phoneDigits10(callerNumber)
+  if (!key) return callerSummary(0, [], [])
+  const admin = createAdminClient()
+  const ids = await admin.rpc('voice_customers_by_phone', { p_tenant: tenantId, p_phone_key: key })
+  if (ids.error) throw new Error(`phone read: ${ids.error.message}`)
+  const customerIds = (ids.data ?? []) as unknown as string[]
+  if (!customerIds.length) return callerSummary(0, [], [])
+  const [repairs, layaways] = await Promise.all([
+    admin
+      .from('repair_tickets')
+      .select('ticket_number, tracking_number, status, item_description, title, balance_due')
+      .eq('tenant_id', tenantId)
+      .is('deleted_at', null)
+      .in('customer_id', customerIds)
+      .not('status', 'in', '(picked_up,abandoned,voided)')
+      .order('created_at', { ascending: false })
+      .limit(20),
+    admin.from('layaways').select(LAYAWAY_COLS).eq('tenant_id', tenantId).is('deleted_at', null).in('customer_id', customerIds).eq('status', 'active').limit(20),
+  ])
+  if (repairs.error) throw new Error(`repair read: ${repairs.error.message}`)
+  if (layaways.error) throw new Error(`layaway read: ${layaways.error.message}`)
+  return callerSummary(customerIds.length, (repairs.data ?? []) as CallerRepair[], (layaways.data ?? []) as CallerLayaway[])
 }

@@ -69,6 +69,13 @@ describe('defaultVoicePrompt', () => {
     expect(q).not.toContain('transfer_to_store')
     expect(q).toContain('you do not have the store hours')
   })
+  it('pawn tickets are never discussed; layaway and caller lookups follow the modules', () => {
+    expect(p).toContain('Pawn tickets are private')
+    expect(p).toContain('my_open_items')
+    expect(defaultVoicePrompt({ ...EDDYS, hasPawn: false })).not.toContain('Pawn tickets are private')
+    expect(p.includes('layaway_status')).toBe(EDDYS.hasRetail)
+    expect(defaultVoicePrompt({ ...EDDYS, hasRetail: false })).not.toContain('layaway_status')
+  })
   it('a repair store uses the repair_status tool; a store without repairs never mentions it', () => {
     expect(p).toContain('repair_status')
     expect(defaultVoicePrompt({ ...EDDYS, hasRepair: false })).not.toContain('repair_status')

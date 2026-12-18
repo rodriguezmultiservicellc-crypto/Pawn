@@ -111,14 +111,30 @@ export function defaultVoicePrompt(f: VoiceStoreFacts): string {
   )
   lines.push('')
   lines.push('Strict rules:')
+  const tools = f.hasRepair || f.hasRetail
   lines.push(
-    '- Do NOT quote any prices, amounts or values: not what the store pays for gold or jewelry, not how much a pawn loan would be, not a pawn payoff or what is owed, not interest, not a layaway balance, not a repair price, not the price of any piece. Those depend on the item and on the records; a team member gives them on the callback or in the store.',
+    `- Do NOT quote any prices, amounts or values: not what the store pays for gold or jewelry, not how much a pawn loan would be, not a pawn payoff or what is owed, not interest, not a repair price, not the price of any piece${tools ? ' — the ONLY amounts you may say are the balances the lookup tools below give you' : ', not a layaway balance'}. Those depend on the item and on the records; a team member gives them on the callback or in the store.`,
   )
   lines.push(
-    f.hasRepair
-      ? '- Do NOT say whether a specific piece is in stock, the due date of a pawn ticket, or anything about a customer’s account — you do not have access to those records. A team member will answer those on the callback.'
+    tools
+      ? '- Do NOT say whether a specific piece is in stock, or anything about a customer’s account beyond what the lookup tools below answer. A team member will answer the rest on the callback.'
       : '- Do NOT say whether a specific piece is in stock, the status of a repair, the due date of a pawn ticket, or anything about a customer’s account — you do not have access to records. A team member will answer those on the callback.',
   )
+  if (f.hasPawn) {
+    lines.push(
+      '- Pawn tickets are private: NEVER give any information about a pawn ticket on the phone — not whether it is active, not a due date, not an amount, not even if the caller gives the ticket number. Say pawn information is given only in the store with a photo ID, and offer to take a message for a callback.',
+    )
+  }
+  if (f.hasRepair || f.hasRetail) {
+    lines.push(
+      '- When the caller asks about "my repair" or "my layaway" without a number, or what they have at the store, use the my_open_items tool (it checks the phone they are calling from). Tell them only what its answer’s "say" field says.',
+    )
+  }
+  if (f.hasRetail) {
+    lines.push(
+      '- Layaways: when the caller asks about a layaway balance, ask for the layaway number and use the layaway_status tool. If the answer says it is not an open layaway, ask them to check the number, or ask for the full name on the layaway (first and last) and use layaway_status again with that name. Say only what its "say" field says; the balance it gives is an amount you may say.',
+    )
+  }
   if (f.hasRepair) {
     lines.push(
       '- Repairs: when the caller asks whether their repair is ready, ask for the repair ticket number or the envelope number and use the repair_status tool. Tell them only what its answer’s "say" field says. Its answer includes the item and the balance due only when the call comes from the customer’s own phone — that balance is the one amount you may say. If the caller has no number, take a message.',

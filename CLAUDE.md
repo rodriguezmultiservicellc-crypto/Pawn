@@ -3916,7 +3916,16 @@ Never kill node processes by image name — always by PID.
       hears only ready / being worked on / picked up; the caller's phone on the
       repair's customer (merges followed) also hears the item + `balance_due`.
       Never the name. All wording is `repairAnswer` (repair-answer.ts, tested).
-    - Not built: pawn payoff / layaway by phone (needs
+    - **More lookups** (patches/0322; Eddy, 2026-12-18): **pawn tickets are
+      PRIVATE — never given on the phone, no lookup reads a loan** (the prompt
+      refuses). `layaway_status`: balance ONLY while `active`, by number
+      (L-… / envelope) or, when that is not an open layaway, by the FULL name
+      (`voice_customers_by_name`; `voiceName` mirrors `voice_name_key` —
+      change both); a number that is not open is never described.
+      `my_open_items`: by the call's own number (`voice_customers_by_phone`), the
+      caller's open repairs + open layaways. Answers in caller-lookup.ts
+      (tested); every function route is `retellFunctionRoute` (function-route.ts).
+    - Not built: (was: pawn payoff / layaway by phone — Eddy ruled pawn out; needs
       caller-scoped rules), creating agents / buying numbers through Retell's
       API, warm transfer.
 
