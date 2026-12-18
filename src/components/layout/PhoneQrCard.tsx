@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import QRCode from 'qrcode'
 import { DeviceMobile, EyeSlash, QrCode } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { FOCUS, OUTLINE_BTN } from '@/lib/ui/ledger'
+
+const noSubscribe = () => () => {}
 
 /** A page of THIS site a phone can open by scanning (paths only). */
 export type PhoneQrLink = { key: string; label: string; path: string }
@@ -21,32 +23,37 @@ export function PhoneQrCard({ links, storageKey }: { links: PhoneQrLink[]; stora
   const { t } = useI18n()
   const x = t.phoneQr
   const [picked, setPicked] = useState(links[0]?.key ?? '')
-  const [svg, setSvg] = useState<string | null>(null)
-  const [hidden, setHidden] = useState(false)
-  const [url, setUrl] = useState('')
-
-  useEffect(() => {
-    setHidden(window.localStorage.getItem(`phone-qr:${storageKey}`) === 'hidden')
-  }, [storageKey])
+  const [qr, setQr] = useState<{ url: string; svg: string | null } | null>(null)
+  // Hidden in this browser? Read from localStorage after hydration (the
+  // server draws it shown); a press here overrides it until reload.
+  const stored = useSyncExternalStore(
+    noSubscribe,
+    () => window.localStorage.getItem(`phone-qr:${storageKey}`) === 'hidden',
+    () => false,
+  )
+  const [override, setOverride] = useState<boolean | null>(null)
+  const hidden = override ?? stored
 
   const link = links.find((l) => l.key === picked) ?? links[0]
 
   useEffect(() => {
     if (!link) return
     const full = `${window.location.origin}${link.path}`
-    setUrl(full)
     let live = true
     QRCode.toString(full, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }).then(
-      (s) => live && setSvg(s),
-      () => live && setSvg(null),
+      (s) => live && setQr({ url: full, svg: s }),
+      () => live && setQr({ url: full, svg: null }),
     )
     return () => {
       live = false
     }
   }, [link])
 
+  const svg = qr?.svg ?? null
+  const url = qr?.url ?? ''
+
   function toggle(next: boolean) {
-    setHidden(next)
+    setOverride(next)
     window.localStorage.setItem(`phone-qr:${storageKey}`, next ? 'hidden' : 'shown')
   }
 

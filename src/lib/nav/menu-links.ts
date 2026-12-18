@@ -105,6 +105,7 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '/repair/my-jobs', label: 'myJobs', group: 'repair', module: 'repair' },
   { key: '/repair/bench-stock', label: 'benchStock', group: 'repair', module: 'repair' },
   { key: '/repair/quotes', label: 'quotes', group: 'repair', module: 'repair' },
+  { key: '/repair/workshops', label: 'workshops', group: 'repair', module: 'repair' },
 
   { key: '#ffl', label: 'ffl', group: 'ffl', isGroup: true, module: 'firearms' },
   { key: '/ffl', label: 'gunLog', group: 'ffl', module: 'firearms' },

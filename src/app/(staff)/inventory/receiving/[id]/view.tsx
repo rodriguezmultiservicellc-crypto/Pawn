@@ -59,6 +59,7 @@ export default function ReceiptView({
   payments,
   today,
   memo = null,
+  repairBill = null,
 }: {
   receipt: {
     receipt_number: string
@@ -80,6 +81,8 @@ export default function ReceiptView({
   today: string
   /** A memo bill (patches/0325): the memo piece it is for; null = a delivery. */
   memo?: { endKind: string | null; itemId: string; sku: string | null; description: string | null; saleId: string | null } | null
+  /** A workshop bill (patches/0331): the send-out and its repair ticket. */
+  repairBill?: { number: string; ticketId: string; ticketNumber: string } | null
 }) {
   const { t } = useI18n()
   const tr = t.inventory.receiving
@@ -180,6 +183,18 @@ export default function ReceiptView({
                 {t.memo.billSaleLink}
               </Link>
             ) : null}
+          </p>
+        </div>
+      ) : null}
+
+      {repairBill ? (
+        <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm">
+          <div className={LABEL}>{t.sendout.billFor}</div>
+          <p className="mt-1 text-foreground">
+            <span className="font-mono font-bold">{repairBill.number}</span> ·{' '}
+            <Link href={`/repair/${repairBill.ticketId}`} className="font-mono font-bold text-blue hover:underline">
+              {repairBill.ticketNumber}
+            </Link>
           </p>
         </div>
       ) : null}

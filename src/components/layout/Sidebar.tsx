@@ -418,6 +418,8 @@ export function Sidebar({
     // Wire, solder, gold stock… issued to the technicians by weight.
     { href: '/repair/bench-stock', label: t.nav.benchStock, icon: Stack, visible: modules.has_repair && canSeeBenchStock },
     { href: '/repair/quotes', label: t.nav.quotes, icon: Sparkle, visible: modules.has_repair },
+    // Outside workshops: what is out, the workshops, the store's bench mode (patches/0331).
+    { href: '/repair/workshops', label: t.nav.workshops, icon: Truck, visible: modules.has_repair && can('repair.send_out') },
     // FFL (patches/0153): the gun log and transfers between licensees.
     { href: '#ffl', label: t.nav.ffl, icon: ShieldCheck, visible: modules.has_firearms && can('pawn.firearms'), heading: true },
     { href: '/ffl', label: t.nav.gunLog, icon: BookOpen, visible: modules.has_firearms && can('pawn.firearms') },

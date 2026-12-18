@@ -1,0 +1,52 @@
+<!-- summary: Sending a repair to an outside workshop and getting it back: workshops, the send-out slip, weights out and back, the workshop's price and bill, late send-outs, and a store with no bench of its own. -->
+<!-- keywords: send out, outside workshop, workshop, send to jeweler, trade shop, repair shop, sent out, at workshop, back from workshop, send-out slip, SO-, workshop bill, RB-, weight out, weight back, lost, damaged, send again, no bench, taller, taller externo, enviar a taller, enviar fuera, mandar a arreglar, hoja de envío, factura del taller, peso al salir, peso al regresar, perdida, dañada -->
+<!-- pages: /repair/workshops, /repair -->
+<!-- module: repair -->
+<!-- permission: repair.send_out -->
+# Sending a repair to an outside workshop
+
+## What it is
+Not every store fixes repairs itself. When a piece goes to another shop to be fixed, the customer's repair ticket stays in your store; Sol records a send-out: which items went, to which workshop, their weight going out and coming back, the workshop's price, and how it ended. The workshop never sees the customer's name — the slip carries only the ticket and envelope numbers.
+
+While a piece is at a workshop the ticket cannot be finished, sent to QA, picked up, abandoned or voided, and nobody can start a timer on it. Quoting and the customer's approval still work as usual: the workshop's price often comes in while it has the piece.
+
+## Your workshops
+Open **Workshops** in the Repair menu (`/repair/workshops`).
+1. Press **Add a workshop**: name, contact, phone, email, the usual days to fix (it fills the expected-back date) and how many days you have to pay them (blank = when it comes back).
+2. A vendor you already have can be made a workshop: pick it and press **Make it a workshop**.
+3. **Stop using** takes a workshop off the list. Its past send-outs stay.
+
+The same page lists everything at workshops now, with late ones in red.
+
+## Send a piece out
+1. Open the repair ticket. In the **Workshop** card press **Send to a workshop**.
+2. Pick the workshop and tick the items going. Each item's weight starts from the technician's weigh-in (or the intake weight) — weigh it again and correct it.
+3. Write what the workshop should do, the expected-back date (blank = the workshop's usual days), the declared value and the workshop's quote if you have it. Take photos before it leaves.
+4. Press **Send out**, then **Print slip** and put the slip with the piece. The slip prints in English and Spanish.
+
+When the workshop calls with a price or a new date, press **Quote / date** on the send-out.
+
+## When it comes back
+1. Press **Back from the workshop** on the send-out.
+2. Pick how it came back: **Done — accept it**, **Not right — send it again**, or **Damaged** (a note is required).
+3. Weigh every item. A difference from the weight out is shown; it is never refused.
+4. For an accepted job type the workshop's price. Press **Receive back**.
+
+An accepted job with a price writes the workshop's bill (RB-…) under Receiving, due on the workshop's terms; pay it there like any vendor bill. The price also shows on the ticket's profit / loss as **Outside workshop**.
+
+When it came back not right, press **Send again** on that send-out: a new send-out starts with the same items.
+
+## Closing one that never came back
+Press **Close** on the send-out and write a note:
+- **Cancelled** — it was entered by mistake and the piece never left the store.
+- **Lost** — the piece never came back. Only a manager can choose this.
+
+## A store with no bench
+On **Workshops**, a manager answers "Does this store fix repairs itself?". When the store sends every repair out, the menu stops showing the technician pages (My jobs, bench stock). It changes only the menu.
+
+## Common questions
+**Who can send repairs out?** People with "Send repairs to an outside workshop" — managers and clerks by default (Settings → Roles).
+**Does the workshop see my customer?** No. The slip shows the ticket number, envelope number, items, weights and the work — never the customer's name or phone.
+**Where do I pay the workshop?** Under Receiving: the bill is tagged **Workshop** and links back to the repair ticket.
+**Why can't I mark the ticket ready?** A piece of it is still at a workshop. Receive it back first.
+**What does the customer see?** "At our workshop" — never the workshop's name.

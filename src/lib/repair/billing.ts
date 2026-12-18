@@ -77,6 +77,8 @@ export type RepairProfit = {
   partsCost: number
   /** Bench materials weighed on the job (patches/0136). */
   materialsCost: number
+  /** Outside workshops' charges (patches/0331). */
+  workshopCost: number
   /** Timer hours x the shop's labor rate; null when no rate is set. */
   laborCost: number | null
   profit: number
@@ -99,6 +101,8 @@ export function repairProfit(args: {
   partsCost: number | string | null | undefined
   /** Bench materials (closed uses' total_cost); none = 0. */
   materialsCost?: number | string | null | undefined
+  /** What outside workshops charged (accepted send-outs, patches/0331); none = 0. */
+  workshopCost?: number | string | null | undefined
   laborHours: number
   laborRate: number | string | null | undefined
   closed: boolean
@@ -107,13 +111,15 @@ export function repairProfit(args: {
   const revenue = args.closed || args.quote == null ? collected : toMoney(args.quote)
   const partsCost = toMoney(args.partsCost)
   const materialsCost = toMoney(args.materialsCost)
+  const workshopCost = toMoney(args.workshopCost)
   const laborCost = args.laborRate == null ? null : r4(args.laborHours * toMoney(args.laborRate))
-  const profit = r4(revenue - partsCost - materialsCost - (laborCost ?? 0))
+  const profit = r4(revenue - partsCost - materialsCost - workshopCost - (laborCost ?? 0))
   return {
     final: args.closed,
     revenue,
     partsCost,
     materialsCost,
+    workshopCost,
     laborCost,
     profit,
     margin: revenue > 0 ? profit / revenue : null,

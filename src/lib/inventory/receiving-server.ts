@@ -62,7 +62,7 @@ const toInvoice = (r: InvoiceRaw): InvoiceView => ({
   item_count: r.item_count,
   voided_at: r.voided_at,
   void_reason: r.void_reason,
-  kind: r.kind === 'memo_bill' ? 'memo_bill' : 'stock',
+  kind: r.kind === 'memo_bill' || r.kind === 'repair_bill' ? r.kind : 'stock',
   on_memo: r.on_memo === true,
 })
 

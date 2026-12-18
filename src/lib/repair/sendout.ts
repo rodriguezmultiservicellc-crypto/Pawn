@@ -29,6 +29,9 @@ export function workshopModeOf(raw: unknown): WorkshopMode {
   return (WORKSHOP_MODES as ReadonlyArray<string>).includes(String(raw)) ? (raw as WorkshopMode) : 'in_house'
 }
 
+/** The bench's own menu links, hidden in send_out mode (display only, rule 52). */
+export const BENCH_LINKS: ReadonlyArray<string> = ['/repair/my-jobs', '/repair/bench-stock']
+
 /** The store does the work itself (technician screens shown). */
 export function hasBench(mode: WorkshopMode): boolean {
   return mode !== 'send_out'

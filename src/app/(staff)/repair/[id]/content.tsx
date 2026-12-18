@@ -298,6 +298,7 @@ export default function RepairTicketDetail({
   techTime,
   labor,
   materialUses,
+  workshopCost = 0,
   canFixClosedParts,
   canSeeProfit,
   depositNotRecorded,
@@ -327,6 +328,8 @@ export default function RepairTicketDetail({
   labor: LaborView
   /** Bench materials marked on the job (patches/0136). */
   materialUses: JobMaterialUse[]
+  /** What outside workshops charged on accepted send-outs (patches/0331). */
+  workshopCost?: number
   /** Owner / manager: may remove a part from a closed ticket, with a reason. */
   canFixClosedParts: boolean
   /** 'repair.profit': the Profit / loss block (the shop's cost of the job). */
@@ -866,6 +869,7 @@ export default function RepairTicketDetail({
             ticket={ticket}
             partsCost={partsCogs(parts)}
             materialsCost={materialsCost(materialUses)}
+            workshopCost={workshopCost}
             labor={labor}
             canSetLaborRate={canFixClosedParts}
             canSeeProfit={canSeeProfit}
@@ -965,6 +969,7 @@ function MoneyCard({
   ticket,
   partsCost,
   materialsCost,
+  workshopCost,
   labor,
   canSetLaborRate,
   canSeeProfit,
@@ -975,6 +980,7 @@ function MoneyCard({
   ticket: RepairTicketView
   partsCost: number
   materialsCost: number
+  workshopCost: number
   labor: LaborView
   canSetLaborRate: boolean
   canSeeProfit: boolean
@@ -1016,6 +1022,7 @@ function MoneyCard({
           ticket={ticket}
           partsCost={partsCost}
           materialsCost={materialsCost}
+          workshopCost={workshopCost}
           labor={labor}
           canSetLaborRate={canSetLaborRate}
         />
@@ -1345,12 +1352,14 @@ function ProfitBlock({
   ticket,
   partsCost,
   materialsCost,
+  workshopCost,
   labor,
   canSetLaborRate,
 }: {
   ticket: RepairTicketView
   partsCost: number
   materialsCost: number
+  workshopCost: number
   labor: LaborView
   canSetLaborRate: boolean
 }) {
@@ -1362,6 +1371,7 @@ function ProfitBlock({
     paid: ticket.paid_amount,
     partsCost,
     materialsCost,
+    workshopCost,
     laborHours: labor.hours,
     laborRate: labor.rate,
     closed: ticket.is_locked,
@@ -1384,6 +1394,12 @@ function ProfitBlock({
           <div className={row}>
             <dt>{td.profitMaterials}</dt>
             <dd className="font-mono text-foreground">{fmtCost(p.materialsCost)}</dd>
+          </div>
+        ) : null}
+        {p.workshopCost > 0 ? (
+          <div className={row}>
+            <dt>{t.sendout.profitWorkshop}</dt>
+            <dd className="font-mono text-foreground">{fmtCost(p.workshopCost)}</dd>
           </div>
         ) : null}
         {p.laborCost != null && labor.rate != null ? (
@@ -1485,6 +1501,9 @@ function readableError(
       return t.repair.myJobs.confirmFirst
     case 'approval_required':
       return t.repair.errors.approvalRequired
+    // Something of the ticket is at an outside workshop (patches/0331).
+    case 'repair_at_workshop':
+      return t.sendout.errors.repair_at_workshop
     default:
       return err
   }

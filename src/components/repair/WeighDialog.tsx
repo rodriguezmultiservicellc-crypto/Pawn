@@ -207,6 +207,8 @@ export function jobErrorText(code: string, t: ReturnType<typeof useI18n>['t']): 
       return tm.ticketClosed
     case 'receipt_required':
       return tm.confirmFirst
+    case 'repair_at_workshop':
+      return t.sendout.errors.repair_at_workshop
     case 'weight_required':
       return tm.weightRequired
     case 'timerAlreadyRunning':

@@ -31,6 +31,7 @@ import { loadPortfolioScope } from '@/lib/portfolio/server'
 import { PORTFOLIO_MIN_STORES } from '@/lib/portfolio/scope'
 import { loadStoreMenu } from '@/lib/nav/store-menu-server'
 import { roleMenuHidden } from '@/lib/permissions/server'
+import { BENCH_LINKS, hasBench, workshopModeOf } from '@/lib/repair/sendout'
 import { UpdateWatcher } from '@/components/layout/UpdateWatcher'
 import { hasUnseenWhatsNew } from '@/lib/help/whats-new'
 import { loadStoreWhatsNew } from '@/lib/help/whats-new-server'
@@ -126,7 +127,7 @@ export default async function StaffLayout({
   const { data: tenantSettings } = ctx.tenantId
     ? await createAdminClient()
         .from('settings')
-        .select('consignment_enabled, void_reason_required')
+        .select('consignment_enabled, void_reason_required, repair_workshop_mode')
         .eq('tenant_id', ctx.tenantId)
         .maybeSingle()
     : { data: null }
@@ -193,7 +194,12 @@ export default async function StaffLayout({
           tenant={sidebarTenant}
           consignmentEnabled={tenantSettings?.consignment_enabled === true}
           allStores={portfolio.length >= PORTFOLIO_MIN_STORES}
-          hiddenLinks={[...storeMenu.hidden, ...roleHidden]}
+          hiddenLinks={[
+            ...storeMenu.hidden,
+            ...roleHidden,
+            // A store that sends every repair out has no bench (patches/0331).
+            ...(hasBench(workshopModeOf(tenantSettings?.repair_workshop_mode)) ? [] : BENCH_LINKS),
+          ]}
           menuLayout={storeMenu.layout}
           menuStyle={storeMenu.style}
           dots={menuDots}

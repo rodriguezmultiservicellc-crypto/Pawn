@@ -21,7 +21,7 @@ export default async function ReceiptPage(props: {
 
   const { data: receipt } = await admin
     .from('inventory_receipts')
-    .select('id, receipt_number, invoice_number, received_on, notes, total_cost, item_count, created_by, vendor_id, kind, memo_id, vendor:vendors(name)')
+    .select('id, receipt_number, invoice_number, received_on, notes, total_cost, item_count, created_by, vendor_id, kind, memo_id, sendout_id, vendor:vendors(name)')
     .eq('tenant_id', tenantId)
     .eq('id', id)
     .is('deleted_at', null)
@@ -57,6 +57,22 @@ export default async function ReceiptPage(props: {
   // A memo bill (patches/0325) is for one memo piece, not a delivery.
   const memo = receipt.memo_id ? await loadMemoOfBill(admin, tenantId, receipt.memo_id) : null
   if (!invoice) notFound()
+  // A workshop bill (patches/0331) is for one repair send-out.
+  const { data: sendout } = receipt.sendout_id
+    ? await admin
+        .from('repair_sendouts')
+        .select('sendout_number, ticket_id, ticket:repair_tickets(ticket_number)')
+        .eq('tenant_id', tenantId)
+        .eq('id', receipt.sendout_id)
+        .maybeSingle()
+    : { data: null }
+  const repairBill = sendout
+    ? {
+        number: sendout.sendout_number,
+        ticketId: sendout.ticket_id,
+        ticketNumber: (sendout.ticket as unknown as { ticket_number: string | null } | null)?.ticket_number ?? '',
+      }
+    : null
 
   const groups: ReceiptGroupView[] = (lines ?? []).map((l) => ({
     id: l.id,
@@ -102,6 +118,7 @@ export default async function ReceiptPage(props: {
       payments={payments}
       today={today}
       memo={memo}
+      repairBill={repairBill}
     />
   )
 }

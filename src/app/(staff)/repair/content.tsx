@@ -37,6 +37,8 @@ export type RepairListRow = {
   created_at: string
   /** The envelope number (patches/0188). */
   tracking_number: string | null
+  /** A piece of it is at an outside workshop now (patches/0331). */
+  at_workshop?: { vendor: string; expectedBack: string | null }
 }
 
 export type Counts = {
@@ -369,6 +371,13 @@ export default function RepairContent({
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={r.status} />
+                      {r.at_workshop ? (
+                        <div
+                          className={`mt-1 text-xs font-semibold ${r.at_workshop.expectedBack && r.at_workshop.expectedBack < today ? 'text-danger' : 'text-info'}`}
+                        >
+                          {t.sendout.listTag.replace('{w}', r.at_workshop.vendor)}
+                        </div>
+                      ) : null}
                     </td>
                   </tr>
                 )

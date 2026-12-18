@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-repair-send-out',
+    date: '2026-12-19',
+    en: {
+      title: 'Send repairs to an outside workshop',
+      body: 'No bench, or a job you don’t do? On the repair ticket press Send to a workshop: weigh the piece, take a photo and print the slip (no customer name on it). When it comes back, weigh it again and accept it — the workshop’s price becomes its bill under Receiving and a cost on the ticket. Repair → Workshops lists your workshops and everything that is out, late ones in red.',
+    },
+    es: {
+      title: 'Envíe reparaciones a un taller externo',
+      body: '¿No tiene banco de trabajo, o es un trabajo que no hace? En la orden de reparación pulse Enviar a un taller: pese la pieza, tómele una foto e imprima la hoja (sin el nombre del cliente). Cuando regrese, pésela otra vez y acéptela — el precio del taller se vuelve su factura en Recepción y un costo de la orden. Reparación → Talleres muestra sus talleres y todo lo que está fuera, las atrasadas en rojo.',
+    },
+  },
+  {
     id: '2026-12-19-repair-phone-qr',
     date: '2026-12-19',
     en: {

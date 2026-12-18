@@ -201,6 +201,13 @@ export type AuditAction =
   | 'memo_edit'
   | 'memo_end'
   | 'vendor_memo_terms'
+  // Repair send-outs to an outside workshop (patches/0331).
+  | 'repair_sendout_create'
+  | 'repair_sendout_update'
+  | 'repair_sendout_receive'
+  | 'repair_sendout_close'
+  | 'repair_workshop_save'
+  | 'repair_workshop_mode'
   // Repair tracking link + customer-facing stages (patches/0061)
   | 'repair_tracking_link_send'
   | 'repair_tracking_link_regenerate'

@@ -19,6 +19,8 @@ import { loadMaterialUses } from '@/lib/repair/bench-materials-server'
 import { TransactionMessages } from '@/components/comms/TransactionMessages'
 import { RecordNotes } from '@/components/notes/RecordNotes'
 import { loadPaymentTypes } from '@/lib/pos/payment-types-server'
+import { loadTicketSendouts, loadWorkshops } from '@/lib/repair/sendout-server'
+import { WorkshopPanel } from '@/components/repair/WorkshopPanel'
 import RepairTicketDetail, {
   type InventoryPartChoice,
   type LaborView,
@@ -367,6 +369,15 @@ export default async function RepairTicketDetailPage(props: {
 
   // Time per technician, figured here (a running timer counts up to now) so
   // the server and the browser show the same numbers.
+  // Outside workshops (patches/0331): only with 'repair.send_out' (no RLS
+  // policy on the send-out tables — admin client after the check).
+  const canSendOut = ctx.can('repair.send_out')
+  // The P/L counts the workshops' charges, so 'repair.profit' reads them too.
+  const [sendouts, workshops] = await Promise.all([
+    canSendOut || canSeeProfit ? loadTicketSendouts(admin, ticket.tenant_id, id) : Promise.resolve([]),
+    canSendOut ? loadWorkshops(admin, ticket.tenant_id) : Promise.resolve([]),
+  ])
+
   const techTime: TechTimeView[] = timeByTechnician(allTimeLogs ?? []).map((r) => ({
     technician_id: r.technician_id,
     name: userNames[r.technician_id] ?? null,
@@ -386,6 +397,7 @@ export default async function RepairTicketDetailPage(props: {
       techTime={techTime}
       labor={labor}
       materialUses={materialUses}
+      workshopCost={sendouts.reduce((c, s) => c + (s.status === 'returned' ? Math.round((s.finalCost ?? 0) * 100) : 0), 0) / 100}
       canFixClosedParts={canFixClosedParts}
       canSeeProfit={canSeeProfit}
       depositNotRecorded={depositFlag === 'failed' && Number(ticket.deposit_amount ?? 0) === 0}
@@ -402,6 +414,25 @@ export default async function RepairTicketDetailPage(props: {
       paymentTypes={await loadPaymentTypes(ctx.tenantId, { activeOnly: true })}
       notes={<RecordNotes tenantId={ctx.tenantId} kind="repair" recordId={ticket.id} userId={ctx.userId} can={ctx.can} />}
     />
+    {canSendOut ? (
+      <WorkshopPanel
+        ticketId={ticket.id}
+        tenantId={ticket.tenant_id}
+        ticketStatus={ticket.status}
+        lineItems={lineItemViews.map((li) => ({
+          id: li.id,
+          line_index: li.line_index,
+          title: li.title,
+          work_needed: li.work_needed,
+          weight_grams: li.weight_grams,
+          received_weight_grams: li.received_weight_grams,
+        }))}
+        sendouts={sendouts}
+        workshops={workshops}
+        today={shopToday}
+        canManage={ctx.can('repair.manage')}
+      />
+    ) : null}
     <TransactionMessages
       tenantId={ctx.tenantId}
       target={{ kind: 'repair', id: ticket.id }}

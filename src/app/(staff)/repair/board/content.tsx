@@ -179,7 +179,9 @@ export default function BoardContent({
             ? t.repair.board.moveIllegal
             : res.error === 'receipt_required'
               ? t.repair.myJobs.confirmFirst
-              : t.repair.board.moveFailed,
+              : res.error === 'repair_at_workshop'
+                ? t.sendout.errors.repair_at_workshop
+                : t.repair.board.moveFailed,
         )
       } else {
         // Refresh server state so derived views (timer state, audit log,

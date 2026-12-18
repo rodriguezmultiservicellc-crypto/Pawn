@@ -38,8 +38,9 @@ export type InvoiceView = {
   /** Voided (patches/0220): owes nothing, takes no payment. */
   voided_at: string | null
   void_reason: string | null
-  /** 'memo_bill' = what a sold / bought memo piece costs (patches/0325). */
-  kind: 'stock' | 'memo_bill'
+  /** 'memo_bill' = what a sold / bought memo piece costs (patches/0325);
+   *  'repair_bill' = what an outside workshop charged for a send-out (patches/0331). */
+  kind: 'stock' | 'memo_bill' | 'repair_bill'
   /** A delivery received ON MEMO (patches/0328): owes nothing itself; its pieces' memo bills carry the money. */
   on_memo: boolean
 }

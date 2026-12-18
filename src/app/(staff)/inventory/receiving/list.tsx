@@ -146,6 +146,9 @@ export default function ReceivingList({
                       {r.kind === 'memo_bill' || r.on_memo ? (
                         <span className="ml-2 rounded-md bg-info/10 px-1.5 py-0.5 text-xs font-semibold text-info">{t.memo.billTag}</span>
                       ) : null}
+                      {r.kind === 'repair_bill' ? (
+                        <span className="ml-2 rounded-md bg-info/10 px-1.5 py-0.5 text-xs font-semibold text-info">{t.sendout.billTag}</span>
+                      ) : null}
                     </td>
                     <td className="px-4 py-2 text-text-secondary">{r.received_on}</td>
                     <td className="px-4 py-2 font-semibold text-foreground">

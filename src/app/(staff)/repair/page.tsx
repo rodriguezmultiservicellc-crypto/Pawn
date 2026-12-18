@@ -3,6 +3,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { addDaysIso } from '@/lib/pawn/math'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import RepairContent, { type RepairListRow } from './content'
+import { loadAtWorkshopByTicket } from '@/lib/repair/sendout-server'
 import { customerSearchFilters } from '@/lib/customers/search'
 import { containsPattern, mergeNewest } from '@/lib/search/merge'
 import type {
@@ -268,6 +269,13 @@ export default async function RepairListPage(props: {
       tracking_number: t.tracking_number,
     }
   })
+  // Which tickets have a piece at an outside workshop (patches/0331): a tag
+  // on the row. A failed read shows no tags (null), never wrong ones.
+  const atWorkshop = await loadAtWorkshopByTicket(ctx.tenantId)
+  for (const r of rows) {
+    const w = atWorkshop?.get(r.id)
+    if (w) r.at_workshop = { vendor: w.vendor, expectedBack: w.expectedBack }
+  }
 
   return (
     <RepairContent

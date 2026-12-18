@@ -4,7 +4,7 @@ Eddy, 2026-12-19: "not all stores have a repair department; some send their
 repairs to other stores to fix and get them back. We want a way to pass them
 to stores in our system and to others that are not."
 
-Status: PLAN — nothing built. Decisions at the end (D1–D8) need Eddy's answer
+Status: R1 BUILT 2026-12-19 (patches/0331, CLAUDE.md rule 90) — two changes from this plan: a send-out is NOT a ticket status (the ticket keeps its status; the database refuses QA / ready / pickup / close while anything is out, so a quote can still be approved while the workshop has the piece), and New repair ticket has no "Send to" yet (send from the ticket page). R2 / R3 not built. Decisions at the end (D1–D8) need Eddy's answer
 before R3; R1 can start on the recommended answers.
 
 ## Words
@@ -61,8 +61,8 @@ The biggest value, no cross-store data.
    managers + clerks): pick items, workshop, expected back date, what to do
    (pre-filled from the item's service lines), the workshop's quote if known.
    Weight out (required, like the bench weigh-in) and photos out (PhotoStrip,
-   rule 28). Writes a `repair_sendouts` row; ticket status `sent_out` (new
-   enum value + event types `sent_out`, `returned_from_workshop`). Prints a
+   rule 28). Writes a `repair_sendouts` row and the event `sent_out` (BUILT:
+   no ticket status — see Status above). Prints a
    **send-out slip** (EN + ES, rule 6): store, ticket # + envelope #, item
    description, weight, photos, work, declared value, QR back to the
    send-out. NO customer name or phone on it (D1).

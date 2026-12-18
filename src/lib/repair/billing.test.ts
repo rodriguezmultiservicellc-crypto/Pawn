@@ -73,6 +73,14 @@ describe('repairProfit', () => {
     expect(p.profit).toBe(40)
   })
 
+  it('an outside workshop\'s charge is a cost of the job (patches/0331)', () => {
+    const p = repairProfit({
+      quote: 120, deposit: 20, paid: 100, partsCost: 0, workshopCost: '45.0000', closed: true, ...noLabor,
+    })
+    expect(p.workshopCost).toBe(45)
+    expect(p.profit).toBe(75)
+  })
+
   it('a rate of 0 is set (labor 0), not missing', () => {
     const p = repairProfit({ quote: 50, deposit: 0, paid: 50, partsCost: 0, closed: true, laborHours: 3, laborRate: 0 })
     expect(p.laborCost).toBe(0)

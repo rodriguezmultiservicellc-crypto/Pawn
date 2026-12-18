@@ -4125,6 +4125,41 @@ Never kill node processes by image name — always by PID.
       `loadActiveStaff` (src/lib/team/staff-server.ts, mirrors
       timeclock_is_staff — change both). RLS on, NO policy. Guide time-clock.md.
 
+90. **A repair sent to an outside workshop stays the store's ticket; the
+    send-out is written ONLY by the database** (patches/0331; Eddy,
+    2026-12-19, plan `docs/superpowers/plans/2026-12-19-repair-handoff.md`, R1
+    built on the recommended D1 / D2 / D6 / D8). `repair_sendouts` (SO-######,
+    one trip of some of a ticket's items: workshop = a vendor with
+    `is_repair_workshop`, expected back, declared value, quote, final price,
+    how it ended) and `repair_sendout_items` (weight OUT required, weight BACK
+    required on return): written ONLY by `repair_sendout_create / _update /
+    _receive / _close` (flag `app.repair_sendout_write`, frozen once ended, no
+    delete). Statuses `SENDOUT_STATUSES` (`src/lib/repair/sendout.ts`) AND the
+    CHECK — change both. RLS on, NO policy: `sendout-server.ts` after
+    `repair.send_out` (catalog 32, manager + clerk); LOST also needs
+    `repair.manage`.
+    - A send-out is NOT a ticket status. While one is out the database
+      refuses tech_qa / ready / picked_up / abandoned / voided, a delete, and
+      a timer (`repair_ticket_at_workshop`, triggers on repair_tickets and
+      repair_time_logs) — error `repair_at_workshop`, translated on the
+      ticket, board and My jobs. Quote / approval move as usual.
+    - Accepted with a price → `inventory_receipts` kind `repair_bill`
+      (RB-######, `sendout_id`, the workshop's `workshop_net_days`), paid like
+      any vendor bill (rule 38); its price is the P/L's `workshopCost`
+      (`repairProfit`). Rejected / damaged / lost / cancelled owe nothing;
+      Send again = a new send-out with `previous_id`.
+    - The workshop never gets the customer (D1): the slip
+      (`/api/print/repair-sendout/<id>`, `sendoutSlipHtml`, EN + ES) has ticket
+      + envelope numbers, items, weights, work. The customer's events say
+      "At our workshop" (D2) — never the workshop's name.
+    - `settings.repair_workshop_mode` in_house | send_out | both
+      (`WORKSHOP_MODES` AND the CHECK): send_out hides `BENCH_LINKS` in the
+      staff layout (display only, rule 52); set on Repair → Workshops
+      (`repair.manage`). Photos go through `confirmIntakePhotos` (rule 28) as
+      `repair_ticket_photos` kinds sendout_out / sendout_back. Guide
+      repair-send-out.md. Not built: R2 (bags, the workshop's link), R3 (Sol
+      store to Sol store, the Luna Azul agency model).
+
 
 ---
 
