@@ -285,14 +285,12 @@ export async function loadOpenSendouts(admin: Admin, tenantId: string): Promise<
   }))
 }
 
-/** Ticket id → where it is (for the Repair list's "At workshop" tag). Never
- *  throws: a failed read shows no tags (null), never a wrong one. */
-export async function loadAtWorkshopByTicket(
-  tenantId: string,
-): Promise<Map<string, { vendor: string; expectedBack: string | null }> | null> {
+/** Everything at a workshop now, for the Repair list (its "At workshop" tags
+ *  and At workshops tab). Never throws: a failed read is null — no tags and
+ *  a "could not load" line, never a wrong or empty list. */
+export async function loadOpenSendoutsSafe(tenantId: string): Promise<OpenSendoutRow[] | null> {
   try {
-    const rows = await loadOpenSendouts(createAdminClient(), tenantId)
-    return new Map(rows.map((r) => [r.ticketId, { vendor: r.vendor, expectedBack: r.expectedBack }]))
+    return await loadOpenSendouts(createAdminClient(), tenantId)
   } catch {
     return null
   }

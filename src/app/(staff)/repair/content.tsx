@@ -9,8 +9,12 @@ import {
   MagnifyingGlass,
   Plus,
   Storefront,
+  Truck,
   Wrench,
 } from '@phosphor-icons/react'
+import { SendSeveralButton } from '@/components/repair/SendSeveralButton'
+import { OpenSendoutsTable } from '@/components/repair/OpenSendoutsTable'
+import type { OpenSendoutRow } from '@/lib/repair/sendout-server'
 import { useI18n } from '@/lib/i18n/context'
 import { daysBetween } from '@/lib/pawn/math'
 import { ServiceTypeBadge } from '@/components/repair/ServiceTypeBadge'
@@ -64,7 +68,16 @@ export default function RepairContent({
   today,
   isManager,
   incomingJobs = null,
+  canSendSeveral = false,
+  view = 'tickets',
+  openSendouts = [],
 }: {
+  /** Which tab: the tickets, or what is at workshops now (patches/0331). */
+  view?: 'tickets' | 'workshops'
+  /** At workshops now; null = could not be read. */
+  openSendouts?: OpenSendoutRow[] | null
+  /** 'repair.send_out': the Send several popup (patches/0333). */
+  canSendSeveral?: boolean
   /** This store is a workshop for partner stores (patches/0334): how many of
    *  their jobs are open. null = not a workshop for anyone (no link). */
   incomingJobs?: number | null
@@ -116,7 +129,7 @@ export default function RepairContent({
           <h1 className="font-display text-2xl font-bold">{t.repair.title}</h1>
           <p className="text-sm text-muted">{t.repair.subtitle}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {incomingJobs != null ? (
             <Link
               href="/repair/incoming"
@@ -152,6 +165,41 @@ export default function RepairContent({
         </div>
       </div>
 
+      {canSendSeveral ? (
+        <div role="tablist" className="flex flex-wrap gap-2">
+          {(['tickets', 'workshops'] as const).map((v) => (
+            <Link
+              key={v}
+              role="tab"
+              aria-selected={view === v}
+              href={v === 'tickets' ? '/repair' : '/repair?view=workshops'}
+              className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${view === v ? 'border-navy bg-navy text-white' : 'border-border bg-card text-text-secondary hover:text-foreground'}`}
+            >
+              {v === 'tickets' ? <Wrench size={16} weight="bold" /> : <Truck size={16} weight="bold" />}
+              {v === 'tickets'
+                ? t.repair.list.tabTickets
+                : t.repair.list.tabWorkshops.replace('{n}', String(openSendouts?.length ?? 0))}
+            </Link>
+          ))}
+        </div>
+      ) : null}
+
+      {view === 'workshops' ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-text-secondary">{t.repair.list.workshopsHelp}</p>
+            <SendSeveralButton className="inline-flex items-center gap-2 rounded-md bg-gold px-4 py-2 font-medium text-navy hover:bg-gold-2" />
+          </div>
+          {openSendouts === null ? (
+            <p role="alert" className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
+              {t.repair.list.workshopsUnavailable}
+            </p>
+          ) : (
+            <OpenSendoutsTable open={openSendouts} today={today} />
+          )}
+        </div>
+      ) : (
+      <>
       {/* Status chips */}
       <div className="flex flex-wrap gap-2">
         <Chip
@@ -399,6 +447,8 @@ export default function RepairContent({
             </tbody>
           </table>
         </div>
+      )}
+      </>
       )}
     </div>
   )

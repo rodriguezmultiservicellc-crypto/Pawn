@@ -3,7 +3,7 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { addDaysIso } from '@/lib/pawn/math'
 import { todayInTimezone } from '@/lib/jurisdictions/rules'
 import RepairContent, { type RepairListRow } from './content'
-import { loadAtWorkshopByTicket } from '@/lib/repair/sendout-server'
+import { loadOpenSendoutsSafe } from '@/lib/repair/sendout-server'
 import { countIncomingJobs, isPartnerWorkshop } from '@/lib/repair/partners-server'
 import { customerSearchFilters } from '@/lib/customers/search'
 import { containsPattern, mergeNewest } from '@/lib/search/merge'
@@ -20,6 +20,8 @@ type SearchParams = Promise<{
   serviceType?: string
   assignedTo?: string
   showAll?: string
+  /** 'workshops' = the At workshops tab (patches/0331). */
+  view?: string
 }>
 
 const NON_TERMINAL_STATUSES: ReadonlyArray<RepairStatus> = [
@@ -272,11 +274,15 @@ export default async function RepairListPage(props: {
   })
   // Which tickets have a piece at an outside workshop (patches/0331): a tag
   // on the row. A failed read shows no tags (null), never wrong ones.
-  const atWorkshop = await loadAtWorkshopByTicket(ctx.tenantId)
+  const openSendouts = await loadOpenSendoutsSafe(ctx.tenantId)
+  const atWorkshop = new Map((openSendouts ?? []).map((s) => [s.ticketId, s]))
   for (const r of rows) {
-    const w = atWorkshop?.get(r.id)
+    const w = atWorkshop.get(r.id)
     if (w) r.at_workshop = { vendor: w.vendor, expectedBack: w.expectedBack }
   }
+  // The At workshops tab: the envelopes out, for people who send repairs out.
+  const canSendOut = ctx.can('repair.send_out')
+  const view = canSendOut && params.view === 'workshops' ? 'workshops' : 'tickets'
   // A workshop for partner stores (patches/0334): a link to their jobs.
   const incomingJobs = (await isPartnerWorkshop(ctx.tenantId)) ? await countIncomingJobs(ctx.tenantId) : null
 
@@ -301,6 +307,9 @@ export default async function RepairListPage(props: {
       today={today}
       isManager={isManager}
       incomingJobs={incomingJobs}
+      canSendSeveral={canSendOut}
+      view={view}
+      openSendouts={canSendOut ? openSendouts : []}
     />
   )
 }

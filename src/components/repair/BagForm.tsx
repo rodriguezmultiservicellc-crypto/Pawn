@@ -6,7 +6,7 @@ import { useI18n } from '@/lib/i18n/context'
 import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { parseGrams } from '@/lib/repair/item-weights'
 import type { BagCandidate, WorkshopView } from '@/lib/repair/sendout-server'
-import { createBagAction } from '../sendout-actions'
+import { createBagAction } from '@/app/(staff)/repair/sendout-actions'
 
 /** Weights typed per item, keyed by line item id; a ticket is in the bag
  *  when it has at least one item ticked. */
@@ -14,7 +14,8 @@ type Picks = Record<string, Record<string, string>>
 
 /**
  * "Send several" (patches/0333): one workshop, several tickets, one bag and
- * one printed list. Each ticket becomes its own send-out (rule 90).
+ * one printed list. Each ticket becomes its own send-out (rule 90). Shown
+ * inside the Send several popup (SendSeveralButton).
  */
 export function BagForm({ workshops, candidates, onClose }: { workshops: WorkshopView[]; candidates: BagCandidate[]; onClose: () => void }) {
   const { t } = useI18n()
@@ -79,8 +80,8 @@ export function BagForm({ workshops, candidates, onClose }: { workshops: Worksho
   }
 
   return (
-    <section className="space-y-3 rounded-xl border border-border bg-card p-4">
-      <h2 className="font-semibold text-foreground">{b.title}</h2>
+    <div className="space-y-3">
+      <h2 className="text-lg font-semibold text-foreground">{b.title}</h2>
       <p className="max-w-3xl text-sm text-text-secondary">{b.help}</p>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <label className="block">
@@ -108,7 +109,7 @@ export function BagForm({ workshops, candidates, onClose }: { workshops: Worksho
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={b.findPlaceholder} className={`${INPUT} mt-1`} />
       </label>
       {candidates.length === 0 ? <p className="text-sm text-text-secondary">{b.noTickets}</p> : null}
-      <div className="max-h-[28rem] divide-y divide-border overflow-y-auto rounded-md border border-border">
+      <div className="max-h-[45vh] divide-y divide-border overflow-y-auto rounded-md border border-border">
         {shown.map((c) => (
           <div key={c.ticketId} className="px-3 py-2 text-sm">
             <div className="flex flex-wrap gap-x-3">
@@ -156,6 +157,6 @@ export function BagForm({ workshops, candidates, onClose }: { workshops: Worksho
           {x.cancel}
         </button>
       </div>
-    </section>
+    </div>
   )
 }

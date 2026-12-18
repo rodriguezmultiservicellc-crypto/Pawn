@@ -17,7 +17,7 @@ import { copyPhotosToWorkshop } from '@/lib/repair/partners-server'
 import { logAudit } from '@/lib/audit'
 import { hasPermission } from '@/lib/supabase/guards'
 import { confirmIntakePhotos } from '@/lib/uploads/intake-photos-server'
-import { sendoutContext } from '@/lib/repair/sendout-server'
+import { loadBagCandidates, loadWorkshops, sendoutContext, type BagCandidate, type WorkshopView } from '@/lib/repair/sendout-server'
 import {
   SENDOUT_BACK_OUTCOMES,
   SENDOUT_CLOSE_KINDS,
@@ -308,6 +308,18 @@ export async function setWorkshopModeAction(mode: string): Promise<{ ok: boolean
 }
 
 // ── A bag: several tickets to one workshop in one trip (patches/0333) ────────
+
+/** What the Send several popup needs, read when it opens (not on every page load). */
+export async function loadSendSeveralAction(): Promise<{ ok: true; workshops: WorkshopView[]; candidates: BagCandidate[] } | { ok: false }> {
+  const { tenantId, admin } = await sendoutContext()
+  try {
+    const [workshops, candidates] = await Promise.all([loadWorkshops(admin, tenantId), loadBagCandidates(admin, tenantId)])
+    return { ok: true, workshops, candidates }
+  } catch (err) {
+    console.error('[repair.bag] load failed', err)
+    return { ok: false }
+  }
+}
 
 const bagSchema = z.object({
   vendorId: UUID,

@@ -3742,6 +3742,10 @@ export const es: Dictionary = {
       emptyForFilter: 'Ninguna orden coincide con el filtro actual.',
       searchPlaceholder: 'Buscar por orden, n.º de sobre, cliente o título…',
       openBoard: 'Abrir tablero de órdenes',
+      tabTickets: 'Órdenes',
+      tabWorkshops: 'En talleres ({n})',
+      workshopsHelp: 'Sobres que están en talleres ahora; los atrasados en rojo. Envíe varias órdenes en una bolsa desde aquí.',
+      workshopsUnavailable: 'No se pudo cargar lo que está en talleres. Recargue la página.',
     },
     board: {
       title: 'Tablero de órdenes',
@@ -10200,6 +10204,7 @@ export const es: Dictionary = {
     },
     bag: {
       open: 'Enviar varias',
+      loading: 'Cargando órdenes…',
       title: 'Enviar varias órdenes en una bolsa',
       help: 'Escoja el taller y marque las piezas que van. Cada pieza se pesa al entrar en la bolsa; cada orden es su propio envío, todos en una sola lista impresa.',
       find: 'Buscar una orden',

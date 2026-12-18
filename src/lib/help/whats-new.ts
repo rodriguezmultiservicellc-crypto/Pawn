@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-repair-at-workshops-tab',
+    date: '2026-12-19',
+    en: {
+      title: 'Repair list: At workshops tab',
+      body: 'The Repair list now has two tabs: Tickets and At workshops. At workshops shows every envelope out at a workshop, with late ones in red, and Send several opens there as a popup.',
+    },
+    es: {
+      title: 'Lista de reparaciones: pestaña En talleres',
+      body: 'La lista de Reparaciones ahora tiene dos pestañas: Órdenes y En talleres. En talleres muestra cada sobre que está en un taller, con los atrasados en rojo, y Enviar varias se abre ahí como una ventana.',
+    },
+  },
+  {
     id: '2026-12-19-repair-partner-stores',
     date: '2026-12-19',
     en: {

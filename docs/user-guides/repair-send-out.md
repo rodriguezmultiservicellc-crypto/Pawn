@@ -1,6 +1,6 @@
 <!-- summary: Sending a repair to an outside workshop and getting it back: workshops, the send-out slip, weights out and back, the workshop's price and bill, late send-outs, and a store with no bench of its own. -->
 <!-- keywords: sol workshop, partner store, sol store, approve workshop quote, tienda socia, taller sol, send out, outside workshop, workshop, send to jeweler, trade shop, repair shop, sent out, at workshop, back from workshop, send-out slip, SO-, workshop bill, RB-, weight out, weight back, lost, damaged, send again, no bench, taller, taller externo, enviar a taller, enviar fuera, mandar a arreglar, hoja de envío, factura del taller, peso al salir, peso al regresar, perdida, dañada -->
-<!-- pages: /repair/workshops, /repair -->
+<!-- pages: /repair, /repair/workshops -->
 <!-- module: repair -->
 <!-- permission: repair.send_out -->
 # Sending a repair to an outside workshop
@@ -16,7 +16,7 @@ Open **Workshops** in the Repair menu (`/repair/workshops`).
 2. A vendor you already have can be made a workshop: pick it and press **Make it a workshop**.
 3. **Stop using** takes a workshop off the list. Its past send-outs stay.
 
-The same page lists everything at workshops now, with late ones in red.
+Everything at workshops now — envelope, ticket, workshop, sent and due back, late ones in red — is on the Repair list's "At workshops" tab (`/repair`), next to **Tickets**. Workshops shows the same list.
 
 ## Send a piece out
 1. Open the repair ticket. In the **Workshop** card press **Send to a workshop**.
@@ -38,7 +38,7 @@ When it came back not right, press **Send again** on that send-out: a new send-o
 
 ## Several tickets in one bag
 When the workshop's driver picks up a bag with pieces of several tickets:
-1. On **Workshops** press **Send several**.
+1. On the Repair list open the "At workshops" tab and press **Send several** (Workshops has the same button). A popup opens.
 2. Pick the workshop (and the expected-back date). Find tickets by ticket, envelope or customer and tick the pieces going — weigh each one as it goes in the bag.
 3. Press the send button. Each ticket becomes its own send-out (SO-…), all in one bag (BG-…).
 4. On the bag's page press **Print list** and put the list in the bag: every piece, its send-out, ticket and envelope, the weights and the total weight.

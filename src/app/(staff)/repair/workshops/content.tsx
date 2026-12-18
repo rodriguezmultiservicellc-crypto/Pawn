@@ -5,10 +5,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/context'
 import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
-import { formatMoney } from '@/lib/format/money'
-import { WORKSHOP_MODES, sendoutDue, type WorkshopMode } from '@/lib/repair/sendout'
-import type { BagCandidate, OpenSendoutRow, RecentBag, WorkshopView } from '@/lib/repair/sendout-server'
-import { BagForm } from './bag-form'
+import { WORKSHOP_MODES, type WorkshopMode } from '@/lib/repair/sendout'
+import type { OpenSendoutRow, RecentBag, WorkshopView } from '@/lib/repair/sendout-server'
+import { SendSeveralButton } from '@/components/repair/SendSeveralButton'
+import { OpenSendoutsTable } from '@/components/repair/OpenSendoutsTable'
 import { saveWorkshopAction, setVendorWorkshopAction, setWorkshopModeAction } from '../sendout-actions'
 
 export default function WorkshopsContent({
@@ -18,10 +18,8 @@ export default function WorkshopsContent({
   mode,
   today,
   canManage,
-  candidates,
   bags,
 }: {
-  candidates: BagCandidate[]
   bags: RecentBag[]
   open: OpenSendoutRow[]
   workshops: WorkshopView[]
@@ -32,7 +30,6 @@ export default function WorkshopsContent({
 }) {
   const { t } = useI18n()
   const x = t.sendout.page
-  const [bagging, setBagging] = useState(false)
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -40,58 +37,10 @@ export default function WorkshopsContent({
           <h1 className="font-display text-2xl font-bold text-foreground">{x.title}</h1>
           <p className="mt-1 max-w-3xl text-sm text-text-secondary">{x.subtitle}</p>
         </div>
-        {!bagging && workshops.some((w) => w.isActive) ? (
-          <button type="button" onClick={() => setBagging(true)} className={PRIMARY_BTN}>
-            {t.sendout.bag.open}
-          </button>
-        ) : null}
+        {workshops.some((w) => w.isActive) ? <SendSeveralButton className={`${PRIMARY_BTN} inline-flex items-center gap-2`} /> : null}
       </header>
 
-      {bagging ? <BagForm workshops={workshops} candidates={candidates} onClose={() => setBagging(false)} /> : null}
-
-      <section className="overflow-x-auto rounded-xl border border-border bg-card">
-        <h2 className="px-4 pt-3 font-semibold text-foreground">{x.outTitle}</h2>
-        {open.length === 0 ? (
-          <p className="px-4 py-4 text-sm text-text-secondary">{x.outNone}</p>
-        ) : (
-          <table className="mt-2 w-full min-w-[820px] text-sm">
-            <thead className="bg-background">
-              <tr className="text-left">
-                {[x.colNumber, x.colTicket, x.colEnvelope, x.colWorkshop, x.colItems, x.colSent, x.colBack].map((h) => (
-                  <th key={h} className={`${LABEL} px-4 py-2`}>
-                    {h}
-                  </th>
-                ))}
-                <th className={`${LABEL} px-4 py-2 text-right`}>{x.colQuote}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {open.map((r) => {
-                const late = sendoutDue(r.expectedBack, today) === 'late'
-                return (
-                  <tr key={r.id} className="border-t border-border hover:bg-background">
-                    <td className="px-4 py-2 font-mono font-bold">{r.number}</td>
-                    <td className="px-4 py-2">
-                      <Link href={`/repair/${r.ticketId}`} className="font-mono font-bold text-blue hover:underline">
-                        {r.ticketNumber}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-2 font-mono">{r.trackingNumber ?? '—'}</td>
-                    <td className="px-4 py-2 font-semibold text-foreground">{r.vendor}</td>
-                    <td className="px-4 py-2">{r.itemCount}</td>
-                    <td className="px-4 py-2 text-text-secondary">{r.sentAt.slice(0, 10)}</td>
-                    <td className={`px-4 py-2 ${late ? 'font-semibold text-danger' : ''}`}>
-                      {r.expectedBack ?? '—'}
-                      {late ? ` · ${t.sendout.late}` : ''}
-                    </td>
-                    <td className="px-4 py-2 text-right font-mono">{r.quote != null ? formatMoney(r.quote) : '—'}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        )}
-      </section>
+      <OpenSendoutsTable open={open} today={today} />
 
       {bags.length > 0 ? (
         <section className="rounded-xl border border-border bg-card p-4">

@@ -3753,6 +3753,10 @@ export const en = {
       emptyForFilter: 'No tickets match the current filter.',
       searchPlaceholder: 'Search by ticket, envelope #, customer, or title…',
       openBoard: 'Open work-order board',
+      tabTickets: 'Tickets',
+      tabWorkshops: 'At workshops ({n})',
+      workshopsHelp: 'Envelopes out at workshops now, late ones in red. Send several tickets in one bag from here.',
+      workshopsUnavailable: 'What is at workshops could not be loaded. Reload the page.',
     },
     board: {
       title: 'Work-order board',
@@ -10206,6 +10210,7 @@ export const en = {
     },
     bag: {
       open: 'Send several',
+      loading: 'Loading tickets…',
       title: 'Send several tickets in one bag',
       help: 'Pick the workshop and tick the pieces going. Each piece is weighed as it goes in the bag; each ticket becomes its own send-out, all on one printed list.',
       find: 'Find a ticket',
