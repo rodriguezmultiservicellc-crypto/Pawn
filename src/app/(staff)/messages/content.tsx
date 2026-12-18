@@ -7,7 +7,7 @@ import { ArrowLeft, PaperPlaneRight } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { shortDateTime } from '@/lib/format/money'
 import { useShopTimeZone } from '@/lib/format/shop-time-context'
-import { REPLY_MAX, formatPhoneKey } from '@/lib/inbox/text-inbox'
+import { INBOX_TABS, REPLY_MAX, formatPhoneKey, inboxHref, type InboxTab } from '@/lib/inbox/text-inbox'
 import type { InboxConversation, InboxThread } from '@/lib/inbox/server'
 import { sendInboxReplyAction } from './actions'
 
@@ -21,6 +21,9 @@ export default function TextInboxContent({
   threads,
   conversation,
   openKey,
+  tab,
+  counts,
+  showTabs,
 }: {
   enabled: boolean
   isOwner: boolean
@@ -28,6 +31,11 @@ export default function TextInboxContent({
   threads: InboxThread[] | null
   conversation: InboxConversation | null
   openKey: string | null
+  /** All / Texts / WhatsApp (?c=). */
+  tab: InboxTab
+  counts: Record<InboxTab, number>
+  /** Tabs only once the store has WhatsApp (or WhatsApp conversations). */
+  showTabs: boolean
 }) {
   const { t } = useI18n()
   const x = t.textInbox
@@ -63,17 +71,34 @@ export default function TextInboxContent({
         </div>
       ) : null}
 
+      {showTabs ? (
+        <nav className="flex flex-wrap gap-2" aria-label={x.tabsLabel}>
+          {INBOX_TABS.map((k) => (
+            <Link
+              key={k}
+              href={inboxHref(k, openKey)}
+              aria-current={tab === k ? 'page' : undefined}
+              className={`rounded-xl border px-4 py-1.5 text-sm font-semibold ${
+                tab === k ? 'border-navy bg-navy text-white' : 'border-border bg-card text-foreground hover:bg-background'
+              }`}
+            >
+              {x.tabs[k]} <span className={tab === k ? 'text-white/70' : 'text-muted'}>{counts[k]}</span>
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+
       {threads === null ? (
         <p role="alert" className="rounded-xl border border-danger/30 bg-danger/5 p-4 text-sm text-danger">{x.readFailed}</p>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <aside className={`rounded-xl border border-border bg-card ${openKey ? 'hidden lg:block' : ''}`} aria-label={x.conversations}>
-            {threads.length === 0 ? <p className="p-4 text-sm text-muted">{x.none}</p> : null}
+            {threads.length === 0 ? <p className="p-4 text-sm text-muted">{tab === 'whatsapp' ? x.noneWhatsapp : tab === 'sms' ? x.noneSms : x.none}</p> : null}
             <ul className="divide-y divide-border">
               {threads.map((th) => (
                 <li key={th.phoneKey}>
                   <Link
-                    href={`/messages?n=${th.phoneKey}`}
+                    href={inboxHref(tab, th.phoneKey)}
                     className={`block px-4 py-3 hover:bg-background ${openKey === th.phoneKey ? 'bg-background' : ''}`}
                   >
                     <div className="flex items-center gap-2">
@@ -100,7 +125,7 @@ export default function TextInboxContent({
 
           <section className={`lg:col-span-2 ${openKey ? '' : 'hidden lg:block'}`}>
             {conversation ? (
-              <Conversation key={conversation.phoneKey} conversation={conversation} name={nameOf(conversation)} />
+              <Conversation key={`${tab}-${conversation.phoneKey}`} conversation={conversation} name={nameOf(conversation)} tab={tab} />
             ) : (
               <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted">{openKey ? x.readFailed : x.pick}</div>
             )}
@@ -111,7 +136,7 @@ export default function TextInboxContent({
   )
 }
 
-function Conversation({ conversation, name }: { conversation: InboxConversation; name: string }) {
+function Conversation({ conversation, name, tab }: { conversation: InboxConversation; name: string; tab: InboxTab }) {
   const { t } = useI18n()
   const x = t.textInbox
   const timeZone = useShopTimeZone()
@@ -131,7 +156,7 @@ function Conversation({ conversation, name }: { conversation: InboxConversation;
     if (!body) return
     setError(null)
     start(async () => {
-      const r = await sendInboxReplyAction(conversation.phoneKey, body)
+      const r = await sendInboxReplyAction(conversation.phoneKey, body, tab)
       if (r.ok) setText('')
       else setError(x.errors[r.error])
       router.refresh()
@@ -142,7 +167,7 @@ function Conversation({ conversation, name }: { conversation: InboxConversation;
   return (
     <div className="flex h-[70vh] flex-col rounded-xl border border-border bg-card">
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
-        <Link href="/messages" className="text-muted hover:text-foreground lg:hidden" aria-label={x.back}>
+        <Link href={inboxHref(tab)} className="text-muted hover:text-foreground lg:hidden" aria-label={x.back}>
           <ArrowLeft size={18} />
         </Link>
         <div>
@@ -179,7 +204,14 @@ function Conversation({ conversation, name }: { conversation: InboxConversation;
       </div>
 
       <div className="border-t border-border p-3">
-        {conversation.reply.ok ? (
+        {tab === 'whatsapp' && conversation.replyOn !== 'whatsapp' ? (
+          <p className="text-sm text-foreground">
+            {x.whatsappClosed}{' '}
+            <Link href={inboxHref('sms', conversation.phoneKey)} className="font-semibold text-blue hover:underline">
+              {x.tabs.sms}
+            </Link>
+          </p>
+        ) : conversation.reply.ok ? (
           <>
             <div className="flex items-end gap-2">
               <textarea
@@ -204,7 +236,13 @@ function Conversation({ conversation, name }: { conversation: InboxConversation;
               </button>
             </div>
             <p className="mt-1 text-xs text-muted">
-              {conversation.replyOn === 'whatsapp' ? x.replyOnWhatsapp : conversation.reply.footer ? x.footerNote : x.consentNote}
+              {tab === 'whatsapp'
+                ? x.replyOnWhatsappTab
+                : tab === 'all' && conversation.replyOn === 'whatsapp'
+                  ? x.replyOnWhatsapp
+                  : conversation.reply.footer
+                    ? x.footerNote
+                    : x.consentNote}
             </p>
           </>
         ) : (

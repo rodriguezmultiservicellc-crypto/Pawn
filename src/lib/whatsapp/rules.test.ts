@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { cleanPhoneNumberId, goesOnWhatsapp, pickConnectedNumber, sessionOpen, validKapsoSignature, whatsappAddress } from './rules'
+import { businessProfileBody, cleanBusinessProfile, profileWithStoreDefaults, cleanPhoneNumberId, goesOnWhatsapp, pickConnectedNumber, sessionOpen, validKapsoSignature, whatsappAddress } from './rules'
 import { replyChannel } from '@/lib/inbox/text-inbox'
 import { ADDON_TWO_WAY, twoWayOn, wantedAddonItems } from '@/lib/saas/addons'
 
@@ -105,5 +105,38 @@ describe('pickConnectedNumber', () => {
     expect(pickConnectedNumber([a, b], null)).toEqual({ error: 'several_numbers' })
     expect(pickConnectedNumber([a, b, c], '111')).toEqual({ error: 'several_numbers' })
     expect(pickConnectedNumber([], null)).toEqual({ error: 'no_number' })
+  })
+})
+
+describe('cleanBusinessProfile', () => {
+  const ok = { about: 'Fine jewelry since 1998', description: '', address: '3306 W Columbus Dr, Tampa FL', email: 'a@b.com', websites: ['https://eddysjewelers.com', ''], vertical: 'RETAIL' }
+  it('keeps a good profile and drops blank websites', () => {
+    const r = cleanBusinessProfile(ok)
+    expect(r.ok && r.value.websites).toEqual(['https://eddysjewelers.com'])
+  })
+  it('refuses what Meta refuses', () => {
+    expect(cleanBusinessProfile({ ...ok, about: 'x'.repeat(140) })).toEqual({ ok: false, field: 'about' })
+    expect(cleanBusinessProfile({ ...ok, email: 'nope' })).toEqual({ ok: false, field: 'email' })
+    expect(cleanBusinessProfile({ ...ok, websites: ['a.com'] })).toEqual({ ok: false, field: 'websites' })
+    expect(cleanBusinessProfile({ ...ok, websites: ['https://a.com', 'https://b.com', 'https://c.com'] })).toEqual({ ok: false, field: 'websites' })
+    expect(cleanBusinessProfile({ ...ok, vertical: 'JEWELRY' })).toEqual({ ok: false, field: 'vertical' })
+    expect(cleanBusinessProfile({ ...ok, description: 'x'.repeat(513) })).toEqual({ ok: false, field: 'description' })
+  })
+  it('sends only what is filled', () => {
+    const r = cleanBusinessProfile({ ...ok, about: '' })
+    expect(r.ok && businessProfileBody(r.value)).toEqual({
+      messaging_product: 'whatsapp', address: ok.address, email: 'a@b.com', websites: ['https://eddysjewelers.com'], vertical: 'RETAIL',
+    })
+  })
+})
+
+describe('profileWithStoreDefaults', () => {
+  it('fills only what Meta has empty, and says which', () => {
+    const r = profileWithStoreDefaults({ email: 'meta@x.com' }, { address: '1 Main St', email: 'store@x.com', website: 'eddysjewelers.com' })
+    expect(r.profile.email).toBe('meta@x.com')
+    expect(r.profile.address).toBe('1 Main St')
+    expect(r.profile.websites).toEqual(['https://eddysjewelers.com'])
+    expect(r.profile.vertical).toBe('RETAIL')
+    expect(r.filled.sort()).toEqual(['address', 'vertical', 'websites'])
   })
 })

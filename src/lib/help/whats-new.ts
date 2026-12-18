@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-whatsapp-tab-profile',
+    date: '2026-12-19',
+    en: {
+      title: 'A WhatsApp tab in Messages, and the store’s WhatsApp business profile',
+      body: 'Messages now has All, Texts and WhatsApp tabs: WhatsApp shows only the WhatsApp side of each conversation, and an answer typed there goes on WhatsApp. The owner can also fill in what customers see on the store’s WhatsApp chat — about, description, address, email and website — from Settings → Communications → WhatsApp.',
+    },
+    es: {
+      title: 'Una pestaña de WhatsApp en Mensajes, y el perfil de empresa de WhatsApp de la tienda',
+      body: 'Mensajes ahora tiene las pestañas Todos, Textos y WhatsApp: WhatsApp muestra solo la parte de WhatsApp de cada conversación, y una respuesta escrita allí sale por WhatsApp. El dueño también puede completar lo que los clientes ven en el chat de WhatsApp de la tienda — info, descripción, dirección, correo y sitio web — en Configuración → Comunicaciones → WhatsApp.',
+    },
+  },
+  {
     id: '2026-12-19-floor-plan-fill-tray',
     date: '2026-12-19',
     en: {

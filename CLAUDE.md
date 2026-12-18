@@ -3646,6 +3646,22 @@ Never kill node processes by image name — always by PID.
       checked again at send by `sendWhatsappReply`); else a text under
       `replyRule`. Connecting WhatsApp opens /messages even with the SMS switch
       off.
+    - **Tabs** All / Texts / WhatsApp (`?c=sms|whatsapp`, patches/0308; Eddy,
+      2026-12-17): a conversation is in a tab when the person WROTE on that
+      channel (`text_inbox_thread_channels`, `inTab`); the tab shows only that
+      channel's lines (`tabLines`). The reply takes the tab
+      (`sendInboxReply({ via })`): 'sms' = always a text; 'whatsapp' = ONLY on
+      WhatsApp — outside the 24-hour window it is refused `whatsapp_closed`,
+      never sent as a text; All = the rule above.
+    - **Business profile** (Settings → Communications → WhatsApp, owner): about /
+      description / address / email / websites / vertical, read from and saved
+      to Meta through Kapso (`/{phone_number_id}/whatsapp_business_profile`);
+      nothing kept in Sol. Rules + Meta's limits: `cleanBusinessProfile`,
+      `businessProfileBody` (a blank box is left OUT, never sent empty),
+      `profileWithStoreDefaults` (rules.ts, tested). The PICTURE is not set by
+      Sol: Meta takes it only through its Resumable Upload with a Facebook
+      user token (Kapso documents no route) — Kapso dashboard / WhatsApp
+      Manager. Audited `whatsapp_profile_saved`.
     - **Billing** (rule 70's one writer): add-on code `two_way_texting`, ONE item
       while `twoWayOn` = Text inbox on OR WhatsApp CONNECTED. Every switch of
       either goes through `changeTwoWayWithBilling` (`src/lib/saas/two-way-server.ts`):

@@ -18443,6 +18443,13 @@ export type Database = {
           status: string
         }[]
       }
+      text_inbox_thread_channels: {
+        Args: { p_keys: string[]; p_tenant: string }
+        Returns: {
+          channel: string
+          phone_key: string
+        }[]
+      }
       text_inbox_threads: {
         Args: { p_limit?: number; p_tenant: string }
         Returns: {

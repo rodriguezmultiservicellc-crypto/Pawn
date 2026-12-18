@@ -104,6 +104,7 @@ The store sends its reminders and notices on WhatsApp from its OWN WhatsApp numb
 - When WhatsApp cannot reach a customer (no WhatsApp on that phone, or the message failed), the same message goes as a text instead — or by email when the store has no texting set up.
 - WhatsApp is part of two-way texting on the store's Sol bill (the price shows in the box). Meta charges the store for WhatsApp messages on its own Meta account.
 - **Disconnect** stops Sol sending and reading WhatsApp for the store; customers get texts again.
+- **Business profile** (in the WhatsApp box, owner): what customers see when they open the store's WhatsApp chat — about, description, address, email, up to two websites and the kind of business. Empty boxes are filled from the store's details in Sol; press **Save to WhatsApp**. The profile picture is set in Kapso's dashboard or Meta's WhatsApp Manager (Meta takes it only through a Facebook sign-in). The business NAME on the chat appears once Meta approves it (a day or two after connecting).
 - To change the store's WhatsApp number, press **Disconnect**, then **Connect WhatsApp** and add the new number. The store's texting number can be its WhatsApp number too: during the setup Meta sends a code to the number, and with two-way texting on that code arrives in the Text inbox. Meta reviews the messages again for the new number.
 
 ## Rules to know

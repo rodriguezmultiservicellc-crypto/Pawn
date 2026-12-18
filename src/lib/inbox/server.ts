@@ -80,6 +80,20 @@ export async function loadInboxThreads(tenantId: string, admin: Admin = createAd
   })
 }
 
+/** Which channels each conversation's person wrote on (the tabs, patches/0308). A failed read throws. */
+export async function loadThreadChannels(tenantId: string, keys: string[], admin: Admin = createAdminClient()): Promise<Map<string, Set<string>>> {
+  const out = new Map<string, Set<string>>()
+  if (keys.length === 0) return out
+  const { data, error } = await admin.rpc('text_inbox_thread_channels', { p_tenant: tenantId, p_keys: keys })
+  if (error) throw new Error(`inbox channels: ${error.message}`)
+  for (const r of data ?? []) {
+    const set = out.get(r.phone_key) ?? new Set<string>()
+    set.add(r.channel)
+    out.set(r.phone_key, set)
+  }
+  return out
+}
+
 /** Unread incoming texts of the store (the menu dot). Never throws: 0 when it cannot be read. */
 export async function countUnreadTexts(tenantId: string): Promise<number> {
   const { count, error } = await createAdminClient()
@@ -246,6 +260,7 @@ export type InboxReplyOutcome =
         | 'opted_out'
         | 'not_configured'
         | 'send_unknown'
+        | 'whatsapp_closed'
         | 'failed'
     }
 
@@ -253,7 +268,18 @@ export type InboxReplyOutcome =
  * Send a typed reply to a conversation. The rule is decided HERE, from the
  * database, at the moment of sending (`replyRule`) — never from the page.
  */
-export async function sendInboxReply(args: { tenantId: string; phoneKey: string; body: unknown }): Promise<InboxReplyOutcome> {
+export async function sendInboxReply(args: {
+  tenantId: string
+  phoneKey: string
+  body: unknown
+  /**
+   * The tab it was typed in: 'sms' = always a text; 'whatsapp' = only on
+   * WhatsApp (refused `whatsapp_closed` outside the 24-hour window, never a
+   * text instead); 'auto' (All) = WhatsApp inside the window, else a text.
+   */
+  via?: 'auto' | 'sms' | 'whatsapp'
+}): Promise<InboxReplyOutcome> {
+  const want = args.via ?? 'auto'
   const body = cleanReply(args.body)
   if (!body || !/^\d{10}$/.test(args.phoneKey)) return { ok: false, error: 'invalid' }
   const admin = createAdminClient()
@@ -281,13 +307,16 @@ export async function sendInboxReply(args: { tenantId: string; phoneKey: string;
   const one = customers.length === 1 ? customers[0] : null
 
   // The person wrote on WhatsApp and its 24-hour window is open: answer there (rule 80).
-  const via = await replyChannelOf(args.tenantId, state)
+  const via = want === 'sms' ? { channel: 'sms' as const, conn: null } : await replyChannelOf(args.tenantId, state)
+  if (want === 'whatsapp' && !(via.channel === 'whatsapp' && via.conn)) return { ok: false, error: 'whatsapp_closed' }
   if (via.channel === 'whatsapp' && via.conn) {
     const wa = await sendWhatsappReply({ conn: via.conn, to: whatsappAddress(to), body, customerId: one?.id ?? null })
     if (wa.ok) return { ok: true }
     if ('uncertain' in wa && wa.uncertain) return { ok: false, error: 'send_unknown' }
     if (wa.error !== 'session_closed') return { ok: false, error: 'failed' }
-    // The window closed while they typed: it goes as a text (replyRule already allowed one).
+    // The window closed while they typed: in the WhatsApp tab it is NOT sent
+    // as a text; elsewhere it goes as a text (replyRule already allowed one).
+    if (want === 'whatsapp') return { ok: false, error: 'whatsapp_closed' }
   }
 
   const sent = await dispatchInboxReply({

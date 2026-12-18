@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  inTab,
+  inboxHref,
+  inboxTabOf,
+  tabLines,
   cleanReply,
   formatPhoneKey,
   mergeConversation,
@@ -105,5 +109,30 @@ describe('cleanReply / mergeConversation', () => {
     const line = (id: string, direction: 'in' | 'out', at: string): InboxLine => ({ id, direction, body: id, at, kind: null, status: null, media: 0, channel: 'sms' })
     const out = mergeConversation([line('a', 'in', '2026-12-17T10:00:00Z'), line('c', 'in', '2026-12-17T12:00:00Z')], [line('b', 'out', '2026-12-17T11:00:00Z'), line('d', 'out', '2026-12-17T12:00:00Z')])
     expect(out.map((l) => l.id)).toEqual(['a', 'b', 'c', 'd'])
+  })
+})
+
+describe('inbox tabs', () => {
+  it('reads the tab from the address', () => {
+    expect(inboxTabOf('whatsapp')).toBe('whatsapp')
+    expect(inboxTabOf('sms')).toBe('sms')
+    expect(inboxTabOf('x')).toBe('all')
+    expect(inboxTabOf(undefined)).toBe('all')
+  })
+  it('puts a conversation in the tab of the channels the person wrote on', () => {
+    const both = new Set(['sms', 'whatsapp'])
+    expect(inTab(both, 'whatsapp')).toBe(true)
+    expect(inTab(new Set(['sms']), 'whatsapp')).toBe(false)
+    expect(inTab(undefined, 'all')).toBe(true)
+  })
+  it('shows only that channel’s lines', () => {
+    const lines = [{ channel: 'sms' as const, n: 1 }, { channel: 'whatsapp' as const, n: 2 }]
+    expect(tabLines(lines, 'whatsapp').map((l) => l.n)).toEqual([2])
+    expect(tabLines(lines, 'all').map((l) => l.n)).toEqual([1, 2])
+  })
+  it('builds the address', () => {
+    expect(inboxHref('whatsapp', '8136475237')).toBe('/messages?c=whatsapp&n=8136475237')
+    expect(inboxHref('all', '8136475237')).toBe('/messages?n=8136475237')
+    expect(inboxHref('sms')).toBe('/messages?c=sms')
   })
 })

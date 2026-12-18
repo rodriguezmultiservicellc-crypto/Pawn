@@ -172,6 +172,29 @@ export async function deleteWebhook(webhookId: string): Promise<void> {
   }
 }
 
+export type KapsoBusinessProfile = {
+  about?: string
+  address?: string
+  description?: string
+  email?: string
+  websites?: string[]
+  vertical?: string
+  profile_picture_url?: string
+}
+
+/** GET /{phone_number_id}/whatsapp_business_profile (Kapso Meta proxy). */
+export async function getBusinessProfile(phoneNumberId: string): Promise<KapsoBusinessProfile> {
+  const r = await call<{ data?: KapsoBusinessProfile[] }>(META_URL, `/${encodeURIComponent(phoneNumberId)}/whatsapp_business_profile`, {
+    query: { fields: 'about,address,description,email,profile_picture_url,websites,vertical' },
+  })
+  return r.data?.[0] ?? {}
+}
+
+/** POST /{phone_number_id}/whatsapp_business_profile — the body from businessProfileBody(). */
+export async function updateBusinessProfile(phoneNumberId: string, body: Record<string, unknown>): Promise<void> {
+  await call<unknown>(META_URL, `/${encodeURIComponent(phoneNumberId)}/whatsapp_business_profile`, { method: 'POST', body })
+}
+
 export async function listTemplates(businessAccountId: string): Promise<KapsoTemplate[]> {
   const r = await call<{ data: KapsoTemplate[] }>(META_URL, `/${encodeURIComponent(businessAccountId)}/message_templates`, {
     query: { limit: '100' },

@@ -172,3 +172,32 @@ export function replyChannel(args: { lastInboundChannel: string | null; whatsapp
 export function mergeConversation(incoming: readonly InboxLine[], outgoing: readonly InboxLine[]): InboxLine[] {
   return [...incoming, ...outgoing].sort((a, b) => a.at.localeCompare(b.at) || (a.direction === b.direction ? 0 : a.direction === 'in' ? -1 : 1))
 }
+
+// ── Tabs: All / Texts / WhatsApp (Eddy, 2026-12-17) ──────────────────────
+export const INBOX_TABS = ['all', 'sms', 'whatsapp'] as const
+export type InboxTab = (typeof INBOX_TABS)[number]
+
+/** ?c= from the address; anything else is All. */
+export function inboxTabOf(raw: string | null | undefined): InboxTab {
+  return raw === 'sms' || raw === 'whatsapp' ? raw : 'all'
+}
+
+/** A conversation is in a tab when the person wrote on that channel. */
+export function inTab(channels: ReadonlySet<string> | undefined, tab: InboxTab): boolean {
+  if (tab === 'all') return true
+  return !!channels?.has(tab)
+}
+
+/** The lines a tab shows (All = every line). */
+export function tabLines<T extends { channel: 'sms' | 'whatsapp' }>(lines: readonly T[], tab: InboxTab): T[] {
+  return tab === 'all' ? [...lines] : lines.filter((l) => l.channel === tab)
+}
+
+/** The address of a conversation in a tab (All keeps the old short form). */
+export function inboxHref(tab: InboxTab, key?: string | null): string {
+  const q = new URLSearchParams()
+  if (tab !== 'all') q.set('c', tab)
+  if (key) q.set('n', key)
+  const s = q.toString()
+  return s ? `/messages?${s}` : '/messages'
+}

@@ -395,6 +395,8 @@ export type AuditAction =
   | 'whatsapp_connect_started'
   | 'whatsapp_connected'
   | 'whatsapp_disconnected'
+  // The WhatsApp business profile (about, address, email, websites…) sent to Meta.
+  | 'whatsapp_profile_saved'
 
 export async function logAudit(args: {
   tenantId: string

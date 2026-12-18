@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { WhatsappLogo } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { formatCents } from '@/lib/saas/types'
+import { WhatsappBusinessProfile } from './WhatsappBusinessProfile'
 import {
   disconnectWhatsappAction,
   refreshWhatsappAction,
@@ -148,6 +149,8 @@ export function WhatsappCard({
               <span className="block text-muted">{w.firstHelp}</span>
             </span>
           </label>
+
+          {isOwner ? <WhatsappBusinessProfile /> : null}
 
           <div>
             <h3 className="text-sm font-semibold text-foreground">{w.templatesTitle}</h3>

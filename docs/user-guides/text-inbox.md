@@ -27,7 +27,10 @@ When a customer answers one of the store's texts, or texts the store's number on
 
 ## WhatsApp messages
 When the store has connected WhatsApp (**Settings** → Communications), customers' WhatsApp messages land in the same inbox, in the same conversation as that phone's texts, marked WhatsApp.
-- For 24 hours after their last WhatsApp message, your answer goes on WhatsApp (the note under the box says so). After that, WhatsApp does not allow a typed answer: it goes as a text, with the same rules as any text answer.
+- Tabs above the list: **All**, **Texts** and **WhatsApp**. **WhatsApp** shows only the people who wrote on WhatsApp, and only the WhatsApp side of each conversation; **Texts** the same for texts. A link like `/messages?c=whatsapp&n=8135550142` opens one person's WhatsApp chat.
+- In **All**: for 24 hours after their last WhatsApp message, your answer goes on WhatsApp (the note under the box says so). After that, WhatsApp does not allow a typed answer: it goes as a text, with the same rules as any text answer.
+- In **WhatsApp**: your answer goes ONLY on WhatsApp. After the 24 hours the box is replaced by a note: answer by text from **Texts**.
+- In **Texts**: your answer always goes as a text.
 - Connecting WhatsApp turns the inbox on even when texting's two-way switch is off.
 
 ## STOP

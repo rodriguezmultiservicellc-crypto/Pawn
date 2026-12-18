@@ -6,7 +6,14 @@ import { getCtx } from '@/lib/supabase/ctx'
 import { requireOwner } from '@/lib/supabase/guards'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { logAudit } from '@/lib/audit'
-import { kapsoConfigured } from '@/lib/whatsapp/kapso-client'
+import { getBusinessProfile, kapsoConfigured, updateBusinessProfile } from '@/lib/whatsapp/kapso-client'
+import {
+  businessProfileBody,
+  cleanBusinessProfile,
+  profileWithStoreDefaults,
+  type BusinessProfile,
+  type BusinessProfileField,
+} from '@/lib/whatsapp/rules'
 import {
   disconnectWhatsapp,
   loadWhatsappConnection,
@@ -103,4 +110,74 @@ export async function setWhatsappFirstAction(on: boolean): Promise<WhatsappActio
   await logAudit({ tenantId, userId, action: 'update', tableName: 'whatsapp_connections', recordId: tenantId, changes: { whatsapp_first: on } })
   revalidatePath('/settings/communications')
   return { ok: true }
+}
+
+// ── The WhatsApp business profile ────────────────────────────────────────
+// What a customer sees when they open the store's chat: about, description,
+// address, email, websites and the kind of business. Read from Meta and saved
+// to Meta through Kapso's proxy (nothing kept in Sol). The PICTURE is not set
+// here: Meta takes it only through an upload that needs a Facebook login token,
+// which Sol does not hold (Kapso's API has no way either) — the owner sets it
+// in Kapso's dashboard or Meta's WhatsApp Manager.
+
+export type WhatsappProfileResult =
+  | { ok: true; profile: BusinessProfile; filled: BusinessProfileField[]; pictureUrl: string | null }
+  | { ok: false; error: 'not_set_up' | 'not_connected' | 'failed' }
+
+export async function loadWhatsappProfileAction(): Promise<WhatsappProfileResult> {
+  const { tenantId } = await ownerContext()
+  if (!kapsoConfigured()) return { ok: false, error: 'not_set_up' }
+  const admin = createAdminClient()
+  try {
+    const conn = await loadWhatsappConnection(tenantId)
+    if (conn?.status !== 'connected' || !conn.phoneNumberId) return { ok: false, error: 'not_connected' }
+    const [meta, { data: t }, { data: bp }] = await Promise.all([
+      getBusinessProfile(conn.phoneNumberId),
+      admin.from('tenants').select('address, city, state, zip, email').eq('id', tenantId).maybeSingle(),
+      admin.from('tenant_business_profile').select('website').eq('tenant_id', tenantId).maybeSingle(),
+    ])
+    const cityLine = [t?.city, [t?.state, t?.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+    const address = [t?.address, cityLine].filter(Boolean).join(', ')
+    const { profile, filled } = profileWithStoreDefaults(
+      {
+        about: meta.about,
+        description: meta.description,
+        address: meta.address,
+        email: meta.email,
+        websites: meta.websites,
+        vertical: meta.vertical as BusinessProfile['vertical'] | undefined,
+      },
+      { address, email: t?.email ?? '', website: bp?.website?.trim() ?? '' },
+    )
+    return { ok: true, profile, filled, pictureUrl: meta.profile_picture_url ?? null }
+  } catch (e) {
+    console.error('[whatsapp] profile read', tenantId, e instanceof Error ? e.message : e)
+    return { ok: false, error: 'failed' }
+  }
+}
+
+export async function saveWhatsappProfileAction(
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: 'invalid'; field: BusinessProfileField } | { ok: false; error: 'not_set_up' | 'not_connected' | 'failed' }> {
+  const { tenantId, userId } = await ownerContext()
+  if (!kapsoConfigured()) return { ok: false, error: 'not_set_up' }
+  const clean = cleanBusinessProfile(input)
+  if (!clean.ok) return { ok: false, error: 'invalid', field: clean.field }
+  try {
+    const conn = await loadWhatsappConnection(tenantId)
+    if (conn?.status !== 'connected' || !conn.phoneNumberId) return { ok: false, error: 'not_connected' }
+    await updateBusinessProfile(conn.phoneNumberId, businessProfileBody(clean.value))
+    await logAudit({
+      tenantId,
+      userId,
+      action: 'whatsapp_profile_saved',
+      tableName: 'whatsapp_connections',
+      recordId: tenantId,
+      changes: { ...clean.value },
+    })
+    return { ok: true }
+  } catch (e) {
+    console.error('[whatsapp] profile save', tenantId, e instanceof Error ? e.message : e)
+    return { ok: false, error: 'failed' }
+  }
 }
