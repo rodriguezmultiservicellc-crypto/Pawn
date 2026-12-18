@@ -11,6 +11,10 @@ import 'server-only'
  * Charged: a text Twilio took ('sent'), or one whose answer was lost
  * ('unknown' — it may have gone). Never charged: skipped, refused (failed),
  * a STOP'd number Twilio refused (skipped 'opted_out').
+ *
+ * Before any claim the TWILIO BALANCE GUARD (twilio-guard.ts) reads RMS's
+ * Twilio balance and claims only what fits above the reserve; nothing fits or
+ * the balance is unreadable = nothing is claimed (the texts wait, uncharged).
  */
 
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -18,6 +22,8 @@ import { dispatchCampaignText } from '@/lib/comms/dispatch'
 import { campaignText, campaignWords, sendVerdict, type SkipReason } from './model'
 import { smsParts } from './sms-parts'
 import { maybeNotifyLowBalance } from './credit-server'
+import { guardSpent, guardVerdict, type HoldReason } from './twilio-guard'
+import { clearHold, loadReserveUnits, readTwilioBalanceUnits, setHold, waitingMaxParts } from './twilio-guard-server'
 
 /** One run stops claiming after this (the cron's maxDuration is 60 s). */
 const RUN_BUDGET_MS = 40_000
@@ -35,22 +41,52 @@ type Claimed = {
   parts: number
 }
 
-export type SendRunResult = { claimed: number; sent: number; skipped: number; failed: number; unknown: number; errors: number }
+export type SendRunResult = {
+  claimed: number
+  sent: number
+  skipped: number
+  failed: number
+  unknown: number
+  errors: number
+  /** Set when the Twilio balance guard held every text this run. */
+  held: HoldReason | null
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export async function runCampaignSends(): Promise<SendRunResult> {
-  const out: SendRunResult = { claimed: 0, sent: 0, skipped: 0, failed: 0, unknown: 0, errors: 0 }
+  const out: SendRunResult = { claimed: 0, sent: 0, skipped: 0, failed: 0, unknown: 0, errors: 0, held: null }
   const started = Date.now()
   const admin = createAdminClient()
   const touched = new Set<string>()
 
+  // The Twilio balance guard (twilio-guard.ts): nothing waiting = no Twilio call.
+  const maxParts = await waitingMaxParts()
+  if (maxParts === 0) {
+    await clearHold()
+    return out
+  }
+  const [balance, reserve] = await Promise.all([readTwilioBalanceUnits(), loadReserveUnits()])
+  let spent = 0
+
   while (Date.now() - started < RUN_BUDGET_MS) {
-    const { data, error } = await admin.rpc('text_campaign_claim', { p_limit: 40, p_per_tenant: 20 })
+    const verdict = guardVerdict(balance, reserve, spent, maxParts)
+    if (!verdict.ok) {
+      // Nothing is claimed: the texts wait, uncharged. Sol's contact is told once.
+      if (out.claimed === 0) {
+        await setHold(verdict.reason, balance, reserve)
+        out.held = verdict.reason
+      }
+      break
+    }
+    const limit = Math.min(40, verdict.maxTexts)
+    const { data, error } = await admin.rpc('text_campaign_claim', { p_limit: limit, p_per_tenant: Math.min(20, limit) })
     if (error) throw new Error(`text_campaign_claim: ${error.message}`)
     const batch = (data ?? []) as Claimed[]
     if (batch.length === 0) break
+    if (out.claimed === 0) await clearHold()
     out.claimed += batch.length
+    spent += guardSpent(batch.reduce((n, c) => n + (c.parts || maxParts), 0))
 
     const byTenant = new Map<string, Claimed[]>()
     for (const c of batch) byTenant.set(c.tenant_id, [...(byTenant.get(c.tenant_id) ?? []), c])
@@ -71,7 +107,7 @@ export async function runCampaignSends(): Promise<SendRunResult> {
   return out
 }
 
-type TenantOut = Omit<SendRunResult, 'claimed'>
+type TenantOut = Omit<SendRunResult, 'claimed' | 'held'>
 
 async function sendForTenant(tenantId: string, list: Claimed[]): Promise<TenantOut> {
   const out: TenantOut = { sent: 0, skipped: 0, failed: 0, unknown: 0, errors: 0 }

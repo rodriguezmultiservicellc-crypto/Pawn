@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n/context'
 import type { CreditSettings } from '@/lib/campaigns/credit-server'
 import { moneyText, rateText } from '@/lib/campaigns/model'
 import type { CampaignCostRow } from '@/lib/campaigns/cost-server'
+import type { HoldReason } from '@/lib/campaigns/twilio-guard'
 import { unitsText } from '@/lib/campaigns/costs'
 import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import { adjustTextCreditAction, saveTextCreditSettingsAction } from './actions'
@@ -17,10 +18,13 @@ export default function AdminTextCreditContent({
   settings,
   stores,
   costs,
+  twilio,
 }: {
   settings: CreditSettings | null
   stores: StoreBalance[] | null
   costs: CampaignCostRow[] | null
+  /** RMS's Twilio balance now (null = unreadable) and the guard's hold. */
+  twilio: { balanceUnits: number | null; held: HoldReason | null }
 }) {
   const { t, lang } = useI18n()
   const a = t.adminTextCredit
@@ -28,6 +32,7 @@ export default function AdminTextCreditContent({
   const [pending, start] = useTransition()
   const [rate, setRate] = useState(settings ? String(Number(settings.ratePerPart)) : '')
   const [low, setLow] = useState(settings ? String(Number(settings.lowBalanceDefault)) : '')
+  const [reserve, setReserve] = useState(settings ? String(Number(settings.twilioReserve)) : '20')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [amount, setAmount] = useState('')
@@ -35,7 +40,7 @@ export default function AdminTextCreditContent({
 
   const saveSettings = () =>
     start(async () => {
-      const r = await saveTextCreditSettingsAction(rate, low)
+      const r = await saveTextCreditSettingsAction(rate, low, reserve)
       setMsg(r.ok ? { ok: true, text: a.saved } : { ok: false, text: a.errors[r.error] })
       if (r.ok) router.refresh()
     })
@@ -59,6 +64,9 @@ export default function AdminTextCreditContent({
         <h1 className="font-display text-2xl font-bold text-foreground">{a.title}</h1>
         <p className="mt-1 text-sm text-muted">{a.subtitle}</p>
       </header>
+      {twilio.held ? (
+        <p role="alert" className="rounded-xl border border-danger/40 bg-danger/10 p-4 text-sm font-semibold text-danger">{a.held[twilio.held]}</p>
+      ) : null}
       {msg ? <p role="status" className={`text-sm ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</p> : null}
 
       <section className="space-y-3 rounded-xl border border-border bg-card p-5">
@@ -72,11 +80,22 @@ export default function AdminTextCreditContent({
             <span className={`mb-1 block ${LABEL}`}>{a.lowDefault}</span>
             <input inputMode="decimal" value={low} onChange={(e) => setLow(e.target.value)} className={`${INPUT} w-36`} />
           </label>
+          <label className="block">
+            <span className={`mb-1 block ${LABEL}`}>{a.reserve}</span>
+            <input inputMode="decimal" value={reserve} onChange={(e) => setReserve(e.target.value)} className={`${INPUT} w-36`} />
+          </label>
           <button type="button" disabled={pending} onClick={saveSettings} className={`${PRIMARY_BTN} h-11`}>
             {a.save}
           </button>
         </div>
         <p className="text-xs text-muted">{a.rateHelp}</p>
+        <p className="text-xs text-muted">{a.reserveHelp}</p>
+        <p className="text-sm">
+          <span className="text-muted">{a.twilioBalance}:</span>{' '}
+          <span className={`font-mono font-semibold ${twilio.held ? 'text-danger' : 'text-foreground'}`}>
+            {twilio.balanceUnits == null ? a.balanceUnknown : unitsText(twilio.balanceUnits)}
+          </span>
+        </p>
       </section>
 
       <section className="space-y-2">

@@ -11918,6 +11918,7 @@ export const es: Dictionary = {
       credit: 'En pausa porque se acabó el crédito de textos. Agregue crédito y presione Reanudar.',
       registration: 'En pausa porque el registro de textos de promociones de la tienda no está activo. Comuníquese con Sol.',
     },
+    heldBySol: 'Esperando a Sol: se está recargando la cuenta de mensajes. Sus mensajes salen solos en cuanto esté lista; no se cobra nada mientras esperan.',
     templates: {
       title: 'Plantillas de campañas',
       button: 'Plantillas',
@@ -12073,6 +12074,14 @@ export const es: Dictionary = {
     rate: 'Precio por parte de SMS ($)',
     rateHelp: 'Twilio le cobra a RMS unos $0.0083 por parte más los cargos de los operadores (unos $0.003–0.005 por parte). La revisión de costos de abajo muestra lo que Twilio cobró de verdad.',
     lowDefault: 'Correo de saldo bajo predeterminado por debajo de ($)',
+    reserve: 'Dejar en Twilio de RMS ($)',
+    reserveHelp: 'Los mensajes de campañas salen solo mientras el saldo de Twilio de RMS quede por encima de esto. Se guarda para todo lo demás de la cuenta: Luna Azul, recordatorios, recibos. La recarga automática está apagada, así que el saldo se llena a mano en Twilio.',
+    twilioBalance: 'Saldo de Twilio de RMS',
+    balanceUnknown: 'No se pudo leer',
+    held: {
+      balance_low: 'Los mensajes de campañas están ESPERANDO: el saldo de Twilio de RMS está en o por debajo de lo que se guarda. Agregue fondos en Twilio (Console > Billing); salen otra vez solos en un minuto.',
+      balance_unknown: 'Los mensajes de campañas están ESPERANDO: Sol no pudo leer el saldo de Twilio de RMS. Revise Salud del sistema y la clave de Twilio en Vercel.',
+    },
     save: 'Guardar',
     saved: 'Guardado.',
     stores: 'Tiendas',
@@ -12102,6 +12111,7 @@ export const es: Dictionary = {
     errors: {
       bad_rate: 'Escriba un precio por parte de $0.001 a $1.',
       bad_low: 'Escriba el valor predeterminado en dólares.',
+      bad_reserve: 'Escriba en dólares lo que se deja en Twilio (hasta $100,000).',
       amount: 'Escriba una cantidad en dólares y centavos, distinta de 0.',
       note: 'Escriba el motivo (3 caracteres como mínimo).',
       below_zero: 'Eso dejaría a la tienda por debajo de $0.',

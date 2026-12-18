@@ -35,7 +35,8 @@ export type StatementLine = {
   at: string
 }
 
-export type CreditSettings = { ratePerPart: string; lowBalanceDefault: string }
+/** twilioReserve: dollars that must stay on RMS's Twilio balance (the balance guard, twilio-guard.ts). */
+export type CreditSettings = { ratePerPart: string; lowBalanceDefault: string; twilioReserve: string }
 
 /** Sol's rate per SMS part and default low-balance line (platform_settings 'text_credit'). */
 export async function loadCreditSettings(): Promise<CreditSettings | null> {
@@ -44,21 +45,29 @@ export async function loadCreditSettings(): Promise<CreditSettings | null> {
   const v = (data.value ?? {}) as Record<string, unknown>
   const rate = typeof v.rate_per_part === 'string' ? v.rate_per_part : null
   const low = typeof v.low_balance_default === 'string' ? v.low_balance_default : '0'
-  return rate ? { ratePerPart: rate, lowBalanceDefault: low } : null
+  const reserve = typeof v.twilio_reserve === 'string' && /^[0-9]+(\.[0-9]{1,4})?$/.test(v.twilio_reserve) ? v.twilio_reserve : '20.0000'
+  return rate ? { ratePerPart: rate, lowBalanceDefault: low, twilioReserve: reserve } : null
 }
 
 const DECIMAL4 = /^[0-9]+(\.[0-9]{1,4})?$/
 
-export type SaveSettingsError = 'bad_rate' | 'bad_low' | 'failed'
+export type SaveSettingsError = 'bad_rate' | 'bad_low' | 'bad_reserve' | 'failed'
 
 /** Admin > Text credit. A running campaign keeps the rate frozen on it at start. Caller: requireSuperAdmin. */
-export async function saveCreditSettings(userId: string, rateRaw: string, lowRaw: string): Promise<{ ok: true } | { ok: false; error: SaveSettingsError }> {
+export async function saveCreditSettings(
+  userId: string,
+  rateRaw: string,
+  lowRaw: string,
+  reserveRaw: string,
+): Promise<{ ok: true } | { ok: false; error: SaveSettingsError }> {
   const rate = rateRaw.trim().replace(/^\$/, '')
   const low = lowRaw.trim().replace(/^\$/, '')
+  const reserve = reserveRaw.trim().replace(/^\$/, '')
   if (!DECIMAL4.test(rate) || Number(rate) < 0.001 || Number(rate) > 1) return { ok: false, error: 'bad_rate' }
   if (!DECIMAL4.test(low) || Number(low) > 10000) return { ok: false, error: 'bad_low' }
+  if (!DECIMAL4.test(reserve) || Number(reserve) > 100000) return { ok: false, error: 'bad_reserve' }
   const before = await loadCreditSettings()
-  const value = { rate_per_part: Number(rate).toFixed(4), low_balance_default: Number(low).toFixed(4) }
+  const value = { rate_per_part: Number(rate).toFixed(4), low_balance_default: Number(low).toFixed(4), twilio_reserve: Number(reserve).toFixed(4) }
   const { error } = await createAdminClient().from('platform_settings').upsert({ key: 'text_credit', value, updated_by: userId })
   if (error) {
     console.error('[text-credit] settings', error.message)

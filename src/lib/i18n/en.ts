@@ -11927,6 +11927,7 @@ export const en = {
       credit: 'Paused because the text credit ran out. Add credit, then press Resume.',
       registration: 'Paused because the store’s marketing texting registration is not active. Contact Sol.',
     },
+    heldBySol: 'Waiting on Sol: the texting account is being topped up. Your texts go out by themselves as soon as it is; nothing is charged while they wait.',
     templates: {
       title: 'Campaign templates',
       button: 'Templates',
@@ -12082,6 +12083,14 @@ export const en = {
     rate: 'Price per SMS part ($)',
     rateHelp: 'Twilio charges RMS about $0.0083 per part plus carrier fees (about $0.003–0.005 per part). The cost check below shows what Twilio really charged.',
     lowDefault: 'Default low-balance email under ($)',
+    reserve: 'Keep on RMS’s Twilio ($)',
+    reserveHelp: 'Campaign texts go out only while RMS’s Twilio balance stays above this. It is kept for everything else on the account: Luna Azul, reminders, receipts. Auto-recharge is off, so the balance is filled by hand in Twilio.',
+    twilioBalance: 'RMS’s Twilio balance',
+    balanceUnknown: 'Could not be read',
+    held: {
+      balance_low: 'Campaign texts are WAITING: RMS’s Twilio balance is at or under the amount kept. Add funds in Twilio (Console > Billing); they go out again by themselves within a minute.',
+      balance_unknown: 'Campaign texts are WAITING: Sol could not read RMS’s Twilio balance. Check System health and the Twilio key on Vercel.',
+    },
     save: 'Save',
     saved: 'Saved.',
     stores: 'Stores',
@@ -12111,6 +12120,7 @@ export const en = {
     errors: {
       bad_rate: 'Type a price per part from $0.001 to $1.',
       bad_low: 'Type the default line in dollars.',
+      bad_reserve: 'Type the amount to keep on Twilio in dollars (up to $100,000).',
       amount: 'Type an amount in dollars and cents, not 0.',
       note: 'Write the reason (3 characters at least).',
       below_zero: 'That would leave the store below $0.',

@@ -8,9 +8,9 @@ import { adjustCredit, saveCreditSettings, type AdjustError, type SaveSettingsEr
 
 const UUID = /^[0-9a-f-]{36}$/i
 
-export async function saveTextCreditSettingsAction(rate: string, low: string): Promise<{ ok: true } | { ok: false; error: SaveSettingsError }> {
+export async function saveTextCreditSettingsAction(rate: string, low: string, reserve: string): Promise<{ ok: true } | { ok: false; error: SaveSettingsError }> {
   const { userId } = await requireSuperAdmin()
-  const r = await saveCreditSettings(userId, rate, low)
+  const r = await saveCreditSettings(userId, rate, low, reserve)
   if (r.ok) revalidatePath('/admin/text-credit')
   return r
 }

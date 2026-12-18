@@ -37,6 +37,7 @@ Save words you send again and again (a holiday sale, "we buy gold").
 - **Pause** stops it for now; **Resume** continues where it stopped. **Stop** ends it for good: what has not gone out yet is not sent.
 - Every text is checked again just before it goes: a customer who said no, replied STOP, changed phone, or was banned since the list was built is skipped and not charged.
 - When the credit runs out the campaign pauses by itself. Add credit and press **Resume**.
+- Sometimes the page says the texts are waiting on Sol: Sol is topping up the texting account. They go out by themselves as soon as it is done, and nothing is charged while they wait.
 
 ## What it costs
 - Each text costs its SMS parts times the rate shown on **Text credit** (a plain text up to 160 characters is one part). A campaign keeps the rate it started with.

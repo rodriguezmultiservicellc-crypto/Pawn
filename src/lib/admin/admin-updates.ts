@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-18-twilio-balance-guard',
+    date: '2026-12-18',
+    href: '/admin/text-credit',
+    en: {
+      title: 'Campaign texts wait when RMS’s Twilio balance is low',
+      body: 'Auto-recharge stays off. Before sending, Sol reads RMS’s Twilio balance (with Sol’s own key) and sends only what fits above the amount kept for everything else — Luna Azul, reminders, receipts ($20 to start; Admin > Text credit > Keep on RMS’s Twilio). When it does not fit, or the balance cannot be read, campaign texts WAIT: nothing is lost or charged, the store sees “waiting on Sol”, and you get one email. Add funds in Twilio and they go out again within a minute. The balance shows on Admin > Text credit.',
+    },
+    es: {
+      title: 'Los mensajes de campañas esperan cuando el saldo de Twilio de RMS está bajo',
+      body: 'La recarga automática sigue apagada. Antes de enviar, Sol lee el saldo de Twilio de RMS (con la clave propia de Sol) y envía solo lo que cabe por encima de lo que se guarda para todo lo demás — Luna Azul, recordatorios, recibos ($20 para empezar; Admin > Crédito de textos > Dejar en Twilio de RMS). Si no cabe, o no se puede leer el saldo, los mensajes de campañas ESPERAN: no se pierde ni se cobra nada, la tienda ve “esperando a Sol” y usted recibe un correo. Agregue fondos en Twilio y salen otra vez en un minuto. El saldo se ve en Admin > Crédito de textos.',
+    },
+  },
+  {
     id: '2026-12-18-text-campaign-cost-check',
     date: '2026-12-18',
     href: '/admin/text-credit',

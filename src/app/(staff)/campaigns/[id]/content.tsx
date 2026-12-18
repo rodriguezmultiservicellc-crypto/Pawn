@@ -21,9 +21,11 @@ type Props = {
   canBuyCredit: boolean
   /** The store's campaign templates (drafts only; patches/0316). */
   ownTemplates: CampaignTemplate[] | null
+  /** Sol is holding campaign texts (the Twilio balance guard); started campaigns only. */
+  heldBySol: boolean
 }
 
-export default function CampaignContent({ campaign, context, quote, recipients, canBuyCredit, ownTemplates }: Props) {
+export default function CampaignContent({ campaign, context, quote, recipients, canBuyCredit, ownTemplates, heldBySol }: Props) {
   const { t } = useI18n()
   const c = t.textCampaigns
   const router = useRouter()
@@ -65,6 +67,12 @@ export default function CampaignContent({ campaign, context, quote, recipients, 
         </>
       ) : (
         <>
+          {heldBySol && (campaign.status === 'queued' || campaign.status === 'sending') ? (
+            <p className="flex gap-2 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm text-foreground">
+              <Warning size={18} className="mt-0.5 shrink-0 text-warning" />
+              {t.textCampaigns.heldBySol}
+            </p>
+          ) : null}
           <Progress campaign={campaign} />
           <SentWords campaign={campaign} storeName={context.storeName} />
           <Recipients rows={recipients} />
