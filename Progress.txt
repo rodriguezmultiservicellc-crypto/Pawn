@@ -73,53 +73,72 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
   (CLAUDE.md rule 82). Eddy's items come first. Mark items in_progress /
   done as you work; add follow-ups there with `add`.
 
-  RESUME POINT (saved 2026-12-19 ~10:40, session 130, context ~90% full):
-    SESSION CLOSED CLEANLY - nothing half-built, everything pushed to main
-    (production deploys from main; the working branch feature/sol-pawn-brief
-    is pushed to the same commit each time: git push origin HEAD:main, then
-    git push origin HEAD).
-    Shipped: Repairs R3 Sol store to Sol store (113282f6, patches/0334, rule
-    90's R3 bullet) + Accounting > Receivables; Repair list tabs Tickets / At
-    workshops with Send several as a popup (423107f0, f46990ec); social
-    posting S1 connect Instagram (fe18881e, patches/0335) and S2 post pieces
-    (edd9ac42, patches/0336) - rule 91; two plans written:
-    docs/superpowers/plans/2026-12-19-social-posting.md and
-    2026-12-19-shipping-labels.md.
-    ACTIVE FILES: patches/0334-0336, src/lib/repair/partners*.ts,
-    src/app/(staff)/repair/{partner-actions.ts,incoming/*},
-    src/app/(staff)/accounting/receivables/*, src/lib/social/*,
-    src/app/api/social/*, src/app/api/cron/social-{publish,channel-check},
-    src/app/(staff)/settings/social/*, src/app/(staff)/inventory/{social/*,
-    social-actions.ts}, src/components/social/*,
-    src/components/repair/{PartnerJobCard,SendSeveralButton,OpenSendoutsTable,
-    BagForm}.tsx.
-    IMMEDIATE: node scripts/todos.mjs. Then SHIPPING LABELS (EasyPost,
-    e28ebcd5) per docs/superpowers/plans/2026-12-19-shipping-labels.md - but
-    FIRST Eddy's word HERE on D1 (use RMS's EasyPost account from Sol = a
-    rule 17 standing exception; he asked for it only in the Luna Azul
-    session) and D2 (Eddy's Jewelers only). Build L1 on a TEST key.
-    If Eddy has made Sol's Meta app instead: first live Instagram connect +
-    post (7f47811a) - S1/S2 have NEVER run against Meta; expect fixes.
-    WAITING ON EDDY: the Meta app (cb67e806; he had trouble creating it -
-    steps were given in chat: business portfolio owner, use case "Manage
-    messaging & content on Instagram" > Customize > "API setup with Unified
-    login" > configuration with instagram_basic + instagram_content_publish,
-    Redirect URL https://app.soljewelrysuite.com/api/social/instagram/callback,
-    then META_APP_ID / META_APP_SECRET / META_IG_CONFIG_ID on Vercel); test R3
-    end to end (efcd8ade); earlier tests (send-out 79ffa65d, memo 416f64fa,
-    calendar, commission percents, time clock).
-    LIVE STATE: no repair partnerships exist (dry runs rolled back). Eddy's
-    Jewelers has ONE send-out out (SO-000002, RT-000002, Barreras Jewelers).
-    has_social_posting is OFF everywhere; no social_channels rows. In a
-    sample of 400 Eddy's Jewelers pieces only 3 could be posted (364 have no
-    photo).
+  RESUME POINT (saved 2026-12-19 ~11:30, session 131, context ~60% full):
+    SESSION CLOSED CLEANLY - everything pushed to main (89eeadef S4,
+    277f32a6 assistant) + this checkpoint. Working branch
+    feature/sol-pawn-brief pushed to the same commit (push HEAD:main, then
+    HEAD).
+    Shipped: social posting S4 = Admin > Instagram (/admin/social, patches/
+    0337, rule 91's S4 bullet) - Sol's OWN accounts + posts (photos uploaded
+    + caption, now or scheduled, NO inventory - Eddy), same queue and job as
+    store posts (tenant_id NULL), platform_secrets for Sol's tokens, bucket
+    platform-social. And the assistant looks at the screen (patches/0338,
+    rule 67 bullet): read_screen (page read as TEXT in the browser, private
+    fields / long numbers left out) + report_problem (support ticket for the
+    person, source 'assistant', screen_text, one per chat, 3/day). New repair
+    ticket now says what is missing next to its grey buttons (blockHint).
+    ACTIVE FILES: patches/0337-0338, src/lib/social/{platform,platform-server,
+    channels-server,publish-server,oauth}.ts, src/app/(admin)/admin/social/*,
+    src/app/api/admin/social/photo/route.ts, src/lib/assistant/{screen,
+    screen-read,tools,prompt}.ts, src/app/api/ai/assistant/route.ts,
+    src/components/assistant/AssistantChat.tsx, src/lib/help/tickets-server.ts,
+    src/app/(staff)/repair/new/{form,simple-view}.tsx.
+    IMMEDIATE: node scripts/todos.mjs. Then, if Eddy has made Sol's Meta app:
+    first live connect on Admin > Instagram + a post (7f47811a) - NEVER run
+    against Meta; expect fixes. Else SHIPPING LABELS (e28ebcd5) once Eddy
+    answers D1 (RMS's EasyPost from Sol) + D2 here.
+    WAITING ON EDDY: Meta app (cb67e806). He first landed on dev.meta.ai
+    (Meta's AI model API - wrong site, told him to ignore it and not run its
+    install command); then developers.facebook.com registration was blocked
+    by Facebook ("device you don't usually use") - told him to register from
+    his usual device or wait. App must be owned by Sol's company's business
+    portfolio, Development mode (no review), config with instagram_basic +
+    instagram_content_publish, redirect
+    https://app.soljewelrysuite.com/api/social/instagram/callback, then
+    META_APP_ID / META_APP_SECRET / META_IG_CONFIG_ID on Vercel. Also: try the
+    assistant on a stuck page + let it send one report (fca046fd).
+    LIVE STATE: no social_channels rows; platform-social bucket empty.
     KNOWN: .env.local unreadable by the Read tool (scripts load it). Edit
-    files with a node script of exact pairs (Bash eats backticks / ${}); most
-    files are LF now. Plain `npx tsc` runs out of memory - npm run typecheck.
-    PL/pgSQL does NOT short-circuit AND/OR: a guard shared by tables with
-    different columns needs nested IFs. A second FK between two tables makes
-    PostgREST embeds ambiguous (name the FK) - and a live patch can break the
-    code already in production (memory: feedback_patch_before_deploy).
+    files with a node script of exact pairs (Bash eats backticks / ${});
+    many files are LF. npx tsc runs out of memory - npm run typecheck. A dev
+    server left running across big edits can serve a stale build (false
+    hydration mismatch) - restart it by PID before trusting a smoke failure.
+
+  SESSION 131 (2026-12-19), items 1207-1211:
+    1207. SOCIAL POSTING S4 ADMIN > INSTAGRAM (patches/0337, 89eeadef): Eddy
+      "there is no admin posting … no inventory in admin just posts".
+      social_posts tenant_id + inventory_item_id nullable (CHECK both or
+      neither), scheduled_for + client_key (one press = one post);
+      social_post_create_platform / _reschedule (superadmin checked inside);
+      decide / cancel_channel / claim accept p_tenant NULL; platform_secrets
+      + set/get_platform_secret. channels-server.ts generalised by Owner
+      (string | null): finishPlatformOAuth never auto-connects (always pick,
+      skips accounts a store holds). Photo upload route one per request
+      (sharp -> JPEG), daily sweep of unused uploads. Dry run + smoke upload
+      passed; never run against Meta.
+    1208. ASSISTANT READ_SCREEN + REPORT_PROBLEM (patches/0338, 277f32a6):
+      Eddy's clerk could not save a repair from a draft (no customer). Text
+      reading instead of a screenshot (no share prompt, phones, sees hidden
+      required fields). Real-model smoke: answered "No customer is picked
+      yet" in 7 s, no report sent. Report path checked in DB only (would
+      email Eddy).
+    1209. NEW REPAIR TICKET SAYS WHY IT IS GREY: blockHint (customer -> item
+      -> service -> work) in both views + a line under the draft buttons.
+    1210. GUIDES / WHAT'S NEW / ADMIN UPDATES / RULES 67 + 91 updated; smoke
+      steps 'admin instagram', 'admin instagram photo upload'
+      (SMOKE_ADMIN_SOCIAL=1), 'assistant reads the screen' (SMOKE_ASSISTANT=1).
+    1211. META APP HELP: guided Eddy off dev.meta.ai and through the
+      Facebook developer registration block (see WAITING ON EDDY).
 
   SESSION 130 (2026-12-18 evening -> 12-19 morning), items 1195-1206:
     1195. REPAIRS R3 SOL STORE TO SOL STORE (patches/0334, 113282f6, rule 90):
