@@ -17,6 +17,8 @@ import { useCan } from '@/lib/permissions/context'
 import { splitAnswer } from '@/lib/assistant/links'
 import { chatIsStale, parseSavedChat, saveChat } from '@/lib/assistant/chat-session'
 import { APP_ROUTES } from '@/lib/assistant/routes.generated'
+import { screenText } from '@/lib/assistant/screen-read'
+import { ticketRef } from '@/lib/help/tickets'
 import { setPendingReport } from '@/lib/help/pending-report'
 import { assistantFeedbackAction, loadAssistantChatAction } from '@/app/(staff)/assistant-actions'
 import { FOCUS } from '@/lib/ui/ledger'
@@ -40,9 +42,11 @@ type Msg = {
   role: 'user' | 'assistant'
   raw: string
   feedback: -1 | 1 | null
+  /** The problem report this answer sent for the person (its card). */
+  ticket?: { id: string; ref: number } | null
 }
 type ErrorCode = 'capped' | 'disabled' | 'busy' | 'failed' | 'forbidden'
-type Status = 'thinking' | 'guides' | 'lookup' | null
+type Status = 'thinking' | 'guides' | 'lookup' | 'screen' | null
 
 const ERROR_CODES: ReadonlyArray<ErrorCode> = ['capped', 'disabled', 'busy', 'failed', 'forbidden']
 const asError = (v: unknown): ErrorCode => (ERROR_CODES.includes(v as ErrorCode) ? (v as ErrorCode) : 'failed')
@@ -150,7 +154,9 @@ export function AssistantChat({
         const res = await fetch('/api/ai/assistant', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ conversationId: conversation.current, message: question, pagePath: pathname ?? '/' }),
+          // What is on the page right now goes along, read here in the browser
+          // (never this panel). The assistant sees it only if it asks to.
+          body: JSON.stringify({ conversationId: conversation.current, message: question, pagePath: pathname ?? '/', screen: screenText(pathname ?? '/') }),
         })
         if (!res.ok || !res.body) {
           const body = (await res.json().catch(() => null)) as { error?: string } | null
@@ -162,7 +168,7 @@ export function AssistantChat({
         let buffer = ''
         const take = (line: string) => {
           if (!line.trim()) return
-          let ev: { t?: string; v?: string; id?: string | null; conversationId?: string }
+          let ev: { t?: string; v?: string; id?: string | null; conversationId?: string; ref?: number }
           try {
             ev = JSON.parse(line)
           } catch {
@@ -176,7 +182,10 @@ export function AssistantChat({
             setStatus('thinking')
             patchLast((m) => ({ ...m, raw: m.raw + piece }))
           } else if (ev.t === 'status') {
-            setStatus(ev.v === 'lookup' ? 'lookup' : 'guides')
+            setStatus(ev.v === 'lookup' ? 'lookup' : ev.v === 'screen' ? 'screen' : 'guides')
+          } else if (ev.t === 'ticket' && typeof ev.id === 'string' && typeof ev.ref === 'number') {
+            const ticket = { id: ev.id, ref: ev.ref }
+            patchLast((m) => ({ ...m, ticket }))
           } else if (ev.t === 'done') {
             patchLast((m) => ({ ...m, id: ev.id ?? null }))
           } else if (ev.t === 'error') {
@@ -249,6 +258,7 @@ export function AssistantChat({
     modules.has_retail ? a.examples.retail : null,
     modules.has_repair ? a.examples.repair : null,
     a.examples.lookup,
+    a.examples.stuck,
   ].filter((x): x is string => !!x)
 
   return (
@@ -272,6 +282,8 @@ export function AssistantChat({
       {open ? (
         <section
           aria-label={a.title}
+          // Nothing inside this panel is read when the page is read for a question.
+          data-assistant-panel=""
           className="fixed right-3 top-[4.5rem] z-40 flex h-[min(42rem,calc(100dvh-5.5rem))] w-[min(26rem,calc(100vw-1.5rem))] flex-col rounded-xl border border-border bg-card text-left shadow-lg print:hidden"
         >
           <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
@@ -343,8 +355,25 @@ export function AssistantChat({
                   ) : null}
                   {waiting ? (
                     <p role="status" className="px-1 text-xs text-muted">
-                      {status === 'lookup' ? a.statusLookup : status === 'guides' ? a.statusGuides : a.thinking}
+                      {status === 'lookup' ? a.statusLookup : status === 'screen' ? a.statusScreen : status === 'guides' ? a.statusGuides : a.thinking}
                     </p>
+                  ) : null}
+                  {m.ticket ? (
+                    <div role="status" className="max-w-[94%] rounded-xl border border-success/40 bg-success/5 px-3.5 py-2.5">
+                      <p className="text-sm font-semibold text-foreground">{a.ticketSent.replace('{ref}', ticketRef(m.ticket.ref))}</p>
+                      <p className="mt-0.5 text-xs text-text-secondary">{a.ticketSentHelp}</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          router.push(`/help/tickets/${m.ticket?.id}`)
+                          closePanel()
+                        }}
+                        className={`mt-2 inline-flex items-center gap-1 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground hover:bg-background ${FOCUS}`}
+                      >
+                        {a.ticketOpen}
+                        <ArrowRight size={12} weight="bold" />
+                      </button>
+                    </div>
                   ) : null}
                   {links.length ? (
                     <div className="flex flex-wrap gap-2">

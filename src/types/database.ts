@@ -15507,6 +15507,7 @@ export type Database = {
         Row: {
           admin_unread: boolean
           app_version: string | null
+          assistant_conversation_id: string | null
           category: string
           created_at: string
           created_by: string
@@ -15518,7 +15519,9 @@ export type Database = {
           reporter_role: string | null
           reporter_unread: boolean
           resolved_at: string | null
+          screen_text: string | null
           severity: string
+          source: string
           status: string
           subject: string
           tenant_id: string
@@ -15529,6 +15532,7 @@ export type Database = {
         Insert: {
           admin_unread?: boolean
           app_version?: string | null
+          assistant_conversation_id?: string | null
           category: string
           created_at?: string
           created_by: string
@@ -15540,7 +15544,9 @@ export type Database = {
           reporter_role?: string | null
           reporter_unread?: boolean
           resolved_at?: string | null
+          screen_text?: string | null
           severity?: string
+          source?: string
           status?: string
           subject: string
           tenant_id: string
@@ -15550,6 +15556,7 @@ export type Database = {
         Update: {
           admin_unread?: boolean
           app_version?: string | null
+          assistant_conversation_id?: string | null
           category?: string
           created_at?: string
           created_by?: string
@@ -15561,7 +15568,9 @@ export type Database = {
           reporter_role?: string | null
           reporter_unread?: boolean
           resolved_at?: string | null
+          screen_text?: string | null
           severity?: string
+          source?: string
           status?: string
           subject?: string
           tenant_id?: string
@@ -15569,6 +15578,13 @@ export type Database = {
           user_agent?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "support_tickets_assistant_conversation_id_fkey"
+            columns: ["assistant_conversation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_conversations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "support_tickets_tenant_id_fkey"
             columns: ["tenant_id"]

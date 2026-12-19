@@ -131,8 +131,10 @@ describe('the instructions', () => {
       pagePath: '/pos/registers',
       today: '2026-12-11',
       lookups: ['search_records'],
+      canReport: true,
       pageGuide: { slug: guide.slug, title: guide.title, body: guide.body },
     })
+    expect(s).toContain('You can send a problem report for them (report_problem): yes')
     expect(s).toContain('Spanish')
     expect(s).toContain('/pos/registers')
     expect(s).toContain('THE GUIDE FOR THE PAGE THEY ARE ON: Registers (pos-registers)')

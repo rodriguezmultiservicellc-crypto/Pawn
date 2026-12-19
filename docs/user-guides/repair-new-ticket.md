@@ -30,6 +30,8 @@ At the top of the page you can switch between **Classic** and **Simple**. The br
 8. In the bottom bar: **Assign technician** (optional), **Promised pickup date**, **Deposit** (with **Deposit paid by** when you type an amount) and **Envelope #**.
 9. Press **Open ticket**. The ticket page opens.
 
+While **Open ticket** is grey, a line next to it says the one thing still missing: **Pick the customer first. The ticket cannot be saved without one.**, then **Add at least one item.**, then **Describe the work needed on every item** (in Simple also **Pick what each item needs**). Fix that one and the next shows, until the button turns on.
+
 ## The price and the quote
 - If EVERY item has a price, the ticket opens already quoted at the total of the item prices. The bar shows **Items total** and warns how many items are not priced yet.
 - If the customer agreed to the price at the counter, tick **Customer was quoted and approved at drop-off**. No call is needed: the ticket opens approved and goes to the bench. With a technician picked in **Assign technician** it opens as **Assigned** (on that technician's My jobs); without one it opens straight in **In progress**. The box can only be ticked when every item has a price.
@@ -54,7 +56,7 @@ Generated numbers continue the shop's own numbers and skip any number already in
 Simple shows one column: the customer, then a card per item (**What is it?**, **Metal**, **What does it need?**, **Notes for the bench**, ring size, length, weight, price), then **Pickup and price** with quick dates (**Today**, **Tomorrow**, **3 days**, **1 week**, or **Pick a date**), **Deposit today ($)** and the envelope number. In Simple you must pick a service for every item before the ticket can open. Photos are taken in the item popup of the Classic view.
 
 ## Save a draft and continue later
-1. Pick the customer first (the draft buttons stay off until you do).
+1. Pick the customer first. The draft buttons stay off until you do, and the page says so under them: **Pick the customer to save this as a draft or move it to another device.**
 2. Press **Save as draft**. Everything typed so far, photos included, is kept, and the list of saved drafts opens.
 3. To finish it later, go to the Repair list → **Drafts**. Each draft shows the customer, envelope, number of items and photos, total and when it was saved.
 4. Press **Continue** to open it on New repair ticket with every field back, or **Discard** to throw it away.
@@ -95,6 +97,8 @@ After the ticket opens, press **Print ticket** on the ticket page. The printed t
 **I took a photo for the wrong item. What do I do?** Open the item, find the photo and use **Move to…** to send it to another item, or to **A new item**.
 
 **Does the deposit I typed on New repair ticket go in the drawer?** Yes. It is recorded as money taken when the ticket opens, by the way you picked in **Deposit paid by**. A cash deposit counts in the drawer.
+
+**Open ticket and Save as draft are grey. Why?** No customer is picked yet. A ticket continued from a phone's quick intake has its items and photos but no customer: pick the customer and both buttons turn on. The page says what is missing next to the buttons, and the assistant can tell you too (ask it "Why can't I save this?").
 
 **Where do phone quick intakes go?** To Repair → **Drafts**, marked "Quick intake — pick the customer", until someone continues them on the computer.
 

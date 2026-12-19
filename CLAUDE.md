@@ -2186,6 +2186,41 @@ Never kill node processes by image name — always by PID.
       way to figure it; a failed event read gives NO amount. A new lookup
       follows the same four rules. A tool that WRITES needs its own rule from
       Eddy first.
+    - **It looks at the screen, and it may send ONE kind of thing: a problem
+      report** (patches/0338; Eddy, 2026-12-19: a clerk could not save a
+      repair ticket continued from a draft — no customer was picked — and the
+      screen did not say so). The screen is read as TEXT in the browser, never
+      a picture (no "share this tab" prompt, works on a phone, and it sees
+      required / empty / refused fields and greyed-out buttons, even in a
+      closed popup or step): `screenText()` (`screen-read.ts`, the page's
+      `main` only, never the chat panel — `data-assistant-panel`) →
+      `formatScreen` (`screen.ts`, tested). Private fields (`isPrivateField`:
+      passwords, PIN, ID / license / card / account numbers) say only
+      "(filled in, not read)" and any run with 9+ digits is hidden
+      (`hideNumbers`) BEFORE it leaves the browser. It rides with every
+      question (`screen` in the body, ≤ `SCREEN_MAX`), reaches the model ONLY
+      when it calls `read_screen`, and is never saved with the chat. The
+      prompt ("When something on their screen does not work") says: read the
+      screen first, compare with the page's guide, name the one or two things
+      to do. `report_problem` is the ONE tool that writes — a
+      `support_tickets` row (rule 65) for the person, `source = 'assistant'`,
+      `assistant_conversation_id` (unique: one report per chat) and
+      `screen_text` (frozen by the guard; shown on the report to Sol and to
+      the reporter under "What was on the screen"; never emailed): only with
+      `help.report_problem`, only AFTER `read_screen` ran in that answer
+      (`read_screen_first`), at most `ASSISTANT_REPORTS_PER_DAY` (3) per
+      person (an uncounted read sends nothing). Only for something that does
+      not work on the screen — a missing guide stays `note_gap`. The chat
+      shows the report as a card (`{"t":"ticket"}` event). It still writes
+      NOTHING to a store's books; any other writing tool needs its own rule.
+      `SMOKE_ASSISTANT=1` also asks "why can't I save this?" on New repair
+      with no customer and fails if the answer misses the customer or a
+      report is sent.
+    - **A screen says WHY its button is grey** (same day): a save / open
+      button that waits for something shows the one thing missing next to it
+      (New repair: `blockHint` in `repair/new/form.tsx`, both views, and the
+      line under the draft buttons). A new form with a disabled submit does
+      the same — never only grey.
     - The open chat lives in the tab's sessionStorage with when it was last
       used (`chat-session.ts`, tested). Opened after `CHAT_IDLE_MS` (5 min)
       of nothing, it starts over; the labeled "New chat" button clears it at

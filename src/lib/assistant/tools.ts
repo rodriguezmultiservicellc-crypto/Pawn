@@ -12,6 +12,8 @@ import { chargeModelOf, todayInTimezone } from '@/lib/jurisdictions/rules'
 import { payoffFromLoan, toMoney, type LoanMoneyEvent } from '@/lib/pawn/math'
 import { bringCurrent } from '@/lib/pawn/bring-current'
 import { formatMoney } from '@/lib/format/money'
+import { assistantTicketOf, assistantTicketsToday, createTicket } from '@/lib/help/tickets-server'
+import { ticketRef } from '@/lib/help/tickets'
 import type { Guide, GuideModule } from './guides'
 
 /**
@@ -24,6 +26,13 @@ import type { Guide, GuideModule } from './guides'
  * lookup is offered only when the store has the module (rule 16) and the
  * person holds the permission its screen asks for (rule 56). Nothing here
  * writes to a store's books, and no tool ever will without its own rule.
+ *
+ * read_screen (Eddy, 2026-12-19) gives the model what is on the person's own
+ * screen, as the browser read it for THIS question (screen.ts) — nothing is
+ * fetched. report_problem is the ONE tool that writes, and what it writes is
+ * a problem report to Sol (support_tickets, rule 65) on the person's behalf:
+ * only for someone who may send reports, only after the screen was read,
+ * once per chat and a few a day.
  */
 
 export type ToolRun = {
@@ -36,7 +45,22 @@ export type ToolRun = {
   /** Filled by the tools as they run; saved with the answer. */
   guidesRead: Set<string>
   gap: { missing: string } | null
+  /** Who is asking, and from where — for a report filed on their behalf. */
+  userId: string
+  tenantRole: string
+  conversationId: string
+  pagePath: string
+  userAgent: string | null
+  /** Their screen as the browser read it for this question; null = not sent. */
+  screen: string | null
+  /** read_screen ran in this answer. */
+  screenRead: boolean
+  /** The report this answer filed (the chat shows it as a card). */
+  ticket: { id: string; ref: number } | null
 }
+
+/** Reports the assistant may file for one person in 24 hours. */
+export const ASSISTANT_REPORTS_PER_DAY = 3
 
 export type AssistantTool = {
   schema: Anthropic.Tool
@@ -109,6 +133,81 @@ const noteGap: AssistantTool = {
     const parsed = z.object({ missing: z.string().trim().min(1).max(500) }).safeParse(input)
     run.gap = { missing: parsed.success ? parsed.data.missing : 'not stated' }
     return json({ noted: true })
+  },
+}
+
+const readScreen: AssistantTool = {
+  schema: {
+    name: 'read_screen',
+    description:
+      'See what is on the person\'s screen right now: the page, the messages it is showing, every field with what is in it and whether it is required, empty, locked or not accepted, every button and whether it is greyed out, and the page\'s own words. Call it BEFORE answering whenever the person says something does not work, will not save, a button does nothing or is grey, something is missing, or asks what is wrong or why they cannot do something. Returns the reading as text, or "no_screen" when the page could not be read (then ask the person what the page shows).',
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  gate: () => true,
+  async execute(_input, run) {
+    if (!run.screen) return json({ error: 'no_screen' })
+    run.screenRead = true
+    return run.screen
+  },
+}
+
+const reportInput = z.object({
+  subject: z.string().trim().min(3).max(150),
+  what_they_asked: z.string().trim().min(3).max(1500),
+  what_you_checked: z.string().trim().min(3).max(1500),
+})
+
+const reportProblem: AssistantTool = {
+  schema: {
+    name: 'report_problem',
+    description:
+      'Send a problem report to the people who run the program, on this person\'s behalf, with what was on their screen attached. Use it ONLY when the person says something on their screen does not work, you have read the screen with read_screen and the guide for that page, and you still cannot tell them what to do. Never for a how-to question, a missing guide (that is note_gap), or a request for a new feature. Returns the report\'s number and its page; tell the person the number and that the answer will come under Help & updates. One report per chat: a second call returns the first one.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        subject: { type: 'string', description: 'One line in English: the page and what does not work, e.g. "New repair ticket: Open ticket stays grey with a customer and an item".' },
+        what_they_asked: { type: 'string', description: 'What the person is trying to do and what happens instead. Quote their own words.' },
+        what_you_checked: { type: 'string', description: 'In English: what you saw on the screen and in the guide, and why none of it explains the problem.' },
+      },
+      required: ['subject', 'what_they_asked', 'what_you_checked'],
+      additionalProperties: false,
+    },
+  },
+  gate: (r) => r.can('help.report_problem'),
+  async execute(input, run) {
+    const parsed = reportInput.safeParse(input)
+    if (!parsed.success) return json({ error: 'bad_input' })
+    // A report without the screen is a guess sent to a person: look first.
+    if (run.screen && !run.screenRead) return json({ filed: false, error: 'read_screen_first' })
+    const answer = (t: { id: string; ref: number }, already: boolean) => {
+      run.ticket = t
+      return json({ filed: true, already_sent_from_this_chat: already, report_number: ticketRef(t.ref), page: `/help/tickets/${t.id}` })
+    }
+    const before = await assistantTicketOf(run.conversationId)
+    if (before) return answer(before, true)
+    const today = await assistantTicketsToday(run.userId)
+    // Not counted = not sent: the person can still send it themselves.
+    if (today === null || today >= ASSISTANT_REPORTS_PER_DAY) {
+      return json({ filed: false, error: today === null ? 'unavailable' : 'daily_limit', tell_them: 'Use "Report a problem" at the bottom of this panel to send it themselves.' })
+    }
+    const v = parsed.data
+    const made = await createTicket({
+      tenantId: run.tenantId,
+      userId: run.userId,
+      reporterRole: run.tenantRole,
+      category: 'bug',
+      severity: 'normal',
+      subject: v.subject,
+      description: `Sent by the assistant for this person.\n\nWhat they asked:\n${v.what_they_asked}\n\nWhat the assistant checked:\n${v.what_you_checked}`,
+      pageUrl: run.pagePath,
+      appVersion: process.env.NEXT_PUBLIC_APP_VERSION ?? null,
+      userAgent: run.userAgent,
+      assistant: { conversationId: run.conversationId, screenText: run.screen },
+    })
+    if (made) return answer(made, false)
+    // Two answers of one chat at once: the other one filed it.
+    const raced = await assistantTicketOf(run.conversationId)
+    return raced ? answer(raced, true) : json({ filed: false, error: 'unavailable', tell_them: 'Use "Report a problem" at the bottom of this panel to send it themselves.' })
   },
 }
 
@@ -401,7 +500,7 @@ const repairTicket: AssistantTool = {
 }
 
 /** Deterministic order: the tool list is part of the cached prompt prefix. */
-const ALL_TOOLS: ReadonlyArray<AssistantTool> = [readGuides, noteGap, searchRecords, pawnTicket, layaway, repairTicket]
+const ALL_TOOLS: ReadonlyArray<AssistantTool> = [readGuides, noteGap, readScreen, reportProblem, searchRecords, pawnTicket, layaway, repairTicket]
 
 /** The tools this person gets at this store. */
 export function toolsFor(run: Pick<ToolRun, 'modules' | 'can'>): AssistantTool[] {

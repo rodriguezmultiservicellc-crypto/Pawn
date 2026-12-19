@@ -241,6 +241,21 @@ export default function NewRepairTicketForm({
     builtItems.length > 0 &&
     !needsService &&
     !needsWork
+  // The ONE thing still missing, in the order a clerk fixes them — said next
+  // to the greyed-out button in both views (Eddy, 2026-12-19: a ticket
+  // continued from a phone's quick intake has items but no customer, and the
+  // screen did not say why it would not save).
+  const blockHint = pending
+    ? null
+    : selectedCustomer == null
+      ? tn.needCustomerHint
+      : builtItems.length === 0
+        ? tn.needItemHint
+        : needsService
+          ? tn.simple.pickService
+          : needsWork
+            ? tn.railWorkHint
+            : null
 
   /** Adds an item (of this type, from a pill) and returns its uid. */
   function addItem(itemType = ''): string {
@@ -374,6 +389,12 @@ export default function NewRepairTicketForm({
             onMoved={onMoved}
           />
         </div>
+        {/* Both buttons wait for a customer: say so instead of only greying them. */}
+        {selectedCustomer == null ? (
+          <p role="status" className="basis-full text-right text-sm font-semibold text-warning">
+            {tn.draftNeedsCustomer}
+          </p>
+        ) : null}
       </div>
 
       {handoff ? (
@@ -547,8 +568,7 @@ export default function NewRepairTicketForm({
           approvedAtDropoff={approvedAtDropoff}
           onApprovedAtDropoffChange={setApprovedAtDropoff}
           canApproveAtDropoff={canApproveAtDropoff}
-          needsService={needsService}
-          needsWork={needsWork}
+          blockHint={blockHint}
           submitLabel={pending ? tn.submitting : tn.submit}
           fmtMoney={fmtMoney}
         />
@@ -771,11 +791,9 @@ export default function NewRepairTicketForm({
             <Link href="/repair" className={`${OUTLINE_BTN} w-full`}>
               {t.common.cancel}
             </Link>
-            {!canOpen && !pending ? (
-              <p className={`${HINT} text-center`}>
-                {selectedCustomer != null && builtItems.length > 0 && needsWork
-                  ? tn.railWorkHint
-                  : tn.railMissingHint}
+            {blockHint ? (
+              <p role="status" className={`${HINT} text-center font-semibold text-warning`}>
+                {blockHint}
               </p>
             ) : null}
           </div>

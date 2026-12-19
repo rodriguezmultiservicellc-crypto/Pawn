@@ -48,6 +48,10 @@ export type TicketRow = {
   last_activity_at: string
   resolved_at: string | null
   created_at: string
+  /** 'assistant' = the help assistant filed it for the person (patches/0338). */
+  source: 'form' | 'assistant'
+  /** What was on the person's screen, when the assistant filed it. */
+  screen_text: string | null
 }
 
 export type TicketMessage = {
@@ -70,7 +74,7 @@ export type TicketThread = {
 }
 
 const TICKET_COLS =
-  'id, ref, tenant_id, created_by, category, severity, subject, description, status, page_url, app_version, user_agent, reporter_role, reporter_unread, admin_unread, last_activity_at, resolved_at, created_at'
+  'id, ref, tenant_id, created_by, category, severity, subject, description, status, page_url, app_version, user_agent, reporter_role, reporter_unread, admin_unread, last_activity_at, resolved_at, created_at, source, screen_text'
 
 // ── Reporter ──────────────────────────────────────────────────────────────
 
@@ -118,6 +122,9 @@ export async function createTicket(args: {
   pageUrl: string | null
   appVersion: string | null
   userAgent: string | null
+  /** Filed by the assistant FOR the person (patches/0338): the chat it came
+   *  from (one report per chat) and what was on their screen. */
+  assistant?: { conversationId: string; screenText: string | null }
 }): Promise<{ id: string; ref: number } | null> {
   const admin = createAdminClient()
   const { data, error } = await admin
@@ -133,6 +140,9 @@ export async function createTicket(args: {
       page_url: args.pageUrl,
       app_version: args.appVersion?.slice(0, 64) ?? null,
       user_agent: args.userAgent?.slice(0, 400) ?? null,
+      ...(args.assistant
+        ? { source: 'assistant', assistant_conversation_id: args.assistant.conversationId, screen_text: args.assistant.screenText?.slice(0, 12000) ?? null }
+        : {}),
     })
     .select('id, ref')
     .single()
@@ -150,6 +160,24 @@ export async function createTicket(args: {
     reporterId: args.userId,
   })
   return { id: data.id, ref: data.ref }
+}
+
+/** The report the assistant already filed from this chat, if any (one per chat). */
+export async function assistantTicketOf(conversationId: string): Promise<{ id: string; ref: number } | null> {
+  const { data } = await createAdminClient().from('support_tickets').select('id, ref').eq('assistant_conversation_id', conversationId).maybeSingle()
+  return data ?? null
+}
+
+/** How many reports the assistant filed for this person in the last 24 hours; null = could not be counted. */
+export async function assistantTicketsToday(userId: string): Promise<number | null> {
+  const since = new Date(Date.now() - 24 * 3600_000).toISOString()
+  const { count, error } = await createAdminClient()
+    .from('support_tickets')
+    .select('id', { count: 'exact', head: true })
+    .eq('created_by', userId)
+    .eq('source', 'assistant')
+    .gt('created_at', since)
+  return error ? null : (count ?? 0)
 }
 
 /** The person's own ticket with its thread; null when it is not theirs. */

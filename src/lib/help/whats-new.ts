@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-assistant-reads-screen',
+    date: '2026-12-19',
+    en: {
+      title: 'Stuck on a page? Ask the assistant why',
+      body: 'When a page will not save or a button stays grey, stay on that page, press Ask and ask “Why can’t I save this?”. The assistant now looks at your screen — the fields, the greyed-out buttons, the messages — and tells you what is missing, such as a customer that was not picked. It does not read passwords, ID numbers or card numbers. If it cannot find the cause, it sends the problem to Sol Jewelry Suite for you with what was on your screen and gives you the report’s number. Also new: New repair ticket now says next to the grey button exactly what is still missing.',
+    },
+    es: {
+      title: '¿Atascado en una página? Pregúntele al asistente por qué',
+      body: 'Cuando una página no se deja guardar o un botón sigue gris, quédese en esa página, pulse Preguntar y pregunte “¿Por qué no puedo guardar esto?”. El asistente ahora mira su pantalla (los campos, los botones grises, los mensajes) y le dice qué falta, por ejemplo un cliente que no se eligió. No lee contraseñas, números de identificación ni de tarjetas. Si no encuentra la causa, envía el problema a Sol Jewelry Suite por usted, con lo que había en su pantalla, y le da el número del reporte. También nuevo: la pantalla Nueva reparación ahora dice junto al botón gris exactamente qué falta.',
+    },
+  },
+  {
     id: '2026-12-19-instagram-posts',
     date: '2026-12-19',
     en: {

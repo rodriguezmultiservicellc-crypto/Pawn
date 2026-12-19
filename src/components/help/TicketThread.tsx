@@ -80,9 +80,17 @@ export function TicketThread({
         <p className="mb-4 text-xs text-muted">
           {h.report.categories[ticket.category]} · {h.report.severities[ticket.severity]} ·{' '}
           {shortDateTime(ticket.created_at, timeZone)}
+          {ticket.source === 'assistant' ? <span className="ml-2 rounded-md bg-info/10 px-1.5 py-0.5 font-semibold text-info">{h.thread.byAssistant}</span> : null}
         </p>
         <p className="whitespace-pre-wrap text-sm text-foreground">{ticket.description}</p>
         <Pictures list={picturesOf(null)} />
+        {/* What the assistant read off the screen when it filed this (patches/0338). */}
+        {ticket.screen_text ? (
+          <details className="mt-4 rounded-md border border-border bg-background p-3">
+            <summary className="cursor-pointer text-sm font-semibold text-foreground">{h.thread.screenTitle}</summary>
+            <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-text-secondary">{ticket.screen_text}</pre>
+          </details>
+        ) : null}
       </div>
 
       <ul className="space-y-3">

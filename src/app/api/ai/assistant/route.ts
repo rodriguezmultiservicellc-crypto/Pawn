@@ -15,6 +15,7 @@ import { guidesFor, pageGuide } from '@/lib/assistant/kb'
 import { labelMap, spanishLabels } from '@/lib/assistant/labels'
 import { assistantSituationPrompt, assistantStablePrompt } from '@/lib/assistant/prompt'
 import { LOOKUP_TOOLS, runTool, toolsFor, type ToolRun } from '@/lib/assistant/tools'
+import { SCREEN_MAX, cleanScreenText } from '@/lib/assistant/screen'
 import {
   activeKnowledge,
   answersInLastDay,
@@ -37,7 +38,8 @@ export const maxDuration = 90
  *
  * One question in, one answer out, streamed as lines of JSON:
  *   {"t":"start","conversationId":"…"}   first line
- *   {"t":"status","v":"guides"|"lookup"} the assistant is reading / looking up
+ *   {"t":"status","v":"guides"|"lookup"|"screen"} reading / looking up / looking at the screen
+ *   {"t":"ticket","id":"…","ref":12}      it sent a problem report for the person
  *   {"t":"text","v":"…"}                 a piece of the answer
  *   {"t":"done","id":"…"}                the answer is saved (id = for 👍 / 👎)
  *   {"t":"error","v":"busy"|"failed"}    nothing was saved as an answer
@@ -52,6 +54,10 @@ const bodySchema = z.object({
   conversationId: z.uuid().nullable().optional(),
   message: z.string().trim().min(1).max(2000),
   pagePath: z.string().max(300).optional(),
+  // What is on the person's screen, read by their browser for this question
+  // (screen.ts). Given to the model only if it calls read_screen; never saved
+  // with the chat.
+  screen: z.string().max(SCREEN_MAX + 200).nullable().optional(),
 })
 
 const MAX_ROUNDS = 5
@@ -124,7 +130,23 @@ export async function POST(req: NextRequest) {
   // In Spanish the guides name the buttons as the Spanish screens do.
   const guides = lang === 'es' ? readable.map((g) => ({ ...g, body: spanishLabels(g.body, spanish()) })) : readable
   const tools = toolsFor({ modules, can: ctx.can })
-  const run: ToolRun = { supabase: ctx.supabase, tenantId, modules, can: ctx.can, guides, guidesRead: new Set(), gap: null }
+  const run: ToolRun = {
+    supabase: ctx.supabase,
+    tenantId,
+    modules,
+    can: ctx.can,
+    guides,
+    guidesRead: new Set(),
+    gap: null,
+    userId: ctx.userId,
+    tenantRole: ctx.tenantRole,
+    conversationId: convoId,
+    pagePath,
+    userAgent: req.headers.get('user-agent'),
+    screen: cleanScreenText(parsed.data.screen),
+    screenRead: false,
+    ticket: null,
+  }
 
   const [entries, videos, contact] = await Promise.all([activeKnowledge(), listPublishedTutorials(), getPlatformContact()])
   const onPage = pageGuide(pagePath, guides)
@@ -152,6 +174,7 @@ export async function POST(req: NextRequest) {
         pagePath,
         today: todayInTimezone(tenant.timezone),
         lookups: tools.map((t) => t.schema.name).filter((n) => LOOKUP_TOOLS.has(n)),
+        canReport: tools.some((t) => t.schema.name === 'report_problem'),
         pageGuide: onPage ? { slug: onPage.slug, title: onPage.title, body: onPage.body } : null,
       }),
     },
@@ -178,6 +201,7 @@ export async function POST(req: NextRequest) {
       let usage: TokenUsage = NO_USAGE
       const toolsUsed = new Set<string>()
       let failed: 'busy' | 'failed' | null = null
+      let ticketSent = false
       send({ t: 'start', conversationId: convoId })
 
       try {
@@ -211,7 +235,7 @@ export async function POST(req: NextRequest) {
           if (fm.stop_reason !== 'tool_use') break
 
           const calls = fm.content.filter((b): b is Anthropic.Messages.ToolUseBlock => b.type === 'tool_use')
-          send({ t: 'status', v: calls.some((c) => LOOKUP_TOOLS.has(c.name)) ? 'lookup' : 'guides' })
+          send({ t: 'status', v: calls.some((c) => c.name === 'read_screen' || c.name === 'report_problem') ? 'screen' : calls.some((c) => LOOKUP_TOOLS.has(c.name)) ? 'lookup' : 'guides' })
           // The assistant's turn goes back exactly as it came (its thinking
           // blocks included), then every result in ONE user message.
           messages.push({ role: 'assistant', content: fm.content })
@@ -223,6 +247,11 @@ export async function POST(req: NextRequest) {
             }),
           )
           messages.push({ role: 'user', content: results })
+          // A report was sent for the person: the chat shows it as a card.
+          if (run.ticket && !ticketSent) {
+            ticketSent = true
+            send({ t: 'ticket', id: run.ticket.id, ref: run.ticket.ref })
+          }
         }
       } catch (e) {
         failed = e instanceof Anthropic.RateLimitError || (e instanceof Anthropic.APIError && e.status === 529) ? 'busy' : 'failed'

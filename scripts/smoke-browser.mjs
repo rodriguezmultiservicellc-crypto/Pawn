@@ -779,6 +779,28 @@ const ROUTES = [
     if (await panel.locator(ARIA('This helped')).count()) fail('the cleared chat came back')
     await page.screenshot({ path: resolve(OUT_DIR, 'assistant-chat-new.png') })
   }],
+  // SMOKE_ASSISTANT=1, the same real model: on New repair ticket with NO customer
+  // picked, "why can't I save this?" — the assistant must look at the screen
+  // and say the customer is missing, and must NOT send a problem report.
+  ['assistant reads the screen', process.env.SMOKE_ASSISTANT === '1' && '/repair/new', async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const opener = page.locator(ARIA('Ask the assistant')).first()
+    if (!(await opener.count())) fail('no assistant button in the header (is the store switch on?)')
+    await opener.click()
+    const panel = page.locator('section', { has: page.locator(ARIA('Ask a question…')) })
+    const box = panel.locator('textarea')
+    const t0 = Date.now()
+    await box.fill(process.env.SMOKE_ASSISTANT_STUCK ?? 'Why can\'t I save this ticket?')
+    await box.press('Enter')
+    await panel.locator(ARIA('This helped')).first().waitFor({ timeout: 120000 })
+    if (await panel.locator('[role=alert]').count()) fail('the assistant answered with an error')
+    const answer = await panel.locator('div.space-y-2:has(> div.rounded-xl)').first().innerText()
+    console.log(`   A (${((Date.now() - t0) / 1000).toFixed(1)}s): ${answer.replace(/\n+/g, '\n      ')}`)
+    await page.screenshot({ path: resolve(OUT_DIR, 'assistant-reads-screen.png') })
+    if (!/customer|cliente/i.test(answer)) fail('the answer does not mention the missing customer')
+    if (await panel.locator('button', { hasText: T('Open the report') }).count()) fail('a problem report was sent for something the screen explains')
+    await panel.locator('button', { hasText: T('New chat') }).click()
+  }],
   // How-to videos (patches/0233). Read-only.
   ['help videos', '/help/videos'],
   ['admin tutorials', '/admin/tutorials'],

@@ -72,9 +72,8 @@ export type SimpleViewProps = {
   approvedAtDropoff: boolean
   onApprovedAtDropoffChange: (v: boolean) => void
   canApproveAtDropoff: boolean
-  needsService: boolean
-  /** A built item has no work described yet. */
-  needsWork: boolean
+  /** The one thing still missing before the ticket can be opened (null = nothing). */
+  blockHint: string | null
   submitLabel: string
   fmtMoney: (v: number) => string
 }
@@ -132,8 +131,7 @@ export function SimpleRepairTicketView({
   approvedAtDropoff,
   onApprovedAtDropoffChange,
   canApproveAtDropoff,
-  needsService,
-  needsWork,
+  blockHint,
   submitLabel,
   fmtMoney,
 }: SimpleViewProps) {
@@ -303,13 +301,9 @@ export function SimpleRepairTicketView({
               {ts.balance}{' '}
               <span className="font-mono">{fmtMoney(balance)}</span>
             </div>
-            {needsService ? (
-              <div className="text-[11.5px] font-semibold text-gold">
-                {ts.pickService}
-              </div>
-            ) : needsWork ? (
-              <div className="text-[11.5px] font-semibold text-gold">
-                {tn.railWorkHint}
+            {blockHint ? (
+              <div role="status" className="text-[12.5px] font-semibold text-gold">
+                {blockHint}
               </div>
             ) : null}
             <div className="mt-2">
