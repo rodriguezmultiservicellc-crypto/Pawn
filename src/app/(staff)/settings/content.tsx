@@ -67,6 +67,8 @@ export type SettingsHubView = {
   phoneAgent: { answered: boolean } | null
   /** RingCentral phone system (patches/0324): null = the store does not have it. */
   phoneSystem: { connected: boolean; logging: boolean } | null
+  /** Instagram (patches/0335): null = the switch is off, or not an owner. */
+  social: { status: 'pending' | 'connected' | 'needs_reconnect' | 'disconnected' | 'none'; username: string | null } | null
 }
 
 /** The store's unticked cards (patches/0230): a card in it is not drawn. */
@@ -499,6 +501,23 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
             description={t.phoneSystem.hubDescription}
             status={view.phoneSystem.connected ? 'configured' : 'needs_setup'}
             statusDetail={!view.phoneSystem.connected ? t.phoneSystem.hubNotConnected : view.phoneSystem.logging ? t.phoneSystem.hubLogging : t.phoneSystem.hubConnected}
+          />
+        ) : null}
+
+        {isOwner && view.social ? (
+          <Card
+            href="/settings/social"
+            card="/settings/social"
+            title={t.social.title}
+            description={t.social.hubDescription}
+            status={view.social.status === 'connected' ? 'configured' : 'needs_setup'}
+            statusDetail={
+              view.social.status === 'connected'
+                ? t.social.hubConnected.replace('{name}', view.social.username ?? '')
+                : view.social.status === 'needs_reconnect'
+                  ? t.social.statusNeedsReconnect
+                  : t.social.hubNotConnected
+            }
           />
         ) : null}
 

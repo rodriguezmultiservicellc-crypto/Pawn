@@ -219,6 +219,7 @@ export const APP_ROUTES: ReadonlyArray<string> = [
   "/settings/repair-stages",
   "/settings/roles",
   "/settings/sales-tax",
+  "/settings/social",
   "/settings/store",
   "/settings/store-credit",
   "/settings/store/websites",

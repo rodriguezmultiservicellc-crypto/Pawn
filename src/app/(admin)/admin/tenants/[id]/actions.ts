@@ -86,7 +86,7 @@ export type TenantModulesResult =
  */
 export async function saveTenantModulesAction(
   tenantId: string,
-  input: Record<ModuleKey | 'share_market_data' | 'has_clienteling' | 'has_phone_system', boolean>,
+  input: Record<ModuleKey | 'share_market_data' | 'has_clienteling' | 'has_phone_system' | 'has_social_posting', boolean>,
 ): Promise<TenantModulesResult> {
   const { admin, userId } = await requireSuperAdmin()
   if (!z.uuid().safeParse(tenantId).success) return { ok: false, error: 'not_found' }
@@ -99,6 +99,7 @@ export async function saveTenantModulesAction(
       share_market_data: z.boolean(),
       has_clienteling: z.boolean(),
       has_phone_system: z.boolean(),
+      has_social_posting: z.boolean(),
     })
     .safeParse(input)
   if (!parsed.success) return { ok: false, error: 'failed' }

@@ -216,6 +216,10 @@ export type AuditAction =
   | 'repair_partner_pause'
   | 'repair_partner_charge_pay'
   | 'repair_partner_charge_payment_void'
+  // Social posting (patches/0335): a store's Instagram connection.
+  | 'social_channel_connect'
+  | 'social_channel_disconnect'
+  | 'social_channel_needs_reconnect'
   | 'repair_workshop_save'
   | 'repair_workshop_mode'
   // Repair tracking link + customer-facing stages (patches/0061)

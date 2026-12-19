@@ -4224,6 +4224,49 @@ Never kill node processes by image name — always by PID.
       workshops), A paying B by card (v2), a directory of workshops (R4).
 
 
+91. **Social posting is `social` in code: a store's own Instagram account,
+    connected through Sol's OWN Meta app** (patches/0335; Eddy, 2026-12-19;
+    plan `docs/superpowers/plans/2026-12-19-social-posting.md`, S1 = connect
+    BUILT, posting S2+ not built). Everything is in `src/lib/social/`.
+    - Switch `tenants.has_social_posting` (Admin > Tenants > Modules, off by
+      default, unbilled). Sol's Meta app is Vercel `META_APP_ID` /
+      `META_APP_SECRET` / `META_IG_CONFIG_ID` (`metaAppConfig`; unset = "Not
+      set up yet", nothing calls Meta). Rule 17: never another app's.
+    - **Instagram API with Unified Login** (Meta's docs read 2026-12-19; new
+      apps cannot use the old Instagram Login): the dialog is
+      `www.facebook.com/dialog/oauth` with `config_id` (NO `scope` — the
+      permissions `instagram_basic` + `instagram_content_publish` are on the
+      login configuration), the token is a business system-user token on
+      `graph.facebook.com` `META_GRAPH_VERSION` (v27.0) whose lifetime is the
+      configuration's — there is NO refresh call. Upgrading the version = read
+      Meta's changelog first, then bump the one constant.
+    - `social_channels` (kind `instagram` | `facebook_page`; status pending |
+      connected | needs_reconnect | disconnected — `channels.ts` AND CHECKs,
+      change both; RLS on, NO policy; never deleted, a disconnected row is
+      frozen): ONE live account per store and kind, and an account belongs to
+      ONE store (unique indexes — the real gate). `tenant_id` NULL is reserved
+      for Sol's own pages (S4). The token is ONLY in Vault
+      (`social_token:<channel id>`), sent to Meta in the Authorization header,
+      never in a URL, log, audit row or the browser.
+    - Connect = `/api/social/instagram/start` (state cookie: nonce + store) →
+      Meta → `/callback` (`checkCallback`: state, same store, still owner) →
+      `finishInstagramOAuth`: one shared account = connected; several =
+      `pending` and the owner picks (`pickInstagramAccount` takes only an id
+      Meta listed for that sign-in); the same account again = reconnect.
+      Owner / chain_admin, NOT a permission key (a login, rule 56). Settings →
+      Instagram (`/settings/social`, card in `SETTINGS_CARDS`). Disconnect
+      clears the Vault token FIRST, then the row. Audited
+      `social_channel_connect` / `_disconnect` / `_needs_reconnect`.
+    - Daily cron `social-channel-check`: a token Meta REFUSES (code 190 / 102
+      / HTTP 401, `graphFailure`), a missing or expired token =
+      `needs_reconnect`; a network error or anything unclear changes NOTHING.
+    - Not built: posting (S2: the queue the database owns, the tokened JPEG
+      route, `social_item_postable`, permission keys), reels, Sol's own pages,
+      Facebook Pages, Meta's deauthorize / data-deletion callbacks (needed for
+      app review, before any store that is not Eddy's). Not yet seen working
+      against Meta: no Meta app existed when S1 was written. Guide
+      `docs/user-guides/social-posting.md`. No assistant lookup (no policy).
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN
@@ -4792,6 +4835,11 @@ RETELL_WEBHOOK_KEY=               # the account key with Retell's WEBHOOK badge 
 
 # WhatsApp through Kapso (rule 80) — RMS's Kapso account, server only
 KAPSO_API_KEY=                    # unset = WhatsApp "not available yet" on Settings; stores text instead
+
+# Sol's own Meta app (social posting, rule 91) — server only
+META_APP_ID=                      # the META app id (not an Instagram app id)
+META_APP_SECRET=
+META_IG_CONFIG_ID=                # the Unified Login configuration (instagram_basic + instagram_content_publish); unset = "Not set up yet"
 
 # Cron
 CRON_SECRET=                      # for /api/cron/* endpoints

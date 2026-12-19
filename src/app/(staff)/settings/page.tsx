@@ -9,6 +9,7 @@ import SettingsContent, { type SettingsHubView } from './content'
 import { canOpenSettings } from '@/lib/permissions/catalog'
 import { loadStoreMenu } from '@/lib/nav/store-menu-server'
 import { livePortalHost, loadPortalAccess } from '@/lib/portal/access-server'
+import { loadSocialHubState } from '@/lib/social/channels-server'
 
 /**
  * Settings landing page. Hub of links to each settings subsection,
@@ -34,7 +35,7 @@ export default async function SettingsPage() {
     admin
       .from('tenants')
       .select(
-        'id, name, dba, address, city, state, zip, phone, email, has_pawn, has_repair, has_retail, has_clienteling, has_voice_answering, has_phone_system, ringcentral_identity, ringcentral_subscription_id, retell_profile_updated_at, tenant_type, parent_tenant_id, store_type_id, menu_hidden_links, menu_layout, settings_hidden_cards',
+        'id, name, dba, address, city, state, zip, phone, email, has_pawn, has_repair, has_retail, has_clienteling, has_voice_answering, has_phone_system, has_social_posting, ringcentral_identity, ringcentral_subscription_id, retell_profile_updated_at, tenant_type, parent_tenant_id, store_type_id, menu_hidden_links, menu_layout, settings_hidden_cards',
       )
       .eq('id', ctx.tenantId)
       .maybeSingle(),
@@ -190,6 +191,8 @@ export default async function SettingsPage() {
     portal: { link: portalAccess?.link === true, ownLive: !!(portalAccess?.ownDomain && portalOwnHost) },
     phoneAgent: tenant.has_voice_answering ? { answered: !!tenant.retell_profile_updated_at } : null,
     phoneSystem: tenant.has_phone_system ? { connected: !!tenant.ringcentral_identity, logging: !!tenant.ringcentral_subscription_id } : null,
+    // Instagram (patches/0335): the owner's card, only while the store has social posting on.
+    social: isOwnerHere ? await loadSocialHubState(ctx.tenantId, !!tenant.has_social_posting) : null,
   }
 
   return <SettingsContent view={view} />

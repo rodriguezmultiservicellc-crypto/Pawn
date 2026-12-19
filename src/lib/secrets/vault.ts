@@ -39,6 +39,9 @@ export type SecretKind =
   | 'leadsonline_api_password'
   // Storefront API pings (patches/0254): one signing secret per website
   | `storefront_webhook_secret:${string}`
+  // Social posting (patches/0335): the access token of one connected account
+  // (Instagram now, Facebook Page later). Never a column.
+  | `social_token:${string}`
   // Shopify sales channel (patches/0276): the expiring offline access token
   // (1 hour) and its refresh token (rotates on every refresh). Their clocks
   // are on sales_channels; the values live ONLY here.

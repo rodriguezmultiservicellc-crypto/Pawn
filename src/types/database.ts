@@ -13527,6 +13527,85 @@ export type Database = {
           },
         ]
       }
+      social_channels: {
+        Row: {
+          account_name: string | null
+          account_ref: string | null
+          checked_at: string | null
+          connected_at: string | null
+          connected_by: string | null
+          created_at: string
+          disconnected_at: string | null
+          disconnected_by: string | null
+          id: string
+          kind: string
+          pending_accounts: Json | null
+          picture_url: string | null
+          posting_on: boolean
+          status: string
+          status_reason: string | null
+          tenant_id: string | null
+          token_expires_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_name?: string | null
+          account_ref?: string | null
+          checked_at?: string | null
+          connected_at?: string | null
+          connected_by?: string | null
+          created_at?: string
+          disconnected_at?: string | null
+          disconnected_by?: string | null
+          id?: string
+          kind: string
+          pending_accounts?: Json | null
+          picture_url?: string | null
+          posting_on?: boolean
+          status?: string
+          status_reason?: string | null
+          tenant_id?: string | null
+          token_expires_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_name?: string | null
+          account_ref?: string | null
+          checked_at?: string | null
+          connected_at?: string | null
+          connected_by?: string | null
+          created_at?: string
+          disconnected_at?: string | null
+          disconnected_by?: string | null
+          id?: string
+          kind?: string
+          pending_accounts?: Json | null
+          picture_url?: string | null
+          posting_on?: boolean
+          status?: string
+          status_reason?: string | null
+          tenant_id?: string | null
+          token_expires_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_channels_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_channels_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       spot_price_fetches: {
         Row: {
           attempted: number
@@ -15943,6 +16022,7 @@ export type Database = {
           has_phone_system: boolean
           has_repair: boolean
           has_retail: boolean
+          has_social_posting: boolean
           has_voice_answering: boolean
           id: string
           is_active: boolean
@@ -16029,6 +16109,7 @@ export type Database = {
           has_phone_system?: boolean
           has_repair?: boolean
           has_retail?: boolean
+          has_social_posting?: boolean
           has_voice_answering?: boolean
           id?: string
           is_active?: boolean
@@ -16114,6 +16195,7 @@ export type Database = {
           has_phone_system?: boolean
           has_repair?: boolean
           has_retail?: boolean
+          has_social_posting?: boolean
           has_voice_answering?: boolean
           id?: string
           is_active?: boolean

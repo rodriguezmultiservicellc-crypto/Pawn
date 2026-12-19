@@ -126,6 +126,10 @@
       "schedule": "40 8 * * *"
     },
     {
+      "path": "/api/cron/social-channel-check",
+      "schedule": "50 8 * * *"
+    },
+    {
       "path": "/api/cron/channel-poll",
       "schedule": "*/5 * * * *"
     },

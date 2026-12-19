@@ -56,6 +56,7 @@ export const SETTINGS_CARDS: ReadonlyArray<SettingsCard> = [
   { key: '/settings/data', title: (t) => t.dataExport.title },
   { key: '/settings/phone-agent', title: (t) => t.phoneAgent.title },
   { key: '/settings/phone-system', title: (t) => t.phoneSystem.title },
+  { key: '/settings/social', title: (t) => t.social.title },
   { key: '/settings/customer-portal', title: (t) => t.portal.settings.title },
   { key: '/settings/consignment', title: (t) => t.consignment.settings.title },
   { key: '/settings/clienteling', title: (t) => t.clienteling.snippets.title, module: 'clienteling' },

@@ -583,6 +583,7 @@ function ModulesCard({ detail }: { detail: AdminTenantDetail }) {
     share_market_data: detail.tenant.share_market_data,
     has_clienteling: detail.tenant.has_clienteling,
     has_phone_system: detail.tenant.has_phone_system,
+    has_social_posting: detail.tenant.has_social_posting,
   })
   const [msg, setMsg] = useState<{ ok: boolean; lines: string[] } | null>(null)
   const [saving, startSave] = useTransition()
@@ -680,6 +681,18 @@ function ModulesCard({ detail }: { detail: AdminTenantDetail }) {
             <span>
               {m.has_phone_system}
               <span className="block text-xs text-muted">{m.phoneSystemHint}</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 rounded-xl border border-border px-4 py-3 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={vals.has_social_posting}
+              onChange={(e) => setVals({ ...vals, has_social_posting: e.target.checked })}
+              className="mt-0.5 h-4 w-4"
+            />
+            <span>
+              {m.has_social_posting}
+              <span className="block text-xs text-muted">{m.socialPostingHint}</span>
             </span>
           </label>
         </div>

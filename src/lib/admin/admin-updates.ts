@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-19-social-posting-switch',
+    date: '2026-12-19',
+    href: '/admin/tenants',
+    en: {
+      title: 'Instagram: a store connects its own account (step 1)',
+      body: 'A new switch on Admin > Tenants > a store > Modules: “Social posting (Instagram)”. On = the owner sees Settings → Instagram and can connect the store’s own Instagram professional account. It needs Sol’s own Meta app on Vercel first (META_APP_ID, META_APP_SECRET, META_IG_CONFIG_ID) — until then the page says “not set up yet”. Posting pieces from inventory is the next step. Stores other than your own need Meta’s app review.',
+    },
+    es: {
+      title: 'Instagram: la tienda conecta su propia cuenta (paso 1)',
+      body: 'Un interruptor nuevo en Admin > Tenants > una tienda > Modules: “Publicar en redes (Instagram)”. Encendido = el dueño ve Configuración → Instagram y puede conectar la cuenta profesional de Instagram de la tienda. Primero hace falta la aplicación de Meta propia de Sol en Vercel (META_APP_ID, META_APP_SECRET, META_IG_CONFIG_ID); hasta entonces la página dice “todavía no está configurado”. Publicar piezas del inventario es el paso siguiente. Las tiendas que no son suyas necesitan la revisión de Meta.',
+    },
+  },
+  {
     id: '2026-12-19-marketing-campaign-resubmit',
     date: '2026-12-19',
     href: '/admin/tenants',
