@@ -8221,6 +8221,7 @@ export const en = {
     includePrice: 'Show the price in the caption',
     hashtagsLabel: 'Hashtags added to every post',
     hashtagsHelp: 'Up to 30. Letters and numbers only.',
+    hashtagsPlaceholder: '#gold #jewelry',
     saveSettings: 'Save settings',
     settingsSaved: 'Settings saved.',
     sample: {

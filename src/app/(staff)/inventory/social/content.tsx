@@ -255,7 +255,7 @@ function SettingsCard({ view }: { view: QueueView }) {
       </label>
       <label className="block max-w-2xl">
         <span className={`block ${LABEL}`}>{x.hashtagsLabel}</span>
-        <input value={hashtags} maxLength={600} onChange={(e) => setHashtags(e.target.value)} placeholder="#gold #jewelry" className={`${INPUT} mt-1`} />
+        <input value={hashtags} maxLength={600} onChange={(e) => setHashtags(e.target.value)} placeholder={x.hashtagsPlaceholder} className={`${INPUT} mt-1`} />
         <span className="mt-1 block text-xs text-text-secondary">{x.hashtagsHelp}</span>
       </label>
       {msg ? (

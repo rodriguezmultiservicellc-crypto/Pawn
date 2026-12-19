@@ -8214,6 +8214,7 @@ export const es: Dictionary = {
     includePrice: 'Mostrar el precio en el texto',
     hashtagsLabel: 'Hashtags que se agregan a cada publicación',
     hashtagsHelp: 'Hasta 30. Solo letras y números.',
+    hashtagsPlaceholder: '#oro #joyas',
     saveSettings: 'Guardar ajustes',
     settingsSaved: 'Ajustes guardados.',
     sample: {

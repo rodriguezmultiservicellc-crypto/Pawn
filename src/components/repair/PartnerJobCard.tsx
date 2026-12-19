@@ -7,6 +7,7 @@ import { useI18n } from '@/lib/i18n/context'
 import { INPUT, LABEL, OUTLINE_BTN, PRIMARY_BTN } from '@/lib/ui/ledger'
 import type { PartnerJobView } from '@/lib/repair/partners-server'
 import { shipBackAction } from '@/app/(staff)/repair/partner-actions'
+import { usePartnerError } from '@/components/repair/partner-error'
 
 /**
  * On the WORKSHOP's ticket (patches/0334): this job came from a partner store.
@@ -17,6 +18,7 @@ import { shipBackAction } from '@/app/(staff)/repair/partner-actions'
 export function PartnerJobCard({ ticketId, status, job }: { ticketId: string; status: string; job: PartnerJobView }) {
   const { t } = useI18n()
   const x = t.repairPartners.job
+  const partnerError = usePartnerError()
   const router = useRouter()
   const [pending, start] = useTransition()
   const [open, setOpen] = useState(false)
@@ -27,7 +29,7 @@ export function PartnerJobCard({ ticketId, status, job }: { ticketId: string; st
     setError(null)
     start(async () => {
       const r = await shipBackAction(ticketId, note)
-      if (!r.ok) return setError((t.repairPartners.errors as Record<string, string>)[r.error] ?? t.repairPartners.errors.failed)
+      if (!r.ok) return setError(partnerError(r.error))
       setOpen(false)
       router.refresh()
     })

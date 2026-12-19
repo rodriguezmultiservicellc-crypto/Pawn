@@ -12,9 +12,9 @@ export const META_GRAPH_VERSION = 'v27.0'
 export const META_GRAPH = `https://graph.facebook.com/${META_GRAPH_VERSION}`
 export const META_DIALOG = 'https://www.facebook.com/dialog/oauth'
 
-/** What Sol asks for — set on the login CONFIGURATION in the App Dashboard
- *  (Unified Login has no `scope` parameter; `config_id` carries them). */
-export const INSTAGRAM_PERMISSIONS = ['instagram_basic', 'instagram_content_publish'] as const
+// What Sol asks for is set on the login CONFIGURATION in the App Dashboard
+// (Unified Login has no `scope` parameter; `config_id` carries the permissions):
+// instagram_basic + instagram_content_publish.
 
 export const SOCIAL_SETTINGS_PATH = '/settings/social'
 export const SOCIAL_STATE_COOKIE = 'sol_social_state'

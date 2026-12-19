@@ -13,6 +13,7 @@ import { parseMoney, sendoutDue, startWeight, type SendoutBackOutcome, type Send
 import type { SendoutView, WorkshopView } from '@/lib/repair/sendout-server'
 import { partnerCanReceive } from '@/lib/repair/partners'
 import { approvePartnerQuoteAction } from '@/app/(staff)/repair/partner-actions'
+import { usePartnerError } from '@/components/repair/partner-error'
 import {
   closeSendoutAction,
   receiveSendoutAction,
@@ -697,6 +698,7 @@ function PartnerLine({ sendout: s, ticketId }: { sendout: SendoutView; ticketId:
   const router = useRouter()
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const partnerError = usePartnerError()
   const p = s.partner
   if (!p) return null
   const waiting = p.status === 'awaiting_approval'
@@ -705,7 +707,7 @@ function PartnerLine({ sendout: s, ticketId }: { sendout: SendoutView; ticketId:
     setError(null)
     start(async () => {
       const r = await approvePartnerQuoteAction(s.id, ticketId)
-      if (!r.ok) return setError((t.repairPartners.errors as Record<string, string>)[r.error] ?? t.repairPartners.errors.failed)
+      if (!r.ok) return setError(partnerError(r.error))
       router.refresh()
     })
   }

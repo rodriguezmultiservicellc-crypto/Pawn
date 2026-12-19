@@ -73,37 +73,113 @@ STANDING RULE (Eddy, 2026-12-11) - EVERY new feature, and every change to
   (CLAUDE.md rule 82). Eddy's items come first. Mark items in_progress /
   done as you work; add follow-ups there with `add`.
 
-  RESUME POINT (saved 2026-12-19 ~17:30, session 129, context ~85% full):
-    SESSION CLOSED CLEANLY - nothing half-built, everything pushed to main.
-    Shipped: repair send-outs to an outside workshop R1 (ee7a0400,
-    patches/0331, rule 90) + bags R2 (63654ba1, patches/0333), Accounting ->
-    Payables (1ea130de), Memo stock search + Undo (681986c3, aa745e55,
-    patches/0332) + condensed vendor terms, phone QR card on the dashboard
-    (7021f1c4). Eddy answered R3: D3 Sol writes both bills (paid outside
-    Sol), D4 superadmin connects stores in Admin, D5 sending store approves
-    the workshop's quote first, D7 free for now (plan file, end).
-    ACTIVE FILES: patches/0331-0333, src/lib/repair/sendout*.ts,
-    src/components/repair/WorkshopPanel.tsx, src/app/(staff)/repair/
-    {sendout-actions.ts,workshops/*}, src/app/(staff)/accounting/payables/*,
-    docs/superpowers/plans/2026-12-19-repair-handoff.md.
-    IMMEDIATE: node scripts/todos.mjs. Then R3 Sol store to Sol store
-    (e06d6acb) per the plan's R3 section + Eddy's answers: repair_partnerships
-    (superadmin, both directions one helper), workshop store sees partner jobs
-    on Repair > Incoming jobs, send-out with workshop_tenant_id, quote
-    approval by the sender, bills on both sides -> this is where Accounting
-    gets Invoicing + Receivables (Luna Azul agency_ledger shape, read-only
-    reference). R2b (outside workshop's link, 5b550b46) after.
-    WAITING ON EDDY (tests): repair send-out end to end (79ffa65d), memo
-    undo, Payables; earlier: memo (416f64fa), calendar, commission percents,
-    time clock. WhatsApp: 5 of 16 template language versions approved by
-    email (pawn_past_due ES, order_ready EN, pawn_final_notice EN,
-    repair_pickup_reminder EN+ES); the rest go as texts until approved -
-    Sol checks Meta itself every 15 min, nothing to change.
-    LIVE STATE: no workshops / send-outs / bags exist yet (dry runs rolled
-    back). Eddy's Jewelers: 41 SAM DIAMOND memos.
-    KNOWN: .env.local unreadable here (scripts load it). Edit files with the
-    scratchpad edit.mjs (JSON of exact pairs, EOL-aware) - Bash eats
-    backticks / ${} and many files are CRLF. PL/pgSQL PERFORM resets FOUND.
+  RESUME POINT (saved 2026-12-19 ~10:40, session 130, context ~90% full):
+    SESSION CLOSED CLEANLY - nothing half-built, everything pushed to main
+    (production deploys from main; the working branch feature/sol-pawn-brief
+    is pushed to the same commit each time: git push origin HEAD:main, then
+    git push origin HEAD).
+    Shipped: Repairs R3 Sol store to Sol store (113282f6, patches/0334, rule
+    90's R3 bullet) + Accounting > Receivables; Repair list tabs Tickets / At
+    workshops with Send several as a popup (423107f0, f46990ec); social
+    posting S1 connect Instagram (fe18881e, patches/0335) and S2 post pieces
+    (edd9ac42, patches/0336) - rule 91; two plans written:
+    docs/superpowers/plans/2026-12-19-social-posting.md and
+    2026-12-19-shipping-labels.md.
+    ACTIVE FILES: patches/0334-0336, src/lib/repair/partners*.ts,
+    src/app/(staff)/repair/{partner-actions.ts,incoming/*},
+    src/app/(staff)/accounting/receivables/*, src/lib/social/*,
+    src/app/api/social/*, src/app/api/cron/social-{publish,channel-check},
+    src/app/(staff)/settings/social/*, src/app/(staff)/inventory/{social/*,
+    social-actions.ts}, src/components/social/*,
+    src/components/repair/{PartnerJobCard,SendSeveralButton,OpenSendoutsTable,
+    BagForm}.tsx.
+    IMMEDIATE: node scripts/todos.mjs. Then SHIPPING LABELS (EasyPost,
+    e28ebcd5) per docs/superpowers/plans/2026-12-19-shipping-labels.md - but
+    FIRST Eddy's word HERE on D1 (use RMS's EasyPost account from Sol = a
+    rule 17 standing exception; he asked for it only in the Luna Azul
+    session) and D2 (Eddy's Jewelers only). Build L1 on a TEST key.
+    If Eddy has made Sol's Meta app instead: first live Instagram connect +
+    post (7f47811a) - S1/S2 have NEVER run against Meta; expect fixes.
+    WAITING ON EDDY: the Meta app (cb67e806; he had trouble creating it -
+    steps were given in chat: business portfolio owner, use case "Manage
+    messaging & content on Instagram" > Customize > "API setup with Unified
+    login" > configuration with instagram_basic + instagram_content_publish,
+    Redirect URL https://app.soljewelrysuite.com/api/social/instagram/callback,
+    then META_APP_ID / META_APP_SECRET / META_IG_CONFIG_ID on Vercel); test R3
+    end to end (efcd8ade); earlier tests (send-out 79ffa65d, memo 416f64fa,
+    calendar, commission percents, time clock).
+    LIVE STATE: no repair partnerships exist (dry runs rolled back). Eddy's
+    Jewelers has ONE send-out out (SO-000002, RT-000002, Barreras Jewelers).
+    has_social_posting is OFF everywhere; no social_channels rows. In a
+    sample of 400 Eddy's Jewelers pieces only 3 could be posted (364 have no
+    photo).
+    KNOWN: .env.local unreadable by the Read tool (scripts load it). Edit
+    files with a node script of exact pairs (Bash eats backticks / ${}); most
+    files are LF now. Plain `npx tsc` runs out of memory - npm run typecheck.
+    PL/pgSQL does NOT short-circuit AND/OR: a guard shared by tables with
+    different columns needs nested IFs. A second FK between two tables makes
+    PostgREST embeds ambiguous (name the FK) - and a live patch can break the
+    code already in production (memory: feedback_patch_before_deploy).
+
+  SESSION 130 (2026-12-18 evening -> 12-19 morning), items 1195-1206:
+    1195. REPAIRS R3 SOL STORE TO SOL STORE (patches/0334, 113282f6, rule 90):
+      repair_partnerships (superadmin: Admin > Tenants > Modules > Repair
+      partners, RepairPartnersPanel; makes A's vendor with partner_tenant_id
+      and B's trade customer). repair_sendout_create opens B's trade ticket
+      in the same transaction (repair_partner_open_job; never A's customer;
+      auto messages held); trigger repair_partner_sync copies B's status /
+      quote to A's send-out (partner_status); A approves B's quote
+      (approvePartnerQuoteAction -> approveRepairQuote on B's ticket); B's
+      Approve / pickup / deposit / abandon refuse a partner job; B ships back
+      (repair_partner_ship_back); A's receive writes RB- AND B's
+      repair_partner_charges RC- for the same price. /repair/incoming,
+      /accounting/receivables (repair.partner_charges, catalog 33). Photos
+      copied both ways (partners-server.ts). NOT built: price list per
+      partner (546414a9).
+    1196. [CRITICAL] LIVE /repair/workshops CRASHED mid-build: 0334 was
+      applied before its code deployed; the second FK repair_sendouts ->
+      repair_tickets (partner_ticket_id) made production's
+      `ticket:repair_tickets(...)` embeds ambiguous. Fixed by the push
+      (embeds now name repair_sendouts_ticket_id_fkey). Lesson saved to memory.
+    1197. [BUG] PL/pgSQL guard shared by several tables referenced NEW.<column
+      of another table> in one AND expression -> "record new has no field";
+      nested IFs (repair_partner_link_guard, repair_partner_rows_guard).
+    1198. REPAIR LIST TABS (423107f0): Tickets | At workshops (pill tabs like
+      Luna Azul, ?view=workshops, only with repair.send_out); At workshops =
+      OpenSendoutsTable (shared with Workshops) + Send several.
+    1199. SEND SEVERAL IS A POPUP (SendSeveralButton, native dialog, loads
+      workshops + tickets when opened via loadSendSeveralAction; BagForm moved
+      to src/components/repair). [BUG] dialogs sat top-left: the CSS reset
+      removes the dialog's margin -> m-auto (also DeleteWithReason) f46990ec.
+    1200. SOCIAL POSTING PLAN rewritten from Eddy's emailed Instagram spec
+      after reading Meta's docs (Unified Login: www.facebook.com/dialog/oauth
+      + config_id, instagram_basic / instagram_content_publish,
+      graph.facebook.com v27.0, system-user token, NO refresh).
+    1201. SOCIAL S1 CONNECT (patches/0335, fe18881e, rule 91):
+      tenants.has_social_posting, social_channels, token in Vault
+      (social_token:<id>), /api/social/instagram/{start,callback}, pick when
+      several accounts shared, Settings > Instagram (/settings/social, owner),
+      daily cron social-channel-check (refused token = needs_reconnect).
+    1202. SOCIAL S2 POSTING (patches/0336, edd9ac42): social_settings /
+      social_posts / social_post_media, queue owned by the database
+      (social_post_create / _decide / _claim / _progress / _done),
+      social_item_postable = storefront_item_listed + a photo, publish job
+      (publish-server.ts; status always asked before media_publish), signed
+      JPEG route /api/social/media/<id>.jpg (media-link.ts + fitPlan),
+      ItemSocialCard, /inventory/social queue + settings, auto mode
+      (social_auto_candidates), keys inventory.social_post / social_manage
+      (catalog 34), cron social-publish every minute.
+    1203. SHIPPING LABELS PLAN (from the Luna Azul session's handoff):
+      docs/superpowers/plans/2026-12-19-shipping-labels.md, D1-D6 for Eddy.
+    1204. GUIDES: repair-send-out.md (Sol store section, At workshops tab),
+      repair-partner-jobs.md, receivables.md, social-posting.md,
+      instagram-posts.md; What's new x3; ADMIN_UPDATES x1.
+    1205. TO-DO LIST: done e06d6acb, 313df6c6; added efcd8ade, 546414a9,
+      cb67e806, 7f47811a, e28ebcd5.
+    1206. QUALITY GATE: removed unused loadPartnerProgress and
+      INSTAGRAM_PERMISSIONS; one usePartnerError hook for five screens (and a
+      hook that had landed after an early return, fixed); hashtags
+      placeholder moved to the dictionary.
 
   SESSION 129 (2026-12-19), items 1186-1194:
     1186. REPAIR SEND-OUTS R1 (patches/0331, rule 90, ee7a0400): a send-out
@@ -3147,7 +3223,15 @@ sessions are there.)
 PENDING — NEXT UP
 ================================================================================
 
-  IMMEDIATE (do this first next session, session 129):
+  IMMEDIATE (do this first next session, session 130):
+    node scripts/todos.mjs. Shipping labels (EasyPost, e28ebcd5) per
+    docs/superpowers/plans/2026-12-19-shipping-labels.md - Eddy answers D1
+    (RMS's EasyPost account from Sol, rule 17) and D2 here first; L1 on a
+    TEST key. If Sol's Meta app exists by then: the first live Instagram
+    connect + post comes first (7f47811a). Then social S3-S6, the R3 price
+    list (546414a9), R2b the outside workshop's link (5b550b46).
+
+  PREVIOUS IMMEDIATE (session 129, done in 130 except the tests):
     node scripts/todos.mjs. Repairs R3 Sol store to Sol store (e06d6acb) on
     Eddy's answers (plan file end) - it brings Accounting > Invoicing +
     Receivables. Then R2b, the outside workshop's link (5b550b46). Eddy's

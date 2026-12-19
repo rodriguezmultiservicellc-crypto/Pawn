@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/context'
 import type { PartnershipView, StoreChoice } from '@/lib/repair/partners-server'
+import { usePartnerError } from '@/components/repair/partner-error'
 import {
   createRepairPartnershipAction,
   endRepairPartnershipAction,
@@ -26,7 +27,7 @@ export function RepairPartnersPanel({ tenantId, partnerships, choices }: { tenan
   const [dir, setDir] = useState<'sends' | 'works'>('sends')
   const [other, setOther] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const errText = (code: string) => (t.repairPartners.errors as Record<string, string>)[code] ?? t.repairPartners.errors.failed
+  const errText = usePartnerError()
 
   function connect() {
     setError(null)

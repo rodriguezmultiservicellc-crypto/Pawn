@@ -8,6 +8,7 @@ import { OUTLINE_BTN } from '@/lib/ui/ledger'
 import { formatMoney } from '@/lib/format/money'
 import type { IncomingJob, IncomingStore } from '@/lib/repair/partners-server'
 import { setPartnerPausedAction } from '../partner-actions'
+import { usePartnerError } from '@/components/repair/partner-error'
 
 export default function IncomingContent({ stores, jobs, canPause }: { stores: IncomingStore[]; jobs: IncomingJob[]; canPause: boolean }) {
   const { t } = useI18n()
@@ -84,12 +85,13 @@ function StoreRow({ store: s, canPause }: { store: IncomingStore; canPause: bool
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const paused = s.pausedAt != null
+  const partnerError = usePartnerError()
 
   function toggle() {
     setError(null)
     start(async () => {
       const r = await setPartnerPausedAction(s.partnershipId, !paused)
-      if (!r.ok) return setError((t.repairPartners.errors as Record<string, string>)[r.error] ?? t.repairPartners.errors.failed)
+      if (!r.ok) return setError(partnerError(r.error))
       router.refresh()
     })
   }

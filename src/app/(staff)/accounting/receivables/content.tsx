@@ -10,6 +10,7 @@ import { parseMoney } from '@/lib/repair/sendout'
 import { PARTNER_PAY_METHODS, chargeBalance, chargeState, type ChargeState, type PartnerPayMethod } from '@/lib/repair/partners'
 import type { ChargeView } from '@/lib/repair/partners-server'
 import { recordChargePaymentAction, voidChargePaymentAction } from '@/app/(staff)/repair/partner-actions'
+import { usePartnerError } from '@/components/repair/partner-error'
 
 type Filter = 'owed' | 'all'
 
@@ -110,6 +111,7 @@ function PaymentLine({ payment: p }: { payment: ChargeView['payments'][number] }
   const router = useRouter()
   const [pending, start] = useTransition()
   const [voiding, setVoiding] = useState(false)
+  const partnerError = usePartnerError()
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
 
@@ -118,7 +120,7 @@ function PaymentLine({ payment: p }: { payment: ChargeView['payments'][number] }
     if (reason.trim().length < 3) return setError(t.repairPartners.errors.repair_partner_reason_required)
     start(async () => {
       const r = await voidChargePaymentAction(p.id, reason)
-      if (!r.ok) return setError((t.repairPartners.errors as Record<string, string>)[r.error] ?? t.repairPartners.errors.failed)
+      if (!r.ok) return setError(partnerError(r.error))
       setVoiding(false)
       router.refresh()
     })
@@ -160,6 +162,7 @@ function PayForm({ charge: c, today, onDone }: { charge: ChargeView; today: stri
   const [method, setMethod] = useState<PartnerPayMethod>('check')
   const [paidOn, setPaidOn] = useState(today)
   const [reference, setReference] = useState('')
+  const partnerError = usePartnerError()
   const [error, setError] = useState<string | null>(null)
 
   function submit() {
@@ -168,7 +171,7 @@ function PayForm({ charge: c, today, onDone }: { charge: ChargeView; today: stri
     if (a == null || a === undefined || a <= 0) return setError(t.repairPartners.errors.repair_partner_amount_invalid)
     start(async () => {
       const r = await recordChargePaymentAction({ chargeId: c.id, amount: a, method, paidOn, reference })
-      if (!r.ok) return setError((t.repairPartners.errors as Record<string, string>)[r.error] ?? t.repairPartners.errors.failed)
+      if (!r.ok) return setError(partnerError(r.error))
       onDone()
       router.refresh()
     })

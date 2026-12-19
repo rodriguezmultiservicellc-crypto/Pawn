@@ -13,7 +13,7 @@ import 'server-only'
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { REPAIR_PHOTOS_BUCKET } from '@/lib/supabase/storage'
-import { pairLines, partnerStatusOf, type PartnerPayMethod, type PartnerStatus } from './partners'
+import { pairLines, type PartnerPayMethod } from './partners'
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -211,31 +211,6 @@ export async function loadPartnerJob(admin: Admin, tenantId: string, ticketId: s
     storeTicket: t.tracking_number,
     sendoutOpen: s?.status === 'out',
   }
-}
-
-// ── The store's side: the Sol workshop's progress on a send-out ─────────────
-
-export type PartnerProgress = { status: PartnerStatus | null; quote: number | null; price: number | null; updatedAt: string | null }
-
-export async function loadPartnerProgress(admin: Admin, tenantId: string, sendoutIds: string[]): Promise<Map<string, PartnerProgress>> {
-  const out = new Map<string, PartnerProgress>()
-  if (sendoutIds.length === 0) return out
-  const { data, error } = await admin
-    .from('repair_sendouts')
-    .select('id, partner_status, partner_quote, partner_price, partner_updated_at')
-    .eq('tenant_id', tenantId)
-    .in('id', sendoutIds)
-    .not('partner_ticket_id', 'is', null)
-  if (error) throw new Error(`loadPartnerProgress: ${error.message}`)
-  for (const r of data ?? []) {
-    out.set(r.id, {
-      status: partnerStatusOf(r.partner_status),
-      quote: r.partner_quote == null ? null : Number(r.partner_quote),
-      price: r.partner_price == null ? null : Number(r.partner_price),
-      updatedAt: r.partner_updated_at,
-    })
-  }
-  return out
 }
 
 // ── Receivables: what partner stores owe this workshop ──────────────────────
