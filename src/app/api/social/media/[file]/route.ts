@@ -13,8 +13,9 @@
 
 import { NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getSignedUrl, INVENTORY_PHOTOS_BUCKET } from '@/lib/supabase/storage'
+import { INVENTORY_PHOTOS_BUCKET } from '@/lib/supabase/storage'
 import { fitPlan } from '@/lib/social/posts'
+import { PLATFORM_SOCIAL_BUCKET } from '@/lib/social/platform'
 import { mediaSecret, verifyMediaLink } from '@/lib/social/media-link'
 
 export const runtime = 'nodejs'
@@ -34,14 +35,18 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ file: strin
   const admin = createAdminClient()
   const { data: media, error } = await admin
     .from('social_post_media')
-    .select('storage_path, post:social_posts(status, format)')
+    .select('storage_path, tenant_id, post:social_posts(status, format)')
     .eq('id', m[1])
     .maybeSingle()
   if (error) return unavailable()
   const post = media?.post as unknown as { status: string; format: string } | null
   if (!media || !post || post.status !== 'publishing') return notFound()
 
-  const url = await getSignedUrl({ bucket: INVENTORY_PHOTOS_BUCKET, path: media.storage_path, ttlSeconds: 60 })
+  // A store's post = a piece's photo; one of Sol's own (no store) = a photo
+  // uploaded on Admin > Instagram, in its own private bucket.
+  const bucket = media.tenant_id ? INVENTORY_PHOTOS_BUCKET : PLATFORM_SOCIAL_BUCKET
+  const { data: signed } = await admin.storage.from(bucket).createSignedUrl(media.storage_path, 60)
+  const url = signed?.signedUrl
   if (!url) return notFound()
   try {
     const upstream = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15_000) })

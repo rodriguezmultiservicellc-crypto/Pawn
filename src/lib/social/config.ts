@@ -17,6 +17,8 @@ export const META_DIALOG = 'https://www.facebook.com/dialog/oauth'
 // instagram_basic + instagram_content_publish.
 
 export const SOCIAL_SETTINGS_PATH = '/settings/social'
+/** Admin > Instagram: Sol's own accounts and posts (patches/0337). */
+export const SOCIAL_ADMIN_PATH = '/admin/social'
 export const SOCIAL_STATE_COOKIE = 'sol_social_state'
 export const SOCIAL_COOKIE_PATH = '/api/social'
 

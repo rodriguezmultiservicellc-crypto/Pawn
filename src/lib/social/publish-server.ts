@@ -23,22 +23,21 @@ import 'server-only'
  */
 
 import { createAdminClient } from '@/lib/supabase/admin'
-import { logAudit } from '@/lib/audit'
-import { readTenantSecret } from '@/lib/secrets/vault'
 import { META_GRAPH } from './config'
-import { socialTokenKind } from './channels'
+import { auditSocial, markNeedsReconnect, readChannelToken } from './channels-server'
 import { metaGet, metaPost, type GraphResult } from './graph-server'
 import { mediaSecret, mediaUrl } from './media-link'
 import { createSocialPost } from './posts-server'
 
 type Admin = ReturnType<typeof createAdminClient>
 
+/** tenant_id + inventory_item_id are both NULL for one of Sol's own posts (Admin > Instagram, patches/0337). */
 type Claimed = {
   id: string
-  tenant_id: string
+  tenant_id: string | null
   channel_id: string
   account_ref: string
-  inventory_item_id: string
+  inventory_item_id: string | null
   format: string
   caption: string
   container_ref: string | null
@@ -81,17 +80,7 @@ function rateLimited(r: Extract<GraphResult, { ok: false }>): boolean {
   return r.code === 9 || r.subcode === 2207042 || r.subcode === 2207051
 }
 
-async function needsReconnect(admin: Admin, row: Claimed, reason: string) {
-  const { error } = await admin
-    .from('social_channels')
-    .update({ status: 'needs_reconnect', status_reason: reason, checked_at: new Date().toISOString() })
-    .eq('id', row.channel_id)
-    .eq('tenant_id', row.tenant_id)
-    .eq('status', 'connected')
-  if (!error) {
-    await logAudit({ tenantId: row.tenant_id, userId: null, action: 'social_channel_needs_reconnect', tableName: 'social_channels', recordId: row.channel_id, changes: { reason, from: 'publish' } })
-  }
-}
+const needsReconnect = (admin: Admin, row: Claimed, reason: string) => markNeedsReconnect(admin, row.tenant_id, row.channel_id, reason, 'publish')
 
 /** What a failed call to Meta means for the post. */
 async function failed(admin: Admin, row: Claimed, r: Extract<GraphResult, { ok: false }>, step: string, opts: { reset?: boolean } = {}): Promise<Outcome> {
@@ -107,12 +96,15 @@ async function failed(admin: Admin, row: Claimed, r: Extract<GraphResult, { ok: 
 }
 
 async function publishOne(admin: Admin, row: Claimed, appUrl: string, secret: Buffer): Promise<Outcome> {
-  // 1. May it still be posted? A failed check waits; it never posts blind.
-  const why = await admin.rpc('social_item_postable', { p_tenant: row.tenant_id, p_item: row.inventory_item_id })
-  if (why.error) return done(admin, row.id, 'wait', { waitSeconds: 120 })
-  if (why.data != null) return done(admin, row.id, 'cancelled', { code: `item_${String(why.data).slice(0, 40)}` })
+  // 1. A store's piece: may it still be posted? A failed check waits; it never
+  //    posts blind. One of Sol's own posts has no piece — nothing to ask.
+  if (row.tenant_id && row.inventory_item_id) {
+    const why = await admin.rpc('social_item_postable', { p_tenant: row.tenant_id, p_item: row.inventory_item_id })
+    if (why.error) return done(admin, row.id, 'wait', { waitSeconds: 120 })
+    if (why.data != null) return done(admin, row.id, 'cancelled', { code: `item_${String(why.data).slice(0, 40)}` })
+  }
 
-  const tok = await readTenantSecret(row.tenant_id, socialTokenKind(row.channel_id))
+  const tok = await readChannelToken(row.tenant_id, row.channel_id)
   if (!tok.ok) return done(admin, row.id, 'wait', { waitSeconds: 300 })
   if (!tok.value) {
     await needsReconnect(admin, row, 'token_missing')
@@ -187,14 +179,7 @@ async function publishOne(admin: Admin, row: Claimed, appUrl: string, secret: Bu
 
 async function finishPosted(admin: Admin, row: Claimed, mediaId: string | null, permalink: string | null): Promise<Outcome> {
   await done(admin, row.id, 'posted', { mediaId, permalink })
-  await logAudit({
-    tenantId: row.tenant_id,
-    userId: null,
-    action: 'social_post_publish',
-    tableName: 'social_posts',
-    recordId: row.id,
-    changes: { item: row.inventory_item_id, media_id: mediaId, permalink, format: row.format },
-  })
+  await auditSocial(row.tenant_id, null, 'social_post_publish', 'social_posts', row.id, { item: row.inventory_item_id, media_id: mediaId, permalink, format: row.format })
   return 'posted'
 }
 

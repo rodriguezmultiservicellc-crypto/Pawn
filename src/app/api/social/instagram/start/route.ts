@@ -2,6 +2,8 @@
  * Connect Instagram — start (patches/0335).
  *
  * GET /api/social/instagram/start?store=<Sol store id>
+ * GET /api/social/instagram/start?for=platform   (Admin > Instagram: one of
+ *     SOL'S OWN accounts — superadmin only, no store; patches/0337)
  *
  * Owner / chain_admin of the ACTIVE Sol store only (connecting an account is
  * a login, like Websites and Shopify — not a permission key), and only while
@@ -13,8 +15,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { randomBytes } from 'node:crypto'
 import { getCtx } from '@/lib/supabase/ctx'
-import { metaAppConfig, SOCIAL_COOKIE_PATH, SOCIAL_SETTINGS_PATH, SOCIAL_STATE_COOKIE } from '@/lib/social/config'
-import { authorizeUrl, encodeStateCookie } from '@/lib/social/oauth'
+import { metaAppConfig, SOCIAL_ADMIN_PATH, SOCIAL_COOKIE_PATH, SOCIAL_SETTINGS_PATH, SOCIAL_STATE_COOKIE } from '@/lib/social/config'
+import { authorizeUrl, encodeStateCookie, type SocialState } from '@/lib/social/oauth'
 import { loadSocialView } from '@/lib/social/channels-server'
 import type { SocialError } from '@/lib/social/channels'
 
@@ -23,8 +25,8 @@ export const dynamic = 'force-dynamic'
 
 const STATE_TTL_SECONDS = 600
 
-function back(req: NextRequest, error: SocialError) {
-  const u = new URL(SOCIAL_SETTINGS_PATH, req.url)
+function back(req: NextRequest, error: SocialError, path: string = SOCIAL_SETTINGS_PATH) {
+  const u = new URL(path, req.url)
   u.searchParams.set('error', error)
   return NextResponse.redirect(u)
 }
@@ -42,6 +44,14 @@ export async function GET(req: NextRequest) {
 
   const ctx = await getCtx()
   if (!ctx) return NextResponse.redirect(new URL('/login', req.url))
+
+  // Sol's own account: the superadmin, whatever store is open.
+  if (new URL(req.url).searchParams.get('for') === 'platform') {
+    if (ctx.globalRole !== 'superadmin') return NextResponse.redirect(new URL('/no-tenant', req.url))
+    if (!cfg) return back(req, 'not_set_up', SOCIAL_ADMIN_PATH)
+    return toMeta(cfg, (nonce) => ({ nonce, platform: true }))
+  }
+
   if (!ctx.tenantId) return NextResponse.redirect(new URL('/no-tenant', req.url))
   // Each address keeps its own active store: never connect a store other than
   // the one the owner was looking at.
@@ -56,9 +66,15 @@ export async function GET(req: NextRequest) {
     return back(req, 'generic')
   }
 
+  const tenantId = ctx.tenantId
+  return toMeta(cfg, (nonce) => ({ nonce, tenantId }))
+}
+
+/** A one-time nonce in the cookie and in `state`, then off to Meta's sign-in. */
+function toMeta(cfg: NonNullable<ReturnType<typeof metaAppConfig>>, state: (nonce: string) => SocialState) {
   const nonce = randomBytes(24).toString('base64url')
   const res = NextResponse.redirect(authorizeUrl(cfg, nonce))
-  res.cookies.set(SOCIAL_STATE_COOKIE, encodeStateCookie({ nonce, tenantId: ctx.tenantId }), {
+  res.cookies.set(SOCIAL_STATE_COOKIE, encodeStateCookie(state(nonce)), {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',

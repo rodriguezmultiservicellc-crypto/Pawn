@@ -10022,6 +10022,28 @@ export type Database = {
           },
         ]
       }
+      platform_secrets: {
+        Row: {
+          created_at: string
+          kind: string
+          updated_at: string
+          vault_secret_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          kind: string
+          updated_at?: string
+          vault_secret_id: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          updated_at?: string
+          vault_secret_id?: string
+        }
+        Relationships: []
+      }
       platform_settings: {
         Row: {
           key: string
@@ -13614,7 +13636,7 @@ export type Database = {
           position: number
           post_id: string
           storage_path: string
-          tenant_id: string
+          tenant_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -13624,7 +13646,7 @@ export type Database = {
           position: number
           post_id: string
           storage_path: string
-          tenant_id: string
+          tenant_id?: string | null
         }
         Update: {
           container_ref?: string | null
@@ -13633,7 +13655,7 @@ export type Database = {
           position?: number
           post_id?: string
           storage_path?: string
-          tenant_id?: string
+          tenant_id?: string | null
         }
         Relationships: [
           {
@@ -13680,6 +13702,7 @@ export type Database = {
           attempts: number
           caption: string
           channel_id: string
+          client_key: string | null
           closed_at: string | null
           closed_by: string | null
           container_ref: string | null
@@ -13689,15 +13712,16 @@ export type Database = {
           error_text: string | null
           format: string
           id: string
-          inventory_item_id: string
+          inventory_item_id: string | null
           lease_until: string | null
           next_try_at: string
           permalink: string | null
           posted_at: string | null
           remote_media_id: string | null
+          scheduled_for: string | null
           source: string
           status: string
-          tenant_id: string
+          tenant_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -13706,6 +13730,7 @@ export type Database = {
           attempts?: number
           caption: string
           channel_id: string
+          client_key?: string | null
           closed_at?: string | null
           closed_by?: string | null
           container_ref?: string | null
@@ -13715,15 +13740,16 @@ export type Database = {
           error_text?: string | null
           format: string
           id?: string
-          inventory_item_id: string
+          inventory_item_id?: string | null
           lease_until?: string | null
           next_try_at?: string
           permalink?: string | null
           posted_at?: string | null
           remote_media_id?: string | null
+          scheduled_for?: string | null
           source?: string
           status?: string
-          tenant_id: string
+          tenant_id?: string | null
         }
         Update: {
           approved_at?: string | null
@@ -13731,6 +13757,7 @@ export type Database = {
           attempts?: number
           caption?: string
           channel_id?: string
+          client_key?: string | null
           closed_at?: string | null
           closed_by?: string | null
           container_ref?: string | null
@@ -13740,15 +13767,16 @@ export type Database = {
           error_text?: string | null
           format?: string
           id?: string
-          inventory_item_id?: string
+          inventory_item_id?: string | null
           lease_until?: string | null
           next_try_at?: string
           permalink?: string | null
           posted_at?: string | null
           remote_media_id?: string | null
+          scheduled_for?: string | null
           source?: string
           status?: string
-          tenant_id?: string
+          tenant_id?: string | null
         }
         Relationships: [
           {
@@ -18956,6 +18984,7 @@ export type Database = {
         }[]
       }
       get_my_customer_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_platform_secret: { Args: { p_kind: string }; Returns: string }
       get_tenant_secret: {
         Args: { p_kind: string; p_tenant_id: string }
         Returns: string
@@ -20347,6 +20376,10 @@ export type Database = {
           user_agent: string
         }[]
       }
+      set_platform_secret: {
+        Args: { p_kind: string; p_value: string }
+        Returns: string
+      }
       set_tenant_secret: {
         Args: { p_kind: string; p_tenant_id: string; p_value: string }
         Returns: string
@@ -20387,6 +20420,17 @@ export type Database = {
         }
         Returns: Json
       }
+      social_post_create_platform: {
+        Args: {
+          p_actor: string
+          p_caption: string
+          p_channel: string
+          p_client_key: string
+          p_paths: string[]
+          p_when: string
+        }
+        Returns: Json
+      }
       social_post_decide: {
         Args: {
           p_action: string
@@ -20413,6 +20457,10 @@ export type Database = {
       social_post_progress: {
         Args: { p_container: string; p_media: Json; p_post: string }
         Returns: undefined
+      }
+      social_post_reschedule: {
+        Args: { p_actor: string; p_post: string; p_when: string }
+        Returns: Json
       }
       social_posts_cancel_channel: {
         Args: { p_actor: string; p_channel: string; p_tenant: string }

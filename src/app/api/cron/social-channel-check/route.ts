@@ -1,6 +1,6 @@
 /**
  * Cron — the daily check of connected social accounts (patches/0335): asks
- * Meta for each store's Instagram account. A token Meta refuses marks the
+ * Meta for each store's Instagram account and for Sol's own (patches/0337). A token Meta refuses marks the
  * account "needs reconnect" (shown on Settings → Instagram); a network error
  * changes nothing. See src/lib/social/channels-server.ts.
  *
@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authorizeCron } from '@/lib/cron/auth'
 import { withCronLog } from '@/lib/cron/log'
 import { checkSocialChannels } from '@/lib/social/channels-server'
+import { sweepPlatformPhotos } from '@/lib/social/platform-server'
 import { metaAppConfig } from '@/lib/social/config'
 
 export const runtime = 'nodejs'
@@ -25,7 +26,9 @@ async function handle(req: NextRequest) {
   if (!metaAppConfig()) return NextResponse.json({ ok: true, skipped: 'not_set_up' })
   try {
     const summary = await checkSocialChannels()
-    return NextResponse.json({ ok: true, ...summary })
+    // Housekeeping: photos uploaded on Admin > Instagram that no post used.
+    const photosRemoved = await sweepPlatformPhotos()
+    return NextResponse.json({ ok: true, ...summary, photosRemoved })
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     console.error('[cron.social-channel-check]', message)

@@ -28,6 +28,7 @@ import {
   Heartbeat,
   ChatCircleDots,
   SealCheck,
+  InstagramLogo,
 } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 
@@ -80,6 +81,8 @@ export function AdminSidebar() {
       items: [
         { href: '/admin/landing-pages', label: n.landingPages, icon: Globe },
         { href: '/admin/announcements', label: n.announcements, icon: Megaphone },
+        // Sol's OWN Instagram: its accounts and posts (patches/0337).
+        { href: '/admin/social', label: n.social, icon: InstagramLogo },
         { href: '/admin/tutorials', label: n.tutorials, icon: VideoCamera },
         { href: '/admin/legal-pages', label: n.legalPages, icon: Scales },
         { href: '/admin/contact', label: n.contact, icon: Phone },

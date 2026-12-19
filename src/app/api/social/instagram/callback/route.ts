@@ -7,19 +7,23 @@
  * the person is still its owner / chain_admin. Then the code becomes a token
  * (Vault only) and the account is connected — or, when several were shared,
  * the owner picks one on the settings page.
+ *
+ * A sign-in started on Admin > Instagram (the cookie says `platform`,
+ * patches/0337) is one of SOL'S OWN accounts: the superadmin, no store, and
+ * it always ends on the pick list of /admin/social.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
 import { getCtx } from '@/lib/supabase/ctx'
-import { SOCIAL_COOKIE_PATH, SOCIAL_SETTINGS_PATH, SOCIAL_STATE_COOKIE } from '@/lib/social/config'
-import { checkCallback, decodeStateCookie } from '@/lib/social/oauth'
-import { finishInstagramOAuth } from '@/lib/social/channels-server'
+import { SOCIAL_ADMIN_PATH, SOCIAL_COOKIE_PATH, SOCIAL_SETTINGS_PATH, SOCIAL_STATE_COOKIE } from '@/lib/social/config'
+import { checkCallback, checkPlatformCallback, decodeStateCookie } from '@/lib/social/oauth'
+import { finishInstagramOAuth, finishPlatformOAuth } from '@/lib/social/channels-server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-function done(req: NextRequest, key: 'error' | 'connected', value: string) {
-  const u = new URL(SOCIAL_SETTINGS_PATH, req.url)
+function done(req: NextRequest, key: 'error' | 'connected', value: string, path: string = SOCIAL_SETTINGS_PATH) {
+  const u = new URL(path, req.url)
   u.searchParams.set(key, value)
   const res = NextResponse.redirect(u)
   // One use: the cookie goes whatever happened.
@@ -30,14 +34,26 @@ function done(req: NextRequest, key: 'error' | 'connected', value: string) {
 export async function GET(req: NextRequest) {
   const ctx = await getCtx()
   if (!ctx) return NextResponse.redirect(new URL('/login', req.url))
+  const params = new URL(req.url).searchParams
+  const cookie = decodeStateCookie(req.cookies.get(SOCIAL_STATE_COOKIE)?.value)
+
+  if (cookie && 'platform' in cookie) {
+    if (ctx.globalRole !== 'superadmin') return done(req, 'error', 'forbidden')
+    const check = checkPlatformCallback({ params, cookie })
+    if (!check.ok) return done(req, 'error', check.error, SOCIAL_ADMIN_PATH)
+    try {
+      const r = await finishPlatformOAuth({ userId: ctx.userId, code: check.code })
+      return r.ok ? done(req, 'connected', r.state, SOCIAL_ADMIN_PATH) : done(req, 'error', r.error, SOCIAL_ADMIN_PATH)
+    } catch (err) {
+      console.error('[social.callback] platform', err instanceof Error ? err.message : err)
+      return done(req, 'error', 'generic', SOCIAL_ADMIN_PATH)
+    }
+  }
+
   if (!ctx.tenantId) return done(req, 'error', 'missing')
   if (ctx.tenantRole !== 'owner' && ctx.tenantRole !== 'chain_admin') return done(req, 'error', 'forbidden')
 
-  const check = checkCallback({
-    params: new URL(req.url).searchParams,
-    cookie: decodeStateCookie(req.cookies.get(SOCIAL_STATE_COOKIE)?.value),
-    activeTenantId: ctx.tenantId,
-  })
+  const check = checkCallback({ params, cookie, activeTenantId: ctx.tenantId })
   if (!check.ok) return done(req, 'error', check.error)
 
   try {

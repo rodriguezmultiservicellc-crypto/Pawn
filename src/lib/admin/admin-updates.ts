@@ -20,6 +20,19 @@ export type AdminUpdate = {
 
 export const ADMIN_UPDATES: ReadonlyArray<AdminUpdate> = [
   {
+    id: '2026-12-19-admin-instagram',
+    date: '2026-12-19',
+    href: '/admin/social',
+    en: {
+      title: 'Instagram: post to Sol’s own account from Admin',
+      body: 'A new page, Admin > Instagram. Connect Sol’s own Instagram account (you sign in, share it, then pick it on the page — an account a store uses is never listed), then make a post: 1 to 10 photos you upload and a caption, sent now or at a time you pick. There is no inventory here, only posts. “Coming up” shows what is scheduled (post it now, change the time, edit the caption, cancel), “Posted” links to Instagram, “Not posted” shows what failed and why, with Try again. It needs Sol’s Meta app on Vercel (META_APP_ID, META_APP_SECRET, META_IG_CONFIG_ID), but NOT Meta’s app review: it posts only to accounts of people who have a role on the app. It has not run against Meta yet — expect fixes on the first connect and post.',
+    },
+    es: {
+      title: 'Instagram: publique en la cuenta propia de Sol desde Admin',
+      body: 'Una página nueva, Admin > Instagram. Conecte la cuenta de Instagram propia de Sol (inicia sesión, la comparte y luego la elige en la página; una cuenta que usa una tienda nunca aparece) y cree una publicación: de 1 a 10 fotos que usted sube y un texto, enviada ahora o a la hora que elija. Aquí no hay inventario, solo publicaciones. “Próximas” muestra lo programado (publicar ahora, cambiar la hora, editar el texto, cancelar), “Publicadas” enlaza a Instagram y “No publicadas” muestra lo que falló y por qué, con Intentar otra vez. Hace falta la aplicación de Meta de Sol en Vercel (META_APP_ID, META_APP_SECRET, META_IG_CONFIG_ID), pero NO la revisión de Meta: solo publica en cuentas de personas que tienen un rol en la aplicación. Todavía no se ha probado contra Meta; espere ajustes en la primera conexión y publicación.',
+    },
+  },
+  {
     id: '2026-12-19-social-posting-switch',
     date: '2026-12-19',
     href: '/admin/tenants',

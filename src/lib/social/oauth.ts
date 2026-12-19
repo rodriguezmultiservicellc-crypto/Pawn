@@ -43,9 +43,11 @@ export function tokenUrl(cfg: MetaAppConfig, code: string): string {
   return u.toString()
 }
 
-// ── The state cookie: which Sol store started this, and a one-time nonce ────
+// ── The state cookie: who started this, and a one-time nonce ─────────────────
+// A store's owner (its Sol store), or the superadmin connecting one of SOL'S
+// OWN accounts on Admin > Instagram (`platform`, patches/0337).
 
-export type SocialState = { nonce: string; tenantId: string }
+export type SocialState = { nonce: string; tenantId: string } | { nonce: string; platform: true }
 
 export function encodeStateCookie(s: SocialState): string {
   return Buffer.from(JSON.stringify(s), 'utf8').toString('base64url')
@@ -54,8 +56,9 @@ export function encodeStateCookie(s: SocialState): string {
 export function decodeStateCookie(v: string | null | undefined): SocialState | null {
   if (!v || v.length > 600) return null
   try {
-    const o = JSON.parse(Buffer.from(v, 'base64url').toString('utf8')) as Partial<SocialState>
+    const o = JSON.parse(Buffer.from(v, 'base64url').toString('utf8')) as { nonce?: unknown; tenantId?: unknown; platform?: unknown }
     if (typeof o.nonce !== 'string' || o.nonce.length < 16 || o.nonce.length > 128) return null
+    if (o.platform === true) return o.tenantId === undefined ? { nonce: o.nonce, platform: true } : null
     if (typeof o.tenantId !== 'string' || !/^[0-9a-f-]{36}$/i.test(o.tenantId)) return null
     return { nonce: o.nonce, tenantId: o.tenantId }
   } catch {
@@ -76,10 +79,28 @@ export type CallbackCheck = { ok: true; code: string } | { ok: false; error: Soc
 export function checkCallback(args: { params: URLSearchParams; cookie: SocialState | null; activeTenantId: string }): CallbackCheck {
   const { params, cookie } = args
   if (params.get('error') || params.get('error_reason')) return { ok: false, error: 'denied' }
-  if (!cookie) return { ok: false, error: 'bad_state' }
-  const state = params.get('state') ?? ''
-  if (!state || !sameText(state, cookie.nonce)) return { ok: false, error: 'bad_state' }
+  // A sign-in started on Admin > Instagram is never a store's.
+  if (!cookie || 'platform' in cookie) return { ok: false, error: 'bad_state' }
+  if (!stateMatches(params, cookie.nonce)) return { ok: false, error: 'bad_state' }
   if (cookie.tenantId !== args.activeTenantId) return { ok: false, error: 'store_changed' }
+  return codeOf(params)
+}
+
+/** The same for a sign-in started on Admin > Instagram (the route checks the superadmin). */
+export function checkPlatformCallback(args: { params: URLSearchParams; cookie: SocialState | null }): CallbackCheck {
+  const { params, cookie } = args
+  if (params.get('error') || params.get('error_reason')) return { ok: false, error: 'denied' }
+  if (!cookie || !('platform' in cookie)) return { ok: false, error: 'bad_state' }
+  if (!stateMatches(params, cookie.nonce)) return { ok: false, error: 'bad_state' }
+  return codeOf(params)
+}
+
+function stateMatches(params: URLSearchParams, nonce: string): boolean {
+  const state = params.get('state') ?? ''
+  return !!state && sameText(state, nonce)
+}
+
+function codeOf(params: URLSearchParams): CallbackCheck {
   const code = params.get('code') ?? ''
   if (!code || code.length > 2000) return { ok: false, error: 'missing' }
   return { ok: true, code }

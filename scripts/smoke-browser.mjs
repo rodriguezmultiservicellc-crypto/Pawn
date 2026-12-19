@@ -782,6 +782,34 @@ const ROUTES = [
   // How-to videos (patches/0233). Read-only.
   ['help videos', '/help/videos'],
   ['admin tutorials', '/admin/tutorials'],
+  // Sol's own Instagram: accounts + posts (patches/0337).
+  ['admin instagram', '/admin/social'],
+  // SMOKE_ADMIN_SOCIAL=1 WRITES then removes: one photo through the upload
+  // route (the bytes are checked, turned into a JPEG and kept in the private
+  // platform-social bucket), then the file is taken out again.
+  ['admin instagram photo upload', process.env.SMOKE_ADMIN_SOCIAL === '1' && '/admin/social', async (page) => {
+    const fail = (m) => { throw new Error(m) }
+    const up = await page.evaluate(async () => {
+      const c = document.createElement('canvas')
+      c.width = 640
+      c.height = 480
+      const g = c.getContext('2d')
+      g.fillStyle = '#c9a227'
+      g.fillRect(0, 0, 640, 480)
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png'))
+      const body = new FormData()
+      body.append('file', blob, 'smoke.png')
+      const res = await fetch('/api/admin/social/photo', { method: 'POST', body })
+      return { status: res.status, json: await res.json() }
+    })
+    if (up.status !== 200 || !up.json.ok || !/^platform\/[0-9a-f-]{36}\.jpg$/.test(up.json.path)) fail(`upload: ${JSON.stringify(up)}`)
+    const { data: file, error } = await admin.storage.from('platform-social').download(up.json.path)
+    if (error || !file) fail(`the photo is not in the bucket: ${error?.message}`)
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    if (!(bytes[0] === 0xff && bytes[1] === 0xd8)) fail('the stored photo is not a JPEG')
+    const rm = await admin.storage.from('platform-social').remove([up.json.path])
+    if (rm.error) fail(`could not remove the smoke photo: ${rm.error.message}`)
+  }],
   // SMOKE_TUTORIAL=1 WRITES then removes: add a video, see it on the staff page.
   ['tutorial round trip', process.env.SMOKE_TUTORIAL === '1' && '/admin/tutorials', async (page) => {
     const fail = (m) => { throw new Error(m) }

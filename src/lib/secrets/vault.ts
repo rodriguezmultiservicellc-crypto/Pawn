@@ -127,6 +127,35 @@ export async function setTenantSecret(
   return { ok: true, vaultId: typeof data === 'string' ? data : null }
 }
 
+// ── Sol's OWN secrets (patches/0337) ────────────────────────────────────────
+// tenant_secrets is per store. What belongs to Sol itself — the token of one
+// of its own Instagram accounts, connected on Admin > Instagram — lives in
+// platform_secrets, behind the same kind of RPC pair.
+
+export type PlatformSecretKind = `social_token:${string}`
+
+/** value null = no secret; ok false = the read FAILED (rule 53: never "not set"). */
+export async function readPlatformSecret(
+  kind: PlatformSecretKind,
+): Promise<{ ok: true; value: string | null } | { ok: false }> {
+  const { data, error } = await createAdminClient().rpc('get_platform_secret', { p_kind: kind })
+  if (error) {
+    console.error('[vault] get_platform_secret failed', kind, error.message)
+    return { ok: false }
+  }
+  if (typeof data !== 'string' || data.length === 0) return { ok: true, value: null }
+  return { ok: true, value: data }
+}
+
+/** Empty / null clears it (the Vault row too). */
+export async function setPlatformSecret(
+  kind: PlatformSecretKind,
+  value: string | null,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error } = await createAdminClient().rpc('set_platform_secret', { p_kind: kind, p_value: value ?? '' })
+  return error ? { ok: false, error: error.message } : { ok: true }
+}
+
 /**
  * Cheap "is this kind configured?" check that avoids decrypting the
  * secret. Reads the registry directly (no vault round-trip). Useful for

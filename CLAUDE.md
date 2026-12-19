@@ -4301,7 +4301,44 @@ Never kill node processes by image name — always by PID.
       Instagram posts (`/inventory/social`, linked from the Inventory list
       only where the switch is on). Audited `social_post_create` / `_decide`
       / `_publish` / `social_settings_save`.
-    - Not built: reels, Sol's own pages (Admin), Facebook Pages, an email to
+    - **Sol's OWN Instagram (S4, patches/0337; Eddy, 2026-12-19: "there is no
+      inventory in admin just posts")**. Admin > Instagram (`/admin/social`,
+      superadmin, AdminSidebar): Sol's accounts + a composer — 1 to 10 photos
+      the superadmin UPLOADS and a caption, sent now or at a time (the
+      browser's clock → an ISO moment). No store, no piece. Needs Sol's Meta
+      app but NOT Meta's app review (accounts of people with a role on the
+      app). **An account or post is a store's or Sol's own by `tenant_id` NULL**
+      — `Owner = string | null` in `channels-server.ts` (`ownedBy`,
+      `readChannelToken`, `auditSocial`, `markNeedsReconnect`): never write a
+      second copy of connect / pick / disconnect / check for the platform.
+      Sol's tokens are in `platform_secrets` (`set_platform_secret` /
+      `get_platform_secret`, `readPlatformSecret` in vault.ts; RLS on, NO
+      policy) — tenant_secrets is per store. Sol may hold several accounts and
+      the sign-in usually shares accounts that are NOT Sol's, so
+      `finishPlatformOAuth` connects NOTHING by itself: it reconnects Sol's
+      own that came back, and the superadmin always PICKS among accounts
+      nobody has connected (one pending sign-in at a time, unique index). The
+      sign-in is the same two routes (`start?for=platform`, state cookie
+      `{ nonce, platform: true }`, `checkPlatformCallback`) — one redirect URL
+      on Meta. Posts are rows of the SAME `social_posts` queue with tenant_id
+      AND inventory_item_id NULL (CHECK: both or neither), written ONLY by
+      `social_post_create_platform` (superadmin checked inside; photos
+      `platform/<uuid>.jpg`, the regex is also `isPlatformPhotoPath` — change
+      both; `client_key` = one press of Post, twice = one post) and
+      `social_post_reschedule`; `social_post_decide` / `_cancel_channel` take
+      p_tenant NULL for Sol's (a store always passes its id, so it can never
+      reach them). Scheduled = `queued` with `next_try_at` in the future +
+      `scheduled_for` (display: `platformPostState`). The SAME job publishes
+      them (`publish-server.ts` skips the piece check when there is no piece);
+      the claim needs only the account connected. Photos: one per request to
+      `/api/admin/social/photo` (superadmin; bytes sniffed, upright, JPEG) into
+      the private bucket `platform-social`; the signed JPEG route picks the
+      bucket by the media row's tenant_id; the daily job removes uploads no
+      post used after a day (`sweepPlatformPhotos`). Rules in
+      `src/lib/social/platform.ts` (tested), reads / writes in
+      `platform-server.ts`. Audited as PLATFORM rows (`logPlatformAudit`).
+      An admin change: ADMIN_UPDATES, no store guide.
+    - Not built: reels, Facebook Pages, video in Admin posts, an email to
       the owner when the account needs reconnecting, Meta's deauthorize /
       data-deletion callbacks (needed for app review, before any store that
       is not Eddy's). **Nothing here has run against Meta yet** — no Meta app

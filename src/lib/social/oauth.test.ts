@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { metaAppConfig } from './config'
 import { readPendingAccounts, socialErrorOf, socialTokenKind } from './channels'
-import { authorizeUrl, checkCallback, decodeStateCookie, encodeStateCookie, graphFailure, readAccounts, readProfile, readToken, redirectUri, tokenUrl } from './oauth'
+import { authorizeUrl, checkCallback, checkPlatformCallback, decodeStateCookie, encodeStateCookie, graphFailure, readAccounts, readProfile, readToken, redirectUri, tokenUrl } from './oauth'
 
 const cfg = { appId: '1234567890', appSecret: 'shh', igConfigId: '9876543210', appUrl: 'https://app.example.com' }
 const T = '9ada0b10-2166-4c97-8c41-cafed63ae232'
@@ -55,6 +55,19 @@ describe('state cookie + callback', () => {
     expect(checkCallback({ params: q({ state: nonce, code: 'abc' }), cookie, activeTenantId: 'f5240d88-2472-4c9a-9073-83df4df857c9' })).toEqual({ ok: false, error: 'store_changed' })
     expect(checkCallback({ params: q({ state: nonce }), cookie, activeTenantId: T })).toEqual({ ok: false, error: 'missing' })
     expect(checkCallback({ params: q({ error: 'access_denied', state: nonce }), cookie, activeTenantId: T })).toEqual({ ok: false, error: 'denied' })
+  })
+  it('a sign-in started on Admin is Sol\'s own, never a store\'s — and the other way round', () => {
+    const admin = decodeStateCookie(encodeStateCookie({ nonce, platform: true }))
+    expect(admin).toEqual({ nonce, platform: true })
+    expect(checkPlatformCallback({ params: q({ state: nonce, code: 'abc' }), cookie: admin })).toEqual({ ok: true, code: 'abc' })
+    expect(checkPlatformCallback({ params: q({ state: 'x'.repeat(32), code: 'abc' }), cookie: admin })).toEqual({ ok: false, error: 'bad_state' })
+    expect(checkPlatformCallback({ params: q({ state: nonce }), cookie: admin })).toEqual({ ok: false, error: 'missing' })
+    expect(checkPlatformCallback({ params: q({ error: 'access_denied' }), cookie: admin })).toEqual({ ok: false, error: 'denied' })
+    // A store's cookie cannot connect an account to Sol, nor Admin's to a store.
+    expect(checkPlatformCallback({ params: q({ state: nonce, code: 'abc' }), cookie })).toEqual({ ok: false, error: 'bad_state' })
+    expect(checkCallback({ params: q({ state: nonce, code: 'abc' }), cookie: admin, activeTenantId: T })).toEqual({ ok: false, error: 'bad_state' })
+    // A cookie that says both is junk.
+    expect(decodeStateCookie(Buffer.from(JSON.stringify({ nonce, platform: true, tenantId: T })).toString('base64url'))).toBeNull()
   })
 })
 
