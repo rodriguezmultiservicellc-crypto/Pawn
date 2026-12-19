@@ -13606,6 +13606,237 @@ export type Database = {
           },
         ]
       }
+      social_post_media: {
+        Row: {
+          container_ref: string | null
+          id: string
+          photo_id: string | null
+          position: number
+          post_id: string
+          storage_path: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          container_ref?: string | null
+          id?: string
+          photo_id?: string | null
+          position: number
+          post_id: string
+          storage_path: string
+          tenant_id: string
+        }
+        Update: {
+          container_ref?: string | null
+          id?: string
+          photo_id?: string | null
+          position?: number
+          post_id?: string
+          storage_path?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_post_media_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_item_photos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_post_media_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog_photos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_post_media_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "social_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_post_media_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_post_media_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_posts: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          attempts: number
+          caption: string
+          channel_id: string
+          closed_at: string | null
+          closed_by: string | null
+          container_ref: string | null
+          created_at: string
+          created_by: string | null
+          error_code: string | null
+          error_text: string | null
+          format: string
+          id: string
+          inventory_item_id: string
+          lease_until: string | null
+          next_try_at: string
+          permalink: string | null
+          posted_at: string | null
+          remote_media_id: string | null
+          source: string
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          attempts?: number
+          caption: string
+          channel_id: string
+          closed_at?: string | null
+          closed_by?: string | null
+          container_ref?: string | null
+          created_at?: string
+          created_by?: string | null
+          error_code?: string | null
+          error_text?: string | null
+          format: string
+          id?: string
+          inventory_item_id: string
+          lease_until?: string | null
+          next_try_at?: string
+          permalink?: string | null
+          posted_at?: string | null
+          remote_media_id?: string | null
+          source?: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          attempts?: number
+          caption?: string
+          channel_id?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          container_ref?: string | null
+          created_at?: string
+          created_by?: string | null
+          error_code?: string | null
+          error_text?: string | null
+          format?: string
+          id?: string
+          inventory_item_id?: string
+          lease_until?: string | null
+          next_try_at?: string
+          permalink?: string | null
+          posted_at?: string | null
+          remote_media_id?: string | null
+          source?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_posts_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "social_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_posts_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_posts_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalog_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_posts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_posts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_settings: {
+        Row: {
+          auto_since: string | null
+          caption_template: string
+          hashtags: string
+          include_price: boolean
+          mode: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          auto_since?: string | null
+          caption_template?: string
+          hashtags?: string
+          include_price?: boolean
+          mode?: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          auto_since?: string | null
+          caption_template?: string
+          hashtags?: string
+          include_price?: boolean
+          mode?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       spot_price_fetches: {
         Row: {
           attempted: number
@@ -20119,6 +20350,84 @@ export type Database = {
       set_tenant_secret: {
         Args: { p_kind: string; p_tenant_id: string; p_value: string }
         Returns: string
+      }
+      social_auto_candidates: {
+        Args: { p_limit?: number }
+        Returns: {
+          inventory_item_id: string
+          tenant_id: string
+        }[]
+      }
+      social_item_postable: {
+        Args: { p_item: string; p_tenant: string }
+        Returns: string
+      }
+      social_post_claim: {
+        Args: { p_limit?: number; p_per_channel?: number }
+        Returns: {
+          account_ref: string
+          attempts: number
+          caption: string
+          channel_id: string
+          container_ref: string
+          format: string
+          id: string
+          inventory_item_id: string
+          tenant_id: string
+        }[]
+      }
+      social_post_create: {
+        Args: {
+          p_actor: string
+          p_caption: string
+          p_item: string
+          p_source: string
+          p_status: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      social_post_decide: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_caption: string
+          p_post: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      social_post_done: {
+        Args: {
+          p_error_code: string
+          p_error_text: string
+          p_media_id: string
+          p_outcome: string
+          p_permalink: string
+          p_post: string
+          p_reset: boolean
+          p_wait_seconds: number
+        }
+        Returns: string
+      }
+      social_post_progress: {
+        Args: { p_container: string; p_media: Json; p_post: string }
+        Returns: undefined
+      }
+      social_posts_cancel_channel: {
+        Args: { p_actor: string; p_channel: string; p_tenant: string }
+        Returns: number
+      }
+      social_settings_save: {
+        Args: {
+          p_actor: string
+          p_hashtags: string
+          p_include_price: boolean
+          p_mode: string
+          p_template: string
+          p_tenant: string
+        }
+        Returns: Json
       }
       staff_pin_match: {
         Args: { p_device_user: string; p_pin: string; p_tenant: string }

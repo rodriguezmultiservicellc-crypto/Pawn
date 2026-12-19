@@ -4226,8 +4226,9 @@ Never kill node processes by image name — always by PID.
 
 91. **Social posting is `social` in code: a store's own Instagram account,
     connected through Sol's OWN Meta app** (patches/0335; Eddy, 2026-12-19;
-    plan `docs/superpowers/plans/2026-12-19-social-posting.md`, S1 = connect
-    BUILT, posting S2+ not built). Everything is in `src/lib/social/`.
+    plan `docs/superpowers/plans/2026-12-19-social-posting.md`, S1 connect +
+    S2 posting photos BUILT; reels, Sol's own pages, Facebook, app review prep
+    not built). Everything is in `src/lib/social/`.
     - Switch `tenants.has_social_posting` (Admin > Tenants > Modules, off by
       default, unbilled). Sol's Meta app is Vercel `META_APP_ID` /
       `META_APP_SECRET` / `META_IG_CONFIG_ID` (`metaAppConfig`; unset = "Not
@@ -4260,12 +4261,53 @@ Never kill node processes by image name — always by PID.
     - Daily cron `social-channel-check`: a token Meta REFUSES (code 190 / 102
       / HTTP 401, `graphFailure`), a missing or expired token =
       `needs_reconnect`; a network error or anything unclear changes NOTHING.
-    - Not built: posting (S2: the queue the database owns, the tokened JPEG
-      route, `social_item_postable`, permission keys), reels, Sol's own pages,
-      Facebook Pages, Meta's deauthorize / data-deletion callbacks (needed for
-      app review, before any store that is not Eddy's). Not yet seen working
-      against Meta: no Meta app existed when S1 was written. Guide
-      `docs/user-guides/social-posting.md`. No assistant lookup (no policy).
+    - **Posting (S2, patches/0336)**. The DATABASE owns the queue, like the
+      channel outbox (rule 73): `social_posts` (pending_approval → queued →
+      publishing → posted | failed | cancelled — `POST_STATUSES` in
+      `posts.ts` AND the CHECK, change both; ONE live post per piece and
+      account, unique index), `social_post_media` (≤ 10 photos, main first),
+      `social_settings` (mode ask | queue | auto — `SOCIAL_MODES` AND the
+      CHECK). All RLS on, NO policy, written ONLY by `social_post_create` /
+      `_decide` / `_claim` / `_progress` / `_done` / `social_settings_save` /
+      `social_posts_cancel_channel` (flag `app.social_post_write`; a posted
+      or cancelled post is frozen; nothing deleted).
+    - **What may be posted is ONE rule**: `social_item_postable()` =
+      `storefront_item_listed()` (rules 69 / 73: available, not held, not
+      hidden, not a firearm, priced, not deleted) + a photo. Checked when a
+      post is queued AND again when it publishes (sold meanwhile =
+      cancelled). Never repeat that rule in TS.
+    - **The job** (`publish-server.ts`; cron `social-publish` every minute +
+      `kickSocialPublish` with `after()` on Post / Approve / Try again):
+      claim (lease 5 min; a dead run is claimed again and resumes) → the
+      containers, each SAVED before the next call → the container's status is
+      ALWAYS asked before `media_publish` (PUBLISHED = an earlier publish went
+      through: never publish twice) → publish → permalink (best effort).
+      A token Meta refuses = the account `needs_reconnect` and the post WAITS;
+      Meta's rate limit = wait an hour; the 50-a-day cap is in the claim (the
+      rest wait, never fail); the 5th failed try = failed, Meta's reason kept.
+    - **Photos reach Meta ONLY through `/api/social/media/<media id>.jpg`**:
+      a link Sol signed (`media-link.ts`, HMAC from CRON_SECRET, 15 minutes)
+      AND its post is `publishing` right now. It answers a JPEG fitted on a
+      white canvas by `fitPlan` (never cropped; a carousel photo is square).
+      Never a public bucket (rule 12), never the store's `/s/<slug>/img`.
+    - Captions: `buildCaption` (posts.ts, tested) from the store's template
+      (`CAPTION_VARIABLES`), built on the SERVER (`defaultCaption`); the clerk
+      may edit the text. "Post automatically" = `social_auto_candidates`: only
+      pieces added since the store turned it on, and in the last 7 days.
+    - Permissions (catalog 34): `inventory.social_post` (manager + clerk) and
+      `inventory.social_manage` (manager: approve, edit, cancel, retry,
+      settings). In "queue" mode a post by someone without manage waits for
+      approval. Screens: the item page's `ItemSocialCard`, Inventory →
+      Instagram posts (`/inventory/social`, linked from the Inventory list
+      only where the switch is on). Audited `social_post_create` / `_decide`
+      / `_publish` / `social_settings_save`.
+    - Not built: reels, Sol's own pages (Admin), Facebook Pages, an email to
+      the owner when the account needs reconnecting, Meta's deauthorize /
+      data-deletion callbacks (needed for app review, before any store that
+      is not Eddy's). **Nothing here has run against Meta yet** — no Meta app
+      existed when S1 and S2 were written; expect fixes on the first live
+      connect and post. Guides `docs/user-guides/social-posting.md` (connect)
+      and `instagram-posts.md` (posting). No assistant lookup (no policy).
 
 ---
 

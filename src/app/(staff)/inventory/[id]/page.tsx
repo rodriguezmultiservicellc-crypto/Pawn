@@ -43,6 +43,8 @@ import { loadCustomFieldLabels } from '@/lib/inventory/custom-fields-server'
 import { loadItemMemos, loadMemoVendors } from '@/lib/inventory/memo-server'
 import { shopToday } from '@/lib/inventory/receiving-server'
 import { ItemMemoCard } from '@/components/inventory/MemoParts'
+import { ItemSocialCard } from '@/components/social/ItemSocialCard'
+import { loadItemSocial } from '@/lib/social/posts-server'
 import type { ReactNode } from 'react'
 
 type Params = Promise<{ id: string }>
@@ -294,6 +296,14 @@ export default async function InventoryItemPage(props: {
     )
   }
 
+  // Instagram (patches/0336): only with the key; the loader answers null when
+  // the store's switch is off or no account is connected. A failed read shows
+  // no card, never an error on the item page.
+  const social = ctx.can('inventory.social_post')
+    ? await loadItemSocial(item.tenant_id, item.id, ctx.can('inventory.social_manage')).catch(() => null)
+    : null
+  const socialNode = social ? <ItemSocialCard itemId={item.id} view={social} /> : null
+
   return (
     <InventoryDetail
       memo={memoNode}
@@ -305,7 +315,16 @@ export default async function InventoryItemPage(props: {
           <RfidTagControl target={{ inventoryItemId: item.id }} tag={rfidTag} canEdit={rfidCanEdit} />
         ) : null
       }
-      channels={channelsNode}
+      channels={
+        socialNode ? (
+          <>
+            {channelsNode}
+            {socialNode}
+          </>
+        ) : (
+          channelsNode
+        )
+      }
       firearm={item.is_firearm ? <FirearmSaleCard tenantId={item.tenant_id} itemId={item.id} /> : null}
       photos={photos}
       stones={stones}

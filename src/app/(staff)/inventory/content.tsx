@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Broadcast, Handshake, MagnifyingGlass, Plus, Image as ImageIcon, Storefront, Tag, Trash, Warning } from '@phosphor-icons/react'
+import { Broadcast, Handshake, InstagramLogo, MagnifyingGlass, Plus, Image as ImageIcon, Storefront, Tag, Trash, Warning } from '@phosphor-icons/react'
 import { useI18n } from '@/lib/i18n/context'
 import { ChannelBulkMenu } from '@/components/channels/ChannelBulkMenu'
 import type { ChannelSummary } from '@/lib/channels/types'
@@ -101,6 +101,7 @@ export default function InventoryContent({
   canMemo = false,
   tagChoices,
   canSeeDeleted = false,
+  socialPosts = false,
   grouped,
   itemKey,
   channels = null,
@@ -140,6 +141,8 @@ export default function InventoryContent({
   tagChoices: TemplateChoice[]
   /** 'inventory.delete' (patches/0159, 0191). */
   canSeeDeleted?: boolean
+  /** Instagram posts (patches/0336): the store has social posting on and the person may post or manage. */
+  socialPosts?: boolean
 }) {
   const { t } = useI18n()
   const router = useRouter()
@@ -226,6 +229,15 @@ export default function InventoryContent({
             >
               <Broadcast size={16} weight="bold" />
               <span>{t.tags.rfid.tagPieces}</span>
+            </Link>
+          ) : null}
+          {socialPosts ? (
+            <Link
+              href="/inventory/social"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-4 py-2 font-medium text-foreground hover:border-blue"
+            >
+              <InstagramLogo size={16} weight="bold" />
+              <span>{t.socialPosts.listLink}</span>
             </Link>
           ) : null}
           {canSeeDeleted ? (

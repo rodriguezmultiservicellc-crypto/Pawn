@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-instagram-posts',
+    date: '2026-12-19',
+    en: {
+      title: 'Post pieces to your Instagram',
+      body: 'Connect the store’s Instagram account once (Settings → Instagram, the owner), then post any piece that is for sale from its inventory page: one photo is a post, several are a carousel, and the caption comes from your own template. Inventory → Instagram posts shows what is waiting, posted or failed, and lets a manager approve posts or turn on automatic posting of new pieces. Sol turns this on store by store — ask Sol.',
+    },
+    es: {
+      title: 'Publique piezas en su Instagram',
+      body: 'Conecte la cuenta de Instagram de la tienda una vez (Configuración → Instagram, el dueño) y publique cualquier pieza en venta desde su página de inventario: una foto es una publicación, varias son un carrusel, y el texto sale de su propia plantilla. Inventario → Publicaciones de Instagram muestra lo que espera, lo publicado y lo que falló, y deja que un gerente apruebe o active la publicación automática de piezas nuevas. Sol lo activa tienda por tienda: pregunte a Sol.',
+    },
+  },
+  {
     id: '2026-12-19-repair-at-workshops-tab',
     date: '2026-12-19',
     en: {

@@ -266,6 +266,13 @@ export default async function InventoryPage(props: {
     on_memo: r.memo_id != null,
   }))
 
+  // Instagram posts (patches/0336): the link shows only where the store has
+  // social posting on. A failed read shows no link.
+  const mayPost = ctx.can('inventory.social_post') || ctx.can('inventory.social_manage')
+  const socialPosts = mayPost
+    ? !!(await createAdminClient().from('tenants').select('has_social_posting').eq('id', tenantId).maybeSingle()).data?.has_social_posting
+    : false
+
   // Memo pieces past their return-by date (patches/0325): a reminder, never an action.
   const memoPastDue = ctx.can('inventory.memo')
     ? await countPastDueMemos(createAdminClient(), tenantId, await shopToday(ctx, tenantId))
@@ -295,6 +302,7 @@ export default async function InventoryPage(props: {
       showOnlineFilter={onlineOnly || (anyOnline ?? []).length > 0}
       tagChoices={templateChoices(tagTemplates, 'inventory')}
       canSeeDeleted={ctx.can('inventory.delete')}
+      socialPosts={socialPosts}
       channels={ctx.can('integrations.channels') ? await loadChannelSummaries(ctx.tenantId) : null}
     />
   )

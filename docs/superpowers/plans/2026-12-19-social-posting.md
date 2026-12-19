@@ -5,7 +5,7 @@ then: "rewrite the plan as what it should be and start the build"). This is
 that spec rewritten for Sol: built here, on Sol's rules. In code it is
 `social` (never `instagram_*` tables — Facebook is the second channel kind).
 
-Status: S1 BUILT 2026-12-19 (patches/0335, CLAUDE.md rule 91) — not yet seen working against Meta (no Meta app existed yet). S2–S6 not built. Decisions D1–D6 at the end;
+Status: S1 (connect, patches/0335) and S2 (post photos, patches/0336) BUILT 2026-12-19 — CLAUDE.md rule 91. NEITHER has run against Meta yet (no Meta app existed). Changes from the text below: the photo link is SIGNED (HMAC, 15 minutes) instead of a stored token; the email to the owner on "needs reconnect" is not built. S3–S6 not built. Decisions D1–D6 at the end;
 S1 is built on the recommended answers.
 
 ## Goal

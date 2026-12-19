@@ -5,7 +5,7 @@
 # Instagram — connect the store's account
 
 ## What it is
-A store can connect its own Instagram account to Sol, so pieces from inventory can be posted there from Sol. This page is the first step: connecting the account. Posting pieces from inventory is being built next and will appear on the same page.
+A store can connect its own Instagram account to Sol, so pieces from inventory can be posted there from Sol. This page is about connecting the account. Posting a piece is done from the piece's page in Inventory.
 
 Sol turns this on store by store. If you do not see the **Instagram** card in Settings, ask Sol to turn it on.
 

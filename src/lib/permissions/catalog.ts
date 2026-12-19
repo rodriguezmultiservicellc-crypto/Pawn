@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 33
+export const CATALOG_VERSION = 34
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -179,6 +179,11 @@ export const PERMISSIONS = {
   'inventory.consignors_manage': any('inventory', M), // consignors MANAGE_ROLES
   // Memo stock from vendors (patches/0325; Eddy, 2026-12-19): mark, edit, return, buy.
   'inventory.memo': { group: 'inventory', defaults: M, grant: 'any', since: 29 },
+  // Social posting (patches/0336): post a piece to the store's Instagram; and
+  // approve the queue, cancel, retry and change the posting settings.
+  // Connecting the account stays the owner's (a login, not a key).
+  'inventory.social_post': { group: 'inventory', defaults: ['manager', 'pawn_clerk'], grant: 'any', since: 34 },
+  'inventory.social_manage': { group: 'inventory', defaults: M, grant: 'any', since: 34 },
   // ── Repair ──
   'repair.tickets': any('repair', MCT), // STAFF_REPAIR_ROLES, REPAIR_DRAFT_ROLES, ENVELOPE_ROLES, ASSIGNABLE_ROLES
   // Quick intake from a phone ONLY (/repair/quick: envelope number + photos),

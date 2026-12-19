@@ -16,37 +16,10 @@ import { logAudit } from '@/lib/audit'
 import { readTenantSecret, setTenantSecret } from '@/lib/secrets/vault'
 import { META_GRAPH, metaAppConfig } from './config'
 import { channelStatusOf, readPendingAccounts, socialTokenKind, type ChannelStatus, type SharedAccount, type SocialError } from './channels'
-import { graphFailure, readAccounts, readProfile, readToken, tokenUrl, type GraphFailure } from './oauth'
+import { readAccounts, readProfile, readToken, tokenUrl, type GraphFailure } from './oauth'
+import { metaGet } from './graph-server'
 
 type Admin = ReturnType<typeof createAdminClient>
-
-const TIMEOUT_MS = 15_000
-
-type GraphResult = { ok: true; json: unknown } | { ok: false; failure: GraphFailure }
-
-/** One GET to Meta. Never throws; never logs the URL (the code exchange
- *  carries the app secret) or the token. */
-async function metaGet(url: string, token?: string): Promise<GraphResult> {
-  try {
-    const res = await fetch(url, {
-      method: 'GET',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      redirect: 'error',
-      cache: 'no-store',
-    })
-    let json: unknown = null
-    try {
-      json = await res.json()
-    } catch {
-      json = null
-    }
-    if (res.ok && json && typeof json === 'object') return { ok: true, json }
-    return { ok: false, failure: res.ok ? 'transient' : graphFailure(res.status, json) }
-  } catch {
-    return { ok: false, failure: 'transient' }
-  }
-}
 
 const failureError = (f: GraphFailure): SocialError => (f === 'transient' ? 'meta_unreachable' : 'meta_refused')
 
@@ -263,6 +236,9 @@ export async function pickInstagramAccount(args: { tenantId: string; userId: str
 async function closeChannel(admin: Admin, tenantId: string, userId: string, channelId: string): Promise<boolean> {
   const cleared = await setTenantSecret(tenantId, socialTokenKind(channelId), null)
   if (!cleared.ok) return false
+  // What was still waiting to go out on it is cancelled (patches/0336).
+  const { error: cancelErr } = await admin.rpc('social_posts_cancel_channel', { p_tenant: tenantId, p_channel: channelId, p_actor: userId })
+  if (cancelErr) console.error('[social] cancel waiting posts', cancelErr.message)
   const { error } = await admin
     .from('social_channels')
     .update({ status: 'disconnected', disconnected_at: new Date().toISOString(), disconnected_by: userId, pending_accounts: null })

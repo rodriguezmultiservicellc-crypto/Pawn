@@ -220,6 +220,10 @@ export type AuditAction =
   | 'social_channel_connect'
   | 'social_channel_disconnect'
   | 'social_channel_needs_reconnect'
+  | 'social_post_create'
+  | 'social_post_decide'
+  | 'social_post_publish'
+  | 'social_settings_save'
   | 'repair_workshop_save'
   | 'repair_workshop_mode'
   // Repair tracking link + customer-facing stages (patches/0061)
