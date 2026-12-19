@@ -12677,6 +12677,7 @@ export type Database = {
           rate_multiplier: number | null
           returned_qty: number
           sale_id: string
+          shipping_label_id: string | null
           spot_per_gram: number | null
           tax_amount: number | null
           tenant_id: string
@@ -12700,6 +12701,7 @@ export type Database = {
           rate_multiplier?: number | null
           returned_qty?: number
           sale_id: string
+          shipping_label_id?: string | null
           spot_per_gram?: number | null
           tax_amount?: number | null
           tenant_id: string
@@ -12722,6 +12724,7 @@ export type Database = {
           rate_multiplier?: number | null
           returned_qty?: number
           sale_id?: string
+          shipping_label_id?: string | null
           spot_per_gram?: number | null
           tax_amount?: number | null
           tenant_id?: string
@@ -12749,6 +12752,13 @@ export type Database = {
             columns: ["sale_id"]
             isOneToOne: false
             referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_items_shipping_label_id_fkey"
+            columns: ["shipping_label_id"]
+            isOneToOne: false
+            referencedRelation: "shipping_labels"
             referencedColumns: ["id"]
           },
           {
@@ -13474,6 +13484,255 @@ export type Database = {
             foreignKeyName: "settings_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shipping_label_settings: {
+        Row: {
+          box_presets: NonNullable<Json>
+          default_markup: number
+          from_city: string | null
+          from_company: string | null
+          from_name: string | null
+          from_phone: string | null
+          from_state: string | null
+          from_street1: string | null
+          from_street2: string | null
+          from_zip: string | null
+          label_format: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          box_presets?: NonNullable<Json>
+          default_markup?: number
+          from_city?: string | null
+          from_company?: string | null
+          from_name?: string | null
+          from_phone?: string | null
+          from_state?: string | null
+          from_street1?: string | null
+          from_street2?: string | null
+          from_zip?: string | null
+          label_format?: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          box_presets?: NonNullable<Json>
+          default_markup?: number
+          from_city?: string | null
+          from_company?: string | null
+          from_name?: string | null
+          from_phone?: string | null
+          from_state?: string | null
+          from_street1?: string | null
+          from_street2?: string | null
+          from_zip?: string | null
+          label_format?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shipping_label_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shipping_label_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shipping_labels: {
+        Row: {
+          carrier: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          easypost_mode: string
+          easypost_rate_id: string | null
+          easypost_shipment_id: string
+          easypost_tracker_id: string | null
+          est_delivery_date: string | null
+          from_city: string
+          from_company: string | null
+          from_name: string | null
+          from_phone: string | null
+          from_state: string
+          from_street1: string
+          from_street2: string | null
+          from_zip: string
+          height_in: number | null
+          id: string
+          label_cost: number | null
+          label_format: string
+          label_source_url: string | null
+          label_storage_path: string | null
+          last_tracking_at: string | null
+          length_in: number | null
+          markup: number | null
+          purchased_at: string | null
+          rates: NonNullable<Json>
+          refund_requested_at: string | null
+          refund_status: string | null
+          service: string | null
+          status: string
+          tenant_id: string
+          to_city: string
+          to_company: string | null
+          to_email: string | null
+          to_name: string | null
+          to_phone: string | null
+          to_state: string
+          to_street1: string
+          to_street2: string | null
+          to_zip: string
+          total_charged: number | null
+          tracking_code: string | null
+          tracking_status: string | null
+          tracking_status_detail: string | null
+          updated_at: string
+          voided_at: string | null
+          weight_oz: number
+          width_in: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          carrier?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          easypost_mode: string
+          easypost_rate_id?: string | null
+          easypost_shipment_id: string
+          easypost_tracker_id?: string | null
+          est_delivery_date?: string | null
+          from_city: string
+          from_company?: string | null
+          from_name?: string | null
+          from_phone?: string | null
+          from_state: string
+          from_street1: string
+          from_street2?: string | null
+          from_zip: string
+          height_in?: number | null
+          id?: string
+          label_cost?: number | null
+          label_format?: string
+          label_source_url?: string | null
+          label_storage_path?: string | null
+          last_tracking_at?: string | null
+          length_in?: number | null
+          markup?: number | null
+          purchased_at?: string | null
+          rates?: NonNullable<Json>
+          refund_requested_at?: string | null
+          refund_status?: string | null
+          service?: string | null
+          status?: string
+          tenant_id: string
+          to_city: string
+          to_company?: string | null
+          to_email?: string | null
+          to_name?: string | null
+          to_phone?: string | null
+          to_state: string
+          to_street1: string
+          to_street2?: string | null
+          to_zip: string
+          total_charged?: number | null
+          tracking_code?: string | null
+          tracking_status?: string | null
+          tracking_status_detail?: string | null
+          updated_at?: string
+          voided_at?: string | null
+          weight_oz: number
+          width_in?: number | null
+        }
+        Update: {
+          carrier?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          easypost_mode?: string
+          easypost_rate_id?: string | null
+          easypost_shipment_id?: string
+          easypost_tracker_id?: string | null
+          est_delivery_date?: string | null
+          from_city?: string
+          from_company?: string | null
+          from_name?: string | null
+          from_phone?: string | null
+          from_state?: string
+          from_street1?: string
+          from_street2?: string | null
+          from_zip?: string
+          height_in?: number | null
+          id?: string
+          label_cost?: number | null
+          label_format?: string
+          label_source_url?: string | null
+          label_storage_path?: string | null
+          last_tracking_at?: string | null
+          length_in?: number | null
+          markup?: number | null
+          purchased_at?: string | null
+          rates?: NonNullable<Json>
+          refund_requested_at?: string | null
+          refund_status?: string | null
+          service?: string | null
+          status?: string
+          tenant_id?: string
+          to_city?: string
+          to_company?: string | null
+          to_email?: string | null
+          to_name?: string | null
+          to_phone?: string | null
+          to_state?: string
+          to_street1?: string
+          to_street2?: string | null
+          to_zip?: string
+          total_charged?: number | null
+          tracking_code?: string | null
+          tracking_status?: string | null
+          tracking_status_detail?: string | null
+          updated_at?: string
+          voided_at?: string | null
+          weight_oz?: number
+          width_in?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shipping_labels_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shipping_labels_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "public_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shipping_labels_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
@@ -16297,6 +16556,7 @@ export type Database = {
           has_phone_system: boolean
           has_repair: boolean
           has_retail: boolean
+          has_shipping_labels: boolean
           has_social_posting: boolean
           has_voice_answering: boolean
           id: string
@@ -16384,6 +16644,7 @@ export type Database = {
           has_phone_system?: boolean
           has_repair?: boolean
           has_retail?: boolean
+          has_shipping_labels?: boolean
           has_social_posting?: boolean
           has_voice_answering?: boolean
           id?: string
@@ -16470,6 +16731,7 @@ export type Database = {
           has_phone_system?: boolean
           has_repair?: boolean
           has_retail?: boolean
+          has_shipping_labels?: boolean
           has_social_posting?: boolean
           has_voice_answering?: boolean
           id?: string
@@ -20399,6 +20661,114 @@ export type Database = {
       set_tenant_secret: {
         Args: { p_kind: string; p_tenant_id: string; p_value: string }
         Returns: string
+      }
+      shipping_label_apply: {
+        Args: {
+          p_bought: boolean
+          p_carrier: string
+          p_cost: number
+          p_est_delivery: string
+          p_id: string
+          p_rate_id: string
+          p_refund_status: string
+          p_service: string
+          p_status: string
+          p_tenant: string
+          p_tracker_id: string
+          p_tracking_code: string
+          p_tracking_detail: string
+          p_tracking_status: string
+        }
+        Returns: string
+      }
+      shipping_label_claim: {
+        Args: { p_id: string; p_markup: number; p_tenant: string }
+        Returns: {
+          carrier: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          easypost_mode: string
+          easypost_rate_id: string | null
+          easypost_shipment_id: string
+          easypost_tracker_id: string | null
+          est_delivery_date: string | null
+          from_city: string
+          from_company: string | null
+          from_name: string | null
+          from_phone: string | null
+          from_state: string
+          from_street1: string
+          from_street2: string | null
+          from_zip: string
+          height_in: number | null
+          id: string
+          label_cost: number | null
+          label_format: string
+          label_source_url: string | null
+          label_storage_path: string | null
+          last_tracking_at: string | null
+          length_in: number | null
+          markup: number | null
+          purchased_at: string | null
+          rates: NonNullable<Json>
+          refund_requested_at: string | null
+          refund_status: string | null
+          service: string | null
+          status: string
+          tenant_id: string
+          to_city: string
+          to_company: string | null
+          to_email: string | null
+          to_name: string | null
+          to_phone: string | null
+          to_state: string
+          to_street1: string
+          to_street2: string | null
+          to_zip: string
+          total_charged: number | null
+          tracking_code: string | null
+          tracking_status: string | null
+          tracking_status_detail: string | null
+          updated_at: string
+          voided_at: string | null
+          weight_oz: number
+          width_in: number | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "shipping_labels"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      shipping_label_release: {
+        Args: { p_id: string; p_tenant: string }
+        Returns: undefined
+      }
+      shipping_label_ring_up: {
+        Args: {
+          p_description: string
+          p_id: string
+          p_session: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: {
+          o_sale_id: string
+          o_sale_number: string
+          o_total: number
+        }[]
+      }
+      shipping_label_sale_of: { Args: { p_label: string }; Returns: string }
+      shipping_label_set_file: {
+        Args: {
+          p_id: string
+          p_path: string
+          p_source_url: string
+          p_tenant: string
+        }
+        Returns: undefined
       }
       social_auto_candidates: {
         Args: { p_limit?: number }

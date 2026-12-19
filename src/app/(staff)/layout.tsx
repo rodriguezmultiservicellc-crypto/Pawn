@@ -81,7 +81,7 @@ export default async function StaffLayout({
   const { data: accessibleTenants } = await ctx.supabase
     .from('tenants')
     .select(
-      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, has_assistant, has_clienteling, has_voice_answering, has_phone_system, menu_hidden_links, menu_layout, menu_style, store_type_id, timezone',
+      'id, name, dba, tenant_type, parent_tenant_id, has_pawn, has_repair, has_retail, has_firearms, has_assistant, has_clienteling, has_voice_answering, has_phone_system, has_shipping_labels, menu_hidden_links, menu_layout, menu_style, store_type_id, timezone',
     )
     // A deleted store (patches/0200) never shows in the switcher.
     .is('deleted_at', null)
@@ -102,6 +102,7 @@ export default async function StaffLayout({
     has_clienteling: activeTenant?.has_clienteling ?? false,
     has_voice_answering: activeTenant?.has_voice_answering ?? false,
     has_phone_system: activeTenant?.has_phone_system ?? false,
+    has_shipping_labels: activeTenant?.has_shipping_labels ?? false,
   }
 
   const sidebarTenant = activeTenant

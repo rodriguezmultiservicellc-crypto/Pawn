@@ -35,7 +35,7 @@ export default async function SettingsPage() {
     admin
       .from('tenants')
       .select(
-        'id, name, dba, address, city, state, zip, phone, email, has_pawn, has_repair, has_retail, has_clienteling, has_voice_answering, has_phone_system, has_social_posting, ringcentral_identity, ringcentral_subscription_id, retell_profile_updated_at, tenant_type, parent_tenant_id, store_type_id, menu_hidden_links, menu_layout, settings_hidden_cards',
+        'id, name, dba, address, city, state, zip, phone, email, has_pawn, has_repair, has_retail, has_clienteling, has_voice_answering, has_phone_system, has_social_posting, has_shipping_labels, ringcentral_identity, ringcentral_subscription_id, retell_profile_updated_at, tenant_type, parent_tenant_id, store_type_id, menu_hidden_links, menu_layout, settings_hidden_cards',
       )
       .eq('id', ctx.tenantId)
       .maybeSingle(),
@@ -193,6 +193,8 @@ export default async function SettingsPage() {
     phoneSystem: tenant.has_phone_system ? { connected: !!tenant.ringcentral_identity, logging: !!tenant.ringcentral_subscription_id } : null,
     // Instagram (patches/0335): the owner's card, only while the store has social posting on.
     social: isOwnerHere ? await loadSocialHubState(ctx.tenantId, !!tenant.has_social_posting) : null,
+    // Shipping labels (patches/0339): the store's markup, boxes and ship-from.
+    shippingLabels: !!tenant.has_shipping_labels,
   }
 
   return <SettingsContent view={view} />

@@ -16,7 +16,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
  * src/lib/platform/logo-server.ts), 'contact_api' (the SHA-256 of the key
  * that opens GET /api/tocoloro/v1/contact — src/lib/platform/contact-api.ts).
  */
-export type PlatformSettingKey = 'contact' | 'legal_pages' | 'assistant' | 'whats_new_pushed' | 'logo' | 'contact_api'
+export type PlatformSettingKey = 'contact' | 'legal_pages' | 'assistant' | 'whats_new_pushed' | 'logo' | 'contact_api' | 'easypost'
 
 export async function getPlatformSetting(
   key: PlatformSettingKey,

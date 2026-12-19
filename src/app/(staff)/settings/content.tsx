@@ -69,6 +69,8 @@ export type SettingsHubView = {
   phoneSystem: { connected: boolean; logging: boolean } | null
   /** Instagram (patches/0335): null = the switch is off, or not an owner. */
   social: { status: 'pending' | 'connected' | 'needs_reconnect' | 'disconnected' | 'none'; username: string | null } | null
+  /** The store has shipping labels on (patches/0339). */
+  shippingLabels: boolean
 }
 
 /** The store's unticked cards (patches/0230): a card in it is not drawn. */
@@ -561,6 +563,17 @@ export default function SettingsContent({ view }: { view: SettingsHubView }) {
             description={t.clienteling.snippets.hubDescription}
             status={view.clientelingSnippets > 0 ? 'configured' : 'needs_setup'}
             statusDetail={t.clienteling.snippets.hubDetail.replace('{n}', String(view.clientelingSnippets))}
+          />
+        ) : null}
+
+        {view.shippingLabels && can('pos.shipping_labels_markup') ? (
+          <Card
+            href="/settings/shipping-labels"
+            card="/settings/shipping-labels"
+            title={t.shippingLabels.settings.title}
+            description={t.shippingLabels.settings.hubDescription}
+            status="configured"
+            statusDetail={t.shippingLabels.settings.hubDetail}
           />
         ) : null}
 

@@ -75,6 +75,8 @@ export default function HealthContent({
       return (states[state] ?? states.error).replace('{note}', c.note ?? '')
     }
     if (c.key === 'whatsapp' && c.detail === 'not_set_up') return h.whatsappNotSetUp
+    if (c.key === 'easypost' && c.detail === 'not_set_up') return h.easypostNotSetUp
+    if (c.key === 'easypost' && c.detail === 'no_webhook') return h.easypostNoWebhook
     if (c.key === 'hosting') {
       if (c.detail === 'not_set_up') return h.hostingNotSetUp
       return d.replace('{state}', c.detail ?? '?').replace('{n}', String(c.count ?? 0))

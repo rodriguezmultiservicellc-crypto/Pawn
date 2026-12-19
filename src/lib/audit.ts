@@ -221,6 +221,11 @@ export type AuditAction =
   | 'social_channel_disconnect'
   | 'social_channel_needs_reconnect'
   | 'social_post_create'
+  // Shipping labels (patches/0339)
+  | 'shipping_label_buy'
+  | 'shipping_label_void'
+  | 'shipping_label_ring_up'
+  | 'shipping_label_settings'
   | 'social_post_decide'
   | 'social_post_publish'
   | 'social_settings_save'

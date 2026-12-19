@@ -32,6 +32,7 @@ import {
   UserGear,
   Wallet,
   Wrench,
+  Package,
 } from '@phosphor-icons/react'
 
 /** Each Settings page card's icon, by its key in SETTINGS_CARDS (lib/settings/hub-cards):
@@ -68,6 +69,7 @@ export const SETTINGS_CARD_ICON: Record<string, Icon> = {
   '/settings/social': InstagramLogo,
   '/settings/consignment': HandCoins,
   '/settings/clienteling': Handshake,
+  '/settings/shipping-labels': Package,
   '/settings/commissions': Trophy,
   '#modules': Wrench,
 }

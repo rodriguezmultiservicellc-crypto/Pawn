@@ -6,8 +6,16 @@ JewelrySuite and use the same account"; here: "this is the build after
 session's handoff (read-only research of its live feature, built S565). This
 plan is that feature rebuilt on Sol's rules. In code it is `shipping_labels`.
 
-Status: NOT BUILT. It is the build after social posting. L1 can start once
-D1 and D2 are answered; the rest are recommended answers.
+Status: L1 + L2 BUILT 2026-12-19 (patches/0339, CLAUDE.md rule 92). Eddy answered
+D1 yes (RMS's EasyPost), D2 Eddy's Jewelers only, D3 never taxed, D4 no
+commission, D5 $1.00 default markup changeable in Settings → Shipping labels.
+D6 not ported. NOT yet run against EasyPost: needs EASYPOST_API_KEY (test key
+first) on Vercel. L3 (other stores' billing) not built.
+
+One change from this plan: a label is NOT added to an open New sale. Ring up
+makes its own OPEN sale with the one untaxed line (shipping_label_ring_up), paid
+on the sale page — New sale's browser tax mirror has no untaxed line, and
+teaching both tax sides was not worth it for v1.
 
 ## What it does
 

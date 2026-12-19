@@ -4381,6 +4381,63 @@ Never kill node processes by image name — always by PID.
       connect and post. Guides `docs/user-guides/social-posting.md` (connect)
       and `instagram-posts.md` (posting). No assistant lookup (no policy).
 
+92. **Shipping labels go through RMS's EasyPost account, and a label's money
+    and status are written ONLY by the database** (patches/0339; Eddy,
+    2026-12-19, plan `docs/superpowers/plans/2026-12-19-shipping-labels.md`:
+    D1 RMS's account — a STANDING EXCEPTION to rule 17 like Twilio / Resend;
+    D2 Eddy's Jewelers only; D3 never taxed; D4 no commission; D5 markup
+    $1.00 by default, changeable per store). Everything is in `src/lib/shipping/`.
+    - Sol's OWN copy of RMS's key on Vercel `EASYPOST_API_KEY` (EZTK… = test,
+      EZAK… = production; `easyPostKey()`), never a tenant column, never sent
+      to the browser. Every shipment carries `reference = sol:<label id>` so
+      the two apps' labels can be told apart on EasyPost's invoice. **Before
+      ANY other store gets the switch, labels must be paid from a prepaid
+      balance (like text credit, rule 83) or the store's own EasyPost key** —
+      every label today is charged to RMS.
+    - Switch `tenants.has_shipping_labels` (Admin > Tenants > Modules, off;
+      menu module 'shipping' = it AND has_retail). Permissions (catalog 35):
+      `pos.shipping_labels` (buy, print, track, ring up; manager + clerk),
+      `pos.shipping_labels_void` (manager), `pos.shipping_labels_markup`
+      (below the store's default markup + Settings → Shipping labels; manager).
+    - `shipping_labels` / `shipping_label_settings`: RLS on, NO policy;
+      service role after `shippingContext(key)`. Guard trigger (flag
+      `app.shipping_label_write`): a new row is 'rated' with no money; status,
+      money and tracking change ONLY through `shipping_label_claim` (rated →
+      purchasing, ONE buy) / `_release` / `_apply` (what EasyPost says;
+      total_charged = cost + markup worked out THERE; voided is final) /
+      `_set_file`; no delete. Statuses = `LABEL_STATUSES` (labels.ts) AND the
+      CHECK — change both.
+    - **The browser never sets a price**: buying re-reads the shipment and
+      checks the rate id is one of EasyPost's; the cost is EasyPost's
+      `selected_rate`. A shipment that already has a label (a crashed try) is
+      recorded, never bought twice. The buy, void, refresh and webhook all end
+      in `applyShipment` (labels-server.ts) — the ONE writer of what EasyPost
+      says.
+    - **Ringing up** = `shipping_label_ring_up()` ONLY: an OPEN retail sale of
+      one line at total_charged, flat tax 0 (the tax report counts it as a
+      sale with no tax), on the register that takes `pos`, for the label's
+      customer (alert gate + salesperson as a sale); paid and completed on the
+      sale page. `sale_items.shipping_label_id` is set only there (guard). One
+      live sale per label (`shipping_label_sale_of`: not voided). A label line
+      never goes on New sale's cart (the tax mirror knows no untaxed line) —
+      keep it that way or teach BOTH tax sides. `commission_sync_sale` skips a
+      label line. Voiding a label refunds the STORE (EasyPost, days later),
+      never the customer — that is a normal return.
+    - Label files: private bucket `shipping-labels`
+      (`<tenant>/<label id>.pdf|zpl`), copied once from EasyPost's host only
+      (`labelHostAllowed`), opened by a 5-minute signed URL.
+    - **Webhook** `/api/webhooks/easypost`: EasyPost sends EVERY event of the
+      account to EVERY webhook (Luna Azul's labels arrive here, ours there).
+      Sol's own webhook is made at the first buy (`ensureEasyPostWebhook`;
+      id + mode in platform_settings 'easypost', the HMAC secret in Vault
+      `easypost_webhook_secret:<mode>`); it deletes ONLY a webhook at Sol's own
+      URL — never Luna Azul's. Signature `X-Hmac-Signature: hmac-sha256-hex=…`
+      (NFKD secret). An unknown shipment = 200 ignored; a known one is RE-READ
+      from EasyPost, never taken from the body.
+    - System health `easypost` (critical: a store has it on and no key).
+      Guide `docs/user-guides/shipping-labels.md`. No assistant lookup (no
+      policy). Not built: L3 (other stores' billing), international, insurance.
+
 ---
 
 ## MULTI-STORE MODEL — DAY 1 BAKED IN
@@ -4949,6 +5006,9 @@ RETELL_WEBHOOK_KEY=               # the account key with Retell's WEBHOOK badge 
 
 # WhatsApp through Kapso (rule 80) — RMS's Kapso account, server only
 KAPSO_API_KEY=                    # unset = WhatsApp "not available yet" on Settings; stores text instead
+
+# Shipping labels through RMS's EasyPost account (rule 92) — server only
+EASYPOST_API_KEY=                 # EZTK… = test, EZAK… = production; unset = labels "not set up yet"
 
 # Sol's own Meta app (social posting, rule 91) — server only
 META_APP_ID=                      # the META app id (not an Instagram app id)

@@ -114,6 +114,8 @@ type Modules = {
   has_voice_answering?: boolean
   /** RingCentral phone system (tenants.has_phone_system, patches/0324): the Calls link too. Not given = off. */
   has_phone_system?: boolean
+  /** Shipping labels (tenants.has_shipping_labels, patches/0339): the Shipping labels link. Not given = off. */
+  has_shipping_labels?: boolean
 }
 
 type Tenant = {
@@ -398,6 +400,8 @@ export function Sidebar({
     { href: '/pos/online-orders', label: t.nav.onlineOrders, icon: Globe, visible: modules.has_retail && can('pos.sell') },
     // Live sale (TikTok live, patches/0152): hold by username, pay by link.
     { href: '/pos/live', label: t.nav.liveSale, icon: Broadcast, visible: modules.has_retail && can('pos.sell') },
+    // Shipping labels through EasyPost (patches/0339): buy, print, ring up.
+    { href: '/pos/labels', label: t.nav.shippingLabels, icon: Package, visible: modules.has_retail && modules.has_shipping_labels === true && can('pos.shipping_labels') },
     // Pawns — a heading (not a link) over the pawn counter's pages.
     { href: '#pawns', label: t.nav.pawns, icon: Coins, visible: modules.has_pawn, heading: true },
     { href: '/pawn/new', label: t.nav.newPawn, icon: Plus, visible: modules.has_pawn },

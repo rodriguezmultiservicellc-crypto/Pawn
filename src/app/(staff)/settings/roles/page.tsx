@@ -20,7 +20,7 @@ export default async function RolesPage() {
     loadShopRoles(ctx.tenantId),
     ctx.supabase
       .from('tenants')
-      .select('has_pawn, has_repair, has_retail, has_firearms, has_clienteling, has_voice_answering, has_phone_system, menu_hidden_links, menu_layout, store_type_id')
+      .select('has_pawn, has_repair, has_retail, has_firearms, has_clienteling, has_voice_answering, has_phone_system, has_shipping_labels, menu_hidden_links, menu_layout, store_type_id')
       .eq('id', ctx.tenantId)
       .maybeSingle(),
   ])

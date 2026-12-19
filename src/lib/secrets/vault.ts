@@ -132,7 +132,8 @@ export async function setTenantSecret(
 // of its own Instagram accounts, connected on Admin > Instagram — lives in
 // platform_secrets, behind the same kind of RPC pair.
 
-export type PlatformSecretKind = `social_token:${string}`
+// easypost_webhook_secret:<test|production> = the HMAC secret of Sol's EasyPost webhook (patches/0339).
+export type PlatformSecretKind = `social_token:${string}` | `easypost_webhook_secret:${'test' | 'production'}`
 
 /** value null = no secret; ok false = the read FAILED (rule 53: never "not set"). */
 export async function readPlatformSecret(

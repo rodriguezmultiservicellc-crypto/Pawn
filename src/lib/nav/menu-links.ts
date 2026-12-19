@@ -22,7 +22,7 @@ import type { Dictionary } from '@/lib/i18n/en'
 export type MenuGroupId = 'messaging' | 'inventory' | 'pos' | 'pawns' | 'repair' | 'ffl' | 'clienteling' | 'accounting' | 'tools'
 
 /** The module a link belongs to; with that module off the store never sees it anyway. */
-export type MenuModule = 'pawn' | 'repair' | 'retail' | 'firearms' | 'clienteling' | 'voice' | 'pawn_or_retail'
+export type MenuModule = 'pawn' | 'repair' | 'retail' | 'firearms' | 'clienteling' | 'voice' | 'shipping' | 'pawn_or_retail'
 
 export type MenuLink = {
   /** The Sidebar item's href. */
@@ -91,6 +91,8 @@ export const MENU_LINKS: ReadonlyArray<MenuLink> = [
   { key: '/pos/sales', label: 'saleHistory', group: 'pos', module: 'retail' },
   { key: '/pos/online-orders', label: 'onlineOrders', group: 'pos', module: 'retail' },
   { key: '/pos/live', label: 'liveSale', group: 'pos', module: 'retail' },
+  // Shipping labels through EasyPost (patches/0339).
+  { key: '/pos/labels', label: 'shippingLabels', group: 'pos', module: 'shipping' },
 
   { key: '#pawns', label: 'pawns', group: 'pawns', isGroup: true, module: 'pawn' },
   { key: '/pawn/new', label: 'newPawn', group: 'pawns', module: 'pawn' },
@@ -168,7 +170,7 @@ export function isMenuLinkHidden(
 /** Does the store have the module this link needs (a link with none always does). */
 export function menuLinkModuleOn(
   link: MenuLink,
-  modules: { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean; has_clienteling?: boolean; has_voice_answering?: boolean; has_phone_system?: boolean },
+  modules: { has_pawn: boolean; has_repair: boolean; has_retail: boolean; has_firearms: boolean; has_clienteling?: boolean; has_voice_answering?: boolean; has_phone_system?: boolean; has_shipping_labels?: boolean },
 ): boolean {
   switch (link.module) {
     case 'pawn':
@@ -184,6 +186,9 @@ export function menuLinkModuleOn(
     case 'voice':
       // The Calls list: AI-answered calls (0317) or the store's RingCentral calls (0324).
       return modules.has_voice_answering === true || modules.has_phone_system === true
+    case 'shipping':
+      // Shipping labels (tenants.has_shipping_labels, patches/0339): rung up at the POS register.
+      return modules.has_retail && modules.has_shipping_labels === true
     case 'pawn_or_retail':
       return modules.has_pawn || modules.has_retail
     default:

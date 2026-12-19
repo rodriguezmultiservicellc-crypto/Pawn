@@ -60,6 +60,7 @@ export const SETTINGS_CARDS: ReadonlyArray<SettingsCard> = [
   { key: '/settings/customer-portal', title: (t) => t.portal.settings.title },
   { key: '/settings/consignment', title: (t) => t.consignment.settings.title },
   { key: '/settings/clienteling', title: (t) => t.clienteling.snippets.title, module: 'clienteling' },
+  { key: '/settings/shipping-labels', title: (t) => t.shippingLabels.settings.title },
   { key: '/settings/commissions', title: (t) => t.commissions.settings.title },
   { key: '#modules', title: (t) => t.settingsHub.modules.title },
 ]

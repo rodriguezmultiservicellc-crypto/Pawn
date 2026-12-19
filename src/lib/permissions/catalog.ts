@@ -33,7 +33,7 @@ export function isBaseRole(v: unknown): v is BaseRole {
   return typeof v === 'string' && (BASE_ROLES as ReadonlyArray<string>).includes(v)
 }
 
-export const CATALOG_VERSION = 34
+export const CATALOG_VERSION = 35
 
 export const PERMISSION_GROUPS = [
   'pawn',
@@ -120,6 +120,11 @@ export const PERMISSIONS = {
   'pos.see_cost': any('pos', M), // ITEM_COST_ROLES
   'pos.registers': any('pos', M), // OPEN_CLOSE_ROLES, CLOSE_ROLES
   'pos.confirm_card': any('pos', M), // confirm a card payment by hand (was VOID_ROLES)
+  // Shipping labels through EasyPost (patches/0339, Eddy 2026-12-19): buy, print,
+  // track and ring up; void an unused label; a markup below the store's default + the settings.
+  'pos.shipping_labels': { group: 'pos', defaults: MC, grant: 'any', since: 35 },
+  'pos.shipping_labels_void': { group: 'pos', defaults: M, grant: 'any', since: 35 },
+  'pos.shipping_labels_markup': { group: 'pos', defaults: M, grant: 'any', since: 35 },
   // ── Customers ──
   'customers.store_credit': any('customers', M), // ADJUST_ROLES (store credit)
   'customers.loyalty': any('customers', M), // ADJUST_ROLES (loyalty points, referral code)

@@ -8,6 +8,7 @@ import { styleCatalogHealth } from '@/lib/storefront/style-catalog-server'
 import { CRON_JOBS, jobState, type JobState } from './jobs'
 import { checkPlatformTwilio, TWILIO_LOW_BALANCE } from '@/lib/twilio/platform'
 import { kapsoConfigured } from '@/lib/whatsapp/kapso-client'
+import { easyPostKey, easyPostWebhookState } from '@/lib/shipping/webhook-server'
 import { retellWebhookKey } from '@/lib/voice/calls-server'
 
 /**
@@ -35,6 +36,7 @@ export type CheckKey =
   | 'twilio'
   | 'whatsapp'
   | 'retell'
+  | 'easypost'
 
 /** `note`: free text shown with the detail (style_catalog: the version or the last error). */
 export type HealthCheck = { key: CheckKey; status: CheckStatus; count?: number; ms?: number; detail?: string; note?: string }
@@ -142,6 +144,7 @@ export async function runHealthChecks(): Promise<{ checks: HealthCheck[]; jobs: 
       await twilioCheck(),
       whatsappCheck(),
       await retellCheck(),
+      await easyPostCheck(),
     ],
     jobs,
   }
@@ -215,6 +218,25 @@ async function retellCheck(): Promise<HealthCheck> {
   const { count, error } = await createAdminClient().from('tenants').select('id', { count: 'exact', head: true }).eq('has_voice_answering', true)
   if (error) return { key: 'retell', status: 'unknown', detail: 'not_set_up' }
   return { key: 'retell', status: (count ?? 0) > 0 ? 'critical' : 'unknown', detail: 'not_set_up' }
+}
+
+/**
+ * Shipping labels through RMS's EasyPost account (patches/0339): Sol's key is
+ * set on Vercel, and Sol's own webhook is registered for its mode (made at the
+ * first label bought). No key = "unknown" while no store has labels on,
+ * "critical" once one does; no webhook = a warning (tracking only updates on
+ * Update tracking).
+ */
+async function easyPostCheck(): Promise<HealthCheck> {
+  const key = easyPostKey()
+  if (!key) {
+    const { count, error } = await createAdminClient().from('tenants').select('id', { count: 'exact', head: true }).eq('has_shipping_labels', true)
+    if (error) return { key: 'easypost', status: 'unknown', detail: 'not_set_up' }
+    return { key: 'easypost', status: (count ?? 0) > 0 ? 'critical' : 'unknown', detail: 'not_set_up' }
+  }
+  const hook = await easyPostWebhookState(key)
+  if (hook === 'ok') return { key: 'easypost', status: 'ok', detail: 'ok' }
+  return { key: 'easypost', status: hook === 'missing' ? 'warning' : 'unknown', detail: 'no_webhook' }
 }
 
 /**

@@ -33,6 +33,18 @@ export type WhatsNewEntry = {
 
 export const WHATS_NEW: ReadonlyArray<WhatsNewEntry> = [
   {
+    id: '2026-12-19-shipping-labels',
+    date: '2026-12-19',
+    en: {
+      title: 'Shipping labels at the counter',
+      body: 'Stores with shipping labels switched on can buy a USPS or UPS label for a customer: POS → Shipping labels → New label. Pick the customer, check the address, type the weight, press Get prices, pick one and Buy label. Print it, then Ring up to charge the customer the carrier’s price plus the store’s markup — never any tax. The list follows each package until it is delivered, and a manager can void a label that was never used. Managers set the markup, saved boxes and ship-from address in Settings → Shipping labels.',
+    },
+    es: {
+      title: 'Etiquetas de envío en el mostrador',
+      body: 'Las tiendas con etiquetas de envío activadas pueden comprar una etiqueta de USPS o UPS para un cliente: Punto de venta → Etiquetas de envío → Nueva etiqueta. Elija el cliente, revise la dirección, escriba el peso, pulse Ver precios, elija uno y Comprar etiqueta. Imprímala y luego Cobrar para cobrarle al cliente el precio del transportista más el recargo de la tienda, nunca con impuesto. La lista sigue cada paquete hasta que se entrega, y un gerente puede anular una etiqueta que nunca se usó. Los gerentes fijan el recargo, las cajas guardadas y la dirección de origen en Configuración → Etiquetas de envío.',
+    },
+  },
+  {
     id: '2026-12-19-assistant-reads-screen',
     date: '2026-12-19',
     en: {
